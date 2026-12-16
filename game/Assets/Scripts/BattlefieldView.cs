@@ -31,14 +31,17 @@ namespace Frente.Game
         private GameObject root;
         private Figure[] figures;
         private Renderer[] flags;
-        private int seenEvents;
+        private readonly List<GameObject> fallen = new List<GameObject>();
+        private static readonly Color Inactive = new Color(0.45f, 0.45f, 0.45f);
+        private bool listening;
 
         public void Build(GameSession owner)
         {
             session = owner;
             Clear();
             root = new GameObject("Campo de pruebas");
-            seenEvents = 0;
+            if (!listening) session.Happened += OnEvent;
+            listening = true;
             World world = session.Sim.World;
             float w = (float)world.Width;
             float h = (float)world.Height;
@@ -87,6 +90,7 @@ namespace Frente.Game
             root = null;
             figures = null;
             tracers.Clear();
+            fallen.Clear();
         }
 
         private Material Paint(Color color, Renderer sample)
@@ -116,7 +120,7 @@ namespace Frente.Game
             return r;
         }
 
-        private Renderer Box(Transform parent, Vector3 position, Vector3 scale, Color color)
+        public Renderer Box(Transform parent, Vector3 position, Vector3 scale, Color color)
         {
             return Part(PrimitiveType.Cube, parent, position, scale, color);
         }
@@ -180,8 +184,8 @@ namespace Frente.Game
             }
             for (int i = 0; i < flags.Length; i++)
             {
-                int owner = session.Sim.World.Sectors[i].Owner;
-                flags[i].sharedMaterial = Paint(owner < 0 ? Neutral : SideColor[owner], flags[i]);
+                Sector s = session.Sim.World.Sectors[i];
+                flags[i].sharedMaterial = Paint(!s.Active ? Inactive : s.Owner < 0 ? Neutral : SideColor[s.Owner], flags[i]);
             }
             for (int i = tracers.Count - 1; i >= 0; i--)
             {
@@ -191,23 +195,54 @@ namespace Frente.Game
             }
         }
 
-        /// <summary>Convierte los sucesos nuevos del núcleo en efectos.</summary>
-        public void ShowEvents()
+        private void OnEvent(GameEvent e)
         {
-            List<GameEvent> events = session.Sim.Events;
-            for (; seenEvents < events.Count; seenEvents++)
-            {
-                GameEvent e = events[seenEvents];
-                if (e.Type != GameEvent.Shot || tracers.Count > 60) continue;
-                Soldier shooter = session.Sim.Soldiers[e.A];
-                Vector3 from = session.ToWorld(shooter.X, shooter.Y) + Vector3.up * (shooter.Crouched ? 0.8f : 1.2f);
-                Vector3 to = session.ToWorld(e.X, e.Y) + Vector3.up * 1.1f;
-                Vector3 direction = (to - from).normalized;
-                Renderer line = Box(root.transform, from + direction * 13f, new Vector3(0.03f, 0.03f, 24f), new Color(1f, 0.93f, 0.6f));
-                line.transform.rotation = Quaternion.LookRotation(direction);
-                line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                tracers.Add(new Tracer { Line = line.gameObject, Until = Time.time + 0.06f });
-            }
+            if (root == null) return;
+            if (e.Type == GameEvent.Shot) ShowShot(e);
+            if (e.Type == GameEvent.Death) ShowFallen(e);
+        }
+
+        private void ShowShot(GameEvent e)
+        {
+            if (tracers.Count > 90) return;
+            Soldier shooter = session.Sim.Soldiers[e.A];
+            Vector3 from = session.ToWorld(shooter.X, shooter.Y) + Vector3.up * (shooter.Crouched ? 0.8f : 1.35f);
+            Vector3 to = session.ToWorld(e.X, e.Y) + Vector3.up * 1.1f;
+            float length = Vector3.Distance(from, to);
+            if (length < 2f) return;
+            Vector3 direction = (to - from).normalized;
+            Quaternion facing = Quaternion.LookRotation(direction);
+            Flash(from + direction * (length + 1f) * 0.5f, new Vector3(0.025f, 0.025f, length - 1f), facing, new Color(1f, 0.93f, 0.6f), 0.05f);
+            Flash(from + direction * 0.95f, new Vector3(0.16f, 0.16f, 0.3f), facing, new Color(1f, 0.8f, 0.35f), 0.05f);
+            // Polvo donde termina la bala.
+            Flash(to, new Vector3(0.25f, 0.25f, 0.25f), facing, new Color(0.75f, 0.66f, 0.5f), 0.18f);
+        }
+
+        private void Flash(Vector3 position, Vector3 size, Quaternion rotation, Color color, float seconds)
+        {
+            Renderer r = Box(root.transform, position, size, color);
+            r.transform.rotation = rotation;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            tracers.Add(new Tracer { Line = r.gameObject, Until = Time.time + seconds });
+        }
+
+        /// <summary>Deja una figura tendida. Se retiran las más antiguas.</summary>
+        private void ShowFallen(GameEvent e)
+        {
+            Soldier s = session.Sim.Soldiers[e.A];
+            Color cloth = SideColor[s.Side] * 0.75f;
+            cloth.a = 1f;
+            GameObject body = new GameObject("Caído");
+            body.transform.SetParent(root.transform);
+            body.transform.position = session.ToWorld(e.X, e.Y);
+            body.transform.rotation = Quaternion.Euler(0f, e.A * 67f, 0f);
+            Box(body.transform, new Vector3(0f, 0.13f, 0.1f), new Vector3(0.44f, 0.24f, 0.62f), cloth);
+            Box(body.transform, new Vector3(0f, 0.1f, -0.6f), new Vector3(0.36f, 0.18f, 0.8f), cloth);
+            Box(body.transform, new Vector3(0f, 0.12f, 0.55f), new Vector3(0.24f, 0.22f, 0.26f), new Color(0.82f, 0.62f, 0.48f));
+            fallen.Add(body);
+            if (fallen.Count <= 40) return;
+            Destroy(fallen[0]);
+            fallen.RemoveAt(0);
         }
 
         public void HideForFirstPerson(int soldierId)

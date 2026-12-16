@@ -132,6 +132,7 @@ namespace Frente.Core
     public sealed class LoadResult
     {
         public Simulation Sim;
+        public Scenario Scenario;
         public string Error = "";
     }
 
@@ -179,7 +180,9 @@ namespace Frente.Core
             StateCodec codec = new StateCodec(parts[2]);
             sim.Sync(codec);
             if (codec.Failed()) result.Error = codec.Error;
-            else result.Sim = sim;
+            if (codec.Failed()) return result;
+            result.Sim = sim;
+            result.Scenario = read.Scenario;
             return result;
         }
 

@@ -516,6 +516,9 @@ namespace Frente.Core
             s.Intent.Stop();
         }
 
+        /// <summary>Ofensiva en curso, para el marcador; null en conquista.</summary>
+        public OffensiveRule Offensive;
+
         public void Replan()
         {
             replan = true;

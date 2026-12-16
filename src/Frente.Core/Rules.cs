@@ -127,6 +127,7 @@ namespace Frente.Core
 
         public override void Begin(Simulation sim)
         {
+            sim.Offensive = this;
             foreach (Sector s in sim.World.Sectors)
             {
                 s.Owner = 1 - Attacker;

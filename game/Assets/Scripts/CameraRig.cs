@@ -17,13 +17,23 @@ namespace Frente.Game
         private GameSession session;
         private BattlefieldView view;
         private Camera cam;
-        private ViewMode playMode = ViewMode.ThirdPerson;
+        /// <summary>El jugador está apuntando.</summary>
+        public bool Aiming { get; private set; }
+        public Transform CameraTransform { get { return cam.transform; } }
+        /// <summary>Sensibilidad del ratón; se conserva entre partidas.</summary>
+        public float Sensitivity = 1f;
+
+        private const float NormalView = 70f;
+        private ViewMode playMode = ViewMode.FirstPerson;
+        private float recoil;
         private int hidden = -1;
 
         public void Setup(GameSession owner)
         {
             session = owner;
             view = GetComponent<BattlefieldView>();
+            Sensitivity = PlayerPrefs.GetFloat("sensibilidad", 1f);
+            session.Happened += OnEvent;
             cam = Camera.main;
             if (cam == null)
             {
@@ -32,7 +42,8 @@ namespace Frente.Game
                 cam = holder.AddComponent<Camera>();
                 holder.AddComponent<AudioListener>();
             }
-            cam.nearClipPlane = 0.05f;
+            cam.fieldOfView = NormalView;
+            cam.nearClipPlane = 0.03f;
             cam.farClipPlane = 600f;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.62f, 0.73f, 0.82f);
@@ -46,8 +57,19 @@ namespace Frente.Game
             hidden = -1;
             Mode = side < 0 ? ViewMode.Free : playMode;
             Yaw = side == 1 ? -90f : 90f;
-            Pitch = 5f;
+            Pitch = 0f;
+            recoil = 0f;
+            Aiming = false;
             if (side < 0) Overview();
+        }
+
+        private void OnEvent(GameEvent e)
+        {
+            if (e.Type != GameEvent.Shot || session.Seat == null || e.A != session.Seat.SoldierId) return;
+            // Sube la vista y desvía un poco: el jugador debe corregir.
+            bool support = session.Sim.Soldiers[e.A].Role == Role.Support;
+            recoil += support ? 0.7f : 2.2f;
+            Yaw += (e.Tick % 3 - 1) * (support ? 0.35f : 0.5f);
         }
 
         private void Overview()
@@ -71,10 +93,35 @@ namespace Frente.Game
             if (Input.GetKeyDown(KeyCode.V)) ToggleView();
             if (Input.GetKeyDown(KeyCode.F)) ToggleFree();
             if (session.Seat == null && Input.GetKeyDown(KeyCode.Tab)) WatchNext();
-            bool turning = Cursor.lockState == CursorLockMode.Locked || Input.GetMouseButton(1);
-            if (!turning) return;
-            Yaw += Input.GetAxis("Mouse X") * 2.4f;
-            Pitch = Mathf.Clamp(Pitch - Input.GetAxis("Mouse Y") * 2.4f, -70f, 85f);
+            bool captured = Cursor.lockState == CursorLockMode.Locked;
+            bool controlling = session.Seat != null && session.Seat.SoldierId >= 0;
+            Aiming = controlling && captured && Input.GetMouseButton(1) && !Input.GetKey(KeyCode.LeftShift);
+            cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, Aiming ? 45f : NormalView, Time.deltaTime * 11f);
+            float climb = recoil * Mathf.Min(1f, Time.deltaTime * 14f);
+            recoil -= climb;
+            Pitch -= climb;
+            bool turning = captured || Input.GetMouseButton(1);
+            if (turning && !session.Paused)
+            {
+                // Al apuntar se gira menos, en proporción al aumento.
+                float speed = 2.4f * Sensitivity * cam.fieldOfView / NormalView;
+                Yaw += Input.GetAxis("Mouse X") * speed;
+                Pitch -= Input.GetAxis("Mouse Y") * speed;
+            }
+            Pitch = Mathf.Clamp(Pitch, -70f, 85f);
+        }
+
+        /// <summary>Punto de la pantalla, con el origen arriba; z negativa si queda detrás.</summary>
+        public Vector3 OnScreen(Vector3 point)
+        {
+            Vector3 p = cam.WorldToScreenPoint(point);
+            return new Vector3(p.x, Screen.height - p.y, p.z);
+        }
+
+        public void ChangeSensitivity()
+        {
+            Sensitivity = Sensitivity >= 2f ? 0.25f : Sensitivity + 0.25f;
+            PlayerPrefs.SetFloat("sensibilidad", Sensitivity);
         }
 
         private void ToggleView()

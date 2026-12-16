@@ -79,10 +79,45 @@ namespace UnityEngine
         public static Camera main { get { return null; } }
         public float nearClipPlane { get; set; }
         public float farClipPlane { get; set; }
+        public float fieldOfView { get; set; }
+        public Vector3 WorldToScreenPoint(Vector3 p) { return p; }
         public CameraClearFlags clearFlags { get; set; }
         public Color backgroundColor { get; set; }
     }
     public sealed class AudioListener : Behaviour { }
+    public enum AudioRolloffMode { Logarithmic, Linear, Custom }
+    public sealed class AudioClip : Object
+    {
+        public static AudioClip Create(string name, int lengthSamples, int channels, int frequency, bool stream) { return null; }
+        public bool SetData(float[] data, int offsetSamples) { return true; }
+    }
+    public sealed class AudioSource : Behaviour
+    {
+        public AudioClip clip { get; set; }
+        public bool playOnAwake { get; set; }
+        public float spatialBlend { get; set; }
+        public AudioRolloffMode rolloffMode { get; set; }
+        public float minDistance { get; set; }
+        public float maxDistance { get; set; }
+        public float dopplerLevel { get; set; }
+        public float pitch { get; set; }
+        public float volume { get; set; }
+        public void Play() { }
+        public void PlayOneShot(AudioClip clip, float volumeScale) { }
+    }
+    public class Texture : Object { }
+    public sealed class Texture2D : Texture { public static Texture2D whiteTexture { get { return null; } } }
+    public static class PlayerPrefs
+    {
+        public static float GetFloat(string key, float defaultValue) { return defaultValue; }
+        public static void SetFloat(string key, float value) { }
+    }
+    public static class QualitySettings { public static int vSyncCount { get; set; } }
+    public static class SystemInfo
+    {
+        public static string graphicsDeviceName { get { return ""; } }
+        public static string processorType { get { return ""; } }
+    }
     public struct Vector3
     {
         public float x, y, z;
@@ -124,6 +159,9 @@ namespace UnityEngine
         public static float Max(float a, float b) { return a; }
         public static float Sin(float f) { return f; }
         public static float Cos(float f) { return f; }
+        public static float Exp(float f) { return f; }
+        public static float Abs(float f) { return f; }
+        public static float Atan2(float y, float x) { return y; }
         public static float Lerp(float a, float b, float t) { return a; }
         public static float Clamp(float v, float a, float b) { return v; }
     }
@@ -131,17 +169,24 @@ namespace UnityEngine
     {
         public static float time { get { return 0f; } }
         public static float deltaTime { get { return 0f; } }
+        public static float unscaledTime { get { return 0f; } }
+        public static float unscaledDeltaTime { get { return 0f; } }
     }
     public static class Screen
     {
         public static int width { get { return 1; } }
         public static int height { get { return 1; } }
     }
-    public static class Debug { public static void Log(object o) { } }
+    public static class Debug { public static void Log(object o) { } public static void LogError(object o) { } }
     public static class Application
     {
         public static bool isBatchMode { get { return false; } }
         public static void Quit() { }
+        public static void Quit(int code) { }
+        public static int targetFrameRate { get; set; }
+        public static string streamingAssetsPath { get { return ""; } }
+        public static string persistentDataPath { get { return ""; } }
+        public static string unityVersion { get { return ""; } }
     }
     public enum CursorLockMode { None, Locked, Confined }
     public static class Cursor
@@ -149,7 +194,7 @@ namespace UnityEngine
         public static CursorLockMode lockState { get; set; }
         public static bool visible { get; set; }
     }
-    public enum KeyCode { Tab, Escape, C, E, F, P, Q, V, F1, LeftShift }
+    public enum KeyCode { Tab, Escape, C, E, F, P, Q, R, V, F1, F5, F9, LeftShift, LeftControl }
     public static class Input
     {
         public static bool GetKey(KeyCode k) { return false; }
@@ -185,6 +230,7 @@ namespace UnityEngine
         public static Matrix4x4 matrix { get; set; }
         public static Color color { get; set; }
         public static void Box(Rect r, string t) { }
+        public static void DrawTexture(Rect r, Texture t) { }
         public static void Label(Rect r, string t, GUIStyle s) { }
     }
     public sealed class GUILayoutOption { }
