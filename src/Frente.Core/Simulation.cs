@@ -96,8 +96,8 @@ namespace Frente.Core
             Squads = new Squad[squads0 + squads1];
             views = new BotView[Squads.Length];
             commanders = new Commander[] {
-                CreateSide(0, 0, config.Size0, 0, squads0, population),
-                CreateSide(1, config.Size0, config.Size1, squads0, squads1, population)
+                CreateSide(config, 0, 0, config.Size0, 0, squads0, population),
+                CreateSide(config, 1, config.Size0, config.Size1, squads0, squads1, population)
             };
             lossTick = new int[world.Sectors.Length];
             lossSide = new int[world.Sectors.Length];
@@ -110,7 +110,7 @@ namespace Frente.Core
             replan = true;
         }
 
-        private Commander CreateSide(int side, int firstSoldier, int size, int firstSquad, int squadCount, int population)
+        private Commander CreateSide(MatchConfig config, int side, int firstSoldier, int size, int firstSquad, int squadCount, int population)
         {
             Soldier[] friends = new Soldier[size];
             Squad[] own = new Squad[squadCount];
@@ -123,6 +123,8 @@ namespace Frente.Core
                 {
                     Soldier s = new Soldier(firstSoldier + next, side, q, m, next, population);
                     s.Role = m == 0 ? Role.Leader : m == 1 ? Role.Support : Role.Rifleman;
+                    s.Kind = config.SquadKinds[m % config.SquadKinds.Length];
+                    s.Weapon = config.Arsenal.Get(side, s.Kind);
                     s.Experience = 0.25 + 0.5 * rng.NextDouble() + (m == 0 ? 0.2 : 0.0);
                     list[m] = s;
                     friends[next] = s;
@@ -368,7 +370,7 @@ namespace Frente.Core
             if (Tick < s.NextShotTick) return;
             if (s.Rounds <= 0 || (s.Intent.Reload && s.Rounds < s.MagazineSize()))
             {
-                s.ReloadUntil = Tick + (s.Role == Role.Support ? 80 : 60);
+                s.ReloadUntil = Tick + s.Weapon.ReloadTicks;
                 Events.Add(new GameEvent(Tick, GameEvent.Reload, s.Id, -1, s.X, s.Y));
                 return;
             }
@@ -399,18 +401,18 @@ namespace Frente.Core
 
         private void Shoot(Soldier shooter)
         {
-            bool support = shooter.Role == Role.Support;
-            shooter.NextShotTick = Tick + (support ? 8 : 30) + (int)(rng.NextDouble() * 8.0);
+            Weapon weapon = shooter.Weapon;
+            shooter.NextShotTick = Tick + weapon.IntervalTicks + (int)(rng.NextDouble() * Math.Min(8, weapon.IntervalTicks));
             shooter.LastShotTick = Tick;
             Metrics.Shots++;
             shooter.Rounds--;
             // El arma dispersa igual para todos. El pulso de la IA es un error añadido;
             // el del jugador ya lo pone su propia mano.
-            double spread = (support ? 0.04 : 0.012) + 0.05 * (1.0 - shooter.Steady) + 0.08 * shooter.Suppression + 0.02 * shooter.Fatigue;
+            double spread = weapon.Spread + 0.05 * (1.0 - shooter.Steady) + 0.08 * shooter.Suppression + 0.02 * shooter.Fatigue;
             if (shooter.ControllerId == Soldier.AiController) spread += 0.043 + 0.03 * (1.0 - shooter.Experience);
             if (shooter.Speed > 0.5) spread += 0.03;
             if (shooter.Crouched) spread *= 0.8;
-            shooter.Steady *= support ? 0.9 : 0.4;
+            shooter.Steady *= weapon.Automatic() ? 0.9 : 0.4;
             double e = rng.NextCentered() * spread;
             double ux = shooter.LookX - shooter.LookY * e;
             double uy = shooter.LookY + shooter.LookX * e;
@@ -449,7 +451,7 @@ namespace Frente.Core
                 if (rng.NextDouble() < block) return;
             }
             Metrics.Hits++;
-            victim.PendingDamage += 40.0 + rng.NextDouble() * 50.0;
+            victim.PendingDamage += weapon.DamageMin + rng.NextDouble() * (weapon.DamageMax - weapon.DamageMin);
             victim.PendingFrom = shooter.Id;
             Events.Add(new GameEvent(Tick, GameEvent.Hit, victim.Id, shooter.Id, victim.X, victim.Y));
         }

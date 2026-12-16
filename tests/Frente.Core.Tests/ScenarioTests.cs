@@ -39,7 +39,7 @@ namespace Frente.Core.Tests
         [Fact]
         public void EveryShippedScenarioIsValidAndFair()
         {
-            string[] names = new string[] { "conquest_10", "conquest_32", "village_32" };
+            string[] names = new string[] { "conquest_10", "conquest_32", "village_32", "front_32" };
             foreach (string name in names)
             {
                 World w = Load(name, 1).CreateWorld();
@@ -110,6 +110,58 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
+        public void WeaponsAndSidesComeFromDataAndDoNotChangeTheLogic()
+        {
+            Scenario renamed = Scenario.Read(Text("conquest_10") + "side 0 Primer bando\nside 1 Segundo bando\nweapon both rifle 5 3 1.5 0.012 40 90 150 Otro nombre\n").Scenario;
+            renamed.Config.Seed = 7;
+            Simulation a = renamed.Start();
+            Simulation b = Load("conquest_10", 7).Start();
+            Run(a, 3000);
+            Run(b, 3000);
+            Assert.Equal(b.Checksum(), a.Checksum());
+            Assert.Equal("Otro nombre", a.Soldiers[0].Weapon.Name);
+            ScenarioResult changed = Scenario.Read(Text("conquest_10") + "weapon 1 rifle 9 3 1.5 0.012 40 90 150 Cargador largo\nsquad rifle\n");
+            Simulation c = changed.Scenario.Start();
+            Assert.Equal(5, c.Soldiers[0].MagazineSize());
+            Assert.Equal(9, c.Soldiers[10].MagazineSize());
+            Assert.Equal(0, c.Soldiers[1].Kind);
+            Rejects(Text("conquest_10") + "weapon both cannon 1 1 1 1 1 1 10 X\n", "clase desconocida");
+            Rejects(Text("conquest_10") + "weapon both rifle 0 3 1.5 0.012 40 90 150 X\n", "imposibles");
+        }
+
+        [Fact]
+        public void ResizingKeepsTheProportionsAndTheBattleEnds()
+        {
+            Scenario s = Load("front_32", 2);
+            s.Resize(50);
+            Assert.Equal(312, s.Config.Reinforcements0);
+            Simulation sim = s.Start();
+            Assert.Equal(100, sim.Soldiers.Length);
+            while (!sim.Finished && sim.Tick < 60000) sim.Step();
+            Assert.True(sim.Finished);
+        }
+
+        [Fact]
+        public void HeldSectorIsSecuredAndTheDefenderCannotRetakeIt()
+        {
+            int secured = 0;
+            for (int seed = 1; seed <= 5; seed++)
+            {
+                Simulation sim = Load("offensive_32", seed).Start();
+                bool[] locked = new bool[sim.World.Sectors.Length];
+                while (!sim.Finished) sim.Step();
+                foreach (GameEvent e in sim.Events)
+                {
+                    Assert.True(e.Type != GameEvent.SectorChange || !locked[e.A]);
+                    if (e.Type != GameEvent.Secured) continue;
+                    locked[e.A] = true;
+                    secured++;
+                }
+            }
+            Assert.True(secured > 0);
+        }
+
+        [Fact]
         public void DamagedOrForeignSavesAreRejected()
         {
             Scenario scenario = Load("conquest_10", 1);
@@ -119,7 +171,7 @@ namespace Frente.Core.Tests
             Assert.True(SaveGame.Load("").Sim == null);
             Assert.True(SaveGame.Load(saved.Substring(0, 900)).Sim == null);
             Assert.Equal("el archivo está dañado", SaveGame.Load(saved.Replace(" 100 ", " 101 ").Replace(" 10 ", " 11 ")).Error);
-            Assert.Equal("la batalla se guardó con otra versión del juego", SaveGame.Load(saved.Replace("BATALLA 1", "BATALLA 2")).Error);
+            Assert.Equal("la batalla se guardó con otra versión del juego", SaveGame.Load(saved.Replace("BATALLA 2", "BATALLA 3")).Error);
         }
 
         private static void ThirtyBattles(string name, int phases)

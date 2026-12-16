@@ -217,6 +217,25 @@ namespace Frente.Core
                 Base1 = At(w, 2);
                 return "";
             }
+            if (order.Equals("side"))
+            {
+                if (w.Length < 3 || (!w[1].Equals("0") && !w[1].Equals("1"))) return "se esperaba: side 0|1 nombre";
+                Config.SideNames[w[1].Equals("0") ? 0 : 1] = Spaced(w, 2);
+                return "";
+            }
+            if (order.Equals("squad"))
+            {
+                int[] kinds = new int[w.Length - 1];
+                for (int i = 1; i < w.Length; i++)
+                {
+                    kinds[i - 1] = Kind(w[i]);
+                    if (kinds[i - 1] < 0) return "clase desconocida: " + w[i];
+                }
+                if (kinds.Length == 0) return "se esperaba: squad clase...";
+                Config.SquadKinds = kinds;
+                return "";
+            }
+            if (order.Equals("weapon")) return ReadWeapon(w);
             if (order.Equals("force"))
             {
                 if (!Numbers(w, 1, 3) || (At(w, 1) != 0 && At(w, 1) != 1)) return "se esperaba: force bando soldados refuerzos";
@@ -272,6 +291,46 @@ namespace Frente.Core
                 return "";
             }
             return "orden desconocida: " + order;
+        }
+
+        private static int Kind(string name)
+        {
+            for (int i = 0; i < Arsenal.Classes.Length; i++)
+            {
+                if (Arsenal.Classes[i].Equals(name)) return i;
+            }
+            return -1;
+        }
+
+        private static string Spaced(string[] w, int from)
+        {
+            string text = w[from];
+            for (int i = from + 1; i < w.Length; i++) text = text + " " + w[i];
+            return text;
+        }
+
+        /// <summary>weapon bando|both clase cartuchos recarga_s intervalo_s dispersión daño_min daño_max alcance nombre...</summary>
+        private string ReadWeapon(string[] w)
+        {
+            if (w.Length < 11) return "se esperaba: weapon 0|1|both clase cartuchos recarga_s intervalo_s dispersion daño_min daño_max alcance nombre";
+            bool both = w[1].Equals("both");
+            if (!both && !w[1].Equals("0") && !w[1].Equals("1")) return "bando desconocido: " + w[1];
+            int kind = Kind(w[2]);
+            if (kind < 0) return "clase desconocida: " + w[2];
+            for (int i = 3; i < 10; i++)
+            {
+                if (!(At(w, i) >= 0.0)) return "se esperaba un número y no: " + w[i];
+            }
+            int reload = (int)(At(w, 4) * Simulation.TicksPerSecond + 0.5);
+            int interval = (int)(At(w, 5) * Simulation.TicksPerSecond + 0.5);
+            if (At(w, 3) < 1 || At(w, 3) > 500 || reload < 1 || interval < 1) return "cartuchos, recarga o intervalo imposibles";
+            if (At(w, 8) < At(w, 7) || At(w, 8) <= 0 || At(w, 9) < 5) return "daño o alcance imposibles";
+            for (int side = 0; side < 2; side++)
+            {
+                if (!both && !w[1].Equals(side == 0 ? "0" : "1")) continue;
+                Config.Arsenal.Set(side, kind, new Weapon(Spaced(w, 10), (int)At(w, 3), reload, interval, At(w, 6), At(w, 7), At(w, 8), At(w, 9)));
+            }
+            return "";
         }
 
         private string Validate()
@@ -378,6 +437,21 @@ namespace Frente.Core
             MatchConfig c = s.Config;
             o.Append("force 0 ").Append(c.Size0).Append(" ").Append(c.Reinforcements0).Append("\nforce 1 ").Append(c.Size1).Append(" ").Append(c.Reinforcements1);
             o.Append("\nminutes ").Append(c.MaxMinutes).Append("\nseed ").Append(c.Seed).Append("\n");
+            o.Append("squad");
+            foreach (int kind in c.SquadKinds) o.Append(" ").Append(Arsenal.Classes[kind]);
+            o.Append("\n");
+            for (int side = 0; side < 2; side++)
+            {
+                o.Append("side ").Append(side).Append(" ").Append(c.SideNames[side]).Append("\n");
+                for (int kind = 0; kind < Arsenal.Classes.Length; kind++)
+                {
+                    Weapon g = c.Arsenal.Get(side, kind);
+                    o.Append("weapon ").Append(side).Append(" ").Append(Arsenal.Classes[kind]).Append(" ").Append(g.Rounds).Append(" ");
+                    o.Append(Plain((double)g.ReloadTicks / Simulation.TicksPerSecond)).Append(" ").Append(Plain((double)g.IntervalTicks / Simulation.TicksPerSecond));
+                    o.Append(" ").Append(Plain(g.Spread)).Append(" ").Append(Plain(g.DamageMin)).Append(" ").Append(Plain(g.DamageMax)).Append(" ").Append(Plain(g.Range));
+                    o.Append(" ").Append(g.Name).Append("\n");
+                }
+            }
             o.Append(c.Offensive ? "mode offensive attacker " + c.Attacker : "mode conquest").Append("\n");
             foreach (Phase p in s.Phases)
             {

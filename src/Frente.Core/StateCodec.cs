@@ -9,7 +9,7 @@ namespace Frente.Core
     /// </summary>
     public sealed class StateCodec
     {
-        public const int Version = 1;
+        public const int Version = 2;
         private readonly StringBuilder output;
         private readonly char[] input;
         private int at;

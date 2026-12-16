@@ -136,10 +136,13 @@ namespace Frente.Core
         public int ReloadUntil;
         /// <summary>Estabilidad del arma, de 0 (recién movida) a 1 (bien apuntada).</summary>
         public double Steady;
+        /// <summary>Clase: 0 fusilero, 1 apoyo, 2 asalto. No cambia aunque reciba el mando.</summary>
+        public int Kind;
+        public Weapon Weapon;
 
         public int MagazineSize()
         {
-            return Role == Role.Support ? 20 : 5;
+            return Weapon.Rounds;
         }
 
         public void Sync(StateCodec c)

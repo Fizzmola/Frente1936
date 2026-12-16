@@ -120,7 +120,8 @@ namespace Frente.Core
                     reason = why;
                 }
             }
-            if (seen >= 0)
+            bool inRange = threatDistance <= me.Weapon.Range;
+            if (seen >= 0 && inRange)
             {
                 double value = 0.9 - threatDistance / 200.0 + (cover == 1 ? 0.1 : 0.0) - me.Suppression * 0.3;
                 if (value + Keep(mind, BotAction.Engage, tick) > bestValue)
@@ -146,9 +147,9 @@ namespace Frente.Core
             {
                 int age = tick - know.Tick[remembered];
                 bool fresh = age < 70 && know.Confidence[remembered] > 0.6;
-                if (fresh && (me.Role == Role.Support || !myTurn))
+                if (fresh && inRange && (me.Kind == 1 || !myTurn))
                 {
-                    double value = me.Role == Role.Support ? 0.6 : 0.45;
+                    double value = me.Kind == 1 ? 0.6 : 0.45;
                     bool clear = world.LineOfSight(me.X, me.Y, know.X[remembered], know.Y[remembered]);
                     if (clear && value + Keep(mind, BotAction.Suppress, tick) > bestValue)
                     {

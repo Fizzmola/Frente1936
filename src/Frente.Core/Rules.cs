@@ -226,6 +226,11 @@ namespace Frente.Core
         public int MaxMinutes = 20;
         public bool Offensive;
         public int Attacker;
+        public Arsenal Arsenal = new Arsenal();
+        /// <summary>Clase de cada puesto de la escuadra; el primero la manda.</summary>
+        public int[] SquadKinds = new int[] { 0, 1, 0, 2, 0, 0 };
+        /// <summary>Solo para mostrar. La lógica usa 0 y 1.</summary>
+        public readonly string[] SideNames = new string[] { "Azul", "Rojo" };
 
         public static MatchConfig Skirmish10(long seed)
         {
