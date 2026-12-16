@@ -1,4 +1,5 @@
-"""Gestor local de Frente 1936. Uso: python gestor.py {setup,start,resume,pause,stop,status,approve,integrate,relay-test}"""
+"""Gestor de Frente 1936. Uso: python gestor.py {setup,start,resume,pause,stop,status,approve,integrate,relay-test,
+siguiente,empezar,cerrar}. Las tres últimas sirven a las sesiones interactivas, en el PC o en la nube."""
 from __future__ import annotations
 
 import sys
@@ -307,6 +308,9 @@ class Gestor:
         t["estado"], t["intentos"]["total"] = "EN CURSO", n
         C.guardar(self.ruta_cola, cola)
         base = self.repo.confirmar(f"{t['id']}: inicio del intento {n}")
+        # Subir la rama enseguida es el reclamo: las demás sesiones la ven ocupada.
+        bien, motivo = self.repo.subir(rama)
+        self.sinc = motivo if bien else f"NO sincronizado: {motivo}"
         self.decir(f"[{t['id']}] {t['titulo']}\n  intento {n} con {eleccion}")
         r = P.invocar(eleccion, self.exes[eleccion.proveedor], prompt, self.raiz, self.cfg,
                       self.lim["minutos_por_intento"] * 60, web=bool(t.get("web")),
@@ -380,12 +384,16 @@ class Gestor:
             return
         verificada = t["estado"] == "HECHA" or any(b.startswith("REVISION_HUMANA") for b in t["bloqueos"])
         if verificada:
+            self.alinear_con_develop(cola, t)
             self.repo.avanzar(DESARROLLO)
             self.repo.cambiar_a(DESARROLLO)
             self.decir(f"  {t['id']} integrada en {DESARROLLO}")
         else:
             # El código que no pasa se queda en su rama; develop solo recibe el estado de la cola.
             self.repo.cambiar_a(DESARROLLO)
+            if self.develop_al_dia():
+                suya = C.cargar(self.ruta_cola)
+                cola["tareas"] = C.validar(C.fusionar(suya, cola, {t["id"]}))["tareas"]
             self.poner_estado(intento={"tarea": t["id"], "rama": DESARROLLO, "numero": 0, "agente": "gestor"})
             C.guardar(self.ruta_cola, cola)
             self.escribir_relevo(cola, t, f"Código sin integrar en {rama}. Para retomarlo: RESUME.bat {t['id']}")
@@ -396,6 +404,196 @@ class Gestor:
         self.sinc = motivo if bien else f"NO sincronizado: {motivo}"
         self.poner_estado(rama=DESARROLLO, ultimo_commit=self.repo.head(), sincronizacion=self.sinc)
         self.diario("consolidada", tarea=t["id"], integrada=verificada)
+
+    # ---- trabajo híbrido (PC y nube) ----------------------------------
+    def horas_reclamo(self) -> float:
+        return float(self.cfg.get("hibrido", {}).get("horas_reclamo", 4))
+
+    def ocupadas(self) -> set:
+        return self.repo.ocupadas(self.horas_reclamo(), self.reloj())
+
+    def develop_al_dia(self) -> bool:
+        """Adelanta develop local hasta GitHub si es avance rápido. True si cambió."""
+        remota, local = f"refs/remotes/origin/{DESARROLLO}", f"refs/heads/{DESARROLLO}"
+        if not self.repo.existe(remota) or self.repo.es_ancestro(remota, local):
+            return False
+        if not self.repo.es_ancestro(local, remota):
+            raise Detener(f"{DESARROLLO} local y el de GitHub han divergido; hay que unirlos a mano")
+        if self.repo.rama() == DESARROLLO:
+            self.repo.git("merge", "-q", "--ff-only", remota)
+        else:
+            self.repo.git("update-ref", local, self.repo.sha(remota), self.repo.sha(local))
+        return True
+
+    def alinear_con_develop(self, cola, t) -> None:
+        """Antes de integrar, incorpora lo que otra sesión subió a develop mientras se trabajaba.
+
+        Los archivos del gestor no se fusionan como texto: la cola se combina tarea a tarea.
+        """
+        self.repo.traer()
+        self.develop_al_dia()
+        local = f"refs/heads/{DESARROLLO}"
+        if self.repo.es_ancestro(local, "HEAD"):
+            return
+        suya = C.validar(json.loads(self.repo.git("show", f"{local}:docs/BACKLOG.json")))
+        self.repo.git("merge", "-q", "--no-commit", "--no-ff", local, comprobar=False)
+        for r in ARCHIVOS_GESTOR:
+            if self.repo.ok("cat-file", "-e", f"HEAD:{r}"):
+                self.repo.git("checkout", "HEAD", "--", r)
+        conflictos = self.repo.git("diff", "--name-only", "--diff-filter=U")
+        if conflictos:
+            self.repo.git("merge", "--abort")
+            raise Detener(f"{t['id']} choca con lo que otra sesión subió a {DESARROLLO}: "
+                          + conflictos.replace("\n", ", ") + ". El trabajo sigue en su rama")
+        cola["tareas"] = C.validar(C.fusionar(suya, cola, {t["id"]}))["tareas"]
+        C.guardar(self.ruta_cola, cola)
+        self.escribir_relevo(cola, t, "Continuar con la siguiente tarea desbloqueada.")
+        self.repo.git("add", "-A")
+        self.repo.git("commit", "-q", "-m", f"Incorporar {DESARROLLO} de GitHub en {self.repo.rama()}")
+        malas = [p["orden"] for p in self.pasar_pruebas(self.regresion(cola)) if p["codigo"] != 0]
+        if malas:
+            self.repo.subir(self.repo.rama())
+            raise Detener(f"tras unir {DESARROLLO} fallan: {'; '.join(malas)}. {t['id']} queda en su rama")
+
+    def eleccion_interactiva(self, cola, donde):
+        """(tarea, rama a retomar o None, ocupadas) para una sesión interactiva en este entorno."""
+        vivas = self.repo.ramas_vivas(self.reloj())
+        abiertas = {x["id"]: x for x in cola["tareas"] if x["estado"] != "HECHA"}
+        ocupadas = {i for i, d in vivas.items() if not d["nuestra"] and d["horas"] < self.horas_reclamo()}
+        for tid, d in sorted(vivas.items(), key=lambda x: x[1]["horas"]):
+            t = abiertas.get(tid)
+            if t and tid not in ocupadas and t["estado"] != "BLOQUEADA" and C.apta(t, donde) \
+                    and C.fase(t) in self.cfg["fases_permitidas"]:
+                return t, d["rama"], ocupadas
+        return C.seleccionar(cola, self.cfg["fases_permitidas"], donde, ocupadas), None, ocupadas
+
+    def cola_de_develop(self) -> dict:
+        remota = f"refs/remotes/origin/{DESARROLLO}"
+        if self.repo.existe(remota):
+            return C.validar(json.loads(self.repo.git("show", f"{remota}:docs/BACKLOG.json")),
+                             self.cfg["pruebas_permitidas"])
+        return self.cola()
+
+    def siguiente(self) -> int:
+        """Sincroniza y dice qué hacer en esta sesión. Solo trae de GitHub; no cambia nada más."""
+        donde = entorno.actual()
+        bien, motivo = self.repo.traer()
+        cola = self.cola_de_develop()
+        self.decir(f"Entorno: {'PC del usuario' if donde == 'pc' else 'nube'} · GitHub: "
+                   f"{'actualizado' if bien else 'SIN SINCRONIZAR (' + motivo + ')'}")
+        self.decir(f"Rama actual: {self.repo.rama() or 'ninguna'} @ {self.repo.head()[:12]}"
+                   + (" · hay cambios sin guardar" if self.repo.cambios() else ""))
+        abiertas = {x["id"]: x for x in cola["tareas"] if x["estado"] != "HECHA"}
+        for tid, d in sorted(self.repo.ramas_vivas(self.reloj()).items()):
+            if tid not in abiertas:
+                continue
+            como = ("de esta sesión" if d["nuestra"] else
+                    f"ocupada por otra sesión (último cambio hace {d['horas']} h)" if d["horas"] < self.horas_reclamo()
+                    else f"interrumpida hace {d['horas']} h; se puede retomar")
+            self.decir(f"  {tid} en {d['rama']}: {como}")
+        t, rama, _ = self.eleccion_interactiva(cola, donde)
+        if t is None:
+            self.decir("Siguiente: ninguna tarea disponible en este entorno.")
+        else:
+            self.decir(f"Siguiente: {t['id']} · {t['titulo']} · perfil {t['perfil']}"
+                       + (f" · retomar {rama}" if rama else ""))
+            self.decir("  Para empezarla: python tools/orchestrator/gestor.py empezar " + t["id"])
+        if donde != "pc":
+            pc = [x["id"] for x in abiertas.values() if x.get("entorno") == "pc"]
+            if pc:
+                self.decir("Esperan al PC: " + ", ".join(pc))
+        return OK
+
+    def empezar(self, tid=None, agente="sesión interactiva") -> int:
+        return self._con_bloqueo(lambda: self._empezar(tid, agente))
+
+    def _empezar(self, tid, agente):
+        """Reclama una tarea: rama al día, EN CURSO y subida inmediata a GitHub."""
+        if self.repo.cambios():
+            raise Detener("hay cambios sin guardar; haz commit o apártalos antes de empezar otra tarea")
+        donde = entorno.actual()
+        bien, motivo = self.repo.traer()
+        if not bien:
+            raise Detener("sin GitHub no se puede reclamar una tarea: " + motivo)
+        self.repo.cambiar_a(DESARROLLO, f"refs/remotes/origin/{DESARROLLO}")
+        cola = self.cola()
+        t, rama, ocupadas = self.eleccion_interactiva(cola, donde)
+        if tid:
+            try:
+                t = C.por_id(cola, tid)
+            except KeyError:
+                raise Detener(f"no existe la tarea {tid}")
+            viva = self.repo.ramas_vivas(self.reloj()).get(tid)
+            rama = viva["rama"] if viva else None
+        if t is None:
+            raise Detener("no hay ninguna tarea disponible en este entorno")
+        if t["id"] in ocupadas:
+            raise Detener(f"{t['id']} la tiene otra sesión; elige otra con 'siguiente'")
+        if t["estado"] == "HECHA" or not C.apta(t, donde):
+            raise Detener(f"{t['id']} no se puede hacer aquí ({t['estado']}, entorno {t.get('entorno', 'cualquiera')})")
+        t["rama"] = rama or t.get("rama")
+        t["rama"] = self.repo.rama_para(t)
+        cola = self.cola()  # la de la rama, que puede traer el estado de un intento anterior
+        t = C.por_id(cola, t["id"])
+        t["rama"], t["estado"], t["bloqueos"] = self.repo.rama(), "EN CURSO", []
+        t["intentos"]["total"] += 1
+        self.sinc = "pendiente"
+        C.guardar(self.ruta_cola, cola)
+        self.escribir_relevo(cola, t, f"{agente} ({donde}) trabaja en {t['id']}. Checkpoints en {t['rama']}.")
+        self.repo.confirmar(f"{t['id']}: inicio ({agente}, {donde})")
+        bien, motivo = self.repo.subir(t["rama"])
+        if not bien:
+            raise Detener(f"no se pudo subir {t['rama']}: {motivo}. Puede que otra sesión la haya tomado: "
+                          "ejecuta 'siguiente'")
+        self.decir(f"{t['id']} reclamada en {t['rama']} y subida a GitHub.\n"
+                   "Guarda avances con commit + push a esta rama. Al terminar: "
+                   f"python tools/orchestrator/gestor.py cerrar {t['id']} --resumen \"...\"")
+        return OK
+
+    def cerrar(self, tid, resumen, agente="sesión interactiva") -> int:
+        return self._con_bloqueo(lambda: self._cerrar(tid, resumen, agente))
+
+    def _cerrar(self, tid, resumen, agente):
+        """Cierre de una sesión interactiva: pruebas reales, cola, relevo e integración en develop."""
+        donde = entorno.actual()
+        cola = self.cola()
+        try:
+            t = C.por_id(cola, tid)
+        except KeyError:
+            raise Detener(f"no existe la tarea {tid}")
+        if self.repo.rama() != t.get("rama"):
+            raise Detener(f"{tid} se trabaja en {t.get('rama')}, pero estás en {self.repo.rama()}")
+        self.repo.confirmar(f"WIP {tid}: antes de cerrar")
+        pruebas = self.pasar_pruebas(t["pruebas"])
+        fallos, humanos, t["revisiones"] = self.aceptacion(t, pruebas)
+        if not fallos:
+            previas = self.pasar_pruebas(self.regresion(cola, t))
+            pruebas += previas
+            if any(p["codigo"] != 0 for p in previas):
+                fallos.append("regresión en pruebas de tareas anteriores")
+        clase = "TEST_FAILED" if fallos else "DONE"
+        base = self.repo.git("merge-base", "HEAD", f"refs/heads/{DESARROLLO}")
+        archivos = self.repo.git("diff", "--name-only", "--no-renames", base, "HEAD").splitlines()
+        t["evidencia"] = (t["evidencia"] + [{
+            "fecha": ahora(), "intento": t["intentos"]["total"], "agente": f"{agente} ({donde})",
+            "modelo_observado": None, "clase": clase, "motivo": "; ".join(fallos),
+            "resumen": self.redactar(resumen)[:1500], "pendiente": "", "limitaciones": "",
+            "archivos": [a for a in archivos if a not in ARCHIVOS_GESTOR][:60], "pruebas": pruebas}])[-5:]
+        if fallos:
+            siguiente = "Corregir: " + "; ".join(fallos)
+        elif humanos:
+            t["estado"], t["bloqueos"] = "BLOQUEADA", ["REVISION_HUMANA: " + "; ".join(humanos)]
+            siguiente = f"Decisión importante: revisar y ejecutar APPROVE.bat {tid}"
+        else:
+            t["estado"], t["bloqueos"] = "HECHA", []
+            siguiente = "Continuar con la siguiente tarea desbloqueada."
+        self.checkpoint(cola, t, f"{'' if t['estado'] == 'HECHA' else 'WIP '}{tid}: {clase} ({agente}, {donde})", siguiente)
+        if fallos:
+            self.decir(f"{tid} sigue EN CURSO: " + "; ".join(fallos))
+            return NECESITA_USUARIO
+        self.consolidar(cola)
+        self.decir(f"{tid}: {t['estado']}. {siguiente} Sincronización: {self.sinc}")
+        return OK
 
     def resolver(self, t, clase, mensaje, humanos, r, eleccion):
         """Traduce la clase de resultado en estado de la tarea y acción del bucle."""
@@ -466,6 +664,7 @@ class Gestor:
         self.sinc = motivo if bien else f"NO sincronizado: {motivo}"
         if exigir and not bien:
             raise Detener("GitHub no está accesible: " + motivo)
+        self.ocupadas()  # marca las ramas de otras sesiones para no adoptarlas
         self.recuperar()
         self.repo.situar_en_trabajo()
         for n, (bien, motivo) in self.preparar_proveedores().items():
@@ -494,7 +693,9 @@ class Gestor:
                 return self.fin(f"Límite de {terminadas} tareas alcanzado.")
             if self.lim["max_minutos"] - (self.reloj() - inicio) / 60 < self.lim["min_minutos_para_empezar"]:
                 return self.fin("Límite de tiempo alcanzado.")
-            t = C.seleccionar(cola, self.cfg["fases_permitidas"])
+            # Otra sesión (la nube u otro agente) puede haber tomado tareas mientras tanto.
+            self.repo.traer()
+            t = C.seleccionar(cola, self.cfg["fases_permitidas"], entorno.actual(), self.ocupadas())
             if t is None:
                 abiertas = [x for x in cola["tareas"] if x["estado"] != "HECHA"]
                 fase = C.fase_por_planificar(cola, self.cfg["fases_permitidas"])
@@ -615,7 +816,7 @@ class Gestor:
         for t in cola["tareas"]:
             if t["revisiones"]:
                 self.decir(f"  Revisar antes de pasar a main: {t['id']}: {'; '.join(t['revisiones'])}")
-        sig = C.seleccionar(cola, self.cfg["fases_permitidas"])
+        sig = C.seleccionar(cola, self.cfg["fases_permitidas"], entorno.actual())
         self.decir(f"Siguiente: {sig['id'] + ' · ' + sig['titulo'] if sig else 'ninguna ejecutable'}")
         return OK
 
@@ -897,9 +1098,23 @@ def main(argv=None) -> int:
     r.add_argument("tarea", nargs="?")
     r.add_argument("--dry-run", action="store_true")
     sub.add_parser("approve").add_argument("tarea")
+    sub.add_parser("siguiente", help="sincroniza y dice qué tarea toca en este entorno")
+    e = sub.add_parser("empezar", help="reclama una tarea para una sesión interactiva")
+    e.add_argument("tarea", nargs="?")
+    e.add_argument("--agente", default="sesión interactiva")
+    c = sub.add_parser("cerrar", help="pruebas, cola, relevo e integración de una sesión interactiva")
+    c.add_argument("tarea")
+    c.add_argument("--resumen", required=True)
+    c.add_argument("--agente", default="sesión interactiva")
     a = ap.parse_args(argv)
     g = Gestor()
     try:
+        if a.orden == "siguiente":
+            return g.siguiente()
+        if a.orden == "empezar":
+            return g.empezar(a.tarea, a.agente)
+        if a.orden == "cerrar":
+            return g.cerrar(a.tarea, a.resumen, a.agente)
         if getattr(a, "dry_run", False):
             return g.simular()
         if a.orden == "start":

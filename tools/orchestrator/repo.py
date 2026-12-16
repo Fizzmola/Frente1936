@@ -23,6 +23,7 @@ TAMANO_MAX = 20 * 1024 * 1024
 
 DESARROLLO = "develop"
 ARCHIVOS_GESTOR = ("docs/BACKLOG.json", "docs/BACKLOG.md", "docs/HANDOFF.md", "docs/STATUS.md")
+RE_TAREA_RAMA = re.compile(r"^task/(F\d{2}-(?:[A-Z]\d{2}|\d{3}))(?:-|$)")
 
 
 class ErrorGit(RuntimeError):
@@ -38,6 +39,10 @@ def coincide(ruta: str, patrones) -> bool:
     return any(fnmatch.fnmatchcase(ruta.lower(), p.lower()) for p in patrones)
 
 
+def en_la_nube() -> bool:
+    return os.environ.get("CLAUDE_CODE_REMOTE", "").strip().lower() == "true"
+
+
 def slug(texto: str) -> str:
     plano = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+", "-", plano).strip("-")[:40].strip("-") or "tarea"
@@ -49,6 +54,13 @@ class Repo:
         self.repositorio = repositorio
         self.permitir_publico = permitir_publico
         self._remoto_ok = None
+        self.ajenas = set()  # ramas remotas que otra sesión tiene en marcha: no se adoptan
+
+    def marcar_ajenas(self, horas_reclamo, ahora=None) -> set:
+        vivas = self.ramas_vivas(ahora)
+        self.ajenas = {f"refs/remotes/origin/{d['rama']}" for d in vivas.values()
+                       if not d["nuestra"] and d["horas"] < horas_reclamo}
+        return {tid for tid, d in vivas.items() if f"refs/remotes/origin/{d['rama']}" in self.ajenas}
 
     # ---- básico ---------------------------------------------------------
     def git(self, *args, comprobar=True, binario=False, limite=120):
@@ -139,6 +151,37 @@ class Repo:
             refs[ref] = sha
         return refs
 
+    def ramas_vivas(self, ahora=None) -> dict:
+        """Ramas de tarea de GitHub sin integrar en origin/develop: {id: {rama, sha, horas, nuestra}}.
+
+        Es el bloqueo entre sesiones: quien empieza una tarea sube su rama enseguida y la va
+        actualizando con checkpoints. 'nuestra' indica que este checkout ya tiene esa punta.
+        """
+        base = f"refs/remotes/origin/{DESARROLLO}"
+        if not self.existe(base):
+            return {}
+        ahora = time.time() if ahora is None else ahora
+        salida = self.git("for-each-ref", "--format=%(refname) %(objectname) %(committerdate:unix)",
+                          "refs/remotes/origin/task")
+        vivas = {}
+        for linea in salida.splitlines():
+            ref, sha, fecha = linea.split()
+            m = RE_TAREA_RAMA.match(ref.split("refs/remotes/origin/", 1)[1])
+            if not m or self.es_ancestro(sha, base):
+                continue
+            nombre = ref.split("refs/remotes/origin/", 1)[1]
+            local = f"refs/heads/{nombre}"
+            nuestra = self.existe(local) and self.es_ancestro(sha, local)
+            dato = {"rama": nombre, "sha": sha, "horas": round((ahora - int(fecha)) / 3600, 2), "nuestra": nuestra}
+            previa = vivas.get(m.group(1))
+            if previa is None or dato["horas"] < previa["horas"]:
+                vivas[m.group(1)] = dato
+        return vivas
+
+    def ocupadas(self, horas_reclamo, ahora=None) -> set:
+        """Tareas que otra sesión ha movido hace menos de 'horas_reclamo' horas."""
+        return self.marcar_ajenas(horas_reclamo, ahora)
+
     def existe(self, ref) -> bool:
         return self.ok("rev-parse", "-q", "--verify", f"{ref}^{{commit}}")
 
@@ -148,7 +191,8 @@ class Repo:
     def punta_unica(self, base) -> str | None:
         """Rama de tarea más avanzada que contiene 'base'. None si no hay; se detiene si divergen."""
         cabeza = self.sha(base)
-        delante = {r: s for r, s in self.ramas_tarea().items() if s != cabeza and self.es_ancestro(cabeza, s)}
+        delante = {r: s for r, s in self.ramas_tarea().items()
+                   if r not in self.ajenas and s != cabeza and self.es_ancestro(cabeza, s)}
         if not delante:
             return None
         shas = set(delante.values())
@@ -232,6 +276,9 @@ class Repo:
     # ---- remoto ---------------------------------------------------------
     def url_autorizada(self, url: str) -> bool:
         m = re.match(r"^(?:https://(?:[^@/]+@)?github\.com/|git@github\.com:|ssh://git@github\.com/)(.+?)(?:\.git)?/?$", url, re.I)
+        if not m and en_la_nube():
+            # Claude Code en la nube pasa Git por un proxy local que reenvía a GitHub.
+            m = re.match(r"^https?://(?:[^@/]+@)?(?:127\.0\.0\.1|localhost)(?::\d+)?/git/(.+?)(?:\.git)?/?$", url, re.I)
         return bool(m) and m.group(1).lower() == self.repositorio.lower()
 
     def gh(self, *args, limite=60):
@@ -259,6 +306,8 @@ class Repo:
         if not all(self.url_autorizada(u) for u in urls):
             return False, "'origin' no es el repositorio autorizado"
         p = self.gh("repo", "view", self.repositorio, "--json", "isPrivate,nameWithOwner")
+        if p is None and en_la_nube() and self.permitir_publico:
+            return True, "nube sin GitHub CLI: destino comprobado por URL, visibilidad sin comprobar"
         if p is None or p.returncode:
             return False, "no se pudo comprobar la visibilidad con GitHub CLI (gh auth login)"
         d = json.loads(p.stdout)

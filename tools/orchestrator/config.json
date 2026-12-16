@@ -4,6 +4,9 @@
   "exigir_configuracion_compartida": true,
   "fases_permitidas": ["F00", "F01", "F02", "F03"],
   "proveedores": ["claude", "codex"],
+  "hibrido": {
+    "horas_reclamo": 4
+  },
   "limites": {
     "max_tareas": 5,
     "max_minutos": 90,

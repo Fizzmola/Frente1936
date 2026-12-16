@@ -353,7 +353,8 @@
       },
       "rama": null,
       "evidencia": [],
-      "revisiones": []
+      "revisiones": [],
+      "entorno": "pc"
     },
     {
       "id": "F00-A06",
@@ -388,7 +389,8 @@
       },
       "rama": null,
       "evidencia": [],
-      "revisiones": []
+      "revisiones": [],
+      "entorno": "pc"
     },
     {
       "id": "F00-A07",
@@ -1136,7 +1138,8 @@
         }
       ],
       "revisiones": [],
-      "notas": "El usuario abre y compila desde el editor. Los agentes no ejecutan Unity (ADR 0005)."
+      "notas": "El usuario abre y compila desde el editor. Los agentes no ejecutan Unity (ADR 0005).",
+      "entorno": "pc"
     },
     {
       "id": "F01-002",
@@ -1169,7 +1172,8 @@
       "bloqueos": [],
       "evidencia": [],
       "revisiones": [],
-      "notas": ""
+      "notas": "",
+      "entorno": "pc"
     },
     {
       "id": "F02-005",
@@ -1268,7 +1272,8 @@
       "bloqueos": [],
       "evidencia": [],
       "revisiones": [],
-      "notas": ""
+      "notas": "",
+      "entorno": "pc"
     },
     {
       "id": "F03-002",
@@ -1299,7 +1304,8 @@
       "bloqueos": [],
       "evidencia": [],
       "revisiones": [],
-      "notas": ""
+      "notas": "",
+      "entorno": "pc"
     },
     {
       "id": "F02-006",
@@ -1391,7 +1397,8 @@
       "bloqueos": [],
       "evidencia": [],
       "revisiones": [],
-      "notas": ""
+      "notas": "",
+      "entorno": "pc"
     },
     {
       "id": "F04-001",
@@ -1763,6 +1770,57 @@
           "limitaciones": "Los controles no se han probado en Unity."
         }
       ],
+      "revisiones": [],
+      "notas": ""
+    },
+    {
+      "id": "F00-A10",
+      "titulo": "Trabajo alterno entre el PC y la nube",
+      "prioridad": 1,
+      "dependencias": [
+        "F00-A07"
+      ],
+      "perfil": "COMPLEJO",
+      "objetivo": "Continuar el desarrollo desde el PC o desde sesiones en la nube sin gestionar ramas a mano: detectar el entorno, elegir tareas compatibles, reclamar una tarea subiendo su rama, retomar ramas interrumpidas e integrar en develop aunque otra sesión lo haya movido.",
+      "fuera_de_alcance": "Servicios externos, bloqueos en servidores propios, cambiar el flujo de main.",
+      "archivos_previstos": [
+        "tools/orchestrator/cola.py",
+        "tools/orchestrator/repo.py",
+        "tools/orchestrator/gestor.py",
+        "tools/orchestrator/entorno.py",
+        "tools/sesion_inicio.sh",
+        ".claude/settings.json",
+        "tests/orchestrator/test_hibrido.py",
+        "CLAUDE.md"
+      ],
+      "pruebas": [
+        [
+          "{python}",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/orchestrator"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Dos clones sobre el mismo remoto trabajan a la vez sin pisarse y la cola de develop conserva el trabajo de los dos"
+        },
+        {
+          "tipo": "revision",
+          "texto": "Primera sesión real en la nube: el hook muestra la tarea y 'empezar' sube la rama a través del proxy de Git"
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
       "revisiones": [],
       "notas": ""
     }

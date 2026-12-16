@@ -8,6 +8,8 @@ Prioridad del producto: primera batalla jugable e IA convincente antes que núme
 
 Aplica el perfil de modelo indicado por la tarea (NORMAL por defecto, esfuerzo medio si disponible). No uses APIs de pago ni cambies modelos sin soporte del cliente. Implementa, prueba, registra evidencia, actualiza el handoff y crea un checkpoint; sube al remoto si está autorizado. No finjas pruebas ni sincronización. Termina el proceso hijo al cerrar la microtarea; el orquestador iniciará la siguiente automáticamente si está en modo activo y no hay bloqueos. No implementar campaña estratégica.
 
+En una sesión interactiva (no lanzada por el gestor) usa `python tools/orchestrator/gestor.py siguiente`, `empezar` y `cerrar`, como explica la sección 6.8 de `CLAUDE.md`. Si te lanza el gestor, no los uses: él hace los commits.
+
 Si trabajas en remoto sin acceso al PC, no declares haber medido su GPU ni ejecutado allí el juego. Deja instrucciones reproducibles para la prueba local.
 
 ## Investigación de otros juegos

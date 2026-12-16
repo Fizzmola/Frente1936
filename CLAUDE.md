@@ -334,6 +334,16 @@ No llamar recursivamente al propio orquestador desde un agente hijo; el proceso 
 
 START.bat inicia la cola permitida; PAUSE.bat solicita pausa al finalizar la tarea actual; RESUME.bat retoma desde el checkpoint; STATUS.bat muestra tarea, modelo, estado, pruebas y bloqueos; STOP.bat solicita parada segura. Incluir dry-run que no invoca modelos ni modifica el repositorio. Los registros locales detallados se excluyen de Git si contienen datos sensibles; subir únicamente resúmenes redactados y evidencia necesaria. El usuario no debe cambiar modelos manualmente en funcionamiento normal.
 
+## 6.8 Trabajo alterno entre el PC y la nube
+
+GitHub es la única fuente de verdad: el PC no tiene por qué estar encendido. El hook `SessionStart` (`.claude/settings.json` → `tools/sesion_inicio.sh`) trae GitHub al abrir cada sesión y dice qué tarea toca; en la nube instala además .NET 10 si falta.
+
+- **Entorno.** `gestor.py` lo detecta (`CLAUDE_CODE_REMOTE=true` o no Windows → nube; `FRENTE_ENTORNO` lo fuerza). Las tareas con `"entorno": "pc"` en `BACKLOG.json` (Unity, GPU, suscripciones) solo se eligen en el PC.
+- **Reclamo.** Una tarea está ocupada si su rama `task/…` está en GitHub sin integrar y ha cambiado hace menos de `hibrido.horas_reclamo` (4 h). Pasado ese tiempo está interrumpida y cualquier sesión la retoma en esa misma rama.
+- **Sesión interactiva (nube o PC):** `python tools/orchestrator/gestor.py siguiente` → `empezar [ID]` (crea o retoma la rama, la marca EN CURSO y la sube) → trabajo con commit + `git push` de la rama tras cada paso verificable → `cerrar ID --resumen "..."` (pruebas reales, cola, HANDOFF, STATUS, integración en develop y subida).
+- **Gestor automático en el PC (START.bat):** se salta lo que tiene otra sesión, sube la rama al empezar cada intento y, antes de integrar, une lo que otra sesión haya subido a develop. `BACKLOG.json` se combina tarea a tarea, nunca como texto.
+- No escribir dos sesiones en la misma tarea. Si `empezar` no puede subir la rama, otra sesión se adelantó: `siguiente` otra vez.
+
 ## 7. Arranque y validación
 
 F00-001 y F00-A01 a F00-A04 están hechas: no se repiten. `docs/VALIDATION.md` distingue lo probado de verdad de lo simulado; nadie convierte una prueba simulada en real sin ejecutarla. `SETUP.bat` realiza las comprobaciones en el PC y cierra F00-A05 y F00-A06.

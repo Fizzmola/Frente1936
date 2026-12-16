@@ -18,6 +18,19 @@ gpu=@(Get-CimInstance Win32_VideoController | ForEach-Object {$_.Name+' (control
 """
 
 
+def actual() -> str:
+    """'pc' en el Windows del usuario; 'remoto' en una sesión en la nube.
+
+    FRENTE_ENTORNO=pc|remoto lo fuerza. Claude Code en la nube define CLAUDE_CODE_REMOTE=true.
+    """
+    forzado = os.environ.get("FRENTE_ENTORNO", "").strip().lower()
+    if forzado in ("pc", "remoto"):
+        return forzado
+    if os.environ.get("CLAUDE_CODE_REMOTE", "").strip().lower() == "true" or os.name != "nt":
+        return "remoto"
+    return "pc"
+
+
 def _orden(*argv):
     exe = shutil.which(argv[0])
     if not exe:

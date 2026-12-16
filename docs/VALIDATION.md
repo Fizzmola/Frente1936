@@ -8,6 +8,17 @@
 Todavía nada: falta ejecutar `SETUP.bat`.
 <!-- /AUTO -->
 
+### En el PC del usuario, desde una sesión de Claude Code (2026-12-16)
+
+Ryzen 9 7900X3D, 32 GB, RTX 4080 SUPER, Windows 11, .NET SDK 10.0.405, Python 3.13.
+
+| Comprobación | Resultado |
+|---|---|
+| `dotnet test tests/Frente.Core.Tests` | 31 de 31 |
+| `dotnet build tests/Unity.CompileCheck` | Correcto, sin avisos |
+| Pruebas del gestor, con las 10 nuevas del trabajo alterno PC/nube | 102 de 102 |
+| `tools/sesion_inicio.sh` con Git Bash | Muestra entorno, rama y tarea siguiente |
+
 ### En GitHub Actions (máquinas de GitHub, no el PC del usuario)
 
 Se repite en cada subida a `develop` o `task/**`. Gratis en repositorios públicos. Flujo: `.github/workflows/validate.yml`.
@@ -40,6 +51,7 @@ La primera medición, hecha con una traducción a Java, se repitió con .NET: la
 
 - **Unity:** el proyecto no se ha abierto en el editor ni se ha generado ninguna build. Apuntado, sonido, interfaz, guardado desde el menú y `BENCHMARK.bat` están escritos, no probados.
 - **PC del usuario:** SETUP.bat, Claude y Codex con sus suscripciones, y rendimiento en la RTX 4080.
+- **Nube:** que el hook se ejecute al abrir una sesión remota, que instale .NET y que `empezar` suba la rama por el proxy de Git de Claude. Las pruebas lo simulan con dos clones y `FRENTE_ENTORNO`.
 
 ## Solo simulado
 

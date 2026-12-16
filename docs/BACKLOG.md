@@ -36,6 +36,7 @@
 | F03-004 | HECHA | 2 | CRITICO | Despliegue, configuración de partida y espectador | F01-004 | — |
 | F02-010 | PENDIENTE | 2 | CRITICO | Menos dudas con el mando adaptable | F02-007 | — |
 | F02-011 | HECHA | 2 | CRITICO | Órdenes del jugador a su escuadra | F03-004 | — |
+| F00-A10 | PENDIENTE | 1 | COMPLEJO | Trabajo alterno entre el PC y la nube | F00-A07 | — |
 
 ## F00-A05 · Validación real en el PC Windows
 
@@ -48,6 +49,8 @@ Ejecutar SETUP.bat: pruebas del gestor en Windows, hardware, sesión de Claude C
 - (archivo) Entorno real registrado
 - (archivo) Resultados reales separados de los simulados
 
+**Entorno:** solo en el PC del usuario.
+
 **Notas:** La cierra SETUP.bat; no la ejecuta un agente.
 
 ## F00-A06 · Sincronización, Codex y relevo real
@@ -59,6 +62,8 @@ Comprobar que todas las ramas tienen el mismo SHA en GitHub, que Codex responde 
 **Aceptación:**
 
 - (archivo) SHA, modelos observados y ensayo de relevo
+
+**Entorno:** solo en el PC del usuario.
 
 **Notas:** La cierra SETUP.bat. La cuota del ensayo es forzada.
 
@@ -73,6 +78,8 @@ El proyecto de game/ ya está escrito: batalla, cámaras, control, relevo, menú
 - (archivo) Instrucciones de build
 - (humano) Abrir el proyecto y comprobar la build en el PC
 
+**Entorno:** solo en el PC del usuario.
+
 **Notas:** El usuario abre y compila desde el editor. Los agentes no ejecutan Unity (ADR 0005).
 
 ## F01-002 · Benchmark de renderizado de entidades
@@ -85,6 +92,8 @@ La medida ya está escrita (FrameBenchmark.cs y BENCHMARK.bat). Ejecutarla con l
 
 - (humano) Ejecutar la build en la RTX 4080 y revisar los CSV
 
+**Entorno:** solo en el PC del usuario.
+
 ## F03-001 · Afinar la batalla 3D en Unity
 
 Con el proyecto ya abierto: corregir escala, animación provisional, luz y lectura de bandos, y medir 10 contra 10 y 32 contra 32 en el PC.
@@ -94,6 +103,8 @@ Con el proyecto ya abierto: corregir escala, animación provisional, luz y lectu
 **Aceptación:**
 
 - (humano) Ver la batalla en el PC
+
+**Entorno:** solo en el PC del usuario.
 
 ## F03-002 · Control en primera y tercera persona
 
@@ -105,6 +116,8 @@ Con el control ya escrito: ajustar cámara, puntería, respuesta y cambio de sol
 
 - (humano) Jugar una batalla y valorar el control
 
+**Entorno:** solo en el PC del usuario.
+
 ## F03-003 · Primera build jugable
 
 Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque sin red (RGD-14 y RGD-17).
@@ -115,6 +128,8 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 
 - (humano) Jugar una Conquista completa en cada bando
 
+**Entorno:** solo en el PC del usuario.
+
 ## F02-010 · Menos dudas con el mando adaptable
 
 Los cambios de acción subieron de 16,8 a 19,8 por bot y minuto en 32 contra 32. Localizar qué acciones alternan y reducirlo sin perder remontadas.
@@ -124,3 +139,14 @@ Los cambios de acción subieron de 16,8 a 19,8 por bot y minuto en 32 contra 32.
 **Aceptación:**
 
 - (pruebas) Por debajo de 17,5 con líder a mitad de partida por debajo del 88 %
+
+## F00-A10 · Trabajo alterno entre el PC y la nube
+
+Continuar el desarrollo desde el PC o desde sesiones en la nube sin gestionar ramas a mano: detectar el entorno, elegir tareas compatibles, reclamar una tarea subiendo su rama, retomar ramas interrumpidas e integrar en develop aunque otra sesión lo haya movido.
+
+**Fuera de alcance:** Servicios externos, bloqueos en servidores propios, cambiar el flujo de main.
+
+**Aceptación:**
+
+- (pruebas) Dos clones sobre el mismo remoto trabajan a la vez sin pisarse y la cola de develop conserva el trabajo de los dos
+- (revision) Primera sesión real en la nube: el hook muestra la tarea y 'empezar' sube la rama a través del proxy de Git

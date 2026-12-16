@@ -17,6 +17,8 @@ PERFILES = ("LIGERO", "NORMAL", "COMPLEJO", "CRITICO")
 # humano: decisión importante, detiene a las tareas dependientes.
 # revision: vistazo posterior; no detiene el desarrollo, solo el paso a main.
 TIPOS_ACEPTACION = ("pruebas", "archivo", "humano", "revision")
+# pc: necesita el ordenador del usuario (Unity, GPU, sus suscripciones). cualquiera: también la nube.
+ENTORNOS = ("cualquiera", "pc")
 RE_ID = re.compile(r"^F\d{2}-(?:[A-Z]\d{2}|\d{3})$")
 OBLIGATORIOS = (
     "id", "titulo", "prioridad", "dependencias", "perfil", "objetivo",
@@ -70,6 +72,8 @@ def errores(cola: dict, pruebas_permitidas=None) -> list:
             fallos.append(f"{tid}: estado desconocido {t['estado']!r}")
         if t["perfil"] not in PERFILES:
             fallos.append(f"{tid}: perfil desconocido {t['perfil']!r}")
+        if t.get("entorno", "cualquiera") not in ENTORNOS:
+            fallos.append(f"{tid}: entorno desconocido {t.get('entorno')!r}")
         if type(t["prioridad"]) is not int or t["prioridad"] < 1:
             fallos.append(f"{tid}: prioridad debe ser un entero >= 1")
         if not isinstance(t["dependencias"], list):
@@ -162,18 +166,42 @@ def fase(tarea: dict) -> str:
     return tarea["id"].split("-")[0]
 
 
-def seleccionar(cola: dict, fases_permitidas) -> dict | None:
-    """La tarea EN CURSO va siempre primero; si no, prioridad y orden de la cola."""
+def apta(tarea: dict, entorno: str) -> bool:
+    """El PC puede hacerlo todo; la nube, solo lo que no necesita el PC."""
+    return entorno == "pc" or tarea.get("entorno", "cualquiera") == "cualquiera"
+
+
+def seleccionar(cola: dict, fases_permitidas, entorno="pc", ocupadas=()) -> dict | None:
+    """La tarea EN CURSO va siempre primero; si no, prioridad y orden de la cola.
+
+    'ocupadas' son las tareas que otra sesión tiene en marcha (rama reciente en GitHub).
+    """
     for t in cola["tareas"]:
         if t["estado"] == "EN CURSO":
-            return t if fase(t) in fases_permitidas else None
+            if fase(t) in fases_permitidas and apta(t, entorno) and t["id"] not in ocupadas:
+                return t
+            return None
     hechas = {t["id"] for t in cola["tareas"] if t["estado"] == "HECHA"}
     listas = [
         (t["prioridad"], n, t) for n, t in enumerate(cola["tareas"])
         if t["estado"] == "PENDIENTE" and fase(t) in fases_permitidas
         and all(d in hechas for d in t["dependencias"])
+        and apta(t, entorno) and t["id"] not in ocupadas
     ]
     return min(listas, key=lambda x: x[:2])[2] if listas else None
+
+
+def fusionar(suya: dict, nuestra: dict, propias) -> dict:
+    """Cola de develop con nuestras tareas encima: la otra sesión no pierde su estado ni nosotros el nuestro.
+
+    'propias' son los ids que ha tocado esta sesión; las tareas nuevas de cualquiera de las dos se conservan.
+    """
+    nuestras = {t["id"]: t for t in nuestra["tareas"]}
+    resultado = dict(suya, tareas=[nuestras[t["id"]] if t["id"] in propias and t["id"] in nuestras else t
+                                   for t in suya["tareas"]])
+    ids = {t["id"] for t in resultado["tareas"]}
+    resultado["tareas"] += [t for t in nuestra["tareas"] if t["id"] not in ids]
+    return resultado
 
 
 def incorporar(cola: dict, propuestas, fases, pruebas_permitidas, maximo=8):
@@ -295,6 +323,8 @@ def vista_markdown(cola: dict) -> str:
         lineas += ["", f"## {t['id']} · {t['titulo']}", "", t["objetivo"], "",
                    f"**Fuera de alcance:** {t['fuera_de_alcance']}", "", "**Aceptación:**", ""]
         lineas += [f"- ({a['tipo']}) {a['texto']}" for a in t["aceptacion"]]
+        if t.get("entorno") == "pc":
+            lineas += ["", "**Entorno:** solo en el PC del usuario."]
         if t.get("notas"):
             lineas += ["", f"**Notas:** {t['notas']}"]
     return "\n".join(lineas) + "\n"
