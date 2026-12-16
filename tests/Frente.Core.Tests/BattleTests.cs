@@ -1,0 +1,233 @@
+using System;
+using Frente.Core;
+using Xunit;
+
+namespace Frente.Core.Tests
+{
+    public sealed class BattleTests
+    {
+        private static Simulation Create(MatchConfig config)
+        {
+            return new Simulation(TestField.Create(), config, config.Conquest());
+        }
+
+        private static void Run(Simulation sim, int ticks)
+        {
+            for (int i = 0; i < ticks && !sim.Finished; i++) sim.Step();
+        }
+
+        private static Soldier[] Duel(Simulation sim, double ax, double ay, double bx, double by)
+        {
+            // Aparta a todos salvo a uno por bando, para montar una situación controlada.
+            foreach (Soldier s in sim.Soldiers) s.Alive = false;
+            Soldier a = sim.Soldiers[0];
+            Soldier b = sim.Soldiers[10];
+            a.Alive = true;
+            b.Alive = true;
+            a.X = ax;
+            a.Y = ay;
+            b.X = bx;
+            b.Y = by;
+            return new Soldier[] { a, b };
+        }
+
+        private static void Observe(Simulation sim, Soldier s, int times)
+        {
+            Perception p = new Perception(sim.World, new Rng(3));
+            for (int i = 0; i < times; i++) p.Observe(s, sim.Soldiers, 100 + i * 5);
+        }
+
+        [Fact]
+        public void TenAgainstTenAlwaysFinishesWithoutPlayer()
+        {
+            int wins0 = 0;
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                Simulation sim = Create(MatchConfig.Skirmish10(seed));
+                Run(sim, 30000);
+                Assert.True(sim.Finished);
+                Assert.True(sim.Metrics.Deaths > 0);
+                if (sim.Winner == 0) wins0++;
+            }
+            Assert.True(wins0 >= 3 && wins0 <= 17);
+        }
+
+        [Fact]
+        public void ThirtyTwoAgainstThirtyTwoFinishes()
+        {
+            Simulation sim = Create(MatchConfig.Battle32(1));
+            Run(sim, 30000);
+            Assert.True(sim.Finished);
+        }
+
+        [Fact]
+        public void SameSeedGivesSameBattleAndOtherSeedDoesNot()
+        {
+            Simulation a = Create(MatchConfig.Skirmish10(7));
+            Simulation b = Create(MatchConfig.Skirmish10(7));
+            Simulation c = Create(MatchConfig.Skirmish10(8));
+            Run(a, 2500);
+            Run(b, 2500);
+            Run(c, 2500);
+            Assert.Equal(a.Checksum(), b.Checksum());
+            Assert.True(a.Checksum() != c.Checksum());
+        }
+
+        /// <summary>
+        /// Auditoría de omnisciencia: mover a los adversarios que un bot no conoce
+        /// no puede cambiar lo que decide.
+        /// </summary>
+        [Fact]
+        public void UnknownEnemiesNeverInfluenceDecisions()
+        {
+            int audited = 0;
+            for (int ticks = 100; ticks <= 2500; ticks += 120)
+            {
+                for (int bot = 0; bot < 20; bot += 3)
+                {
+                    Simulation a = Create(MatchConfig.Skirmish10(21));
+                    Simulation b = Create(MatchConfig.Skirmish10(21));
+                    Run(a, ticks);
+                    Run(b, ticks);
+                    Soldier x = a.Soldiers[bot];
+                    Soldier y = b.Soldiers[bot];
+                    if (!x.Alive) continue;
+                    foreach (Soldier enemy in b.Soldiers)
+                    {
+                        if (enemy.Side == y.Side || y.Knowledge.Tick[enemy.Id] >= 0) continue;
+                        enemy.X = y.X + 1.0;
+                        enemy.Y = y.Y + 1.0;
+                        enemy.Alive = true;
+                        audited++;
+                    }
+                    a.Think(x);
+                    b.Think(y);
+                    Assert.True(x.Mind.Action == y.Mind.Action);
+                    Assert.Equal(x.Intent.MoveX, y.Intent.MoveX);
+                    Assert.Equal(x.Intent.MoveY, y.Intent.MoveY);
+                    Assert.Equal(x.Intent.LookX, y.Intent.LookX);
+                    Assert.True(x.Intent.Fire == y.Intent.Fire);
+                }
+            }
+            Assert.True(audited > 300);
+        }
+
+        [Fact]
+        public void WallAndBackHideTheEnemy()
+        {
+            Simulation sim = Create(MatchConfig.Skirmish10(1));
+            // Muro alto entre x=72 y 82, y=54 y 62.
+            Soldier[] d = Duel(sim, 66, 58, 88, 58);
+            Observe(sim, d[0], 60);
+            Assert.True(d[0].Knowledge.Tick[d[1].Id] < 0);
+            d = Duel(sim, 20, 5, 40, 5);
+            d[0].LookX = -1.0;
+            Observe(sim, d[0], 60);
+            Assert.True(d[0].Knowledge.Tick[d[1].Id] < 0);
+            d[0].LookX = 1.0;
+            Observe(sim, d[0], 60);
+            Assert.True(d[0].Knowledge.Visible[d[1].Id]);
+        }
+
+        [Fact]
+        public void LastKnownPositionIsKeptAndThenForgotten()
+        {
+            Simulation sim = Create(MatchConfig.Skirmish10(1));
+            Soldier[] d = Duel(sim, 20, 5, 40, 5);
+            Observe(sim, d[0], 60);
+            // Se marcha fuera del alcance de la vista.
+            d[1].X = 230;
+            d[1].Y = 150;
+            Perception p = new Perception(sim.World, new Rng(3));
+            p.Observe(d[0], sim.Soldiers, 405);
+            Assert.True(!d[0].Knowledge.Visible[d[1].Id]);
+            Assert.True(Math.Abs(d[0].Knowledge.X[d[1].Id] - 40.0) < 0.01);
+            for (int i = 0; i < 120; i++) p.Observe(d[0], sim.Soldiers, 410 + i * 5);
+            Assert.True(d[0].Knowledge.Tick[d[1].Id] < 0);
+        }
+
+        [Fact]
+        public void NobodyEntersAnObstacle()
+        {
+            Simulation sim = Create(MatchConfig.Battle32(4));
+            for (int i = 0; i < 3000 && !sim.Finished; i++)
+            {
+                sim.Step();
+                if (i % 10 != 0) continue;
+                foreach (Soldier s in sim.Soldiers) Assert.True(!s.Alive || !sim.World.Collides(s.X, s.Y));
+            }
+        }
+
+        [Fact]
+        public void EverySectorIsReachableAndMapIsSymmetric()
+        {
+            World w = TestField.Create();
+            Pathfinder p = new Pathfinder(w);
+            foreach (Sector s in w.Sectors)
+            {
+                int goal = w.NearestFree(s.X, s.Y, 1);
+                Assert.True(p.Find(w.CellAt(9, 80), goal, 1).Length > 0);
+                Assert.True(p.Find(w.CellAt(231, 80), goal, -1).Length > 0);
+            }
+            int cells = w.Columns * w.Rows;
+            for (int c = 0; c < cells; c++) Assert.True(w.IsFree(c) == w.IsFree(cells - 1 - c));
+        }
+
+        [Fact]
+        public void LeadershipPassesToSurvivor()
+        {
+            Simulation sim = Create(MatchConfig.Skirmish10(5));
+            Run(sim, 20);
+            Squad q = sim.Squads[0];
+            int before = q.LeaderId;
+            sim.Soldiers[before].Alive = false;
+            Run(sim, 20);
+            Assert.True(q.LeaderId != before);
+            Assert.True(sim.Soldiers[q.LeaderId].Alive);
+            Assert.True(sim.Soldiers[q.LeaderId].Role == Role.Leader);
+        }
+
+        [Fact]
+        public void PlayerCanSwitchBetweenLivingSoldiersOfTheSameSide()
+        {
+            Simulation sim = Create(MatchConfig.Skirmish10(5));
+            Run(sim, 40);
+            double x = sim.Soldiers[1].X;
+            Assert.True(sim.AssignController(1, 99));
+            Assert.Equal(x, sim.Soldiers[1].X);
+            Intent wanted = new Intent();
+            wanted.MoveX = -1.0;
+            Assert.True(sim.Submit(99, 1, wanted));
+            Assert.True(!sim.Submit(99, 2, wanted));
+            Assert.True(!sim.Submit(Soldier.AiController, 2, wanted));
+            Run(sim, 20);
+            Assert.True(sim.Soldiers[1].X < x);
+            Assert.True(sim.AssignController(3, 99));
+            Assert.Equal(Soldier.AiController, sim.Soldiers[1].ControllerId);
+            Assert.True(!sim.AssignController(12, 99));
+            sim.Soldiers[4].Alive = false;
+            Assert.True(!sim.AssignController(4, 99));
+        }
+
+        [Fact]
+        public void SectorNeedsPresenceAndReinforcementsAreConfigurable()
+        {
+            MatchConfig config = MatchConfig.Skirmish10(1);
+            config.Size1 = 6;
+            config.Reinforcements0 = 3;
+            Simulation sim = Create(config);
+            Assert.Equal(16, sim.Soldiers.Length);
+            Assert.Equal(3, sim.Reinforcements[0]);
+            foreach (Soldier s in sim.Soldiers) s.Alive = false;
+            sim.Soldiers[0].Alive = true;
+            sim.Soldiers[0].X = 120;
+            sim.Soldiers[0].Y = 80;
+            SectorControlRule rule = new SectorControlRule();
+            for (int i = 0; i < 400; i++) rule.Tick(sim);
+            Assert.Equal(-1, sim.World.Sectors[1].Owner);
+            for (int i = 0; i < 500; i++) rule.Tick(sim);
+            Assert.Equal(0, sim.World.Sectors[1].Owner);
+            Assert.Equal(-1, sim.World.Sectors[0].Owner);
+        }
+    }
+}

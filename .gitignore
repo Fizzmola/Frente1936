@@ -17,6 +17,9 @@ __pycache__/
 .idea/
 *.user
 
+# Repeticiones
+/battle*.json
+
 # Compilación (.NET / motores)
 [Bb]in/
 [Oo]bj/

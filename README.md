@@ -2,7 +2,7 @@
 
 FPS/TPS independiente ambientado en la Guerra Civil española, con IA local. Primero, una batalla de 32 contra 32 divertida y con bots convincentes; la escala crece después. La guía está en [CLAUDE.md](CLAUDE.md) y el diseño en [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md).
 
-**Estado:** existe el gestor de desarrollo automático. Todavía no hay juego, motor elegido ni medidas de rendimiento. Lo comprobado de verdad está en [docs/VALIDATION.md](docs/VALIDATION.md).
+**Estado:** existe el gestor de desarrollo automático. Dos bandos de bots ya juegan solos una Conquista sin gráficos, pendiente de compilar con .NET. Todavía no hay motor, jugador ni medidas de rendimiento. Lo comprobado de verdad está en [docs/VALIDATION.md](docs/VALIDATION.md).
 
 ## Primera vez en Windows
 
@@ -36,8 +36,17 @@ FPS/TPS independiente ambientado en la Guerra Civil española, con IA local. Pri
 
 Cada tarea usa su rama `task/...`. Al superar sus pruebas y las anteriores, pasa sola a `develop` y empieza la siguiente. `main` solo avanza cuando tú ejecutas `INTEGRATE.bat`. Los límites y las fases están en `tools/orchestrator/config.json`; los modelos, en `docs/models.json`.
 
+## Ver una batalla
+
+```bat
+dotnet run --project src/Frente.Headless -- 10 8 1 battle.json
+```
+
+Abre `tools/battle_viewer/index.html` en el navegador y carga `battle.json`.
+
 ## Pruebas
 
 ```bat
 py -3 -m unittest discover -s tests/orchestrator
+dotnet test tests/Frente.Core.Tests
 ```

@@ -1,6 +1,17 @@
 # Diseño técnico
 
-Estado: arquitectura propuesta. Todavía no hay código de juego. El motor no está elegido.
+Estado: existe la primera versión del núcleo, sin gráficos. Falta compilarla con .NET. Unity es el primer motor a medir ([ADR 0004](decisions/0004-first-engine-candidate.md)).
+
+| Archivo de `src/Frente.Core` | Contenido |
+|---|---|
+| `Simulation.cs` | Paso fijo de 20 Hz, controladores, disparos simultáneos, métricas |
+| `Perception.cs` | Único paso de la verdad al conocimiento de cada bot |
+| `BotBrain.cs` | Decisión por utilidad. Recibe `BotView`, que no da acceso a los adversarios |
+| `Squad.cs`, `Commander.cs` | Saltos alternos, reunión, repliegue, relevo del mando y reparto de sectores |
+| `Rules.cs` | Piezas de Conquista y presets |
+| `World.cs`, `Pathfinder.cs` | Campo de pruebas simétrico, coberturas y A* |
+
+Cómo ver una batalla: `dotnet run --project src/Frente.Headless -- 10 8 1 battle.json` y abrir el archivo en `tools/battle_viewer/index.html`. Cambia `10` por `32` para la batalla grande; `8` es la semilla.
 
 ## 1. Decisión provisional: núcleo separado del motor
 
@@ -65,6 +76,8 @@ Cada escenario es un archivo con mapa, fuerzas, semilla, duración y lo que debe
 | Fuerzas iguales | Ningún bando gana de forma sistemática en un mapa simétrico |
 | Batalla completa | Termina con resultado válido sin intervención |
 
+Hoy están en `BattleTests.cs` y cubren contacto oculto, última posición, obstáculos, mando caído y batalla completa. La auditoría de omnisciencia mueve a los adversarios desconocidos y exige que la decisión no cambie. Faltan como archivos de datos.
+
 ## 6. Métricas
 
 **Invariantes: cualquier fallo rechaza el cambio.** Decisiones basadas en información no percibida: 0. Estados inválidos o errores: 0. Misma semilla y build, mismo resultado.
@@ -81,6 +94,25 @@ Cada escenario es un archivo con mapa, fuerzas, semilla, duración y lo que debe
 | Cambios de decisión por minuto | |
 | Victorias por bando en mapa simétrico | |
 | Órdenes cumplidas, rechazadas y motivo | |
+
+### Línea base (2026-12-16, 400 semillas por escala)
+
+Obtenida con el código traducido a Java, no con .NET: hay que repetirla.
+
+| | 10 contra 10 | 32 contra 32 |
+|---|---|---|
+| Batallas terminadas | 400 de 400 | 400 de 400 |
+| Victorias por bando | 206 – 194 | 224 – 176 |
+| Duración mediana | 311 s | 329 s |
+| Bajas medianas | 92 | 339 |
+| Acierto de disparo | 15 % | 17 % |
+| Decisiones sin progreso al moverse | 5,9 % | 5,1 % |
+| A cubierto estando amenazado | 38 % | 38 % |
+| Cambios de acción por bot y minuto | 30 | 26 |
+| Cambios de sector por partida | 5,1 | 3,7 |
+| Vuelcos de ventaja por partida | 0,54 | 0,20 |
+
+Defectos conocidos: quien toma ventaja casi nunca la pierde, sobre todo en 32 contra 32; los bots cambian de idea demasiado; y en esa escala queda una posible ventaja pequeña del bando 0, aún sin explicar.
 
 Los umbrales se fijan después de medir la línea base. Una métrica buena no demuestra que la IA sea divertida: hace falta jugar.
 

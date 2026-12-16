@@ -1,0 +1,136 @@
+using System;
+
+namespace Frente.Core
+{
+    /// <summary>Pieza de reglas. Un modo de juego es una lista de piezas.</summary>
+    public abstract class Rule
+    {
+        public abstract void Tick(Simulation sim);
+    }
+
+    /// <summary>Dominio de sectores simultáneos según quién tiene más gente dentro.</summary>
+    public sealed class SectorControlRule : Rule
+    {
+        private const double FullAdvantage = 4.0;
+        private const double Rate = 0.005;
+
+        public override void Tick(Simulation sim)
+        {
+            for (int i = 0; i < sim.World.Sectors.Length; i++)
+            {
+                Sector sector = sim.World.Sectors[i];
+                int difference = 0;
+                foreach (Soldier s in sim.Soldiers)
+                {
+                    if (s.Alive && sector.Contains(s.X, s.Y)) difference += s.Side == 0 ? -1 : 1;
+                }
+                if (difference == 0) continue;
+                double push = Math.Max(-FullAdvantage, Math.Min(FullAdvantage, difference)) / FullAdvantage;
+                sector.Control = Math.Max(-1.0, Math.Min(1.0, sector.Control + push * Rate));
+                int before = sector.Owner;
+                if (sector.Control <= -1.0) sector.Owner = 0;
+                else if (sector.Control >= 1.0) sector.Owner = 1;
+                else if (before == 0 && sector.Control >= 0.0) sector.Owner = -1;
+                else if (before == 1 && sector.Control <= 0.0) sector.Owner = -1;
+                if (sector.Owner != before) sim.SectorChanged(i, before, sector.Owner);
+            }
+        }
+    }
+
+    /// <summary>Reapariciones en oleadas mientras queden refuerzos.</summary>
+    public sealed class ReinforcementRule : Rule
+    {
+        private const int WaveTicks = 240;
+
+        public override void Tick(Simulation sim)
+        {
+            if (sim.Tick % WaveTicks != 0) return;
+            foreach (Soldier s in sim.Soldiers)
+            {
+                if (s.Alive || sim.Tick < s.RespawnTick || sim.Reinforcements[s.Side] <= 0) continue;
+                sim.Reinforcements[s.Side]--;
+                sim.Spawn(s);
+            }
+        }
+    }
+
+    /// <summary>El bando con menos sectores pierde refuerzos poco a poco.</summary>
+    public sealed class BleedRule : Rule
+    {
+        private const int BleedTicks = 400;
+
+        public override void Tick(Simulation sim)
+        {
+            if (sim.Tick % BleedTicks != 0) return;
+            int difference = sim.SectorsOwned(0) - sim.SectorsOwned(1);
+            if (difference > 0 && sim.Reinforcements[1] > 0) sim.Reinforcements[1]--;
+            if (difference < 0 && sim.Reinforcements[0] > 0) sim.Reinforcements[0]--;
+        }
+    }
+
+    /// <summary>Termina por agotamiento de un bando o por tiempo.</summary>
+    public sealed class VictoryRule : Rule
+    {
+        private readonly int limit;
+
+        public VictoryRule(int limitTicks)
+        {
+            limit = limitTicks;
+        }
+
+        public override void Tick(Simulation sim)
+        {
+            bool out0 = sim.Reinforcements[0] <= 0 && sim.AliveCount(0) == 0;
+            bool out1 = sim.Reinforcements[1] <= 0 && sim.AliveCount(1) == 0;
+            if (out0 || out1)
+            {
+                sim.Finish(out0 && out1 ? -1 : out0 ? 1 : 0, "sin combatientes ni refuerzos");
+                return;
+            }
+            if (sim.Tick < limit) return;
+            int a = sim.Reinforcements[0] + sim.AliveCount(0) + sim.SectorsOwned(0) * 5;
+            int b = sim.Reinforcements[1] + sim.AliveCount(1) + sim.SectorsOwned(1) * 5;
+            sim.Finish(a == b ? -1 : a > b ? 0 : 1, "fin del tiempo");
+        }
+    }
+
+    /// <summary>Ajustes de una partida. Los presets son valores de partida, no límites.</summary>
+    public sealed class MatchConfig
+    {
+        public string Name = "Personalizada";
+        public long Seed = 1;
+        public int Size0 = 10;
+        public int Size1 = 10;
+        public int Reinforcements0 = 60;
+        public int Reinforcements1 = 60;
+        public int MaxMinutes = 20;
+
+        public static MatchConfig Skirmish10(long seed)
+        {
+            MatchConfig c = new MatchConfig();
+            c.Name = "Prototipo 10 contra 10";
+            c.Seed = seed;
+            return c;
+        }
+
+        public static MatchConfig Battle32(long seed)
+        {
+            MatchConfig c = new MatchConfig();
+            c.Name = "Batalla 32 contra 32";
+            c.Seed = seed;
+            c.Size0 = 32;
+            c.Size1 = 32;
+            c.Reinforcements0 = 200;
+            c.Reinforcements1 = 200;
+            return c;
+        }
+
+        public Rule[] Conquest()
+        {
+            return new Rule[] {
+                new SectorControlRule(), new ReinforcementRule(), new BleedRule(),
+                new VictoryRule(MaxMinutes * 60 * Simulation.TicksPerSecond)
+            };
+        }
+    }
+}

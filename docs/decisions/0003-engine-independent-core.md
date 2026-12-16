@@ -1,7 +1,7 @@
 # ADR 0003: núcleo de simulación en C# independiente del motor
 
 - **Fecha:** 2026-12-16
-- **Estado:** PROVISIONAL y reversible. Se revisa con las mediciones de F02 y la elección de motor
+- **Estado:** aprobada por el usuario como PROVISIONAL, hasta confirmar el motor. Se revisa con las mediciones de F02 y la elección de motor
 
 ## Motivo
 

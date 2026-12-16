@@ -370,12 +370,12 @@ class Configuracion(ConRepo):
         self.assertTrue(all("Read" == x["args"][x["args"].index("--tools") + 1] for x in self.llamadas() if x["cli"] == "claude"))
         self.assertEqual(self.estado("F00-A05")["estado"], "HECHA" if os.name == "nt" else "BLOQUEADA")
 
-    def _setup_windows(self, sincronizado=True, dotnet="10.0.100", estado="BLOQUEADA"):
+    def _setup_windows(self, sincronizado=True, dotnet="10.0.100", estado="BLOQUEADA", orden=None):
         g = self.preparar_setup()
         (self.raiz / "docs/VALIDATION.md").write_text("# V\n<!-- AUTO -->\n<!-- /AUTO -->\n", encoding="utf-8")
         C.guardar(self.raiz / "docs/BACKLOG.json", cola(
             tarea("F00-A05", estado=estado), tarea("F00-A06", estado=estado),
-            tarea(A, estado="BLOQUEADA", bloqueos=["FALTA_DOTNET: instalar"])))
+            tarea(A, estado="BLOQUEADA", bloqueos=["ESPERA_DOTNET: instalar"], pruebas=orden or [])))
         self.g("add", "-A")
         self.g("commit", "-q", "-m", "validacion")
         g.es_windows = lambda: True
@@ -431,13 +431,18 @@ class Configuracion(ConRepo):
 
     def test_en_windows_registra_lo_real_y_desbloquea(self):
         self._setup_windows()
-        self.assertEqual([self.estado(x)["estado"] for x in ("F00-A05", "F00-A06", A)], ["HECHA", "HECHA", "PENDIENTE"])
+        self.assertEqual([self.estado(x)["estado"] for x in ("F00-A05", "F00-A06", A)], ["HECHA", "HECHA", "HECHA"])
         self.assertIn("opus-observado", (self.raiz / "docs/VALIDATION.md").read_text(encoding="utf-8"))
         self.limpio()
 
     def test_repetir_setup_tras_instalar_dotnet_desbloquea(self):
         self._setup_windows(estado="HECHA")
+        self.assertEqual(self.estado(A)["estado"], "HECHA")
+
+    def test_si_el_nucleo_falla_con_dotnet_queda_para_un_agente(self):
+        self._setup_windows(orden=[["{python}", "-m", "unittest", "no_existe"]])
         self.assertEqual(self.estado(A)["estado"], "PENDIENTE")
+        self.assertEqual(self.estado(A)["evidencia"][-1]["clase"], "TEST_FAILED")
 
     def test_sin_sincronizar_no_da_por_validado_el_relevo(self):
         self._setup_windows(sincronizado=False, dotnet="no detectado")

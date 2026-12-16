@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visor de batallas</title>
+<meta name="claude:search" content="Visor de batallas de Frente 1936: reproduce sobre un mapa cenital partidas de Conquista jugadas solo por bots. Se puede pausar, acelerar, recorrer el tiempo y tocar a un soldado para ver su campo de visión, lo que sabe del adversario y el motivo de su decisión. Mapa en tonos de tierra seca con bandos azul y rojo. Repetición, diagnóstico de IA, replay.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;700&family=Barlow:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#2b211a;--ink:#f6ead6;--soft:#cdb899;--line:#5a4636;--blue:#6fb7ff;--red:#ff7a5c;--go:#ffd166}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Barlow Semi Condensed",Barlow,system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,select,input{font:inherit;color:inherit}
+button,select{min-height:44px;padding:0 14px;border:1px solid var(--line);background:#3a2d23;border-radius:6px;cursor:pointer}
+button[aria-pressed=true]{background:var(--go);color:#2b211a;border-color:var(--go);font-weight:600}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding:14px 16px 40px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:10px}
+h1{font-size:32px}
+.score{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-bottom:8px}
+.score .big{font-size:30px}.b{color:var(--blue)}.r{color:var(--red);text-align:right}.score small{display:block;font-size:14px;color:var(--soft)}
+#sectors{display:flex;gap:6px}#sectors span{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;border:3px solid var(--soft)}
+#map{display:block;width:100%;aspect-ratio:3/2;border-radius:8px;touch-action:manipulation;cursor:crosshair}
+</style>
+<header><h1>Visor de batallas</h1>
+<select id="which" aria-label="Batalla"><option value="battle10.json">10 contra 10 · semilla 8</option><option value="battle32.json">32 contra 32 · semilla 5</option></select></header>
+<div class="score"><div class="b"><span class="big" id="n0">–</span><small id="t0">Azul</small></div><div id="sectors"></div><div class="r"><span class="big" id="n1">–</span><small id="t1">Rojo</small></div></div>
+<canvas id="map" role="img" aria-label="Mapa cenital de la batalla"></canvas>
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+#play{min-width:104px;font-weight:600}#time{flex:1 1 180px;accent-color:var(--go);height:44px}#clock{font-variant-numeric:tabular-nums;min-width:92px}
+.low{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;margin-top:14px}
+h2{font-size:22px;margin-bottom:6px}p{margin:0 0 8px;max-width:65ch}#bot .why{font-size:20px;color:var(--go)}
+ol{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto}li{padding:6px 0;border-top:1px solid var(--line)}li button{all:unset;cursor:pointer;display:block;width:100%;min-height:32px}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--soft);font-size:15px}
+</style>
+<div class="bar"><button id="play">Pausa</button><select id="speed" aria-label="Velocidad"><option value="1">1×</option><option value="2">2×</option><option value="4" selected>4×</option><option value="8">8×</option></select>
+<input id="time" type="range" min="0" value="0" aria-label="Momento de la batalla"><span id="clock">0:00</span></div>
+<div class="bar" id="fog"><button data-f="-1" aria-pressed="true">Ver todo</button><button data-f="0" aria-pressed="false">Lo que sabe el azul</button><button data-f="1" aria-pressed="false">Lo que sabe el rojo</button></div>
+<div class="low"><section id="bot"><h2>Toca a un soldado</h2><p>Verás hacia dónde mira, qué cree saber del adversario y por qué hace lo que hace.</p></section>
+<section><h2>Sucesos</h2><ol id="log"></ol></section></div>
+<p class="key" style="margin-top:18px"><span>Borde claro: mando de escuadra</span><span>Anillo discontinuo: última posición recordada</span><span>Marrón oscuro: muro que tapa la vista</span><span>Ocre: cobertura baja</span></p>
+<p class="key">Bots del núcleo de simulación, sin jugador. Campo de pruebas abstracto, no un lugar real. <label>Abrir otra repetición: <input id="file" type="file" accept=".json"></label></p>
+</main>
+<script>{
+const $=i=>document.getElementById(i),cv=$('map'),cx=cv.getContext('2d');
+const ACT=['Espera','Avanza','Va a cobertura','Dispara','Cubre fuego','Investiga'],COL=['#6fb7ff','#ff7a5c'],SIDE=['Azul','Rojo'];
+let D=null,t=0,on=true,last=0,sel=-1,fog=-1,S=1;
+const clock=f=>{const s=Math.floor(f/2);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const fit=()=>{const r=cv.getBoundingClientRect(),k=Math.min(2,devicePixelRatio||1);cv.width=r.width*k;cv.height=r.width*k*2/3;S=cv.width/(D?D.width:240);draw()};
+function load(d){D=d;t=0;sel=-1;$('time').max=d.frames.length-1;
+ const ev=d.events.filter(e=>e[1]===2);$('log').textContent='';
+ const add=(f,txt)=>{const li=document.createElement('li'),b=document.createElement('button');b.textContent=clock(f)+'  '+txt;b.onclick=()=>{t=f;paint()};li.append(b);$('log').append(li)};
+ for(const e of ev)add(Math.floor(e[0]/10),'Sector '+d.sectors[e[2]][0]+': '+(e[3]<0?'queda en disputa':'lo toma el '+SIDE[e[3]].toLowerCase()));
+ add(d.frames.length-1,d.winner<0?'Empate: '+d.reason:'Gana el '+SIDE[d.winner].toLowerCase()+'; el otro bando queda '+d.reason);
+ fit();info()}
+function draw(){if(!D)return;const i=Math.min(Math.floor(t),D.frames.length-1),F=D.frames[i],N=D.frames[Math.min(i+1,D.frames.length-1)],k=t-i;
+ cx.setTransform(S,0,0,S,0,0);cx.fillStyle='#b98d55';cx.fillRect(0,0,D.width,D.height);
+ cx.fillStyle='#b08450';for(let y=0;y<D.height;y+=16)cx.fillRect(0,y,D.width,8);
+ D.sectors.forEach((s,n)=>{const c=F[1][n*2]/100,o=F[1][n*2+1];cx.beginPath();cx.arc(s[1],s[2],s[3],0,7);cx.fillStyle=o<0?'#f6ead633':COL[o]+'44';cx.fill();
+  cx.lineWidth=1.2;cx.strokeStyle='#f6ead6';cx.stroke();if(c){cx.beginPath();cx.arc(s[1],s[2],s[3],-Math.PI/2,-Math.PI/2+Math.abs(c)*Math.PI*2);cx.strokeStyle=COL[c<0?0:1];cx.lineWidth=2.4;cx.stroke()}
+  cx.fillStyle='#2b211a';cx.font='700 9px "Barlow Semi Condensed",sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(s[0],s[1],s[2])});
+ for(const o of D.obstacles){cx.fillStyle='#0003';cx.fillRect(o[0]+.8,o[1]+.8,o[2]-o[0],o[3]-o[1]);cx.fillStyle=o[4]?'#4a3424':'#e0bd7f';cx.fillRect(o[0],o[1],o[2]-o[0],o[3]-o[1])}
+ for(const e of D.events)if(e[1]===1&&e[0]<=i*10&&e[0]>i*10-200){const q=e;cx.strokeStyle='#2b211a';cx.globalAlpha=.6;cx.lineWidth=.6;cx.beginPath();cx.moveTo(q[4]-1.2,q[5]-1.2);cx.lineTo(q[4]+1.2,q[5]+1.2);cx.moveTo(q[4]+1.2,q[5]-1.2);cx.lineTo(q[4]-1.2,q[5]+1.2);cx.stroke();cx.globalAlpha=1}
+ const known=new Set();if(fog>=0)F[0].forEach((s,n)=>{if(s&&D.soldiers[n][0]===fog)for(let c=0;c<s[8].length;c+=4)if(s[8][c+3])known.add(s[8][c])});
+ const pos=(n)=>{const a=F[0][n],b=N[0][n];if(!a)return null;const w=b&&Math.hypot(b[0]-a[0],b[1]-a[1])<60?k:0;return[(a[0]+(w?(b[0]-a[0])*w:0))/10,(a[1]+(w?(b[1]-a[1])*w:0))/10]};
+ const me=sel>=0&&F[0][sel];
+ if(me){const p=pos(sel),a=Math.atan2(me[3],me[2]);cx.beginPath();cx.moveTo(p[0],p[1]);cx.arc(p[0],p[1],110,a-1.21,a+1.21);cx.closePath();cx.fillStyle='#ffd16622';cx.fill();
+  for(let c=0;c<me[8].length;c+=4){const x=me[8][c+1],y=me[8][c+2],v=me[8][c+3];cx.strokeStyle='#ffd166';cx.lineWidth=v?.7:.5;cx.setLineDash(v?[]:[2,2]);cx.beginPath();cx.moveTo(p[0],p[1]);cx.lineTo(x,y);cx.stroke();cx.beginPath();cx.arc(x,y,3,0,7);cx.stroke()}cx.setLineDash([])}
+ const R=Math.max(1.35,4.2*(devicePixelRatio>1?Math.min(2,devicePixelRatio):1)/S);
+ F[0].forEach((s,n)=>{if(!s)return;const side=D.soldiers[n][0];if(fog>=0&&side!==fog&&!known.has(n))return;const p=pos(n),lx=s[2]/100,ly=s[3]/100;
+  if(s[6]&4){cx.strokeStyle='#fff6c8';cx.lineWidth=.5;cx.beginPath();cx.moveTo(p[0]+lx*R,p[1]+ly*R);cx.lineTo(p[0]+lx*16,p[1]+ly*16);cx.stroke()}
+  cx.strokeStyle='#2b211a';cx.lineWidth=R*.45;cx.beginPath();cx.moveTo(p[0],p[1]);cx.lineTo(p[0]+lx*R*1.9,p[1]+ly*R*1.9);cx.stroke();
+  cx.beginPath();cx.arc(p[0],p[1],s[6]&1?R*.8:R,0,7);cx.fillStyle=COL[side];cx.fill();cx.lineWidth=R*.35;cx.strokeStyle=n===sel?'#ffd166':s[6]&2?'#fff':'#2b211a';cx.stroke();
+  if(n===sel){cx.beginPath();cx.arc(p[0],p[1],R*2.4,0,7);cx.stroke()}});
+ for(const n of[0,1]){$('n'+n).textContent=F[0].filter((s,j)=>s&&D.soldiers[j][0]===n).length;$('t'+n).textContent=SIDE[n]+', en pie. Refuerzos: '+F[2][n]}
+ $('sectors').replaceChildren(...D.sectors.map((s,n)=>{const e=document.createElement('span'),o=F[1][n*2+1];e.textContent=s[0];if(o>=0){e.style.background=COL[o];e.style.color='#2b211a';e.style.borderColor=COL[o]}return e}));
+ $('clock').textContent=clock(i)+' / '+clock(D.frames.length-1);$('time').value=i}
+let shown='';
+function info(){if(!D)return;const b=$('bot');if(sel<0){shown='';b.innerHTML='<h2>Toca a un soldado</h2><p>Verás hacia dónde mira, qué cree saber del adversario y por qué hace lo que hace.</p>';return}const s=D.frames[Math.floor(t)][0][sel],d=D.soldiers[sel];
+ let seen=0,mem=0;if(s)for(let c=0;c<s[8].length;c+=4)s[8][c+3]?seen++:mem++;
+ const rows=[SIDE[d[0]]+' '+(sel+1)+' · escuadra '+(d[1]+1)+(s&&s[6]&2?' · mando':''),s?ACT[s[4]]+': '+D.reasons[s[5]]:'Fuera de combate, espera refuerzos',s?'Salud '+s[7]+'. Ve a '+seen+' y recuerda a '+mem+'.':'','En toda la batalla: '+d[2]+' bajas causadas y '+d[3]+' sufridas.'];
+ const key=rows.join('|');if(key===shown)return;shown=key;b.replaceChildren(...rows.filter(Boolean).map((r,n)=>{const e=document.createElement(n?'p':'h2');e.textContent=r;if(n===1)e.className='why';return e}))}
+const paint=()=>{draw();info()};
+function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(D&&on){t+=dt*2*+$('speed').value;if(t>=D.frames.length-1){t=D.frames.length-1;stop()}paint()}requestAnimationFrame(loop)}
+const stop=()=>{on=false;$('play').textContent='Reproducir'};
+$('play').onclick=()=>{if(on)return stop();if(t>=D.frames.length-1)t=0;on=true;$('play').textContent='Pausa'};
+$('time').oninput=e=>{t=+e.target.value;paint()};
+$('fog').onclick=e=>{const b=e.target.closest('button');if(!b)return;fog=+b.dataset.f;for(const x of $('fog').children)x.setAttribute('aria-pressed',x===b);paint()};
+cv.onclick=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*D.width,y=(e.clientY-r.top)/r.height*D.height;let best=14;sel=-1;
+ D.frames[Math.floor(t)][0].forEach((s,n)=>{if(!s)return;const q=Math.hypot(s[0]/10-x,s[1]/10-y);if(q<best){best=q;sel=n}});shown='';paint()};
+const get=async f=>{$('clock').textContent='Cargando…';try{const r=await fetch(f);if(!r.ok)throw 0;load(await r.json());t=f.includes('10.')?90:80;sel=f.includes('10.')?D.frames[90][0].findIndex(s=>s&&s[8].length>4):-1;paint()}catch{$('clock').textContent='Abre un archivo'}};
+$('which').onchange=e=>get(e.target.value);
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{load(JSON.parse(await f.text()))}catch{$('clock').textContent='Archivo no válido'}};
+const ro=new ResizeObserver(fit);ro.observe(cv);get('battle10.json');requestAnimationFrame(loop);
+}</script></body></html>

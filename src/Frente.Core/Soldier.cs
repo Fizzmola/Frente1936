@@ -1,0 +1,156 @@
+namespace Frente.Core
+{
+    public enum Role { Leader, Rifleman, Support }
+
+    public enum BotAction { Hold, Advance, TakeCover, Engage, Suppress, Investigate }
+
+    /// <summary>Lo que un controlador pide. Humano, IA y red usan esta misma estructura.</summary>
+    public sealed class Intent
+    {
+        public double MoveX;
+        public double MoveY;
+        public double LookX = 1.0;
+        public double LookY;
+        public bool Run;
+        public bool Crouch;
+        public bool Fire;
+
+        public void Stop()
+        {
+            MoveX = 0.0;
+            MoveY = 0.0;
+            Run = false;
+            Fire = false;
+        }
+    }
+
+    /// <summary>Estado autoritativo de un participante. Quién lo controla es un dato aparte.</summary>
+    public sealed class Soldier
+    {
+        /// <summary>Controlador reservado para la IA local.</summary>
+        public const int AiController = 0;
+
+        public readonly int Id;
+        public readonly int Side;
+        public readonly int SquadIndex;
+        public readonly int Member;
+        /// <summary>Turno de cálculo. Se repite en los dos bandos para que ninguno piense antes.</summary>
+        public readonly int Phase;
+        public int ControllerId = AiController;
+        public Role Role;
+        /// <summary>De 0 a 1. Afecta a reacción y precisión, nunca a la información.</summary>
+        public double Experience;
+
+        public bool Alive = true;
+        public int RespawnTick;
+        public double X;
+        public double Y;
+        public double LookX;
+        public double LookY;
+        public bool Crouched;
+        public double Speed;
+        public double Health = 100.0;
+        public double Suppression;
+        /// <summary>Daño de este paso, que se aplica a todos a la vez.</summary>
+        public double PendingDamage;
+        public int PendingFrom = -1;
+        public int NextShotTick;
+        public int LastShotTick = -1000;
+
+        public int Kills;
+        public int Deaths;
+
+        public readonly Intent Intent = new Intent();
+        public readonly Knowledge Knowledge;
+        public readonly BotMind Mind = new BotMind();
+
+        public Soldier(int id, int side, int squadIndex, int member, int phase, int population)
+        {
+            Id = id;
+            Side = side;
+            SquadIndex = squadIndex;
+            Member = member;
+            Phase = phase;
+            LookX = side == 0 ? 1.0 : -1.0;
+            Intent.LookX = LookX;
+            Knowledge = new Knowledge(population);
+        }
+    }
+
+    /// <summary>Lo que un soldado sabe del adversario. Envejece y puede estar equivocado.</summary>
+    public sealed class Knowledge
+    {
+        public readonly double[] X;
+        public readonly double[] Y;
+        /// <summary>Momento del último dato; -1 si no sabe nada.</summary>
+        public readonly int[] Tick;
+        public readonly double[] Confidence;
+        public readonly bool[] Visible;
+        public readonly int[] SeenSince;
+
+        public Knowledge(int population)
+        {
+            X = new double[population];
+            Y = new double[population];
+            Tick = new int[population];
+            Confidence = new double[population];
+            Visible = new bool[population];
+            SeenSince = new int[population];
+            Clear();
+        }
+
+        public void Clear()
+        {
+            for (int i = 0; i < Tick.Length; i++) Forget(i);
+        }
+
+        public void Forget(int id)
+        {
+            Tick[id] = -1;
+            Confidence[id] = 0.0;
+            Visible[id] = false;
+        }
+
+        public void Learn(int id, double x, double y, int tick, double confidence)
+        {
+            X[id] = x;
+            Y[id] = y;
+            Tick[id] = tick;
+            Confidence[id] = confidence;
+        }
+    }
+
+    /// <summary>Memoria de trabajo de la IA. No forma parte de las reglas del juego.</summary>
+    public sealed class BotMind
+    {
+        public BotAction Action = BotAction.Hold;
+        public string Reason = "inicio";
+        public int Target = -1;
+        public double GoalX;
+        public double GoalY;
+        public int GoalCell = -1;
+        public int[] Path = new int[0];
+        public int PathIndex;
+        public int RepathTick;
+        public int CoverCell = -1;
+        public int CoverUntil;
+        public double ProgressX;
+        public double ProgressY;
+        public int ProgressTick;
+        public int ScanTick;
+
+        public void Reset(int tick)
+        {
+            Action = BotAction.Hold;
+            Reason = "incorporación";
+            Target = -1;
+            GoalCell = -1;
+            Path = new int[0];
+            PathIndex = 0;
+            RepathTick = 0;
+            CoverCell = -1;
+            CoverUntil = 0;
+            ProgressTick = tick;
+        }
+    }
+}

@@ -1,6 +1,6 @@
-# Propuestas sin aprobar
+# Propuestas
 
-Nada de esta lista es un requisito. Estados: `PROPUESTA`, `APROBADA`, `DESCARTADA`. Solo el usuario cambia el estado; hasta entonces no genera tareas. Las valoraciones son estimaciones de diseño, no mediciones.
+Solo lo `APROBADA` es requisito. Estados: `PROPUESTA`, `APROBADA`, `DESCARTADA`. Solo el usuario cambia el estado; hasta entonces no genera tareas. Las valoraciones son estimaciones de diseño, no mediciones.
 
 ## Funcionalidades
 
@@ -8,11 +8,11 @@ Ordenadas por fase recomendada.
 
 | Idea | Valor | Complejidad | Depende de | Rendimiento | Fase | Comentario | Estado |
 |---|---|---|---|---|---|---|---|
-| Cambiar de soldado vivo | Alto | Baja | Controlador asignable | Nulo | F03 | Viene casi gratis con la arquitectura; parte de la primera batalla | PROPUESTA |
-| Diagnóstico visual de la IA | Alto | Baja | Traza de decisiones | Solo al activarlo | F02–F03 | Sin ella no se puede mejorar la IA | PROPUESTA |
-| Semillas reproducibles | Alto | Baja | Reloj y azar del núcleo | Nulo | F02 | Ya es requisito del núcleo | PROPUESTA |
-| Presets de partidas | Medio | Baja | Configuración serializable | Nulo | F03 | Empezar con archivos, sin editor | PROPUESTA |
-| Refuerzos configurables | Alto | Baja | Reglas modulares | Nulo | F03 | Pieza de Conquista | PROPUESTA |
+| Cambiar de soldado vivo | Alto | Baja | Controlador asignable | Nulo | F03 | Viene casi gratis con la arquitectura; parte de la primera batalla | APROBADA |
+| Diagnóstico visual de la IA | Alto | Baja | Traza de decisiones | Solo al activarlo | F02–F03 | Sin ella no se puede mejorar la IA | APROBADA |
+| Semillas reproducibles | Alto | Baja | Reloj y azar del núcleo | Nulo | F02 | Ya es requisito del núcleo | APROBADA |
+| Presets de partidas | Medio | Baja | Configuración serializable | Nulo | F03 | Empezar con archivos, sin editor | APROBADA |
+| Refuerzos configurables | Alto | Baja | Reglas modulares | Nulo | F03 | Pieza de Conquista | APROBADA |
 | Partidas asimétricas | Alto | Baja | Refuerzos y reglas | Nulo | F04 | Necesaria para Asalto | PROPUESTA |
 | Control de escuadras propias | Alto | Media | IA de escuadra y órdenes | Bajo | F04 | Junto a las órdenes contextuales | PROPUESTA |
 | Informes posbatalla | Medio | Baja | Eventos | Bajo | F04 | Es la base del perfil | PROPUESTA |
@@ -26,7 +26,7 @@ Ordenadas por fase recomendada.
 | Herramientas de administración | Medio | Media | Servidor | Nulo | F12 | Sin sentido sin red | PROPUESTA |
 | Soporte para mods | Alto | Alta | Formatos versionados y validación | Variable | F11 | Solo datos al principio; sin código ajeno | PROPUESTA |
 
-**Recomendación:** aprobar primero cambiar de soldado, diagnóstico visual, presets y refuerzos. Cuestan poco y hacen mejor la primera batalla.
+**Aprobadas el 2026-12-16:** cambiar de soldado, diagnóstico visual, presets y refuerzos. Las semillas ya eran requisito del núcleo. Las cinco tienen una primera versión.
 
 ## Referencias facilitadas por el usuario
 

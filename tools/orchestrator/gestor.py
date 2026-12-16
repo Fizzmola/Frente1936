@@ -839,8 +839,8 @@ class Gestor:
             return
         cola = self.cola()
         pendientes = {x["id"]: x for x in cola["tareas"] if x["id"] in ("F00-A05", "F00-A06") and x["estado"] != "HECHA"}
-        sin_sdk = [x for x in cola["tareas"] if any(b.startswith("FALTA_DOTNET") for b in x["bloqueos"])]
-        desbloqueadas = sin_sdk if datos["herramientas"][".NET SDK"] != "no detectado" else []
+        esperan = [x for x in cola["tareas"] if any(b.startswith("ESPERA_DOTNET") for b in x["bloqueos"])]
+        desbloqueadas = esperan if datos["herramientas"][".NET SDK"] != "no detectado" else []
         if not pendientes and not desbloqueadas:
             return
         if any(x["estado"] == "EN CURSO" for x in cola["tareas"]):
@@ -872,7 +872,13 @@ class Gestor:
             t["estado"], t["bloqueos"] = "HECHA", []
             t["evidencia"].append(evidencia)
         for t in desbloqueadas:
-            t["estado"], t["bloqueos"] = "PENDIENTE", []
+            # Código ya escrito: si pasa sus pruebas con .NET queda hecho; si no, lo repara un agente.
+            pruebas_net = self.pasar_pruebas(t["pruebas"])
+            bien = all(p["codigo"] == 0 for p in pruebas_net)
+            t["estado"], t["bloqueos"] = "HECHA" if bien else "PENDIENTE", []
+            t["evidencia"].append(dict(evidencia, clase="DONE" if bien else "TEST_FAILED", pruebas=pruebas_net, archivos=[],
+                                       resumen="Comprobado con .NET en el PC" if bien else "Falla con .NET; corregir"))
+            self.decir(f"  {t['id']} con .NET: {'correcto' if bien else 'falla; la corregirá un agente'}")
         self.checkpoint(cola, [*pendientes.values(), *desbloqueadas][0], "Validación en el PC Windows", "Ejecutar START.bat")
         self.poner_estado(intento=None)
 

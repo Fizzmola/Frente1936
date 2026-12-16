@@ -1,0 +1,453 @@
+using System;
+using System.Collections.Generic;
+
+namespace Frente.Core
+{
+    public sealed class GameEvent
+    {
+        public const int Death = 1;
+        public const int SectorChange = 2;
+        public const int Shot = 3;
+
+        public readonly int Tick;
+        public readonly int Type;
+        public readonly int A;
+        public readonly int B;
+        public readonly double X;
+        public readonly double Y;
+
+        public GameEvent(int tick, int type, int a, int b, double x, double y)
+        {
+            Tick = tick;
+            Type = type;
+            A = a;
+            B = b;
+            X = x;
+            Y = y;
+        }
+    }
+
+    /// <summary>Medidas de comportamiento, acumuladas durante la partida.</summary>
+    public sealed class Metrics
+    {
+        public int Shots;
+        public int Hits;
+        public int Deaths;
+        public int Decisions;
+        public int ActionChanges;
+        public int TravelDecisions;
+        public int StuckDecisions;
+        public int ThreatenedDecisions;
+        public int CoveredDecisions;
+        public int SectorLosses;
+        public int SectorResponses;
+        public int ResponseTicks;
+    }
+
+    /// <summary>
+    /// Autoridad única de la partida. Avanza a paso fijo y no sabe nada de gráficos.
+    /// </summary>
+    public sealed class Simulation
+    {
+        public const int TicksPerSecond = 20;
+        private const int DecisionTicks = 4;
+        private const int PerceptionTicks = 5;
+
+        public readonly World World;
+        public readonly Soldier[] Soldiers;
+        public readonly Squad[] Squads;
+        public readonly int[] Reinforcements;
+        public readonly List<GameEvent> Events = new List<GameEvent>();
+        public readonly Metrics Metrics = new Metrics();
+
+        public int Tick;
+        public bool Finished;
+        public int Winner = -1;
+        public string EndReason = "";
+
+        private readonly Rng rng;
+        private readonly Rule[] rules;
+        private readonly Perception perception;
+        private readonly BotBrain brain;
+        private readonly Commander[] commanders;
+        private readonly BotView[] views;
+        private readonly int[] lossTick;
+        private readonly int[] lossSide;
+        private bool replan;
+
+        public Simulation(World world, MatchConfig config, Rule[] rules)
+        {
+            World = world;
+            this.rules = rules;
+            rng = new Rng(config.Seed);
+            perception = new Perception(world, rng);
+            brain = new BotBrain(world);
+            Reinforcements = new int[] { config.Reinforcements0, config.Reinforcements1 };
+            int population = config.Size0 + config.Size1;
+            Soldiers = new Soldier[population];
+            int squads0 = (config.Size0 + 5) / 6;
+            int squads1 = (config.Size1 + 5) / 6;
+            Squads = new Squad[squads0 + squads1];
+            views = new BotView[Squads.Length];
+            commanders = new Commander[] {
+                CreateSide(0, 0, config.Size0, 0, squads0, population),
+                CreateSide(1, config.Size0, config.Size1, squads0, squads1, population)
+            };
+            lossTick = new int[world.Sectors.Length];
+            lossSide = new int[world.Sectors.Length];
+            for (int i = 0; i < lossTick.Length; i++) lossTick[i] = -1;
+            foreach (Soldier s in Soldiers) Spawn(s);
+            foreach (Squad q in Squads) q.Update(World, 0);
+            replan = true;
+        }
+
+        private Commander CreateSide(int side, int firstSoldier, int size, int firstSquad, int squadCount, int population)
+        {
+            Soldier[] friends = new Soldier[size];
+            Squad[] own = new Squad[squadCount];
+            int next = 0;
+            for (int q = 0; q < squadCount; q++)
+            {
+                int members = size / squadCount + (q < size % squadCount ? 1 : 0);
+                Soldier[] list = new Soldier[members];
+                for (int m = 0; m < members; m++)
+                {
+                    Soldier s = new Soldier(firstSoldier + next, side, q, m, next, population);
+                    s.Role = m == 0 ? Role.Leader : m == 1 ? Role.Support : Role.Rifleman;
+                    s.Experience = 0.25 + 0.5 * rng.NextDouble() + (m == 0 ? 0.2 : 0.0);
+                    list[m] = s;
+                    friends[next] = s;
+                    Soldiers[s.Id] = s;
+                    next++;
+                }
+                own[q] = new Squad(q, side, list);
+                Squads[firstSquad + q] = own[q];
+            }
+            for (int q = 0; q < squadCount; q++) views[firstSquad + q] = new BotView(World, own[q], friends);
+            return new Commander(World, side, own, population);
+        }
+
+        private int ViewIndex(Soldier s)
+        {
+            return s.Side == 0 ? s.SquadIndex : commanders[0].Squads.Length + s.SquadIndex;
+        }
+
+        // ---- control -------------------------------------------------------
+
+        /// <summary>Asigna quién controla a un soldado vivo. El soldado conserva todo su estado.</summary>
+        public bool AssignController(int soldierId, int controllerId)
+        {
+            Soldier target = Soldiers[soldierId];
+            if (!target.Alive) return false;
+            if (target.ControllerId != Soldier.AiController && controllerId != Soldier.AiController && target.ControllerId != controllerId) return false;
+            if (controllerId != Soldier.AiController)
+            {
+                foreach (Soldier s in Soldiers)
+                {
+                    if (s.ControllerId != controllerId) continue;
+                    if (s.Side != target.Side) return false;
+                    s.ControllerId = Soldier.AiController;
+                    s.Mind.Reset(Tick);
+                }
+            }
+            else
+            {
+                target.Mind.Reset(Tick);
+            }
+            target.ControllerId = controllerId;
+            target.Intent.Stop();
+            return true;
+        }
+
+        /// <summary>Entrada de un controlador externo. Se ignora si no controla a ese soldado.</summary>
+        public bool Submit(int controllerId, int soldierId, Intent wanted)
+        {
+            Soldier s = Soldiers[soldierId];
+            if (controllerId == Soldier.AiController || s.ControllerId != controllerId || !s.Alive) return false;
+            s.Intent.MoveX = wanted.MoveX;
+            s.Intent.MoveY = wanted.MoveY;
+            s.Intent.LookX = wanted.LookX;
+            s.Intent.LookY = wanted.LookY;
+            s.Intent.Run = wanted.Run;
+            s.Intent.Crouch = wanted.Crouch;
+            s.Intent.Fire = wanted.Fire;
+            return true;
+        }
+
+        // ---- consultas -----------------------------------------------------
+
+        public int AliveCount(int side)
+        {
+            int n = 0;
+            foreach (Soldier s in Soldiers)
+            {
+                if (s.Side == side && s.Alive) n++;
+            }
+            return n;
+        }
+
+        public int SectorsOwned(int side)
+        {
+            int n = 0;
+            foreach (Sector s in World.Sectors)
+            {
+                if (s.Owner == side) n++;
+            }
+            return n;
+        }
+
+        /// <summary>Huella del estado, para comprobar que dos ejecuciones coinciden.</summary>
+        public long Checksum()
+        {
+            long h = 17L + Tick;
+            foreach (Soldier s in Soldiers)
+            {
+                h = h * 31L + (long)(s.X * 1000.0);
+                h = h * 31L + (long)(s.Y * 1000.0);
+                h = h * 31L + (long)(s.Health * 10.0) + s.Kills * 7L + s.Deaths;
+            }
+            return h * 31L + rng.State();
+        }
+
+        // ---- avance --------------------------------------------------------
+
+        public void Step()
+        {
+            if (Finished) return;
+            foreach (Soldier s in Soldiers)
+            {
+                if (s.Alive && (Tick + s.Phase) % PerceptionTicks == 0) perception.Observe(s, Soldiers, Tick);
+            }
+            for (int i = 0; i < Squads.Length; i++)
+            {
+                int phase = Tick + Squads[i].Index;
+                if (phase % 20 == 0) perception.Share(Squads[i], Tick);
+                if (phase % 10 == 0) Squads[i].Update(World, Tick);
+            }
+            if (replan || Tick % 100 == 0)
+            {
+                replan = false;
+                foreach (Squad q in Squads) q.ReinforcementsLeft = Reinforcements[q.Side] > 0;
+                foreach (Commander c in commanders) c.Plan(Tick);
+            }
+            foreach (Soldier s in Soldiers)
+            {
+                if (s.Alive && s.ControllerId == Soldier.AiController && (Tick + s.Phase) % DecisionTicks == 0) Think(s);
+            }
+            // El orden se alterna para que nadie actúe siempre primero.
+            for (int i = 0; i < Soldiers.Length; i++)
+            {
+                Soldier s = Soldiers[Tick % 2 == 0 ? i : Soldiers.Length - 1 - i];
+                if (s.Alive) Apply(s);
+            }
+            foreach (Soldier s in Soldiers)
+            {
+                if (s.PendingDamage > 0.0) Wound(s);
+            }
+            TrackResponses();
+            foreach (Rule rule in rules)
+            {
+                if (!Finished) rule.Tick(this);
+            }
+            Tick++;
+        }
+
+        /// <summary>Decisión de un bot. Pública para poder auditar que no usa información oculta.</summary>
+        public void Think(Soldier s)
+        {
+            BotView view = views[ViewIndex(s)];
+            view.Tick = Tick;
+            BotAction before = s.Mind.Action;
+            double oldX = s.Mind.ProgressX;
+            double oldY = s.Mind.ProgressY;
+            int oldTick = s.Mind.ProgressTick;
+            brain.Decide(s, view);
+            Metrics.Decisions++;
+            if (s.Mind.Action != before) Metrics.ActionChanges++;
+            bool traveling = s.Mind.Action == BotAction.Advance || s.Mind.Action == BotAction.Investigate || s.Mind.Action == BotAction.TakeCover;
+            if (traveling)
+            {
+                Metrics.TravelDecisions++;
+                double dx = s.X - oldX;
+                double dy = s.Y - oldY;
+                if (s.Mind.ProgressTick != oldTick && Tick - oldTick < 60 && dx * dx + dy * dy < 0.64) Metrics.StuckDecisions += 40 / DecisionTicks;
+            }
+            int t = s.Mind.Target;
+            if (t >= 0 && Tick - s.Knowledge.Tick[t] < 60)
+            {
+                Metrics.ThreatenedDecisions++;
+                if (World.CoverAgainst(s.X, s.Y, s.Knowledge.X[t], s.Knowledge.Y[t]) > 0) Metrics.CoveredDecisions++;
+            }
+        }
+
+        private void Apply(Soldier s)
+        {
+            Intent intent = s.Intent;
+            s.Suppression = Math.Max(0.0, s.Suppression - 0.01);
+            double look = Math.Sqrt(intent.LookX * intent.LookX + intent.LookY * intent.LookY);
+            if (look > 0.001) Turn(s, intent.LookX / look, intent.LookY / look);
+
+            double length = Math.Sqrt(intent.MoveX * intent.MoveX + intent.MoveY * intent.MoveY);
+            s.Crouched = intent.Crouch;
+            double limit = intent.Crouch ? 1.5 : intent.Run ? 5.2 : 3.0;
+            double startX = s.X;
+            double startY = s.Y;
+            if (length > 0.001)
+            {
+                double step = limit * Math.Min(1.0, length) / TicksPerSecond;
+                double nx = s.X + intent.MoveX / length * step;
+                double ny = s.Y + intent.MoveY / length * step;
+                if (!World.Collides(nx, s.Y)) s.X = nx;
+                if (!World.Collides(s.X, ny)) s.Y = ny;
+            }
+            double mx = s.X - startX;
+            double my = s.Y - startY;
+            s.Speed = Math.Sqrt(mx * mx + my * my) * TicksPerSecond;
+            if (intent.Fire && Tick >= s.NextShotTick) Shoot(s);
+        }
+
+        private static void Turn(Soldier s, double x, double y)
+        {
+            // Giro limitado: nadie se encara al instante.
+            double nx = s.LookX + (x - s.LookX) * 0.35;
+            double ny = s.LookY + (y - s.LookY) * 0.35;
+            double n = Math.Sqrt(nx * nx + ny * ny);
+            if (n < 0.05)
+            {
+                nx = -s.LookY;
+                ny = s.LookX;
+                n = 1.0;
+            }
+            s.LookX = nx / n;
+            s.LookY = ny / n;
+        }
+
+        private void Shoot(Soldier shooter)
+        {
+            bool support = shooter.Role == Role.Support;
+            shooter.NextShotTick = Tick + (support ? 8 : 30) + (int)(rng.NextDouble() * 8.0);
+            shooter.LastShotTick = Tick;
+            Metrics.Shots++;
+            Events.Add(new GameEvent(Tick, GameEvent.Shot, shooter.Id, -1, shooter.X + shooter.LookX * 40.0, shooter.Y + shooter.LookY * 40.0));
+            double spread = (support ? 0.085 : 0.055) + 0.03 * (1.0 - shooter.Experience) + 0.08 * shooter.Suppression;
+            if (shooter.Speed > 0.5) spread += 0.04;
+            if (shooter.Crouched) spread *= 0.8;
+            double e = rng.NextCentered() * spread;
+            double ux = shooter.LookX - shooter.LookY * e;
+            double uy = shooter.LookY + shooter.LookX * e;
+            double n = Math.Sqrt(ux * ux + uy * uy);
+            ux /= n;
+            uy /= n;
+            Soldier victim = null;
+            double nearest = 150.0;
+            foreach (Soldier t in Soldiers)
+            {
+                if (t.Side == shooter.Side || !t.Alive) continue;
+                double dx = t.X - shooter.X;
+                double dy = t.Y - shooter.Y;
+                double along = dx * ux + dy * uy;
+                if (along < 0.0 || along > 150.0) continue;
+                double across = Math.Abs(dx * uy - dy * ux);
+                if (across > 2.0 || !World.LineOfSight(shooter.X, shooter.Y, t.X, t.Y)) continue;
+                t.Suppression = Math.Min(1.0, t.Suppression + 0.22);
+                if (across < (t.Crouched ? 0.28 : 0.38) && along < nearest)
+                {
+                    nearest = along;
+                    victim = t;
+                }
+            }
+            perception.Hear(shooter, Soldiers, Tick);
+            if (victim == null) return;
+            if (World.CoverAgainst(victim.X, victim.Y, shooter.X, shooter.Y) > 0)
+            {
+                double block = 0.3;
+                if (victim.Crouched) block = Tick - victim.LastShotTick < 30 ? 0.55 : 0.9;
+                if (rng.NextDouble() < block) return;
+            }
+            Metrics.Hits++;
+            victim.PendingDamage += 40.0 + rng.NextDouble() * 50.0;
+            victim.PendingFrom = shooter.Id;
+        }
+
+        private void Wound(Soldier s)
+        {
+            s.Health -= s.PendingDamage;
+            s.PendingDamage = 0.0;
+            if (s.Health <= 0.0) Kill(s, Soldiers[s.PendingFrom]);
+        }
+
+        private void Kill(Soldier victim, Soldier shooter)
+        {
+            victim.Alive = false;
+            victim.Deaths++;
+            victim.RespawnTick = Tick + 100;
+            victim.ControllerId = Soldier.AiController;
+            victim.Speed = 0.0;
+            shooter.Kills++;
+            Metrics.Deaths++;
+            Squads[ViewIndex(victim)].LossesSinceOrder++;
+            Events.Add(new GameEvent(Tick, GameEvent.Death, victim.Id, shooter.Id, victim.X, victim.Y));
+        }
+
+        // ---- usado por las reglas ------------------------------------------
+
+        public void Spawn(Soldier s)
+        {
+            int squads = commanders[s.Side].Squads.Length;
+            double y = World.Height * (s.SquadIndex + 1.0) / (squads + 1.0) + (s.Member - 2.5) * 2.0;
+            double x = 9.0 + s.Member % 2 * 2.0;
+            // El bando 1 es el reflejo exacto del 0.
+            s.X = s.Side == 0 ? x : World.Width - x;
+            s.Y = s.Side == 0 ? y : World.Height - y;
+            s.LookX = s.Side == 0 ? 1.0 : -1.0;
+            s.LookY = 0.0;
+            s.Alive = true;
+            s.Health = 100.0;
+            s.Suppression = 0.0;
+            s.Crouched = false;
+            s.NextShotTick = Tick;
+            s.LastShotTick = -1000;
+            s.Knowledge.Clear();
+            s.Mind.Reset(Tick);
+            s.Intent.Stop();
+        }
+
+        public void SectorChanged(int index, int before, int after)
+        {
+            Events.Add(new GameEvent(Tick, GameEvent.SectorChange, index, after, World.Sectors[index].X, World.Sectors[index].Y));
+            replan = true;
+            if (before >= 0)
+            {
+                Metrics.SectorLosses++;
+                lossTick[index] = Tick;
+                lossSide[index] = before;
+            }
+        }
+
+        private void TrackResponses()
+        {
+            for (int i = 0; i < lossTick.Length; i++)
+            {
+                if (lossTick[i] < 0) continue;
+                foreach (Squad q in Squads)
+                {
+                    if (q.Side != lossSide[i] || q.SectorIndex != i || q.AliveCount == 0) continue;
+                    double dx = q.CenterX - World.Sectors[i].X;
+                    double dy = q.CenterY - World.Sectors[i].Y;
+                    if (dx * dx + dy * dy > 45.0 * 45.0) continue;
+                    Metrics.SectorResponses++;
+                    Metrics.ResponseTicks += Tick - lossTick[i];
+                    lossTick[i] = -1;
+                    break;
+                }
+            }
+        }
+
+        public void Finish(int winner, string reason)
+        {
+            Finished = true;
+            Winner = winner;
+            EndReason = reason;
+        }
+    }
+}

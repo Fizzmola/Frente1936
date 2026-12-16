@@ -458,6 +458,65 @@
       "notas": ""
     },
     {
+      "id": "F00-A08",
+      "titulo": "Exigir configuración compartida completa",
+      "prioridad": 1,
+      "dependencias": [
+        "F00-A07"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "START no arranca si falta GitHub sincronizado, Claude, Codex o el ensayo de relevo.",
+      "fuera_de_alcance": "Más infraestructura.",
+      "archivos_previstos": [
+        "tools/orchestrator/gestor.py"
+      ],
+      "pruebas": [
+        [
+          "{python}",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/orchestrator"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Cada ausencia impide arrancar"
+        }
+      ],
+      "estado": "HECHA",
+      "rama": "task/F00-A08-configuracion-compartida",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "bloqueos": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión remota)",
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Implementado y probado en Linux.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [],
+          "pruebas": [
+            {
+              "orden": "tests/orchestrator",
+              "codigo": 0,
+              "final": ""
+            }
+          ]
+        }
+      ],
+      "revisiones": [],
+      "notas": ""
+    },
+    {
       "id": "F00-005",
       "titulo": "Actualización del plan maestro",
       "prioridad": 1,
@@ -548,26 +607,39 @@
       ],
       "estado": "BLOQUEADA",
       "bloqueos": [
-        "FALTA_DOTNET: instalar el SDK de .NET y repetir SETUP.bat"
+        "ESPERA_DOTNET: código escrito y ejecutado en Java; falta dotnet test. Lo cierra SETUP.bat"
       ],
-      "notas": "SETUP.bat la desbloquea al detectar el SDK.",
+      "notas": "El código ya existe: comprobarlo y corregir solo lo que falle con .NET.",
       "intentos": {
         "total": 0,
         "correctivos": 0
       },
       "rama": null,
-      "evidencia": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión remota)",
+          "clase": "PARTIAL",
+          "motivo": "",
+          "resumen": "Soluciones del núcleo, consola y pruebas escritas.",
+          "pendiente": "",
+          "limitaciones": "Ejecutado traducido a Java 21; falta .NET",
+          "archivos": [],
+          "pruebas": []
+        }
+      ],
       "revisiones": []
     },
     {
       "id": "F02-001",
-      "titulo": "Estado, intenciones y semilla",
-      "prioridad": 1,
+      "titulo": "Instantánea serializable con versión",
+      "prioridad": 3,
       "dependencias": [
         "F01-004"
       ],
       "perfil": "COMPLEJO",
-      "objetivo": "Entidades con identificador estable, controlador asignable separado del soldado, intenciones validadas, eventos, generador aleatorio propio e instantánea serializable con versión (TECHNICAL_DESIGN, sección 2).",
+      "objetivo": "Estado, controladores, intenciones y semilla ya existen. Falta guardar y cargar una instantánea completa con número de versión (TECHNICAL_DESIGN, sección 2) y continuar la batalla con idéntico resultado.",
       "fuera_de_alcance": "Red, combate, navegación e IA.",
       "archivos_previstos": [
         "src/Frente.Core/",
@@ -583,7 +655,7 @@
       "aceptacion": [
         {
           "tipo": "pruebas",
-          "texto": "Misma semilla, mismo resultado; instantánea guardada y cargada sin diferencias; cambio de controlador sin perder estado"
+          "texto": "Guardar, cargar y continuar da la misma huella que no interrumpir"
         }
       ],
       "estado": "PENDIENTE",
@@ -599,13 +671,13 @@
     },
     {
       "id": "F02-002",
-      "titulo": "Campo de pruebas y movimiento",
-      "prioridad": 1,
+      "titulo": "Escenarios y presets desde datos",
+      "prioridad": 3,
       "dependencias": [
-        "F02-001"
+        "F01-004"
       ],
       "perfil": "COMPLEJO",
-      "objetivo": "Mundo plano con obstáculos, cobertura y sectores cargado desde datos; navegación y partición espacial; escenario de pasillo y obstáculo.",
+      "objetivo": "El campo de pruebas, la navegación y las coberturas ya existen en código. Cargar mapa, fuerzas, refuerzos, semilla y duración desde archivos de datos validados, y convertir en archivos los escenarios de prueba.",
       "fuera_de_alcance": "Percepción, combate y mapa histórico.",
       "archivos_previstos": [
         "src/Frente.Core/",
@@ -622,7 +694,7 @@
       "aceptacion": [
         {
           "tipo": "pruebas",
-          "texto": "Nadie atraviesa obstáculos; 20 bots llegan a su destino; sin atascos permanentes en los escenarios"
+          "texto": "El campo de pruebas cargado da la misma huella que el actual; los datos no válidos se rechazan con un mensaje claro"
         }
       ],
       "estado": "PENDIENTE",
@@ -641,7 +713,7 @@
       "titulo": "Percepción limitada y memoria",
       "prioridad": 1,
       "dependencias": [
-        "F02-002"
+        "F01-004"
       ],
       "perfil": "CRITICO",
       "objetivo": "Visión con ángulo, distancia y obstáculos, sonido simple y memoria que envejece. La decisión solo recibe el conocimiento del bot, nunca el estado global.",
@@ -664,16 +736,31 @@
           "texto": "Escenarios de contacto oculto y última posición conocida; 0 decisiones con información no percibida"
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "BLOQUEADA",
       "intentos": {
         "total": 0,
         "correctivos": 0
       },
       "rama": null,
-      "bloqueos": [],
-      "evidencia": [],
+      "bloqueos": [
+        "ESPERA_DOTNET: código escrito y ejecutado en Java; falta dotnet test. Lo cierra SETUP.bat"
+      ],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión remota)",
+          "clase": "PARTIAL",
+          "motivo": "",
+          "resumen": "Percepción limitada y memoria; auditoría de omnisciencia superada.",
+          "pendiente": "",
+          "limitaciones": "Ejecutado traducido a Java 21; falta .NET",
+          "archivos": [],
+          "pruebas": []
+        }
+      ],
       "revisiones": [],
-      "notas": ""
+      "notas": "El código ya existe: comprobarlo y corregir solo lo que falle con .NET."
     },
     {
       "id": "F02-004",
@@ -702,22 +789,33 @@
         {
           "tipo": "pruebas",
           "texto": "Con una batería de semillas, todas las batallas terminan con resultado válido; algún bot responde a un sector perdido"
-        },
-        {
-          "tipo": "revision",
-          "texto": "Leer el informe de una batalla y decir si el comportamiento parece razonable"
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "BLOQUEADA",
       "intentos": {
         "total": 0,
         "correctivos": 0
       },
-      "rama": null,
-      "bloqueos": [],
-      "evidencia": [],
+      "rama": "task/F02-001-nucleo-simulacion",
+      "bloqueos": [
+        "ESPERA_DOTNET: código escrito y ejecutado en Java; falta dotnet test. Lo cierra SETUP.bat"
+      ],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión remota)",
+          "clase": "PARTIAL",
+          "motivo": "",
+          "resumen": "Conquista autónoma 10 contra 10 y 32 contra 32; 800 batallas terminadas.",
+          "pendiente": "",
+          "limitaciones": "Ejecutado traducido a Java 21; falta .NET",
+          "archivos": [],
+          "pruebas": []
+        }
+      ],
       "revisiones": [],
-      "notas": ""
+      "notas": "El código ya existe: comprobarlo y corregir solo lo que falle con .NET."
     },
     {
       "id": "F00-002",
@@ -776,9 +874,7 @@
       "id": "F00-004",
       "titulo": "ADR provisional del primer motor a medir",
       "prioridad": 2,
-      "dependencias": [
-        "F00-002"
-      ],
+      "dependencias": [],
       "perfil": "CRITICO",
       "objetivo": "Contrastar Unity, Unreal y Godot con documentación oficial vigente, LOCAL_ENVIRONMENT.md y ADR 0003; proponer cuál medir primero, versión LTS exacta, licencia, tamaño de instalación y pasos manuales.",
       "fuera_de_alcance": "Cerrar la elección definitiva, instalar nada o citar rendimiento no medido.",
@@ -797,15 +893,28 @@
           "texto": "Elegir el motor que se instalará para la primera medición"
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "HECHA",
       "web": true,
       "intentos": {
         "total": 0,
         "correctivos": 0
       },
-      "rama": null,
+      "rama": "task/F02-001-nucleo-simulacion",
       "bloqueos": [],
-      "evidencia": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión remota)",
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Unity 6.3 LTS como primer candidato, aprobado por el usuario. Nada medido.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [],
+          "pruebas": []
+        }
+      ],
       "revisiones": [],
       "notas": ""
     },
@@ -858,13 +967,13 @@
     {
       "id": "F01-001",
       "titulo": "Proyecto mínimo del primer motor",
-      "prioridad": 2,
+      "prioridad": 1,
       "dependencias": [
         "F00-004",
         "F01-004"
       ],
       "perfil": "COMPLEJO",
-      "objetivo": "Crear en game/ el proyecto mínimo del motor aprobado, con versiones fijadas, el núcleo cargado y build Windows reproducible por línea de comandos.",
+      "objetivo": "Crear en game/ el proyecto mínimo de Unity 6.3 LTS con la versión fijada, el núcleo Frente.Core cargado y una build de Windows reproducible por línea de comandos.",
       "fuera_de_alcance": "Personajes, mapas y recursos definitivos.",
       "archivos_previstos": [
         "game/",
@@ -884,7 +993,7 @@
       ],
       "estado": "BLOQUEADA",
       "bloqueos": [
-        "Falta instalar el motor aprobado en F00-004; después: RESUME.bat F01-001"
+        "Falta instalar Unity 6.3 LTS (ADR 0004); después: RESUME.bat F01-001"
       ],
       "intentos": {
         "total": 0,
@@ -915,6 +1024,115 @@
         {
           "tipo": "humano",
           "texto": "Ejecutar la build en la RTX 4080 y revisar los CSV"
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": ""
+    },
+    {
+      "id": "F02-005",
+      "titulo": "Escuadras que remontan y deciden con firmeza",
+      "prioridad": 1,
+      "dependencias": [
+        "F02-004"
+      ],
+      "perfil": "CRITICO",
+      "objetivo": "Corregir los defectos de la línea base: pocas remontadas, demasiados cambios de acción y posible ventaja del bando 0 en 32 contra 32. Medir antes y después con las mismas semillas.",
+      "fuera_de_alcance": "Subir aciertos o dar información oculta para lograrlo; moral, sanidad y vehículos.",
+      "archivos_previstos": [
+        "src/Frente.Core/",
+        "tests/Frente.Core.Tests/"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Todas las pruebas, incluida la auditoría de omnisciencia"
+        },
+        {
+          "tipo": "archivo",
+          "ruta": "docs/AI_BASELINE.md",
+          "texto": "Tabla comparativa con al menos 400 semillas por escala"
+        },
+        {
+          "tipo": "revision",
+          "texto": "Ver una batalla en el visor"
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": ""
+    },
+    {
+      "id": "F03-001",
+      "titulo": "Ver la batalla 10 contra 10 en Unity",
+      "prioridad": 1,
+      "dependencias": [
+        "F01-001"
+      ],
+      "perfil": "COMPLEJO",
+      "objetivo": "Representar el campo de pruebas y a los soldados con figuras simples a partir del estado del núcleo, con interpolación y cámara libre. La simulación no depende de la escena.",
+      "fuera_de_alcance": "Modelos definitivos, jugador, sonido y efectos.",
+      "archivos_previstos": [
+        "game/"
+      ],
+      "pruebas": [],
+      "aceptacion": [
+        {
+          "tipo": "humano",
+          "texto": "Ver la batalla en el PC"
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": ""
+    },
+    {
+      "id": "F03-002",
+      "titulo": "Control en primera y tercera persona",
+      "prioridad": 2,
+      "dependencias": [
+        "F03-001"
+      ],
+      "perfil": "COMPLEJO",
+      "objetivo": "Controlar a un soldado vivo enviando intenciones al núcleo, cambiar entre primera y tercera persona y pasar a otro soldado vivo del mismo bando.",
+      "fuera_de_alcance": "Físicas propias del jugador, armas detalladas y red.",
+      "archivos_previstos": [
+        "game/"
+      ],
+      "pruebas": [],
+      "aceptacion": [
+        {
+          "tipo": "humano",
+          "texto": "Jugar una batalla y valorar el control"
         }
       ],
       "estado": "PENDIENTE",

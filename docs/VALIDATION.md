@@ -15,7 +15,10 @@ Todavía nada: falta ejecutar `SETUP.bat`.
 | Git: ramas, checkpoints, recuperación, integración y conflictos | Correcto, con Git real |
 | Claude Code 2.1.348 acepta los argumentos del gestor | Correcto, sin sesión iniciada |
 | Acceso a `Fizzmola/Frente1936` | Sin acceso: GitHub no lo encuentra o no lo permite |
-| Conexión con el PC | Sin conexión |
+| Conexión con el PC | Sin conexión, en cuatro intentos |
+| Creación del repositorio desde la sesión | GitHub lo rechaza: la sesión solo accede a repositorios existentes y habilitados |
+| Núcleo de simulación | Ejecutado **traducido mecánicamente de C# a Java 21**: 11 pruebas y 800 batallas completas. No es una prueba con .NET |
+| Visor de batallas | Comprobado en Chromium, en tamaño de móvil y de escritorio |
 
 ## Solo simulado
 
@@ -26,7 +29,7 @@ Todavía nada: falta ejecutar `SETUP.bat`.
 
 ## Qué añade SETUP.bat
 
-Pruebas en Windows, hardware, sesión y modelo observado de cada agente, comparación de SHA con GitHub y un **ensayo de relevo**: Claude y Codex reales, en un repositorio desechable, con la cuota agotada **forzada** por el gestor.
+`dotnet test` del núcleo, pruebas en Windows, hardware, sesión y modelo observado de cada agente, comparación de SHA con GitHub y un **ensayo de relevo**: Claude y Codex reales, en un repositorio desechable, con la cuota agotada **forzada** por el gestor.
 
 Claude y Codex no acceden a GitHub por separado: trabajan sobre la misma carpeta y el gestor sincroniza. Así ninguno necesita credenciales.
 

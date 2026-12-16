@@ -1,0 +1,141 @@
+using System;
+
+namespace Frente.Core
+{
+    /// <summary>A* sobre la rejilla del escenario. Reutiliza memoria entre búsquedas.</summary>
+    public sealed class Pathfinder
+    {
+        private readonly World world;
+        private readonly double[] cost;
+        private readonly double[] estimate;
+        private readonly int[] parent;
+        private readonly int[] stamp;
+        private readonly int[] heap;
+        private readonly int[] place;
+        private int size;
+        private int search;
+
+        public Pathfinder(World world)
+        {
+            this.world = world;
+            int n = world.Columns * world.Rows;
+            cost = new double[n];
+            estimate = new double[n];
+            parent = new int[n];
+            stamp = new int[n];
+            heap = new int[n + 1];
+            place = new int[n];
+        }
+
+        /// <summary>Celdas desde el origen (excluido) al destino, o un arreglo vacío si no hay camino. El reflejo
+        /// (1 o -1) hace que los empates se resuelvan igual para los dos bandos.</summary>
+        public int[] Find(int start, int goal, int mirror)
+        {
+            int columns = world.Columns;
+            search++;
+            size = 0;
+            Open(start, -1, 0.0, goal);
+            while (size > 0)
+            {
+                int current = Pop();
+                if (current == goal) return Trace(start, goal);
+                int cx = current % columns;
+                int cy = current / columns;
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        if (dx == 0 && dy == 0) continue;
+                        int nx = cx + dx * mirror;
+                        int ny = cy + dy * mirror;
+                        if (nx < 0 || ny < 0 || nx >= columns || ny >= world.Rows) continue;
+                        int next = ny * columns + nx;
+                        if (!world.IsFree(next)) continue;
+                        bool diagonal = dx != 0 && dy != 0;
+                        // Sin cortar esquinas.
+                        if (diagonal && (!world.IsFree(cy * columns + nx) || !world.IsFree(ny * columns + cx))) continue;
+                        double g = cost[current] + (diagonal ? 1.41421356 : 1.0);
+                        if (stamp[next] != search || g < cost[next] - 1e-9) Open(next, current, g, goal);
+                    }
+                }
+            }
+            return new int[0];
+        }
+
+        private void Open(int cell, int from, double g, int goal)
+        {
+            bool known = stamp[cell] == search;
+            stamp[cell] = search;
+            parent[cell] = from;
+            cost[cell] = g;
+            double dx = Math.Abs(cell % world.Columns - goal % world.Columns);
+            double dy = Math.Abs(cell / world.Columns - goal / world.Columns);
+            estimate[cell] = g + Math.Max(dx, dy) + 0.41421356 * Math.Min(dx, dy);
+            if (!known || place[cell] == 0)
+            {
+                size++;
+                heap[size] = cell;
+                place[cell] = size;
+            }
+            Rise(place[cell]);
+        }
+
+        private int Pop()
+        {
+            int top = heap[1];
+            place[top] = 0;
+            int last = heap[size];
+            size--;
+            if (size > 0)
+            {
+                heap[1] = last;
+                place[last] = 1;
+                Sink(1);
+            }
+            return top;
+        }
+
+        private void Rise(int i)
+        {
+            int cell = heap[i];
+            while (i > 1 && estimate[heap[i / 2]] > estimate[cell])
+            {
+                heap[i] = heap[i / 2];
+                place[heap[i]] = i;
+                i = i / 2;
+            }
+            heap[i] = cell;
+            place[cell] = i;
+        }
+
+        private void Sink(int i)
+        {
+            int cell = heap[i];
+            while (i * 2 <= size)
+            {
+                int child = i * 2;
+                if (child < size && estimate[heap[child + 1]] < estimate[heap[child]]) child++;
+                if (estimate[heap[child]] >= estimate[cell]) break;
+                heap[i] = heap[child];
+                place[heap[i]] = i;
+                i = child;
+            }
+            heap[i] = cell;
+            place[cell] = i;
+        }
+
+        private int[] Trace(int start, int goal)
+        {
+            int length = 0;
+            for (int c = goal; c != start; c = parent[c]) length++;
+            int[] path = new int[length];
+            int at = length - 1;
+            for (int c = goal; c != start; c = parent[c])
+            {
+                path[at] = c;
+                at--;
+            }
+            return path;
+        }
+    }
+}

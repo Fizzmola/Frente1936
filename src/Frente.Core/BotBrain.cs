@@ -1,0 +1,379 @@
+using System;
+
+namespace Frente.Core
+{
+    /// <summary>
+    /// Todo lo que un bot puede consultar. No da acceso a los adversarios:
+    /// la percepción limitada está garantizada por el tipo, no por disciplina.
+    /// </summary>
+    public sealed class BotView
+    {
+        public readonly World World;
+        public readonly Squad Squad;
+        public readonly Soldier[] Friends;
+        public int Tick;
+
+        public BotView(World world, Squad squad, Soldier[] friends)
+        {
+            World = world;
+            Squad = squad;
+            Friends = friends;
+        }
+    }
+
+    /// <summary>Decisión individual por utilidad. Escribe una intención y el motivo.</summary>
+    public sealed class BotBrain
+    {
+        private readonly Pathfinder pathfinder;
+
+        public BotBrain(World world)
+        {
+            pathfinder = new Pathfinder(world);
+        }
+
+        public void Decide(Soldier me, BotView view)
+        {
+            BotMind mind = me.Mind;
+            Knowledge know = me.Knowledge;
+            Squad squad = view.Squad;
+            World world = view.World;
+            int tick = view.Tick;
+
+            int seen = -1;
+            int remembered = -1;
+            double seenScore = -1e18;
+            double rememberedScore = -1e18;
+            for (int e = 0; e < know.Tick.Length; e++)
+            {
+                if (know.Tick[e] < 0) continue;
+                double d = Distance(me.X, me.Y, know.X[e], know.Y[e]);
+                double score = know.Confidence[e] * 60.0 - d + (e == mind.Target ? 8.0 : 0.0);
+                if (know.Visible[e])
+                {
+                    if (score > seenScore)
+                    {
+                        seenScore = score;
+                        seen = e;
+                    }
+                }
+                else if (score > rememberedScore)
+                {
+                    rememberedScore = score;
+                    remembered = e;
+                }
+            }
+            int threat = seen >= 0 ? seen : remembered;
+            double threatDistance = threat < 0 ? 1e9 : Distance(me.X, me.Y, know.X[threat], know.Y[threat]);
+            bool threatened = threat >= 0 && threatDistance < 95.0 && tick - know.Tick[threat] < 120;
+            int cover = threat < 0 ? 0 : world.CoverAgainst(me.X, me.Y, know.X[threat], know.Y[threat]);
+
+            double mirror = me.Side == 0 ? 1.0 : -1.0;
+            bool gathering = !squad.RallyReached;
+            double goalX = gathering ? squad.RallyX + (me.Member % 3 - 1) * mirror * 3.0 : squad.SlotX[me.Member];
+            double goalY = gathering ? squad.RallyY + (me.Member / 3 - 0.5) * mirror * 3.0 : squad.SlotY[me.Member];
+            double goalDistance = Distance(me.X, me.Y, goalX, goalY);
+            bool myTurn = me.Member % 2 == squad.MovingHalf;
+
+            BotAction best = BotAction.Hold;
+            double bestValue = 0.2;
+            string reason = "mantiene su puesto";
+
+            if (squad.SectorIndex >= 0 && goalDistance > 1.5)
+            {
+                double value = 0.55;
+                string why = squad.Regrouping ? "se repliega para reorganizarse" : gathering ? "va al punto de reunión" : "avanza hacia el sector";
+                double squadDistance = Distance(squad.CenterX, squad.CenterY, goalX, goalY);
+                if (squad.AliveCount > 1 && goalDistance > 16.0 && goalDistance + 16.0 < squadDistance)
+                {
+                    value = 0.1;
+                    reason = "espera a su escuadra";
+                }
+                else if (threatened)
+                {
+                    value = squad.Regrouping ? 0.74 : myTurn ? 0.78 : 0.4;
+                    why = myTurn ? "avanza mientras le cubren" : "avanza bajo amenaza";
+                    if (!squad.Regrouping && !gathering && myTurn && world.Sectors[squad.SectorIndex].Owner != me.Side)
+                    {
+                        // Cuanto más se alarga un ataque sin conseguir el sector, más empuja quien tiene el turno.
+                        value += Math.Min(0.3, (tick - squad.OrderTick) / 2000.0);
+                        why = "asalta el sector por saltos";
+                    }
+                    value -= me.Suppression * 0.45;
+                }
+                if (value + Keep(mind, BotAction.Advance) > bestValue)
+                {
+                    best = BotAction.Advance;
+                    bestValue = value + Keep(mind, BotAction.Advance);
+                    reason = why;
+                }
+            }
+            if (seen >= 0)
+            {
+                double value = 0.86 - threatDistance / 300.0 + (cover == 1 ? 0.1 : 0.0) - me.Suppression * 0.3;
+                if (value + Keep(mind, BotAction.Engage) > bestValue)
+                {
+                    best = BotAction.Engage;
+                    bestValue = value + Keep(mind, BotAction.Engage);
+                    reason = cover == 1 ? "dispara desde cobertura" : "dispara a quien ve";
+                }
+            }
+            if (threatened && cover == 0)
+            {
+                double value = 0.58 + me.Suppression * 0.5 + (me.Health < 60.0 ? 0.15 : 0.0);
+                bool usable = value + Keep(mind, BotAction.TakeCover) > bestValue
+                    && FindCover(me, world, know.X[threat], know.Y[threat], tick);
+                if (usable)
+                {
+                    best = BotAction.TakeCover;
+                    bestValue = value + Keep(mind, BotAction.TakeCover);
+                    reason = me.Suppression > 0.3 ? "busca cobertura bajo fuego" : "busca una posición protegida";
+                }
+            }
+            if (seen < 0 && remembered >= 0)
+            {
+                int age = tick - know.Tick[remembered];
+                bool fresh = age < 70 && know.Confidence[remembered] > 0.6;
+                if (fresh && (me.Role == Role.Support || !myTurn))
+                {
+                    double value = me.Role == Role.Support ? 0.6 : 0.45;
+                    bool clear = world.LineOfSight(me.X, me.Y, know.X[remembered], know.Y[remembered]);
+                    if (clear && value + Keep(mind, BotAction.Suppress) > bestValue)
+                    {
+                        best = BotAction.Suppress;
+                        bestValue = value + Keep(mind, BotAction.Suppress);
+                        reason = "cubre la última posición conocida";
+                    }
+                }
+                if (!gathering && goalDistance < 18.0 && threatDistance < 32.0 && age > 40 && know.Confidence[remembered] > 0.3)
+                {
+                    double value = 0.5 + (me.Role == Role.Leader ? -0.1 : 0.0);
+                    if (value + Keep(mind, BotAction.Investigate) > bestValue)
+                    {
+                        best = BotAction.Investigate;
+                        bestValue = value + Keep(mind, BotAction.Investigate);
+                        reason = "comprueba la última posición conocida";
+                    }
+                }
+            }
+
+            mind.Action = best;
+            mind.Reason = reason;
+            mind.Target = threat;
+            Intent intent = me.Intent;
+            intent.Stop();
+            intent.Crouch = false;
+
+            if (best == BotAction.Advance)
+            {
+                bool run = !threatened || myTurn;
+                Travel(me, world, goalX, goalY, run, tick);
+                if (seen >= 0) LookAt(me, know.X[seen], know.Y[seen]);
+            }
+            else if (best == BotAction.TakeCover)
+            {
+                Travel(me, world, world.CellX(mind.CoverCell), world.CellY(mind.CoverCell), true, tick);
+            }
+            else if (best == BotAction.Investigate)
+            {
+                Travel(me, world, know.X[remembered], know.Y[remembered], false, tick);
+            }
+            else if (best == BotAction.Engage || best == BotAction.Suppress)
+            {
+                int target = best == BotAction.Engage ? seen : remembered;
+                LookAt(me, know.X[target], know.Y[target]);
+                intent.Crouch = cover > 0 || threatDistance > 45.0;
+                // La experiencia acorta la reacción; no revela nada.
+                int reaction = 14 - (int)(me.Experience * 8.0);
+                bool ready = best == BotAction.Suppress || tick - know.SeenSince[target] >= reaction;
+                intent.Fire = ready && Aimed(me, know.X[target], know.Y[target]) && !FriendInLine(me, view.Friends, know.X[target], know.Y[target]);
+            }
+            else
+            {
+                intent.Crouch = world.IsCoverCell(world.CellAt(me.X, me.Y)) || threatened;
+                if (threat >= 0)
+                {
+                    LookAt(me, know.X[threat], know.Y[threat]);
+                }
+                else if (tick >= mind.ScanTick)
+                {
+                    Scan(me, tick);
+                }
+            }
+            Separate(me, view.Friends);
+        }
+
+        private static double Keep(BotMind mind, BotAction action)
+        {
+            return mind.Action == action ? 0.16 : 0.0;
+        }
+
+        private static double Distance(double ax, double ay, double bx, double by)
+        {
+            double dx = bx - ax;
+            double dy = by - ay;
+            return Math.Sqrt(dx * dx + dy * dy);
+        }
+
+        private static void LookAt(Soldier me, double x, double y)
+        {
+            double d = Distance(me.X, me.Y, x, y);
+            if (d < 0.01) return;
+            me.Intent.LookX = (x - me.X) / d;
+            me.Intent.LookY = (y - me.Y) / d;
+        }
+
+        private static bool Aimed(Soldier me, double x, double y)
+        {
+            double d = Distance(me.X, me.Y, x, y);
+            if (d < 0.5) return true;
+            return ((x - me.X) * me.LookX + (y - me.Y) * me.LookY) / d > 0.999;
+        }
+
+        private static bool FriendInLine(Soldier me, Soldier[] friends, double x, double y)
+        {
+            double d = Distance(me.X, me.Y, x, y);
+            if (d < 0.5) return false;
+            double ux = (x - me.X) / d;
+            double uy = (y - me.Y) / d;
+            foreach (Soldier f in friends)
+            {
+                if (f == me || !f.Alive) continue;
+                double along = (f.X - me.X) * ux + (f.Y - me.Y) * uy;
+                if (along < 0.5 || along > d) continue;
+                double across = Math.Abs((f.X - me.X) * uy - (f.Y - me.Y) * ux);
+                if (across < 0.7) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Sin amenaza conocida, vigila alternando direcciones hacia el frente y los flancos.</summary>
+        private static void Scan(Soldier me, int tick)
+        {
+            double front = me.Side == 0 ? 1.0 : -1.0;
+            int phase = (tick / 60 + me.Member) % 4;
+            double lateral = (phase == 1 ? 0.8 : phase == 3 ? -0.8 : 0.0) * front;
+            double length = Math.Sqrt(1.0 + lateral * lateral);
+            me.Intent.LookX = front / length;
+            me.Intent.LookY = lateral / length;
+            me.Mind.ScanTick = tick + 30;
+        }
+
+        private static bool FindCover(Soldier me, World world, double threatX, double threatY, int tick)
+        {
+            BotMind mind = me.Mind;
+            double mirror = me.Side == 0 ? 1.0 : -1.0;
+            if (mind.CoverCell >= 0 && tick < mind.CoverUntil)
+            {
+                // Si ya llegó y sigue expuesto, ese sitio no sirve contra esta amenaza.
+                bool arrived = Distance(me.X, me.Y, world.CellX(mind.CoverCell), world.CellY(mind.CoverCell)) < 0.8;
+                if (!arrived) return true;
+            }
+            int best = -1;
+            double bestScore = -12.0;
+            for (double oy = -12.0; oy <= 12.0; oy += World.CellSize)
+            {
+                for (double ox = -12.0; ox <= 12.0; ox += World.CellSize)
+                {
+                    int cell = world.CellAt(me.X + ox * mirror, me.Y + oy * mirror);
+                    if (!world.IsCoverCell(cell)) continue;
+                    double x = world.CellX(cell);
+                    double y = world.CellY(cell);
+                    int kind = world.CoverAgainst(x, y, threatX, threatY);
+                    if (kind == 0) continue;
+                    double score = -Distance(me.X, me.Y, x, y) + (kind == 1 ? 3.0 : 0.0);
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        best = cell;
+                    }
+                }
+            }
+            mind.CoverCell = best;
+            mind.CoverUntil = tick + 60;
+            return best >= 0;
+        }
+
+        private void Travel(Soldier me, World world, double x, double y, bool run, int tick)
+        {
+            BotMind mind = me.Mind;
+            int cell = world.CellAt(x, y);
+            if (!world.IsFree(cell)) cell = world.NearestFree(x, y, me.Side == 0 ? 1 : -1);
+            bool stuck = false;
+            if (tick - mind.ProgressTick >= 40)
+            {
+                stuck = Distance(me.X, me.Y, mind.ProgressX, mind.ProgressY) < 0.8;
+                mind.ProgressX = me.X;
+                mind.ProgressY = me.Y;
+                mind.ProgressTick = tick;
+            }
+            if (cell != mind.GoalCell || stuck || tick >= mind.RepathTick)
+            {
+                int start = world.CellAt(me.X, me.Y);
+                if (!world.IsFree(start)) start = world.NearestFree(me.X, me.Y, me.Side == 0 ? 1 : -1);
+                mind.Path = pathfinder.Find(start, cell, me.Side == 0 ? 1 : -1);
+                mind.PathIndex = 0;
+                mind.GoalCell = cell;
+                mind.RepathTick = tick + 200;
+            }
+            mind.GoalX = world.CellX(cell);
+            mind.GoalY = world.CellY(cell);
+            while (mind.PathIndex < mind.Path.Length - 1
+                && Distance(me.X, me.Y, world.CellX(mind.Path[mind.PathIndex]), world.CellY(mind.Path[mind.PathIndex])) < 1.2)
+            {
+                mind.PathIndex++;
+            }
+            // Endereza el recorrido cuando hay paso libre.
+            for (int skip = 0; skip < 4 && mind.PathIndex < mind.Path.Length - 1; skip++)
+            {
+                int next = mind.Path[mind.PathIndex + 1];
+                if (!world.WalkableLine(me.X, me.Y, world.CellX(next), world.CellY(next))) break;
+                mind.PathIndex++;
+            }
+            double tx = mind.GoalX;
+            double ty = mind.GoalY;
+            if (mind.PathIndex < mind.Path.Length)
+            {
+                tx = world.CellX(mind.Path[mind.PathIndex]);
+                ty = world.CellY(mind.Path[mind.PathIndex]);
+            }
+            int here = world.CellAt(me.X, me.Y);
+            if (!world.IsFree(here))
+            {
+                // Pegado a un obstáculo: primero se separa y luego sigue su camino.
+                int free = world.NearestFree(me.X, me.Y, me.Side == 0 ? 1 : -1);
+                tx = world.CellX(free);
+                ty = world.CellY(free);
+            }
+            double d = Distance(me.X, me.Y, tx, ty);
+            if (d < 0.5) return;
+            me.Intent.MoveX = (tx - me.X) / d;
+            me.Intent.MoveY = (ty - me.Y) / d;
+            me.Intent.LookX = me.Intent.MoveX;
+            me.Intent.LookY = me.Intent.MoveY;
+            me.Intent.Run = run && d > 1.0;
+        }
+
+        private static void Separate(Soldier me, Soldier[] friends)
+        {
+            double px = 0.0;
+            double py = 0.0;
+            foreach (Soldier f in friends)
+            {
+                if (f == me || !f.Alive) continue;
+                double dx = me.X - f.X;
+                double dy = me.Y - f.Y;
+                double d = Math.Sqrt(dx * dx + dy * dy);
+                if (d > 1.4) continue;
+                if (d < 0.01)
+                {
+                    dx = me.Id < f.Id ? 1.0 : -1.0;
+                    d = 1.0;
+                }
+                px += dx / d * (1.4 - d);
+                py += dy / d * (1.4 - d);
+            }
+            me.Intent.MoveX += px;
+            me.Intent.MoveY += py;
+        }
+    }
+}

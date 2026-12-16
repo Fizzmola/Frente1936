@@ -1,6 +1,8 @@
 # Diseño del juego
 
-Estado: aprobado por el usuario el 2026-12-16, salvo lo marcado como pendiente. Las ideas sin aprobar están en [PROPOSALS.md](PROPOSALS.md).
+Estado: aprobado por el usuario el 2026-12-16, salvo lo marcado como pendiente. Las ideas pendientes están en [PROPOSALS.md](PROPOSALS.md).
+
+Orden aprobado: motor → simulación autónoma → escuadras → control del jugador → Conquista → Asalto → batalla jugable → Belchite.
 
 ## 1. Primera batalla jugable
 

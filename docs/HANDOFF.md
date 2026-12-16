@@ -2,23 +2,20 @@
 
 > Lo actualiza el gestor. Si difiere de Git, prevalece Git.
 
-- **Tarea / estado:** F00-005 Actualización del plan maestro · HECHA
-- **Último agente:** claude (sesión de arranque)
-- **Rama:** `task/F00-005-plan-maestro` · checkpoint anterior `36461ef7582b`
-- **Última sincronización conocida:** NO sincronizado: sin acceso a GitHub desde la sesión de arranque
-- **Objetivo:** Incorporar la escala configurable, la prioridad de la IA, modos, arquitectura para servidor doméstico, perfiles y propuestas clasificadas.
-- **Resumen:** Plan actualizado con las decisiones del usuario del 2026-12-16. F01-003 se retira: lo cubre el núcleo sin gráficos de F02.
+- **Tarea / estado:** F02-004 Primera Conquista 10 contra 10 sin jugador · BLOQUEADA
+- **Último agente:** claude (sesión remota)
+- **Rama:** `task/F02-001-nucleo-simulacion` · checkpoint anterior `42d6204721c3`
+- **Última sincronización conocida:** NO sincronizado: Fizzmola/Frente1936 no existe todavía
+- **Objetivo:** Combate abstracto, decisión individual por utilidad con cobertura, reglas modulares con Conquista como primera combinación, y ejecutable de consola que juega la batalla e informa de resultado y motivos. Dividir si excede una microtarea.
+- **Resumen:** Conquista autónoma 10 contra 10 y 32 contra 32; 800 batallas terminadas.
 - **Motivo del resultado:** —
 - **Pendiente:** —
-- **Limitaciones:** —
-- **Bloqueos:** ninguno
+- **Limitaciones:** Ejecutado traducido a Java 21; falta .NET
+- **Bloqueos:** ESPERA_DOTNET: código escrito y ejecutado en Java; falta dotnet test. Lo cierra SETUP.bat
 
 ## Archivos modificados
 
-- `CLAUDE.md`
-- `docs/GAME_DESIGN.md`
-- `docs/TECHNICAL_DESIGN.md`
-- `docs/PROPOSALS.md`
+- ninguno
 
 ## Comprobaciones reales
 
@@ -26,6 +23,6 @@
 
 ## Siguiente acción
 
-En el PC Windows: ejecutar SETUP.bat (F00-A05 y F00-A06) y después START.bat.
+En el PC Windows: ejecutar SETUP.bat. Comprueba el núcleo con .NET, GitHub, Claude, Codex y el relevo. Después, START.bat seguirá con F02-005.
 
 Siguiente tarea seleccionable: ninguna; revisar bloqueos

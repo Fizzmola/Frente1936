@@ -1,0 +1,46 @@
+using System;
+using System.IO;
+using Frente.Core;
+
+namespace Frente.Headless
+{
+    /// <summary>Uso: Frente.Headless 10|32 semilla_inicial cantidad [repeticion.json]</summary>
+    public static class Program
+    {
+        private static int Percent(double part, double total)
+        {
+            return total <= 0.0 ? 0 : (int)(100.0 * part / total + 0.5);
+        }
+
+        public static void Main(string[] args)
+        {
+            bool large = args.Length > 0 && int.Parse(args[0]) == 32;
+            long firstSeed = args.Length > 1 ? long.Parse(args[1]) : 1L;
+            int count = args.Length > 2 ? int.Parse(args[2]) : 1;
+            int[] wins = new int[3];
+            Console.WriteLine("semilla;ganador;segundos;motivo;bajas;disparos;acierto%;atasco%;cubierto%;cambios_min_bot;sectores_perdidos;respuestas;respuesta_s;huella");
+            for (int i = 0; i < count; i++)
+            {
+                long seed = firstSeed + i;
+                MatchConfig config = large ? MatchConfig.Battle32(seed) : MatchConfig.Skirmish10(seed);
+                Simulation sim = new Simulation(TestField.Create(), config, config.Conquest());
+                ReplayWriter replay = args.Length > 3 && i == 0 ? new ReplayWriter(sim) : null;
+                while (!sim.Finished)
+                {
+                    if (replay != null) replay.Capture();
+                    sim.Step();
+                }
+                if (replay != null) File.WriteAllText(args[3], replay.Finish(config.Name, seed));
+                wins[sim.Winner + 1]++;
+                Metrics m = sim.Metrics;
+                double botMinutes = m.Decisions * 4.0 / Simulation.TicksPerSecond / 60.0;
+                Console.WriteLine(seed + ";" + sim.Winner + ";" + sim.Tick / Simulation.TicksPerSecond + ";" + sim.EndReason + ";" + m.Deaths
+                    + ";" + m.Shots + ";" + Percent(m.Hits, m.Shots) + ";" + Percent(m.StuckDecisions, m.TravelDecisions)
+                    + ";" + Percent(m.CoveredDecisions, m.ThreatenedDecisions) + ";" + (int)(m.ActionChanges / botMinutes)
+                    + ";" + m.SectorLosses + ";" + m.SectorResponses + ";"
+                    + (m.SectorResponses == 0 ? 0 : m.ResponseTicks / m.SectorResponses / Simulation.TicksPerSecond) + ";" + sim.Checksum());
+            }
+            Console.WriteLine("victorias bando 0: " + wins[1] + " · bando 1: " + wins[2] + " · empates: " + wins[0]);
+        }
+    }
+}
