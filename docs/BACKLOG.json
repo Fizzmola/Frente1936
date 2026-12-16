@@ -491,14 +491,31 @@
           "texto": "Ideas clasificadas"
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "HECHA",
       "intentos": {
         "total": 0,
         "correctivos": 0
       },
-      "rama": null,
+      "rama": "task/F00-005-plan-maestro",
       "bloqueos": [],
-      "evidencia": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión de arranque)",
+          "clase": "DONE",
+          "resumen": "Plan actualizado con las decisiones del usuario del 2026-12-16. F01-003 se retira: lo cubre el núcleo sin gráficos de F02.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            "CLAUDE.md",
+            "docs/GAME_DESIGN.md",
+            "docs/TECHNICAL_DESIGN.md",
+            "docs/PROPOSALS.md"
+          ],
+          "pruebas": []
+        }
+      ],
       "revisiones": [],
       "notas": ""
     },

@@ -12,7 +12,7 @@
 | F00-A05 | BLOQUEADA | 1 | NORMAL | Validación real en el PC Windows | F00-A04 | Requiere el PC del usuario: ejecutar SETUP.bat |
 | F00-A06 | BLOQUEADA | 1 | NORMAL | Sincronización privada, Codex y relevo real | F00-A05 | Requiere el PC del usuario, gh y codex con sesión: ejecutar SETUP.bat |
 | F00-A07 | HECHA | 1 | CRITICO | Integración automática en develop | F00-A04 | — |
-| F00-005 | PENDIENTE | 1 | CRITICO | Actualización del plan maestro | F00-A07 | — |
+| F00-005 | HECHA | 1 | CRITICO | Actualización del plan maestro | F00-A07 | — |
 | F01-004 | BLOQUEADA | 1 | NORMAL | Solución .NET mínima del núcleo | F00-A06 | FALTA_DOTNET: instalar el SDK de .NET y repetir SETUP.bat |
 | F02-001 | PENDIENTE | 1 | COMPLEJO | Estado, intenciones y semilla | F01-004 | — |
 | F02-002 | PENDIENTE | 1 | COMPLEJO | Campo de pruebas y movimiento | F02-001 | — |
@@ -48,18 +48,6 @@ Comprobar que todas las ramas tienen el mismo SHA en GitHub, que Codex responde 
 - (archivo) SHA, modelos observados y ensayo de relevo
 
 **Notas:** La cierra SETUP.bat. La cuota del ensayo es forzada.
-
-## F00-005 · Actualización del plan maestro
-
-Incorporar la escala configurable, la prioridad de la IA, modos, arquitectura para servidor doméstico, perfiles y propuestas clasificadas.
-
-**Fuera de alcance:** Implementar esos sistemas.
-
-**Aceptación:**
-
-- (archivo) Diseño
-- (archivo) Arquitectura y métricas de IA
-- (archivo) Ideas clasificadas
 
 ## F01-004 · Solución .NET mínima del núcleo
 

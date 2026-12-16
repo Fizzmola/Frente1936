@@ -2,28 +2,30 @@
 
 > Lo actualiza el gestor. Si difiere de Git, prevalece Git.
 
-- **Tarea / estado:** F00-A07 Integración automática en develop · HECHA
+- **Tarea / estado:** F00-005 Actualización del plan maestro · HECHA
 - **Último agente:** claude (sesión de arranque)
-- **Rama:** `task/F00-A07-integracion-automatica` · checkpoint anterior `2aae606495b3`
+- **Rama:** `task/F00-005-plan-maestro` · checkpoint anterior `36461ef7582b`
 - **Última sincronización conocida:** NO sincronizado: sin acceso a GitHub desde la sesión de arranque
-- **Objetivo:** Integrar en develop cada tarea verificada sin intervención, aislar las bloqueadas y reservar main al usuario.
-- **Resumen:** Integración automática en develop, aislamiento de bloqueos, regresión acumulada y ensayo de relevo implementados; probado en Linux con Git real y agentes simulados.
+- **Objetivo:** Incorporar la escala configurable, la prioridad de la IA, modos, arquitectura para servidor doméstico, perfiles y propuestas clasificadas.
+- **Resumen:** Plan actualizado con las decisiones del usuario del 2026-12-16. F01-003 se retira: lo cubre el núcleo sin gráficos de F02.
 - **Motivo del resultado:** —
 - **Pendiente:** —
-- **Limitaciones:** Verificado en Linux, no en el PC del usuario
+- **Limitaciones:** —
 - **Bloqueos:** ninguno
 
 ## Archivos modificados
 
-- `tools/orchestrator/`
-- `docs/decisions/0002-develop-integration.md`
+- `CLAUDE.md`
+- `docs/GAME_DESIGN.md`
+- `docs/TECHNICAL_DESIGN.md`
+- `docs/PROPOSALS.md`
 
 ## Comprobaciones reales
 
-- `tests/orchestrator` → 0
+- ninguna en este intento
 
 ## Siguiente acción
 
-Completar F00-005.
+En el PC Windows: ejecutar SETUP.bat (F00-A05 y F00-A06) y después START.bat.
 
-Siguiente tarea seleccionable: F00-005 · perfil CRITICO
+Siguiente tarea seleccionable: ninguna; revisar bloqueos

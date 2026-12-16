@@ -1,8 +1,8 @@
 # Frente 1936
 
-FPS/TPS independiente ambientado en la Guerra Civil española. Objetivo a largo plazo: batallas de 500 contra 500 con IA local. La guía completa está en [CLAUDE.md](CLAUDE.md).
+FPS/TPS independiente ambientado en la Guerra Civil española, con IA local. Primero, una batalla de 32 contra 32 divertida y con bots convincentes; la escala crece después. La guía está en [CLAUDE.md](CLAUDE.md) y el diseño en [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md).
 
-**Estado:** existe el gestor de desarrollo automático. Todavía no hay juego, motor elegido ni medidas de rendimiento.
+**Estado:** existe el gestor de desarrollo automático. Todavía no hay juego, motor elegido ni medidas de rendimiento. Lo comprobado de verdad está en [docs/VALIDATION.md](docs/VALIDATION.md).
 
 ## Primera vez en Windows
 
@@ -12,11 +12,12 @@ FPS/TPS independiente ambientado en la Guerra Civil española. Objetivo a largo 
    winget install --id Git.Git
    winget install --id Python.Python.3.13 --scope user
    winget install --id GitHub.cli
+   winget install --id Microsoft.DotNet.SDK.10
    ```
 
-2. Inicia sesión: `gh auth login`, `claude auth login` y, para tener relevo, `codex login`.
+2. Inicia sesión: `gh auth login`, `claude auth login` y `codex login`. Claude Code y Codex CLI deben estar instalados.
 3. Desactiva los créditos de uso adicional en los ajustes de Claude y de ChatGPT. El gestor no puede ver ese ajuste.
-4. Ejecuta `SETUP.bat`. Prueba el gestor, registra el hardware, ofrece crear el remoto privado y hace una llamada mínima por modelo.
+4. Ejecuta `SETUP.bat`. Prueba el gestor, registra el hardware, ofrece crear el remoto privado, hace una llamada mínima por modelo y ensaya el relevo entre Claude y Codex. Se puede repetir.
 5. Ejecuta `START.bat`.
 
 ## Uso
@@ -30,10 +31,10 @@ FPS/TPS independiente ambientado en la Guerra Civil española. Objetivo a largo 
 | `STOP.bat` | Para al terminar el intento actual y guarda el avance |
 | `RESUME.bat` | Continúa desde el último checkpoint |
 | `RESUME.bat F01-001` | Reabre una tarea bloqueada |
-| `APPROVE.bat F00-004` | Aprueba una tarea que espera tu revisión |
-| `tools\orchestrator\run.bat integrate` | Avanza `main` hasta el trabajo verificado |
+| `APPROVE.bat F00-004` | Aprueba una decisión o una revisión pendiente |
+| `INTEGRATE.bat` | Pasa a `main` lo acumulado en `develop` |
 
-Cada tarea usa su rama `task/...`, que nace de la anterior. `main` solo avanza con `integrate`. Los límites y las fases están en `tools/orchestrator/config.json`; los modelos, en `docs/models.json`.
+Cada tarea usa su rama `task/...`. Al superar sus pruebas y las anteriores, pasa sola a `develop` y empieza la siguiente. `main` solo avanza cuando tú ejecutas `INTEGRATE.bat`. Los límites y las fases están en `tools/orchestrator/config.json`; los modelos, en `docs/models.json`.
 
 ## Pruebas
 

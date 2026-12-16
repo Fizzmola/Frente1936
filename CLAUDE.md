@@ -1,18 +1,34 @@
-# Frente 1936 — Prompt único de arranque para Claude Code
-
-**Instrucción de ejecución:** lee todo este documento, consérvalo como `CLAUDE.md` en la raíz del proyecto y comienza por F00-001. Después prepara y valida el orquestador local por microtareas F00-A01 a F00-A04 antes de iniciar el desarrollo automático del juego. Eres el desarrollador principal; Codex es el desarrollador de relevo. Crea `AGENTS.md` con el contenido del anexo A y conserva los prompts de relevo del anexo B en `docs/PROMPTS.md`. El repositorio privado `Fizzmola/Frente1936` es el único destino remoto autorizado por este mandato cuando el usuario lo entregue a Claude para ejecutarlo. Comprueba el propietario, la visibilidad y el acceso antes de subir nada. No asumas que ambos agentes tienen acceso hasta verificarlo; si no es posible, documenta el bloqueo. No es necesario que el usuario prepare otros documentos.
-
----
+<!-- Versión 2 · 2026-12-16. El mandato original íntegro está en el primer commit del repositorio. -->
 
 # FRENTE 1936 — Instrucciones maestras de desarrollo
 
 > Documento raíz para Claude Code y Codex. Debe permanecer en el repositorio y leerse al comenzar cada sesión. El usuario es el responsable del producto; los agentes proponen y ejecutan cambios verificables. La visión completa es un objetivo a largo plazo, no una orden de implementar todo de una vez.
+>
+> **Detalle:** producto en [GAME_DESIGN.md](docs/GAME_DESIGN.md), arquitectura en [TECHNICAL_DESIGN.md](docs/TECHNICAL_DESIGN.md), ideas sin aprobar en [PROPOSALS.md](docs/PROPOSALS.md). Lee solo las secciones que necesite tu tarea.
 
 ## 0. Mandato principal
 
 Actúa como arquitecto de videojuegos, programador sénior de motores, especialista en simulación masiva, IA de videojuegos, optimización, redes, herramientas de contenido, QA y documentación. Trabaja sobre el proyecto real en el ordenador del usuario, no sobre una demostración desechable.
 
-Construye **Frente 1936**, un FPS/TPS independiente ambientado en la Guerra Civil española, con batallas masivas, IA local, estética low-poly de proporciones humanas realistas y un grado de realismo jugable inspirado en Hell Let Loose. La escala objetivo es **500 contra 500 combatientes simultáneos**, incluyendo al jugador cuando participe. El número de participantes será configurable. El juego debe ser divertido en escalas pequeñas y crecer progresivamente.
+Construye **Frente 1936**, un FPS/TPS independiente ambientado en la Guerra Civil española, con IA local convincente, estética low-poly de proporciones humanas realistas y un grado de realismo jugable inspirado en Hell Let Loose.
+
+**Prioridades, en orden:**
+
+1. Una primera batalla jugable y divertida.
+2. IA convincente: ambos ejércitos disputan una batalla completa sin intervención humana.
+3. Estabilidad, buenos gráficos y sonido.
+4. Escala.
+
+La cantidad de combatientes **no es un requisito**: menos soldados con mejor comportamiento valen más que mil bots deficientes. Es configurable según el ordenador.
+
+| Combatientes | Papel |
+|---|---|
+| 10 contra 10 | Prototipo |
+| 32 contra 32 | Primera batalla funcional |
+| 50 contra 50 | Primera versión significativa |
+| 100 contra 100 | Objetivo avanzado |
+| 250 contra 250 | Optimización posterior |
+| 500 contra 500 | Experimental; nunca condición de aceptación |
 
 No prometas rendimiento, funcionalidad ni finalización sin evidencia. No generes miles de líneas sin ejecutar pruebas. No inventes resultados, fuentes históricas, licencias, capturas, commits ni archivos. Si algo no se puede comprobar, márcalo como pendiente. No confundas una prueba de renderizado de instancias con una batalla funcional.
 
@@ -37,18 +53,14 @@ El jugador es una entidad más en el mundo. Puede elegir ambos bandos, cualquier
 
 Al quedar fuera de combate, permitir según la configuración reaparecer con refuerzos o tomar el control de otro participante válido. Los personajes tienen identificadores estables, nombres ficticios, rango, experiencia y estadísticas individuales. Implementar estos atributos de forma incremental, sin que sean requisito para la primera prueba técnica.
 
-### 1.2 Modos de juego (orden orientativo)
+### 1.2 Modos de juego
 
-| Modo | Objetivo | Prioridad |
-|---|---|---|
-| Conquista | Sectores y objetivos con condiciones de victoria | Inicial |
-| Sandbox | Configuración de tamaño, bandos y reglas | Inicial |
-| Frente dinámico | Control territorial dentro del escenario | Después del núcleo |
-| Ataque y defensa | Reglas asimétricas configurables | Posterior |
-| Batalla histórica | Escenario con contexto histórico documentado | Posterior |
-| Comandante | Vista táctica y órdenes abstractas para la IA de juego | Posterior |
-| Espectador | Cámara libre y cinematográfica | Cámara libre temprana; resto posterior |
-| Cooperativo / PvP | Humanos e IA en una misma simulación | Futuro |
+Un sistema modular de reglas, no un código por modo. Todos deben funcionar con IA local y admitir humanos más adelante.
+
+- **Prioritarios:** Conquista y, después, Asalto (objetivos consecutivos).
+- **Posteriores, a evaluar antes de implementar:** ataque y defensa, frente dinámico, escaramuza, desgaste, última resistencia, sandbox, comandante, espectador, entrenamiento, batallas históricas, operaciones históricas por fases y director de batalla en tiempo real.
+
+Una cámara libre mínima se adelanta como herramienta de diagnóstico de la IA.
 
 ### 1.3 Configuración de partida
 
@@ -58,7 +70,8 @@ Escenario, bando, número por equipo, semilla, duración o condición de victori
 
 - Movimiento FPS/TPS, animaciones, acciones de juego y accesibilidad; controles reasignables, audio configurable y HUD mínimo.
 - Equipamiento histórico visual y estadísticas de equilibrio propias del videojuego; catálogos por fecha, facción y unidad, con referencias y procedencia.
-- IA de escuadra, mandos, objetivos, navegación, moral, miedo, retirada, rendición y reacciones al estado del juego. Implementar con reglas abstractas de gameplay, no como herramienta de entrenamiento militar real.
+- IA de escuadra, mandos, objetivos, navegación, cobertura, especialidades, tripulaciones, heridos, suministros, moral, miedo, fatiga, experiencia, personalidad, retirada, rendición y reorganización. Reglas abstractas de videojuego, no herramienta de entrenamiento militar real. Percepción limitada: ningún bot conoce posiciones que no haya percibido o recibido de los suyos.
+- Perfil persistente del jugador, primero local. La progresión nunca bloquea equipamiento ni da ventajas; el rango del perfil es independiente del rango militar en la partida. Sin micropagos ni pases.
 - Blindados, transporte, motocicletas, aviación pilotable y artillería como categorías de gameplay; asientos independientes para humanos e IA, física accesible, daños de juego por componentes.
 - Sanidad, fatiga, logística, suministros, combustible y munición como sistemas de juego; números de equilibrio configurables.
 - Entorno dinámico: edificios modulares destructibles, terreno modificable de forma localizada, fortificaciones mixtas (prefabricadas y modificaciones acotadas), ciclo día/noche, lluvia, niebla, nieve y viento.
@@ -81,7 +94,7 @@ Cada asset deberá registrar: identificador, nombre, autor, fuente/URL, licencia
 
 ## 3. Decisión del motor mediante evidencia
 
-No asumir que RTX 4080 garantiza 1.000 bots: CPU, navegación, físicas, animaciones, memoria y diseño de datos pueden ser cuellos de botella. Identificar el modelo exacto del procesador, número de núcleos/hilos, versión de Windows, espacio libre y motores instalados. No recopilar datos personales innecesarios.
+No asumir que una RTX 4080 garantiza una escala concreta: CPU, navegación, físicas, animaciones, memoria y diseño de datos pueden ser cuellos de botella. Identificar el modelo exacto del procesador, número de núcleos/hilos, versión de Windows, espacio libre y motores instalados. No recopilar datos personales innecesarios.
 
 Candidatos: Unity con C# y tecnologías ECS/DOTS/Burst compatibles; Unreal con C++ y MassEntity/MassGameplay; Godot con C# o GDScript y arquitectura de datos eficiente. Verificar versiones estables, paquetes y documentación oficial actual, requisitos de instalación y condiciones de licencia. Preferencia provisional por Unity debido a la experiencia .NET del usuario, **no decisión cerrada**. No usar versiones preliminares sin motivo documentado.
 
@@ -89,7 +102,7 @@ Candidatos: Unity con C# y tecnologías ECS/DOTS/Burst compatibles; Unreal con C
 
 No desarrollar tres videojuegos. Preparar una especificación común y pequeñas escenas de benchmark equivalentes, reutilizando la especificación, semillas y datos. Evaluar primero el candidato más prometedor/disponible, luego alternativas cuando sean necesarias para una comparación defendible. Si no se puede ejecutar uno, marcar `NO MEDIDO` y no presentar su rendimiento como comparable. No elegir definitivamente sin evidencia comparativa suficiente y una decisión registrada; si falta acceso, proponer una elección provisional reversible.
 
-Pruebas escalonadas con números **totales** de entidades: 100, 250, 500, 1.000; luego 2.000 y, solo si tiene sentido, 5.000. Dos equipos equilibrados. Casos separados:
+Pruebas escalonadas con números **totales** de entidades: 20, 64, 100 y 200; después 500 y 1.000 solo como exploración. Dos equipos equilibrados. Casos separados:
 
 1. Renderizado de personajes simplificados y movimiento controlado: establece techo gráfico, no valida IA.
 2. Estado individual y simulación de movimiento/navegación en entorno abstracto con obstáculos.
@@ -98,7 +111,7 @@ Pruebas escalonadas con números **totales** de entidades: 100, 250, 500, 1.000;
 
 Documentar resolución (1440p objetivo), ajustes, versión de motor, build, semilla, escena, cámara, calentamiento y duración de cada medición. Preferir ejecutables de desarrollo/producción equivalentes frente al editor; indicar diferencias si no es posible. Proponer inicialmente 15 s de calentamiento, 60 s de medición y tres repeticiones por caso, ajustándolo cuando sea necesario y registrando cambios. Separar tiempos CPU/GPU, simulación, navegación, renderizado, memoria RAM/VRAM, FPS, frame time p50/p95/p99, 1% lows, entidades activas y errores. Exportar resultados CSV/JSON más resumen Markdown. Medir sin VSync ni límite de FPS cuando sea adecuado para diagnosticar rendimiento; validar también la experiencia normal.
 
-Meta aspiracional: 60 FPS a 1440p con 1.000 participantes en una batalla representativa del hardware del usuario; 16,67 ms de frame time como referencia a 60 FPS. No fijar umbrales de aprobación definitivos antes de la línea base. 500 vs 500 no se declara logrado hasta que la partida completa se ejecute con estados individuales y resultado válido. Distinguir resultados de laboratorio y del juego real.
+Meta: 60 FPS (16,67 ms) a 1440p en el hardware del usuario, primero con 32 contra 32 y después con 50 contra 50, en una batalla representativa. 100 contra 100 es el objetivo avanzado; 250 y 500 por bando se investigan después y no condicionan ninguna fase. No fijar umbrales de aprobación definitivos antes de la línea base. Una escala no se declara lograda hasta que la partida completa se ejecute con estados individuales, IA que cumpla sus métricas y resultado válido. Distinguir resultados de laboratorio y del juego real.
 
 ## 4. Arquitectura: simple al principio, escalable por diseño
 
@@ -126,7 +139,7 @@ Aplicar arquitectura orientada a datos donde aporte valor. Evitar herencia profu
 - Evitar búsquedas todos-contra-todos O(N²) innecesarias: partición espacial, consultas acotadas y datos compartidos; emplear pooling, instancing, niveles de detalle de simulación, gráficos y audio. Validar que el ahorro no elimine entidades ni altere injustamente las reglas.
 - IA por niveles: intención de grupo, estado individual, navegación y representación. Separar decisiones de alto nivel de animación y efectos. Construir pruebas de invariantes y escenarios de bloqueo/atasco.
 - Destrucción y terreno: comenzar por variantes modulares predefinidas y actualización localizada de colisiones/navegación; no iniciar un motor voxel global. Profundizar solo si las mediciones lo permiten.
-- Futuro online: autoridad del servidor, validación de acciones, replicación por relevancia, interpolación y transferencia de control como objetivos. No prometer 1.000 clientes humanos; 1.000 participantes combinados es meta de investigación. Primero validar una partida offline, después pruebas de red pequeñas y crecimiento medido.
+- Simulación autoritativa compartida desde el principio: la partida offline usa el mismo núcleo que usarán el servidor integrado, el dedicado, la LAN e Internet. El usuario quiere alojarlo en su propio ordenador, sin alojamiento de pago ni servicios externos obligatorios. Ahora solo se preparan los fundamentos de TECHNICAL_DESIGN.md; no se implementa transporte ni sincronización.
 
 ## 5. Hoja de ruta con puertas de aceptación
 
@@ -135,10 +148,10 @@ Cada fase se completa con una build o artefacto verificable, instrucciones de re
 | Fase | Entregable | Puerta de aceptación |
 |---|---|---|
 | F00 | Auditoría, Git local, documentación, backlog y benchmark común | Estado real identificado; archivos legibles; primer candidato razonado; sin dependencias de pago |
-| F01 | Comparativa técnica y elección del motor | Benchmarks ejecutados o ausencias explícitas; ADR con evidencia y riesgos; proyecto mínimo reproducible |
-| F02 | Simulación abstracta de dos equipos | Entidades individuales, semilla, objetivos, finalización sin jugador; escalado 100→250→500→1.000 con mediciones |
-| F03 | Primera partida FPS/TPS | Control básico, cámara, transferencia humano/IA, menú, condiciones de victoria, reinicio; build Windows |
-| F04 | IA colectiva y estados de personaje | Grupos, órdenes abstractas, moral, refuerzos y estadísticas; pruebas de invariantes y estabilidad |
+| F01 | Primer motor y núcleo mínimo | Primer motor medido y decisión provisional registrada; proyecto mínimo reproducible; núcleo de simulación con pruebas |
+| F02 | Simulación abstracta e IA básica | Conquista 10 contra 10 que termina sin jugador; percepción limitada comprobada; escenarios reproducibles y métricas; después 32 contra 32 |
+| F03 | Primera batalla jugable | Campo de pruebas, FPS/TPS, Conquista 32 contra 32, transferencia humano/IA, menú, victoria y reinicio; build Windows estable |
+| F04 | IA colectiva y Asalto | 50 contra 50; mandos, órdenes contextuales, cobertura, moral y especialidades; modo Asalto; perfil local básico |
 | F05 | Belchite bloqueado en geometría provisional | Escenario navegable, procedencia de datos, rendimiento y escala revisados; no falsa reconstrucción histórica |
 | F06 | Belchite histórico y dirección artística | Catálogo de recursos auditado; ambientación, audio y modelos originales/licenciados; partida completa |
 | F07 | Vehículos terrestres y tripulaciones | Ejemplo funcional por categoría prioritaria; control IA/humano y ocupación consistente |
@@ -146,8 +159,8 @@ Cada fase se completa con una build o artefacto verificable, instrucciones de re
 | F09 | Aviación, artillería y meteorología | Gameplay accesible, IA compatible, perfiles de rendimiento y pruebas de regresión |
 | F10 | Sandbox, editor, guardado y repeticiones | Configuraciones y partidas reproducibles; validación de datos; cámara libre/cinematográfica |
 | F11 | Más escenarios históricos y mods | Proceso repetible de creación de contenido; documentación de licencias y formato de mods |
-| F12 | Cooperativo y PvP experimental | Servidor autoritativo, clientes pequeños, sustitución de bots, pruebas de red y escalado gradual |
-| F13 | Optimización, QA y posible distribución | Build estable, licencias, instalación, accesibilidad y decisiones de distribución revisadas |
+| F12 | Servidor doméstico, cooperativo y PvP | LAN e Internet con servidor propio, sustitución de bots, reconexión y pruebas de red graduales |
+| F13 | Optimización, QA y posible distribución | 100 contra 100 estable; 250 y 500 solo si las mediciones lo permiten; licencias, instalación y accesibilidad |
 
 La prioridad absoluta es F00–F03. No invertir en modelos definitivos, mapas detallados, aviación, editor avanzado, destrucción compleja ni red real antes de validar el núcleo. F05–F13 pueden cambiar de orden si la evidencia lo justifica. La campaña estratégica está excluida.
 
@@ -174,8 +187,10 @@ Frente1936/
     models.json            # mapeo validado de perfiles por proveedor
     HANDOFF.md             # relevo actual, contexto mínimo, comandos y bloqueos
     PERFORMANCE.md         # protocolo y resultados reales
-    GAME_DESIGN.md         # decisiones de producto cuando sea necesario
-    TECHNICAL_DESIGN.md    # arquitectura vigente
+    GAME_DESIGN.md         # producto: batalla, IA, modos, perfil
+    TECHNICAL_DESIGN.md    # arquitectura vigente y métricas de IA
+    PROPOSALS.md           # ideas clasificadas, sin aprobar
+    VALIDATION.md          # qué está probado de verdad y qué solo simulado
     HISTORICAL_RESEARCH.md # fuentes, incertidumbre y criterios
     ASSET_LICENSES.md      # registro de recursos y licencias
     decisions/             # ADRs fechadas, con evidencia
@@ -188,6 +203,8 @@ Frente1936/
   RESUME.bat               # reanudar
   STATUS.bat               # consultar estado
   STOP.bat                 # solicitar parada segura
+  APPROVE.bat              # aprobar una tarea que espera al usuario
+  INTEGRATE.bat            # pasar develop a main
   tests/                   # pruebas, cuando corresponda
 ```
 
@@ -208,10 +225,11 @@ Verificar modelos y niveles de esfuerzo admitidos por el cliente local y plan de
 
 ### 6.4 Git y sincronización obligatorios
 
-- `main` contiene trabajo integrado y verificable; una rama por tarea (`task/Fxx-NNN-descripcion`) contiene cambios en curso. El relevo continúa **la misma rama y tarea**, no crea una implementación paralela.
+- `main` está protegida: solo avanza cuando el usuario ejecuta `INTEGRATE.bat`. `develop` es la rama de integración: el gestor lleva a ella cada tarea que cumple su aceptación y no rompe las pruebas anteriores, sin intervención. Una rama por tarea (`task/Fxx-NNN-descripcion`) contiene cambios en curso. El relevo continúa **la misma rama y tarea**, no crea una implementación paralela.
 - Antes de editar: comprobar `git status --short --branch`, remoto, rama, HEAD y cambios del usuario; `git fetch` si hay acceso. Si existen cambios no reconocidos, preservar y revisar; no hacer pull, reset o checkout que los sobrescriba. Actualizar con fast-forward cuando proceda y no haya cambios incompatibles. No asumir que una rama local es la última.
 - Solo un agente escritor por tarea y checkout. Si el otro agente revisa, hacerlo sin editar la rama activa. Registrar el propietario activo de la tarea y su relevo en HANDOFF/issue. Un bloqueo documental no es un bloqueo distribuido: el orquestador debe adquirir un bloqueo local exclusivo y comprobar el estado de la rama remota antes de escribir; no iniciar sesiones manuales escritoras simultáneas.
 - Una vez autorizado el remoto privado, subir cada checkpoint recuperable a la rama de tarea. No dejar el único avance en un chat o un directorio temporal. Commits de WIP identificados como tales son aceptables en la rama, nunca como integración validada en main. No subir secretos, datos personales, cachés ni binarios de build.
+- Una tarea bloqueada deja su código en su rama y `develop` solo recibe el estado de la cola, para continuar con otra independiente. Criterio `humano`: decisión importante, detiene a las tareas dependientes. Criterio `revision`: comprobación visual posterior, solo condiciona el paso a `main`; va siempre acompañado de otro comprobable.
 - Completar con pruebas y revisión del diff; abrir PR si se dispone de permisos. Integrar únicamente cambios verificados bajo la política de aprobación del usuario. No exigir revisiones de ambos agentes si uno está sin cuota; registrar si falta revisión cruzada. No hacer force push ni borrar ramas sin autorización.
 - Usar GitHub Issues/PRs como apoyo cuando sea práctico; evitar una segunda cola contradictoria. BACKLOG.json/HANDOFF versionados siguen siendo suficientes para continuar. Guardar evidencia pequeña (logs filtrados, métricas, comandos); para artefactos voluminosos usar scripts de reconstrucción, hashes y referencias, sin adquirir almacenamiento de pago.
 - Si falta acceso remoto, hacer checkpoint local cuando sea seguro, registrar que NO se ha sincronizado y explicar cómo recuperarlo. No afirmar que GitHub contiene cambios no subidos. Si se agota la cuota abruptamente, el siguiente agente debe inspeccionar primero el árbol local y la rama remota, comparar y recuperar el último checkpoint sin borrar cambios.
@@ -238,7 +256,7 @@ Evidencia:
 Siguiente microtarea:
 ```
 
-Mantener preparadas las próximas 3–8 microtareas, con dependencias y perfil, sin diseñar centenares por anticipado. Ejemplos iniciales (ajustar tras auditoría): F00-001 auditoría y Git; F00-A01–A04 automatización; F00-002 protocolo de benchmark; F01-001 proyecto mínimo del primer motor; F01-002 renderizado de entidades; F01-003 actualización de estados; F01-004 navegación de prueba; F01-005 medición integrada. No confundir estos ejemplos con tareas ya realizadas.
+Mantener preparadas las próximas 3–8 microtareas, con dependencias y perfil, sin diseñar centenares por anticipado. La cola vigente está en `docs/BACKLOG.json`.
 
 ### 6.6 Bucle de trabajo y relevo
 
@@ -299,7 +317,7 @@ Clasificar resultados: DONE, PARTIAL, TEST_FAILED, QUOTA_EXHAUSTED, AUTH_REQUIRE
 
 Si la cuota Claude se agota inequívocamente, preservar cambios y checkpoints y continuar la misma tarea mediante Codex si está autenticado y disponible. Si ambos agotan cuota, detenerse o esperar solo a un tiempo de reinicio informado oficialmente con un límite configurado y sin sondeo agresivo. Volver a Claude entre tareas, cuando exista señal fiable de disponibilidad o tras un único intento normal al llegar a un tiempo de reinicio conocido; si no hay señal, mantener Codex hasta pausa/reinicio voluntario. Las cuotas son compartidas según cada plan; cambiar de modelo no garantiza cuota nueva.
 
-Para un fallo de pruebas, máximo dos intentos correctivos por tarea inicialmente, con un único escalado justificado si procede. Fallos transitorios: reintento acotado y espera incremental; errores desconocidos o falta de permisos: pausa con informe. No escalar por defecto ni intentar esquivar limitaciones. Presupuesto por ejecución inicial: máximo 5 microtareas o 90 minutos de funcionamiento, configurable por el usuario; al alcanzar el límite se detiene de forma segura. No matar un proceso a mitad de escritura salvo necesidad; conservar cambios recuperables. Configurar límites de intentos, tiempo por tarea y ejecución, y una lista de fases permitidas (inicialmente F00 y F01). No activar ejecución permanente ni inicio con Windows por defecto. START/RESUME son acciones explícitas.
+Para un fallo de pruebas, máximo dos intentos correctivos por tarea inicialmente, con un único escalado justificado si procede. Fallos transitorios: reintento acotado y espera incremental; errores desconocidos o falta de permisos: pausa con informe. No escalar por defecto ni intentar esquivar limitaciones. Presupuesto por ejecución inicial: máximo 5 microtareas o 90 minutos de funcionamiento, configurable por el usuario; al alcanzar el límite se detiene de forma segura. No matar un proceso a mitad de escritura salvo necesidad; conservar cambios recuperables. Configurar límites de intentos, tiempo por tarea y ejecución, y una lista de fases permitidas (F00, F01 y F02). No activar ejecución permanente ni inicio con Windows por defecto. START/RESUME son acciones explícitas.
 
 ### Microtareas de implantación (antes de F00-002)
 
@@ -316,82 +334,8 @@ No llamar recursivamente al propio orquestador desde un agente hijo; el proceso 
 
 START.bat inicia la cola permitida; PAUSE.bat solicita pausa al finalizar la tarea actual; RESUME.bat retoma desde el checkpoint; STATUS.bat muestra tarea, modelo, estado, pruebas y bloqueos; STOP.bat solicita parada segura. Incluir dry-run que no invoca modelos ni modifica el repositorio. Los registros locales detallados se excluyen de Git si contienen datos sensibles; subir únicamente resúmenes redactados y evidencia necesaria. El usuario no debe cambiar modelos manualmente en funcionamiento normal.
 
-## 7. Primera sesión: empezar poco a poco (F00-001)
+## 7. Arranque y validación
 
-Esta es la primera tarea autorizada. Después de su checkpoint, continuar secuencialmente con las microtareas de automatización del apartado 6.7. No crear un juego completo en la primera ejecución. No ejecutar el bucle autónomo hasta validar sus controles y hasta que el usuario lo inicie explícitamente.
+F00-001 y F00-A01 a F00-A04 están hechas: no se repiten. `docs/VALIDATION.md` distingue lo probado de verdad de lo simulado; nadie convierte una prueba simulada en real sin ejecutarla. `SETUP.bat` realiza las comprobaciones en el PC y cierra F00-A05 y F00-A06.
 
-**Objetivo:** establecer una base local reproducible, conocer el entorno y dejar listo el relevo. Para mantener la primera tarea pequeña, el protocolo de benchmark detallado se mueve a F00-002.
-
-### Acciones
-
-- Comprobar directorio actual, si existe Git/proyecto previo y si el usuario tiene cambios. No reutilizar ni modificar el repositorio del mod de HOI4.
-- Identificar hardware y sistema usando consultas locales no destructivas; en Windows puede utilizarse PowerShell/CIM si está disponible. Detectar Git, .NET y motores instalados/versiones; no inventar información ni asumir acceso a la RTX en el entorno si Claude corre en remoto.
-- Crear o actualizar únicamente la documentación base imprescindible: `README.md`, `AGENTS.md`, `docs/STATUS.md`, `docs/BACKLOG.json`, su vista `docs/BACKLOG.md`, `docs/HANDOFF.md` y un `docs/PERFORMANCE.md` inicial sin resultados inventados. Conservar este documento completo en la raíz. Reutilizar información sin duplicar innecesariamente.
-- Dejar en el backlog F00-A01 a F00-A04 y F00-002, con F00-002 dependiente de F00-A04, para definir el benchmark común concreto después de validar la automatización. En F00-001 solo registrar objetivos, herramientas y requisitos mínimos, sin ejecutar benchmarks ni crear escenas.
-- Proponer un primer candidato a benchmark según herramientas disponibles, experiencia y evidencia documental. No cerrar todavía la decisión del motor. No descargar varios motores, instalar paquetes masivos ni crear varios proyectos sin revisar el impacto.
-- Verificar los archivos y scripts creados, revisar Git y registrar resultados. Si el prompt autoriza crear y usar el remoto privado, comprobar autenticación, crear/reutilizar el repositorio y sincronizar el checkpoint sin exponer datos. Dejar F00-A01 como próxima tarea: definir cola y perfiles automáticos. F00-002 queda detrás de F00-A04.
-
-### Criterios de aceptación de F00-001
-
-- Carpeta y estado Git reales identificados; proyecto previo preservado.
-- Hardware y herramientas detectadas o marcadas como desconocidas, con motivo.
-- Documentación de arranque presente y coherente con este documento, incluyendo exclusión de campaña.
-- Objetivos del benchmark registrados; protocolo detallado pendiente en F00-002 (después de F00-A04); ningún resultado inventado.
-- HANDOFF actualizado y checkpoint local creado si es seguro; remoto privado sincronizado si se autorizó y hay acceso, o bloqueo explícito.
-- Backlog inicial priorizado, con dependencias y una sola tarea siguiente clara.
-- Ninguna instalación invasiva, gasto, publicación pública ni promesa de rendimiento.
-
-### Salida esperada al terminar
-
-```text
-Tarea: F00-001
-Estado: HECHA / BLOQUEADA / PARCIAL
-Entorno detectado:
-Archivos creados o modificados:
-Comprobaciones ejecutadas y resultados reales:
-Decisiones provisionales y motivo:
-Limitaciones / bloqueos:
-Próxima tarea: F00-A01
-Cómo continuar:
-```
-
-Si todo está vacío, inicia el repositorio local y prepara estos archivos. Si hay un proyecto existente, intégralos respetando su trabajo. Si falta motor, no te limites a recomendar comprar uno: indica las opciones gratuitas y el siguiente paso de instalación autorizado, mientras completas lo que sí se pueda. No simules una ejecución de Windows desde un entorno remoto que no tiene acceso al equipo.
-
-
-
-
----
-
-## Anexo A — Contenido inicial de AGENTS.md
-
-# Frente 1936 — entrada de Codex
-
-Lee `CLAUDE.md` completo: es la guía maestra común y vinculante de este proyecto. Claude Code es desarrollador principal; Codex es desarrollador de relevo con las mismas capacidades y criterios de aceptación. No limitarse a revisar.
-
-Antes de editar, lee `docs/STATUS.md`, `docs/BACKLOG.json`, `docs/HANDOFF.md` y ADR relevantes; verifica Git local y remoto. Continúa la rama y microtarea activa, preservando cambios del usuario. Si no existe documentación de estado, ejecuta F00-001. Un solo escritor a la vez.
-
-Aplica el perfil de modelo indicado por la tarea (NORMAL por defecto, esfuerzo medio si disponible). No uses APIs de pago ni cambies modelos sin soporte del cliente. Implementa, prueba, registra evidencia, actualiza el handoff y crea un checkpoint; sube al remoto privado si está autorizado. No finjas pruebas ni sincronización. Termina el proceso hijo al cerrar la microtarea; el orquestador iniciará la siguiente automáticamente si está en modo activo y no hay bloqueos. No implementar campaña estratégica.
-
-Si trabajas en remoto sin acceso al PC, no declares haber medido su GPU ni ejecutado allí el juego. Deja instrucciones reproducibles para la prueba local.
-
-
-## Anexo B — Prompts compartidos de arranque y relevo
-
-# Prompts de Frente 1936
-
-## Arranque (Claude Code, una vez)
-
-Lee íntegramente CLAUDE.md y AGENTS.md. Eres el desarrollador principal de Frente 1936. Codex será desarrollador de relevo cuando se agote tu cuota y podrá continuar cualquier tarea. GitHub privado será nuestra única fuente de verdad compartida. Te autorizo a crear o reutilizar exclusivamente el repositorio privado Fizzmola/Frente1936 si tienes acceso a esa cuenta, y a subir los archivos del proyecto y checkpoints a sus ramas, sin publicar nada ni subir secretos o datos personales. Si no tienes acceso, prepara Git local y explica el bloqueo. No crees un segundo repositorio ni cambies la visibilidad.
-
-Usa Sonnet como perfil NORMAL si está disponible. Empieza por F00-001 y continúa con F00-A01 a F00-A04, cada una con su checkpoint, para implementar y probar la automatización. No instales motores ni construyas mapas aún. Al terminar el gestor, muestra sus pruebas, los bloqueos y cómo iniciar START.bat. No lances un bucle autónomo real hasta que el usuario lo inicie. No uses APIs de pago.
-
-## Continuación o relevo (Claude Code o Codex)
-
-Continúa Frente 1936 desde el repositorio existente. Lee CLAUDE.md, AGENTS.md, docs/STATUS.md, docs/BACKLOG.json y docs/HANDOFF.md. Verifica Git local y remoto; recupera la rama y tarea activa, preservando los cambios del usuario y del otro agente. Si quedó incompleta, continúa esa misma tarea; si no, toma la siguiente desbloqueada. Usa el perfil de modelo recomendado. Implementa una microtarea, ejecuta pruebas, documenta resultados reales, actualiza HANDOFF y STATUS, guarda checkpoint y sincroniza la rama privada si está autorizado. Termina la ejecución individual al cerrar la microtarea o ante un bloqueo real; si te invocó el orquestador, devuelve el resultado estructurado para que este continúe. No amplíes alcance ni rehagas trabajo sin motivo.
-
-## Pausa voluntaria antes de cambiar de agente
-
-No empieces otra tarea. Guarda el estado recuperable de la actual, ejecuta las comprobaciones que procedan, registra qué queda pendiente, actualiza HANDOFF y STATUS, crea un checkpoint seguro y sincroniza la rama privada si tienes acceso. Indica rama, último commit comprobado y siguiente acción. No marques como HECHA una tarea incompleta.
-
-
-**FIN DEL MANDATO. Ejecuta primero F00-001; prepara después F00-A01 a F00-A04 progresivamente. Valida el gestor antes de entregar START.bat. Tras el inicio explícito del usuario, el gestor seleccionará tareas y modelos sin intervención manual rutinaria.**
+Los prompts de relevo están en `docs/PROMPTS.md` y la entrada de Codex en `AGENTS.md`. Las conclusiones de la investigación de Codex sobre otros juegos se guardan en `docs/research/`; son propuestas hasta que el usuario las apruebe (`docs/PROPOSALS.md`).

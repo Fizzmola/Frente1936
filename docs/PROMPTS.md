@@ -1,10 +1,6 @@
 # Prompts de Frente 1936
 
-## Arranque (Claude Code, una vez)
-
-Lee íntegramente CLAUDE.md y AGENTS.md. Eres el desarrollador principal de Frente 1936. Codex será desarrollador de relevo cuando se agote tu cuota y podrá continuar cualquier tarea. GitHub privado será nuestra única fuente de verdad compartida. Te autorizo a crear o reutilizar exclusivamente el repositorio privado Fizzmola/Frente1936 si tienes acceso a esa cuenta, y a subir los archivos del proyecto y checkpoints a sus ramas, sin publicar nada ni subir secretos o datos personales. Si no tienes acceso, prepara Git local y explica el bloqueo. No crees un segundo repositorio ni cambies la visibilidad.
-
-Usa Sonnet como perfil NORMAL si está disponible. Empieza por F00-001 y continúa con F00-A01 a F00-A04, cada una con su checkpoint, para implementar y probar la automatización. No instales motores ni construyas mapas aún. Al terminar el gestor, muestra sus pruebas, los bloqueos y cómo iniciar START.bat. No lances un bucle autónomo real hasta que el usuario lo inicie. No uses APIs de pago.
+El prompt de arranque ya se ejecutó; está en el primer commit.
 
 ## Continuación o relevo (Claude Code o Codex)
 
