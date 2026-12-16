@@ -39,8 +39,13 @@ def relevo(gestor):
     base = Path(tempfile.mkdtemp(prefix="frente-relevo-")).resolve()
     try:
         return _relevo(gestor, base)
+    except Exception as e:  # el ensayo informa; no debe tumbar SETUP
+        return False, f"error durante el ensayo: {type(e).__name__}: {gestor.redactar(str(e))[:200]}"
     finally:
-        _borrar(base)
+        try:
+            _borrar(base)
+        except OSError:
+            pass  # carpeta temporal; Windows la limpiará
 
 
 def _relevo(gestor, raiz):

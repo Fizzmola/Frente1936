@@ -41,6 +41,16 @@ class ColaPura(unittest.TestCase):
         self.assertEqual(estados, {A: "HECHA", B: "HECHA", "F02-103": "PENDIENTE", "F02-104": "PENDIENTE"})
 
 
+class ArchivoBloqueado(unittest.TestCase):
+    def test_espera_a_que_otro_proceso_suelte_el_archivo(self):
+        import repo
+        from pathlib import Path
+        with mock.patch.object(Path, "read_bytes", side_effect=[PermissionError(), PermissionError(), b"hola"]):
+            self.assertEqual(repo.leer_con_paciencia(Path("x"), espera=0), b"hola")
+        with mock.patch.object(Path, "read_bytes", side_effect=PermissionError()):
+            self.assertIsNone(repo.leer_con_paciencia(Path("x"), intentos=3, espera=0))
+
+
 class Entorno(unittest.TestCase):
     def test_detecta_la_nube_y_admite_forzarlo(self):
         with mock.patch.dict(os.environ, {"CLAUDE_CODE_REMOTE": "true", "FRENTE_ENTORNO": ""}):

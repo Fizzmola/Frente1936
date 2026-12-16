@@ -39,6 +39,18 @@ def coincide(ruta: str, patrones) -> bool:
     return any(fnmatch.fnmatchcase(ruta.lower(), p.lower()) for p in patrones)
 
 
+def leer_con_paciencia(ruta: Path, intentos=50, espera=0.2):
+    """Lee un archivo recién escrito por un agente. En Windows, su sandbox o el antivirus
+    pueden tenerlo abierto unos instantes: se reintenta hasta ~10 s. None si sigue bloqueado."""
+    for n in range(intentos):
+        try:
+            return Path(ruta).read_bytes()
+        except PermissionError:
+            if n == intentos - 1:
+                return None
+            time.sleep(espera)
+
+
 def en_la_nube() -> bool:
     return os.environ.get("CLAUDE_CODE_REMOTE", "").strip().lower() == "true"
 
@@ -109,8 +121,12 @@ class Repo:
                     malos.append(f"{r}: nombre propio de credenciales")
                 elif p.stat().st_size > TAMANO_MAX:
                     malos.append(f"{r}: supera 20 MB")
-                elif RE_SECRETOS.search(p.read_bytes()):
-                    malos.append(f"{r}: parece contener una credencial")
+                else:
+                    contenido = leer_con_paciencia(p)
+                    if contenido is None:
+                        malos.append(f"{r}: otro proceso lo mantiene bloqueado")
+                    elif RE_SECRETOS.search(contenido):
+                        malos.append(f"{r}: parece contener una credencial")
         return malos
 
     def apartar_protegidos(self, rutas, patrones, destino: Path) -> list:
