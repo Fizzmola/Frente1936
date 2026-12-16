@@ -1,0 +1,497 @@
+{
+  "esquema": 1,
+  "tareas": [
+    {
+      "id": "F00-001",
+      "titulo": "Auditoría inicial, Git y documentación base",
+      "prioridad": 1,
+      "dependencias": [],
+      "perfil": "NORMAL",
+      "objetivo": "Establecer una base local reproducible, registrar el entorno conocido y dejar listo el relevo.",
+      "fuera_de_alcance": "Benchmarks, motores, escenas y campaña estratégica.",
+      "archivos_previstos": [
+        "README.md",
+        "AGENTS.md",
+        "docs/"
+      ],
+      "pruebas": [],
+      "aceptacion": [
+        {
+          "tipo": "archivo",
+          "ruta": "docs/HANDOFF.md",
+          "texto": "Relevo presente"
+        },
+        {
+          "tipo": "archivo",
+          "ruta": "docs/PERFORMANCE.md",
+          "texto": "Objetivos de benchmark sin resultados inventados"
+        }
+      ],
+      "estado": "HECHA",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": "task/F00-001-base",
+      "bloqueos": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión de arranque)",
+          "clase": "DONE",
+          "resumen": "Base creada. PC y GitHub no accesibles desde la sesión; hardware pendiente de SETUP.bat.",
+          "pendiente": "",
+          "limitaciones": "Verificado en Linux, no en el PC del usuario",
+          "archivos": [
+            "README.md",
+            "AGENTS.md",
+            "docs/"
+          ],
+          "pruebas": []
+        }
+      ],
+      "notas": ""
+    },
+    {
+      "id": "F00-A01",
+      "titulo": "Cola, selector puro y perfiles",
+      "prioridad": 1,
+      "dependencias": [
+        "F00-001"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "Esquema de cola, selector determinista y configuración de perfiles.",
+      "fuera_de_alcance": "Invocar modelos o tocar Git.",
+      "archivos_previstos": [
+        "tools/orchestrator/cola.py",
+        "tools/orchestrator/modelos.py"
+      ],
+      "pruebas": [
+        [
+          "{python}",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/orchestrator"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Prioridades, dependencias, ciclos y recuperación probados"
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "notas": ""
+    },
+    {
+      "id": "F00-A02",
+      "titulo": "Adaptadores Claude y Codex",
+      "prioridad": 1,
+      "dependencias": [
+        "F00-A01"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "Argumentos seguros, salida estructurada, acceso solo por suscripción y clasificación de errores y cuota.",
+      "fuera_de_alcance": "Claves de API y modos sin permisos.",
+      "archivos_previstos": [
+        "tools/orchestrator/proveedores.py"
+      ],
+      "pruebas": [
+        [
+          "{python}",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/orchestrator"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Errores y cuota simulados; salida real sin sesión reconocida"
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "notas": ""
+    },
+    {
+      "id": "F00-A03",
+      "titulo": "Bucle acotado, bloqueo, checkpoints y comandos",
+      "prioridad": 1,
+      "dependencias": [
+        "F00-A02"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "Bucle con límites, bloqueo exclusivo, diario local, relevo, Git y comandos de Windows.",
+      "fuera_de_alcance": "Ejecución permanente e inicio con Windows.",
+      "archivos_previstos": [
+        "tools/orchestrator/gestor.py",
+        "tools/orchestrator/repo.py",
+        "*.bat"
+      ],
+      "pruebas": [
+        [
+          "{python}",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/orchestrator"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Interrupción, cambios sin commit, cuota, permisos y límites probados"
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "notas": ""
+    },
+    {
+      "id": "F00-A04",
+      "titulo": "Prueba integral con CLI simuladas",
+      "prioridad": 1,
+      "dependencias": [
+        "F00-A03"
+      ],
+      "perfil": "CRITICO",
+      "objetivo": "Probar el flujo completo en repositorios desechables y documentar qué quedó realmente probado.",
+      "fuera_de_alcance": "Declarar probadas la cuota real, Windows o los modelos reales.",
+      "archivos_previstos": [
+        "docs/evidence/F00-A04.md"
+      ],
+      "pruebas": [
+        [
+          "{python}",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/orchestrator"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Las pruebas del gestor pasan"
+        },
+        {
+          "tipo": "archivo",
+          "ruta": "docs/evidence/F00-A04.md",
+          "texto": "Alcance real de las pruebas"
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "notas": ""
+    },
+    {
+      "id": "F00-A05",
+      "titulo": "Validación en el PC Windows",
+      "prioridad": 1,
+      "dependencias": [
+        "F00-A04"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "Ejecutar SETUP.bat: pruebas en Windows, auditoría de hardware, remoto privado y verificación real de modelos.",
+      "fuera_de_alcance": "Instalar software o motores.",
+      "archivos_previstos": [
+        "docs/LOCAL_ENVIRONMENT.md"
+      ],
+      "pruebas": [
+        [
+          "{python}",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/orchestrator"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "archivo",
+          "ruta": "docs/LOCAL_ENVIRONMENT.md",
+          "texto": "Entorno real registrado"
+        }
+      ],
+      "estado": "BLOQUEADA",
+      "bloqueos": [
+        "Requiere el PC del usuario: ejecutar SETUP.bat"
+      ],
+      "notas": "La cierra SETUP.bat; no la ejecuta un agente.",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "evidencia": []
+    },
+    {
+      "id": "F00-002",
+      "titulo": "Protocolo común de benchmark",
+      "prioridad": 1,
+      "dependencias": [
+        "F00-A04",
+        "F00-A05"
+      ],
+      "perfil": "COMPLEJO",
+      "objetivo": "Definir el protocolo común de la sección 3.1: cuatro casos separados (render, simulación y navegación, IA de juego, partida representativa), escalas 100/250/500/1000, semillas, cámara, calentamiento, medición, repeticiones y métricas; y una especificación JSON legible por cualquier motor.",
+      "fuera_de_alcance": "Crear escenas, elegir motor, ejecutar mediciones o fijar umbrales definitivos.",
+      "archivos_previstos": [
+        "docs/BENCHMARK_PROTOCOL.md",
+        "benchmarks/spec.json",
+        "tests/benchmarks/test_spec.py"
+      ],
+      "pruebas": [
+        [
+          "{python}",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/benchmarks"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "archivo",
+          "ruta": "docs/BENCHMARK_PROTOCOL.md",
+          "texto": "Protocolo reproducible"
+        },
+        {
+          "tipo": "archivo",
+          "ruta": "benchmarks/spec.json",
+          "texto": "Especificación común"
+        },
+        {
+          "tipo": "pruebas",
+          "texto": "La especificación se valida automáticamente"
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "notas": ""
+    },
+    {
+      "id": "F00-003",
+      "titulo": "Analizador de resultados de benchmark",
+      "prioridad": 2,
+      "dependencias": [
+        "F00-002"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "Herramienta Python estándar que lea tiempos por fotograma en CSV, calcule FPS medio, p50/p95/p99 y 1% low, combine repeticiones y exporte JSON y Markdown.",
+      "fuera_de_alcance": "Gráficos, dependencias externas y datos inventados presentados como medidas.",
+      "archivos_previstos": [
+        "benchmarks/analyze.py",
+        "tests/benchmarks/test_analyze.py"
+      ],
+      "pruebas": [
+        [
+          "{python}",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/benchmarks"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "archivo",
+          "ruta": "benchmarks/analyze.py",
+          "texto": "Analizador"
+        },
+        {
+          "tipo": "pruebas",
+          "texto": "Percentiles y casos límite comprobados con datos calculados a mano"
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "notas": ""
+    },
+    {
+      "id": "F00-004",
+      "titulo": "ADR provisional del primer motor a medir",
+      "prioridad": 2,
+      "dependencias": [
+        "F00-002"
+      ],
+      "perfil": "CRITICO",
+      "objetivo": "Contrastar Unity, Unreal y Godot con documentación oficial vigente y LOCAL_ENVIRONMENT.md; proponer cuál medir primero, versión LTS exacta, licencia, tamaño de instalación y pasos manuales.",
+      "fuera_de_alcance": "Cerrar la elección definitiva, instalar nada o citar rendimiento no medido.",
+      "archivos_previstos": [
+        "docs/decisions/0002-first-engine-candidate.md"
+      ],
+      "pruebas": [],
+      "aceptacion": [
+        {
+          "tipo": "archivo",
+          "ruta": "docs/decisions/0002-first-engine-candidate.md",
+          "texto": "ADR con fuentes y fecha de consulta"
+        },
+        {
+          "tipo": "humano",
+          "texto": "Elegir el motor que se instalará para la primera medición"
+        }
+      ],
+      "estado": "PENDIENTE",
+      "web": true,
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "notas": ""
+    },
+    {
+      "id": "F01-001",
+      "titulo": "Proyecto mínimo del primer motor",
+      "prioridad": 3,
+      "dependencias": [
+        "F00-003",
+        "F00-004"
+      ],
+      "perfil": "COMPLEJO",
+      "objetivo": "Crear en game/ el proyecto mínimo del motor aprobado, con versiones fijadas, escena vacía y build Windows reproducible por línea de comandos.",
+      "fuera_de_alcance": "Personajes, mapas, IA y recursos definitivos.",
+      "archivos_previstos": [
+        "game/",
+        "docs/TECHNICAL_DESIGN.md"
+      ],
+      "pruebas": [],
+      "aceptacion": [
+        {
+          "tipo": "archivo",
+          "ruta": "docs/TECHNICAL_DESIGN.md",
+          "texto": "Instrucciones de build"
+        },
+        {
+          "tipo": "humano",
+          "texto": "Abrir el proyecto y comprobar la build en el PC"
+        }
+      ],
+      "estado": "BLOQUEADA",
+      "bloqueos": [
+        "Falta instalar el motor aprobado en F00-004; después: RESUME.bat F01-001"
+      ],
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "evidencia": [],
+      "notas": ""
+    },
+    {
+      "id": "F01-002",
+      "titulo": "Benchmark de renderizado de entidades",
+      "prioridad": 3,
+      "dependencias": [
+        "F01-001"
+      ],
+      "perfil": "CRITICO",
+      "objetivo": "Implementar el caso 1 del protocolo con dos equipos de figuras simplificadas a 100/250/500/1000 y exportación CSV.",
+      "fuera_de_alcance": "Presentarlo como batalla funcional; IA, combate y arte final.",
+      "archivos_previstos": [
+        "game/",
+        "benchmarks/"
+      ],
+      "pruebas": [],
+      "aceptacion": [
+        {
+          "tipo": "humano",
+          "texto": "Ejecutar la build en la RTX 4080 y revisar los CSV"
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "notas": ""
+    },
+    {
+      "id": "F01-003",
+      "titulo": "Benchmark de estado y navegación",
+      "prioridad": 3,
+      "dependencias": [
+        "F01-002"
+      ],
+      "perfil": "CRITICO",
+      "objetivo": "Implementar el caso 2: estado individual y movimiento con obstáculos, separado de la presentación, con partición espacial y semilla.",
+      "fuera_de_alcance": "Decisiones de combate, animación y mapa histórico.",
+      "archivos_previstos": [
+        "game/",
+        "benchmarks/"
+      ],
+      "pruebas": [],
+      "aceptacion": [
+        {
+          "tipo": "humano",
+          "texto": "Ejecutar la build en el PC y revisar resultados"
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "notas": ""
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+# Estado y registros locales del gestor
+/.orchestrator/
+__pycache__/
+*.pyc
+*.tmp
+
+# Secretos
+.env
+.env.*
+*.pem
+*.pfx
+*.key
+
+# Ajustes personales
+.claude/settings.local.json
+.vs/
+.idea/
+*.user
+
+# Compilación (.NET / motores)
+[Bb]in/
+[Oo]bj/
+/build/
+/builds/
+/game/**/[Ll]ibrary/
+/game/**/[Tt]emp/
+/game/**/[Ll]ogs/
+/game/**/UserSettings/
+/game/**/.godot/
+/game/**/DerivedDataCache/
+/game/**/Intermediate/
+/game/**/Saved/
