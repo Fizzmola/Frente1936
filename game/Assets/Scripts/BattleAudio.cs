@@ -28,7 +28,23 @@ namespace Frente.Game
         private AudioClip step;
         private AudioClip snap;
         private AudioClip rumble;
+        private AudioClip echo;
+        private AudioClip zb;
+        private AudioClip chirp;
+        private AudioClip chirp2;
+        private float nextChirp;
+        private readonly System.Collections.Generic.List<Later> later = new System.Collections.Generic.List<Later>();
         private float stride;
+
+        /// <summary>Sonido que llega más tarde: el cerrojo tras el disparo o el eco en las lomas.</summary>
+        private struct Later
+        {
+            public AudioClip Clip;
+            public Vector3 At;
+            public float When;
+            public float Volume;
+            public bool Own;
+        }
         private float nextRumble;
 
         public void Setup(GameSession owner, CameraRig cameraRig)
@@ -43,6 +59,10 @@ namespace Frente.Game
             pain = Synth.Noise("Impacto", 0.2f, 24f, 0.06f, 55f, 6);
             snap = Synth.Noise("Chasquido", 0.05f, 90f, 0.9f, 2500f, 7);
             rumble = Synth.Noise("Cañoneo lejano", 2.5f, 1.6f, 0.01f, 32f, 8);
+            echo = Synth.Noise("Eco", 1.4f, 3.2f, 0.03f, 40f, 9);
+            zb = Synth.Noise("ZB 26", 0.26f, 22f, 0.24f, 105f, 10);
+            chirp = Synth.Tone("Pájaro", 0.09f, 3600f, 2700f, 0.12f);
+            chirp2 = Synth.Tone("Pájaro 2", 0.06f, 2900f, 4200f, 0.1f);
             confirm = Synth.Tone("Acierto", 0.07f, 1250f, 1250f, 0.35f);
             signal = Synth.Tone("Aviso", 0.7f, 440f, 660f, 0.35f);
             pool = new AudioSource[Voices];
@@ -101,9 +121,16 @@ namespace Frente.Game
             float scale = quiet ? 0.45f : 1f;
             if (e.Type == GameEvent.Shot)
             {
-                AudioClip clip = who.Kind == 2 ? smg : who.Weapon.Automatic() ? heavy : rifle;
+                int model = Gunsmith.ModelFor(who.Side, who.Kind, who.Id);
+                AudioClip clip = who.Kind == 2 ? smg : model == Gunsmith.Zb26 ? zb : who.Weapon.Automatic() ? heavy : rifle;
+                Vector3 at = session.ToWorld(who.X, who.Y) + Vector3.up;
                 if (e.A == me && !quiet) Own(clip, 0.8f);
-                else At(clip, session.ToWorld(who.X, who.Y) + Vector3.up, scale);
+                else At(clip, at, scale);
+                bool boltAction = model == Gunsmith.Mauser || model == Gunsmith.Mosin;
+                if (boltAction) later.Add(new Later { Clip = bolt, At = at, When = Time.time + 0.45f, Volume = 0.3f * scale, Own = e.A == me && !quiet });
+                // Eco en las lomas, más fuerte cuanto más lejos queda el disparo.
+                float distance = me >= 0 ? Vector3.Distance(at, session.PositionOf(me)) : 60f;
+                if (distance > 25f && later.Count < 24) later.Add(new Later { Clip = echo, At = at, When = Time.time + 0.18f + distance / 900f, Volume = Mathf.Clamp01(distance / 200f) * 0.25f, Own = true });
                 // La bala que pasa cerca chasca.
                 if (me >= 0 && e.A != me && session.Sim.Soldiers[me].Side != who.Side)
                 {
@@ -133,6 +160,20 @@ namespace Frente.Game
                 nextRumble = Time.unscaledTime + Random.Range(9f, 26f);
                 far.pitch = Random.Range(0.7f, 1.1f);
                 far.PlayOneShot(rumble, Random.Range(0.4f, 1f));
+            }
+            for (int i = later.Count - 1; i >= 0; i--)
+            {
+                if (Time.time < later[i].When) continue;
+                if (later[i].Own) Own(later[i].Clip, later[i].Volume);
+                else At(later[i].Clip, later[i].At, later[i].Volume);
+                later.RemoveAt(i);
+            }
+            if (Time.unscaledTime > nextChirp)
+            {
+                // Pájaros en los olivos, solo cuando la batalla deja oírlos.
+                nextChirp = Time.unscaledTime + Random.Range(2.5f, 9f);
+                int burst = Random.Range(1, 4);
+                for (int i = 0; i < burst; i++) later.Add(new Later { Clip = i % 2 == 0 ? chirp : chirp2, When = Time.time + i * 0.14f, Volume = Prefs.Music * 0.25f, Own = true });
             }
             if (session.Sim == null || session.Paused || session.InMenu) return;
             int me = rig.Subject();

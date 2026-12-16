@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Frente.Core;
 using UnityEngine;
 
@@ -21,10 +21,17 @@ namespace Frente.Game
             public Transform Torso;
             public Transform ThighL, ThighR, ShinL, ShinR;
             public Transform Weapon;
+            public Transform Head;
+            /// <summary>Brazo derecho y brazo izquierdo: tramo superior, antebrazo y mano.</summary>
+            public Transform[] Arms;
+            public GunModel Gun;
+            public bool ArmsVisible = true;
             public float Stride;
             public float Crouch;
             public float Prone;
             public float Raise;
+            public float Run;
+            public float Flinch;
         }
 
         private sealed class Effect
@@ -35,13 +42,6 @@ namespace Frente.Game
             public float Grow;
             public Vector3 Size;
             public Vector3 Drift;
-        }
-
-        /// <summary>Ropa provisional de cada bando. Pendiente de la investigación de uniformes.</summary>
-        private sealed class Outfit
-        {
-            public Color Jacket, Trousers, Puttees, Boots, Belt, Hat, Skin;
-            public int HatShape;
         }
 
         private const int HatAdrian = 0, HatGorrillo = 1, HatCap = 2, HatTrubia = 3, HatBoina = 4;
@@ -94,6 +94,124 @@ namespace Frente.Game
                 materials[color] = m;
             }
             return m;
+        }
+
+        private readonly Dictionary<int, Material> gunMaterials = new Dictionary<int, Material>();
+        private readonly Dictionary<Color, Material> glows = new Dictionary<Color, Material>();
+
+        /// <summary>
+        /// Materiales de las armas: 0 madera aceitada, 1 acero pavonado, 2 piezas oscuras, 3 latón.
+        /// La madera cambia un poco de un modelo a otro.
+        /// </summary>
+        public Material GunMaterial(int part, int model)
+        {
+            int key = part == 0 ? model : 100 + part;
+            Material m;
+            if (gunMaterials.TryGetValue(key, out m)) return m;
+            m = new Material(Base());
+            m.enableInstancing = true;
+            switch (part)
+            {
+                case 0:
+                    Color[] woods = { new Color(0.42f, 0.25f, 0.13f), new Color(0.5f, 0.33f, 0.17f), new Color(0.38f, 0.24f, 0.14f), new Color(0.46f, 0.29f, 0.15f), new Color(0.55f, 0.36f, 0.2f), new Color(0.33f, 0.2f, 0.11f) };
+                    m.color = woods[model % woods.Length];
+                    m.SetFloat("_Glossiness", 0.32f);
+                    break;
+                case 1:
+                    m.color = new Color(0.17f, 0.18f, 0.2f);
+                    m.SetFloat("_Glossiness", 0.55f);
+                    m.SetFloat("_Metallic", 0.65f);
+                    break;
+                case 2:
+                    m.color = new Color(0.09f, 0.09f, 0.1f);
+                    m.SetFloat("_Glossiness", 0.35f);
+                    m.SetFloat("_Metallic", 0.5f);
+                    break;
+                default:
+                    m.color = new Color(0.78f, 0.6f, 0.3f);
+                    m.SetFloat("_Glossiness", 0.6f);
+                    m.SetFloat("_Metallic", 0.8f);
+                    break;
+            }
+            gunMaterials[key] = m;
+            return m;
+        }
+
+        /// <summary>Material que brilla por sí mismo: fogonazos y trazadores.</summary>
+        public Material Glow(Color color)
+        {
+            Material m;
+            if (glows.TryGetValue(color, out m)) return m;
+            m = new Material(Base());
+            m.color = color;
+            m.EnableKeyword("_EMISSION");
+            m.SetColor("_EmissionColor", color * 2.2f);
+            m.enableInstancing = true;
+            glows[color] = m;
+            return m;
+        }
+
+        // ---- ambiente -----------------------------------------------------------
+
+        private Transform[] motes;
+        private Transform[] birds;
+        private float[] birdPhase;
+
+        /// <summary>Motas de polvo que flotan cerca de la cámara y pájaros que planean a lo lejos.</summary>
+        private void Ambient(float dt)
+        {
+            Camera cam = Camera.main;
+            if (cam == null || root == null) return;
+            if (motes == null || motes[0] == null)
+            {
+                motes = new Transform[40];
+                Material dust = Paint(new Color(0.85f, 0.8f, 0.68f));
+                for (int i = 0; i < motes.Length; i++)
+                {
+                    motes[i] = Part(Shapes.Cube, root.transform, Vector3.zero, Vector3.one * 0.012f, dust);
+                    motes[i].GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+                birds = new Transform[7];
+                birdPhase = new float[birds.Length];
+                Material feather = Paint(new Color(0.12f, 0.11f, 0.1f));
+                for (int i = 0; i < birds.Length; i++)
+                {
+                    birds[i] = Pivot("Pájaro", root.transform, Vector3.zero);
+                    Part(Shapes.Cube, birds[i], new Vector3(0.3f, 0f, 0f), new Vector3(0.6f, 0.03f, 0.2f), feather).name = "Ala";
+                    Part(Shapes.Cube, birds[i], new Vector3(-0.3f, 0f, 0f), new Vector3(0.6f, 0.03f, 0.2f), feather).name = "Ala";
+                    Part(Shapes.Cube, birds[i], Vector3.zero, new Vector3(0.12f, 0.1f, 0.4f), feather);
+                    birdPhase[i] = i * 0.9f;
+                }
+            }
+            Vector3 eye = cam.transform.position;
+            float time = Time.time;
+            for (int i = 0; i < motes.Length; i++)
+            {
+                // Cada mota recorre su propio lazo alrededor de la cámara; al alejarse vuelve a aparecer.
+                float a = i * 2.39996f;
+                Vector3 local = new Vector3(Mathf.Sin(a + time * 0.05f) * (2f + i % 5), Mathf.Repeat(i * 0.37f + time * 0.03f, 2.5f) - 1f, Mathf.Cos(a * 1.3f + time * 0.04f) * (2f + i % 7));
+                motes[i].position = eye + local;
+            }
+            World world = session.Sim.World;
+            Vector3 center = new Vector3((float)world.Width / 2f, 0f, (float)world.Height / 2f);
+            for (int i = 0; i < birds.Length; i++)
+            {
+                float angle = time * 0.08f + birdPhase[i];
+                float radius = 90f + i * 9f;
+                Vector3 at = center + new Vector3(Mathf.Cos(angle) * radius, 38f + i * 3f + Mathf.Sin(time * 0.3f + i) * 2f, Mathf.Sin(angle) * radius);
+                Vector3 ahead = new Vector3(-Mathf.Sin(angle), 0f, Mathf.Cos(angle));
+                birds[i].position = at;
+                birds[i].rotation = Quaternion.LookRotation(ahead);
+                float flap = Mathf.Sin(time * 6f + i) > 0.6f ? Mathf.Sin(time * 14f + i) * 25f : 4f;
+                birds[i].localScale = Vector3.one * 1.2f;
+                int wing = 0;
+                foreach (Renderer r in birds[i].GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r.gameObject.name != "Ala") continue;
+                    r.transform.localRotation = Quaternion.Euler(0f, 0f, wing == 0 ? flap : -flap);
+                    wing++;
+                }
+            }
         }
 
         /// <summary>Textura de ruido entre dos colores, con motas. Se repite sin costuras visibles.</summary>
@@ -301,6 +419,7 @@ namespace Frente.Game
             }
             Countryside(w, h);
             Scrub(world);
+            Dressing(world);
             flags = new GameObject[world.Sectors.Length][];
             for (int i = 0; i < world.Sectors.Length; i++) Flagpole(i, world.Sectors[i]);
             Flush();
@@ -597,6 +716,126 @@ namespace Frente.Game
             }
         }
 
+        /// <summary>
+        /// Detalles que quitan el aire de campo de pruebas: cráteres, hierba, postes de telégrafo, alambradas
+        /// y pueblos lejanos en las lomas. Nada de esto está en el núcleo: no tapa ni protege a nadie.
+        /// </summary>
+        private void Dressing(World world)
+        {
+            float w = (float)world.Width;
+            float h = (float)world.Height;
+            Material scorch = Paint(new Color(0.3f, 0.25f, 0.2f));
+            Material earth = Paint(new Color(0.5f, 0.42f, 0.31f));
+            // Cráteres de artillería en el terreno abierto.
+            for (int i = 0; i < 26; i++)
+            {
+                double x = random.NextDouble() * world.Width;
+                double y = random.NextDouble() * world.Height;
+                if (world.Collides(x, y)) continue;
+                Vector3 at = session.ToWorld(x, y);
+                float r = Rand(1.2f, 2.8f);
+                Static(Shapes.Hex, at + Vector3.up * 0.005f, Quaternion.Euler(0f, Rand(0f, 60f), 0f), new Vector3(r * 2f, 0.02f, r * 2f), scorch);
+                for (int k = 0; k < 7; k++)
+                {
+                    float a = k * Mathf.PI * 2f / 7f + Rand(0f, 0.4f);
+                    Static(Shapes.Wedge, at + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r), Quaternion.Euler(0f, -a * Mathf.Rad2Deg + 180f, 0f), new Vector3(r * 0.6f, Rand(0.15f, 0.3f), r * 0.9f), earth);
+                }
+            }
+            // Matas de hierba seca: tres briznas inclinadas por mata.
+            Material grass = Paint(new Color(0.6f, 0.55f, 0.33f));
+            Material grassDark = Paint(new Color(0.46f, 0.45f, 0.27f));
+            for (int i = 0; i < 700; i++)
+            {
+                double x = random.NextDouble() * world.Width;
+                double y = random.NextDouble() * world.Height;
+                if (world.Collides(x, y)) continue;
+                Vector3 at = session.ToWorld(x, y);
+                Material m = i % 3 == 0 ? grassDark : grass;
+                for (int k = 0; k < 3; k++)
+                {
+                    Static(Shapes.Cube, at + new Vector3(Rand(-0.1f, 0.1f), 0.15f, Rand(-0.1f, 0.1f)), Quaternion.Euler(Rand(-25f, 25f), Rand(0f, 180f), Rand(-25f, 25f)), new Vector3(0.03f, Rand(0.2f, 0.4f), 0.008f), m);
+                }
+            }
+            // Línea de telégrafo a lo largo del camino, con los cables.
+            Material pole = Paint(new Color(0.32f, 0.25f, 0.18f));
+            Material wire = Paint(new Color(0.12f, 0.12f, 0.12f));
+            float lineZ = h + 10f;
+            Vector3 last = Vector3.zero;
+            for (float x = -120f; x < w + 120f; x += 32f)
+            {
+                Vector3 at = new Vector3(x, 0f, lineZ + Mathf.Sin(x * 0.01f) * 4f);
+                at.y = Shapes.TerrainHeight(w, h, at.x, at.z, 7);
+                Static(Shapes.Hex, at + Vector3.up * 3.5f, Quaternion.Euler(Rand(-3f, 3f), 0f, Rand(-3f, 3f)), new Vector3(0.2f, 7f, 0.2f), pole);
+                Static(Shapes.Cube, at + Vector3.up * 6.7f, Quaternion.identity, new Vector3(0.1f, 0.1f, 1.2f), pole);
+                if (x > -120f)
+                {
+                    for (int k = -1; k <= 1; k += 2)
+                    {
+                        Vector3 a = last + new Vector3(0f, 6.75f, k * 0.5f);
+                        Vector3 b = at + new Vector3(0f, 6.75f, k * 0.5f);
+                        Vector3 mid = (a + b) / 2f - Vector3.up * 0.35f;
+                        Static(Shapes.Cube, (a + mid) / 2f, Quaternion.LookRotation(mid - a), new Vector3(0.025f, 0.025f, Vector3.Distance(a, mid)), wire);
+                        Static(Shapes.Cube, (mid + b) / 2f, Quaternion.LookRotation(b - mid), new Vector3(0.025f, 0.025f, Vector3.Distance(mid, b)), wire);
+                    }
+                }
+                last = at;
+            }
+            // Alambradas de estacas y espino delante de los parapetos largos.
+            Material stake = Paint(new Color(0.36f, 0.28f, 0.2f));
+            foreach (Obstacle o in world.Obstacles)
+            {
+                float sx = (float)(o.X1 - o.X0);
+                float sz = (float)(o.Y1 - o.Y0);
+                if (o.Tall || Mathf.Max(sx, sz) < 6f || Mathf.Min(sx, sz) > 1.6f) continue;
+                Vector3 center = session.ToWorld((o.X0 + o.X1) / 2.0, (o.Y0 + o.Y1) / 2.0);
+                bool alongX = sx >= sz;
+                // Del lado que mira al centro del mapa, por donde vendría el enemigo.
+                Vector3 toward = alongX ? new Vector3(0f, 0f, center.z < h / 2f ? 1f : -1f) : new Vector3(center.x < w / 2f ? 1f : -1f, 0f, 0f);
+                Vector3 along = alongX ? Vector3.right : Vector3.forward;
+                float length = Mathf.Max(sx, sz);
+                Vector3 start = center + toward * 3.2f - along * (length / 2f);
+                Vector3 previous = start;
+                for (float d = 0f; d <= length; d += 2.5f)
+                {
+                    Vector3 at = start + along * d;
+                    Static(Shapes.Cube, at + Vector3.up * 0.5f, Quaternion.Euler(Rand(-8f, 8f), 0f, Rand(-8f, 8f)), new Vector3(0.07f, 1f, 0.07f), stake);
+                    if (d > 0f)
+                    {
+                        for (int k = 0; k < 3; k++)
+                        {
+                            Vector3 a = previous + Vector3.up * (0.25f + k * 0.3f);
+                            Vector3 b = at + Vector3.up * (0.25f + ((k + 1) % 3) * 0.3f);
+                            Static(Shapes.Cube, (a + b) / 2f, Quaternion.LookRotation(b - a), new Vector3(0.015f, 0.015f, Vector3.Distance(a, b)), wire);
+                        }
+                    }
+                    previous = at;
+                }
+            }
+            // Pueblos lejanos en las lomas, con su iglesia: dan escala y profundidad.
+            for (int v = 0; v < 3; v++)
+            {
+                float angle = v * 2.1f + 0.6f;
+                Vector3 village = new Vector3(w / 2f + Mathf.Cos(angle) * (w / 2f + 260f), 0f, h / 2f + Mathf.Sin(angle) * (h / 2f + 230f));
+                for (int i = 0; i < 18; i++)
+                {
+                    Vector3 at = village + new Vector3(Rand(-45f, 45f), 0f, Rand(-35f, 35f));
+                    at.y = Shapes.TerrainHeight(w, h, at.x, at.z, 7) - 0.5f;
+                    float sx = Rand(6f, 11f);
+                    float sz = Rand(5f, 8f);
+                    float tall = Rand(4f, 7f);
+                    Quaternion turn = Quaternion.Euler(0f, Rand(-15f, 15f) + (i % 2) * 90f, 0f);
+                    Static(Shapes.Cube, at + Vector3.up * tall / 2f, turn, new Vector3(sx, tall, sz), plaster);
+                    Static(Shapes.Prism, at + Vector3.up * tall, turn * Quaternion.Euler(0f, 90f, 0f), new Vector3(sz + 0.6f, sz * 0.32f, sx + 0.6f), tiles);
+                }
+                Vector3 church = village + new Vector3(0f, 0f, 8f);
+                church.y = Shapes.TerrainHeight(w, h, church.x, church.z, 7) - 0.5f;
+                Static(Shapes.Cube, church + new Vector3(0f, 6f, 0f), Quaternion.identity, new Vector3(10f, 12f, 22f), stone);
+                Static(Shapes.Prism, church + new Vector3(0f, 12f, 0f), Quaternion.identity, new Vector3(10.6f, 4f, 22.6f), tiles);
+                Static(Shapes.Cube, church + new Vector3(0f, 11f, -13f), Quaternion.identity, new Vector3(5f, 22f, 5f), stone);
+                Static(Shapes.Cube, church + new Vector3(0f, 22.6f, -13f), Quaternion.Euler(0f, 45f, 0f), new Vector3(3.6f, 3.2f, 3.6f), tiles);
+            }
+        }
+
         /// <summary>Mástil con tres banderas: blanca (neutral), tricolor republicana y rojigualda nacional.</summary>
         private void Flagpole(int index, Sector s)
         {
@@ -634,21 +873,42 @@ namespace Frente.Game
 
         // ---- soldados ---------------------------------------------------------
 
-        private static Outfit Dress(Soldier s)
+        /// <summary>Ropa y rasgos de un soldado. Provisional: pendiente de la investigación de uniformes.</summary>
+        public sealed class Outfit
+        {
+            public Color Jacket, Trousers, Puttees, Boots, Belt, Hat, Skin, Hair, Pack;
+            public int HatShape;
+            public float Height, Build;
+            public bool Moustache, Rolled, Blanket, Bandolier, Officer;
+        }
+
+        /// <summary>Uniforme y aspecto de cada soldado, siempre el mismo para el mismo soldado.</summary>
+        public static Outfit Dress(Soldier s)
         {
             Outfit o = new Outfit();
-            o.Skin = Color.Lerp(new Color(0.86f, 0.66f, 0.52f), new Color(0.62f, 0.44f, 0.32f), (s.Id * 37 % 10) / 10f);
-            o.Boots = new Color(0.17f, 0.12f, 0.08f);
+            int k = s.Id * 7919 + s.Side * 104729;
+            float Pick(int salt) { return ((k * (salt * 2 + 1)) >> 3 & 1023) / 1023f; }
+            o.Skin = Color.Lerp(new Color(0.88f, 0.69f, 0.55f), new Color(0.6f, 0.43f, 0.31f), Pick(1));
+            o.Hair = Color.Lerp(new Color(0.08f, 0.06f, 0.05f), new Color(0.35f, 0.24f, 0.15f), Pick(2) * Pick(2));
+            o.Height = 0.94f + Pick(3) * 0.12f;
+            o.Build = 0.93f + Pick(4) * 0.15f;
+            o.Moustache = Pick(5) < 0.3f;
+            o.Boots = Color.Lerp(new Color(0.17f, 0.12f, 0.08f), new Color(0.3f, 0.2f, 0.12f), Pick(6));
             o.Belt = new Color(0.33f, 0.22f, 0.13f);
+            o.Officer = s.Role == Role.Leader;
+            float fade = Pick(7) * 0.12f;
             if (s.Side == 0)
             {
                 // Republicanos: mono azul de miliciano o uniforme caqui pardo del Ejército Popular.
-                bool overalls = s.Id % 3 == 0;
+                bool overalls = s.Id % 3 == 0 && !o.Officer;
                 o.Jacket = overalls ? new Color(0.2f, 0.25f, 0.36f) : new Color(0.46f, 0.4f, 0.27f);
                 o.Trousers = overalls ? o.Jacket : new Color(0.36f, 0.32f, 0.22f);
                 o.Puttees = overalls ? o.Trousers : new Color(0.4f, 0.36f, 0.26f);
-                o.HatShape = s.Role == Role.Leader ? HatCap : s.Kind == 2 || s.Id % 2 == 0 ? HatGorrillo : HatAdrian;
+                o.HatShape = o.Officer ? HatCap : s.Kind == 2 || s.Id % 2 == 0 ? HatGorrillo : HatAdrian;
                 o.Hat = o.HatShape == HatAdrian ? new Color(0.36f, 0.36f, 0.3f) : o.HatShape == HatCap ? new Color(0.26f, 0.24f, 0.2f) : new Color(0.44f, 0.38f, 0.26f);
+                o.Rolled = !o.Officer && Pick(8) < 0.3f;
+                o.Bandolier = s.Kind == 0 && Pick(9) < 0.5f;
+                o.Pack = new Color(0.42f, 0.36f, 0.24f);
             }
             else
             {
@@ -656,19 +916,35 @@ namespace Frente.Game
                 o.Jacket = new Color(0.43f, 0.44f, 0.31f);
                 o.Trousers = new Color(0.4f, 0.41f, 0.29f);
                 o.Puttees = new Color(0.5f, 0.48f, 0.36f);
-                o.HatShape = s.Role == Role.Leader ? HatGorrillo : s.Kind == 2 ? HatBoina : HatTrubia;
+                o.HatShape = o.Officer ? HatGorrillo : s.Kind == 2 ? HatBoina : HatTrubia;
                 o.Hat = o.HatShape == HatBoina ? new Color(0.68f, 0.1f, 0.08f) : o.HatShape == HatTrubia ? new Color(0.29f, 0.32f, 0.25f) : new Color(0.42f, 0.42f, 0.3f);
+                o.Blanket = !o.Officer && Pick(8) < 0.55f;
+                o.Rolled = false;
+                o.Pack = new Color(0.36f, 0.34f, 0.24f);
             }
+            // Telas desteñidas de forma distinta en cada soldado.
+            o.Jacket = Color.Lerp(o.Jacket, new Color(0.7f, 0.66f, 0.55f), fade);
+            o.Trousers = Color.Lerp(o.Trousers, new Color(0.7f, 0.66f, 0.55f), fade * 0.7f);
             return o;
         }
 
-        /// <summary>Figura humana de 1,75 m con articulaciones en cadera y rodillas.</summary>
+        /// <summary>Pieza de miembro: un tubo que nace en la articulación y crece hacia abajo.</summary>
+        private Transform Down(Transform joint, float wide, float deep, float length, Material m)
+        {
+            Transform t = Part(Shapes.Limb, joint, Vector3.zero, new Vector3(wide, deep, length), m);
+            t.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            return t;
+        }
+
+        /// <summary>Figura humana de unos 1,75 m: tronco, cuello, cabeza, piernas con rodilla y brazos con codo.</summary>
         private Figure CreateFigure(Soldier s)
         {
             Outfit o = Dress(s);
             Figure f = new Figure();
             f.Root = new GameObject("Soldado " + s.Id);
             f.Root.transform.SetParent(root.transform);
+            // Escala uniforme: los brazos se colocan en coordenadas del mundo y no deben deformarse.
+            f.Root.transform.localScale = Vector3.one * o.Height;
             f.Pose = Pivot("Postura", f.Root.transform, Vector3.zero);
             f.Hips = Pivot("Cadera", f.Pose, new Vector3(0f, 0.95f, 0f));
             Material jacket = Paint(o.Jacket);
@@ -677,92 +953,109 @@ namespace Frente.Game
             Material boots = Paint(o.Boots);
             Material belt = Paint(o.Belt);
             Material skin = Paint(o.Skin);
+            Material hair = Paint(o.Hair);
+            Part(Shapes.Cube, f.Hips, new Vector3(0f, -0.04f, 0f), new Vector3(0.36f, 0.16f, 0.22f), trousers);
             for (int side = -1; side <= 1; side += 2)
             {
-                Transform thigh = Pivot("Muslo", f.Hips, new Vector3(0.1f * side, -0.02f, 0f));
-                Part(Shapes.Cube, thigh, new Vector3(0f, -0.23f, 0f), new Vector3(0.16f, 0.47f, 0.18f), trousers);
-                Transform shin = Pivot("Pierna", thigh, new Vector3(0f, -0.46f, 0f));
-                Part(Shapes.Cube, shin, new Vector3(0f, -0.2f, 0f), new Vector3(0.13f, 0.4f, 0.14f), puttees);
-                Part(Shapes.Cube, shin, new Vector3(0f, -0.43f, 0.04f), new Vector3(0.13f, 0.1f, 0.27f), boots);
+                Transform thigh = Pivot("Muslo", f.Hips, new Vector3(0.095f * side, -0.05f, 0f));
+                Down(thigh, 0.17f, 0.19f, 0.46f, trousers);
+                Transform shin = Pivot("Pierna", thigh, new Vector3(0f, -0.44f, 0f));
+                Down(shin, 0.13f, 0.14f, 0.38f, puttees);
+                Part(Shapes.Cube, shin, new Vector3(0f, -0.42f, 0.035f), new Vector3(0.12f, 0.1f, 0.27f), boots);
+                Part(Shapes.Cube, shin, new Vector3(0f, -0.465f, 0.04f), new Vector3(0.13f, 0.025f, 0.29f), Paint(o.Boots * 0.6f));
                 if (side < 0) { f.ThighL = thigh; f.ShinL = shin; }
                 else { f.ThighR = thigh; f.ShinR = shin; }
             }
             f.Torso = Pivot("Tronco", f.Hips, Vector3.zero);
-            Part(Shapes.Cube, f.Torso, new Vector3(0f, 0.3f, 0f), new Vector3(0.42f, 0.56f, 0.24f), jacket);
-            Part(Shapes.Cube, f.Torso, new Vector3(0f, 0.06f, 0f), new Vector3(0.44f, 0.08f, 0.26f), belt);
-            Part(Shapes.Cube, f.Torso, new Vector3(-0.12f, 0.08f, 0.13f), new Vector3(0.12f, 0.1f, 0.06f), belt);
-            Part(Shapes.Cube, f.Torso, new Vector3(0.12f, 0.08f, 0.13f), new Vector3(0.12f, 0.1f, 0.06f), belt);
-            // Correaje cruzado y, a la espalda, manta enrollada o macuto.
-            Part(Shapes.Cube, f.Torso, new Vector3(0f, 0.34f, 0.125f), new Vector3(0.06f, 0.58f, 0.02f), belt).localRotation = Quaternion.Euler(0f, 0f, 32f);
-            if (s.Id % 2 == 0) Part(Shapes.Hex, f.Torso, new Vector3(0f, 0.56f, -0.16f), new Vector3(0.16f, 0.5f, 0.16f), Paint(o.Trousers * 0.85f)).localRotation = Quaternion.Euler(0f, 0f, 90f);
-            else Part(Shapes.Cube, f.Torso, new Vector3(0f, 0.28f, -0.17f), new Vector3(0.3f, 0.3f, 0.12f), Paint(new Color(0.42f, 0.36f, 0.24f)));
-            Part(Shapes.Cube, f.Torso, new Vector3(0f, 0.62f, 0f), new Vector3(0.12f, 0.08f, 0.12f), skin);
-            Part(Shapes.Ico, f.Torso, new Vector3(0f, 0.78f, 0.01f), new Vector3(0.22f, 0.26f, 0.24f), skin);
-            Headgear(f.Torso, o.HatShape, Paint(o.Hat));
-            // Brazos en posición de llevar el arma.
-            Transform armR = Pivot("Brazo derecho", f.Torso, new Vector3(0.25f, 0.52f, 0f));
-            Part(Shapes.Cube, armR, new Vector3(0f, -0.25f, 0f), new Vector3(0.11f, 0.52f, 0.12f), jacket);
-            Part(Shapes.Cube, armR, new Vector3(0f, -0.53f, 0f), new Vector3(0.09f, 0.09f, 0.1f), skin);
-            armR.localRotation = Quaternion.Euler(-55f, 0f, -8f);
-            Transform armL = Pivot("Brazo izquierdo", f.Torso, new Vector3(-0.25f, 0.52f, 0f));
-            Part(Shapes.Cube, armL, new Vector3(0f, -0.27f, 0f), new Vector3(0.11f, 0.56f, 0.12f), jacket);
-            Part(Shapes.Cube, armL, new Vector3(0f, -0.57f, 0f), new Vector3(0.09f, 0.09f, 0.1f), skin);
-            armL.localRotation = Quaternion.Euler(-75f, 0f, 22f);
-            f.Weapon = Pivot("Arma", f.Torso, new Vector3(0.06f, 0.36f, 0.3f));
-            BuildWeapon(f.Weapon, s.Kind);
+            Part(Shapes.Torso, f.Torso, new Vector3(0f, 0.02f, 0f), new Vector3(0.44f * o.Build, 0.27f * o.Build, 0.56f), jacket).localRotation = Quaternion.Euler(-90f, 0f, 0f);
+            Part(Shapes.Cube, f.Torso, new Vector3(0f, 0.07f, 0f), new Vector3(0.4f, 0.07f, 0.25f), belt);
+            Part(Shapes.Cube, f.Torso, new Vector3(0f, 0.07f, 0.13f), new Vector3(0.06f, 0.05f, 0.02f), Paint(new Color(0.6f, 0.55f, 0.4f)));
+            // Cartucheras de cuero a ambos lados de la hebilla.
+            Part(Shapes.Cube, f.Torso, new Vector3(-0.12f, 0.09f, 0.13f), new Vector3(0.11f, 0.09f, 0.06f), belt);
+            Part(Shapes.Cube, f.Torso, new Vector3(0.12f, 0.09f, 0.13f), new Vector3(0.11f, 0.09f, 0.06f), belt);
+            // Bolsillos de pecho y cuello de la guerrera.
+            Part(Shapes.Cube, f.Torso, new Vector3(-0.1f, 0.42f, 0.125f), new Vector3(0.1f, 0.1f, 0.02f), Paint(o.Jacket * 0.88f));
+            Part(Shapes.Cube, f.Torso, new Vector3(0.1f, 0.42f, 0.125f), new Vector3(0.1f, 0.1f, 0.02f), Paint(o.Jacket * 0.88f));
+            Part(Shapes.Limb, f.Torso, new Vector3(0f, 0.56f, 0f), new Vector3(0.2f, 0.17f, 0.06f), Paint(o.Jacket * 0.92f)).localRotation = Quaternion.Euler(-90f, 0f, 0f);
+            if (o.Bandolier) Part(Shapes.Cube, f.Torso, new Vector3(0f, 0.32f, 0.13f), new Vector3(0.06f, 0.62f, 0.03f), belt).localRotation = Quaternion.Euler(0f, 0f, 34f);
+            else Part(Shapes.Cube, f.Torso, new Vector3(0f, 0.34f, 0.13f), new Vector3(0.045f, 0.6f, 0.02f), belt).localRotation = Quaternion.Euler(0f, 0f, 32f);
+            if (o.Blanket)
+            {
+                // Manta enrollada en bandolera, muy de la infantería nacional.
+                Part(Shapes.Limb, f.Torso, new Vector3(0.18f, 0.62f, 0f), new Vector3(0.11f, 0.11f, 0.78f), Paint(new Color(0.5f, 0.46f, 0.38f))).localRotation = Quaternion.Euler(90f, 0f, -38f);
+            }
+            if (s.Id % 2 == 0) Part(Shapes.Limb, f.Torso, new Vector3(-0.24f, 0.5f, -0.17f), new Vector3(0.15f, 0.15f, 0.48f), Paint(o.Trousers * 0.85f)).localRotation = Quaternion.Euler(0f, 90f, 0f);
+            else Part(Shapes.Cube, f.Torso, new Vector3(0f, 0.3f, -0.17f), new Vector3(0.3f, 0.3f, 0.12f), Paint(o.Pack));
+            // Cantimplora y bayoneta o pistolera.
+            Part(Shapes.Hex, f.Torso, new Vector3(0.2f, 0.0f, -0.06f), new Vector3(0.1f, 0.16f, 0.1f), Paint(new Color(0.3f, 0.32f, 0.28f)));
+            if (o.Officer) Part(Shapes.Cube, f.Torso, new Vector3(-0.21f, 0.0f, 0.05f), new Vector3(0.05f, 0.16f, 0.1f), Paint(new Color(0.25f, 0.15f, 0.08f)));
+            else Part(Shapes.Cube, f.Torso, new Vector3(-0.21f, -0.06f, -0.04f), new Vector3(0.025f, 0.3f, 0.04f), Paint(new Color(0.15f, 0.14f, 0.12f)));
+            // Cuello, cabeza, nariz, orejas, pelo y bigote.
+            Part(Shapes.Limb, f.Torso, new Vector3(0f, 0.57f, 0.01f), new Vector3(0.11f, 0.11f, 0.1f), skin).localRotation = Quaternion.Euler(-90f, 0f, 0f);
+            Transform head = Pivot("Cabeza", f.Torso, new Vector3(0f, 0.75f, 0.015f));
+            Part(Shapes.Ico, head, Vector3.zero, new Vector3(0.19f, 0.235f, 0.22f), skin);
+            Part(Shapes.Cube, head, new Vector3(0f, -0.07f, 0.02f), new Vector3(0.14f, 0.07f, 0.15f), skin);
+            Part(Shapes.Cube, head, new Vector3(0f, -0.005f, 0.11f), new Vector3(0.035f, 0.05f, 0.04f), skin).localRotation = Quaternion.Euler(-12f, 0f, 0f);
+            Part(Shapes.Cube, head, new Vector3(0.1f, 0f, -0.005f), new Vector3(0.025f, 0.055f, 0.04f), skin);
+            Part(Shapes.Cube, head, new Vector3(-0.1f, 0f, -0.005f), new Vector3(0.025f, 0.055f, 0.04f), skin);
+            Part(Shapes.Cube, head, new Vector3(0f, 0.035f, 0.1f), new Vector3(0.13f, 0.016f, 0.02f), hair);
+            Part(Shapes.Cube, head, new Vector3(0f, 0.02f, -0.07f), new Vector3(0.18f, 0.12f, 0.08f), hair);
+            if (o.Moustache) Part(Shapes.Cube, head, new Vector3(0f, -0.045f, 0.11f), new Vector3(0.07f, 0.014f, 0.02f), hair);
+            Headgear(head, o.HatShape, Paint(o.Hat));
+            f.Head = head;
+            // Brazos: los tramos cuelgan de la raíz y se colocan cada fotograma hacia las manos.
+            Material forearm = o.Rolled ? skin : jacket;
+            f.Arms = new Transform[6];
+            for (int side = 0; side < 2; side++)
+            {
+                Transform upper = Pivot(side == 0 ? "Brazo derecho" : "Brazo izquierdo", f.Root.transform, Vector3.zero);
+                Part(Shapes.Limb, upper, Vector3.zero, new Vector3(0.11f, 0.11f, ArmUpper + 0.02f), jacket);
+                Transform lower = Pivot("Antebrazo", f.Root.transform, Vector3.zero);
+                Part(Shapes.Limb, lower, Vector3.zero, new Vector3(0.095f, 0.09f, ArmLower - 0.02f), forearm);
+                Transform hand = Pivot("Mano", f.Root.transform, Vector3.zero);
+                Part(Shapes.Cube, hand, new Vector3(0f, 0f, 0.03f), new Vector3(0.08f, 0.04f, 0.1f), skin);
+                Part(Shapes.Cube, hand, new Vector3(0.035f * (side == 0 ? -1f : 1f), 0.015f, 0.04f), new Vector3(0.025f, 0.025f, 0.06f), skin);
+                f.Arms[side * 3] = upper;
+                f.Arms[side * 3 + 1] = lower;
+                f.Arms[side * 3 + 2] = hand;
+            }
+            f.Weapon = Pivot("Arma", f.Torso, new Vector3(0.12f, 0.3f, 0.3f));
+            f.Gun = Gunsmith.Build(Gunsmith.ModelFor(s.Side, s.Kind, s.Id), f.Weapon, this, true);
             return f;
         }
 
-        private void Headgear(Transform torso, int shape, Material hat)
+        private const float ArmUpper = 0.31f;
+        private const float ArmLower = 0.3f;
+
+        private void Headgear(Transform head, int shape, Material hat)
         {
-            Vector3 head = new Vector3(0f, 0.8f, 0.01f);
             switch (shape)
             {
                 case HatAdrian:
                     // Casco Adrian: cúpula, ala estrecha y cresta.
-                    Part(Shapes.Ico, torso, head + new Vector3(0f, 0.08f, 0f), new Vector3(0.3f, 0.2f, 0.32f), hat);
-                    Part(Shapes.Hex, torso, head + new Vector3(0f, 0.04f, 0f), new Vector3(0.36f, 0.02f, 0.38f), hat);
-                    Part(Shapes.Cube, torso, head + new Vector3(0f, 0.18f, 0f), new Vector3(0.03f, 0.05f, 0.24f), hat);
+                    Part(Shapes.Ico, head, new Vector3(0f, 0.065f, -0.005f), new Vector3(0.26f, 0.19f, 0.3f), hat);
+                    Part(Shapes.Hex, head, new Vector3(0f, 0.03f, -0.005f), new Vector3(0.33f, 0.018f, 0.37f), hat);
+                    Part(Shapes.Cube, head, new Vector3(0f, 0.16f, -0.005f), new Vector3(0.025f, 0.04f, 0.24f), hat);
                     break;
                 case HatTrubia:
-                    // Casco nacional: cúpula alta con el borde vuelto hacia abajo.
-                    Part(Shapes.Ico, torso, head + new Vector3(0f, 0.08f, -0.01f), new Vector3(0.31f, 0.24f, 0.33f), hat);
-                    Part(Shapes.Hex, torso, head + new Vector3(0f, 0f, -0.01f), new Vector3(0.33f, 0.07f, 0.35f), hat);
+                    // Casco nacional: cúpula alta con el borde vuelto hacia abajo por detrás.
+                    Part(Shapes.Ico, head, new Vector3(0f, 0.07f, -0.01f), new Vector3(0.27f, 0.22f, 0.3f), hat);
+                    Part(Shapes.Hex, head, new Vector3(0f, 0.0f, -0.02f), new Vector3(0.3f, 0.07f, 0.33f), hat);
                     break;
                 case HatBoina:
-                    Part(Shapes.Ico, torso, head + new Vector3(0.02f, 0.11f, 0f), new Vector3(0.32f, 0.1f, 0.3f), hat);
-                    Part(Shapes.Cube, torso, head + new Vector3(0f, 0.17f, 0f), new Vector3(0.03f, 0.04f, 0.03f), hat);
+                    Part(Shapes.Ico, head, new Vector3(0.025f, 0.09f, 0f), new Vector3(0.28f, 0.09f, 0.27f), hat);
+                    Part(Shapes.Cube, head, new Vector3(0f, 0.14f, 0f), new Vector3(0.02f, 0.035f, 0.02f), hat);
                     break;
                 case HatCap:
                     // Gorra de plato de oficial.
-                    Part(Shapes.Hex, torso, head + new Vector3(0f, 0.12f, 0f), new Vector3(0.3f, 0.1f, 0.3f), hat);
-                    Part(Shapes.Cube, torso, head + new Vector3(0f, 0.08f, 0.14f), new Vector3(0.2f, 0.02f, 0.1f), Paint(new Color(0.12f, 0.1f, 0.08f)));
+                    Part(Shapes.Hex, head, new Vector3(0f, 0.1f, 0f), new Vector3(0.26f, 0.09f, 0.26f), hat);
+                    Part(Shapes.Cube, head, new Vector3(0f, 0.06f, 0.12f), new Vector3(0.18f, 0.02f, 0.09f), Paint(new Color(0.12f, 0.1f, 0.08f)));
                     break;
                 default:
                     // Gorrillo de cuartel con borla.
-                    Part(Shapes.Cube, torso, head + new Vector3(0f, 0.12f, 0f), new Vector3(0.12f, 0.1f, 0.28f), hat);
-                    Part(Shapes.Ico, torso, head + new Vector3(0f, 0.14f, 0.15f), new Vector3(0.04f, 0.05f, 0.04f), Paint(new Color(0.7f, 0.15f, 0.1f)));
+                    Part(Shapes.Cube, head, new Vector3(0f, 0.1f, 0f), new Vector3(0.1f, 0.09f, 0.25f), hat);
+                    Part(Shapes.Ico, head, new Vector3(0f, 0.12f, 0.13f), new Vector3(0.035f, 0.045f, 0.035f), Paint(new Color(0.7f, 0.15f, 0.1f)));
                     break;
-            }
-        }
-
-        /// <summary>Fusil, fusil ametrallador con bípode y cargador superior, o subfusil.</summary>
-        private void BuildWeapon(Transform holder, int kind)
-        {
-            Material steel = Paint(new Color(0.16f, 0.17f, 0.18f));
-            float length = kind == 1 ? 1.15f : kind == 2 ? 0.8f : 1.12f;
-            Part(Shapes.Cube, holder, new Vector3(0f, -0.03f, -length * 0.3f), new Vector3(0.05f, 0.11f, length * 0.32f), wood);
-            Part(Shapes.Cube, holder, new Vector3(0f, -0.01f, length * 0.05f), new Vector3(0.045f, 0.05f, length * 0.45f), wood);
-            Part(Shapes.Cube, holder, new Vector3(0f, 0.015f, length * 0.25f), new Vector3(0.022f, 0.022f, length * 0.55f), steel);
-            if (kind == 1)
-            {
-                Part(Shapes.Cube, holder, new Vector3(0f, 0.09f, 0.02f), new Vector3(0.03f, 0.14f, 0.1f), steel);
-                Part(Shapes.Cube, holder, new Vector3(0.04f, -0.1f, length * 0.45f), new Vector3(0.015f, 0.22f, 0.015f), steel).localRotation = Quaternion.Euler(20f, 0f, 15f);
-                Part(Shapes.Cube, holder, new Vector3(-0.04f, -0.1f, length * 0.45f), new Vector3(0.015f, 0.22f, 0.015f), steel).localRotation = Quaternion.Euler(20f, 0f, -15f);
-            }
-            else if (kind == 2)
-            {
-                Part(Shapes.Cube, holder, new Vector3(0f, -0.11f, 0.05f), new Vector3(0.025f, 0.16f, 0.05f), steel);
             }
         }
 
@@ -770,6 +1063,7 @@ namespace Frente.Game
         {
             if (figures == null || session.Sim == null) return;
             float dt = Time.deltaTime;
+            float now = session.Sim.Tick + session.Blend;
             foreach (Soldier s in session.Sim.Soldiers)
             {
                 Figure f = figures[s.Id];
@@ -778,7 +1072,7 @@ namespace Frente.Game
                 f.Root.transform.position = session.PositionOf(s.Id);
                 Vector3 look = new Vector3((float)s.LookX, 0f, -(float)s.LookY);
                 if (look.sqrMagnitude > 0.001f) f.Root.transform.rotation = Quaternion.Slerp(f.Root.transform.rotation, Quaternion.LookRotation(look), dt * 12f);
-                Animate(f, s, dt);
+                Animate(f, s, dt, now);
             }
             for (int i = 0; i < flags.Length; i++)
             {
@@ -788,7 +1082,7 @@ namespace Frente.Game
                 {
                     if (flags[i][k].activeSelf != (k == show)) flags[i][k].SetActive(k == show);
                 }
-                // La bandera sube por el mástil según el control del sector.
+                // La bandera sube por el mástil según el control del sector y ondea un poco.
                 float lift = sec.Owner < 0 ? 0f : (1f - Mathf.Abs((float)sec.Control)) * -5f;
                 flags[i][show].transform.localPosition = new Vector3(0f, lift, 0f);
             }
@@ -806,37 +1100,93 @@ namespace Frente.Game
                 e.Item.transform.localScale = e.Size * ((1f + age * e.Grow) * (1f - age * 0.3f));
                 e.Item.transform.position += e.Drift * dt;
             }
+            Ambient(dt);
         }
 
-        /// <summary>Paso, carrera, agacharse, tumbarse y alzar el arma al disparar o apuntar.</summary>
-        private void Animate(Figure f, Soldier s, float dt)
+        /// <summary>Paso, carrera, agacharse, tumbarse, apuntar, recargar y accionar el cerrojo.</summary>
+        private void Animate(Figure f, Soldier s, float dt, float now)
         {
-            f.Crouch = Mathf.MoveTowards(f.Crouch, s.Crouched && !s.Prone ? 1f : 0f, dt * 5f);
-            f.Prone = Mathf.MoveTowards(f.Prone, s.Prone ? 1f : 0f, dt * 3f);
-            bool raised = s.Intent.Aim || session.Sim.Tick - s.LastShotTick < 40;
-            f.Raise = Mathf.MoveTowards(f.Raise, raised ? 1f : 0f, dt * 6f);
+            f.Crouch = Mathf.MoveTowards(f.Crouch, s.Crouched && !s.Prone ? 1f : 0f, dt * 4f);
+            f.Prone = Mathf.MoveTowards(f.Prone, s.Prone ? 1f : 0f, dt * 2.2f);
+            f.Flinch = Mathf.MoveTowards(f.Flinch, 0f, dt * 4f);
+            float reload = s.ReloadUntil > 0 ? Mathf.Clamp01(1f - (s.ReloadUntil - now) / s.Weapon.ReloadTicks) : -1f;
+            float sinceShot = (now - s.LastShotTick) / Simulation.TicksPerSecond;
+            bool raised = s.Intent.Aim || sinceShot < 2f;
+            f.Raise = Mathf.MoveTowards(f.Raise, raised && reload < 0f ? 1f : 0f, dt * 5f);
             float speed = (float)s.Speed;
             bool running = speed > 4f;
+            f.Run = Mathf.MoveTowards(f.Run, running ? 1f : 0f, dt * 4f);
             f.Stride += speed * dt * (running ? 2.6f : 3.2f);
             float amount = Mathf.Clamp01(speed / 3f) * (1f - f.Prone);
             float swing = Mathf.Sin(f.Stride) * (running ? 42f : 28f) * amount;
-            float bendL = Mathf.Max(0f, -Mathf.Sin(f.Stride)) * 45f * amount;
-            float bendR = Mathf.Max(0f, Mathf.Sin(f.Stride)) * 45f * amount;
-            float kneel = f.Crouch;
-            f.ThighL.localRotation = Quaternion.Euler(swing - kneel * 80f, 0f, 0f);
-            f.ThighR.localRotation = Quaternion.Euler(-swing - kneel * 15f, 0f, 0f);
+            float bendL = Mathf.Max(0f, -Mathf.Sin(f.Stride)) * 50f * amount;
+            float bendR = Mathf.Max(0f, Mathf.Sin(f.Stride)) * 50f * amount;
+            // Al tumbarse o levantarse pasa por la rodilla, como una persona.
+            float kneel = Mathf.Max(f.Crouch, Mathf.Sin(f.Prone * Mathf.PI) * 0.9f);
+            float flat = Ease(f.Prone);
+            f.ThighL.localRotation = Quaternion.Euler(swing - kneel * 80f, 0f, -flat * 8f);
+            f.ThighR.localRotation = Quaternion.Euler(-swing - kneel * 15f, 0f, flat * 14f);
             f.ShinL.localRotation = Quaternion.Euler(bendL + kneel * 85f, 0f, 0f);
-            f.ShinR.localRotation = Quaternion.Euler(bendR + kneel * 100f, 0f, 0f);
+            f.ShinR.localRotation = Quaternion.Euler(bendR + kneel * 100f + flat * 20f, 0f, 0f);
             float bob = Mathf.Abs(Mathf.Cos(f.Stride)) * 0.05f * amount;
             f.Hips.localPosition = new Vector3(0f, 0.95f - kneel * 0.42f + bob, 0f);
-            float lean = running ? 14f : speed * 2f;
-            f.Torso.localRotation = Quaternion.Euler(lean * (1f - f.Raise) + kneel * 8f, 0f, 0f);
-            // Al correr, el arma cruzada sobre el pecho; al apuntar, al hombro.
-            f.Weapon.localRotation = running ? Quaternion.Euler(-35f, -30f, 30f) : Quaternion.Euler((1f - f.Raise) * 18f, 0f, 0f);
-            f.Weapon.localPosition = new Vector3(0.06f, 0.36f + f.Raise * 0.16f, 0.3f);
-            // Tumbado: todo el cuerpo gira hacia delante sobre los pies.
-            f.Pose.localRotation = Quaternion.Euler(f.Prone * 84f, 0f, 0f);
-            f.Pose.localPosition = new Vector3(0f, f.Prone * 0.15f, -f.Prone * 1.05f);
+            float lean = Mathf.Lerp(speed * 2f, 16f, f.Run);
+            // Al encarar el arma, el tronco gira y adelanta el hombro izquierdo.
+            f.Torso.localRotation = Quaternion.Euler(lean * (1f - f.Raise * 0.7f) + kneel * 8f - f.Flinch * 14f, Mathf.Sin(f.Stride) * 6f * amount * (1f - f.Raise) - f.Raise * 14f * (1f - flat), 0f);
+            // Tumbado, la cabeza se levanta para mirar al frente.
+            f.Head.localRotation = Quaternion.Euler(-flat * 70f + f.Flinch * 10f, 0f, 0f);
+            f.Pose.localRotation = Quaternion.Euler(flat * 84f, 0f, 0f);
+            f.Pose.localPosition = new Vector3(0f, flat * 0.15f, -flat * 1.05f);
+
+            // El arma: baja y cruzada al andar, al pecho al correr, al hombro al apuntar.
+            Vector3 low = new Vector3(0.1f, 0.3f, 0.3f);
+            Vector3 shoulder = new Vector3(0.13f, 0.53f, 0.36f);
+            Vector3 port = new Vector3(0.02f, 0.4f, 0.24f);
+            Vector3 at = Vector3.Lerp(Vector3.Lerp(low, shoulder, Ease(f.Raise)), port, Ease(f.Run) * (1f - f.Raise));
+            Vector3 work;
+            Vector3 handR;
+            Vector3 handL;
+            Gunsmith.Work(f.Gun, reload, sinceShot, s.Prone, out handR, out handL, out work);
+            Quaternion lowTurn = Quaternion.Euler(28f, -18f, 0f);
+            Quaternion portTurn = Quaternion.Euler(-35f, -55f, 35f);
+            Quaternion turn = Quaternion.Slerp(Quaternion.Slerp(lowTurn, Quaternion.identity, Ease(f.Raise)), portTurn, Ease(f.Run) * (1f - f.Raise));
+            if (reload >= 0f) at = Vector3.Lerp(at, new Vector3(0.08f, 0.36f, 0.32f), Ease(Mathf.Min(reload, 1f - reload) * 6f));
+            // Tumbado, el tronco mira al frente: el arma se endereza y queda a ras de suelo.
+            at = Vector3.Lerp(at, new Vector3(0.1f, 0.62f, 0.13f), flat);
+            turn = Quaternion.Slerp(turn, Quaternion.identity, flat);
+            float recoil = sinceShot < 0.15f ? (0.15f - sinceShot) / 0.15f : 0f;
+            f.Weapon.localPosition = at + new Vector3(0f, 0f, -recoil * 0.05f);
+            f.Weapon.localRotation = Quaternion.Euler(-flat * 84f, 0f, 0f) * turn * Quaternion.Euler(work.x - recoil * 6f, work.y, work.z);
+            if (!f.ArmsVisible) return;
+            Transform body = f.Root.transform;
+            Vector3 gunAt = f.Weapon.position;
+            Quaternion gunTurn = f.Weapon.rotation;
+            Vector3 down = -f.Torso.up;
+            float scale = body.localScale.y;
+            PoseArm(f, 0, f.Torso.position + f.Torso.rotation * new Vector3(0.21f, 0.5f, -0.03f) * scale, gunAt + gunTurn * handR, down + body.right * 0.6f - body.forward * 0.3f);
+            PoseArm(f, 1, f.Torso.position + f.Torso.rotation * new Vector3(-0.21f, 0.5f, 0.06f) * scale, gunAt + gunTurn * handL, down - body.right * 0.8f);
+        }
+
+        private void PoseArm(Figure f, int side, Vector3 shoulder, Vector3 hand, Vector3 pole)
+        {
+            float scale = f.Root.transform.localScale.y;
+            Vector3 elbow = Gunsmith.Elbow(shoulder, hand, ArmUpper * scale, ArmLower * scale, pole);
+            Vector3 up = f.Torso.up;
+            Transform upper = f.Arms[side * 3];
+            Transform lower = f.Arms[side * 3 + 1];
+            Transform palm = f.Arms[side * 3 + 2];
+            upper.position = shoulder;
+            upper.rotation = Quaternion.LookRotation(elbow - shoulder, up);
+            lower.position = elbow;
+            lower.rotation = Quaternion.LookRotation(hand - elbow, up);
+            palm.position = hand - (hand - elbow).normalized * 0.04f;
+            palm.rotation = lower.rotation;
+        }
+
+        private static float Ease(float t)
+        {
+            t = Mathf.Clamp01(t);
+            return t * t * (3f - 2f * t);
         }
 
         // ---- efectos ----------------------------------------------------------
@@ -846,29 +1196,44 @@ namespace Frente.Game
             if (root == null || session.Sim == null) return;
             if (e.Type == GameEvent.Shot) ShowShot(e);
             else if (e.Type == GameEvent.Death) ShowFallen(e);
-            else if (e.Type == GameEvent.Hit) Puff(session.ToWorld(e.X, e.Y) + Vector3.up * 1.1f, new Color(0.45f, 0.12f, 0.1f), 0.12f, 0.25f, 2f);
+            else if (e.Type == GameEvent.Hit)
+            {
+                Puff(session.ToWorld(e.X, e.Y) + Vector3.up * 1.1f, new Color(0.45f, 0.12f, 0.1f), 0.1f, 0.25f, 2f);
+                if (figures != null) figures[e.A].Flinch = 1f;
+            }
+        }
+
+        /// <summary>Boca del arma de un soldado: la real si su figura está montada, si no, la estimada.</summary>
+        private Vector3 MuzzleOf(Soldier s)
+        {
+            Figure f = figures == null ? null : figures[s.Id];
+            if (f != null && f.Root.activeSelf) return f.Weapon.position + f.Weapon.rotation * f.Gun.Muzzle;
+            float height = s.Prone ? 0.35f : s.Crouched ? 0.95f : 1.45f;
+            return session.ToWorld(s.X, s.Y) + Vector3.up * height;
         }
 
         private void ShowShot(GameEvent e)
         {
             if (effects.Count > 160) return;
             Soldier shooter = session.Sim.Soldiers[e.A];
-            float muzzle = shooter.Prone ? 0.35f : shooter.Crouched ? 0.95f : 1.45f;
-            Vector3 from = session.ToWorld(shooter.X, shooter.Y) + Vector3.up * muzzle;
+            Vector3 from = MuzzleOf(shooter);
             Vector3 to = session.ToWorld(e.X, e.Y) + Vector3.up;
             float length = Vector3.Distance(from, to);
             if (length < 2f) return;
             Vector3 direction = (to - from).normalized;
             Quaternion facing = Quaternion.LookRotation(direction);
-            from += direction * 0.9f;
             // Trazador corto a mitad de recorrido: se ve la dirección sin una raya continua.
             float start = Mathf.Min(length * 0.3f, 8f);
-            Flash(from + direction * (start + (length - start) * 0.5f), new Vector3(0.02f, 0.02f, (length - start) * 0.6f), facing, new Color(1f, 0.92f, 0.65f), 0.04f);
-            Flash(from, new Vector3(0.18f, 0.18f, 0.35f), facing, new Color(1f, 0.82f, 0.4f), 0.05f);
-            Puff(from + direction * 0.3f, new Color(0.75f, 0.73f, 0.68f), 0.25f, 0.7f, 2.5f);
-            Puff(to - Vector3.up * 0.9f, new Color(0.68f, 0.6f, 0.46f), 0.3f, 0.5f, 3f);
+            Flash(from + direction * (start + (length - start) * 0.5f), new Vector3(0.018f, 0.018f, (length - start) * 0.5f), facing, new Color(1f, 0.92f, 0.65f), 0.04f);
+            // Fogonazo en estrella y humo de pólvora que se queda flotando.
+            Flash(from + direction * 0.08f, new Vector3(0.05f, 0.2f, 0.22f), facing * Quaternion.Euler(0f, 0f, e.Tick * 37f), new Color(1f, 0.78f, 0.38f), 0.05f);
+            Flash(from + direction * 0.08f, new Vector3(0.2f, 0.05f, 0.22f), facing * Quaternion.Euler(0f, 0f, e.Tick * 37f), new Color(1f, 0.78f, 0.38f), 0.05f);
+            Puff(from + direction * 0.25f, new Color(0.78f, 0.76f, 0.72f), 0.22f, 1.2f, 3f);
+            // Polvo donde pega la bala.
+            Vector3 ground = new Vector3(to.x, 0.1f, to.z);
+            Puff(ground, new Color(0.66f, 0.58f, 0.45f), 0.25f, 0.6f, 3f);
+            Puff(ground + Vector3.up * 0.2f, new Color(0.6f, 0.53f, 0.42f), 0.15f, 0.8f, 4f);
         }
-
         private void Flash(Vector3 position, Vector3 size, Quaternion rotation, Color color, float seconds)
         {
             Transform t = Part(Shapes.Cube, root.transform, position, size, Paint(color));
@@ -886,28 +1251,77 @@ namespace Frente.Game
             effects.Add(new Effect { Item = t.gameObject, Born = Time.time, Until = Time.time + seconds, Grow = grow, Size = Vector3.one * size, Drift = new Vector3(0.3f, 0.5f, 0.1f) });
         }
 
-        /// <summary>Deja el cuerpo tendido boca arriba donde cayó. Se retiran los más antiguos.</summary>
+        /// <summary>
+        /// Deja el cuerpo donde cayó, en una de tres posturas, con el arma soltada al lado.
+        /// Se retiran los más antiguos para no acumular figuras.
+        /// </summary>
         private void ShowFallen(GameEvent e)
         {
             Soldier s = session.Sim.Soldiers[e.A];
             Figure body = CreateFigure(s);
             body.Root.name = "Caído " + s.Id;
-            body.Root.transform.position = session.ToWorld(e.X, e.Y);
-            body.Root.transform.rotation = Quaternion.Euler(0f, e.A * 67f % 360f, 0f);
-            body.Pose.localRotation = Quaternion.Euler(-86f, 0f, (e.A % 2 == 0 ? 1f : -1f) * 12f);
-            body.Pose.localPosition = new Vector3(0f, 0.13f, 0.9f);
-            body.ThighL.localRotation = Quaternion.Euler(0f, 0f, 8f);
-            body.ThighR.localRotation = Quaternion.Euler(-12f, 0f, -10f);
-            body.ShinR.localRotation = Quaternion.Euler(25f, 0f, 0f);
-            body.Weapon.localPosition = new Vector3(0.5f, 0.1f, 0.2f);
-            body.Weapon.localRotation = Quaternion.Euler(0f, 70f, 90f);
+            Transform t = body.Root.transform;
+            t.position = session.ToWorld(e.X, e.Y);
+            t.rotation = Quaternion.Euler(0f, e.A * 67f % 360f, 0f);
+            body.ArmsVisible = false;
+            float mirror = e.A % 2 == 0 ? 1f : -1f;
+            int pose = (e.A + e.Tick) % 3;
+            Vector3 handR;
+            Vector3 handL;
+            if (pose == 0)
+            {
+                // Boca arriba, una rodilla doblada.
+                body.Pose.localRotation = Quaternion.Euler(-86f, 0f, mirror * 10f);
+                body.Pose.localPosition = new Vector3(0f, 0.13f, 0.9f);
+                body.ThighR.localRotation = Quaternion.Euler(-30f, 0f, -10f);
+                body.ShinR.localRotation = Quaternion.Euler(55f, 0f, 0f);
+                body.ThighL.localRotation = Quaternion.Euler(0f, 0f, 10f);
+                body.Head.localRotation = Quaternion.Euler(0f, mirror * 50f, 0f);
+                handR = new Vector3(0.75f, 0.08f, 1.3f);
+                handL = new Vector3(-0.55f, 0.08f, 1.65f);
+            }
+            else if (pose == 1)
+            {
+                // Boca abajo, un brazo bajo el cuerpo y la cara de lado.
+                body.Pose.localRotation = Quaternion.Euler(88f, 0f, mirror * 6f);
+                body.Pose.localPosition = new Vector3(0f, 0.12f, -1.0f);
+                body.ThighL.localRotation = Quaternion.Euler(-35f, 0f, -12f);
+                body.ShinL.localRotation = Quaternion.Euler(60f, 0f, 0f);
+                body.ThighR.localRotation = Quaternion.Euler(0f, 0f, 6f);
+                body.Head.localRotation = Quaternion.Euler(-20f, mirror * 75f, 0f);
+                handR = new Vector3(0.6f, 0.06f, -0.15f);
+                handL = new Vector3(-0.35f, 0.06f, 0.35f);
+            }
+            else
+            {
+                // De costado y encogido.
+                body.Pose.localRotation = Quaternion.Euler(0f, 0f, mirror * 86f);
+                body.Pose.localPosition = new Vector3(-mirror * 0.95f, 0.17f, 0f);
+                body.ThighL.localRotation = Quaternion.Euler(-60f, 0f, 0f);
+                body.ShinL.localRotation = Quaternion.Euler(80f, 0f, 0f);
+                body.ThighR.localRotation = Quaternion.Euler(-45f, 0f, 0f);
+                body.ShinR.localRotation = Quaternion.Euler(70f, 0f, 0f);
+                body.Torso.localRotation = Quaternion.Euler(18f, 0f, 0f);
+                handR = new Vector3(-mirror * 1.1f, 0.12f, 0.45f);
+                handL = new Vector3(-mirror * 1.2f, 0.3f, 0.3f);
+            }
+            // Brazos tirados en el suelo, con los codos calculados igual que en vida.
+            Vector3 shoulderR = body.Torso.position + body.Torso.rotation * new Vector3(0.22f, 0.5f, 0f) * t.localScale.y;
+            Vector3 shoulderL = body.Torso.position + body.Torso.rotation * new Vector3(-0.22f, 0.5f, 0f) * t.localScale.y;
+            PoseArm(body, 0, shoulderR, t.position + t.rotation * handR, Vector3.up + t.right);
+            PoseArm(body, 1, shoulderL, t.position + t.rotation * handL, Vector3.up - t.right);
+            // El arma cae a un paso del cuerpo.
+            body.Weapon.SetParent(t, true);
+            body.Weapon.position = t.position + t.rotation * new Vector3(mirror * 0.7f, 0.04f, 0.6f);
+            body.Weapon.rotation = t.rotation * Quaternion.Euler(0f, mirror * 70f + e.Tick % 40, 90f);
+            Gunsmith.Work(body.Gun, -1f, 10f, false, out handR, out handL, out handR);
             foreach (Renderer r in body.Root.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Puff(t.position + Vector3.up * 0.2f, new Color(0.65f, 0.58f, 0.46f), 0.4f, 1f, 3f);
             fallen.Add(body.Root);
             if (fallen.Count <= 50) return;
             Destroy(fallen[0]);
             fallen.RemoveAt(0);
         }
-
         public void HideForFirstPerson(int soldierId)
         {
             if (figures == null) return;

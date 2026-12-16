@@ -142,6 +142,34 @@ namespace Frente.Game
             return Faceted("Hexágono", Outward(l, Vector3.zero));
         }
 
+        private static Mesh limb;
+        private static Mesh torso;
+
+        /// <summary>Tubo octogonal de z = 0 a z = 1 que se estrecha un poco: brazos, piernas y cuello.</summary>
+        public static Mesh Limb { get { if (limb == null) limb = MakeTube("Miembro", 8, 0.5f, 0.4f, 0.5f, 0.4f); return limb; } }
+        /// <summary>Tronco: tubo de z = 0 (cintura) a z = 1 (hombros), más ancho que hondo y más ancho arriba.</summary>
+        public static Mesh Torso { get { if (torso == null) torso = MakeTube("Tronco", 8, 0.42f, 0.5f, 0.36f, 0.42f); return torso; } }
+
+        private static Mesh MakeTube(string name, int sides, float wide0, float wide1, float deep0, float deep1)
+        {
+            List<Vector3> l = new List<Vector3>();
+            Vector3 a = Vector3.zero;
+            Vector3 b = new Vector3(0f, 0f, 1f);
+            for (int i = 0; i < sides; i++)
+            {
+                float a0 = (i + 0.5f) * Mathf.PI * 2f / sides;
+                float a1 = (i + 1.5f) * Mathf.PI * 2f / sides;
+                Vector3 p0 = new Vector3(Mathf.Cos(a0) * wide0, Mathf.Sin(a0) * deep0, 0f);
+                Vector3 p1 = new Vector3(Mathf.Cos(a1) * wide0, Mathf.Sin(a1) * deep0, 0f);
+                Vector3 q0 = new Vector3(Mathf.Cos(a0) * wide1, Mathf.Sin(a0) * deep1, 1f);
+                Vector3 q1 = new Vector3(Mathf.Cos(a1) * wide1, Mathf.Sin(a1) * deep1, 1f);
+                Quad(l, p0, p1, q1, q0);
+                Tri(l, a, p0, p1);
+                Tri(l, b, q1, q0);
+            }
+            return Faceted(name, Outward(l, new Vector3(0f, 0f, 0.5f)));
+        }
+
         private static Mesh MakeWedge()
         {
             List<Vector3> l = new List<Vector3>();

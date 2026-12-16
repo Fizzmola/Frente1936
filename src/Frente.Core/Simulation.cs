@@ -40,6 +40,10 @@ namespace Frente.Core
         public int Deaths;
         public int Decisions;
         public int ActionChanges;
+        /// <summary>Cambios de acción de la IA, de [antes, después]. Solo para medir: no se guarda.</summary>
+        public readonly int[,] Transitions = new int[7, 7];
+        /// <summary>Vuelta a la acción de hace dos decisiones: A, B, A. Es la duda que se quiere quitar.</summary>
+        public int Reversals;
         public int TravelDecisions;
         public int StuckDecisions;
         public int ThreatenedDecisions;
@@ -334,6 +338,9 @@ namespace Frente.Core
             Tick++;
         }
 
+        /// <summary>Última acción que dejó cada bot. Solo para medir dudas: no influye ni se guarda.</summary>
+        private int[] abandoned;
+
         /// <summary>Decisión de un bot. Pública para poder auditar que no usa información oculta.</summary>
         public void Think(Soldier s)
         {
@@ -345,7 +352,18 @@ namespace Frente.Core
             int oldTick = s.Mind.ProgressTick;
             brain.Decide(s, view);
             Metrics.Decisions++;
-            if (s.Mind.Action != before) Metrics.ActionChanges++;
+            if (s.Mind.Action != before)
+            {
+                Metrics.ActionChanges++;
+                Metrics.Transitions[(int)before, (int)s.Mind.Action]++;
+                if (abandoned == null)
+                {
+                    abandoned = new int[Soldiers.Length];
+                    for (int i = 0; i < abandoned.Length; i++) abandoned[i] = -1;
+                }
+                if (abandoned[s.Id] == (int)s.Mind.Action) Metrics.Reversals++;
+                abandoned[s.Id] = (int)before;
+            }
             bool traveling = s.Mind.Action == BotAction.Advance || s.Mind.Action == BotAction.Investigate || s.Mind.Action == BotAction.TakeCover || s.Mind.Action == BotAction.Withdraw;
             if (traveling)
             {

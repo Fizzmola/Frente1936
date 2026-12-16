@@ -1,55 +1,150 @@
+using System.Collections.Generic;
 using Frente.Core;
 using UnityEngine;
 
 namespace Frente.Game
 {
-    /// <summary>Arma en primera persona: posición, apuntado, retroceso y recarga. Provisional.</summary>
+    /// <summary>
+    /// Arma y brazos en primera persona. Cada mano va a su sitio del arma y los codos se calculan
+    /// solos. Apuntado por las miras reales del modelo, retroceso, cerrojo tras cada disparo, recarga
+    /// con peine o cargador, carrera, fogonazo y vainas. Solo es imagen: no cambia la batalla.
+    /// </summary>
     public sealed class HeldWeapon : MonoBehaviour
     {
+        private sealed class Arm
+        {
+            public Transform Upper;
+            public Transform Lower;
+            public Transform Hand;
+            public Renderer[] Sleeve;
+        }
+
+        private sealed class Casing
+        {
+            public Transform Item;
+            public Vector3 Velocity;
+            public float Until;
+        }
+
+        private const float UpperLength = 0.32f;
+        private const float LowerLength = 0.3f;
+
         private GameSession session;
         private CameraRig rig;
-        private GameObject rifle;
-        private GameObject support;
+        private BattlefieldView view;
         private Transform holder;
+        private Transform gunMount;
+        private GunModel[] guns;
+        private int shown = -1;
+        private int dressedFor = -1;
+        private Arm right;
+        private Arm left;
+        private Transform flash;
+        private Light flashLight;
+        private float flashUntil;
+        private readonly List<Casing> casings = new List<Casing>();
         private float kick;
+        private float kickSide;
         private float sway;
+        private Vector2 lag;
         private Vector3 offset;
+        private Vector3 turn;
+        private float aimBlend;
+        private float runBlend;
+        private float lastShotSeen = -1f;
+        private int shotsSeen;
 
         public void Setup(GameSession owner, CameraRig cameraRig)
         {
             session = owner;
             rig = cameraRig;
-            GameObject root = new GameObject("Arma en primera persona");
-            holder = root.transform;
+            view = GetComponent<BattlefieldView>();
+            holder = new GameObject("Primera persona").transform;
             holder.SetParent(rig.CameraTransform, false);
-            rifle = Build(false);
-            support = Build(true);
+            gunMount = new GameObject("Arma").transform;
+            gunMount.SetParent(holder, false);
+            guns = new GunModel[Gunsmith.Names.Length];
+            for (int i = 0; i < guns.Length; i++)
+            {
+                guns[i] = Gunsmith.Build(i, gunMount, view, false);
+                guns[i].Root.SetActive(false);
+            }
+            right = BuildArm("Brazo derecho");
+            left = BuildArm("Brazo izquierdo");
+            flash = new GameObject("Fogonazo").transform;
+            flash.SetParent(gunMount, false);
+            Material fire = view.Glow(new Color(1f, 0.78f, 0.38f));
+            for (int i = 0; i < 3; i++)
+            {
+                Transform petal = Piece(Shapes.Cube, flash, Vector3.zero, new Vector3(0.012f, 0.09f, 0.11f), fire);
+                petal.localRotation = Quaternion.Euler(0f, 0f, i * 60f);
+            }
+            Piece(Shapes.Ico, flash, new Vector3(0f, 0f, 0.02f), new Vector3(0.05f, 0.05f, 0.09f), view.Glow(new Color(1f, 0.95f, 0.75f)));
+            flashLight = flash.gameObject.AddComponent<Light>();
+            flashLight.type = LightType.Point;
+            flashLight.color = new Color(1f, 0.75f, 0.4f);
+            flashLight.range = 7f;
+            flashLight.intensity = 2.5f;
+            flash.gameObject.SetActive(false);
             session.Happened += OnEvent;
         }
 
-        private GameObject Build(bool heavy)
+        private Transform Piece(Mesh mesh, Transform parent, Vector3 position, Vector3 scale, Material material)
         {
-            GameObject gun = new GameObject(heavy ? "Arma de apoyo" : "Fusil");
-            gun.transform.SetParent(holder, false);
-            Color wood = new Color(0.36f, 0.22f, 0.13f);
-            Color steel = new Color(0.2f, 0.21f, 0.23f);
-            BattlefieldView view = GetComponent<BattlefieldView>();
-            // Culata, guardamanos, cañón, cerrojo, punto de mira y alza.
-            view.Box(gun.transform, new Vector3(0f, -0.06f, -0.12f), new Vector3(0.05f, 0.12f, 0.3f), wood);
-            view.Box(gun.transform, new Vector3(0f, -0.03f, 0.25f), new Vector3(0.045f, 0.05f, 0.55f), wood);
-            view.Box(gun.transform, new Vector3(0f, 0.005f, 0.45f), new Vector3(heavy ? 0.035f : 0.02f, heavy ? 0.035f : 0.02f, 0.8f), steel);
-            view.Box(gun.transform, new Vector3(0.04f, 0f, 0.02f), new Vector3(0.06f, 0.018f, 0.018f), steel);
-            view.Box(gun.transform, new Vector3(0f, 0.03f, 0.83f), new Vector3(0.006f, 0.03f, 0.01f), steel);
-            view.Box(gun.transform, new Vector3(-0.012f, 0.028f, 0.1f), new Vector3(0.008f, 0.022f, 0.012f), steel);
-            view.Box(gun.transform, new Vector3(0.012f, 0.028f, 0.1f), new Vector3(0.008f, 0.022f, 0.012f), steel);
-            if (heavy) view.Box(gun.transform, new Vector3(0f, 0.11f, 0.08f), new Vector3(0.03f, 0.16f, 0.09f), steel);
-            foreach (Renderer r in gun.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            return gun;
+            GameObject g = new GameObject(mesh.name);
+            g.transform.SetParent(parent, false);
+            g.transform.localPosition = position;
+            g.transform.localScale = scale;
+            g.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer r = g.AddComponent<MeshRenderer>();
+            r.sharedMaterial = material;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return g.transform;
+        }
+
+        /// <summary>Brazo de dos tramos que crecen hacia +z desde su articulación, y mano con pulgar.</summary>
+        private Arm BuildArm(string name)
+        {
+            Arm a = new Arm();
+            Material cloth = view.Paint(Color.white);
+            Material skin = view.Paint(new Color(0.8f, 0.6f, 0.47f));
+            a.Upper = new GameObject(name).transform;
+            a.Upper.SetParent(holder, false);
+            Transform u = Piece(Shapes.Limb, a.Upper, Vector3.zero, new Vector3(0.105f, 0.1f, UpperLength + 0.03f), cloth);
+            a.Lower = new GameObject("Antebrazo").transform;
+            a.Lower.SetParent(holder, false);
+            Transform l = Piece(Shapes.Limb, a.Lower, Vector3.zero, new Vector3(0.09f, 0.085f, LowerLength - 0.04f), cloth);
+            Transform cuff = Piece(Shapes.Limb, a.Lower, new Vector3(0f, 0f, LowerLength - 0.07f), new Vector3(0.075f, 0.07f, 0.06f), skin);
+            a.Hand = new GameObject("Mano").transform;
+            a.Hand.SetParent(holder, false);
+            Piece(Shapes.Cube, a.Hand, new Vector3(0f, 0f, 0.035f), new Vector3(0.082f, 0.034f, 0.085f), skin);
+            Piece(Shapes.Cube, a.Hand, new Vector3(0f, -0.022f, 0.085f), new Vector3(0.078f, 0.04f, 0.03f), skin).localRotation = Quaternion.Euler(35f, 0f, 0f);
+            Piece(Shapes.Cube, a.Hand, new Vector3(0.042f, 0.012f, 0.05f), new Vector3(0.024f, 0.024f, 0.06f), skin).localRotation = Quaternion.Euler(0f, -25f, 0f);
+            a.Sleeve = new[] { u.GetComponent<Renderer>(), l.GetComponent<Renderer>() };
+            cuff.name = "Muñeca";
+            return a;
         }
 
         private void OnEvent(GameEvent e)
         {
-            if (e.Type == GameEvent.Shot && e.A == rig.Subject()) kick = 1f;
+            if (e.Type != GameEvent.Shot || e.A != rig.Subject()) return;
+            kick = 1f;
+            kickSide = (e.Tick % 5 - 2) * 0.25f;
+            shotsSeen++;
+            if (shown < 0) return;
+            flashUntil = Time.time + 0.045f;
+            flash.localPosition = guns[shown].Muzzle + new Vector3(0f, 0f, 0.05f);
+            flash.localRotation = Quaternion.Euler(0f, 0f, e.Tick * 47f % 360f);
+            Eject(guns[shown].BoltAction ? 0.5f : 0.03f);
+        }
+
+        /// <summary>Vaina de latón que sale despedida a la derecha; en los fusiles, al abrir el cerrojo.</summary>
+        private void Eject(float delay)
+        {
+            if (casings.Count > 12) return;
+            Transform c = Piece(Shapes.Hex, holder, Vector3.zero, new Vector3(0.011f, 0.05f, 0.011f), view.GunMaterial(3, 0));
+            c.gameObject.SetActive(false);
+            casings.Add(new Casing { Item = c, Velocity = new Vector3(1.6f, 1.4f, -0.3f), Until = Time.time + delay });
         }
 
         private void LateUpdate()
@@ -57,22 +152,130 @@ namespace Frente.Game
             int subject = session.Sim == null ? -1 : rig.Subject();
             bool show = subject >= 0 && !session.InMenu && !session.AwaitingDeploy && rig.Mode == ViewMode.FirstPerson && session.Sim.Soldiers[subject].Alive;
             if (holder.gameObject.activeSelf != show) holder.gameObject.SetActive(show);
+            UpdateCasings();
             if (!show) return;
             Soldier me = session.Sim.Soldiers[subject];
-            bool heavy = me.Weapon.Automatic();
-            rifle.SetActive(!heavy);
-            support.SetActive(heavy);
+            int model = Gunsmith.ModelFor(me.Side, me.Kind, me.Id);
+            if (model != shown)
+            {
+                if (shown >= 0) guns[shown].Root.SetActive(false);
+                shown = model;
+                guns[shown].Root.SetActive(true);
+                offset = new Vector3(0.1f, -0.45f, 0.1f);
+            }
+            if (dressedFor != me.Id)
+            {
+                dressedFor = me.Id;
+                BattlefieldView.Outfit outfit = BattlefieldView.Dress(me);
+                Material sleeve = view.Paint(outfit.Jacket);
+                Material skin = view.Paint(outfit.Skin);
+                foreach (Arm a in new[] { right, left })
+                {
+                    foreach (Renderer r in a.Sleeve) r.sharedMaterial = sleeve;
+                    foreach (Renderer r in a.Hand.GetComponentsInChildren<Renderer>(true)) r.sharedMaterial = skin;
+                    foreach (Renderer r in a.Lower.GetComponentsInChildren<Renderer>(true))
+                    {
+                        if (r.gameObject.name == "Muñeca") r.sharedMaterial = skin;
+                    }
+                }
+            }
+            GunModel g = guns[shown];
+            float now = session.Sim.Tick + session.Blend;
+            float reload = me.ReloadUntil > 0 ? Mathf.Clamp01(1f - (me.ReloadUntil - now) / me.Weapon.ReloadTicks) : -1f;
+            float sinceShot = (now - me.LastShotTick) / Simulation.TicksPerSecond;
+            Vector3 handR;
+            Vector3 handL;
+            Vector3 tilt;
+            Gunsmith.Work(g, reload, sinceShot, me.Prone, out handR, out handL, out tilt);
 
-            kick = Mathf.Lerp(kick, 0f, Time.deltaTime * 9f);
-            sway += (float)me.Speed * Time.deltaTime * 2.2f;
-            bool reloading = me.ReloadUntil > 0;
-            bool aiming = me.Intent.Aim && !reloading;
-            Vector3 rest = aiming ? new Vector3(0f, -0.065f, 0.22f) : new Vector3(0.17f, -0.17f, 0.32f);
-            if (reloading) rest = new Vector3(0.14f, -0.26f, 0.26f);
-            offset = Vector3.Lerp(offset, rest, Time.deltaTime * 11f);
-            float bob = me.Speed > 0.5 ? Mathf.Sin(sway) * (aiming ? 0.002f : 0.011f) : 0f;
-            holder.localPosition = offset + new Vector3(bob, Mathf.Abs(bob), -kick * 0.07f);
-            holder.localRotation = Quaternion.Euler(-kick * 5f + (reloading ? 24f : 0f), 0f, reloading ? 18f : 0f);
+            float dt = Time.deltaTime;
+            bool aiming = rig.Aiming && reload < 0f;
+            bool running = me.Speed > 4.2 && !aiming;
+            aimBlend = Mathf.MoveTowards(aimBlend, aiming ? 1f : 0f, dt * 6.5f);
+            runBlend = Mathf.MoveTowards(runBlend, running ? 1f : 0f, dt * 5f);
+            kick = Mathf.Lerp(kick, 0f, dt * 10f);
+            sway += (float)me.Speed * dt * (running ? 2.6f : 3.1f);
+            lag = Vector2.Lerp(lag, new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")), dt * 8f);
+
+            // Con el arma al hombro, el alza queda delante del ojo; de cadera, abajo a la derecha.
+            Vector3 hip = new Vector3(0.14f, -0.16f, 0.24f);
+            Vector3 shoulder = new Vector3(-g.Sight.x, -g.Sight.y, 0.13f);
+            Vector3 sprint = new Vector3(0.1f, -0.22f, 0.2f);
+            Vector3 rest = Vector3.Lerp(Vector3.Lerp(hip, shoulder, Ease(aimBlend)), sprint, Ease(runBlend));
+            if (reload >= 0f) rest = Vector3.Lerp(rest, new Vector3(0.06f, -0.2f, 0.26f), Ease(Mathf.Min(reload, 1f - reload) * 6f));
+            if (me.Prone) rest += new Vector3(0f, 0.02f, 0f);
+            offset = Vector3.Lerp(offset, rest, dt * 14f);
+            float step = me.Speed > 0.5 ? 1f : 0f;
+            float amount = aiming ? 0.15f : running ? 1.6f : 1f;
+            Vector3 bob = new Vector3(Mathf.Sin(sway) * 0.012f, -Mathf.Abs(Mathf.Cos(sway)) * 0.01f, 0f) * amount * step;
+            // Respiración: un vaivén muy leve que el apuntado reduce.
+            float breath = Mathf.Sin(Time.time * 1.6f) * (aiming ? 0.0012f : 0.004f);
+            holder.localPosition = offset + bob + new Vector3(-lag.x * 0.006f, -lag.y * 0.006f + breath, -kick * (aiming ? 0.045f : 0.07f));
+            Vector3 runTurn = new Vector3(14f, -38f, 22f) * Ease(runBlend);
+            Vector3 hipTurn = new Vector3(0f, -2.5f, 0f) * (1f - aimBlend);
+            turn = Vector3.Lerp(turn, runTurn + hipTurn + tilt, dt * 12f);
+            holder.localRotation = Quaternion.Euler(turn.x - kick * (aiming ? 3f : 6f) + lag.y * 1.5f, turn.y + kickSide * kick * 2f - lag.x * 1.5f, turn.z + lag.x * 2f);
+            gunMount.localPosition = Vector3.zero;
+            gunMount.localRotation = Quaternion.identity;
+
+            // Brazos: hombros fijos respecto al ojo; las manos donde dice la mecánica del arma.
+            Transform cam = rig.CameraTransform;
+            Vector3 shoulderR = cam.position + cam.rotation * new Vector3(0.2f, -0.3f, -0.06f);
+            Vector3 shoulderL = cam.position + cam.rotation * new Vector3(-0.18f, -0.29f, 0.05f);
+            Quaternion gunTurn = gunMount.rotation;
+            Vector3 gunAt = gunMount.position;
+            Pose(right, shoulderR, gunAt + gunTurn * handR, cam.rotation * new Vector3(0.7f, -1f, -0.2f), cam);
+            Pose(left, shoulderL, gunAt + gunTurn * handL, cam.rotation * new Vector3(-0.5f, -1f, -0.1f), cam);
+
+            bool lit = Time.time < flashUntil;
+            if (flash.gameObject.activeSelf != lit) flash.gameObject.SetActive(lit);
+        }
+
+        private static void Pose(Arm a, Vector3 shoulder, Vector3 hand, Vector3 pole, Transform cam)
+        {
+            Vector3 elbow = Gunsmith.Elbow(shoulder, hand, UpperLength, LowerLength, pole);
+            Vector3 up = cam.rotation * Vector3.up;
+            a.Upper.position = shoulder;
+            a.Upper.rotation = Quaternion.LookRotation(elbow - shoulder, up);
+            a.Lower.position = elbow;
+            a.Lower.rotation = Quaternion.LookRotation(hand - elbow, up);
+            a.Hand.position = hand - (hand - elbow).normalized * 0.03f;
+            a.Hand.rotation = a.Lower.rotation;
+        }
+
+        private void UpdateCasings()
+        {
+            float dt = Time.deltaTime;
+            for (int i = casings.Count - 1; i >= 0; i--)
+            {
+                Casing c = casings[i];
+                if (!c.Item.gameObject.activeSelf)
+                {
+                    if (Time.time < c.Until) continue;
+                    if (shown < 0)
+                    {
+                        Destroy(c.Item.gameObject);
+                        casings.RemoveAt(i);
+                        continue;
+                    }
+                    c.Item.gameObject.SetActive(true);
+                    c.Item.position = gunMount.position + gunMount.rotation * (guns[shown].Sight + new Vector3(0.02f, -0.01f, 0.06f));
+                    c.Velocity = rig.CameraTransform.rotation * c.Velocity;
+                    c.Until = Time.time + 0.7f;
+                }
+                c.Velocity += Vector3.up * (-9.8f * dt);
+                c.Item.position += c.Velocity * dt;
+                c.Item.rotation = Quaternion.Euler(Time.time * 900f, Time.time * 400f, 0f);
+                if (Time.time < c.Until) continue;
+                Destroy(c.Item.gameObject);
+                casings.RemoveAt(i);
+            }
+        }
+
+        private static float Ease(float t)
+        {
+            t = Mathf.Clamp01(t);
+            return t * t * (3f - 2f * t);
         }
     }
 }

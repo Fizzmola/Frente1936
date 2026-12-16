@@ -41,6 +41,9 @@ namespace UnityEngine
         public Vector3 localPosition { get; set; }
         public Vector3 localScale { get; set; }
         public Vector3 eulerAngles { get; set; }
+        public Vector3 up { get { return default(Vector3); } }
+        public Vector3 right { get { return default(Vector3); } }
+        public Vector3 forward { get { return default(Vector3); } }
         public Quaternion rotation { get; set; }
         public Quaternion localRotation { get; set; }
         public void SetParent(Transform p) { }
@@ -57,6 +60,7 @@ namespace UnityEngine
         public bool enableInstancing { get; set; }
         public void SetFloat(string name, float value) { }
         public void SetColor(string name, Color value) { }
+        public void EnableKeyword(string keyword) { }
     }
     public class Renderer : Component
     {
@@ -91,6 +95,7 @@ namespace UnityEngine
         public float intensity { get; set; }
         public LightShadows shadows { get; set; }
         public float shadowStrength { get; set; }
+        public float range { get; set; }
     }
     public enum FogMode { Linear = 1, Exponential, ExponentialSquared }
     public sealed class RenderSettings : Object
@@ -225,6 +230,7 @@ namespace UnityEngine
         public float x, y;
         public Vector2(float x, float y) { this.x = x; this.y = y; }
         public static Vector2 zero { get { return default(Vector2); } }
+        public static Vector2 Lerp(Vector2 a, Vector2 b, float t) { return a; }
         public static Vector2 operator +(Vector2 a, Vector2 b) { return a; }
         public static Vector2 operator -(Vector2 a, Vector2 b) { return a; }
     }
@@ -241,6 +247,7 @@ namespace UnityEngine
         public Vector3 eulerAngles { get { return default(Vector3); } }
         public static Quaternion Euler(float x, float y, float z) { return default(Quaternion); }
         public static Quaternion LookRotation(Vector3 f) { return default(Quaternion); }
+        public static Quaternion LookRotation(Vector3 f, Vector3 up) { return default(Quaternion); }
         public static Quaternion Slerp(Quaternion a, Quaternion b, float t) { return a; }
         public static Vector3 operator *(Quaternion q, Vector3 v) { return v; }
         public static Quaternion operator *(Quaternion a, Quaternion b) { return a; }

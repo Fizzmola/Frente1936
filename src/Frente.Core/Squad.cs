@@ -131,7 +131,8 @@ namespace Frente.Core
             CenterX /= AliveCount;
             CenterY /= AliveCount;
             if (!leaderAlive) Promote();
-            MovingHalf = tick / 80 % 2;
+            // Saltos de 5,5 s: con menos, media escuadra se levanta y se tira al suelo sin llegar a avanzar.
+            MovingHalf = tick / 110 % 2;
             if (tick >= PlayerUntil) Following = false;
             if (Following)
             {

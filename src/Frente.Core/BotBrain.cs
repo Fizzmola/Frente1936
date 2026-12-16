@@ -131,11 +131,14 @@ namespace Frente.Core
                     reason = cover == 1 ? "dispara desde cobertura" : "dispara a quien ve";
                 }
             }
-            if (threatened && cover == 0)
+            // Quien corre hacia una cobertura termina la carrera: dar media vuelta a mitad es lo peor.
+            bool enRoute = mind.Action == BotAction.TakeCover && threat >= 0 && tick - know.Tick[threat] < 200
+                && Distance(me.X, me.Y, world.CellX(mind.CoverCell), world.CellY(mind.CoverCell)) > 1.2;
+            if ((threatened && cover == 0) || enRoute)
             {
-                double value = 0.58 + me.Suppression * 0.5 + (me.Health < 60.0 ? 0.15 : 0.0);
+                double value = 0.58 + me.Suppression * 0.5 + (me.Health < 60.0 ? 0.15 : 0.0) + (enRoute ? 0.2 : 0.0);
                 bool usable = value + Keep(mind, BotAction.TakeCover, tick) > bestValue
-                    && FindCover(me, world, know.X[threat], know.Y[threat], tick);
+                    && (enRoute || FindCover(me, world, know.X[threat], know.Y[threat], tick));
                 if (usable)
                 {
                     best = BotAction.TakeCover;

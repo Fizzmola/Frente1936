@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Frente.Core;
 
@@ -32,6 +33,9 @@ namespace Frente.Headless
             long firstSeed = args.Length > 1 ? long.Parse(args[1]) : 1L;
             int count = args.Length > 2 ? int.Parse(args[2]) : 1;
             int[] wins = new int[3];
+            int[,] flips = new int[7, 7];
+            long reversals = 0;
+            long changes = 0;
             Console.WriteLine("semilla;ganador;segundos;motivo;bajas;disparos;acierto%;atasco%;cubierto%;cambios_min_bot;sectores_perdidos;respuestas;respuesta_s;margen%;lider_mitad_gana%;remontada%;vuelcos;cambios_sector;huella");
             for (int i = 0; i < count; i++)
             {
@@ -85,6 +89,9 @@ namespace Frente.Headless
                 if (replay != null) File.WriteAllText(args[3], replay.Finish(config.Name, seed));
                 wins[sim.Winner + 1]++;
                 Metrics m = sim.Metrics;
+                for (int a = 0; a < 7; a++) for (int b = 0; b < 7; b++) flips[a, b] += m.Transitions[a, b];
+                reversals += m.Reversals;
+                changes += m.ActionChanges;
                 double botMinutes = m.Decisions * 4.0 / Simulation.TicksPerSecond / 60.0;
                 Console.WriteLine(seed + ";" + sim.Winner + ";" + sim.Tick / Simulation.TicksPerSecond + ";" + sim.EndReason + ";" + m.Deaths
                     + ";" + m.Shots + ";" + Percent(m.Hits, m.Shots) + ";" + Percent(m.StuckDecisions, m.TravelDecisions)
@@ -96,6 +103,19 @@ namespace Frente.Headless
                     + ";" + (winnerWorst <= -0.1 ? 100 : 0) + ";" + leadChanges + ";" + m.SectorChanges + ";" + sim.Checksum());
             }
             Console.WriteLine("victorias bando 0: " + wins[1] + " · bando 1: " + wins[2] + " · empates: " + wins[0]);
+            // Qué acciones alternan más: para atacar las dudas donde están.
+            Console.WriteLine("vueltas atras (A, B, A): " + Percent(reversals, Math.Max(1, changes)) + " % de los cambios");
+            List<string> pairs = new List<string>();
+            for (int a = 0; a < 7; a++)
+            {
+                for (int b = 0; b < 7; b++)
+                {
+                    if (flips[a, b] > 0) pairs.Add(flips[a, b].ToString("D9") + " " + (BotAction)a + " -> " + (BotAction)b + ": " + Percent(flips[a, b], Math.Max(1, changes)) + " %");
+                }
+            }
+            pairs.Sort();
+            pairs.Reverse();
+            for (int i = 0; i < Math.Min(10, pairs.Count); i++) Console.WriteLine("cambio " + pairs[i].Substring(10));
         }
     }
 }
