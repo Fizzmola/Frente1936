@@ -36,7 +36,7 @@
 | F03-004 | HECHA | 2 | CRITICO | Despliegue, configuración de partida y espectador | F01-004 | — |
 | F02-010 | PENDIENTE | 2 | CRITICO | Menos dudas con el mando adaptable | F02-007 | — |
 | F02-011 | HECHA | 2 | CRITICO | Órdenes del jugador a su escuadra | F03-004 | — |
-| F00-A10 | EN CURSO | 1 | COMPLEJO | Trabajo alterno entre el PC y la nube | F00-A07 | — |
+| F00-A10 | HECHA | 1 | COMPLEJO | Trabajo alterno entre el PC y la nube | F00-A07 | — |
 
 ## F00-A05 · Validación real en el PC Windows
 
@@ -139,14 +139,3 @@ Los cambios de acción subieron de 16,8 a 19,8 por bot y minuto en 32 contra 32.
 **Aceptación:**
 
 - (pruebas) Por debajo de 17,5 con líder a mitad de partida por debajo del 88 %
-
-## F00-A10 · Trabajo alterno entre el PC y la nube
-
-Continuar el desarrollo desde el PC o desde sesiones en la nube sin gestionar ramas a mano: detectar el entorno, elegir tareas compatibles, reclamar una tarea subiendo su rama, retomar ramas interrumpidas e integrar en develop aunque otra sesión lo haya movido.
-
-**Fuera de alcance:** Servicios externos, bloqueos en servidores propios, cambiar el flujo de main.
-
-**Aceptación:**
-
-- (pruebas) Dos clones sobre el mismo remoto trabajan a la vez sin pisarse y la cola de develop conserva el trabajo de los dos
-- (revision) Primera sesión real en la nube: el hook muestra la tarea y 'empezar' sube la rama a través del proxy de Git

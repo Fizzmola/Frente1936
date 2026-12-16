@@ -2,27 +2,39 @@
 
 > Lo actualiza el gestor. Si difiere de Git, prevalece Git.
 
-- **Tarea / estado:** F02-011 Órdenes del jugador a su escuadra · HECHA
-- **Último agente:** claude (sesión remota)
-- **Rama:** `task/F02-011-ordenes` · checkpoint anterior `f4c36639b2c4`
-- **Última sincronización conocida:** GitHub, desde la sesión remota
-- **Objetivo:** Quien lleva al jefe puede ordenar atacar, defender o reunirse. La escuadra obedece o explica por qué no puede (GAME_DESIGN.md, nivel 5).
-- **Resumen:** El jefe ordena ir a un sector, reunirse o volver al plan. La orden dura 90 s, se guarda con la batalla y se explica si no se puede.
+- **Tarea / estado:** F00-A10 Trabajo alterno entre el PC y la nube · HECHA
+- **Último agente:** claude (sesión en el PC) (pc)
+- **Rama:** `task/F00-A10-trabajo-alterno-pc-nube` · checkpoint anterior `8603d2c27ca5`
+- **Última sincronización conocida:** pendiente (no comprobado)
+- **Objetivo:** Continuar el desarrollo desde el PC o desde sesiones en la nube sin gestionar ramas a mano: detectar el entorno, elegir tareas compatibles, reclamar una tarea subiendo su rama, retomar ramas interrumpidas e integrar en develop aunque otra sesión lo haya movido.
+- **Resumen:** Entorno por tarea (pc/cualquiera), reclamo mediante ramas de GitHub con 4 h de margen, retomar ramas interrumpidas, integración en develop combinando BACKLOG.json por tarea, órdenes siguiente/empezar/cerrar y hook SessionStart que sincroniza y en la nube instala .NET 10. 10 pruebas nuevas, entre ellas dos clones trabajando a la vez.
 - **Motivo del resultado:** —
 - **Pendiente:** —
-- **Limitaciones:** Los controles no se han probado en Unity.
+- **Limitaciones:** —
 - **Bloqueos:** ninguno
 
 ## Archivos modificados
 
-- ninguno
+- `.claude/settings.json`
+- `AGENTS.md`
+- `CLAUDE.md`
+- `docs/VALIDATION.md`
+- `tests/orchestrator/test_hibrido.py`
+- `tools/orchestrator/cola.py`
+- `tools/orchestrator/config.json`
+- `tools/orchestrator/entorno.py`
+- `tools/orchestrator/gestor.py`
+- `tools/orchestrator/repo.py`
+- `tools/sesion_inicio.sh`
 
 ## Comprobaciones reales
 
-- `dotnet test en GitHub Actions, Linux y Windows` → 0
+- `{python} -m unittest discover -s tests/orchestrator` → 0
+- `dotnet test tests/Frente.Core.Tests` → 0
+- `{python} -m unittest discover -s tests/benchmarks` → 0
 
 ## Siguiente acción
 
-Lo primero es que el usuario abra game/ en Unity 6.3 y corregir lo que falle (F01-001). Sin Unity: F02-010.
+Continuar con la siguiente tarea desbloqueada.
 
 Siguiente tarea seleccionable: F02-010 · perfil CRITICO

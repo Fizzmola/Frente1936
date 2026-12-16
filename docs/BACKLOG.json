@@ -1813,15 +1813,59 @@
           "texto": "Primera sesión real en la nube: el hook muestra la tarea y 'empezar' sube la rama a través del proxy de Git"
         }
       ],
-      "estado": "EN CURSO",
+      "estado": "HECHA",
       "intentos": {
         "total": 1,
         "correctivos": 0
       },
       "rama": "task/F00-A10-trabajo-alterno-pc-nube",
       "bloqueos": [],
-      "evidencia": [],
-      "revisiones": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16T23:03:01+01:00",
+          "intento": 1,
+          "agente": "claude (sesión en el PC) (pc)",
+          "modelo_observado": null,
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Entorno por tarea (pc/cualquiera), reclamo mediante ramas de GitHub con 4 h de margen, retomar ramas interrumpidas, integración en develop combinando BACKLOG.json por tarea, órdenes siguiente/empezar/cerrar y hook SessionStart que sincroniza y en la nube instala .NET 10. 10 pruebas nuevas, entre ellas dos clones trabajando a la vez.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            ".claude/settings.json",
+            "AGENTS.md",
+            "CLAUDE.md",
+            "docs/VALIDATION.md",
+            "tests/orchestrator/test_hibrido.py",
+            "tools/orchestrator/cola.py",
+            "tools/orchestrator/config.json",
+            "tools/orchestrator/entorno.py",
+            "tools/orchestrator/gestor.py",
+            "tools/orchestrator/repo.py",
+            "tools/sesion_inicio.sh"
+          ],
+          "pruebas": [
+            {
+              "orden": "{python} -m unittest discover -s tests/orchestrator",
+              "codigo": 0,
+              "final": "......................................................................................................\n----------------------------------------------------------------------\nRan 102 tests in 194.223s\n\nOK"
+            },
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n  Todos los proyectos están actualizados para la restauración.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n<repo>\\tests\\Frente.Core.Tests\\BattleTests.cs(449,13): warning xUnit2010: Do not use Assert.False() to check for string equality. Use Assert.NotEqual instead. (https://xunit.net/xunit.analyzers/rules/xUnit2010) [<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj]\n  Frente.Core.Tests -> <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll\nSerie de pruebas para <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\n1 archivos de prueba en total coincidieron con el patrón especificado.\n\nCorrectas! - Con error:     0, Superado:    31, Omitido:     0, Total:    31, Duración: 28 s - Frente.Core.Tests.dll (net10.0)"
+            },
+            {
+              "orden": "{python} -m unittest discover -s tests/benchmarks",
+              "codigo": 0,
+              "final": ".....\n----------------------------------------------------------------------\nRan 5 tests in 0.020s\n\nOK"
+            }
+          ]
+        }
+      ],
+      "revisiones": [
+        "Primera sesión real en la nube: el hook muestra la tarea y 'empezar' sube la rama a través del proxy de Git"
+      ],
       "notas": ""
     }
   ]
