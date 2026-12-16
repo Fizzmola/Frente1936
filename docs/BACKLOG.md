@@ -36,7 +36,7 @@
 | F03-004 | HECHA | 2 | CRITICO | Despliegue, configuración de partida y espectador | F01-004 | — |
 | F02-010 | PENDIENTE | 2 | CRITICO | Menos dudas con el mando adaptable | F02-007 | — |
 | F02-011 | HECHA | 2 | CRITICO | Órdenes del jugador a su escuadra | F03-004 | — |
-| F00-A10 | PENDIENTE | 1 | COMPLEJO | Trabajo alterno entre el PC y la nube | F00-A07 | — |
+| F00-A10 | EN CURSO | 1 | COMPLEJO | Trabajo alterno entre el PC y la nube | F00-A07 | — |
 
 ## F00-A05 · Validación real en el PC Windows
 

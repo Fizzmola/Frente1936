@@ -1813,12 +1813,12 @@
           "texto": "Primera sesión real en la nube: el hook muestra la tarea y 'empezar' sube la rama a través del proxy de Git"
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "EN CURSO",
       "intentos": {
-        "total": 0,
+        "total": 1,
         "correctivos": 0
       },
-      "rama": null,
+      "rama": "task/F00-A10-trabajo-alterno-pc-nube",
       "bloqueos": [],
       "evidencia": [],
       "revisiones": [],
