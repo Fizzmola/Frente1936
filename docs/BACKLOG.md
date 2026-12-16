@@ -5,7 +5,7 @@
 | ID | Estado | Prioridad | Perfil | Tarea | Depende de | Bloqueos |
 |---|---|---|---|---|---|---|
 | F00-001 | HECHA | 1 | NORMAL | Auditoría inicial, Git y documentación base | — | — |
-| F00-A01 | PENDIENTE | 1 | NORMAL | Cola, selector puro y perfiles | F00-001 | — |
+| F00-A01 | HECHA | 1 | NORMAL | Cola, selector puro y perfiles | F00-001 | — |
 | F00-A02 | PENDIENTE | 1 | NORMAL | Adaptadores Claude y Codex | F00-A01 | — |
 | F00-A03 | PENDIENTE | 1 | NORMAL | Bucle acotado, bloqueo, checkpoints y comandos | F00-A02 | — |
 | F00-A04 | PENDIENTE | 1 | CRITICO | Prueba integral con CLI simuladas | F00-A03 | — |
@@ -16,16 +16,6 @@
 | F01-001 | BLOQUEADA | 3 | COMPLEJO | Proyecto mínimo del primer motor | F00-003, F00-004 | Falta instalar el motor aprobado en F00-004; después: RESUME.bat F01-001 |
 | F01-002 | PENDIENTE | 3 | CRITICO | Benchmark de renderizado de entidades | F01-001 | — |
 | F01-003 | PENDIENTE | 3 | CRITICO | Benchmark de estado y navegación | F01-002 | — |
-
-## F00-A01 · Cola, selector puro y perfiles
-
-Esquema de cola, selector determinista y configuración de perfiles.
-
-**Fuera de alcance:** Invocar modelos o tocar Git.
-
-**Aceptación:**
-
-- (pruebas) Prioridades, dependencias, ciclos y recuperación probados
 
 ## F00-A02 · Adaptadores Claude y Codex
 

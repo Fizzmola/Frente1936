@@ -1,0 +1,22 @@
+{
+  "esquema": 1,
+  "nota": "Candidatos tomados de la documentación oficial (consulta 2026-12-16). Un candidato solo se usa si SETUP.bat lo ha verificado con una llamada real en este equipo; ese resultado es local y no se versiona.",
+  "perfiles": {
+    "LIGERO": {
+      "claude": [{"modelo": "haiku", "esfuerzo": "low"}],
+      "codex": [{"modelo": "gpt-6.1-terra", "esfuerzo": "low"}, {"modelo": "gpt-6.2-sol", "esfuerzo": "low"}]
+    },
+    "NORMAL": {
+      "claude": [{"modelo": "sonnet", "esfuerzo": "medium"}],
+      "codex": [{"modelo": "gpt-6.2-sol", "esfuerzo": "medium"}]
+    },
+    "COMPLEJO": {
+      "claude": [{"modelo": "sonnet", "esfuerzo": "high"}, {"modelo": "opus", "esfuerzo": "medium"}],
+      "codex": [{"modelo": "gpt-6.2-sol", "esfuerzo": "high"}]
+    },
+    "CRITICO": {
+      "claude": [{"modelo": "opus", "esfuerzo": "high"}],
+      "codex": [{"modelo": "gpt-6.2-astra", "esfuerzo": "high"}, {"modelo": "gpt-6.2-sol", "esfuerzo": "high"}]
+    }
+  }
+}

@@ -2,12 +2,12 @@
 
 > Lo actualiza el gestor. Si difiere de Git, prevalece Git.
 
-- **Tarea / estado:** F00-001 Auditoría inicial, Git y documentación base · HECHA
+- **Tarea / estado:** F00-A01 Cola, selector puro y perfiles · HECHA
 - **Último agente:** claude (sesión de arranque)
-- **Rama:** `task/F00-001-base` · checkpoint anterior `ce2a1d093353`
+- **Rama:** `task/F00-A01-cola` · checkpoint anterior `6434dc0c8f46`
 - **Última sincronización conocida:** NO sincronizado: sin acceso a GitHub desde la sesión de arranque
-- **Objetivo:** Establecer una base local reproducible, registrar el entorno conocido y dejar listo el relevo.
-- **Resumen:** Base creada. PC y GitHub no accesibles desde la sesión; hardware pendiente de SETUP.bat.
+- **Objetivo:** Esquema de cola, selector determinista y configuración de perfiles.
+- **Resumen:** Cola, selector y perfiles implementados.
 - **Motivo del resultado:** —
 - **Pendiente:** —
 - **Limitaciones:** Verificado en Linux, no en el PC del usuario
@@ -15,16 +15,15 @@
 
 ## Archivos modificados
 
-- `README.md`
-- `AGENTS.md`
-- `docs/`
+- `tools/orchestrator/cola.py`
+- `tools/orchestrator/modelos.py`
 
 ## Comprobaciones reales
 
-- ninguna en este intento
+- `test_cola` → 0
 
 ## Siguiente acción
 
-Implementar F00-A01.
+Implementar F00-A02.
 
-Siguiente tarea seleccionable: F00-A01 · perfil NORMAL
+Siguiente tarea seleccionable: F00-A02 · perfil NORMAL

@@ -83,14 +83,35 @@
           "texto": "Prioridades, dependencias, ciclos y recuperación probados"
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "HECHA",
       "intentos": {
         "total": 0,
         "correctivos": 0
       },
-      "rama": null,
+      "rama": "task/F00-A01-cola",
       "bloqueos": [],
-      "evidencia": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión de arranque)",
+          "clase": "DONE",
+          "resumen": "Cola, selector y perfiles implementados.",
+          "pendiente": "",
+          "limitaciones": "Verificado en Linux, no en el PC del usuario",
+          "archivos": [
+            "tools/orchestrator/cola.py",
+            "tools/orchestrator/modelos.py"
+          ],
+          "pruebas": [
+            {
+              "orden": "test_cola",
+              "codigo": 0,
+              "final": ""
+            }
+          ]
+        }
+      ],
       "notas": ""
     },
     {
