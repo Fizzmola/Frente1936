@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|---|
 | F00-001 | HECHA | 1 | NORMAL | Auditoría inicial, Git y documentación base | — | — |
 | F00-A01 | HECHA | 1 | NORMAL | Cola, selector puro y perfiles | F00-001 | — |
-| F00-A02 | PENDIENTE | 1 | NORMAL | Adaptadores Claude y Codex | F00-A01 | — |
+| F00-A02 | HECHA | 1 | NORMAL | Adaptadores Claude y Codex | F00-A01 | — |
 | F00-A03 | PENDIENTE | 1 | NORMAL | Bucle acotado, bloqueo, checkpoints y comandos | F00-A02 | — |
 | F00-A04 | PENDIENTE | 1 | CRITICO | Prueba integral con CLI simuladas | F00-A03 | — |
 | F00-A05 | BLOQUEADA | 1 | NORMAL | Validación en el PC Windows | F00-A04 | Requiere el PC del usuario: ejecutar SETUP.bat |
@@ -16,16 +16,6 @@
 | F01-001 | BLOQUEADA | 3 | COMPLEJO | Proyecto mínimo del primer motor | F00-003, F00-004 | Falta instalar el motor aprobado en F00-004; después: RESUME.bat F01-001 |
 | F01-002 | PENDIENTE | 3 | CRITICO | Benchmark de renderizado de entidades | F01-001 | — |
 | F01-003 | PENDIENTE | 3 | CRITICO | Benchmark de estado y navegación | F01-002 | — |
-
-## F00-A02 · Adaptadores Claude y Codex
-
-Argumentos seguros, salida estructurada, acceso solo por suscripción y clasificación de errores y cuota.
-
-**Fuera de alcance:** Claves de API y modos sin permisos.
-
-**Aceptación:**
-
-- (pruebas) Errores y cuota simulados; salida real sin sesión reconocida
 
 ## F00-A03 · Bucle acotado, bloqueo, checkpoints y comandos
 

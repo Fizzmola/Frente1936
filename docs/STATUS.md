@@ -1,10 +1,10 @@
 # Estado
 
 <!-- AUTO -->
-- Actualizado: 2026-12-16T16:06:40+01:00
-- Rama de trabajo: `task/F00-A01-cola`
-- Tarea: F00-A01 · HECHA
-- Hechas: F00-001, F00-A01
+- Actualizado: 2026-12-16T16:06:45+01:00
+- Rama de trabajo: `task/F00-A02-adaptadores`
+- Tarea: F00-A02 · HECHA
+- Hechas: F00-001, F00-A01, F00-A02
 - Bloqueadas: F00-A05, F01-001
 - Última sincronización conocida: NO sincronizado: sin acceso a GitHub desde la sesión de arranque
 <!-- /AUTO -->

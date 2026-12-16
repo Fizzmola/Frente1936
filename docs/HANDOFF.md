@@ -2,12 +2,12 @@
 
 > Lo actualiza el gestor. Si difiere de Git, prevalece Git.
 
-- **Tarea / estado:** F00-A01 Cola, selector puro y perfiles · HECHA
+- **Tarea / estado:** F00-A02 Adaptadores Claude y Codex · HECHA
 - **Último agente:** claude (sesión de arranque)
-- **Rama:** `task/F00-A01-cola` · checkpoint anterior `6434dc0c8f46`
+- **Rama:** `task/F00-A02-adaptadores` · checkpoint anterior `686ee2832025`
 - **Última sincronización conocida:** NO sincronizado: sin acceso a GitHub desde la sesión de arranque
-- **Objetivo:** Esquema de cola, selector determinista y configuración de perfiles.
-- **Resumen:** Cola, selector y perfiles implementados.
+- **Objetivo:** Argumentos seguros, salida estructurada, acceso solo por suscripción y clasificación de errores y cuota.
+- **Resumen:** Adaptadores implementados. La CLI real de Claude aceptó los argumentos y devolvió falta de sesión; Codex solo simulado.
 - **Motivo del resultado:** —
 - **Pendiente:** —
 - **Limitaciones:** Verificado en Linux, no en el PC del usuario
@@ -15,15 +15,14 @@
 
 ## Archivos modificados
 
-- `tools/orchestrator/cola.py`
-- `tools/orchestrator/modelos.py`
+- `tools/orchestrator/proveedores.py`
 
 ## Comprobaciones reales
 
-- `test_cola` → 0
+- `test_proveedores` → 0
 
 ## Siguiente acción
 
-Implementar F00-A02.
+Implementar F00-A03.
 
-Siguiente tarea seleccionable: F00-A02 · perfil NORMAL
+Siguiente tarea seleccionable: F00-A03 · perfil NORMAL

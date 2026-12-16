@@ -143,14 +143,34 @@
           "texto": "Errores y cuota simulados; salida real sin sesión reconocida"
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "HECHA",
       "intentos": {
         "total": 0,
         "correctivos": 0
       },
-      "rama": null,
+      "rama": "task/F00-A02-adaptadores",
       "bloqueos": [],
-      "evidencia": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión de arranque)",
+          "clase": "DONE",
+          "resumen": "Adaptadores implementados. La CLI real de Claude aceptó los argumentos y devolvió falta de sesión; Codex solo simulado.",
+          "pendiente": "",
+          "limitaciones": "Verificado en Linux, no en el PC del usuario",
+          "archivos": [
+            "tools/orchestrator/proveedores.py"
+          ],
+          "pruebas": [
+            {
+              "orden": "test_proveedores",
+              "codigo": 0,
+              "final": ""
+            }
+          ]
+        }
+      ],
       "notas": ""
     },
     {
