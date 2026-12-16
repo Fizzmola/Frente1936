@@ -51,4 +51,4 @@ Los juegos y sus ideas proceden del usuario; no se han verificado aquí. Se toma
 
 ## Investigación de Codex
 
-Pendiente de recibir. Sus informes irán a `docs/research/`; sus ideas se revisarán y se añadirán a estas tablas.
+Recibida el 2026-12-16 y cruzada con el plan en [research/README.md](research/README.md).

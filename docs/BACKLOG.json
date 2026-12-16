@@ -583,7 +583,7 @@
       "titulo": "Solución .NET mínima del núcleo",
       "prioridad": 1,
       "dependencias": [
-        "F00-A06"
+        "F00-004"
       ],
       "perfil": "NORMAL",
       "objetivo": "Crear src/Frente.Core (.NET Standard 2.1, sin dependencias) y tests/Frente.Core.Tests con una prueba real del reloj de paso fijo. Seguir ADR 0003.",
@@ -605,16 +605,14 @@
           "texto": "dotnet test termina correctamente"
         }
       ],
-      "estado": "BLOQUEADA",
-      "bloqueos": [
-        "ESPERA_DOTNET: código escrito y ejecutado en Java; falta dotnet test. Lo cierra SETUP.bat"
-      ],
-      "notas": "El código ya existe: comprobarlo y corregir solo lo que falle con .NET.",
+      "estado": "HECHA",
+      "bloqueos": [],
+      "notas": "",
       "intentos": {
         "total": 0,
         "correctivos": 0
       },
-      "rama": null,
+      "rama": "task/F01-004-validacion-dotnet",
       "evidencia": [
         {
           "fecha": "2026-12-16",
@@ -627,6 +625,24 @@
           "limitaciones": "Ejecutado traducido a Java 21; falta .NET",
           "archivos": [],
           "pruebas": []
+        },
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión remota)",
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Núcleo compilado sin avisos y probado con .NET 10.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [],
+          "pruebas": [
+            {
+              "orden": "dotnet test en GitHub Actions, Linux y Windows",
+              "codigo": 0,
+              "final": ""
+            }
+          ]
         }
       ],
       "revisiones": []
@@ -677,7 +693,7 @@
         "F01-004"
       ],
       "perfil": "COMPLEJO",
-      "objetivo": "El campo de pruebas, la navegación y las coberturas ya existen en código. Cargar mapa, fuerzas, refuerzos, semilla y duración desde archivos de datos validados, y convertir en archivos los escenarios de prueba.",
+      "objetivo": "El campo de pruebas, la navegación y las coberturas ya existen en código. Cargar mapa, fuerzas, refuerzos, semilla y duración desde archivos de datos validados, y convertir en archivos los escenarios de prueba. Incluye RGD-02 y RGD-14 de la investigación.",
       "fuera_de_alcance": "Percepción, combate y mapa histórico.",
       "archivos_previstos": [
         "src/Frente.Core/",
@@ -694,7 +710,7 @@
       "aceptacion": [
         {
           "tipo": "pruebas",
-          "texto": "El campo de pruebas cargado da la misma huella que el actual; los datos no válidos se rechazan con un mensaje claro"
+          "texto": "El campo cargado da la misma huella que el actual; versión desconocida, sector sin ruta y preset imposible de terminar se rechazan con un mensaje claro"
         }
       ],
       "estado": "PENDIENTE",
@@ -736,15 +752,13 @@
           "texto": "Escenarios de contacto oculto y última posición conocida; 0 decisiones con información no percibida"
         }
       ],
-      "estado": "BLOQUEADA",
+      "estado": "HECHA",
       "intentos": {
         "total": 0,
         "correctivos": 0
       },
-      "rama": null,
-      "bloqueos": [
-        "ESPERA_DOTNET: código escrito y ejecutado en Java; falta dotnet test. Lo cierra SETUP.bat"
-      ],
+      "rama": "task/F01-004-validacion-dotnet",
+      "bloqueos": [],
       "evidencia": [
         {
           "fecha": "2026-12-16",
@@ -757,10 +771,28 @@
           "limitaciones": "Ejecutado traducido a Java 21; falta .NET",
           "archivos": [],
           "pruebas": []
+        },
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión remota)",
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Percepción, memoria y auditoría de omnisciencia con .NET.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [],
+          "pruebas": [
+            {
+              "orden": "dotnet test en GitHub Actions, Linux y Windows",
+              "codigo": 0,
+              "final": ""
+            }
+          ]
         }
       ],
       "revisiones": [],
-      "notas": "El código ya existe: comprobarlo y corregir solo lo que falle con .NET."
+      "notas": ""
     },
     {
       "id": "F02-004",
@@ -791,15 +823,13 @@
           "texto": "Con una batería de semillas, todas las batallas terminan con resultado válido; algún bot responde a un sector perdido"
         }
       ],
-      "estado": "BLOQUEADA",
+      "estado": "HECHA",
       "intentos": {
         "total": 0,
         "correctivos": 0
       },
-      "rama": "task/F02-001-nucleo-simulacion",
-      "bloqueos": [
-        "ESPERA_DOTNET: código escrito y ejecutado en Java; falta dotnet test. Lo cierra SETUP.bat"
-      ],
+      "rama": "task/F01-004-validacion-dotnet",
+      "bloqueos": [],
       "evidencia": [
         {
           "fecha": "2026-12-16",
@@ -812,10 +842,28 @@
           "limitaciones": "Ejecutado traducido a Java 21; falta .NET",
           "archivos": [],
           "pruebas": []
+        },
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión remota)",
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "800 batallas con .NET; misma huella que la medición anterior.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [],
+          "pruebas": [
+            {
+              "orden": "dotnet test en GitHub Actions, Linux y Windows",
+              "codigo": 0,
+              "final": ""
+            }
+          ]
         }
       ],
       "revisiones": [],
-      "notas": "El código ya existe: comprobarlo y corregir solo lo que falle con .NET."
+      "notas": ""
     },
     {
       "id": "F00-002",
@@ -973,7 +1021,7 @@
         "F01-004"
       ],
       "perfil": "COMPLEJO",
-      "objetivo": "Crear en game/ el proyecto mínimo de Unity 6.3 LTS con la versión fijada, el núcleo Frente.Core cargado y una build de Windows reproducible por línea de comandos.",
+      "objetivo": "El proyecto de game/ ya está escrito: batalla, cámaras, control, relevo, menú e interfaz. Abrirlo en Unity 6.3 LTS, corregir lo que falle, guardar los .meta y ajustes generados y producir la build con Frente.Editor.BuildTool.BuildWindows.",
       "fuera_de_alcance": "Personajes, mapas y recursos definitivos.",
       "archivos_previstos": [
         "game/",
@@ -1000,9 +1048,28 @@
         "correctivos": 0
       },
       "rama": null,
-      "evidencia": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión remota)",
+          "clase": "PARTIAL",
+          "motivo": "",
+          "resumen": "Código escrito; compila contra firmas mínimas. No se ha abierto en Unity.",
+          "pendiente": "",
+          "limitaciones": "Sin Unity disponible",
+          "archivos": [],
+          "pruebas": [
+            {
+              "orden": "dotnet build tests/Unity.CompileCheck",
+              "codigo": 0,
+              "final": ""
+            }
+          ]
+        }
+      ],
       "revisiones": [],
-      "notas": ""
+      "notas": "Solo se ha compilado contra firmas mínimas de la API (tests/Unity.CompileCheck)."
     },
     {
       "id": "F01-002",
@@ -1073,26 +1140,47 @@
           "texto": "Ver una batalla en el visor"
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "HECHA",
       "intentos": {
         "total": 0,
         "correctivos": 0
       },
-      "rama": null,
+      "rama": "task/F02-005-escuadras",
       "bloqueos": [],
-      "evidencia": [],
-      "revisiones": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión remota)",
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Más disputa y equilibrio; decisiones más estables en 10 contra 10. Remontadas en 32 contra 32 aún escasas. Tabla en docs/AI_BASELINE.md.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [],
+          "pruebas": [
+            {
+              "orden": "dotnet test en GitHub Actions, Linux y Windows",
+              "codigo": 0,
+              "final": ""
+            }
+          ]
+        }
+      ],
+      "revisiones": [
+        "Ver una batalla en el visor"
+      ],
       "notas": ""
     },
     {
       "id": "F03-001",
-      "titulo": "Ver la batalla 10 contra 10 en Unity",
+      "titulo": "Afinar la batalla 3D en Unity",
       "prioridad": 1,
       "dependencias": [
         "F01-001"
       ],
       "perfil": "COMPLEJO",
-      "objetivo": "Representar el campo de pruebas y a los soldados con figuras simples a partir del estado del núcleo, con interpolación y cámara libre. La simulación no depende de la escena.",
+      "objetivo": "Con el proyecto ya abierto: corregir escala, animación provisional, luz y lectura de bandos, y medir 10 contra 10 y 32 contra 32 en el PC.",
       "fuera_de_alcance": "Modelos definitivos, jugador, sonido y efectos.",
       "archivos_previstos": [
         "game/"
@@ -1123,7 +1211,7 @@
         "F03-001"
       ],
       "perfil": "COMPLEJO",
-      "objetivo": "Controlar a un soldado vivo enviando intenciones al núcleo, cambiar entre primera y tercera persona y pasar a otro soldado vivo del mismo bando.",
+      "objetivo": "Con el control ya escrito: ajustar cámara, puntería, respuesta y cambio de soldado jugando partidas reales.",
       "fuera_de_alcance": "Físicas propias del jugador, armas detalladas y red.",
       "archivos_previstos": [
         "game/"
@@ -1133,6 +1221,120 @@
         {
           "tipo": "humano",
           "texto": "Jugar una batalla y valorar el control"
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": ""
+    },
+    {
+      "id": "F02-006",
+      "titulo": "32 contra 32 con remontadas y bots más estables",
+      "prioridad": 1,
+      "dependencias": [
+        "F02-005"
+      ],
+      "perfil": "CRITICO",
+      "objetivo": "Atacar lo que queda en docs/AI_BASELINE.md para 32 contra 32: pocas remontadas, cambios de acción y bots sin avanzar. Estudiar rutas a cubierto y fuego de apoyo. Añadir desempate explícito y los casos límite de navegación de RGD-04 y RGD-05.",
+      "fuera_de_alcance": "Ayudas ocultas al bando que pierde, información oculta, vehículos.",
+      "archivos_previstos": [
+        "src/Frente.Core/",
+        "tests/Frente.Core.Tests/",
+        "docs/AI_BASELINE.md"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Todas las pruebas, incluida la auditoría"
+        },
+        {
+          "tipo": "archivo",
+          "ruta": "docs/AI_BASELINE.md",
+          "texto": "Comparación con las mismas 400 semillas; cada cambio medido por separado"
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": ""
+    },
+    {
+      "id": "F03-003",
+      "titulo": "Primera build jugable",
+      "prioridad": 2,
+      "dependencias": [
+        "F03-002"
+      ],
+      "perfil": "COMPLEJO",
+      "objetivo": "Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque sin red (RGD-14 y RGD-17).",
+      "fuera_de_alcance": "Arte definitivo.",
+      "archivos_previstos": [
+        "game/"
+      ],
+      "pruebas": [],
+      "aceptacion": [
+        {
+          "tipo": "humano",
+          "texto": "Jugar una Conquista completa en cada bando"
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": ""
+    },
+    {
+      "id": "F04-001",
+      "titulo": "Ofensiva por fases y Asalto",
+      "prioridad": 2,
+      "dependencias": [
+        "F02-006",
+        "F03-003"
+      ],
+      "perfil": "CRITICO",
+      "objetivo": "Reglas de fases sobre las piezas de Rules.cs: objetivo activo, bloqueo de la fase anterior y refuerzos del atacante. Asalto es la misma lógica con una fase. La IA distingue atacar y defender (RGD-10).",
+      "fuera_de_alcance": "Operaciones entre mapas.",
+      "archivos_previstos": [
+        "src/Frente.Core/",
+        "tests/Frente.Core.Tests/"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "30 partidas por modo sin jugador, con resultado y motivo; dos fases, una fase y agotamiento de refuerzos"
         }
       ],
       "estado": "PENDIENTE",

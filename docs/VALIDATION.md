@@ -8,17 +8,33 @@
 Todavía nada: falta ejecutar `SETUP.bat`.
 <!-- /AUTO -->
 
-### En la sesión remota de Linux (2026-12-16)
+### En GitHub Actions (máquinas de GitHub, no el PC del usuario)
+
+Se repite en cada subida a `develop` o `task/**`. Gratis en repositorios públicos. Flujo: `.github/workflows/validate.yml`.
+
+| Comprobación | Linux | Windows |
+|---|---|---|
+| El C# original compila con .NET 10, sin avisos | Correcto | Correcto |
+| Pruebas del núcleo | Correcto | Correcto |
+| 400 batallas de 10 contra 10 y 400 de 32 contra 32 | Correcto | Correcto, misma huella |
+| 92 pruebas del gestor | — | Correcto |
+| `STATUS.bat` y `START.bat --dry-run` | — | Correcto |
+| `game/` compila contra firmas mínimas de Unity | Correcto | Correcto |
+
+La primera medición, hecha con una traducción a Java, se repitió con .NET: las 800 batallas dieron la misma huella.
+
+### En la sesión remota
 
 | Comprobación | Resultado |
 |---|---|
-| Git: ramas, checkpoints, recuperación, integración y conflictos | Correcto, con Git real |
+| Git: ramas, checkpoints, recuperación, integración y conflictos | Correcto |
 | Claude Code 2.1.348 acepta los argumentos del gestor | Correcto, sin sesión iniciada |
-| Acceso a `Fizzmola/Frente1936` | Correcto desde la sesión remota; falta comprobarlo desde el PC |
-| Conexión con el PC | Sin conexión, en cuatro intentos |
-| Creación del repositorio desde la sesión | GitHub lo rechaza: la sesión solo accede a repositorios existentes y habilitados |
-| Núcleo de simulación | Ejecutado **traducido mecánicamente de C# a Java 21**: 11 pruebas y 800 batallas completas. No es una prueba con .NET |
-| Visor de batallas | Comprobado en Chromium, en tamaño de móvil y de escritorio |
+| Visores 2D y 3D | Comprobados en Chromium, móvil y escritorio |
+
+## Sin probar
+
+- **Unity:** el proyecto no se ha abierto en el editor ni se ha generado ninguna build.
+- **PC del usuario:** SETUP.bat, Claude y Codex con sus suscripciones, y rendimiento en la RTX 4080.
 
 ## Solo simulado
 

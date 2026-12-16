@@ -2,16 +2,16 @@
 
 > Lo actualiza el gestor. Si difiere de Git, prevalece Git.
 
-- **Tarea / estado:** F02-004 Primera Conquista 10 contra 10 sin jugador · BLOQUEADA
+- **Tarea / estado:** F02-005 Escuadras que remontan y deciden con firmeza · HECHA
 - **Último agente:** claude (sesión remota)
-- **Rama:** `task/F02-001-nucleo-simulacion` · checkpoint anterior `0997bf37feb2`
-- **Última sincronización conocida:** subido a GitHub el 2026-12-16 desde la sesión remota
-- **Objetivo:** Combate abstracto, decisión individual por utilidad con cobertura, reglas modulares con Conquista como primera combinación, y ejecutable de consola que juega la batalla e informa de resultado y motivos. Dividir si excede una microtarea.
-- **Resumen:** Conquista autónoma 10 contra 10 y 32 contra 32; 800 batallas terminadas.
+- **Rama:** `task/F02-005-escuadras` · checkpoint anterior `0e712b47ae0e`
+- **Última sincronización conocida:** GitHub, desde la sesión remota
+- **Objetivo:** Corregir los defectos de la línea base: pocas remontadas, demasiados cambios de acción y posible ventaja del bando 0 en 32 contra 32. Medir antes y después con las mismas semillas.
+- **Resumen:** Más disputa y equilibrio; decisiones más estables en 10 contra 10. Remontadas en 32 contra 32 aún escasas. Tabla en docs/AI_BASELINE.md.
 - **Motivo del resultado:** —
 - **Pendiente:** —
-- **Limitaciones:** Ejecutado traducido a Java 21; falta .NET
-- **Bloqueos:** ESPERA_DOTNET: código escrito y ejecutado en Java; falta dotnet test. Lo cierra SETUP.bat
+- **Limitaciones:** —
+- **Bloqueos:** ninguno
 
 ## Archivos modificados
 
@@ -19,10 +19,10 @@
 
 ## Comprobaciones reales
 
-- ninguna en este intento
+- `dotnet test en GitHub Actions, Linux y Windows` → 0
 
 ## Siguiente acción
 
-En el PC Windows: clonar el repositorio, ejecutar SETUP.bat y después START.bat, que seguirá con F02-005.
+Seguir con F02-006 (núcleo, sin Unity). En el PC: instalar Unity, SETUP.bat y RESUME.bat F01-001.
 
-Siguiente tarea seleccionable: ninguna; revisar bloqueos
+Siguiente tarea seleccionable: F02-006 · perfil CRITICO

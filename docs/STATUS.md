@@ -1,30 +1,30 @@
 # Estado
 
 <!-- AUTO -->
-- Actualizado: 2026-12-16T17:31:47+01:00
-- Rama de trabajo: `task/F00-A09-repositorio-publico`
-- Tarea: F02-004 · BLOQUEADA
-- Hechas: F00-001, F00-A01, F00-A02, F00-A03, F00-A04, F00-A07, F00-A08, F00-005, F00-004
-- Bloqueadas: F00-A05, F00-A06, F01-004, F02-003, F02-004, F01-001
-- Última sincronización conocida: subido a GitHub el 2026-12-16 desde la sesión remota
+- Actualizado: 2026-12-16T18:42:18+01:00
+- Rama de trabajo: `task/F01-001-unity`
+- Tarea: F02-005 · HECHA
+- Hechas: F00-001, F00-A01, F00-A02, F00-A03, F00-A04, F00-A07, F00-A08, F00-005, F01-004, F02-003, F02-004, F00-004, F02-005
+- Bloqueadas: F00-A05, F00-A06, F01-001
+- Última sincronización conocida: GitHub, desde la sesión remota
 <!-- /AUTO -->
 
 ## Realidad del proyecto
 
-- Dos bandos de bots juegan solos una Conquista completa, 10 contra 10 y 32 contra 32, sin gráficos. Hay un visor cenital para verla e inspeccionar a cada bot.
-- **Falta compilar y probar ese núcleo con .NET.** Se ha ejecutado traducido a Java; ver VALIDATION.md.
-- No hay motor instalado, ni gráficos 3D, ni jugador, ni mediciones de rendimiento.
-- Hardware indicado por el usuario y sin comprobar: RTX 4080, 32 GB de RAM y procesador AMD.
-- El código está en <https://github.com/Fizzmola/Frente1936>, público por decisión del usuario.
-- La campaña estratégica está excluida. El mod de HOI4 no se ha tocado.
+- La simulación en C# compila y pasa sus pruebas con .NET en Linux y Windows. Dos bandos de bots completan Conquista, 10 contra 10 y 32 contra 32.
+- La IA decide con más continuidad, tiene moral y fatiga, y coordina contraataques. En 32 contra 32 aún hay pocas remontadas: [AI_BASELINE.md](AI_BASELINE.md).
+- `game/` contiene un proyecto de Unity con la batalla en 3D, cámara libre, primera y tercera persona, control, cambio de soldado, menú e interfaz. **No se ha abierto todavía en Unity.**
+- `tools/battle_viewer/3d.html` muestra en 3D batallas grabadas del núcleo; `index.html` es el mapa de diagnóstico.
+- No hay mediciones de rendimiento. Hardware indicado y sin comprobar: RTX 4080, 32 GB de RAM y procesador AMD.
+- Repositorio público por decisión del usuario: <https://github.com/Fizzmola/Frente1936>. La campaña estratégica está excluida.
 
 ## Bloqueos
 
 | Bloqueo | Qué lo resuelve |
 |---|---|
-| PC sin conexión con la sesión remota | Ejecutar SETUP.bat en el PC |
-| Motor | Instalar Unity según el ADR 0004 |
+| Abrir y compilar el juego | Instalar Unity 6.3 LTS y ejecutar RESUME.bat F01-001 |
+| Suscripciones de Claude y Codex, y relevo real | SETUP.bat en el PC |
 
-## Siguiente fase
+## Siguiente
 
-Validar el núcleo con .NET, mejorar remontadas y escuadras (F02-005) y mostrar la batalla en Unity (F01-001, F03-001). Después, control del jugador (F03-002).
+F02-006 (remontadas en 32 contra 32) no depende de Unity. F01-001 y F03 sí. Asalto (F04-001) espera a la primera batalla jugable.

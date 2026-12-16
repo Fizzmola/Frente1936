@@ -2,7 +2,7 @@
 
 FPS/TPS independiente ambientado en la Guerra Civil española, con IA local. Primero, una batalla de 32 contra 32 divertida y con bots convincentes; la escala crece después. La guía está en [CLAUDE.md](CLAUDE.md) y el diseño en [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md).
 
-**Estado:** existe el gestor de desarrollo automático. Dos bandos de bots ya juegan solos una Conquista sin gráficos, pendiente de compilar con .NET. Todavía no hay motor, jugador ni medidas de rendimiento. Lo comprobado de verdad está en [docs/VALIDATION.md](docs/VALIDATION.md).
+**Estado:** existe el gestor de desarrollo automático. Dos bandos de bots juegan solos una Conquista, con pruebas en .NET. El proyecto de Unity está escrito y pendiente de abrirse en el editor. Aún no hay medidas de rendimiento. Lo comprobado de verdad está en [docs/VALIDATION.md](docs/VALIDATION.md).
 
 ## Primera vez en Windows
 
@@ -37,13 +37,22 @@ FPS/TPS independiente ambientado en la Guerra Civil española, con IA local. Pri
 
 Cada tarea usa su rama `task/...`. Al superar sus pruebas y las anteriores, pasa sola a `develop` y empieza la siguiente. `main` solo avanza cuando tú ejecutas `INTEGRATE.bat`. Los límites y las fases están en `tools/orchestrator/config.json`; los modelos, en `docs/models.json`.
 
-## Ver una batalla
+## Abrir el juego en Unity
+
+1. Instala desde Unity Hub la versión 6000.3 LTS con Windows Build Support (IL2CPP).
+2. Añade la carpeta `game/` y ábrela.
+3. Pulsa Play en la escena vacía: el menú aparece solo.
+
+Build: menú **Frente 1936 → Compilar para Windows**, o `Unity.exe -batchmode -projectPath game -executeMethod Frente.Editor.BuildTool.BuildWindows`.
+
+## Ver una batalla sin Unity
 
 ```bat
-dotnet run --project src/Frente.Headless -- 10 8 1 battle.json
+dotnet run --project src/Frente.Headless -- 10 48 1 battle10.json
+dotnet run --project src/Frente.Headless -- 32 11 1 battle32.json
 ```
 
-Abre `tools/battle_viewer/index.html` en el navegador y carga `battle.json`.
+Abre `tools/battle_viewer/index.html` y carga un archivo. Para `3d.html`, copia ambos archivos junto a él y sirve la carpeta con `py -3 -m http.server`.
 
 ## Pruebas
 
