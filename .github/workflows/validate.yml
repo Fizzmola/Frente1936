@@ -42,11 +42,14 @@ jobs:
           dotnet run --no-build -c Release --project src/Frente.Headless -- $S/offensive_32.scenario 1 100 > ofensiva.csv; tail -1 ofensiva.csv
           dotnet run --no-build -c Release --project src/Frente.Headless -- $S/assault_10.scenario 1 200 > asalto.csv; tail -1 asalto.csv
           dotnet run --no-build -c Release --project src/Frente.Headless -- $S/village_32.scenario 1 100 > pueblo.csv; tail -1 pueblo.csv
+          dotnet run --no-build -c Release --project src/Frente.Headless -- $S/front_32.scenario 1 400 > frente.csv; tail -1 frente.csv
+          dotnet run --no-build -c Release --project src/Frente.Headless -- $S/front_32.scenario@50 1 100 > frente50.csv; tail -1 frente50.csv
+          dotnet run --no-build -c Release --project src/Frente.Headless -- $S/front_32.scenario@100 1 40 > frente100.csv; tail -1 frente100.csv
       - name: Coste de la simulación por escala
         run: dotnet run --no-build -c Release --project src/Frente.Headless -- bench
       - name: Resumen
         run: |
-          python tools/battery_summary.py b10.csv b32.csv ofensiva.csv asalto.csv pueblo.csv | tee -a "$GITHUB_STEP_SUMMARY"
+          python tools/battery_summary.py b10.csv b32.csv ofensiva.csv asalto.csv pueblo.csv frente.csv frente50.csv frente100.csv | tee -a "$GITHUB_STEP_SUMMARY"
   manager-windows:
     runs-on: windows-latest
     timeout-minutes: 30

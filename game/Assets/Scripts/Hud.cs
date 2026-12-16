@@ -341,7 +341,7 @@ namespace Frente.Game
             int subject = rig.Subject();
             if (rig.Mode != ViewMode.Free && subject < 0 && session.Seat != null)
             {
-                int left = Mathf.Max(0, session.Seat.WaitingUntil - sim.Tick + Simulation.TicksPerSecond - 1) / Simulation.TicksPerSecond;
+                int left = System.Math.Max(0, session.Seat.WaitingUntil - sim.Tick + Simulation.TicksPerSecond - 1) / Simulation.TicksPerSecond;
                 Line(new Rect(width / 2f - 260f, height * 0.62f, 520f, 60f), "Has caído. Tomas otro soldado en " + left + " s.\nEspacio: ahora · M: elegir", Color.white);
                 return;
             }

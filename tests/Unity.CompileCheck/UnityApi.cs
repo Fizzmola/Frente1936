@@ -178,7 +178,7 @@ namespace UnityEngine
         public static int width { get { return 1; } }
         public static int height { get { return 1; } }
     }
-    public static class Debug { public static void Log(object o) { } public static void LogError(object o) { } }
+    public static class Debug { public static void Log(object o) { } public static void LogError(object o) { } public static void LogWarning(object o) { } }
     public static class Application
     {
         public static void Quit() { }
