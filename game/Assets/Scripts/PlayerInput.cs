@@ -21,8 +21,18 @@ namespace Frente.Game
             session.BattleStarted += Forget;
         }
 
+        /// <summary>Panel para elegir soldado abierto: el ratón queda libre y la batalla sigue.</summary>
+        public bool Deploying { get; private set; }
+
+        public void OpenDeployment(bool open)
+        {
+            Deploying = open;
+            SetCursor(!open && Controlling());
+        }
+
         private void Forget()
         {
+            Deploying = false;
             crouched = false;
             fireLatched = false;
             reloadLatched = false;
@@ -55,6 +65,8 @@ namespace Frente.Game
                 SetCursor(false);
                 return;
             }
+            if (session.Seat != null && Input.GetKeyDown(KeyCode.M)) OpenDeployment(!Deploying);
+            if (Deploying) return;
             bool captured = Cursor.lockState == CursorLockMode.Locked;
             if (Input.GetMouseButtonDown(0))
             {
@@ -65,6 +77,8 @@ namespace Frente.Game
             if (Input.GetKeyDown(KeyCode.R)) reloadLatched = true;
             if (Input.GetKeyDown(KeyCode.C) || Input.GetKeyDown(KeyCode.LeftControl)) crouched = !crouched;
             if (Controlling() && Input.GetKeyDown(KeyCode.Tab)) session.Seat.Next(session.Sim);
+            // Tras caer, saltarse la espera.
+            if (!Controlling() && session.Seat != null && rig.Mode != ViewMode.Free && Input.GetKeyDown(KeyCode.Space)) session.Seat.Enter(session.Sim);
         }
 
         private static void SetCursor(bool locked)
@@ -89,7 +103,7 @@ namespace Frente.Game
             intent.LookY = -look.z;
             intent.MoveX = move.x;
             intent.MoveY = -move.z;
-            intent.Aim = rig.Aiming;
+            intent.Aim = rig.Aiming && !Deploying;
             intent.Run = Input.GetKey(KeyCode.LeftShift) && !intent.Aim;
             if (intent.Run && move.sqrMagnitude > 0.1f) crouched = false;
             intent.Crouch = crouched;

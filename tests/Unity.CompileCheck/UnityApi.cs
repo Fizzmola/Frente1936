@@ -84,7 +84,7 @@ namespace UnityEngine
         public CameraClearFlags clearFlags { get; set; }
         public Color backgroundColor { get; set; }
     }
-    public sealed class AudioListener : Behaviour { }
+    public sealed class AudioListener : Behaviour { public static float volume { get; set; } }
     public enum AudioRolloffMode { Logarithmic, Linear, Custom }
     public sealed class AudioClip : Object
     {
@@ -133,6 +133,7 @@ namespace UnityEngine
         public static Vector3 operator *(Vector3 a, float d) { return a; }
         public static Vector3 operator /(Vector3 a, float d) { return a; }
     }
+    public struct Vector2 { public float x, y; }
     public struct Quaternion
     {
         public static Quaternion Euler(float x, float y, float z) { return default(Quaternion); }
@@ -180,7 +181,6 @@ namespace UnityEngine
     public static class Debug { public static void Log(object o) { } public static void LogError(object o) { } }
     public static class Application
     {
-        public static bool isBatchMode { get { return false; } }
         public static void Quit() { }
         public static void Quit(int code) { }
         public static int targetFrameRate { get; set; }
@@ -194,7 +194,7 @@ namespace UnityEngine
         public static CursorLockMode lockState { get; set; }
         public static bool visible { get; set; }
     }
-    public enum KeyCode { Tab, Escape, C, E, F, P, Q, R, V, F1, F5, F9, LeftShift, LeftControl }
+    public enum KeyCode { Tab, Escape, C, E, F, P, Q, R, V, M, G, B, Space, Alpha1, Alpha2, Alpha3, F1, F5, F9, LeftShift, LeftControl }
     public static class Input
     {
         public static bool GetKey(KeyCode k) { return false; }
@@ -244,6 +244,10 @@ namespace UnityEngine
         public static bool Button(string t, GUIStyle s, params GUILayoutOption[] o) { return false; }
         public static string TextField(string t, int max, params GUILayoutOption[] o) { return t; }
         public static void Space(float p) { }
+        public static void BeginVertical(params GUILayoutOption[] o) { }
+        public static void EndVertical() { }
+        public static Vector2 BeginScrollView(Vector2 p, params GUILayoutOption[] o) { return p; }
+        public static void EndScrollView() { }
         public static GUILayoutOption Height(float h) { return null; }
         public static GUILayoutOption Width(float w) { return null; }
     }
@@ -263,6 +267,29 @@ namespace UnityEditor
 {
     public sealed class MenuItem : Attribute { public MenuItem(string path) { } }
     public enum BuildTarget { StandaloneWindows64 }
+    public enum ScriptingImplementation { Mono2x, IL2CPP }
+    public sealed class InitializeOnLoadMethodAttribute : Attribute { }
+    public static class PlayerSettings
+    {
+        public static string companyName { get; set; }
+        public static string productName { get; set; }
+        public static string bundleVersion { get; set; }
+        public static bool runInBackground { get; set; }
+        public static void SetScriptingBackend(Build.NamedBuildTarget t, ScriptingImplementation s) { }
+    }
+    public static class EditorUtility { public static void RevealInFinder(string path) { } }
+    public static class AssetDatabase
+    {
+        public static UnityEngine.Object[] LoadAllAssetsAtPath(string path) { return null; }
+        public static void SaveAssets() { }
+    }
+    public sealed class SerializedProperty { public int intValue { get; set; } }
+    public sealed class SerializedObject
+    {
+        public SerializedObject(UnityEngine.Object o) { }
+        public SerializedProperty FindProperty(string path) { return null; }
+        public bool ApplyModifiedProperties() { return true; }
+    }
     [Flags] public enum BuildOptions { None = 0 }
     public struct BuildPlayerOptions
     {
@@ -272,7 +299,6 @@ namespace UnityEditor
         public BuildOptions options { get; set; }
     }
     public static class BuildPipeline { public static Build.Reporting.BuildReport BuildPlayer(BuildPlayerOptions o) { return null; } }
-    public static class EditorApplication { public static void Exit(int code) { } }
 }
 
 namespace UnityEditor.Build.Reporting
@@ -295,4 +321,9 @@ namespace UnityEditor.SceneManagement
         public static UnityEngine.SceneManagement.Scene NewScene(NewSceneSetup s, NewSceneMode m) { return default(UnityEngine.SceneManagement.Scene); }
         public static bool SaveScene(UnityEngine.SceneManagement.Scene s, string path) { return true; }
     }
+}
+
+namespace UnityEditor.Build
+{
+    public struct NamedBuildTarget { public static NamedBuildTarget Standalone { get { return default(NamedBuildTarget); } } }
 }

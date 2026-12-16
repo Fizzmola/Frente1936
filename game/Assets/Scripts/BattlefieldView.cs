@@ -157,7 +157,7 @@ namespace Frente.Game
             Box(f.Body, new Vector3(0.27f, 0.3f, 0.12f), new Vector3(0.12f, 0.5f, 0.16f), cloth);
             Part(PrimitiveType.Sphere, f.Body, new Vector3(0f, 0.75f, 0f), new Vector3(0.23f, 0.27f, 0.25f), skin);
             Part(PrimitiveType.Sphere, f.Body, new Vector3(0f, 0.82f, 0f), new Vector3(0.3f, 0.2f, 0.32f), s.Role == Role.Leader ? Neutral : dark);
-            Box(f.Body, new Vector3(0.12f, 0.36f, 0.4f), new Vector3(0.05f, 0.07f, s.Role == Role.Support ? 1.15f : 0.95f), wood);
+            Box(f.Body, new Vector3(0.12f, 0.36f, 0.4f), new Vector3(0.05f, 0.07f, s.Kind == 1 ? 1.15f : s.Kind == 2 ? 0.6f : 0.95f), wood);
             return f;
         }
 

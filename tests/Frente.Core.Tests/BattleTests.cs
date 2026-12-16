@@ -407,5 +407,35 @@ namespace Frente.Core.Tests
             Assert.True(aimed >= 50, "apuntando acierta " + aimed);
             Assert.True(hip < aimed * 3 / 4, "sin apuntar acierta " + hip);
         }
+
+        [Fact]
+        public void SeatHonoursSquadClassAndWaitAfterFalling()
+        {
+            MatchConfig c = MatchConfig.Battle32(3);
+            Simulation sim = new Simulation(TestField.Create(), c, c.Conquest());
+            PlayerSeat seat = new PlayerSeat(1, 0);
+            seat.WantedSquad = 2;
+            seat.WantedKind = 1;
+            seat.RespawnDelay = 40;
+            Assert.True(seat.Enter(sim));
+            Soldier first = sim.Soldiers[seat.SoldierId];
+            Assert.Equal(2, first.SquadIndex);
+            Assert.Equal(1, first.Kind);
+            first.PendingDamage = 1000.0;
+            first.PendingFrom = 40;
+            sim.Step();
+            seat.Update(sim);
+            Assert.Equal(-1, seat.SoldierId);
+            int waited = 0;
+            while (seat.SoldierId < 0 && waited < 200)
+            {
+                sim.Step();
+                seat.Update(sim);
+                waited++;
+            }
+            Assert.True(waited >= 39 && waited <= 41, "espera " + waited);
+            // No queda otro de apoyo en la escuadra: se respeta la escuadra antes que la clase.
+            Assert.Equal(2, sim.Soldiers[seat.SoldierId].SquadIndex);
+        }
     }
 }

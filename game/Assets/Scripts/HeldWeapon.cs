@@ -59,7 +59,7 @@ namespace Frente.Game
             if (holder.gameObject.activeSelf != show) holder.gameObject.SetActive(show);
             if (!show) return;
             Soldier me = session.Sim.Soldiers[subject];
-            bool heavy = me.Role == Role.Support;
+            bool heavy = me.Weapon.Automatic();
             rifle.SetActive(!heavy);
             support.SetActive(heavy);
 

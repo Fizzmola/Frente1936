@@ -29,6 +29,11 @@ namespace Frente.Game
         public event Action<GameEvent> Happened;
         public event Action BattleStarted;
 
+        /// <summary>Preferencias del jugador para su soldado; -1 si da igual.</summary>
+        public int WantedSquad = -1;
+        public int WantedKind = -1;
+        private const int RespawnDelay = 4 * Simulation.TicksPerSecond;
+        private int playedSide;
         private float pending;
         private int seenEvents;
         private BattlefieldView view;
@@ -91,6 +96,7 @@ namespace Frente.Game
         /// <summary>Empieza una batalla. side: 0, 1 o -1 para observar.</summary>
         public void StartBattle(Scenario scenario, int side)
         {
+            playedSide = side;
             Scenario = scenario;
             Show(scenario.Start(), side);
             if (BattleStarted != null) BattleStarted();
@@ -107,8 +113,19 @@ namespace Frente.Game
             Paused = false;
             view.Build(this);
             Seat = side < 0 ? null : new PlayerSeat(PlayerId, side);
-            if (Seat != null) Seat.Enter(Sim);
+            if (Seat != null)
+            {
+                Seat.RespawnDelay = RespawnDelay;
+                Seat.WantedSquad = WantedSquad;
+                Seat.WantedKind = WantedKind;
+                Seat.Enter(Sim);
+            }
             rig.BeginBattle(side);
+        }
+
+        public void Restart()
+        {
+            StartBattle(Scenario, playedSide);
         }
 
         public void EndBattle()
@@ -173,6 +190,7 @@ namespace Frente.Game
                 if (s.ControllerId != Soldier.AiController) loaded.Sim.AssignController(s.Id, Soldier.AiController);
             }
             Scenario = loaded.Scenario;
+            playedSide = side;
             Show(loaded.Sim, side);
             Message = "Batalla cargada.";
             if (BattleStarted != null) BattleStarted();

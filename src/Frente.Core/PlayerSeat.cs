@@ -13,6 +13,13 @@ namespace Frente.Core
         /// <summary>Último soldado controlado, para volver con su escuadra.</summary>
         private int lastId = -1;
         private bool wantsSoldier;
+        /// <summary>Escuadra y clase preferidas; -1 si da igual.</summary>
+        public int WantedSquad = -1;
+        public int WantedKind = -1;
+        /// <summary>Pasos de espera tras caer, para entender qué ha pasado y poder elegir.</summary>
+        public int RespawnDelay;
+        /// <summary>Paso en que tomará otro soldado; 0 si no está esperando.</summary>
+        public int WaitingUntil;
 
         public PlayerSeat(int controllerId, int side)
         {
@@ -23,6 +30,7 @@ namespace Frente.Core
         public bool Enter(Simulation sim)
         {
             wantsSoldier = true;
+            WaitingUntil = 0;
             return SoldierId >= 0 || TakeBest(sim, -1);
         }
 
@@ -30,6 +38,7 @@ namespace Frente.Core
         {
             if (sim.Soldiers[soldierId].Side != Side || !sim.AssignController(soldierId, ControllerId)) return false;
             SoldierId = soldierId;
+            WaitingUntil = 0;
             lastId = soldierId;
             wantsSoldier = true;
             return true;
@@ -51,8 +60,12 @@ namespace Frente.Core
         /// <summary>Llamar tras cada paso: si el soldado cayó, pasa a otro vivo.</summary>
         public void Update(Simulation sim)
         {
-            if (SoldierId >= 0 && (!sim.Soldiers[SoldierId].Alive || sim.Soldiers[SoldierId].ControllerId != ControllerId)) SoldierId = -1;
-            if (SoldierId < 0 && wantsSoldier && !sim.Finished) TakeBest(sim, -1);
+            if (SoldierId >= 0 && (!sim.Soldiers[SoldierId].Alive || sim.Soldiers[SoldierId].ControllerId != ControllerId))
+            {
+                SoldierId = -1;
+                WaitingUntil = sim.Tick + RespawnDelay;
+            }
+            if (SoldierId < 0 && wantsSoldier && !sim.Finished && sim.Tick >= WaitingUntil) TakeBest(sim, -1);
         }
 
         private bool TakeBest(Simulation sim, int current)
@@ -60,13 +73,16 @@ namespace Frente.Core
             int count = sim.Soldiers.Length;
             int start = current >= 0 ? current : lastId;
             int squad = lastId >= 0 ? sim.Soldiers[lastId].SquadIndex : 0;
-            for (int pass = 0; pass < 2; pass++)
+            if (WantedSquad >= 0) squad = WantedSquad;
+            // Primero clase y escuadra; después escuadra; después clase; por último, cualquiera.
+            for (int pass = 0; pass < 4; pass++)
             {
                 for (int i = 1; i <= count; i++)
                 {
                     Soldier s = sim.Soldiers[(start + i + count) % count];
                     if (s.Side != Side || !s.Alive || s.Id == current) continue;
-                    if (pass == 0 && s.SquadIndex != squad) continue;
+                    if (pass < 2 && s.SquadIndex != squad) continue;
+                    if (pass % 2 == 0 && WantedKind >= 0 && s.Kind != WantedKind) continue;
                     if (Take(sim, s.Id)) return true;
                 }
             }

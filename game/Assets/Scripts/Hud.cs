@@ -14,7 +14,12 @@ namespace Frente.Game
             public float Until;
         }
 
-        private static readonly string[] SideName = { "Azul", "Rojo" };
+        private static readonly string[] ClassName = { "Fusilero", "Apoyo", "Asalto" };
+        private static readonly int[] Sizes = { 10, 20, 32, 50, 100 };
+        private string[] SideName { get { return session.Scenario.Config.SideNames; } }
+        private int size;
+        private int supply = 100;
+        private int side;
         private static readonly Color Shade = new Color(0f, 0f, 0f, 0.45f);
         private GameSession session;
         private CameraRig rig;
@@ -34,6 +39,8 @@ namespace Frente.Game
         private GUIStyle text;
         private GUIStyle small;
         private GUIStyle button;
+        private GUIStyle smallButton;
+        private Vector2 scroll;
 
         public void Setup(GameSession owner, CameraRig cameraRig)
         {
@@ -89,6 +96,10 @@ namespace Frente.Game
                 Sector s = session.Sim.World.Sectors[e.A];
                 Tell(s.Owner < 0 ? "Sector " + s.Name + " en disputa" : SideName[s.Owner] + " toma el sector " + s.Name, s.Owner < 0 ? Color.white : BattlefieldView.SideColor[s.Owner]);
             }
+            else if (e.Type == GameEvent.Secured)
+            {
+                Tell("Sector " + session.Sim.World.Sectors[e.A].Name + " asegurado", Color.white);
+            }
             else if (e.Type == GameEvent.PhaseChange)
             {
                 Tell("El frente avanza. Fase " + (e.A + 1), Color.white);
@@ -113,6 +124,7 @@ namespace Frente.Game
                 text = new GUIStyle(GUI.skin.label) { fontSize = 18, wordWrap = true };
                 small = new GUIStyle(GUI.skin.label) { fontSize = 14, wordWrap = false };
                 button = new GUIStyle(GUI.skin.button) { fontSize = 18 };
+                smallButton = new GUIStyle(GUI.skin.button) { fontSize = 13 };
             }
             if (session.Sim == null)
             {
@@ -122,10 +134,12 @@ namespace Frente.Game
             {
                 Score(width);
                 Markers(scale);
+                if (diagnosis) Thoughts(scale);
                 Fighter(width, height);
                 Map(width, height);
                 News(width);
                 if (session.Paused || session.Sim.Finished) Panel(width, height);
+                else if (input.Deploying && session.Seat != null) Deployment(width, height);
             }
             if (Time.unscaledTime < messageUntil && !string.IsNullOrEmpty(shownMessage)) Line(new Rect(width / 2f - 300f, height - 40f, 600f, 30f), shownMessage, Color.yellow);
         }
@@ -134,42 +148,130 @@ namespace Frente.Game
 
         private void Menu(float width, float height)
         {
-            if (scenarios == null) scenarios = session.ListScenarios();
-            GUILayout.BeginArea(new Rect(width / 2f - 240f, height / 2f - 280f, 480f, 560f), GUI.skin.box);
+            if (scenarios == null)
+            {
+                scenarios = session.ListScenarios();
+                for (int i = 0; i < scenarios.Count; i++)
+                {
+                    if (scenarios[i].Name.StartsWith("Frente")) chosen = i;
+                }
+            }
+            GUILayout.BeginArea(new Rect(width / 2f - 400f, height / 2f - 300f, 800f, 600f), GUI.skin.box);
             GUILayout.Label("Frente 1936", title);
+            if (scenarios.Count == 0)
+            {
+                GUILayout.Label("No hay escenarios válidos. " + session.Message, text);
+                if (GUILayout.Button("Salir", button, GUILayout.Height(34f))) Application.Quit();
+                GUILayout.EndArea();
+                return;
+            }
+            GUILayout.BeginHorizontal();
+            GUILayout.BeginVertical(GUILayout.Width(380f));
+            GUILayout.Label("Batalla", text);
             for (int i = 0; i < scenarios.Count; i++)
             {
-                if (GUILayout.Button((i == chosen ? "▶ " : "") + scenarios[i].Name, button, GUILayout.Height(38f))) chosen = i;
+                if (GUILayout.Button((i == chosen ? "▶ " : "") + scenarios[i].Name, button, GUILayout.Height(36f)))
+                {
+                    chosen = i;
+                    size = 0;
+                }
             }
+            GUILayout.EndVertical();
+            GUILayout.Space(16f);
+            GUILayout.BeginVertical(GUILayout.Width(380f));
+            MatchConfig config = scenarios[chosen].Config;
+            GUILayout.Label("Configuración", text);
+            if (Option("Bando: " + (side < 0 ? "observar" : config.SideNames[side] + Duty(config, side)))) side = side == 1 ? -1 : side + 1;
+            if (side >= 0)
+            {
+                if (Option("Clase: " + (session.WantedKind < 0 ? "cualquiera" : ClassName[session.WantedKind]))) session.WantedKind = session.WantedKind == 2 ? -1 : session.WantedKind + 1;
+                int squads = ((size == 0 ? config.Size0 : size) + 5) / 6;
+                if (session.WantedSquad >= squads) session.WantedSquad = -1;
+                if (Option("Escuadra: " + (session.WantedSquad < 0 ? "cualquiera" : (session.WantedSquad + 1).ToString()))) session.WantedSquad = session.WantedSquad == squads - 1 ? -1 : session.WantedSquad + 1;
+            }
+            if (Option("Tamaño: " + (size == 0 ? "el del escenario" : size + " contra " + size + (size > 32 ? " (experimental)" : "")))) size = NextSize();
+            if (Option("Refuerzos: " + supply + " %")) supply = supply >= 200 ? 50 : supply + 50;
             GUILayout.BeginHorizontal();
             GUILayout.Label("Semilla", text, GUILayout.Width(90f));
             seed = GUILayout.TextField(seed, 9, GUILayout.Height(30f));
+            if (GUILayout.Button("Al azar", button, GUILayout.Width(110f), GUILayout.Height(30f))) seed = new System.Random().Next(1, 999999).ToString();
             GUILayout.EndHorizontal();
-            GUILayout.Space(10f);
-            bool offensive = chosen < scenarios.Count && scenarios[chosen].Config.Offensive;
-            int attacker = offensive ? scenarios[chosen].Config.Attacker : -1;
-            if (GUILayout.Button("Jugar con el bando azul" + Duty(attacker, 0), button, GUILayout.Height(42f))) Begin(0);
-            if (GUILayout.Button("Jugar con el bando rojo" + Duty(attacker, 1), button, GUILayout.Height(42f))) Begin(1);
-            if (GUILayout.Button("Observar", button, GUILayout.Height(42f))) Begin(-1);
-            if (GameSession.HasSave() && GUILayout.Button("Cargar la batalla guardada", button, GUILayout.Height(42f))) session.LoadBattle();
-            if (GUILayout.Button("Sensibilidad del ratón: " + rig.Sensitivity.ToString("0.00"), button, GUILayout.Height(34f))) rig.ChangeSensitivity();
-            if (GUILayout.Button("Salir", button, GUILayout.Height(34f))) Application.Quit();
+            GUILayout.Space(12f);
+            if (GUILayout.Button(side < 0 ? "Observar la batalla" : "Combatir", button, GUILayout.Height(52f))) Begin();
+            if (GameSession.HasSave() && Option("Cargar la batalla guardada")) session.LoadBattle();
+            if (Option("Sensibilidad del ratón: " + rig.Sensitivity.ToString("0.00"))) rig.ChangeSensitivity();
+            if (Option("Volumen: " + (int)(AudioListener.volume * 100f + 0.5f) + " %")) AudioListener.volume = AudioListener.volume > 0.95f ? 0f : AudioListener.volume + 0.25f;
+            if (Option("Salir")) Application.Quit();
+            GUILayout.EndVertical();
+            GUILayout.EndHorizontal();
             GUILayout.EndArea();
         }
 
-        private static string Duty(int attacker, int side)
+        private bool Option(string label)
         {
-            return attacker < 0 ? "" : attacker == side ? " (ataca)" : " (defiende)";
+            return GUILayout.Button(label, button, GUILayout.Height(34f));
         }
 
-        private void Begin(int side)
+        private int NextSize()
         {
-            if (chosen >= scenarios.Count) return;
+            foreach (int option in Sizes)
+            {
+                if (option > size) return option;
+            }
+            return 0;
+        }
+
+        private static string Duty(MatchConfig config, int who)
+        {
+            return !config.Offensive ? "" : config.Attacker == who ? " (ataca)" : " (defiende)";
+        }
+
+        private void Begin()
+        {
             long value;
             if (!long.TryParse(seed, out value)) value = 1;
+            // Se lee otra vez: los ajustes de una partida no deben quedarse en la siguiente.
+            scenarios = session.ListScenarios();
+            if (chosen >= scenarios.Count) return;
+            Scenario scenario = scenarios[chosen];
+            if (size > 0) scenario.Resize(size);
+            scenario.Config.Reinforcements0 = scenario.Config.Reinforcements0 * supply / 100;
+            scenario.Config.Reinforcements1 = scenario.Config.Reinforcements1 * supply / 100;
+            scenario.Config.Seed = value;
             session.TimeScale = 1f;
-            scenarios[chosen].Config.Seed = value;
-            session.StartBattle(scenarios[chosen], side);
+            session.StartBattle(scenario, side);
+        }
+
+        // ---- elegir soldado ------------------------------------------------
+
+        /// <summary>Escuadras del bando con sus miembros en pie. Al pulsar uno, se pasa a controlarlo.</summary>
+        private void Deployment(float width, float height)
+        {
+            Simulation sim = session.Sim;
+            GUILayout.BeginArea(new Rect(width / 2f - 360f, 130f, 720f, height - 230f), GUI.skin.box);
+            GUILayout.Label("Elige un soldado", text);
+            scroll = GUILayout.BeginScrollView(scroll);
+            foreach (Squad q in sim.Squads)
+            {
+                if (q.Side != session.Seat.Side) continue;
+                GUILayout.BeginHorizontal();
+                string order = q.SectorIndex < 0 ? "" : "\nSector " + sim.World.Sectors[q.SectorIndex].Name;
+                GUILayout.Label("Escuadra " + (q.Index + 1) + order, small, GUILayout.Width(100f), GUILayout.Height(40f));
+                foreach (Soldier s in q.Members)
+                {
+                    string label = ClassName[s.Kind] + (s.Role == Role.Leader ? " ★" : "") + "\n" + (s.Alive ? (int)s.Health + " %" : "caído");
+                    if (!GUILayout.Button(label, smallButton, GUILayout.Width(92f), GUILayout.Height(40f)) || !s.Alive) continue;
+                    if (!session.Seat.Take(sim, s.Id)) continue;
+                    session.Seat.WantedSquad = q.Index;
+                    session.Seat.WantedKind = s.Kind;
+                    rig.PlayAgain();
+                    input.OpenDeployment(false);
+                }
+                GUILayout.EndHorizontal();
+            }
+            GUILayout.EndScrollView();
+            if (GUILayout.Button("Cerrar (M)", button, GUILayout.Height(34f))) input.OpenDeployment(false);
+            GUILayout.EndArea();
         }
 
         // ---- marcador ------------------------------------------------------
@@ -219,14 +321,34 @@ namespace Frente.Game
             }
         }
 
+        /// <summary>Con F1, qué intenta cada bot cercano. Jugando, solo se ven los del propio bando.</summary>
+        private void Thoughts(float scale)
+        {
+            foreach (Soldier s in session.Sim.Soldiers)
+            {
+                if (!s.Alive || s.ControllerId != Soldier.AiController) continue;
+                if (session.Seat != null && s.Side != session.Seat.Side) continue;
+                Vector3 head = session.PositionOf(s.Id) + Vector3.up * 2.3f;
+                Vector3 p = rig.OnScreen(head);
+                if (p.z < 0f || p.z > 45f) continue;
+                Small(new Rect(p.x / scale - 90f, p.y / scale - 12f, 240f, 22f), ClassName[s.Kind] + ": " + s.Mind.Reason, BattlefieldView.SideColor[s.Side] * 1.5f);
+            }
+        }
+
         private void Fighter(float width, float height)
         {
             Simulation sim = session.Sim;
             int subject = rig.Subject();
+            if (rig.Mode != ViewMode.Free && subject < 0 && session.Seat != null)
+            {
+                int left = Mathf.Max(0, session.Seat.WaitingUntil - sim.Tick + Simulation.TicksPerSecond - 1) / Simulation.TicksPerSecond;
+                Line(new Rect(width / 2f - 260f, height * 0.62f, 520f, 60f), "Has caído. Tomas otro soldado en " + left + " s.\nEspacio: ahora · M: elegir", Color.white);
+                return;
+            }
             if (rig.Mode == ViewMode.Free || subject < 0)
             {
                 string help = session.Seat == null
-                    ? "Tab: seguir a un soldado · F: cámara libre · V: primera o tercera persona · F1: motivo de la IA · Esc: pausa"
+                    ? "Tab: seguir a un soldado · G: cámara automática" + (rig.Director ? " (activa)" : "") + " · B: vista general · F: cámara libre · V: primera o tercera persona · 1, 2, 3: velocidad · F1: IA"
                     : "F: volver al combate · WASD, Q y E: volar · Esc: pausa";
                 Small(new Rect(12f, 76f, width - 24f, 24f), help, new Color(1f, 1f, 1f, 0.8f));
                 return;
@@ -238,7 +360,7 @@ namespace Frente.Game
             Bar(24f, height - 32f, me.Winded ? "Sin aliento" : "Aliento", 1f - (float)me.Fatigue, new Color(0.45f, 0.65f, 0.85f));
             Fill(new Rect(width - 210f, height - 82f, 198f, 70f), Shade);
             string ammo = me.ReloadUntil > 0 ? "Recargando" : me.Rounds + " / " + me.MagazineSize();
-            Line(new Rect(width - 198f, height - 78f, 190f, 60f), ammo + "\n" + (me.Role == Role.Support ? "Arma de apoyo" : me.Role == Role.Leader ? "Fusil, jefe" : "Fusil"), Color.white);
+            Line(new Rect(width - 198f, height - 78f, 190f, 60f), ammo + "\n" + me.Weapon.Name + (me.Role == Role.Leader ? ", al mando" : ""), Color.white);
 
             float x = width / 2f;
             float y = height / 2f;
@@ -264,7 +386,7 @@ namespace Frente.Game
                 Fill(new Rect(width * 0.94f, 0f, width * 0.06f, height), dark);
             }
             if (diagnosis && !mine) Small(new Rect(24f, height - 112f, 600f, 24f), "IA: " + me.Mind.Reason, Color.yellow);
-            if (mine && sim.Tick < 400) Small(new Rect(12f, 76f, width - 24f, 24f), "WASD · Botón derecho: apuntar · R: recargar · Mayús: correr · C: agacharse · Tab: otro soldado · V: cámara · F: observar · F5 y F9: guardar y cargar", new Color(1f, 1f, 1f, 0.8f));
+            if (mine && sim.Tick < 400) Small(new Rect(12f, 76f, width - 24f, 24f), "WASD · Botón derecho: apuntar · R: recargar · Mayús: correr · C: agacharse · Tab: otro soldado · M: elegir soldado · V: cámara · F: observar · F5 y F9: guardar y cargar", new Color(1f, 1f, 1f, 0.8f));
         }
 
         /// <summary>Marca de qué lado llegó el disparo.</summary>
@@ -335,7 +457,7 @@ namespace Frente.Game
                 GUILayout.Label(sim.Winner < 0 ? "Empate" : "Gana el bando " + SideName[sim.Winner].ToLower(), title);
                 int seconds = sim.Tick / Simulation.TicksPerSecond;
                 GUILayout.Label("Motivo: " + sim.EndReason + ". Duración: " + seconds / 60 + " min " + seconds % 60 + " s.", text);
-                if (GUILayout.Button("Repetir con la misma semilla", button, GUILayout.Height(42f))) session.StartBattle(session.Scenario, session.Seat == null ? -1 : session.Seat.Side);
+                if (GUILayout.Button("Repetir con la misma semilla", button, GUILayout.Height(42f))) session.Restart();
             }
             else
             {

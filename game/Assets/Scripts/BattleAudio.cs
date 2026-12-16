@@ -103,7 +103,7 @@ namespace Frente.Game
         private void OnEvent(GameEvent e)
         {
             int me = rig.Subject();
-            if (e.Type == GameEvent.SectorChange || e.Type == GameEvent.PhaseChange)
+            if (e.Type == GameEvent.SectorChange || e.Type == GameEvent.PhaseChange || e.Type == GameEvent.Secured)
             {
                 own.PlayOneShot(signal, 0.6f);
                 return;
@@ -111,7 +111,7 @@ namespace Frente.Game
             Soldier who = session.Sim.Soldiers[e.A];
             if (e.Type == GameEvent.Shot)
             {
-                AudioClip clip = who.Role == Role.Support ? heavy : rifle;
+                AudioClip clip = who.Weapon.Automatic() ? heavy : rifle;
                 if (e.A == me) own.PlayOneShot(clip, 0.8f);
                 else At(clip, session.ToWorld(who.X, who.Y) + Vector3.up, 1f);
             }
