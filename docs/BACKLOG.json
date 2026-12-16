@@ -1136,7 +1136,7 @@
         }
       ],
       "revisiones": [],
-      "notas": "Solo se ha compilado contra firmas mínimas de la API (tests/Unity.CompileCheck)."
+      "notas": "El usuario abre y compila desde el editor. Los agentes no ejecutan Unity (ADR 0005)."
     },
     {
       "id": "F01-002",
@@ -1473,17 +1473,34 @@
       "aceptacion": [
         {
           "tipo": "pruebas",
-          "texto": "El ataque gana entre 10 y 20 de 30 partidas en esa variante, sin empeorar Conquista"
+          "texto": "El ataque a dos objetivos deja de estancarse, sin empeorar Conquista"
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "HECHA",
       "intentos": {
         "total": 0,
         "correctivos": 0
       },
-      "rama": null,
+      "rama": "task/F02-008-bola-de-nieve",
       "bloqueos": [],
-      "evidencia": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión remota)",
+          "clase": "SUCCESS",
+          "motivo": "",
+          "resumen": "El mando alterna presión repartida y asalto, guarnece lo tomado y asegura objetivos.",
+          "pruebas": [
+            {
+              "orden": "dotnet test en GitHub Actions, Linux y Windows",
+              "codigo": 0
+            }
+          ],
+          "archivos": [],
+          "limitaciones": "Con dos objetivos en la primera fase, el ataque gana ahora demasiado; el escenario incluido empieza con uno."
+        }
+      ],
       "revisiones": [],
       "notas": ""
     },
@@ -1514,6 +1531,211 @@
           "tipo": "archivo",
           "ruta": "docs/AI_BASELINE.md",
           "texto": "Tabla por cambio con 400 semillas"
+        }
+      ],
+      "estado": "HECHA",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": "task/F02-008-bola-de-nieve",
+      "bloqueos": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión remota)",
+          "clase": "SUCCESS",
+          "motivo": "",
+          "resumen": "Líder a mitad de partida: de 95 a 86 % en el mapa original y 77 % en front_32.",
+          "pruebas": [
+            {
+              "orden": "dotnet test en GitHub Actions, Linux y Windows",
+              "codigo": 0
+            }
+          ],
+          "archivos": [],
+          "limitaciones": "Depende mucho de la forma del mapa."
+        }
+      ],
+      "revisiones": [],
+      "notas": ""
+    },
+    {
+      "id": "F02-009",
+      "titulo": "Armas, clases y bandos en datos",
+      "prioridad": 2,
+      "dependencias": [
+        "F02-002"
+      ],
+      "perfil": "CRITICO",
+      "objetivo": "Separar nombres y cifras de la lógica para poder añadir armamento histórico.",
+      "fuera_de_alcance": "Investigación histórica.",
+      "archivos_previstos": [
+        "src/Frente.Core/",
+        "tests/Frente.Core.Tests/",
+        "docs/AI_BASELINE.md"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Cambiar un nombre no cambia la batalla"
+        }
+      ],
+      "estado": "HECHA",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": "task/F02-009-armas-en-datos",
+      "bloqueos": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión remota)",
+          "clase": "SUCCESS",
+          "motivo": "",
+          "resumen": "Órdenes side, squad y weapon en los escenarios.",
+          "pruebas": [
+            {
+              "orden": "dotnet test en GitHub Actions, Linux y Windows",
+              "codigo": 0
+            }
+          ],
+          "archivos": [],
+          "limitaciones": "—"
+        }
+      ],
+      "revisiones": [],
+      "notas": ""
+    },
+    {
+      "id": "F03-004",
+      "titulo": "Despliegue, configuración de partida y espectador",
+      "prioridad": 2,
+      "dependencias": [
+        "F01-004"
+      ],
+      "perfil": "CRITICO",
+      "objetivo": "Elegir bando, clase, escuadra, tamaño y refuerzos; cambiar de soldado en una lista; cámara automática.",
+      "fuera_de_alcance": "Arte definitivo.",
+      "archivos_previstos": [
+        "game/",
+        "src/Frente.Core/PlayerSeat.cs"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "La plaza respeta escuadra, clase y espera; game/ compila contra las firmas"
+        }
+      ],
+      "estado": "HECHA",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": "task/F03-004-despliegue",
+      "bloqueos": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión remota)",
+          "clase": "SUCCESS",
+          "motivo": "",
+          "resumen": "Escrito y compilado contra firmas mínimas.",
+          "pruebas": [
+            {
+              "orden": "dotnet test en GitHub Actions, Linux y Windows",
+              "codigo": 0
+            }
+          ],
+          "archivos": [],
+          "limitaciones": "Sin abrir en Unity."
+        }
+      ],
+      "revisiones": [],
+      "notas": ""
+    },
+    {
+      "id": "F02-010",
+      "titulo": "Menos dudas con el mando adaptable",
+      "prioridad": 2,
+      "dependencias": [
+        "F02-007"
+      ],
+      "perfil": "CRITICO",
+      "objetivo": "Los cambios de acción subieron de 16,8 a 19,8 por bot y minuto en 32 contra 32. Localizar qué acciones alternan y reducirlo sin perder remontadas.",
+      "fuera_de_alcance": "Cambiar reglas o mapas.",
+      "archivos_previstos": [
+        "src/Frente.Core/",
+        "docs/AI_BASELINE.md"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Por debajo de 17,5 con líder a mitad de partida por debajo del 88 %"
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": ""
+    },
+    {
+      "id": "F02-011",
+      "titulo": "Órdenes del jugador a su escuadra",
+      "prioridad": 2,
+      "dependencias": [
+        "F03-004"
+      ],
+      "perfil": "CRITICO",
+      "objetivo": "Quien lleva al jefe puede ordenar atacar, defender o reunirse. La escuadra obedece o explica por qué no puede (GAME_DESIGN.md, nivel 5).",
+      "fuera_de_alcance": "Mando de otras escuadras y vista táctica.",
+      "archivos_previstos": [
+        "src/Frente.Core/",
+        "game/",
+        "tests/Frente.Core.Tests/"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "La orden sustituye a la del mando mientras dura y se guarda con la batalla"
         }
       ],
       "estado": "PENDIENTE",

@@ -4,7 +4,8 @@ Cada `.scenario` de `game/Assets/StreamingAssets/Scenarios/` aparece solo en el 
 
 | Archivo | Qué es |
 |---|---|
-| `conquest_10`, `conquest_32` | Campo de pruebas |
+| `front_32` | Cinco sectores escalonados. El más disputado; recomendado |
+| `conquest_10`, `conquest_32` | Campo de pruebas, sectores en paralelo |
 | `village_32` | Pueblo abstracto, para probar combate en calles antes de Belchite |
 | `offensive_32` | Ofensiva en tres fases |
 | `assault_10` | Asalto: una sola fase |
@@ -27,8 +28,16 @@ Distancias en metros. `x` va de oeste a este e `y` de norte a sur. La primera or
 | `mode conquest` o `mode offensive attacker 0` | Modo |
 | `phase 10 190 Uno Dos` | Bases de cada bando y sectores que hay que tomar |
 
+| `side 0 Azul` | Nombre del bando, solo para mostrar |
+| `squad rifle support rifle assault rifle rifle` | Clase de cada puesto de la escuadra |
+| `weapon both rifle 5 3 1.5 0.012 40 90 150 Fusil` | Arma de una clase: bando, clase, cartuchos, recarga y segundos entre disparos, dispersión, daño mínimo y máximo, alcance útil y nombre |
+
+Los nombres históricos van solo aquí. La lógica conoce clases y números, así que cambiar un nombre no altera la batalla.
+
+Para otro tamaño, añade `@50` al archivo: 50 soldados por bando y los refuerzos en proporción. En el juego se elige en el menú.
+
 Probar sin Unity: `dotnet run -c Release --project src/Frente.Headless -- ruta.scenario 1 30`.
 
 ## Reglas de la Ofensiva
 
-El defensor empieza con todos los sectores y solo se disputan los de la fase actual. Al tomarlos, el frente avanza y el atacante recibe un soldado de refuerzo por plaza. Gana el ataque si completa las fases. Gana la defensa si se agota el tiempo o el atacante se queda sin soldados. Con un objetivo en disputa hay hasta un minuto de prórroga.
+El defensor empieza con todos los sectores y solo se disputan los de la fase actual. Al tomarlos, el frente avanza y el atacante recibe un soldado de refuerzo por plaza. Gana el ataque si completa las fases. Gana la defensa si se agota el tiempo o el atacante se queda sin soldados. Un sector mantenido 45 segundos queda asegurado y ya no se puede recuperar. Con un objetivo en disputa hay hasta un minuto de prórroga.

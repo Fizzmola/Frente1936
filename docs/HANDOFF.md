@@ -2,15 +2,15 @@
 
 > Lo actualiza el gestor. Si difiere de Git, prevalece Git.
 
-- **Tarea / estado:** F04-001 Ofensiva por fases y Asalto · HECHA
+- **Tarea / estado:** F03-004 Despliegue, configuración de partida y espectador · HECHA
 - **Último agente:** claude (sesión remota)
-- **Rama:** `task/F02-001-guardado-y-escenarios` · checkpoint anterior `c09df2dc4dd1`
+- **Rama:** `task/F03-004-despliegue` · checkpoint anterior `91bedca05b46`
 - **Última sincronización conocida:** GitHub, desde la sesión remota
-- **Objetivo:** Reglas de fases sobre las piezas de Rules.cs: objetivo activo, bloqueo de la fase anterior y refuerzos del atacante. Asalto es la misma lógica con una fase. La IA distingue atacar y defender (RGD-10).
-- **Resumen:** Ofensiva por fases y Asalto, 30 partidas por modo con resultado y motivo.
+- **Objetivo:** Elegir bando, clase, escuadra, tamaño y refuerzos; cambiar de soldado en una lista; cámara automática.
+- **Resumen:** Escrito y compilado contra firmas mínimas.
 - **Motivo del resultado:** —
 - **Pendiente:** —
-- **Limitaciones:** La IA no reparte bien el ataque entre dos objetivos simultáneos.
+- **Limitaciones:** Sin abrir en Unity.
 - **Bloqueos:** ninguno
 
 ## Archivos modificados
@@ -23,6 +23,6 @@
 
 ## Siguiente acción
 
-Lo primero es abrir game/ en Unity 6.3 y corregir lo que falle (F01-001). Sin Unity: F02-007 y F02-008.
+Lo primero es que el usuario abra game/ en Unity 6.3 y corregir lo que falle (F01-001). Sin Unity: F02-011 y F02-010.
 
-Siguiente tarea seleccionable: F02-007 · perfil CRITICO
+Siguiente tarea seleccionable: F02-010 · perfil CRITICO

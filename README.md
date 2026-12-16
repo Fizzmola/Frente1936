@@ -39,21 +39,23 @@ Cada tarea usa su rama `task/...`. Al superar sus pruebas y las anteriores, pasa
 
 ## Abrir el juego en Unity
 
-1. Instala desde Unity Hub la versión 6000.3 LTS con Windows Build Support (IL2CPP).
+1. Instala desde Unity Hub la versión 6000.3 LTS.
 2. Añade la carpeta `game/` y ábrela.
 3. Pulsa Play en la escena vacía: el menú aparece solo.
 
-Build: menú **Frente 1936 → Compilar para Windows**, o `Unity.exe -batchmode -projectPath game -executeMethod Frente.Editor.BuildTool.BuildWindows`.
+Build: menú **Frente 1936 → Compilar para Windows**. El juego queda en `build/windows/`. GitHub no lo compila porque la licencia gratuita no cubre procesos automáticos: [ADR 0005](docs/decisions/0005-unity-en-ci.md).
 
-Si en la consola aparece un error sobre `Input System`, entra en **Edit → Project Settings → Player → Active Input Handling** y elige **Both**.
+Si la consola pide reiniciar por la entrada clásica, cierra y abre Unity una vez.
 
 | Control | Acción |
 |---|---|
 | WASD, ratón | Moverse y mirar |
 | Botón izquierdo, derecho | Disparar, apuntar |
 | R, C, Mayús | Recargar, agacharse, correr |
-| Tab | Pasar a otro soldado vivo |
+| Tab, M | Pasar a otro soldado, elegirlo en una lista |
 | V, F | Primera o tercera persona, observar |
+| G, B, 1 a 3 | Observando: cámara automática, vista general, velocidad |
+| F1 | Ver qué intenta cada bot |
 | F5, F9 | Guardar y cargar |
 | Esc o P | Pausa |
 

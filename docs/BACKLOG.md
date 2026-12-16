@@ -30,8 +30,12 @@
 | F02-006 | HECHA | 1 | CRITICO | 32 contra 32 con remontadas y bots más estables | F02-005 | — |
 | F03-003 | PENDIENTE | 2 | COMPLEJO | Primera build jugable | F03-002 | — |
 | F04-001 | HECHA | 2 | CRITICO | Ofensiva por fases y Asalto | F02-006 | — |
-| F02-007 | PENDIENTE | 2 | CRITICO | Ataque repartido entre varios objetivos | F02-006 | — |
-| F02-008 | PENDIENTE | 2 | CRITICO | Frenar la bola de nieve en 32 contra 32 | F02-006 | — |
+| F02-007 | HECHA | 2 | CRITICO | Ataque repartido entre varios objetivos | F02-006 | — |
+| F02-008 | HECHA | 2 | CRITICO | Frenar la bola de nieve en 32 contra 32 | F02-006 | — |
+| F02-009 | HECHA | 2 | CRITICO | Armas, clases y bandos en datos | F02-002 | — |
+| F03-004 | HECHA | 2 | CRITICO | Despliegue, configuración de partida y espectador | F01-004 | — |
+| F02-010 | PENDIENTE | 2 | CRITICO | Menos dudas con el mando adaptable | F02-007 | — |
+| F02-011 | PENDIENTE | 2 | CRITICO | Órdenes del jugador a su escuadra | F03-004 | — |
 
 ## F00-A05 · Validación real en el PC Windows
 
@@ -69,7 +73,7 @@ El proyecto de game/ ya está escrito: batalla, cámaras, control, relevo, menú
 - (archivo) Instrucciones de build
 - (humano) Abrir el proyecto y comprobar la build en el PC
 
-**Notas:** Solo se ha compilado contra firmas mínimas de la API (tests/Unity.CompileCheck).
+**Notas:** El usuario abre y compila desde el editor. Los agentes no ejecutan Unity (ADR 0005).
 
 ## F01-002 · Benchmark de renderizado de entidades
 
@@ -111,22 +115,22 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 
 - (humano) Jugar una Conquista completa en cada bando
 
-## F02-007 · Ataque repartido entre varios objetivos
+## F02-010 · Menos dudas con el mando adaptable
 
-Con dos sectores activos en una fase, el mando atacante debe repartir fuerzas o tomarlos en orden sin quedarse a medias. Escenario de prueba: offensive_32 con la primera fase «Uno Dos».
+Los cambios de acción subieron de 16,8 a 19,8 por bot y minuto en 32 contra 32. Localizar qué acciones alternan y reducirlo sin perder remontadas.
 
-**Fuera de alcance:** Ayudas al atacante, cambios de mapa.
-
-**Aceptación:**
-
-- (pruebas) El ataque gana entre 10 y 20 de 30 partidas en esa variante, sin empeorar Conquista
-
-## F02-008 · Frenar la bola de nieve en 32 contra 32
-
-Quien va ganando a mitad de partida gana el 95 % de las veces. Probar reglas honestas e iguales para ambos: distancia de las bases, ritmo de refuerzos y desgaste por sectores. Medir cada una por separado.
-
-**Fuera de alcance:** Ventajas ocultas al bando que pierde.
+**Fuera de alcance:** Cambiar reglas o mapas.
 
 **Aceptación:**
 
-- (archivo) Tabla por cambio con 400 semillas
+- (pruebas) Por debajo de 17,5 con líder a mitad de partida por debajo del 88 %
+
+## F02-011 · Órdenes del jugador a su escuadra
+
+Quien lleva al jefe puede ordenar atacar, defender o reunirse. La escuadra obedece o explica por qué no puede (GAME_DESIGN.md, nivel 5).
+
+**Fuera de alcance:** Mando de otras escuadras y vista táctica.
+
+**Aceptación:**
+
+- (pruebas) La orden sustituye a la del mando mientras dura y se guarda con la batalla

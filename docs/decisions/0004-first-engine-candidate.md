@@ -16,7 +16,7 @@
 Es un paso manual y gratuito, con licencia Personal:
 
 1. Unity Hub, desde <https://unity.com/download>.
-2. En el Hub, la última revisión de **Unity 6.3 LTS (6000.3)** con **Windows Build Support (IL2CPP)**.
+2. En el Hub, la última revisión de **Unity 6.3 LTS (6000.3)**. La primera build usa Mono y no necesita módulos adicionales.
 3. `RESUME.bat F01-001`.
 
 El tamaño de la descarga no se ha comprobado; el Hub lo muestra antes de instalar.

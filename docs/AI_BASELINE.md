@@ -1,5 +1,35 @@
 # Evolución medida de la IA
 
+## Tercera ronda: F02-007, F02-008 y clase de asalto
+
+Medido con .NET, mismas semillas, desde la 1. «Líder a mitad» es cuántas veces gana quien va por delante al gastarse la mitad de las fuerzas. En un duelo equilibrado y al azar sería un 75 %: por debajo no hay bola de nieve.
+
+| Conquista | Partidas | Líder a mitad | Remontadas | Ventaja final | Victorias |
+|---|---|---|---|---|---|
+| Paralelo 32, antes | 400 | 95 % | 4,3 % | 46 % | 210 – 190 |
+| **Paralelo 32, ahora** | 400 | **86 %** | **14,5 %** | 40 % | 195 – 205 |
+| Paralelo 10, antes | 400 | 87 % | 19,5 % | 34 % | 196 – 204 |
+| **Paralelo 10, ahora** | 400 | **76 %** | **32 %** | 29 % | 215 – 185 |
+| Pueblo 32 | 100 | 80 % | 25 % | 31 % | 48 – 52 |
+| **Frente 32, cinco sectores** | 400 | **77 %** | 1,8 % | **9 %** | 207 – 193 |
+| Frente 50 | 100 | 70 % | 0 % | 7 % | 48 – 52 |
+| Frente 100 | 40 | 65 % | 0 % | 8 % | 23 – 17 |
+
+En «Frente» casi no hay remontadas porque nadie llega a ir un 10 % por detrás: las batallas están igualadas hasta el final.
+
+Qué cambió:
+
+- **El mando adapta el plan.** Alterna presión en todo el frente y asalto concentrado cuando el que usa no gana terreno. Ninguno es mejor siempre: con solo asaltos, el ataque a dos objetivos ganaba 15 de 60; con solo presión, 55 de 60, pero en Asalto bajaba a 16 de 60.
+- **Guarnición.** Al contraatacar, hasta un tercio de las escuadras guarda lo conquistado. En cinco sectores, quien va por delante al 25 % pasó de ganar el 91 % al 63 % (50 partidas, en local).
+- **Dirección de ataque.** Evita contactos conocidos y lo que ya falló. Aporta poco; los flancos muy abiertos empeoraban y se descartaron.
+- **Objetivos asegurados** en Ofensiva tras 45 s, iguales para quien ataque.
+- **Clase de asalto**, con arma corta, para ambos bandos.
+
+**Dependencia del mapa.** Es grande y no la arregla la IA: con sectores en paralelo, el que domina defiende cerca de los suyos; con sectores escalonados, avanzar aleja de los refuerzos. Los mapas futuros deben tener profundidad. `front_32` es el recomendado.
+
+Peor que antes: los cambios de acción suben de 16,8 a 19,8 por bot y minuto en 32 contra 32, porque hay más cambios de plan y combate cercano. En Ofensiva con dos objetivos iniciales, el ataque ahora gana demasiado.
+
+
 ## Segunda ronda: F02-006 y manejo del arma
 
 Medido con .NET. 400 partidas por escala en Conquista, semillas 1 a 400. «Antes» es el final de F02-005.

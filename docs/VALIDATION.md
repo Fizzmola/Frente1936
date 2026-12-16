@@ -17,6 +17,7 @@ Se repite en cada subida a `develop` o `task/**`. Gratis en repositorios públic
 | El C# original compila con .NET 10, sin avisos | Correcto | Correcto |
 | Pruebas del núcleo | Correcto | Correcto |
 | 400 batallas de 10 contra 10 y 400 de 32 contra 32 | Correcto | Correcto, misma huella |
+| 400 batallas en Frente 32, 100 de 50 por bando y 40 de 100 por bando | Correcto | Correcto, misma huella |
 | 100 Ofensivas, 200 Asaltos y 100 batallas en el pueblo de pruebas | Correcto | Correcto |
 | Una batalla cargada continúa igual que la original | Correcto | Correcto |
 | Escenarios imposibles y guardados dañados se rechazan | Correcto | Correcto |

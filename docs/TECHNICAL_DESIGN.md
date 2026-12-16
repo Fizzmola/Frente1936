@@ -82,6 +82,17 @@ Hoy están en `BattleTests.cs` y `ScenarioTests.cs`. La auditoría de omniscienc
 
 `StateCodec` recorre el estado igual al escribir y al leer, y guarda los decimales bit a bit. `SaveGame` añade escenario, versión y huella de control. Una batalla cargada continúa exactamente como la original; una dañada o de otra versión se rechaza. **Todo campo nuevo que influya en la simulación debe añadirse a su `Sync`**, y cambiar el formato obliga a subir `StateCodec.Version`.
 
+### Cómo crecerá el contenido
+
+| Contenido | Dónde entra |
+|---|---|
+| Armas y uniformes históricos | Datos del escenario: `weapon`, `side`. Un catálogo con fuentes aparte, como `data/belchite/` |
+| Sanidad y logística | Nuevas `Rule`, que ya reciben la simulación y guardan su estado con `Sync` |
+| Artillería y aviación | Una `Rule` que emite peticiones y daños; la vista reacciona a `GameEvent` |
+| Vehículos | Una entidad nueva junto a `Soldier`, con puestos que usan el mismo `Intent`. No se prepara código hasta F07 |
+
+No se añaden clases vacías para el futuro: cada pieza se escribe cuando se usa.
+
 ### Arma
 
 El arma dispersa igual para todos: menos al apuntar quieto, más al moverse, cansado o bajo fuego. A la IA se le suma un error de pulso; al jugador, no, porque ya lo pone su mano.

@@ -22,13 +22,17 @@ Máquina Linux compartida de GitHub Actions, .NET 10, campo de pruebas, un hilo.
 
 | Combatientes | Media | p95 | p99 | Memoria por paso |
 |---|---|---|---|---|
-| 20 | 0,05 ms | 0,11 ms | 0,21 ms | 30 B |
-| 64 | 0,06 ms | 0,17 ms | 0,32 ms | 101 B |
-| 100 | 0,07 ms | 0,12 ms | 0,20 ms | 154 B |
-| 200 | 0,18 ms | 0,29 ms | 0,40 ms | 256 B |
-| 500 | 1,10 ms | 1,32 ms | 2,40 ms | 700 B |
-| 1.000 | 4,03 ms | 5,01 ms | 21,36 ms | 1,6 KB |
+| 20 | 0,05 ms | 0,08 ms | 0,26 ms | 44 B |
+| 64 | 0,05 ms | 0,13 ms | 0,24 ms | 122 B |
+| 100 | 0,06 ms | 0,11 ms | 0,19 ms | 173 B |
+| 200 | 0,18 ms | 0,26 ms | 0,36 ms | 372 B |
+| 500 | 1,10 ms | 1,52 ms | 2,25 ms | 1,5 KB |
+| 1.000 | 4,11 ms | 5,40 ms | 7,74 ms | 2,7 KB |
 
-Cada paso dispone de 50 ms, pero ocurre dentro de un fotograma: hasta 200 combatientes el coste es pequeño. En 1.000 ya aparecen picos. Unity usa otro entorno de ejecución y puede dar cifras distintas.
+**Hasta 200 combatientes la simulación no es el cuello de botella.** Lo será probablemente dibujar y animar figuras, que está sin medir.
+
+Perfil con 200, en local: buscar cobertura y comprobar la línea de visión sumaban casi la mitad del tiempo. Ahora cada zona del mapa guarda sus obstáculos y los puestos de escuadra se calculan una vez. El coste medio bajó a la mitad y el pico al dar órdenes, de 7,8 a 2,4 ms, **sin cambiar ninguna batalla**. En la prueba de 1.000 de GitHub, el p99 pasó de 21 a 8 ms.
+
+Lo siguiente, solo si hace falta pasar de 500: cada bot recorre a todos los adversarios al percibir, y ese coste crece con el cuadrado.
 
 Repetir: `dotnet run -c Release --project src/Frente.Headless -- bench`.
