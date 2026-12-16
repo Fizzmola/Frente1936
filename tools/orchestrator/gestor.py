@@ -621,7 +621,7 @@ class Gestor:
         self.decir("1/4 Pruebas del gestor en este equipo...")
         cod, out, err, agotado = P.ejecutar([sys.executable, "-m", "unittest", "discover", "-s", "tests/orchestrator"],
                                             self.raiz, limite_s=900)
-        resumen = (err.strip().splitlines() or ["sin salida"])[-1]
+        resumen = " · ".join(x for x in err.strip().splitlines()[-3:] if x) or "sin salida"
         self.decir(f"  {resumen}")
         if cod != 0 or agotado:
             (self.local / "logs").mkdir(parents=True, exist_ok=True)
@@ -687,7 +687,7 @@ class Gestor:
             return "Pendiente: ejecuta gh auth login y repite SETUP.bat"
         if not self.repo.git("remote", "get-url", "origin", comprobar=False):
             vista = self.repo.gh("repo", "view", destino, "--json", "isPrivate,isEmpty")
-            if vista is None or (vista.returncode and "could not resolve" not in vista.stderr.lower()):
+            if vista is None or (vista.returncode and "could not resolve to a repository" not in vista.stderr.lower()):
                 return "Pendiente: no se pudo consultar " + destino
             if vista.returncode:
                 if not si(f"No existe o no tienes acceso a {destino}. ¿Crearlo como PRIVADO?"):

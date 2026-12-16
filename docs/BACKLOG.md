@@ -8,7 +8,7 @@
 | F00-A01 | HECHA | 1 | NORMAL | Cola, selector puro y perfiles | F00-001 | — |
 | F00-A02 | HECHA | 1 | NORMAL | Adaptadores Claude y Codex | F00-A01 | — |
 | F00-A03 | HECHA | 1 | NORMAL | Bucle acotado, bloqueo, checkpoints y comandos | F00-A02 | — |
-| F00-A04 | PENDIENTE | 1 | CRITICO | Prueba integral con CLI simuladas | F00-A03 | — |
+| F00-A04 | HECHA | 1 | CRITICO | Prueba integral con CLI simuladas | F00-A03 | — |
 | F00-A05 | BLOQUEADA | 1 | NORMAL | Validación en el PC Windows | F00-A04 | Requiere el PC del usuario: ejecutar SETUP.bat |
 | F00-002 | PENDIENTE | 1 | COMPLEJO | Protocolo común de benchmark | F00-A04, F00-A05 | — |
 | F00-003 | PENDIENTE | 2 | NORMAL | Analizador de resultados de benchmark | F00-002 | — |
@@ -16,17 +16,6 @@
 | F01-001 | BLOQUEADA | 3 | COMPLEJO | Proyecto mínimo del primer motor | F00-003, F00-004 | Falta instalar el motor aprobado en F00-004; después: RESUME.bat F01-001 |
 | F01-002 | PENDIENTE | 3 | CRITICO | Benchmark de renderizado de entidades | F01-001 | — |
 | F01-003 | PENDIENTE | 3 | CRITICO | Benchmark de estado y navegación | F01-002 | — |
-
-## F00-A04 · Prueba integral con CLI simuladas
-
-Probar el flujo completo en repositorios desechables y documentar qué quedó realmente probado.
-
-**Fuera de alcance:** Declarar probadas la cuota real, Windows o los modelos reales.
-
-**Aceptación:**
-
-- (pruebas) Las pruebas del gestor pasan
-- (archivo) Alcance real de las pruebas
 
 ## F00-A05 · Validación en el PC Windows
 

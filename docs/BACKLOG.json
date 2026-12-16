@@ -270,14 +270,34 @@
           "texto": "Alcance real de las pruebas"
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "HECHA",
       "intentos": {
         "total": 0,
         "correctivos": 0
       },
-      "rama": null,
+      "rama": "task/F00-A04-integral",
       "bloqueos": [],
-      "evidencia": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión de arranque)",
+          "clase": "DONE",
+          "resumen": "Suite completa en repositorios desechables con CLI simuladas. Ver docs/evidence/F00-A04.md.",
+          "pendiente": "",
+          "limitaciones": "Verificado en Linux, no en el PC del usuario",
+          "archivos": [
+            "docs/evidence/F00-A04.md"
+          ],
+          "pruebas": [
+            {
+              "orden": "suite completa",
+              "codigo": 0,
+              "final": ""
+            }
+          ]
+        }
+      ],
       "notas": ""
     },
     {

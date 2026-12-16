@@ -2,12 +2,12 @@
 
 > Lo actualiza el gestor. Si difiere de Git, prevalece Git.
 
-- **Tarea / estado:** F00-A03 Bucle acotado, bloqueo, checkpoints y comandos · HECHA
+- **Tarea / estado:** F00-A04 Prueba integral con CLI simuladas · HECHA
 - **Último agente:** claude (sesión de arranque)
-- **Rama:** `task/F00-A03-gestor` · checkpoint anterior `d8ea7a3bacbd`
+- **Rama:** `task/F00-A04-integral` · checkpoint anterior `cc85ddba79e6`
 - **Última sincronización conocida:** NO sincronizado: sin acceso a GitHub desde la sesión de arranque
-- **Objetivo:** Bucle con límites, bloqueo exclusivo, diario local, relevo, Git y comandos de Windows.
-- **Resumen:** Gestor y comandos implementados y probados en Linux; .bat sin ejecutar en Windows.
+- **Objetivo:** Probar el flujo completo en repositorios desechables y documentar qué quedó realmente probado.
+- **Resumen:** Suite completa en repositorios desechables con CLI simuladas. Ver docs/evidence/F00-A04.md.
 - **Motivo del resultado:** —
 - **Pendiente:** —
 - **Limitaciones:** Verificado en Linux, no en el PC del usuario
@@ -15,16 +15,14 @@
 
 ## Archivos modificados
 
-- `tools/orchestrator/gestor.py`
-- `tools/orchestrator/repo.py`
-- `*.bat`
+- `docs/evidence/F00-A04.md`
 
 ## Comprobaciones reales
 
-- `test_gestor` → 0
+- `suite completa` → 0
 
 ## Siguiente acción
 
-Completar F00-A04.
+En el PC Windows: instalar lo que falte según README.md y ejecutar SETUP.bat (F00-A05). Después, START.bat.
 
-Siguiente tarea seleccionable: F00-A04 · perfil CRITICO
+Siguiente tarea seleccionable: ninguna; revisar bloqueos
