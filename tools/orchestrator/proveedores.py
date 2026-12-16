@@ -46,7 +46,7 @@ ESQUEMA_RESULTADO = _objeto(
         objetivo=_TEXTO, fuera_de_alcance=_TEXTO, archivos_previstos=_LISTA,
         pruebas={"type": "array", "items": _LISTA},
         aceptacion={"type": "array", "items": _objeto(
-            tipo={"type": "string", "enum": ["pruebas", "archivo", "humano"]}, texto=_TEXTO, ruta=_TEXTO)},
+            tipo={"type": "string", "enum": ["pruebas", "archivo", "humano", "revision"]}, texto=_TEXTO, ruta=_TEXTO)},
     )},
 )
 

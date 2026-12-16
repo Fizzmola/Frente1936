@@ -21,6 +21,10 @@ SIN_GANCHOS = ("-c", "core.hooksPath=.orchestrator/sin-ganchos", "-c", "core.fsm
 TAMANO_MAX = 20 * 1024 * 1024
 
 
+DESARROLLO = "develop"
+ARCHIVOS_GESTOR = ("docs/BACKLOG.json", "docs/BACKLOG.md", "docs/HANDOFF.md", "docs/STATUS.md")
+
+
 class ErrorGit(RuntimeError):
     pass
 
@@ -134,48 +138,95 @@ class Repo:
             refs[ref] = sha
         return refs
 
+    def existe(self, ref) -> bool:
+        return self.ok("rev-parse", "-q", "--verify", f"{ref}^{{commit}}")
+
+    def sha(self, ref) -> str:
+        return self.git("rev-parse", f"{ref}^{{commit}}")
+
+    def punta_unica(self, base) -> str | None:
+        """Rama de tarea más avanzada que contiene 'base'. None si no hay; se detiene si divergen."""
+        cabeza = self.sha(base)
+        delante = {r: s for r, s in self.ramas_tarea().items() if s != cabeza and self.es_ancestro(cabeza, s)}
+        if not delante:
+            return None
+        shas = set(delante.values())
+        puntas = [s for s in shas if all(self.es_ancestro(o, s) for o in shas)]
+        if len(puntas) != 1:
+            raise Detener("hay ramas de tarea divergentes: " + ", ".join(sorted(delante)))
+        return min(r for r, s in delante.items() if s == puntas[0])  # local antes que remota
+
+    def cambiar_a(self, nombre, ref=None):
+        """Activa una rama, creándola desde 'ref' o avanzándola solo si es avance rápido."""
+        if not self.existe(f"refs/heads/{nombre}"):
+            self.git("branch", "--no-track", nombre, ref or "HEAD")
+        if self.rama() != nombre:
+            self.git("checkout", "-q", nombre)
+        if ref and not self.es_ancestro(ref, "HEAD"):
+            if not self.es_ancestro("HEAD", ref):
+                raise Detener(f"{nombre} ha divergido de {ref}; hay que revisarlas a mano")
+            self.git("merge", "-q", "--ff-only", ref)
+
     def situar_en_trabajo(self) -> str:
-        """Coloca el checkout en la punta de trabajo más avanzada, solo con avance rápido."""
+        """Va a la tarea sin integrar más avanzada o, si no hay, a develop."""
         if self.operacion_a_medias():
             raise Detener("hay un merge, rebase o cherry-pick a medias; resuélvelo antes")
         actual = self.rama()
         if not actual:
             raise Detener("HEAD está separado de cualquier rama")
-        if actual != "main" and not actual.startswith("task/"):
-            raise Detener(f"la rama activa es '{actual}'; cambia a main o a una rama task/")
-        cabeza = self.head()
-        delante = {r: s for r, s in self.ramas_tarea().items() if s != cabeza and self.es_ancestro(cabeza, s)}
-        if not delante:
-            remota = f"refs/remotes/origin/{actual}"
-            if self.ok("rev-parse", "-q", "--verify", remota) and not self.es_ancestro(remota, "HEAD"):
-                raise Detener(f"{actual} local y remota han divergido; hay que revisarlas a mano")
-            return actual
-        puntas = [s for s in set(delante.values())
-                  if all(self.es_ancestro(o, s) for o in set(delante.values()))]
-        if len(puntas) != 1:
-            raise Detener("hay ramas de tarea divergentes: " + ", ".join(sorted(delante)))
-        ref = min(r for r, s in delante.items() if s == puntas[0])
-        nombre = ref.split("refs/heads/")[-1].split("refs/remotes/origin/")[-1]
-        if self.ok("show-ref", "--verify", "-q", f"refs/heads/{nombre}"):
-            if nombre != actual:
-                self.git("checkout", "-q", nombre)
-            self.git("merge", "-q", "--ff-only", puntas[0])
-        else:
-            self.git("checkout", "-q", "-b", nombre, puntas[0])
-        return nombre
+        if actual not in ("main", DESARROLLO) and not actual.startswith("task/"):
+            raise Detener(f"la rama activa es '{actual}'; cambia a {DESARROLLO}")
+        remota = f"refs/remotes/origin/{DESARROLLO}"
+        if not self.existe(f"refs/heads/{DESARROLLO}") and not self.existe(remota):
+            # Primera vez: develop nace del trabajo apilado anterior a esta rama.
+            self.git("branch", "--no-track", DESARROLLO, self.punta_unica("HEAD") or "HEAD")
+        self.cambiar_a(DESARROLLO, remota if self.existe(remota) else None)
+        ref = self.punta_unica("HEAD")
+        if ref:
+            nombre = ref.split("refs/heads/")[-1].split("refs/remotes/origin/")[-1]
+            self.cambiar_a(nombre, ref)
+        return self.rama()
 
     def rama_para(self, tarea: dict) -> str:
-        """Ramas apiladas: cada tarea nace del último trabajo verificado; main no se toca."""
+        """Rama de la tarea, siempre con lo último de develop incorporado."""
         nombre = tarea.get("rama") or f"task/{tarea['id']}-{slug(tarea['titulo'])}"
         if self.rama() == nombre:
             return nombre
-        if self.ok("show-ref", "--verify", "-q", f"refs/heads/{nombre}"):
-            if not self.es_ancestro("HEAD", nombre):
-                raise Detener(f"{nombre} no contiene el último trabajo; requiere revisión manual")
-            self.git("checkout", "-q", nombre)
-        else:
-            self.git("checkout", "-q", "-b", nombre)
+        origen = self.sha("HEAD")
+        remota = f"refs/remotes/origin/{nombre}"
+        if not self.existe(f"refs/heads/{nombre}") and not self.existe(remota):
+            self.cambiar_a(nombre)
+            return nombre
+        self.cambiar_a(nombre, remota if self.existe(remota) else None)
+        if not self.es_ancestro(origen, "HEAD"):
+            self.incorporar(origen, nombre)
         return nombre
+
+    def incorporar(self, origen, nombre):
+        """Fusiona develop en una tarea reabierta. Los archivos del gestor se toman de develop."""
+        if self.es_ancestro("HEAD", origen):
+            self.git("merge", "-q", "--ff-only", origen)
+            return
+        self.git("merge", "-q", "--no-commit", "--no-ff", origen, comprobar=False)
+        for r in ARCHIVOS_GESTOR:
+            if self.ok("cat-file", "-e", f"{origen}:{r}"):
+                self.git("checkout", origen, "--", r)
+        conflictos = self.git("diff", "--name-only", "--diff-filter=U")
+        if conflictos:
+            self.git("merge", "--abort")
+            self.git("checkout", "-q", DESARROLLO)
+            raise Detener(f"{nombre} tiene conflictos con {DESARROLLO}: {conflictos.replace(chr(10), ', ')}")
+        self.git("commit", "-q", "--allow-empty", "-m", f"Incorporar {DESARROLLO} en {nombre}")
+
+    def avanzar(self, destino: str) -> None:
+        """Lleva 'destino' a HEAD solo si es avance rápido."""
+        if self.rama() == destino:
+            return
+        ref = f"refs/heads/{destino}"
+        anterior = self.sha(ref)
+        if not self.es_ancestro(anterior, "HEAD"):
+            raise Detener(f"{destino} tiene trabajo que no está en {self.rama()}")
+        self.git("update-ref", ref, self.head(), anterior)
 
     # ---- remoto ---------------------------------------------------------
     def url_autorizada(self, url: str) -> bool:
@@ -229,6 +280,19 @@ class Repo:
             return True, "actualizado"
         except ErrorGit as e:
             return False, str(e)
+
+    def sincronizadas(self, *ramas):
+        """Compara los SHA locales con los que GitHub devuelve en ese momento."""
+        bien, motivo = self.remoto_verificado()
+        if not bien:
+            return False, motivo
+        try:
+            salida = self.git(*self._con_credencial("ls-remote", "--heads", "origin"))
+        except ErrorGit as e:
+            return False, str(e)
+        remotas = {r: s for s, r in (x.split("\t") for x in salida.splitlines())}
+        malas = [r for r in ramas if remotas.get(f"refs/heads/{r}") != self.sha(f"refs/heads/{r}")]
+        return not malas, "difieren: " + ", ".join(malas) if malas else f"{len(ramas)} ramas con el mismo SHA"
 
     def subir(self, *ramas):
         bien, motivo = self.remoto_verificado()

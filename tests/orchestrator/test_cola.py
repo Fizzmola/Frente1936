@@ -50,6 +50,14 @@ class Validacion(unittest.TestCase):
         for ruta in ("../x", "/etc/passwd", "C:/x", "a\\b", ".git/config", ""):
             self.falla(cola(tarea("F00-001", aceptacion=[{"tipo": "archivo", "ruta": ruta, "texto": "x"}])), "ruta")
 
+    def test_revision_exige_ademas_algo_comprobable(self):
+        self.falla(cola(tarea("F00-001", aceptacion=[{"tipo": "revision", "texto": "x"}])), "no basta")
+
+    def test_solo_planifica_la_ultima_fase_cerrada(self):
+        hecha = tarea("F00-001", estado="HECHA")
+        self.assertEqual(C.fase_por_planificar(cola(hecha), FASES), "F00")
+        self.assertIsNone(C.fase_por_planificar(cola(hecha, tarea("F01-001", estado="BLOQUEADA")), FASES))
+
     def test_json_roto(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "BACKLOG.json"

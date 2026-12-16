@@ -14,7 +14,9 @@ from pathlib import Path
 ESQUEMA = 1
 ESTADOS = ("PENDIENTE", "EN CURSO", "BLOQUEADA", "HECHA")
 PERFILES = ("LIGERO", "NORMAL", "COMPLEJO", "CRITICO")
-TIPOS_ACEPTACION = ("pruebas", "archivo", "humano")
+# humano: decisión importante, detiene a las tareas dependientes.
+# revision: vistazo posterior; no detiene el desarrollo, solo el paso a main.
+TIPOS_ACEPTACION = ("pruebas", "archivo", "humano", "revision")
 RE_ID = re.compile(r"^F\d{2}-(?:[A-Z]\d{2}|\d{3})$")
 OBLIGATORIOS = (
     "id", "titulo", "prioridad", "dependencias", "perfil", "objetivo",
@@ -32,6 +34,7 @@ def completar(tarea: dict) -> dict:
     tarea.setdefault("rama", None)
     tarea.setdefault("bloqueos", [])
     tarea.setdefault("evidencia", [])
+    tarea.setdefault("revisiones", [])
     tarea.setdefault("notas", "")
     return tarea
 
@@ -79,6 +82,9 @@ def errores(cola: dict, pruebas_permitidas=None) -> list:
                     fallos.append(f"{tid}: criterio de aceptación no válido")
                 elif a["tipo"] == "archivo" and not ruta_segura(a.get("ruta")):
                     fallos.append(f"{tid}: criterio de archivo sin ruta relativa segura")
+                elif a["tipo"] == "revision" and not any(
+                        isinstance(x, dict) and x.get("tipo") != "revision" for x in t["aceptacion"]):
+                    fallos.append(f"{tid}: una revisión posterior no basta; añade un criterio comprobable")
                 elif a["tipo"] == "pruebas" and not t["pruebas"]:
                     fallos.append(f"{tid}: pide pruebas pero no define comandos")
         if not isinstance(t["pruebas"], list):
@@ -197,6 +203,24 @@ def incorporar(cola: dict, propuestas, fases, pruebas_permitidas, maximo=8):
         cola["tareas"].append(completar(nueva))
         aceptadas.append(tid)
     return aceptadas, rechazadas
+
+
+def fase_por_planificar(cola: dict, fases_permitidas):
+    """La fase autorizada más avanzada, solo si ya no le queda ninguna tarea abierta."""
+    fases = [fase(t) for t in cola["tareas"] if fase(t) in fases_permitidas]
+    if not fases:
+        return None
+    ultima = max(fases)
+    return ultima if all(t["estado"] == "HECHA" for t in cola["tareas"] if fase(t) == ultima) else None
+
+
+def pruebas_acumuladas(cola: dict, omitidas=()) -> list:
+    """Pruebas de todas las tareas hechas, sin repetir: la red contra regresiones."""
+    vistas = []
+    for t in cola["tareas"]:
+        if t["estado"] == "HECHA":
+            vistas += [p for p in t["pruebas"] if p not in vistas and p not in omitidas]
+    return vistas
 
 
 def tarea_planificacion(cola: dict, fase_actual: str) -> dict:

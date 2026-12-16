@@ -1,4 +1,4 @@
-"""Gestor local de Frente 1936. Uso: python gestor.py {setup,start,resume,pause,stop,status,approve,integrate}"""
+"""Gestor local de Frente 1936. Uso: python gestor.py {setup,start,resume,pause,stop,status,approve,integrate,relay-test}"""
 from __future__ import annotations
 
 import sys
@@ -20,7 +20,7 @@ import cola as C
 import entorno
 import modelos as M
 import proveedores as P
-from repo import Detener, ErrorGit, Repo, coincide
+from repo import ARCHIVOS_GESTOR, DESARROLLO, Detener, ErrorGit, Repo, coincide
 
 RAIZ = Path(__file__).resolve().parents[2]
 OK, NECESITA_USUARIO, OCUPADO = 0, 2, 3
@@ -190,9 +190,19 @@ class Gestor:
         return "\n".join(partes)
 
     # ---- verificación ---------------------------------------------------
-    def pasar_pruebas(self, t) -> list:
+    def regresion(self, cola, t=None) -> list:
+        """Órdenes que deben seguir pasando antes de tocar develop o main."""
+        r = self.cfg["regresion"]
+        propias = t["pruebas"] if t else []
+        ordenes = []
+        for p in r["siempre"] + C.pruebas_acumuladas(cola, r["omitidas"]):
+            if p not in propias and p not in ordenes:
+                ordenes.append(p)
+        return ordenes
+
+    def pasar_pruebas(self, ordenes) -> list:
         res = []
-        for argv in t["pruebas"]:
+        for argv in ordenes:
             real = [a.replace("{python}", sys.executable) for a in argv]
             exe = P.shutil.which(real[0]) or real[0]
             cod, out, err, agotado = P.ejecutar([exe] + real[1:], self.raiz, limite_s=self.lim["minutos_por_prueba"] * 60)
@@ -201,8 +211,8 @@ class Gestor:
         return res
 
     def aceptacion(self, t, pruebas):
-        """(fallos automáticos, criterios que requieren a una persona)."""
-        fallos, humanos = [], []
+        """(fallos automáticos, decisiones que bloquean, revisiones que no bloquean)."""
+        fallos, humanos, revisiones = [], [], []
         if any(p["codigo"] != 0 for p in pruebas):
             fallos.append("hay pruebas fallidas")
         for a in t["aceptacion"]:
@@ -212,7 +222,9 @@ class Gestor:
                     fallos.append(f"falta {a['ruta']}")
             elif a["tipo"] == "humano":
                 humanos.append(a["texto"])
-        return fallos, humanos
+            elif a["tipo"] == "revision":
+                revisiones.append(a["texto"])
+        return fallos, humanos, revisiones
 
     # ---- checkpoint -----------------------------------------------------
     def checkpoint(self, cola, t, mensaje, siguiente):
@@ -270,8 +282,7 @@ class Gestor:
                 raise Detener(f"el intento interrumpido era de {e['intento']['rama']}, pero estás en {self.repo.rama()}")
         elif sucios:
             # BACKLOG/HANDOFF/STATUS a medias los reescribe el gestor; el resto de rutas protegidas se aparta.
-            propios = ("docs/BACKLOG.json", "docs/BACKLOG.md", "docs/HANDOFF.md", "docs/STATUS.md")
-            self.apartar([r for r in sucios if r not in propios])
+            self.apartar([r for r in sucios if r not in ARCHIVOS_GESTOR])
             self.repo.confirmar(f"WIP {e['intento']['tarea']}: recuperado tras interrupción")
             self.decir("Recuperado el trabajo de una ejecución interrumpida.")
         self.diario("recuperado", tarea=e["intento"]["tarea"])
@@ -315,8 +326,14 @@ class Gestor:
             clase = "APPROVAL_REQUIRED"
             mensaje = "intentó cambiar rutas protegidas (copia en .orchestrator/apartado): " + ", ".join(protegidas)
         if clase == "DONE":
-            pruebas = self.pasar_pruebas(t)
-            fallos, humanos = self.aceptacion(t, pruebas)
+            pruebas = self.pasar_pruebas(t["pruebas"])
+            fallos, humanos, t["revisiones"] = self.aceptacion(t, pruebas)
+            if not fallos:
+                # Comprobación de integración: lo que ya funcionaba debe seguir funcionando.
+                previas = self.pasar_pruebas(self.regresion(cola, t))
+                pruebas += previas
+                if any(p["codigo"] != 0 for p in previas):
+                    fallos.append("regresión en pruebas de tareas anteriores")
             # Las pruebas ejecutan código del proyecto: se vuelve a comprobar lo protegido.
             tocadas = self.apartar(self.repo.cambios())
             if tocadas:
@@ -349,7 +366,36 @@ class Gestor:
                           pruebas=[{"orden": p["orden"], "codigo": p["codigo"]} for p in pruebas])
         self.diario("fin", tarea=t["id"], intento=n, clase=clase, observado=r.modelo_observado)
         self.decir(f"  {clase}: {siguiente}")
+        self.consolidar(cola)
         return accion
+
+    def consolidar(self, cola) -> None:
+        """Cierra la rama de tarea actual: integra lo verificado y aísla lo bloqueado.
+
+        Es idempotente, así que también completa una integración interrumpida.
+        """
+        rama = self.repo.rama()
+        t = next((x for x in cola["tareas"] if x["rama"] == rama), None)
+        if rama == DESARROLLO or t is None or t["estado"] in ("EN CURSO", "PENDIENTE"):
+            return
+        verificada = t["estado"] == "HECHA" or any(b.startswith("REVISION_HUMANA") for b in t["bloqueos"])
+        if verificada:
+            self.repo.avanzar(DESARROLLO)
+            self.repo.cambiar_a(DESARROLLO)
+            self.decir(f"  {t['id']} integrada en {DESARROLLO}")
+        else:
+            # El código que no pasa se queda en su rama; develop solo recibe el estado de la cola.
+            self.repo.cambiar_a(DESARROLLO)
+            self.poner_estado(intento={"tarea": t["id"], "rama": DESARROLLO, "numero": 0, "agente": "gestor"})
+            C.guardar(self.ruta_cola, cola)
+            self.escribir_relevo(cola, t, f"Código sin integrar en {rama}. Para retomarlo: RESUME.bat {t['id']}")
+            self.repo.confirmar(f"{t['id']}: bloqueada; código sin integrar en {rama}")
+            self.poner_estado(intento=None)
+            self.decir(f"  {t['id']} queda fuera de {DESARROLLO}, en {rama}")
+        bien, motivo = self.repo.subir(DESARROLLO)
+        self.sinc = motivo if bien else f"NO sincronizado: {motivo}"
+        self.poner_estado(rama=DESARROLLO, ultimo_commit=self.repo.head(), sincronizacion=self.sinc)
+        self.diario("consolidada", tarea=t["id"], integrada=verificada)
 
     def resolver(self, t, clase, mensaje, humanos, r, eleccion):
         """Traduce la clase de resultado en estado de la tarea y acción del bucle."""
@@ -359,13 +405,15 @@ class Gestor:
         if clase == "DONE":
             if humanos:
                 bloquear("REVISION_HUMANA: " + "; ".join(humanos))
-                return "tarea", f"Revisar y ejecutar APPROVE.bat {t['id']}"
+                return "tarea", f"Decisión importante: revisar y ejecutar APPROVE.bat {t['id']}"
             t["estado"], t["bloqueos"] = "HECHA", []
+            if t["revisiones"]:
+                return "tarea", f"Continuar. Revisión pendiente, sin prisa: APPROVE.bat {t['id']}"
             return "tarea", "Continuar con la siguiente tarea desbloqueada."
         if clase in ("TEST_FAILED", "PARTIAL"):
             if t["intentos"]["correctivos"] >= self.lim["intentos_correctivos"]:
                 bloquear(f"{clase}: agotados los intentos correctivos. {mensaje}")
-                return "parar", f"Revisar el fallo y ejecutar RESUME.bat {t['id']}"
+                return "bloqueada", f"Seguir con otra tarea independiente. Para retomar esta: RESUME.bat {t['id']}"
             t["intentos"]["correctivos"] += 1
             return "seguir", f"Corregir y repetir: {mensaje}"
         if clase == "QUOTA_EXHAUSTED":
@@ -419,9 +467,10 @@ class Gestor:
         if not self.exes:
             raise Detener("ningún proveedor está disponible con suscripción")
         cola = self.cola()
+        self.consolidar(cola)
         if reabrir:
             self.reabrir(cola, reabrir)
-        transitorios = 0
+        transitorios = bloqueadas = 0
         while True:
             pedido = self.solicitud()
             activa = any(x["estado"] == "EN CURSO" for x in cola["tareas"])
@@ -435,11 +484,11 @@ class Gestor:
             t = C.seleccionar(cola, self.cfg["fases_permitidas"])
             if t is None:
                 abiertas = [x for x in cola["tareas"] if x["estado"] != "HECHA"]
-                if abiertas or planificadas:
+                fase = C.fase_por_planificar(cola, self.cfg["fases_permitidas"])
+                if planificadas or not fase:
                     lineas = [f"- {x['id']} {x['estado']}: {'; '.join(x['bloqueos']) or 'espera dependencias o fase no autorizada'}"
                               for x in abiertas]
                     return self.fin("No hay tareas ejecutables.\n" + "\n".join(lineas), NECESITA_USUARIO)
-                fase = max(C.fase(x) for x in cola["tareas"] if C.fase(x) in self.cfg["fases_permitidas"])
                 t = C.tarea_planificacion(cola, fase)
                 cola["tareas"].append(t)
                 planificadas += 1
@@ -465,8 +514,12 @@ class Gestor:
             transitorios = 0
             if accion == "parar":
                 return self.fin("Se necesita tu intervención; consulta STATUS.bat", NECESITA_USUARIO)
-            if accion == "tarea":
+            if accion in ("tarea", "bloqueada"):
                 terminadas += 1
+            if accion == "bloqueada":
+                bloqueadas += 1
+                if bloqueadas >= self.lim["max_bloqueadas_por_ejecucion"]:
+                    return self.fin(f"{bloqueadas} tareas bloqueadas en esta ejecución; consulta STATUS.bat", NECESITA_USUARIO)
 
     def esperar_cuota(self, inicio) -> bool:
         """Espera una sola vez hasta una hora comunicada, si la configuración lo permite."""
@@ -496,6 +549,8 @@ class Gestor:
             raise Detener(f"no existe la tarea {tid}")
         if t["estado"] == "HECHA":
             raise Detener(f"{tid} ya está HECHA")
+        if t.get("solo_setup"):
+            raise Detener(f"{tid} no la ejecuta un agente: la cierra SETUP.bat")
         otra = [x["id"] for x in cola["tareas"] if x["estado"] == "EN CURSO" and x["id"] != tid]
         if otra:
             raise Detener(f"primero hay que cerrar {otra[0]}, que sigue EN CURSO")
@@ -542,6 +597,9 @@ class Gestor:
         for t in cola["tareas"]:
             if t["bloqueos"]:
                 self.decir(f"  {t['id']}: {'; '.join(t['bloqueos'])}")
+        for t in cola["tareas"]:
+            if t["revisiones"]:
+                self.decir(f"  Revisar antes de pasar a main: {t['id']}: {'; '.join(t['revisiones'])}")
         sig = C.seleccionar(cola, self.cfg["fases_permitidas"])
         self.decir(f"Siguiente: {sig['id'] + ' · ' + sig['titulo'] if sig else 'ninguna ejecutable'}")
         return OK
@@ -563,13 +621,14 @@ class Gestor:
         self.recuperar()
         self.repo.situar_en_trabajo()
         cola = self.cola()
+        self.consolidar(cola)
         try:
             t = C.por_id(cola, tid)
         except KeyError:
             raise Detener(f"no existe la tarea {tid}")
-        if not any(b.startswith("REVISION_HUMANA") for b in t["bloqueos"]):
+        if not t["revisiones"] and not any(b.startswith("REVISION_HUMANA") for b in t["bloqueos"]):
             raise Detener(f"{tid} no está esperando una revisión humana")
-        t["estado"], t["bloqueos"] = "HECHA", []
+        t["estado"], t["bloqueos"], t["revisiones"] = "HECHA", [], []
         self.poner_estado(intento={"tarea": tid, "rama": self.repo.rama(), "numero": 0, "agente": "usuario"})
         self.checkpoint(cola, t, f"{tid}: aprobada por el usuario", "Continuar con START.bat")
         self.poner_estado(intento=None)
@@ -580,16 +639,25 @@ class Gestor:
         return self._con_bloqueo(self._integrar)
 
     def _integrar(self):
+        """Paso a main: solo por orden del usuario, sin revisiones pendientes y con todo en verde."""
         self.recuperar()
-        bien, motivo = self.repo.traer()
-        rama = self.repo.situar_en_trabajo()
-        if any(t["estado"] == "EN CURSO" for t in self.cola()["tareas"]):
-            raise Detener("hay una tarea EN CURSO; termínala antes de integrar")
-        if not self.repo.es_ancestro("main", "HEAD"):
-            raise Detener("main tiene cambios que no están en la rama de trabajo")
-        if rama != "main":
-            self.repo.git("branch", "-f", "main", "HEAD")
-        bien, motivo = self.repo.subir("main")
+        self.repo.traer()
+        self.repo.situar_en_trabajo()
+        cola = self.cola()
+        self.consolidar(cola)
+        if self.repo.rama() != DESARROLLO:
+            raise Detener("hay una tarea sin terminar; ciérrala antes de pasar a main")
+        esperan = [x["id"] for x in cola["tareas"]
+                   if x["revisiones"] or any(b.startswith("REVISION_HUMANA") for b in x["bloqueos"])]
+        if esperan:
+            raise Detener("faltan tus revisiones: " + ", ".join(esperan) + " (APPROVE.bat ID)")
+        malas = [p["orden"] for p in self.pasar_pruebas(self.regresion(cola)) if p["codigo"] != 0]
+        if malas:
+            raise Detener("no se toca main; fallan: " + "; ".join(malas))
+        if self.repo.cambios():
+            raise Detener("las pruebas dejaron cambios sin guardar; revísalos antes de tocar main")
+        self.repo.avanzar("main")
+        _, motivo = self.repo.subir("main")
         self.decir(f"main avanzada hasta {self.repo.head()[:12]}. Sincronización: {motivo}")
         return OK
 
@@ -638,7 +706,7 @@ class Gestor:
 
         self.decir("4/4 Modelos. El gestor elimina las claves de API del entorno, pero NO puede ver si tu cuenta\n"
                    "  tiene activados créditos de uso adicional. Desactívalos en los ajustes de Claude y de ChatGPT.")
-        if not si("¿Confirmas que están desactivados y autorizas una llamada mínima por modelo?"):
+        if not si("¿Confirmas que están desactivados y autorizas una llamada mínima por modelo y un ensayo de relevo?"):
             raise Detener("sin confirmación no se activa ningún modelo")
         verificados = self.probar_modelos()
         local = self.equipo()
@@ -648,11 +716,29 @@ class Gestor:
         C.escribir_atomico(self.local / "local.json", json.dumps(local, ensure_ascii=False, indent=2))
         if not local["configurado"]:
             raise Detener("ningún modelo respondió correctamente; revisa las sesiones y repite SETUP.bat")
-        self.cerrar_validacion(texto, resumen, verificados)
+        relevo = (False, "falta un proveedor verificado")
+        if utiles.get("claude") and utiles.get("codex"):
+            relevo = self.ensayar_relevo()
+            self.decir(f"  Ensayo de relevo: {'correcto' if relevo[0] else 'FALLIDO'} ({relevo[1]})")
+        self.cerrar_validacion(texto, resumen, verificados, utiles, relevo, datos)
         if not utiles.get("codex"):
             self.decir("Codex no está disponible: se puede trabajar con Claude, pero sin relevo automático.")
         self.decir("Configuración terminada. Siguiente paso: START.bat")
         return OK
+
+    def ensayo_manual(self) -> int:
+        def accion():
+            if not self.equipo().get("configurado"):
+                raise Detener("ejecuta antes SETUP.bat")
+            self.preparar_proveedores()
+            bien, motivo = self.ensayar_relevo()
+            self.decir(f"Ensayo de relevo: {'correcto' if bien else 'FALLIDO'} ({motivo})")
+            return OK if bien else NECESITA_USUARIO
+        return self._con_bloqueo(accion)
+
+    def ensayar_relevo(self):
+        import ensayo
+        return ensayo.relevo(self)
 
     def probar_modelos(self) -> dict:
         import tempfile
@@ -705,31 +791,63 @@ class Gestor:
         if self.repo.ok("rev-parse", "-q", "--verify", "refs/remotes/origin/main") and \
                 not self.repo.ok("merge-base", "origin/main", "HEAD"):
             return "BLOQUEADO: el remoto tiene un historial distinto; no se sobrescribe. Hay que unirlos a mano"
-        locales = [r.split("refs/heads/")[1] for r in self.repo.ramas_tarea() if r.startswith("refs/heads/")]
-        bien, motivo = self.repo.subir("main", *locales)
+        self.repo.situar_en_trabajo()
+        bien, motivo = self.repo.subir(*self.ramas_propias())
         self.sinc = motivo if bien else f"NO sincronizado: {motivo}"
         return self.sinc
 
-    def cerrar_validacion(self, informe, resumen, verificados):
-        """Cierra F00-A05 solo en Windows, que es lo que esa tarea debe validar."""
-        cola = self.cola()
-        t = next((x for x in cola["tareas"] if x["id"] == "F00-A05"), None)
-        if not t or t["estado"] == "HECHA" or os.name != "nt":
+    def ramas_propias(self) -> list:
+        return ["main", DESARROLLO] + [r.split("refs/heads/")[1] for r in self.repo.ramas_tarea()
+                                       if r.startswith("refs/heads/")]
+
+    def es_windows(self) -> bool:
+        return os.name == "nt"
+
+    def cerrar_validacion(self, informe, pruebas, verificados, utiles, relevo, datos):
+        """Registra resultados reales y cierra F00-A05 y F00-A06 solo con lo que se haya comprobado."""
+        if not self.es_windows():
+            self.decir("Este equipo no es Windows: no se cierra ninguna validación.")
             return
-        self.repo.rama_para(t)
-        t["rama"] = self.repo.rama()
-        self.poner_estado(intento={"tarea": t["id"], "rama": t["rama"], "numero": 1, "agente": "SETUP.bat"})
+        cola = self.cola()
+        pendientes = {x["id"]: x for x in cola["tareas"] if x["id"] in ("F00-A05", "F00-A06") and x["estado"] != "HECHA"}
+        if not pendientes:
+            return
+        if any(x["estado"] == "EN CURSO" for x in cola["tareas"]):
+            self.decir("Hay una tarea EN CURSO; repite SETUP.bat al cerrarla para registrar la validación.")
+            return
+        bien, motivo = self.repo.sincronizadas(*self.ramas_propias())
+        faltan = [n for n, ok in (("repositorio privado sincronizado: " + motivo, bien),
+                                  ("Claude Code verificado", utiles.get("claude")),
+                                  ("Codex verificado", utiles.get("codex")),
+                                  ("ensayo de relevo: " + relevo[1], relevo[0])) if not ok]
+        self.poner_estado(intento={"tarea": "F00-A05", "rama": self.repo.rama(), "numero": 1, "agente": "SETUP.bat"})
         C.escribir_atomico(self.raiz / "docs/LOCAL_ENVIRONMENT.md", informe)
-        lista = [f"{p}:{k} {v['clase']}" for p, d in verificados.items() for k, v in d.items()]
-        t["estado"], t["bloqueos"] = "HECHA", []
-        t["evidencia"].append({
-            "fecha": ahora(), "intento": 1, "agente": "SETUP.bat", "clase": "DONE",
-            "resumen": f"Validado en Windows. Pruebas: {resumen}. Modelos: {', '.join(lista)}",
-            "pendiente": "", "limitaciones": "La cuota real solo se comprobará cuando se agote.",
-            "archivos": ["docs/LOCAL_ENVIRONMENT.md"],
-            "pruebas": [{"orden": "{python} -m unittest discover -s tests/orchestrator", "codigo": 0, "final": resumen}]})
-        self.checkpoint(cola, t, "F00-A05: validación en el PC Windows", "Ejecutar START.bat")
+        filas = [("Pruebas del gestor en Windows", pruebas), ("Ramas en GitHub con el mismo SHA", motivo if bien else "NO: " + motivo)]
+        filas += [(f"{p} · {k.replace('|', ' · ')}", v["clase"] + (f" · observado {v['observado']}" if v["observado"] else ""))
+                  for p, d in verificados.items() for k, v in d.items()]
+        filas.append(("Relevo con agentes reales y cuota forzada", ("correcto: " if relevo[0] else "NO: ") + relevo[1]))
+        ruta = self.raiz / "docs/VALIDATION.md"
+        tabla = ("<!-- AUTO -->\nÚltima ejecución de SETUP.bat: " + ahora() + "\n\n| Comprobación real | Resultado |\n|---|---|\n"
+                 + "".join(f"| {a} | {self.redactar(str(b)).replace('|', '/')} |\n" for a, b in filas) + "<!-- /AUTO -->")
+        C.escribir_atomico(ruta, RE_AUTO.sub(lambda _: tabla, ruta.read_text(encoding="utf-8")))
+        evidencia = {"fecha": ahora(), "intento": 1, "agente": "SETUP.bat", "clase": "DONE",
+                     "resumen": "Comprobado en el PC; resultados en docs/VALIDATION.md", "pendiente": "",
+                     "limitaciones": "Una cuota agotada de verdad solo se verá cuando ocurra.",
+                     "archivos": ["docs/LOCAL_ENVIRONMENT.md", "docs/VALIDATION.md"], "pruebas": []}
+        for tid, t in pendientes.items():
+            if tid == "F00-A06" and faltan:
+                t["bloqueos"] = ["Falta: " + "; ".join(faltan) + ". Después, repetir SETUP.bat"]
+                continue
+            t["estado"], t["bloqueos"] = "HECHA", []
+            t["evidencia"].append(evidencia)
+        if datos["herramientas"][".NET SDK"] != "no detectado":
+            for t in cola["tareas"]:
+                if any(b.startswith("FALTA_DOTNET") for b in t["bloqueos"]):
+                    t["estado"], t["bloqueos"] = "PENDIENTE", []
+        self.checkpoint(cola, next(iter(pendientes.values())), "Validación en el PC Windows", "Ejecutar START.bat")
         self.poner_estado(intento=None)
+        for f in faltan:
+            self.decir("  Pendiente de validar: " + f)
 
 
 def main(argv=None) -> int:
@@ -738,7 +856,7 @@ def main(argv=None) -> int:
             flujo.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
     ap = argparse.ArgumentParser(description="Gestor local de Frente 1936")
     sub = ap.add_subparsers(dest="orden", required=True)
-    for n in ("setup", "pause", "stop", "status", "integrate"):
+    for n in ("setup", "pause", "stop", "status", "integrate", "relay-test"):
         sub.add_parser(n)
     s = sub.add_parser("start")
     s.add_argument("--dry-run", action="store_true")
@@ -759,7 +877,7 @@ def main(argv=None) -> int:
             return g.solicitar(a.orden)
         if a.orden == "approve":
             return g.aprobar(a.tarea)
-        return {"setup": g.configurar, "status": g.mostrar, "integrate": g.integrar}[a.orden]()
+        return {"setup": g.configurar, "status": g.mostrar, "integrate": g.integrar, "relay-test": g.ensayo_manual}[a.orden]()
     except (C.ErrorCola, ErrorGit, Detener) as e:
         print(f"Error: {e}")
         return NECESITA_USUARIO

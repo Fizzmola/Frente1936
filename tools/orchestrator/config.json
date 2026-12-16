@@ -1,6 +1,6 @@
 {
   "repositorio": "Fizzmola/Frente1936",
-  "fases_permitidas": ["F00", "F01"],
+  "fases_permitidas": ["F00", "F01", "F02"],
   "proveedores": ["claude", "codex"],
   "limites": {
     "max_tareas": 5,
@@ -10,6 +10,7 @@
     "minutos_por_prueba": 15,
     "intentos_correctivos": 2,
     "intentos_totales": 8,
+    "max_bloqueadas_por_ejecucion": 2,
     "esperas_transitorias_s": [30, 120],
     "espera_max_cuota_min": 0,
     "max_turnos_claude": 80
@@ -20,12 +21,17 @@
     ["dotnet", "build"],
     ["dotnet", "test"]
   ],
+  "regresion": {
+    "siempre": [],
+    "omitidas": [["{python}", "-m", "unittest", "discover", "-s", "tests/orchestrator"]]
+  },
   "rutas_protegidas": [
     "CLAUDE.md", "AGENTS.md", "*.bat", ".gitattributes", ".gitignore", ".gitmodules",
     ".claude/*", ".codex/*", ".mcp.json", ".github/*", ".vscode/*",
     "tools/orchestrator/*", "tests/orchestrator/*",
     "docs/BACKLOG.json", "docs/BACKLOG.md", "docs/models.json",
-    "docs/HANDOFF.md", "docs/STATUS.md", "docs/evidence/*"
+    "docs/HANDOFF.md", "docs/STATUS.md", "docs/evidence/*",
+    "docs/GAME_DESIGN.md", "docs/PROPOSALS.md", "docs/VALIDATION.md"
   ],
   "claude": {
     "herramientas": ["Read", "Edit", "Write", "Glob", "Grep", "Bash"],

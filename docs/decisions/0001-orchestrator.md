@@ -9,7 +9,7 @@ Python 3.9+ solo con biblioteca estándar. No se sabía qué había instalado en
 
 ## Consecuencias
 
-- **Ramas apiladas.** Cada tarea nace de la anterior, así el avance no espera a integrar y `main` solo cambia con `integrate`.
+- **Ramas.** Sustituido por [ADR 0002](0002-develop-integration.md).
 - **El gestor hace los commits y las pruebas.** El agente no puede declarar por sí solo una tarea como hecha.
 - **Bloqueo del sistema operativo.** Se libera al morir el proceso, sin PID obsoletos.
 - **Trabajo interrumpido.** Se guarda como WIP en su rama; nunca se descarta.

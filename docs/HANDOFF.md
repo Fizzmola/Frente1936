@@ -2,12 +2,12 @@
 
 > Lo actualiza el gestor. Si difiere de Git, prevalece Git.
 
-- **Tarea / estado:** F00-A04 Prueba integral con CLI simuladas · HECHA
+- **Tarea / estado:** F00-A07 Integración automática en develop · HECHA
 - **Último agente:** claude (sesión de arranque)
-- **Rama:** `task/F00-A04-integral` · checkpoint anterior `cc85ddba79e6`
+- **Rama:** `task/F00-A07-integracion-automatica` · checkpoint anterior `2aae606495b3`
 - **Última sincronización conocida:** NO sincronizado: sin acceso a GitHub desde la sesión de arranque
-- **Objetivo:** Probar el flujo completo en repositorios desechables y documentar qué quedó realmente probado.
-- **Resumen:** Suite completa en repositorios desechables con CLI simuladas. Ver docs/evidence/F00-A04.md.
+- **Objetivo:** Integrar en develop cada tarea verificada sin intervención, aislar las bloqueadas y reservar main al usuario.
+- **Resumen:** Integración automática en develop, aislamiento de bloqueos, regresión acumulada y ensayo de relevo implementados; probado en Linux con Git real y agentes simulados.
 - **Motivo del resultado:** —
 - **Pendiente:** —
 - **Limitaciones:** Verificado en Linux, no en el PC del usuario
@@ -15,14 +15,15 @@
 
 ## Archivos modificados
 
-- `docs/evidence/F00-A04.md`
+- `tools/orchestrator/`
+- `docs/decisions/0002-develop-integration.md`
 
 ## Comprobaciones reales
 
-- `suite completa` → 0
+- `tests/orchestrator` → 0
 
 ## Siguiente acción
 
-En el PC Windows: instalar lo que falte según README.md y ejecutar SETUP.bat (F00-A05). Después, START.bat.
+Completar F00-005.
 
-Siguiente tarea seleccionable: ninguna; revisar bloqueos
+Siguiente tarea seleccionable: F00-005 · perfil CRITICO

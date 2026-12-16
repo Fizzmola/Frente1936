@@ -7,7 +7,7 @@ import time
 import unittest
 from unittest import mock
 
-from base import C, ConRepo, G, P, RAIZ, escribe, tarea, verificados
+from base import C, ConRepo, G, P, RAIZ, cola, escribe, tarea, verificados
 
 A, B, D = "F00-001", "F00-002", "F00-003"
 CUOTA = "You've hit your session limit · resets 3:45pm"
@@ -22,7 +22,9 @@ class Bucle(ConRepo):
         self.assertEqual([x["modelo"] for x in self.llamadas()], ["haiku", "sonnet", "opus"])
         self.assertEqual([self.estado(x)["estado"] for x in (A, B, D)], ["HECHA"] * 3)
         self.limpio()
-        self.assertTrue(self.g("branch", "--show-current").startswith("task/F00-003"))
+        self.assertEqual(self.g("branch", "--show-current"), "develop")
+        self.assertTrue(self.estado(D)["rama"].startswith("task/F00-003"))
+        self.assertEqual(self.g("rev-parse", "develop"), self.g("rev-parse", self.estado(D)["rama"]))
         self.assertEqual(self.g("rev-list", "--count", "main"), "1")  # main no se integra sola
         self.assertIn("HECHA", (self.raiz / "docs/HANDOFF.md").read_text(encoding="utf-8"))
         self.assertIn("F00-003", (self.raiz / "docs/STATUS.md").read_text(encoding="utf-8"))
@@ -292,8 +294,8 @@ class Remoto(ConRepo):
         self.g("remote", "add", "origin", str(self.bare))
         self.g("push", "-q", "origin", "main")
         self.conectado(max_tareas=1).ejecutar()
-        rama = self.g("branch", "--show-current")
-        self.assertEqual(self.g("rev-parse", "HEAD"), self.g("rev-parse", f"origin/{rama}"))
+        for rama in ("develop", self.estado(A)["rama"]):
+            self.assertEqual(self.g("rev-parse", "HEAD"), self.g("rev-parse", f"origin/{rama}"))
         original, self.raiz = self.raiz, self.tmp / "clon"
         subprocess.run(["git", "clone", "-q", str(self.bare), str(self.raiz)], check=True, capture_output=True)
         for k, v in (("user.name", "Otro"), ("user.email", "otro@example.invalid"), ("commit.gpgsign", "false")):
@@ -307,9 +309,9 @@ class Remoto(ConRepo):
     def test_divergencia_no_se_sobrescribe(self):
         self.preparar(tarea(A), guion=[escribe(A)])
         self.g("remote", "add", "origin", str(self.bare))
-        self.g("push", "-q", "origin", "main")
+        self.g("checkout", "-q", "-b", "develop")
         self.g("commit", "-q", "--allow-empty", "-m", "remoto")
-        self.g("push", "-q", "origin", "main")
+        self.g("push", "-q", "origin", "main", "develop")
         self.g("reset", "-q", "--hard", "HEAD~1")
         self.g("commit", "-q", "--allow-empty", "-m", "local")
         self.assertEqual(self.conectado().ejecutar(), G.NECESITA_USUARIO)
@@ -362,10 +364,128 @@ class Configuracion(ConRepo):
 
     def test_verifica_cada_modelo_y_cierra_validacion_solo_en_windows(self):
         g = self.preparar_setup()
+        g.ensayar_relevo = lambda: (True, "sustituido")
         self.assertEqual(g.configurar(lambda _: "s"), G.OK)
         self.assertEqual({x["modelo"] for x in self.llamadas() if x["cli"] == "claude"}, {"haiku", "sonnet", "opus"})
         self.assertTrue(all("Read" == x["args"][x["args"].index("--tools") + 1] for x in self.llamadas() if x["cli"] == "claude"))
         self.assertEqual(self.estado("F00-A05")["estado"], "HECHA" if os.name == "nt" else "BLOQUEADA")
+
+    def _setup_windows(self, sincronizado=True, dotnet="10.0.100"):
+        g = self.preparar_setup()
+        (self.raiz / "docs/VALIDATION.md").write_text("# V\n<!-- AUTO -->\n<!-- /AUTO -->\n", encoding="utf-8")
+        C.guardar(self.raiz / "docs/BACKLOG.json", cola(
+            tarea("F00-A05", estado="BLOQUEADA"), tarea("F00-A06", estado="BLOQUEADA"),
+            tarea(A, estado="BLOQUEADA", bloqueos=["FALTA_DOTNET: instalar"])))
+        self.g("add", "-A")
+        self.g("commit", "-q", "-m", "validacion")
+        g.es_windows = lambda: True
+        g.ensayar_relevo = lambda: (True, "sustituido")
+        g.repo.sincronizadas = lambda *r: (sincronizado, "3 ramas" if sincronizado else "sin remoto")
+        real = G.entorno.auditar
+
+        def auditar(raiz):
+            d = real(raiz)
+            d["herramientas"][".NET SDK"] = dotnet
+            return d
+        with mock.patch.object(G.entorno, "auditar", auditar):
+            self.assertEqual(g.configurar(lambda _: "s"), G.OK)
+
+    def test_en_windows_registra_lo_real_y_desbloquea(self):
+        self._setup_windows()
+        self.assertEqual([self.estado(x)["estado"] for x in ("F00-A05", "F00-A06", A)], ["HECHA", "HECHA", "PENDIENTE"])
+        self.assertIn("opus-observado", (self.raiz / "docs/VALIDATION.md").read_text(encoding="utf-8"))
+        self.limpio()
+
+    def test_sin_sincronizar_no_da_por_validado_el_relevo(self):
+        self._setup_windows(sincronizado=False, dotnet="no detectado")
+        self.assertEqual([self.estado(x)["estado"] for x in ("F00-A05", "F00-A06", A)], ["HECHA", "BLOQUEADA", "BLOQUEADA"])
+        self.assertIn("sin remoto", self.estado("F00-A06")["bloqueos"][0])
+
+
+def prueba_de(archivo, valor):
+    return (f"import unittest, pathlib\nclass T(unittest.TestCase):\n def test(self): "
+            f"self.assertEqual(pathlib.Path({archivo!r}).read_text(), {valor!r})\n")
+
+
+class Integracion(ConRepo):
+    def test_lo_bloqueado_no_entra_en_develop_y_se_puede_retomar(self):
+        roto = {"archivos": {"src/roto.txt": "x"}}
+        self.preparar(tarea(A, prioridad=1), tarea(B), tarea(D, dependencias=[A]), guion=[roto, {}, {}, escribe(B)])
+        self.assertEqual(self.gestor().ejecutar(), G.NECESITA_USUARIO)
+        self.assertEqual([self.estado(x)["estado"] for x in (A, B, D)], ["BLOQUEADA", "HECHA", "PENDIENTE"])
+        self.assertEqual(self.g("branch", "--show-current"), "develop")
+        self.assertFalse((self.raiz / "src/roto.txt").exists())
+        self.assertIn("src/roto.txt", self.g("ls-tree", "-r", "--name-only", self.estado(A)["rama"]))
+        self.guion(escribe(A), escribe(D))
+        self.gestor(max_tareas=2).ejecutar(reabrir=A)
+        self.assertEqual([self.estado(x)["estado"] for x in (A, B, D)], ["HECHA"] * 3)
+        for f in ("roto", A, B, D):
+            self.assertTrue((self.raiz / f"src/{f}.txt").exists(), f)
+        self.limpio()
+
+    def test_conflicto_al_retomar_se_detiene_sin_perder_nada(self):
+        choque = {"archivos": {"src/comun.txt": "version A"}}
+        self.preparar(tarea(A, prioridad=1), tarea(B), guion=[choque, {}, {}, {"archivos": {
+            "src/comun.txt": "version B", f"src/{B}.txt": "b"}}])
+        self.gestor().ejecutar()
+        self.assertEqual(self.gestor().ejecutar(reabrir=A), G.NECESITA_USUARIO)
+        self.assertEqual(self.g("branch", "--show-current"), "develop")
+        self.limpio()
+        self.assertEqual(self.g("show", f"{self.estado(A)['rama']}:src/comun.txt"), "version A")
+
+    def test_un_agente_no_ejecuta_las_validaciones_de_setup(self):
+        self.preparar(tarea(A, estado="BLOQUEADA", solo_setup=True), tarea(B))
+        self.assertEqual(self.gestor().ejecutar(reabrir=A), G.NECESITA_USUARIO)
+        self.assertEqual(self.llamadas(), [])
+
+    def test_dos_bloqueos_detienen_la_ejecucion(self):
+        self.preparar(tarea(A), tarea(B), tarea(D), guion=[{}] * 9)
+        self.assertEqual(self.gestor().ejecutar(), G.NECESITA_USUARIO)
+        self.assertEqual(len(self.llamadas()), 6)
+
+    def test_regresion_impide_integrar(self):
+        orden = [["{python}", "-m", "unittest", "discover", "-s", "t"]]
+        self.preparar(tarea(A, pruebas=orden), tarea(B, dependencias=[A]), guion=[
+            {"archivos": {f"src/{A}.txt": "bien", "t/test_a.py": prueba_de(f"src/{A}.txt", "bien")}},
+            {"archivos": {f"src/{A}.txt": "mal", f"src/{B}.txt": "b"}},
+            {"archivos": {f"src/{A}.txt": "bien"}}])
+        self.gestor(max_tareas=2).ejecutar()
+        self.assertEqual([x["clase"] for x in self.estado(B)["evidencia"]], ["TEST_FAILED", "DONE"])
+        self.assertIn("regresión", self.llamadas()[2]["prompt"])
+        self.assertEqual((self.raiz / f"src/{A}.txt").read_text(encoding="utf-8"), "bien")
+
+    def test_revision_posterior_no_detiene_pero_protege_main(self):
+        con_revision = tarea(A, aceptacion=[{"tipo": "archivo", "ruta": f"src/{A}.txt", "texto": "x"},
+                                            {"tipo": "revision", "texto": "mirar en pantalla"}])
+        self.preparar(con_revision, tarea(B, dependencias=[A]), guion=[escribe(A), escribe(B)])
+        self.gestor(max_tareas=2).ejecutar()
+        self.assertEqual(self.estado(B)["estado"], "HECHA")
+        self.assertEqual(self.gestor().integrar(), G.NECESITA_USUARIO)
+        self.assertEqual(self.g("rev-list", "--count", "main"), "1")
+        self.assertEqual(self.gestor().aprobar(A), G.OK)
+        self.assertEqual(self.gestor().integrar(), G.OK)
+        self.assertEqual(self.g("rev-parse", "main"), self.g("rev-parse", "develop"))
+
+    def test_completa_una_integracion_interrumpida(self):
+        self.preparar(tarea(A), tarea(B), guion=[escribe(A), escribe(B)])
+        with mock.patch.object(G.Gestor, "consolidar", side_effect=[None, KeyboardInterrupt]):
+            self.gestor().ejecutar()
+        self.assertNotEqual(self.g("rev-parse", "develop"), self.g("rev-parse", "HEAD"))
+        self.gestor(max_tareas=1).ejecutar()
+        self.assertEqual([x["prompt"].count(A) > 0 for x in self.llamadas()][0], True)
+        self.assertEqual((self.estado(A)["estado"], self.estado(B)["estado"], len(self.llamadas())), ("HECHA", "HECHA", 2))
+        self.assertEqual(self.g("branch", "--show-current"), "develop")
+
+    def test_ensayo_de_relevo_distingue_exito_y_fallo(self):
+        self.preparar(tarea(A))
+        uno = {"estado": "PARTIAL", "archivos": {"parte1.txt": "primera"}}
+        for guion, esperado in (([uno, {"archivos": {"parte2.txt": "segunda"}}], True),
+                                ([uno, {"archivos": {"parte1.txt": "otra", "parte2.txt": "segunda"}}], False),
+                                ([{"archivos": {"parte1.txt": "primera", "parte2.txt": "x"}}], False)):
+            self.guion(*guion)
+            bien, motivo = self.gestor().ensayar_relevo()
+            self.assertEqual(bien, esperado, motivo)
+        self.limpio()
 
 
 if __name__ == "__main__":
