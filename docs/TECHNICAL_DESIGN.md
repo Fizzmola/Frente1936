@@ -1,6 +1,6 @@
 # Diseño técnico
 
-Estado: existe la primera versión del núcleo, sin gráficos. Falta compilarla con .NET. Unity es el primer motor a medir ([ADR 0004](decisions/0004-first-engine-candidate.md)).
+Estado: existe la primera versión del núcleo, sin gráficos. Compila y pasa sus pruebas con .NET 10 en Linux y Windows. Unity es el primer motor a medir ([ADR 0004](decisions/0004-first-engine-candidate.md)).
 
 | Archivo de `src/Frente.Core` | Contenido |
 |---|---|
@@ -95,24 +95,7 @@ Hoy están en `BattleTests.cs` y cubren contacto oculto, última posición, obst
 | Victorias por bando en mapa simétrico | |
 | Órdenes cumplidas, rechazadas y motivo | |
 
-### Línea base (2026-12-16, 400 semillas por escala)
-
-Obtenida con el código traducido a Java, no con .NET: hay que repetirla.
-
-| | 10 contra 10 | 32 contra 32 |
-|---|---|---|
-| Batallas terminadas | 400 de 400 | 400 de 400 |
-| Victorias por bando | 206 – 194 | 224 – 176 |
-| Duración mediana | 311 s | 329 s |
-| Bajas medianas | 92 | 339 |
-| Acierto de disparo | 15 % | 17 % |
-| Decisiones sin progreso al moverse | 5,9 % | 5,1 % |
-| A cubierto estando amenazado | 38 % | 38 % |
-| Cambios de acción por bot y minuto | 30 | 26 |
-| Cambios de sector por partida | 5,1 | 3,7 |
-| Vuelcos de ventaja por partida | 0,54 | 0,20 |
-
-Defectos conocidos: quien toma ventaja casi nunca la pierde, sobre todo en 32 contra 32; los bots cambian de idea demasiado; y en esa escala queda una posible ventaja pequeña del bando 0, aún sin explicar.
+Mediciones y evolución: [AI_BASELINE.md](AI_BASELINE.md).
 
 Los umbrales se fijan después de medir la línea base. Una métrica buena no demuestra que la IA sea divertida: hace falta jugar.
 

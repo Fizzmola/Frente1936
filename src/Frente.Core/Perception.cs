@@ -8,7 +8,7 @@ namespace Frente.Core
     /// </summary>
     public sealed class Perception
     {
-        public const double ViewRange = 110.0;
+        public const double ViewRange = 65.0;
         public const double ViewCosine = 0.35;
         private const int ForgetTicks = 500;
 

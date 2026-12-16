@@ -99,6 +99,8 @@ namespace Frente.Core
             for (int i = 0; i < lossTick.Length; i++) lossTick[i] = -1;
             foreach (Soldier s in Soldiers) Spawn(s);
             foreach (Squad q in Squads) q.Update(World, 0);
+            // Cada partida abre con flancos distintos.
+            foreach (Squad q in Squads) q.Flanking = rng.NextDouble() < 0.5;
             replan = true;
         }
 
@@ -265,7 +267,7 @@ namespace Frente.Core
             brain.Decide(s, view);
             Metrics.Decisions++;
             if (s.Mind.Action != before) Metrics.ActionChanges++;
-            bool traveling = s.Mind.Action == BotAction.Advance || s.Mind.Action == BotAction.Investigate || s.Mind.Action == BotAction.TakeCover;
+            bool traveling = s.Mind.Action == BotAction.Advance || s.Mind.Action == BotAction.Investigate || s.Mind.Action == BotAction.TakeCover || s.Mind.Action == BotAction.Withdraw;
             if (traveling)
             {
                 Metrics.TravelDecisions++;
@@ -290,7 +292,8 @@ namespace Frente.Core
 
             double length = Math.Sqrt(intent.MoveX * intent.MoveX + intent.MoveY * intent.MoveY);
             s.Crouched = intent.Crouch;
-            double limit = intent.Crouch ? 1.5 : intent.Run ? 5.2 : 3.0;
+            bool running = intent.Run && !intent.Crouch && !s.Winded;
+            double limit = intent.Crouch ? 1.5 : running ? 5.2 : 3.0;
             double startX = s.X;
             double startY = s.Y;
             if (length > 0.001)
@@ -304,6 +307,12 @@ namespace Frente.Core
             double mx = s.X - startX;
             double my = s.Y - startY;
             s.Speed = Math.Sqrt(mx * mx + my * my) * TicksPerSecond;
+            bool ran = running && s.Speed > 3.5;
+            s.Fatigue = Math.Max(0.0, Math.Min(1.0, s.Fatigue + (ran ? 0.0022 : s.Speed > 0.5 ? -0.0016 : -0.005)));
+            if (s.Fatigue >= 1.0) s.Winded = true;
+            if (s.Fatigue < 0.5) s.Winded = false;
+            double calm = s.Suppression > 0.5 ? -0.002 : 0.0007 + 0.0007 * s.Experience;
+            s.Morale = Math.Max(0.0, Math.Min(1.0, s.Morale + calm));
             if (intent.Fire && Tick >= s.NextShotTick) Shoot(s);
         }
 
@@ -330,7 +339,7 @@ namespace Frente.Core
             shooter.LastShotTick = Tick;
             Metrics.Shots++;
             Events.Add(new GameEvent(Tick, GameEvent.Shot, shooter.Id, -1, shooter.X + shooter.LookX * 40.0, shooter.Y + shooter.LookY * 40.0));
-            double spread = (support ? 0.085 : 0.055) + 0.03 * (1.0 - shooter.Experience) + 0.08 * shooter.Suppression;
+            double spread = (support ? 0.085 : 0.055) + 0.03 * (1.0 - shooter.Experience) + 0.08 * shooter.Suppression + 0.02 * shooter.Fatigue;
             if (shooter.Speed > 0.5) spread += 0.04;
             if (shooter.Crouched) spread *= 0.8;
             double e = rng.NextCentered() * spread;
@@ -351,7 +360,10 @@ namespace Frente.Core
                 double across = Math.Abs(dx * uy - dy * ux);
                 if (across > 2.0 || !World.LineOfSight(shooter.X, shooter.Y, t.X, t.Y)) continue;
                 t.Suppression = Math.Min(1.0, t.Suppression + 0.22);
-                if (across < (t.Crouched ? 0.28 : 0.38) && along < nearest)
+                double width = t.Crouched ? 0.28 : 0.38;
+                // Acertar a quien corre es más difícil cuanto más lejos está.
+                if (t.Speed > 2.0) width *= Math.Max(0.35, 1.0 - along / 70.0);
+                if (across < width && along < nearest)
                 {
                     nearest = along;
                     victim = t;
@@ -362,7 +374,7 @@ namespace Frente.Core
             if (World.CoverAgainst(victim.X, victim.Y, shooter.X, shooter.Y) > 0)
             {
                 double block = 0.3;
-                if (victim.Crouched) block = Tick - victim.LastShotTick < 30 ? 0.55 : 0.9;
+                if (victim.Crouched) block = Tick - victim.LastShotTick < 30 ? 0.45 : 0.8;
                 if (rng.NextDouble() < block) return;
             }
             Metrics.Hits++;
@@ -385,6 +397,14 @@ namespace Frente.Core
             victim.ControllerId = Soldier.AiController;
             victim.Speed = 0.0;
             shooter.Kills++;
+            foreach (Soldier friend in Soldiers)
+            {
+                if (friend.Side != victim.Side || !friend.Alive) continue;
+                double dx = friend.X - victim.X;
+                double dy = friend.Y - victim.Y;
+                if (dx * dx + dy * dy < 18.0 * 18.0) friend.Morale = Math.Max(0.0, friend.Morale - (victim.Role == Role.Leader ? 0.3 : 0.2));
+            }
+            shooter.Morale = Math.Min(1.0, shooter.Morale + 0.1);
             Metrics.Deaths++;
             Squads[ViewIndex(victim)].LossesSinceOrder++;
             Events.Add(new GameEvent(Tick, GameEvent.Death, victim.Id, shooter.Id, victim.X, victim.Y));
@@ -405,6 +425,9 @@ namespace Frente.Core
             s.Alive = true;
             s.Health = 100.0;
             s.Suppression = 0.0;
+            s.Fatigue = 0.0;
+            s.Winded = false;
+            s.Morale = 0.65 + 0.35 * s.Experience;
             s.Crouched = false;
             s.NextShotTick = Tick;
             s.LastShotTick = -1000;

@@ -46,7 +46,7 @@ ol{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto}li{padding:
 </main>
 <script>{
 const $=i=>document.getElementById(i),cv=$('map'),cx=cv.getContext('2d');
-const ACT=['Espera','Avanza','Va a cobertura','Dispara','Cubre fuego','Investiga'],COL=['#6fb7ff','#ff7a5c'],SIDE=['Azul','Rojo'];
+const ACT=['Espera','Avanza','Va a cobertura','Dispara','Cubre fuego','Investiga','Se retira'],COL=['#6fb7ff','#ff7a5c'],SIDE=['Azul','Rojo'];
 let D=null,t=0,on=true,last=0,sel=-1,fog=-1,S=1;
 const clock=f=>{const s=Math.floor(f/2);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const fit=()=>{const r=cv.getBoundingClientRect(),k=Math.min(2,devicePixelRatio||1);cv.width=r.width*k;cv.height=r.width*k*2/3;S=cv.width/(D?D.width:240);draw()};

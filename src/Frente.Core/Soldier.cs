@@ -2,7 +2,7 @@ namespace Frente.Core
 {
     public enum Role { Leader, Rifleman, Support }
 
-    public enum BotAction { Hold, Advance, TakeCover, Engage, Suppress, Investigate }
+    public enum BotAction { Hold, Advance, TakeCover, Engage, Suppress, Investigate, Withdraw }
 
     /// <summary>Lo que un controlador pide. Humano, IA y red usan esta misma estructura.</summary>
     public sealed class Intent
@@ -51,6 +51,11 @@ namespace Frente.Core
         public double Speed;
         public double Health = 100.0;
         public double Suppression;
+        /// <summary>De 0 a 1. Correr cansa; sin aliento no se puede correr. Igual para bots y humanos.</summary>
+        public double Fatigue;
+        public bool Winded;
+        /// <summary>De 0 a 1. Cae con las bajas cercanas y el fuego; se recupera con la escuadra.</summary>
+        public double Morale = 0.8;
         /// <summary>Daño de este paso, que se aplica a todos a la vez.</summary>
         public double PendingDamage;
         public int PendingFrom = -1;
@@ -138,6 +143,10 @@ namespace Frente.Core
         public double ProgressY;
         public int ProgressTick;
         public int ScanTick;
+        /// <summary>Momento en que empezó la acción actual: da continuidad a las decisiones.</summary>
+        public int ActionSince;
+        /// <summary>Perdió la moral y se retira hasta recuperarla.</summary>
+        public bool Shaken;
 
         public void Reset(int tick)
         {
@@ -151,6 +160,8 @@ namespace Frente.Core
             CoverCell = -1;
             CoverUntil = 0;
             ProgressTick = tick;
+            ActionSince = tick;
+            Shaken = false;
         }
     }
 }

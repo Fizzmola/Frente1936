@@ -27,6 +27,9 @@ namespace Frente.Core
         public int RegroupTick;
         /// <summary>Lo decide el mando: sin refuerzos no tiene sentido esperar.</summary>
         public bool ReinforcementsLeft = true;
+        /// <summary>El mando pide esperar en el punto de reunión para atacar junto a otras escuadras.</summary>
+        public bool Coordinated;
+        public bool AtRally;
 
         public double CenterX;
         public double CenterY;
@@ -36,6 +39,9 @@ namespace Frente.Core
         public int MovingHalf;
         public readonly double[] SlotX;
         public readonly double[] SlotY;
+        /// <summary>Puestos protegidos del punto de reunión.</summary>
+        public readonly double[] RallySlotX;
+        public readonly double[] RallySlotY;
 
         public Squad(int index, int side, Soldier[] members)
         {
@@ -46,6 +52,8 @@ namespace Frente.Core
             LeaderId = members[0].Id;
             SlotX = new double[members.Length];
             SlotY = new double[members.Length];
+            RallySlotX = new double[members.Length];
+            RallySlotY = new double[members.Length];
         }
 
         public void Update(World world, int tick)
@@ -88,7 +96,10 @@ namespace Frente.Core
                 StartRegroup(world, tick);
                 return;
             }
-            if (!RallyReached && (Gathered() || CloseContact(tick) || tick - ApproachTick > 600)) RallyReached = true;
+            if (RallyReached) return;
+            bool gathered = Gathered();
+            AtRally = AtRally || gathered;
+            if ((gathered && !Coordinated) || CloseContact(tick) || tick - ApproachTick > 900) RallyReached = true;
         }
 
         private bool Gathered()
@@ -128,6 +139,8 @@ namespace Frente.Core
             int cell = world.NearestFree((CenterX + homeX) / 2.0, CenterY, mirror);
             RallyX = world.CellX(cell);
             RallyY = world.CellY(cell);
+            Sector front = world.Sectors[SectorIndex];
+            AssignSlots(world, RallyX, RallyY, 13.0, 2, front.X, front.Y, RallySlotX, RallySlotY);
         }
 
         /// <summary>El mando pasa al superviviente con más experiencia.</summary>
@@ -149,53 +162,61 @@ namespace Frente.Core
             OrderTick = tick;
             LossesSinceOrder = 0;
             if (!Regrouping) Approach(world, tick);
-            AssignSlots(world, world.Sectors[sectorIndex], enemyX, enemyY);
+            Sector s = world.Sectors[sectorIndex];
+            AssignSlots(world, s.X, s.Y, s.Radius, 1, enemyX, enemyY, SlotX, SlotY);
         }
 
         /// <summary>Fija dónde se reúne la escuadra antes de entrar en el sector.</summary>
         private void Approach(World world, int tick)
         {
             ApproachTick = tick;
+            AtRally = false;
             Sector target = world.Sectors[SectorIndex];
             double dx = target.X - CenterX;
             double dy = target.Y - CenterY;
             double distance = Math.Sqrt(dx * dx + dy * dy);
-            RallyReached = distance < 45.0;
+            // Un ataque conjunto se prepara más lejos, fuera de la vista de los defensores.
+            double back = Coordinated ? 75.0 : 30.0;
+            RallyReached = distance < back + 15.0 && !Coordinated;
             if (!RallyReached)
             {
                 // Punto de reunión a un lado del objetivo: cada escuadra llega por un sitio distinto.
                 double side = (Index % 2 == 0) == Flanking ? 1.0 : -1.0;
-                double rx = target.X - dx / distance * 30.0 - dy / distance * side * 20.0;
-                double ry = target.Y - dy / distance * 30.0 + dx / distance * side * 20.0;
+                double rx = target.X - dx / distance * back - dy / distance * side * 20.0;
+                double ry = target.Y - dy / distance * back + dx / distance * side * 20.0;
                 int cell = world.NearestFree(rx, ry, mirror);
                 RallyX = world.CellX(cell);
                 RallyY = world.CellY(cell);
+                AssignSlots(world, RallyX, RallyY, 13.0, 2, target.X, target.Y, RallySlotX, RallySlotY);
             }
         }
 
-        /// <summary>Reparte puestos dentro del sector, con preferencia por los que protegen del frente.</summary>
-        private void AssignSlots(World world, Sector target, double enemyX, double enemyY)
+        /// <summary>Reparte puestos alrededor de un punto, con preferencia por los que protegen del frente.</summary>
+        private void AssignSlots(World world, double centerX, double centerY, double radius, int bestCover,
+            double enemyX, double enemyY, double[] slotX, double[] slotY)
         {
             int[] taken = new int[Members.Length];
             for (int m = 0; m < Members.Length; m++)
             {
                 // Los miembros se abren en abanico alrededor del centro.
                 double spread = (m - (Members.Length - 1) / 2.0) * 4.5 + (Index % 3 - 1) * 3.0;
-                double fx = enemyX - target.X;
-                double fy = enemyY - target.Y;
+                double fx = enemyX - centerX;
+                double fy = enemyY - centerY;
                 double f = Math.Max(0.01, Math.Sqrt(fx * fx + fy * fy));
-                double wantX = target.X + fx / f * 3.0 - fy / f * spread;
-                double wantY = target.Y + fy / f * 3.0 + fx / f * spread;
+                double wantX = centerX + fx / f * 3.0 - fy / f * spread;
+                double wantY = centerY + fy / f * 3.0 + fx / f * spread;
                 int best = -1;
                 double bestScore = -1e18;
                 for (double oy = -13.0; oy <= 13.0; oy += World.CellSize)
                 {
                     for (double ox = -13.0; ox <= 13.0; ox += World.CellSize)
                     {
-                        int cell = world.CellAt(target.X + ox * mirror, target.Y + oy * mirror);
+                        int cell = world.CellAt(centerX + ox * mirror, centerY + oy * mirror);
                         double x = world.CellX(cell);
                         double y = world.CellY(cell);
-                        if (!world.IsFree(cell) || !target.Contains(x, y)) continue;
+                        double rx = x - centerX;
+                        double ry = y - centerY;
+                        if (!world.IsFree(cell) || rx * rx + ry * ry > radius * radius) continue;
                         bool used = false;
                         for (int k = 0; k < m; k++)
                         {
@@ -205,7 +226,7 @@ namespace Frente.Core
                         double ddx = x - wantX;
                         double ddy = y - wantY;
                         double score = -Math.Sqrt(ddx * ddx + ddy * ddy);
-                        if (world.IsCoverCell(cell) && world.CoverAgainst(x, y, enemyX, enemyY) == 1) score += 6.0;
+                        if (world.IsCoverCell(cell) && world.CoverAgainst(x, y, enemyX, enemyY) >= bestCover) score += bestCover == 1 ? 6.0 : 14.0;
                         if (score > bestScore)
                         {
                             bestScore = score;
@@ -213,10 +234,10 @@ namespace Frente.Core
                         }
                     }
                 }
-                if (best < 0) best = world.NearestFree(target.X, target.Y, mirror);
+                if (best < 0) best = world.NearestFree(centerX, centerY, mirror);
                 taken[m] = best;
-                SlotX[m] = world.CellX(best);
-                SlotY[m] = world.CellY(best);
+                slotX[m] = world.CellX(best);
+                slotY[m] = world.CellY(best);
             }
         }
     }

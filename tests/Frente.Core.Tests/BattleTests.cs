@@ -146,6 +146,89 @@ namespace Frente.Core.Tests
             Assert.True(d[0].Knowledge.Tick[d[1].Id] < 0);
         }
 
+        /// <summary>Batería mínima por modo: 30 partidas sin humanos con sus invariantes.</summary>
+        [Fact]
+        public void ThirtyConquestsKeepTheirInvariants()
+        {
+            double changes = 0.0;
+            double sectorChanges = 0.0;
+            for (int seed = 101; seed <= 130; seed++)
+            {
+                Simulation sim = Create(MatchConfig.Skirmish10(seed));
+                while (!sim.Finished && sim.Tick < 30000)
+                {
+                    sim.Step();
+                    Assert.True(sim.Reinforcements[0] >= 0 && sim.Reinforcements[1] >= 0);
+                }
+                Assert.True(sim.Finished);
+                Assert.True(!sim.EndReason.Equals(""));
+                Assert.True(sim.Metrics.SectorChanges > 0);
+                foreach (Soldier s in sim.Soldiers) Assert.Equal(Soldier.AiController, s.ControllerId);
+                changes += sim.Metrics.ActionChanges / (sim.Metrics.Decisions * 4.0 / Simulation.TicksPerSecond / 60.0);
+                sectorChanges += sim.Metrics.SectorChanges;
+            }
+            // Topes frente a la línea base (30 cambios por minuto y 5 de sector): no se puede volver atrás.
+            Assert.True(changes / 30.0 < 27.0);
+            Assert.True(sectorChanges / 30.0 > 7.0);
+        }
+
+        [Fact]
+        public void FatigueLimitsHumanAndBotAlike()
+        {
+            Simulation sim = Create(MatchConfig.Skirmish10(5));
+            foreach (Soldier s in sim.Soldiers) s.Alive = false;
+            Soldier runner = sim.Soldiers[0];
+            runner.Alive = true;
+            Assert.True(sim.AssignController(0, 99));
+            Intent run = new Intent();
+            run.Run = true;
+            bool winded = false;
+            for (int i = 0; i < 900; i++)
+            {
+                run.MoveY = i / 100 % 2 == 0 ? 1.0 : -1.0;
+                sim.Submit(99, 0, run);
+                sim.Step();
+                if (runner.Winded) winded = true;
+                if (runner.Winded) Assert.True(runner.Speed < 3.2);
+            }
+            Assert.True(winded);
+        }
+
+        [Fact]
+        public void LosingAFriendNearbyLowersMoraleAndItRecovers()
+        {
+            Simulation sim = Create(MatchConfig.Skirmish10(5));
+            Soldier victim = sim.Soldiers[0];
+            Soldier friend = sim.Soldiers[1];
+            double before = friend.Morale;
+            victim.PendingDamage = 500.0;
+            victim.PendingFrom = 10;
+            sim.Step();
+            Assert.True(!victim.Alive);
+            Assert.True(friend.Morale < before - 0.15);
+            double low = friend.Morale;
+            Run(sim, 100);
+            Assert.True(friend.Morale > low);
+        }
+
+        [Fact]
+        public void SideWithFewerSectorsMassesItsSquads()
+        {
+            Simulation sim = Create(MatchConfig.Battle32(3));
+            foreach (Sector s in sim.World.Sectors)
+            {
+                s.Owner = 1;
+                s.Control = 1.0;
+            }
+            sim.Step();
+            int[] count = new int[3];
+            foreach (Squad q in sim.Squads)
+            {
+                if (q.Side == 0) count[q.SectorIndex]++;
+            }
+            Assert.True(Math.Max(count[0], Math.Max(count[1], count[2])) >= 4);
+        }
+
         [Fact]
         public void NobodyEntersAnObstacle()
         {

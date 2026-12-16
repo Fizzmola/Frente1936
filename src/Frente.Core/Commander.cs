@@ -16,6 +16,9 @@ namespace Frente.Core
         private readonly int[] contactTick;
         private readonly double homeEnemyX;
         private readonly double homeEnemyY;
+        /// <summary>Contraataque en marcha: sector elegido y hasta cuándo se insiste.</summary>
+        private int mainTarget = -1;
+        private int mainUntil;
 
         public Commander(World world, int side, Squad[] squads, int population)
         {
@@ -34,6 +37,18 @@ namespace Frente.Core
             CollectReports(tick);
             int[] assigned = new int[world.Sectors.Length];
             bool[] placed = new bool[Squads.Length];
+            int mine = 0;
+            int theirs = 0;
+            foreach (Sector s in world.Sectors)
+            {
+                if (s.Owner == Side) mine++;
+                else if (s.Owner >= 0) theirs++;
+            }
+            // Por detrás en sectores, concentra: gana uno con superioridad en vez de perder en todos.
+            bool behind = theirs > mine;
+            double crowding = behind ? 0.1 : 0.4;
+            ChooseMainTarget(behind, tick);
+            ReleaseGathered(tick);
             foreach (Squad q in Squads)
             {
                 bool attacking = q.SectorIndex >= 0 && world.Sectors[q.SectorIndex].Owner != Side;
@@ -59,7 +74,7 @@ namespace Frente.Core
                     {
                         // Cada bando recorre los sectores desde su propia izquierda: sin ventaja por el orden.
                         int i = Side == 0 ? n : world.Sectors.Length - 1 - n;
-                        double score = Value(Squads[k], i, tick) - assigned[i] * 0.4;
+                        double score = Value(Squads[k], i, tick) - assigned[i] * crowding + (i == mainTarget ? 0.6 : 0.0);
                         if (score > bestScore)
                         {
                             bestScore = score;
@@ -72,7 +87,63 @@ namespace Frente.Core
                 placed[bestSquad] = true;
                 assigned[bestSector]++;
                 Squad chosen = Squads[bestSquad];
-                if (bestSector != chosen.SectorIndex) chosen.Order(world, bestSector, tick, ThreatX(bestSector), ThreatY(bestSector));
+                bool joining = behind && Squads.Length > 1 && bestSector == mainTarget;
+                bool changed = bestSector != chosen.SectorIndex || (joining && !chosen.Coordinated);
+                chosen.Coordinated = joining;
+                if (changed) chosen.Order(world, bestSector, tick, ThreatX(bestSector), ThreatY(bestSector));
+            }
+        }
+
+        /// <summary>
+        /// Elige dónde recuperar terreno: el sector con menos defensores conocidos.
+        /// Lo mantiene un tiempo para que el ataque llegue a producirse.
+        /// </summary>
+        private void ChooseMainTarget(bool behind, int tick)
+        {
+            if (!behind)
+            {
+                mainTarget = -1;
+                return;
+            }
+            bool won = mainTarget >= 0 && world.Sectors[mainTarget].Owner == Side;
+            if (mainTarget >= 0 && !won && tick < mainUntil) return;
+            int previous = mainTarget;
+            mainTarget = -1;
+            double best = 1e18;
+            for (int n = 0; n < world.Sectors.Length; n++)
+            {
+                int i = Side == 0 ? n : world.Sectors.Length - 1 - n;
+                if (world.Sectors[i].Owner == Side) continue;
+                double cost = KnownNear(i, 60.0) + (i == previous ? 3.0 : 0.0);
+                foreach (Squad q in Squads)
+                {
+                    if (q.AliveCount == 0) continue;
+                    double dx = world.Sectors[i].X - q.CenterX;
+                    double dy = world.Sectors[i].Y - q.CenterY;
+                    cost += Math.Sqrt(dx * dx + dy * dy) / 40.0 / Squads.Length;
+                }
+                if (cost < best)
+                {
+                    best = cost;
+                    mainTarget = i;
+                }
+            }
+            mainUntil = tick + 1800;
+        }
+
+        /// <summary>Da la salida a las escuadras que comparten objetivo cuando están todas listas.</summary>
+        private void ReleaseGathered(int tick)
+        {
+            foreach (Squad q in Squads)
+            {
+                if (!q.AtRally || q.RallyReached || q.Regrouping) continue;
+                bool ready = true;
+                foreach (Squad other in Squads)
+                {
+                    bool pending = other.AliveCount > 0 && other.SectorIndex == q.SectorIndex && !other.AtRally && !other.RallyReached && !other.Regrouping;
+                    if (pending) ready = false;
+                }
+                if (ready || tick - q.ApproachTick > 700) q.RallyReached = true;
             }
         }
 

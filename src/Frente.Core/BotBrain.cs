@@ -64,15 +64,18 @@ namespace Frente.Core
             }
             int threat = seen >= 0 ? seen : remembered;
             double threatDistance = threat < 0 ? 1e9 : Distance(me.X, me.Y, know.X[threat], know.Y[threat]);
-            bool threatened = threat >= 0 && threatDistance < 95.0 && tick - know.Tick[threat] < 120;
+            bool threatened = threat >= 0 && threatDistance < Perception.ViewRange && tick - know.Tick[threat] < 120;
             int cover = threat < 0 ? 0 : world.CoverAgainst(me.X, me.Y, know.X[threat], know.Y[threat]);
 
             double mirror = me.Side == 0 ? 1.0 : -1.0;
             bool gathering = !squad.RallyReached;
-            double goalX = gathering ? squad.RallyX + (me.Member % 3 - 1) * mirror * 3.0 : squad.SlotX[me.Member];
-            double goalY = gathering ? squad.RallyY + (me.Member / 3 - 0.5) * mirror * 3.0 : squad.SlotY[me.Member];
+            double goalX = gathering ? squad.RallySlotX[me.Member] : squad.SlotX[me.Member];
+            double goalY = gathering ? squad.RallySlotY[me.Member] : squad.SlotY[me.Member];
             double goalDistance = Distance(me.X, me.Y, goalX, goalY);
             bool myTurn = me.Member % 2 == squad.MovingHalf;
+
+            if (me.Morale < 0.25) mind.Shaken = true;
+            if (me.Morale > 0.5 || !squad.ReinforcementsLeft) mind.Shaken = false;
 
             BotAction best = BotAction.Hold;
             double bestValue = 0.2;
@@ -90,7 +93,8 @@ namespace Frente.Core
                 }
                 else if (threatened)
                 {
-                    value = squad.Regrouping ? 0.74 : myTurn ? 0.78 : 0.4;
+                    // A cubierto y sin ser su turno, cubre a los demás en vez de seguir moviéndose.
+                    value = squad.Regrouping ? 0.74 : myTurn ? 0.78 : cover > 0 ? 0.15 : 0.4;
                     why = myTurn ? "avanza mientras le cubren" : "avanza bajo amenaza";
                     if (!squad.Regrouping && !gathering && myTurn && world.Sectors[squad.SectorIndex].Owner != me.Side)
                     {
@@ -100,32 +104,32 @@ namespace Frente.Core
                     }
                     value -= me.Suppression * 0.45;
                 }
-                if (value + Keep(mind, BotAction.Advance) > bestValue)
+                if (value + Keep(mind, BotAction.Advance, tick) > bestValue)
                 {
                     best = BotAction.Advance;
-                    bestValue = value + Keep(mind, BotAction.Advance);
+                    bestValue = value + Keep(mind, BotAction.Advance, tick);
                     reason = why;
                 }
             }
             if (seen >= 0)
             {
-                double value = 0.86 - threatDistance / 300.0 + (cover == 1 ? 0.1 : 0.0) - me.Suppression * 0.3;
-                if (value + Keep(mind, BotAction.Engage) > bestValue)
+                double value = 0.9 - threatDistance / 200.0 + (cover == 1 ? 0.1 : 0.0) - me.Suppression * 0.3;
+                if (value + Keep(mind, BotAction.Engage, tick) > bestValue)
                 {
                     best = BotAction.Engage;
-                    bestValue = value + Keep(mind, BotAction.Engage);
+                    bestValue = value + Keep(mind, BotAction.Engage, tick);
                     reason = cover == 1 ? "dispara desde cobertura" : "dispara a quien ve";
                 }
             }
             if (threatened && cover == 0)
             {
                 double value = 0.58 + me.Suppression * 0.5 + (me.Health < 60.0 ? 0.15 : 0.0);
-                bool usable = value + Keep(mind, BotAction.TakeCover) > bestValue
+                bool usable = value + Keep(mind, BotAction.TakeCover, tick) > bestValue
                     && FindCover(me, world, know.X[threat], know.Y[threat], tick);
                 if (usable)
                 {
                     best = BotAction.TakeCover;
-                    bestValue = value + Keep(mind, BotAction.TakeCover);
+                    bestValue = value + Keep(mind, BotAction.TakeCover, tick);
                     reason = me.Suppression > 0.3 ? "busca cobertura bajo fuego" : "busca una posición protegida";
                 }
             }
@@ -137,25 +141,32 @@ namespace Frente.Core
                 {
                     double value = me.Role == Role.Support ? 0.6 : 0.45;
                     bool clear = world.LineOfSight(me.X, me.Y, know.X[remembered], know.Y[remembered]);
-                    if (clear && value + Keep(mind, BotAction.Suppress) > bestValue)
+                    if (clear && value + Keep(mind, BotAction.Suppress, tick) > bestValue)
                     {
                         best = BotAction.Suppress;
-                        bestValue = value + Keep(mind, BotAction.Suppress);
+                        bestValue = value + Keep(mind, BotAction.Suppress, tick);
                         reason = "cubre la última posición conocida";
                     }
                 }
                 if (!gathering && goalDistance < 18.0 && threatDistance < 32.0 && age > 40 && know.Confidence[remembered] > 0.3)
                 {
                     double value = 0.5 + (me.Role == Role.Leader ? -0.1 : 0.0);
-                    if (value + Keep(mind, BotAction.Investigate) > bestValue)
+                    if (value + Keep(mind, BotAction.Investigate, tick) > bestValue)
                     {
                         best = BotAction.Investigate;
-                        bestValue = value + Keep(mind, BotAction.Investigate);
+                        bestValue = value + Keep(mind, BotAction.Investigate, tick);
                         reason = "comprueba la última posición conocida";
                     }
                 }
             }
 
+            if (mind.Shaken && best != BotAction.TakeCover)
+            {
+                bool clear = threat < 0 || threatDistance > 70.0;
+                best = clear ? BotAction.Hold : BotAction.Withdraw;
+                reason = clear ? "recupera el ánimo" : "se retira a recuperar el ánimo";
+            }
+            if (best != mind.Action) mind.ActionSince = tick;
             mind.Action = best;
             mind.Reason = reason;
             mind.Target = threat;
@@ -173,6 +184,14 @@ namespace Frente.Core
             {
                 Travel(me, world, world.CellX(mind.CoverCell), world.CellY(mind.CoverCell), true, tick);
             }
+            else if (best == BotAction.Withdraw)
+            {
+                // Se aleja de la amenaza hacia los suyos; si ya está lejos, se protege y espera.
+                double away = Math.Max(1.0, threatDistance);
+                double backX = me.X + (me.X - know.X[threat]) / away * 14.0 - mirror * 10.0;
+                double backY = me.Y + (me.Y - know.Y[threat]) / away * 14.0;
+                Travel(me, world, Math.Max(6.0, Math.Min(world.Width - 6.0, backX)), Math.Max(6.0, Math.Min(world.Height - 6.0, backY)), true, tick);
+            }
             else if (best == BotAction.Investigate)
             {
                 Travel(me, world, know.X[remembered], know.Y[remembered], false, tick);
@@ -189,7 +208,7 @@ namespace Frente.Core
             }
             else
             {
-                intent.Crouch = world.IsCoverCell(world.CellAt(me.X, me.Y)) || threatened;
+                intent.Crouch = true;
                 if (threat >= 0)
                 {
                     LookAt(me, know.X[threat], know.Y[threat]);
@@ -202,9 +221,14 @@ namespace Frente.Core
             Separate(me, view.Friends);
         }
 
-        private static double Keep(BotMind mind, BotAction action)
+        /// <summary>
+        /// Compromiso con lo que ya se está haciendo: fuerte al principio y menor después.
+        /// Solo una situación claramente distinta lo rompe.
+        /// </summary>
+        private static double Keep(BotMind mind, BotAction action, int tick)
         {
-            return mind.Action == action ? 0.16 : 0.0;
+            if (mind.Action != action) return 0.0;
+            return tick - mind.ActionSince < 50 ? 0.34 : 0.14;
         }
 
         private static double Distance(double ax, double ay, double bx, double by)
