@@ -810,7 +810,9 @@ class Gestor:
             return
         cola = self.cola()
         pendientes = {x["id"]: x for x in cola["tareas"] if x["id"] in ("F00-A05", "F00-A06") and x["estado"] != "HECHA"}
-        if not pendientes:
+        sin_sdk = [x for x in cola["tareas"] if any(b.startswith("FALTA_DOTNET") for b in x["bloqueos"])]
+        desbloqueadas = sin_sdk if datos["herramientas"][".NET SDK"] != "no detectado" else []
+        if not pendientes and not desbloqueadas:
             return
         if any(x["estado"] == "EN CURSO" for x in cola["tareas"]):
             self.decir("Hay una tarea EN CURSO; repite SETUP.bat al cerrarla para registrar la validación.")
@@ -840,11 +842,9 @@ class Gestor:
                 continue
             t["estado"], t["bloqueos"] = "HECHA", []
             t["evidencia"].append(evidencia)
-        if datos["herramientas"][".NET SDK"] != "no detectado":
-            for t in cola["tareas"]:
-                if any(b.startswith("FALTA_DOTNET") for b in t["bloqueos"]):
-                    t["estado"], t["bloqueos"] = "PENDIENTE", []
-        self.checkpoint(cola, next(iter(pendientes.values())), "Validación en el PC Windows", "Ejecutar START.bat")
+        for t in desbloqueadas:
+            t["estado"], t["bloqueos"] = "PENDIENTE", []
+        self.checkpoint(cola, [*pendientes.values(), *desbloqueadas][0], "Validación en el PC Windows", "Ejecutar START.bat")
         self.poner_estado(intento=None)
         for f in faltan:
             self.decir("  Pendiente de validar: " + f)

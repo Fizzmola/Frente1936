@@ -370,11 +370,11 @@ class Configuracion(ConRepo):
         self.assertTrue(all("Read" == x["args"][x["args"].index("--tools") + 1] for x in self.llamadas() if x["cli"] == "claude"))
         self.assertEqual(self.estado("F00-A05")["estado"], "HECHA" if os.name == "nt" else "BLOQUEADA")
 
-    def _setup_windows(self, sincronizado=True, dotnet="10.0.100"):
+    def _setup_windows(self, sincronizado=True, dotnet="10.0.100", estado="BLOQUEADA"):
         g = self.preparar_setup()
         (self.raiz / "docs/VALIDATION.md").write_text("# V\n<!-- AUTO -->\n<!-- /AUTO -->\n", encoding="utf-8")
         C.guardar(self.raiz / "docs/BACKLOG.json", cola(
-            tarea("F00-A05", estado="BLOQUEADA"), tarea("F00-A06", estado="BLOQUEADA"),
+            tarea("F00-A05", estado=estado), tarea("F00-A06", estado=estado),
             tarea(A, estado="BLOQUEADA", bloqueos=["FALTA_DOTNET: instalar"])))
         self.g("add", "-A")
         self.g("commit", "-q", "-m", "validacion")
@@ -395,6 +395,10 @@ class Configuracion(ConRepo):
         self.assertEqual([self.estado(x)["estado"] for x in ("F00-A05", "F00-A06", A)], ["HECHA", "HECHA", "PENDIENTE"])
         self.assertIn("opus-observado", (self.raiz / "docs/VALIDATION.md").read_text(encoding="utf-8"))
         self.limpio()
+
+    def test_repetir_setup_tras_instalar_dotnet_desbloquea(self):
+        self._setup_windows(estado="HECHA")
+        self.assertEqual(self.estado(A)["estado"], "PENDIENTE")
 
     def test_sin_sincronizar_no_da_por_validado_el_relevo(self):
         self._setup_windows(sincronizado=False, dotnet="no detectado")
