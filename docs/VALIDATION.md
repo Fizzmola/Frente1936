@@ -5,19 +5,23 @@
 ### En el PC del usuario
 
 <!-- AUTO -->
-Última ejecución de SETUP.bat: 2026-12-16T23:08:43+01:00
+Última ejecución de SETUP.bat: 2026-12-16T23:23:50+01:00
 
 | Comprobación real | Resultado |
 |---|---|
-| Pruebas del gestor en Windows | Ran 102 tests in 146.966s · OK |
-| Ramas en GitHub con el mismo SHA | 3 ramas con el mismo SHA |
-| claude · haiku · low | AUTH_REQUIRED · observado claude-haiku-5-5 |
+| Pruebas del gestor en Windows | Ran 103 tests in 142.925s · OK |
+| Ramas en GitHub con el mismo SHA | 4 ramas con el mismo SHA |
+| claude · haiku · low | DONE · observado claude-haiku-5-5 |
+| claude · sonnet · medium | DONE · observado claude-sonnet-5-5 |
+| claude · sonnet · high | DONE · observado claude-sonnet-5-5 |
+| claude · opus · medium | DONE · observado claude-opus-5-5 |
+| claude · opus · high | DONE · observado claude-opus-5-5 |
 | codex · gpt-6.1-terra · low | DONE |
 | codex · gpt-6.2-sol · low | DONE |
 | codex · gpt-6.2-sol · medium | DONE |
 | codex · gpt-6.2-sol · high | DONE |
 | codex · gpt-6.2-astra · high | DONE |
-| Relevo con agentes reales y cuota forzada | NO: falta un proveedor verificado |
+| Relevo con agentes reales y cuota forzada | NO: la tarea terminó como HECHA |
 <!-- /AUTO -->
 
 ### En el PC del usuario, desde una sesión de Claude Code (2026-12-16)

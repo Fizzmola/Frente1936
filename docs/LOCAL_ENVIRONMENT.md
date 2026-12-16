@@ -10,7 +10,7 @@
 | RAM visible (GB) | 31.1 |
 | GPU | AMD Radeon(TM) Graphics (controlador 32.0.21030.2001); NVIDIA GeForce RTX 4080 SUPER (controlador 32.0.16.1088) |
 | VRAM (nvidia-smi) | NVIDIA GeForce RTX 4080 SUPER, 16376 MiB |
-| Espacio libre (GB) | 50.5 |
+| Espacio libre (GB) | 50.1 |
 | Git | git version 2.56.1.windows.2 |
 | Python | 3.13.17 |
 | .NET SDK | 10.0.405 |

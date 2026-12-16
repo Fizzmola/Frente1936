@@ -9,8 +9,8 @@
 | F00-A02 | HECHA | 1 | NORMAL | Adaptadores Claude y Codex | F00-A01 | — |
 | F00-A03 | HECHA | 1 | NORMAL | Bucle acotado, bloqueo, checkpoints y comandos | F00-A02 | — |
 | F00-A04 | HECHA | 1 | CRITICO | Prueba integral con CLI simuladas | F00-A03 | — |
-| F00-A05 | BLOQUEADA | 1 | NORMAL | Validación real en el PC Windows | F00-A04 | Falta: Claude Code verificado en todos los perfiles. Después, repetir SETUP.bat |
-| F00-A06 | BLOQUEADA | 1 | NORMAL | Sincronización, Codex y relevo real | F00-A05 | Falta: Claude Code verificado en todos los perfiles; ensayo de relevo: falta un proveedor verificado. Después, repetir SETUP.bat |
+| F00-A05 | HECHA | 1 | NORMAL | Validación real en el PC Windows | F00-A04 | — |
+| F00-A06 | BLOQUEADA | 1 | NORMAL | Sincronización, Codex y relevo real | F00-A05 | Falta: ensayo de relevo: la tarea terminó como HECHA. Después, repetir SETUP.bat |
 | F00-A07 | HECHA | 1 | CRITICO | Integración automática en develop | F00-A04 | — |
 | F00-A08 | HECHA | 1 | NORMAL | Exigir configuración compartida completa | F00-A07 | — |
 | F00-005 | HECHA | 1 | CRITICO | Actualización del plan maestro | F00-A07 | — |
@@ -37,21 +37,6 @@
 | F02-010 | PENDIENTE | 2 | CRITICO | Menos dudas con el mando adaptable | F02-007 | — |
 | F02-011 | HECHA | 2 | CRITICO | Órdenes del jugador a su escuadra | F03-004 | — |
 | F00-A10 | HECHA | 1 | COMPLEJO | Trabajo alterno entre el PC y la nube | F00-A07 | — |
-
-## F00-A05 · Validación real en el PC Windows
-
-Ejecutar SETUP.bat: pruebas del gestor en Windows, hardware, sesión de Claude Code y modelos por perfil.
-
-**Fuera de alcance:** Instalar software o motores.
-
-**Aceptación:**
-
-- (archivo) Entorno real registrado
-- (archivo) Resultados reales separados de los simulados
-
-**Entorno:** solo en el PC del usuario.
-
-**Notas:** La cierra SETUP.bat; no la ejecuta un agente.
 
 ## F00-A06 · Sincronización, Codex y relevo real
 

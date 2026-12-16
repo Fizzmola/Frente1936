@@ -341,10 +341,8 @@
           "texto": "Resultados reales separados de los simulados"
         }
       ],
-      "estado": "BLOQUEADA",
-      "bloqueos": [
-        "Falta: Claude Code verificado en todos los perfiles. Después, repetir SETUP.bat"
-      ],
+      "estado": "HECHA",
+      "bloqueos": [],
       "notas": "La cierra SETUP.bat; no la ejecuta un agente.",
       "solo_setup": true,
       "intentos": {
@@ -352,7 +350,22 @@
         "correctivos": 0
       },
       "rama": null,
-      "evidencia": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16T23:23:50+01:00",
+          "intento": 1,
+          "agente": "SETUP.bat",
+          "clase": "DONE",
+          "resumen": "Comprobado en el PC; resultados en docs/VALIDATION.md",
+          "pendiente": "",
+          "limitaciones": "Una cuota agotada de verdad solo se verá cuando ocurra.",
+          "archivos": [
+            "docs/LOCAL_ENVIRONMENT.md",
+            "docs/VALIDATION.md"
+          ],
+          "pruebas": []
+        }
+      ],
       "revisiones": [],
       "entorno": "pc"
     },
@@ -379,7 +392,7 @@
       ],
       "estado": "BLOQUEADA",
       "bloqueos": [
-        "Falta: Claude Code verificado en todos los perfiles; ensayo de relevo: falta un proveedor verificado. Después, repetir SETUP.bat"
+        "Falta: ensayo de relevo: la tarea terminó como HECHA. Después, repetir SETUP.bat"
       ],
       "notas": "La cierra SETUP.bat. La cuota del ensayo es forzada.",
       "solo_setup": true,
