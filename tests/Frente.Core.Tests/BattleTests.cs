@@ -187,9 +187,10 @@ namespace Frente.Core.Tests
             {
                 run.MoveY = i / 100 % 2 == 0 ? 1.0 : -1.0;
                 sim.Submit(99, 0, run);
+                bool tired = runner.Winded;
                 sim.Step();
-                if (runner.Winded) winded = true;
-                if (runner.Winded) Assert.True(runner.Speed < 3.2);
+                if (tired) winded = true;
+                if (tired) Assert.True(runner.Speed < 3.2);
             }
             Assert.True(winded);
         }
@@ -290,6 +291,32 @@ namespace Frente.Core.Tests
             Assert.True(!sim.AssignController(12, 99));
             sim.Soldiers[4].Alive = false;
             Assert.True(!sim.AssignController(4, 99));
+        }
+
+        [Fact]
+        public void PlayerSeatFollowsTheLivingAndNeverDuplicatesControl()
+        {
+            Simulation sim = Create(MatchConfig.Skirmish10(5));
+            PlayerSeat seat = new PlayerSeat(1, 0);
+            Assert.True(seat.Enter(sim));
+            int first = seat.SoldierId;
+            Assert.True(seat.Next(sim));
+            Assert.True(seat.SoldierId != first);
+            Assert.Equal(Soldier.AiController, sim.Soldiers[first].ControllerId);
+            for (int i = 0; i < 4000 && !sim.Finished; i++)
+            {
+                sim.Step();
+                seat.Update(sim);
+                int controlled = 0;
+                foreach (Soldier s in sim.Soldiers)
+                {
+                    if (s.ControllerId == 1) controlled++;
+                }
+                Assert.True(controlled <= 1);
+                Assert.True(seat.SoldierId < 0 || sim.Soldiers[seat.SoldierId].Alive);
+            }
+            seat.Leave(sim);
+            foreach (Soldier s in sim.Soldiers) Assert.Equal(Soldier.AiController, s.ControllerId);
         }
 
         [Fact]

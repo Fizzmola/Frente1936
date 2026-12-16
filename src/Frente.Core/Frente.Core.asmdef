@@ -1,0 +1,7 @@
+{
+  "name": "Frente.Core",
+  "rootNamespace": "Frente.Core",
+  "references": [],
+  "autoReferenced": true,
+  "noEngineReferences": true
+}

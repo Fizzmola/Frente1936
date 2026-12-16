@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <!-- Nada compilado dentro de src/: Unity carga esa carpeta como paquete. -->
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
+  </PropertyGroup>
+</Project>

@@ -26,6 +26,8 @@ jobs:
           dotnet-version: "10.0.x"
       - name: Pruebas del núcleo
         run: dotnet test tests/Frente.Core.Tests -c Release --logger "console;verbosity=normal"
+      - name: Comprobar el código de Unity contra una API mínima
+        run: dotnet build tests/Unity.CompileCheck -c Release
       - name: Compilar consola
         run: dotnet build src/Frente.Headless -c Release
       - name: Batería 10 contra 10

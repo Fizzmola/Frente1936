@@ -1,0 +1,7 @@
+{
+  "name": "com.frente.core",
+  "version": "0.1.0",
+  "displayName": "Frente Core",
+  "description": "Simulación e IA de Frente 1936, sin dependencias del motor.",
+  "unity": "6000.3"
+}

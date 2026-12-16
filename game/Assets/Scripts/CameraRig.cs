@@ -1,0 +1,170 @@
+using Frente.Core;
+using UnityEngine;
+
+namespace Frente.Game
+{
+    public enum ViewMode { Free, FirstPerson, ThirdPerson }
+
+    /// <summary>Cámara libre, primera y tercera persona sobre el mismo estado.</summary>
+    public sealed class CameraRig : MonoBehaviour
+    {
+        public ViewMode Mode { get; private set; }
+        /// <summary>Soldado observado cuando no se controla a ninguno; -1 si la cámara es libre.</summary>
+        public int Watched { get; private set; }
+        public float Yaw { get; private set; }
+        public float Pitch { get; private set; }
+
+        private GameSession session;
+        private BattlefieldView view;
+        private Camera cam;
+        private ViewMode playMode = ViewMode.ThirdPerson;
+        private int hidden = -1;
+
+        public void Setup(GameSession owner)
+        {
+            session = owner;
+            view = GetComponent<BattlefieldView>();
+            cam = Camera.main;
+            if (cam == null)
+            {
+                GameObject holder = new GameObject("Cámara");
+                holder.tag = "MainCamera";
+                cam = holder.AddComponent<Camera>();
+                holder.AddComponent<AudioListener>();
+            }
+            cam.nearClipPlane = 0.05f;
+            cam.farClipPlane = 600f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.62f, 0.73f, 0.82f);
+            Watched = -1;
+            Overview();
+        }
+
+        public void BeginBattle(int side)
+        {
+            Watched = -1;
+            hidden = -1;
+            Mode = side < 0 ? ViewMode.Free : playMode;
+            Yaw = side == 1 ? -90f : 90f;
+            Pitch = 5f;
+            if (side < 0) Overview();
+        }
+
+        private void Overview()
+        {
+            Yaw = 0f;
+            Pitch = 48f;
+            cam.transform.position = new Vector3(120f, 85f, -15f);
+            cam.transform.rotation = Quaternion.Euler(Pitch, Yaw, 0f);
+        }
+
+        /// <summary>Soldado al que sigue la cámara, controlado u observado.</summary>
+        public int Subject()
+        {
+            if (session.Seat != null && session.Seat.SoldierId >= 0) return session.Seat.SoldierId;
+            return Watched;
+        }
+
+        private void Update()
+        {
+            if (session.Sim == null) return;
+            if (Input.GetKeyDown(KeyCode.V)) ToggleView();
+            if (Input.GetKeyDown(KeyCode.F)) ToggleFree();
+            if (session.Seat == null && Input.GetKeyDown(KeyCode.Tab)) WatchNext();
+            bool turning = Cursor.lockState == CursorLockMode.Locked || Input.GetMouseButton(1);
+            if (!turning) return;
+            Yaw += Input.GetAxis("Mouse X") * 2.4f;
+            Pitch = Mathf.Clamp(Pitch - Input.GetAxis("Mouse Y") * 2.4f, -70f, 85f);
+        }
+
+        private void ToggleView()
+        {
+            playMode = playMode == ViewMode.FirstPerson ? ViewMode.ThirdPerson : ViewMode.FirstPerson;
+            if (Subject() >= 0) Mode = playMode;
+        }
+
+        /// <summary>Alterna entre espectador y soldado. Al salir, la IA recupera el control.</summary>
+        private void ToggleFree()
+        {
+            if (Mode == ViewMode.Free)
+            {
+                if (session.Seat != null) session.Seat.Enter(session.Sim);
+                if (Subject() >= 0) Mode = playMode;
+                return;
+            }
+            if (session.Seat != null) session.Seat.Leave(session.Sim);
+            Watched = -1;
+            Mode = ViewMode.Free;
+            cam.transform.position += Vector3.up * 8f;
+        }
+
+        private void WatchNext()
+        {
+            Soldier[] all = session.Sim.Soldiers;
+            for (int i = 1; i <= all.Length; i++)
+            {
+                int id = (Watched + i + all.Length) % all.Length;
+                if (!all[id].Alive) continue;
+                Watched = id;
+                Mode = playMode;
+                return;
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (session.Sim == null) return;
+            int subject = Subject();
+            int hide = -1;
+            if (Mode == ViewMode.Free || subject < 0 || !session.Sim.Soldiers[subject].Alive)
+            {
+                Fly();
+            }
+            else
+            {
+                Soldier s = session.Sim.Soldiers[subject];
+                bool controlled = session.Seat != null && session.Seat.SoldierId == subject;
+                Quaternion aim = controlled
+                    ? Quaternion.Euler(Pitch, Yaw, 0f)
+                    : Quaternion.LookRotation(new Vector3((float)s.LookX, -0.08f, -(float)s.LookY));
+                Vector3 eyes = session.PositionOf(subject) + Vector3.up * (s.Crouched ? 1.05f : 1.6f);
+                Vector3 target = eyes;
+                if (Mode == ViewMode.ThirdPerson) target = KeepOutOfWalls(eyes, eyes + aim * new Vector3(0.6f, 0.5f, -3.4f));
+                else hide = subject;
+                bool near = Vector3.Distance(cam.transform.position, target) < 12f;
+                float smooth = controlled || !near ? 1f : Time.deltaTime * 9f;
+                cam.transform.position = Vector3.Lerp(cam.transform.position, target, smooth);
+                cam.transform.rotation = Quaternion.Slerp(cam.transform.rotation, aim, controlled ? 1f : smooth);
+            }
+            if (hide != hidden)
+            {
+                hidden = hide;
+                view.HideForFirstPerson(hide);
+            }
+        }
+
+        private void Fly()
+        {
+            float speed = Input.GetKey(KeyCode.LeftShift) ? 60f : 22f;
+            Vector3 move = new Vector3(Input.GetAxisRaw("Horizontal"), 0f, Input.GetAxisRaw("Vertical"));
+            if (Input.GetKey(KeyCode.E)) move.y += 1f;
+            if (Input.GetKey(KeyCode.Q)) move.y -= 1f;
+            cam.transform.rotation = Quaternion.Euler(Pitch, Yaw, 0f);
+            Vector3 p = cam.transform.position + cam.transform.rotation * move * speed * Time.deltaTime;
+            cam.transform.position = new Vector3(p.x, Mathf.Clamp(p.y, 1f, 200f), p.z);
+        }
+
+        /// <summary>Acerca la cámara si un muro del núcleo se interpone.</summary>
+        private Vector3 KeepOutOfWalls(Vector3 from, Vector3 to)
+        {
+            World world = session.Sim.World;
+            double nearest = 1.0;
+            foreach (Obstacle o in world.Obstacles)
+            {
+                if (!o.Tall && to.y > 1.2f) continue;
+                nearest = System.Math.Min(nearest, o.Enter(from.x, world.Height - from.z, to.x, world.Height - to.z, 0.25));
+            }
+            return Vector3.Lerp(from, to, Mathf.Max(0.1f, (float)nearest * 0.95f));
+        }
+    }
+}

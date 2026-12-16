@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Detecta errores de C# en game/ sin instalar Unity. No demuestra que funcione en el editor. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <NoWarn>CS0649;CS0169;CS0414;CS0067</NoWarn>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../game/Assets/**/*.cs" LinkBase="game" />
+    <ProjectReference Include="../../src/Frente.Core/Frente.Core.csproj" />
+  </ItemGroup>
+</Project>

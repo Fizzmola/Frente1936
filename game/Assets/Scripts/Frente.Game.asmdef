@@ -1,0 +1,6 @@
+{
+  "name": "Frente.Game",
+  "rootNamespace": "Frente.Game",
+  "references": ["Frente.Core"],
+  "autoReferenced": true
+}

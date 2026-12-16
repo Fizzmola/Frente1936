@@ -1,0 +1,7 @@
+{
+  "name": "Frente.Editor",
+  "rootNamespace": "Frente.Editor",
+  "references": ["Frente.Game"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}
