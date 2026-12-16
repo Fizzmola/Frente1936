@@ -204,14 +204,36 @@
           "texto": "Interrupción, cambios sin commit, cuota, permisos y límites probados"
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "HECHA",
       "intentos": {
         "total": 0,
         "correctivos": 0
       },
-      "rama": null,
+      "rama": "task/F00-A03-gestor",
       "bloqueos": [],
-      "evidencia": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión de arranque)",
+          "clase": "DONE",
+          "resumen": "Gestor y comandos implementados y probados en Linux; .bat sin ejecutar en Windows.",
+          "pendiente": "",
+          "limitaciones": "Verificado en Linux, no en el PC del usuario",
+          "archivos": [
+            "tools/orchestrator/gestor.py",
+            "tools/orchestrator/repo.py",
+            "*.bat"
+          ],
+          "pruebas": [
+            {
+              "orden": "test_gestor",
+              "codigo": 0,
+              "final": ""
+            }
+          ]
+        }
+      ],
       "notas": ""
     },
     {

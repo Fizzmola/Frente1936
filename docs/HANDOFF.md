@@ -2,12 +2,12 @@
 
 > Lo actualiza el gestor. Si difiere de Git, prevalece Git.
 
-- **Tarea / estado:** F00-A02 Adaptadores Claude y Codex · HECHA
+- **Tarea / estado:** F00-A03 Bucle acotado, bloqueo, checkpoints y comandos · HECHA
 - **Último agente:** claude (sesión de arranque)
-- **Rama:** `task/F00-A02-adaptadores` · checkpoint anterior `686ee2832025`
+- **Rama:** `task/F00-A03-gestor` · checkpoint anterior `d8ea7a3bacbd`
 - **Última sincronización conocida:** NO sincronizado: sin acceso a GitHub desde la sesión de arranque
-- **Objetivo:** Argumentos seguros, salida estructurada, acceso solo por suscripción y clasificación de errores y cuota.
-- **Resumen:** Adaptadores implementados. La CLI real de Claude aceptó los argumentos y devolvió falta de sesión; Codex solo simulado.
+- **Objetivo:** Bucle con límites, bloqueo exclusivo, diario local, relevo, Git y comandos de Windows.
+- **Resumen:** Gestor y comandos implementados y probados en Linux; .bat sin ejecutar en Windows.
 - **Motivo del resultado:** —
 - **Pendiente:** —
 - **Limitaciones:** Verificado en Linux, no en el PC del usuario
@@ -15,14 +15,16 @@
 
 ## Archivos modificados
 
-- `tools/orchestrator/proveedores.py`
+- `tools/orchestrator/gestor.py`
+- `tools/orchestrator/repo.py`
+- `*.bat`
 
 ## Comprobaciones reales
 
-- `test_proveedores` → 0
+- `test_gestor` → 0
 
 ## Siguiente acción
 
-Implementar F00-A03.
+Completar F00-A04.
 
-Siguiente tarea seleccionable: F00-A03 · perfil NORMAL
+Siguiente tarea seleccionable: F00-A04 · perfil CRITICO

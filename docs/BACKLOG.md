@@ -7,7 +7,7 @@
 | F00-001 | HECHA | 1 | NORMAL | Auditoría inicial, Git y documentación base | — | — |
 | F00-A01 | HECHA | 1 | NORMAL | Cola, selector puro y perfiles | F00-001 | — |
 | F00-A02 | HECHA | 1 | NORMAL | Adaptadores Claude y Codex | F00-A01 | — |
-| F00-A03 | PENDIENTE | 1 | NORMAL | Bucle acotado, bloqueo, checkpoints y comandos | F00-A02 | — |
+| F00-A03 | HECHA | 1 | NORMAL | Bucle acotado, bloqueo, checkpoints y comandos | F00-A02 | — |
 | F00-A04 | PENDIENTE | 1 | CRITICO | Prueba integral con CLI simuladas | F00-A03 | — |
 | F00-A05 | BLOQUEADA | 1 | NORMAL | Validación en el PC Windows | F00-A04 | Requiere el PC del usuario: ejecutar SETUP.bat |
 | F00-002 | PENDIENTE | 1 | COMPLEJO | Protocolo común de benchmark | F00-A04, F00-A05 | — |
@@ -16,16 +16,6 @@
 | F01-001 | BLOQUEADA | 3 | COMPLEJO | Proyecto mínimo del primer motor | F00-003, F00-004 | Falta instalar el motor aprobado en F00-004; después: RESUME.bat F01-001 |
 | F01-002 | PENDIENTE | 3 | CRITICO | Benchmark de renderizado de entidades | F01-001 | — |
 | F01-003 | PENDIENTE | 3 | CRITICO | Benchmark de estado y navegación | F01-002 | — |
-
-## F00-A03 · Bucle acotado, bloqueo, checkpoints y comandos
-
-Bucle con límites, bloqueo exclusivo, diario local, relevo, Git y comandos de Windows.
-
-**Fuera de alcance:** Ejecución permanente e inicio con Windows.
-
-**Aceptación:**
-
-- (pruebas) Interrupción, cambios sin commit, cuota, permisos y límites probados
 
 ## F00-A04 · Prueba integral con CLI simuladas
 
