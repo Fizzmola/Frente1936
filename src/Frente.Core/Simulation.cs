@@ -8,6 +8,7 @@ namespace Frente.Core
         public const int Death = 1;
         public const int SectorChange = 2;
         public const int Shot = 3;
+        public const int PhaseChange = 4;
 
         public readonly int Tick;
         public readonly int Type;
@@ -101,6 +102,7 @@ namespace Frente.Core
             foreach (Squad q in Squads) q.Update(World, 0);
             // Cada partida abre con flancos distintos.
             foreach (Squad q in Squads) q.Flanking = rng.NextDouble() < 0.5;
+            foreach (Rule rule in rules) rule.Begin(this);
             replan = true;
         }
 
@@ -210,6 +212,33 @@ namespace Frente.Core
                 h = h * 31L + (long)(s.Health * 10.0) + s.Kills * 7L + s.Deaths;
             }
             return h * 31L + rng.State();
+        }
+
+        /// <summary>
+        /// Guarda o carga todo lo que influye en lo que pasará después. Los sucesos
+        /// anteriores no se guardan: son historial, no estado.
+        /// </summary>
+        public void Sync(StateCodec c)
+        {
+            Tick = c.Whole(Tick);
+            Finished = c.Flag(Finished);
+            Winner = c.Whole(Winner);
+            replan = c.Flag(replan);
+            rng.Sync(c);
+            c.Wholes(Reinforcements);
+            c.Reals(World.BaseX);
+            c.Wholes(lossTick);
+            c.Wholes(lossSide);
+            foreach (Sector s in World.Sectors)
+            {
+                s.Owner = c.Whole(s.Owner);
+                s.Control = c.Real(s.Control);
+                s.Active = c.Flag(s.Active);
+            }
+            foreach (Soldier s in Soldiers) s.Sync(c);
+            foreach (Squad q in Squads) q.Sync(c);
+            foreach (Commander m in commanders) m.Sync(c);
+            foreach (Rule r in rules) r.Sync(c);
         }
 
         // ---- avance --------------------------------------------------------
@@ -416,10 +445,16 @@ namespace Frente.Core
         {
             int squads = commanders[s.Side].Squads.Length;
             double y = World.Height * (s.SquadIndex + 1.0) / (squads + 1.0) + (s.Member - 2.5) * 2.0;
-            double x = 9.0 + s.Member % 2 * 2.0;
+            double offset = s.Member % 2 * 2.0 - 1.0;
             // El bando 1 es el reflejo exacto del 0.
-            s.X = s.Side == 0 ? x : World.Width - x;
+            s.X = s.Side == 0 ? World.BaseX[0] + offset : World.BaseX[1] - offset;
             s.Y = s.Side == 0 ? y : World.Height - y;
+            if (World.Collides(s.X, s.Y))
+            {
+                int free = World.NearestFree(s.X, s.Y, s.Side == 0 ? 1 : -1);
+                s.X = World.CellX(free);
+                s.Y = World.CellY(free);
+            }
             s.LookX = s.Side == 0 ? 1.0 : -1.0;
             s.LookY = 0.0;
             s.Alive = true;
@@ -434,6 +469,26 @@ namespace Frente.Core
             s.Knowledge.Clear();
             s.Mind.Reset(Tick);
             s.Intent.Stop();
+        }
+
+        public void Replan()
+        {
+            replan = true;
+        }
+
+        public int SideSize(int side)
+        {
+            int n = 0;
+            foreach (Soldier s in Soldiers)
+            {
+                if (s.Side == side) n++;
+            }
+            return n;
+        }
+
+        public void PhaseChanged(int phase)
+        {
+            Events.Add(new GameEvent(Tick, GameEvent.PhaseChange, phase, -1, 0.0, 0.0));
         }
 
         public void SectorChanged(int index, int before, int after)

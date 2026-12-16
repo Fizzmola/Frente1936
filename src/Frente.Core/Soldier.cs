@@ -1,6 +1,37 @@
+using System;
+
 namespace Frente.Core
 {
     public enum Role { Leader, Rifleman, Support }
+
+    public static class Codes
+    {
+        private static readonly Role[] Roles = new Role[] { Role.Leader, Role.Rifleman, Role.Support };
+        private static readonly BotAction[] Actions = new BotAction[] {
+            BotAction.Hold, BotAction.Advance, BotAction.TakeCover, BotAction.Engage,
+            BotAction.Suppress, BotAction.Investigate, BotAction.Withdraw
+        };
+
+        public static Role Sync(StateCodec c, Role value)
+        {
+            int index = 0;
+            for (int i = 0; i < Roles.Length; i++)
+            {
+                if (Roles[i] == value) index = i;
+            }
+            return Roles[Math.Max(0, Math.Min(Roles.Length - 1, c.Whole(index)))];
+        }
+
+        public static BotAction Sync(StateCodec c, BotAction value)
+        {
+            int index = 0;
+            for (int i = 0; i < Actions.Length; i++)
+            {
+                if (Actions[i] == value) index = i;
+            }
+            return Actions[Math.Max(0, Math.Min(Actions.Length - 1, c.Whole(index)))];
+        }
+    }
 
     public enum BotAction { Hold, Advance, TakeCover, Engage, Suppress, Investigate, Withdraw }
 
@@ -14,6 +45,17 @@ namespace Frente.Core
         public bool Run;
         public bool Crouch;
         public bool Fire;
+
+        public void Sync(StateCodec c)
+        {
+            MoveX = c.Real(MoveX);
+            MoveY = c.Real(MoveY);
+            LookX = c.Real(LookX);
+            LookY = c.Real(LookY);
+            Run = c.Flag(Run);
+            Crouch = c.Flag(Crouch);
+            Fire = c.Flag(Fire);
+        }
 
         public void Stop()
         {
@@ -80,6 +122,35 @@ namespace Frente.Core
             Intent.LookX = LookX;
             Knowledge = new Knowledge(population);
         }
+
+        public void Sync(StateCodec c)
+        {
+            ControllerId = c.Whole(ControllerId);
+            Role = Codes.Sync(c, Role);
+            Experience = c.Real(Experience);
+            Alive = c.Flag(Alive);
+            RespawnTick = c.Whole(RespawnTick);
+            X = c.Real(X);
+            Y = c.Real(Y);
+            LookX = c.Real(LookX);
+            LookY = c.Real(LookY);
+            Crouched = c.Flag(Crouched);
+            Speed = c.Real(Speed);
+            Health = c.Real(Health);
+            Suppression = c.Real(Suppression);
+            Fatigue = c.Real(Fatigue);
+            Winded = c.Flag(Winded);
+            Morale = c.Real(Morale);
+            PendingDamage = c.Real(PendingDamage);
+            PendingFrom = c.Whole(PendingFrom);
+            NextShotTick = c.Whole(NextShotTick);
+            LastShotTick = c.Whole(LastShotTick);
+            Kills = c.Whole(Kills);
+            Deaths = c.Whole(Deaths);
+            Intent.Sync(c);
+            Knowledge.Sync(c);
+            Mind.Sync(c);
+        }
     }
 
     /// <summary>Lo que un soldado sabe del adversario. Envejece y puede estar equivocado.</summary>
@@ -102,6 +173,16 @@ namespace Frente.Core
             Visible = new bool[population];
             SeenSince = new int[population];
             Clear();
+        }
+
+        public void Sync(StateCodec c)
+        {
+            c.Reals(X);
+            c.Reals(Y);
+            c.Wholes(Tick);
+            c.Reals(Confidence);
+            c.Flags(Visible);
+            c.Wholes(SeenSince);
         }
 
         public void Clear()
@@ -147,6 +228,26 @@ namespace Frente.Core
         public int ActionSince;
         /// <summary>Perdió la moral y se retira hasta recuperarla.</summary>
         public bool Shaken;
+
+        public void Sync(StateCodec c)
+        {
+            Action = Codes.Sync(c, Action);
+            Target = c.Whole(Target);
+            GoalX = c.Real(GoalX);
+            GoalY = c.Real(GoalY);
+            GoalCell = c.Whole(GoalCell);
+            Path = c.Path(Path);
+            PathIndex = c.Whole(PathIndex);
+            RepathTick = c.Whole(RepathTick);
+            CoverCell = c.Whole(CoverCell);
+            CoverUntil = c.Whole(CoverUntil);
+            ProgressX = c.Real(ProgressX);
+            ProgressY = c.Real(ProgressY);
+            ProgressTick = c.Whole(ProgressTick);
+            ScanTick = c.Whole(ScanTick);
+            ActionSince = c.Whole(ActionSince);
+            Shaken = c.Flag(Shaken);
+        }
 
         public void Reset(int tick)
         {

@@ -72,6 +72,8 @@ namespace Frente.Core
         public int Owner = -1;
         /// <summary>De -1 (bando 0) a 1 (bando 1).</summary>
         public double Control = 0.0;
+        /// <summary>Si ahora se puede disputar. En una ofensiva, solo los de la fase actual.</summary>
+        public bool Active = true;
 
         public Sector(string name, double x, double y, double radius)
         {
@@ -99,6 +101,8 @@ namespace Frente.Core
         public readonly double Height;
         public readonly Obstacle[] Obstacles;
         public readonly Sector[] Sectors;
+        /// <summary>Posición de la base de cada bando. Puede cambiar entre fases.</summary>
+        public readonly double[] BaseX;
         public readonly int Columns;
         public readonly int Rows;
         private readonly bool[] blocked;
@@ -110,6 +114,7 @@ namespace Frente.Core
             Height = height;
             Obstacles = obstacles;
             Sectors = sectors;
+            BaseX = new double[] { 10.0, width - 10.0 };
             Columns = (int)(width / CellSize);
             Rows = (int)(height / CellSize);
             blocked = new bool[Columns * Rows];

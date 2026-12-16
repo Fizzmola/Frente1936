@@ -36,6 +36,19 @@ namespace Frente.Core
             homeEnemyY = world.Height / 2.0;
         }
 
+        public void Sync(StateCodec c)
+        {
+            c.Reals(contactX);
+            c.Reals(contactY);
+            c.Wholes(contactTick);
+            mainTarget = c.Whole(mainTarget);
+            mainUntil = c.Whole(mainUntil);
+            gathering = c.Flag(gathering);
+            assaulting = c.Flag(assaulting);
+            phaseTick = c.Whole(phaseTick);
+            consolidateUntil = c.Whole(consolidateUntil);
+        }
+
         public void Plan(int tick)
         {
             CollectReports(tick);
@@ -45,6 +58,7 @@ namespace Frente.Core
             int theirs = 0;
             foreach (Sector s in world.Sectors)
             {
+                if (!s.Active) continue;
                 if (s.Owner == Side) mine++;
                 else if (s.Owner >= 0) theirs++;
             }
@@ -114,7 +128,7 @@ namespace Frente.Core
             for (int n = 0; n < world.Sectors.Length; n++)
             {
                 int i = Side == 0 ? n : world.Sectors.Length - 1 - n;
-                if (world.Sectors[i].Owner == Side) continue;
+                if (world.Sectors[i].Owner == Side || !world.Sectors[i].Active) continue;
                 double cost = KnownNear(i, 60.0) + (i == previous ? 3.0 : 0.0);
                 foreach (Squad q in Squads)
                 {
@@ -256,6 +270,7 @@ namespace Frente.Core
         private double Value(Squad q, int index, int tick)
         {
             Sector s = world.Sectors[index];
+            if (!s.Active) return -10.0;
             int known = KnownNear(index, 40.0);
             double mine = Side == 0 ? -s.Control : s.Control;
             double value;

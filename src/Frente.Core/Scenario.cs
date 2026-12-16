@@ -1,0 +1,399 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace Frente.Core
+{
+    public static class TextTools
+    {
+        public static string[] Cut(string text, string separator)
+        {
+            List<string> parts = new List<string>();
+            char[] t = text.ToCharArray();
+            char[] s = separator.ToCharArray();
+            int start = 0;
+            int i = 0;
+            while (i <= t.Length - s.Length)
+            {
+                bool equal = true;
+                for (int k = 0; k < s.Length && equal; k++) equal = t[i + k] == s[k];
+                if (!equal)
+                {
+                    i++;
+                    continue;
+                }
+                parts.Add(new string(t, start, i - start));
+                i += s.Length;
+                start = i;
+            }
+            parts.Add(new string(t, start, t.Length - start));
+            return ToArray(parts);
+        }
+
+        public static string[] Words(string line)
+        {
+            List<string> words = new List<string>();
+            char[] t = line.ToCharArray();
+            int start = -1;
+            for (int i = 0; i <= t.Length; i++)
+            {
+                bool space = i == t.Length || t[i] == ' ' || t[i] == '\t' || t[i] == '\r';
+                if (!space && start < 0) start = i;
+                if (space && start >= 0)
+                {
+                    words.Add(new string(t, start, i - start));
+                    start = -1;
+                }
+            }
+            return ToArray(words);
+        }
+
+        private static string[] ToArray(List<string> list)
+        {
+            string[] result = new string[list.Count];
+            int n = 0;
+            foreach (string item in list)
+            {
+                result[n] = item;
+                n++;
+            }
+            return result;
+        }
+
+        /// <summary>Número con punto decimal, sin depender del idioma del equipo. NaN si no lo es.</summary>
+        public static double Number(string word)
+        {
+            char[] t = word.ToCharArray();
+            int i = t.Length > 0 && t[0] == '-' ? 1 : 0;
+            double value = 0.0;
+            double scale = 0.0;
+            bool digits = false;
+            for (; i < t.Length; i++)
+            {
+                if (t[i] == '.' && scale == 0.0)
+                {
+                    scale = 1.0;
+                    continue;
+                }
+                if (t[i] < '0' || t[i] > '9') return double.NaN;
+                digits = true;
+                value = value * 10.0 + (t[i] - '0');
+                scale *= 10.0;
+            }
+            if (!digits) return double.NaN;
+            if (scale > 0.0) value /= scale;
+            return t[0] == '-' ? -value : value;
+        }
+    }
+
+    /// <summary>Fase de una ofensiva: sectores que hay que tomar y bases de cada bando.</summary>
+    public sealed class Phase
+    {
+        public int[] Sectors = new int[0];
+        public double Base0;
+        public double Base1;
+    }
+
+    public sealed class ScenarioResult
+    {
+        public Scenario Scenario;
+        public string Error = "";
+    }
+
+    /// <summary>
+    /// Escenario leído de un texto sencillo, una orden por línea. Se valida entero antes de jugar:
+    /// un escenario imposible se rechaza con el motivo.
+    /// </summary>
+    public sealed class Scenario
+    {
+        public const int Version = 1;
+
+        public string Name = "";
+        public double Width;
+        public double Height;
+        public bool Mirror;
+        public readonly List<Obstacle> Pieces = new List<Obstacle>();
+        public readonly List<Sector> Sectors = new List<Sector>();
+        public readonly List<Phase> Phases = new List<Phase>();
+        public readonly MatchConfig Config = new MatchConfig();
+        public double Base0 = 10.0;
+        public double Base1;
+
+        public static ScenarioResult Read(string text)
+        {
+            ScenarioResult result = new ScenarioResult();
+            Scenario s = new Scenario();
+            string[] lines = TextTools.Cut(text, "\n");
+            bool versioned = false;
+            for (int n = 0; n < lines.Length; n++)
+            {
+                string[] w = TextTools.Words(lines[n]);
+                if (w.Length == 0 || w[0].StartsWith("#")) continue;
+                string problem;
+                if (!versioned)
+                {
+                    bool known = w[0].Equals("version") && w.Length == 2 && TextTools.Number(w[1]) == Version;
+                    problem = known ? "" : "la primera orden debe ser 'version " + Version + "'";
+                    versioned = known;
+                }
+                else
+                {
+                    problem = s.Apply(w, lines[n].Trim());
+                }
+                if (problem.Equals("")) continue;
+                result.Error = "línea " + (n + 1) + ": " + problem;
+                return result;
+            }
+            result.Error = versioned ? s.Validate() : "el escenario está vacío";
+            if (result.Error.Equals("")) result.Scenario = s;
+            return result;
+        }
+
+        private static bool Numbers(string[] w, int from, int count)
+        {
+            if (w.Length != from + count) return false;
+            for (int i = from; i < w.Length; i++)
+            {
+                if (double.IsNaN(TextTools.Number(w[i]))) return false;
+            }
+            return true;
+        }
+
+        private static double At(string[] w, int i)
+        {
+            return TextTools.Number(w[i]);
+        }
+
+        private int SectorIndex(string name)
+        {
+            int i = 0;
+            foreach (Sector s in Sectors)
+            {
+                if (s.Name.Equals(name)) return i;
+                i++;
+            }
+            return -1;
+        }
+
+        private string Apply(string[] w, string line)
+        {
+            string order = w[0];
+            if (order.Equals("name"))
+            {
+                Name = line.Substring(4).Trim();
+                Config.Name = Name;
+                return "";
+            }
+            if (order.Equals("size"))
+            {
+                if (!Numbers(w, 1, 2)) return "se esperaba: size ancho alto";
+                Width = At(w, 1);
+                Height = At(w, 2);
+                Base1 = Width - 10.0;
+                return Width < 40 || Height < 40 || Width > 2000 || Height > 2000 ? "el tamaño debe estar entre 40 y 2000 m" : "";
+            }
+            if (order.Equals("symmetry"))
+            {
+                Mirror = true;
+                return w.Length == 2 && w[1].Equals("180") ? "" : "solo se admite: symmetry 180";
+            }
+            if (order.Equals("wall") || order.Equals("cover"))
+            {
+                if (!Numbers(w, 1, 4) || At(w, 3) <= 0 || At(w, 4) <= 0) return "se esperaba: " + order + " x y ancho alto";
+                Pieces.Add(new Obstacle(At(w, 1), At(w, 2), At(w, 1) + At(w, 3), At(w, 2) + At(w, 4), order.Equals("wall")));
+                return "";
+            }
+            if (order.Equals("sector"))
+            {
+                if (!Numbers(w, 2, 3)) return "se esperaba: sector nombre x y radio";
+                if (SectorIndex(w[1]) >= 0) return "sector repetido: " + w[1];
+                Sectors.Add(new Sector(w[1], At(w, 2), At(w, 3), At(w, 4)));
+                return "";
+            }
+            if (order.Equals("base"))
+            {
+                if (!Numbers(w, 1, 2)) return "se esperaba: base x_bando_0 x_bando_1";
+                Base0 = At(w, 1);
+                Base1 = At(w, 2);
+                return "";
+            }
+            if (order.Equals("force"))
+            {
+                if (!Numbers(w, 1, 3) || (At(w, 1) != 0 && At(w, 1) != 1)) return "se esperaba: force bando soldados refuerzos";
+                if (At(w, 1) == 0)
+                {
+                    Config.Size0 = (int)At(w, 2);
+                    Config.Reinforcements0 = (int)At(w, 3);
+                }
+                else
+                {
+                    Config.Size1 = (int)At(w, 2);
+                    Config.Reinforcements1 = (int)At(w, 3);
+                }
+                return "";
+            }
+            if (order.Equals("minutes") || order.Equals("seed"))
+            {
+                if (!Numbers(w, 1, 1)) return "se esperaba un número";
+                if (order.Equals("seed")) Config.Seed = (long)At(w, 1);
+                else Config.MaxMinutes = (int)At(w, 1);
+                return "";
+            }
+            if (order.Equals("mode"))
+            {
+                if (w.Length == 2 && w[1].Equals("conquest"))
+                {
+                    Config.Offensive = false;
+                    return "";
+                }
+                if (w.Length == 4 && w[1].Equals("offensive") && w[2].Equals("attacker") && (w[3].Equals("0") || w[3].Equals("1")))
+                {
+                    Config.Offensive = true;
+                    Config.Attacker = w[3].Equals("0") ? 0 : 1;
+                    return "";
+                }
+                return "se esperaba: mode conquest, o mode offensive attacker 0|1";
+            }
+            if (order.Equals("phase"))
+            {
+                // phase x_base_0 x_base_1 sector...
+                if (w.Length < 4 || double.IsNaN(At(w, 1)) || double.IsNaN(At(w, 2))) return "se esperaba: phase x_base_0 x_base_1 sector...";
+                Phase p = new Phase();
+                p.Base0 = At(w, 1);
+                p.Base1 = At(w, 2);
+                p.Sectors = new int[w.Length - 3];
+                for (int i = 3; i < w.Length; i++)
+                {
+                    int index = SectorIndex(w[i]);
+                    if (index < 0) return "la fase usa un sector que no existe: " + w[i];
+                    p.Sectors[i - 3] = index;
+                }
+                Phases.Add(p);
+                return "";
+            }
+            return "orden desconocida: " + order;
+        }
+
+        private string Validate()
+        {
+            if (Name.Equals("")) return "falta 'name'";
+            if (Width <= 0) return "falta 'size'";
+            if (Sectors.Count == 0) return "hace falta al menos un sector";
+            if (Config.Size0 < 1 || Config.Size1 < 1 || Config.Size0 > 500 || Config.Size1 > 500) return "cada bando necesita entre 1 y 500 soldados";
+            if (Config.Reinforcements0 < 0 || Config.Reinforcements1 < 0) return "los refuerzos no pueden ser negativos";
+            if (Config.MaxMinutes < 1 || Config.MaxMinutes > 240) return "la duración debe estar entre 1 y 240 minutos";
+            if (Config.Offensive && Phases.Count == 0) return "una ofensiva necesita al menos una fase";
+            if (!Config.Offensive && Phases.Count > 0) return "las fases solo se usan en modo ofensiva";
+            World world = CreateWorld();
+            Pathfinder finder = new Pathfinder(world);
+            foreach (Sector s in world.Sectors)
+            {
+                if (s.Radius < 4 || s.X - s.Radius < 0 || s.Y - s.Radius < 0 || s.X + s.Radius > Width || s.Y + s.Radius > Height)
+                {
+                    return "el sector " + s.Name + " se sale del mapa o es demasiado pequeño";
+                }
+                int goal = world.NearestFree(s.X, s.Y, 1);
+                if (!s.Contains(world.CellX(goal), world.CellY(goal))) return "el sector " + s.Name + " está ocupado por obstáculos";
+                for (int side = 0; side < 2; side++)
+                {
+                    int start = world.NearestFree(side == 0 ? Base0 : Base1, Height / 2.0, 1);
+                    if (start != goal && finder.Find(start, goal, 1).Length == 0) return "no hay camino desde la base " + side + " hasta el sector " + s.Name;
+                }
+            }
+            foreach (Phase p in Phases)
+            {
+                if (p.Base0 < 4 || p.Base1 < 4 || p.Base0 > Width - 4 || p.Base1 > Width - 4) return "una base de fase se sale del mapa";
+            }
+            return "";
+        }
+
+        public World CreateWorld()
+        {
+            Obstacle[] obstacles = new Obstacle[Pieces.Count * (Mirror ? 2 : 1)];
+            int i = 0;
+            foreach (Obstacle o in Pieces)
+            {
+                obstacles[i] = new Obstacle(o.X0, o.Y0, o.X1, o.Y1, o.Tall);
+                if (Mirror) obstacles[Pieces.Count + i] = new Obstacle(Width - o.X1, Height - o.Y1, Width - o.X0, Height - o.Y0, o.Tall);
+                i++;
+            }
+            Sector[] sectors = new Sector[Sectors.Count];
+            i = 0;
+            foreach (Sector s in Sectors)
+            {
+                sectors[i] = new Sector(s.Name, s.X, s.Y, s.Radius);
+                i++;
+            }
+            World world = new World(Width, Height, obstacles, sectors);
+            world.BaseX[0] = Base0;
+            world.BaseX[1] = Base1;
+            return world;
+        }
+
+        public Rule[] CreateRules()
+        {
+            if (!Config.Offensive) return Config.Conquest();
+            Phase[] phases = new Phase[Phases.Count];
+            int i = 0;
+            foreach (Phase p in Phases)
+            {
+                phases[i] = p;
+                i++;
+            }
+            return new Rule[] { new SectorControlRule(), new ReinforcementRule(), new OffensiveRule(Config.Attacker, phases, Config.MaxMinutes * 60 * Simulation.TicksPerSecond) };
+        }
+
+        public Simulation Start()
+        {
+            return new Simulation(CreateWorld(), Config, CreateRules());
+        }
+
+        /// <summary>Vuelve a escribir el escenario. Se usa para incluirlo en las batallas guardadas.</summary>
+        public static string Write(Scenario s)
+        {
+            StringBuilder o = new StringBuilder();
+            o.Append("version ").Append(Version).Append("\nname ").Append(s.Name);
+            o.Append("\nsize ").Append(Plain(s.Width)).Append(" ").Append(Plain(s.Height)).Append("\n");
+            if (s.Mirror) o.Append("symmetry 180\n");
+            o.Append("base ").Append(Plain(s.Base0)).Append(" ").Append(Plain(s.Base1)).Append("\n");
+            foreach (Obstacle p in s.Pieces)
+            {
+                o.Append(p.Tall ? "wall " : "cover ").Append(Plain(p.X0)).Append(" ").Append(Plain(p.Y0)).Append(" ");
+                o.Append(Plain(p.X1 - p.X0)).Append(" ").Append(Plain(p.Y1 - p.Y0)).Append("\n");
+            }
+            foreach (Sector q in s.Sectors)
+            {
+                o.Append("sector ").Append(q.Name).Append(" ").Append(Plain(q.X)).Append(" ").Append(Plain(q.Y)).Append(" ").Append(Plain(q.Radius)).Append("\n");
+            }
+            MatchConfig c = s.Config;
+            o.Append("force 0 ").Append(c.Size0).Append(" ").Append(c.Reinforcements0).Append("\nforce 1 ").Append(c.Size1).Append(" ").Append(c.Reinforcements1);
+            o.Append("\nminutes ").Append(c.MaxMinutes).Append("\nseed ").Append(c.Seed).Append("\n");
+            o.Append(c.Offensive ? "mode offensive attacker " + c.Attacker : "mode conquest").Append("\n");
+            foreach (Phase p in s.Phases)
+            {
+                o.Append("phase ").Append(Plain(p.Base0)).Append(" ").Append(Plain(p.Base1));
+                foreach (int index in p.Sectors)
+                {
+                    int i = 0;
+                    foreach (Sector q in s.Sectors)
+                    {
+                        if (i == index) o.Append(" ").Append(q.Name);
+                        i++;
+                    }
+                }
+                o.Append("\n");
+            }
+            return o.ToString();
+        }
+
+        /// <summary>Hasta tres decimales, con punto en cualquier idioma.</summary>
+        private static string Plain(double value)
+        {
+            long thousandths = (long)Math.Floor(Math.Abs(value) * 1000.0 + 0.5);
+            string text = "" + thousandths / 1000L;
+            long rest = thousandths % 1000L;
+            if (rest > 0L) text = text + "." + (rest < 10L ? "00" : rest < 100L ? "0" : "") + rest;
+            return value < 0.0 && thousandths > 0L ? "-" + text : text;
+        }
+    }
+}

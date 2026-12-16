@@ -21,6 +21,11 @@ namespace Frente.Core
             return state;
         }
 
+        public void Sync(StateCodec c)
+        {
+            state = c.Long(state);
+        }
+
         private int Bits(int count)
         {
             state = (state * Multiplier + 11L) & Mask;

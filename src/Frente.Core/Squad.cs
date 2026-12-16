@@ -61,6 +61,38 @@ namespace Frente.Core
             RallySlotY = new double[members.Length];
         }
 
+        public void Sync(StateCodec c)
+        {
+            LeaderId = c.Whole(LeaderId);
+            SectorIndex = c.Whole(SectorIndex);
+            OrderTick = c.Whole(OrderTick);
+            ApproachTick = c.Whole(ApproachTick);
+            Flanking = c.Flag(Flanking);
+            RallyReached = c.Flag(RallyReached);
+            RallyX = c.Real(RallyX);
+            RallyY = c.Real(RallyY);
+            AvoidSector = c.Whole(AvoidSector);
+            AvoidUntil = c.Whole(AvoidUntil);
+            LossesSinceOrder = c.Whole(LossesSinceOrder);
+            Regrouping = c.Flag(Regrouping);
+            RegroupTick = c.Whole(RegroupTick);
+            ReinforcementsLeft = c.Flag(ReinforcementsLeft);
+            Coordinated = c.Flag(Coordinated);
+            AtRally = c.Flag(AtRally);
+            Committed = c.Flag(Committed);
+            AssaultTick = c.Whole(AssaultTick);
+            LinePosition = c.Real(LinePosition);
+            CenterX = c.Real(CenterX);
+            CenterY = c.Real(CenterY);
+            AliveCount = c.Whole(AliveCount);
+            InContact = c.Flag(InContact);
+            MovingHalf = c.Whole(MovingHalf);
+            c.Reals(SlotX);
+            c.Reals(SlotY);
+            c.Reals(RallySlotX);
+            c.Reals(RallySlotY);
+        }
+
         public void Update(World world, int tick)
         {
             AliveCount = 0;
@@ -142,7 +174,7 @@ namespace Frente.Core
             Regrouping = true;
             RegroupTick = tick;
             RallyReached = false;
-            double homeX = Side == 0 ? 24.0 : world.Width - 24.0;
+            double homeX = Side == 0 ? world.BaseX[0] + 14.0 : world.BaseX[1] - 14.0;
             SetRally(world, world.Sectors[SectorIndex], (CenterX + homeX) / 2.0, CenterY);
         }
 

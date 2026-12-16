@@ -4,7 +4,10 @@ using Frente.Core;
 
 namespace Frente.Headless
 {
-    /// <summary>Uso: Frente.Headless 10|32 semilla_inicial cantidad [repeticion.json]</summary>
+    /// <summary>
+    /// Uso: Frente.Headless 10|32|archivo.scenario semilla_inicial cantidad [repeticion.json]
+    ///      Frente.Headless bench
+    /// </summary>
     public static class Program
     {
         private static int Percent(double part, double total)
@@ -14,7 +17,14 @@ namespace Frente.Headless
 
         public static void Main(string[] args)
         {
-            bool large = args.Length > 0 && int.Parse(args[0]) == 32;
+            if (args.Length > 0 && args[0].Equals("bench"))
+            {
+                Benchmark.Run();
+                return;
+            }
+            string choice = args.Length > 0 ? args[0] : "10";
+            bool preset = choice.Equals("10") || choice.Equals("32");
+            string text = preset ? "" : File.ReadAllText(choice);
             long firstSeed = args.Length > 1 ? long.Parse(args[1]) : 1L;
             int count = args.Length > 2 ? int.Parse(args[2]) : 1;
             int[] wins = new int[3];
@@ -22,8 +32,24 @@ namespace Frente.Headless
             for (int i = 0; i < count; i++)
             {
                 long seed = firstSeed + i;
-                MatchConfig config = large ? MatchConfig.Battle32(seed) : MatchConfig.Skirmish10(seed);
-                Simulation sim = new Simulation(TestField.Create(), config, config.Conquest());
+                MatchConfig config = choice.Equals("32") ? MatchConfig.Battle32(seed) : MatchConfig.Skirmish10(seed);
+                Simulation sim;
+                if (preset)
+                {
+                    sim = new Simulation(TestField.Create(), config, config.Conquest());
+                }
+                else
+                {
+                    ScenarioResult read = Scenario.Read(text);
+                    if (read.Scenario == null)
+                    {
+                        Console.WriteLine("Escenario no válido. " + read.Error);
+                        return;
+                    }
+                    config = read.Scenario.Config;
+                    config.Seed = seed;
+                    sim = read.Scenario.Start();
+                }
                 ReplayWriter replay = args.Length > 3 && i == 0 ? new ReplayWriter(sim) : null;
                 // Peor desventaja de cada bando, en porcentaje de su fuerza inicial.
                 double full = config.Size0 + config.Reinforcements0;

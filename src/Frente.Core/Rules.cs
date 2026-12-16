@@ -6,6 +6,16 @@ namespace Frente.Core
     public abstract class Rule
     {
         public abstract void Tick(Simulation sim);
+
+        /// <summary>Se llama una vez, antes del primer paso.</summary>
+        public virtual void Begin(Simulation sim)
+        {
+        }
+
+        /// <summary>Solo lo necesitan las reglas con memoria propia.</summary>
+        public virtual void Sync(StateCodec c)
+        {
+        }
     }
 
     /// <summary>Dominio de sectores simultáneos según quién tiene más gente dentro.</summary>
@@ -19,6 +29,7 @@ namespace Frente.Core
             for (int i = 0; i < sim.World.Sectors.Length; i++)
             {
                 Sector sector = sim.World.Sectors[i];
+                if (!sector.Active) continue;
                 int difference = 0;
                 foreach (Soldier s in sim.Soldiers)
                 {
@@ -94,6 +105,99 @@ namespace Frente.Core
         }
     }
 
+    /// <summary>
+    /// Ofensiva por fases. El atacante toma los sectores de cada fase; lo tomado queda asegurado
+    /// y el frente avanza. El defensor gana si agota el tiempo o las fuerzas del atacante.
+    /// Con una sola fase es el modo Asalto.
+    /// </summary>
+    public sealed class OffensiveRule : Rule
+    {
+        public readonly int Attacker;
+        public readonly Phase[] Phases;
+        public int Current;
+        public int Deadline;
+        private readonly int phaseTicks;
+
+        public OffensiveRule(int attacker, Phase[] phases, int ticksPerPhase)
+        {
+            Attacker = attacker;
+            Phases = phases;
+            phaseTicks = ticksPerPhase;
+        }
+
+        public override void Begin(Simulation sim)
+        {
+            foreach (Sector s in sim.World.Sectors)
+            {
+                s.Owner = 1 - Attacker;
+                s.Control = Attacker == 0 ? 1.0 : -1.0;
+            }
+            Enter(sim, 0);
+        }
+
+        private void Enter(Simulation sim, int phase)
+        {
+            Current = phase;
+            Deadline = sim.Tick + phaseTicks;
+            for (int i = 0; i < sim.World.Sectors.Length; i++)
+            {
+                bool active = false;
+                foreach (int index in Phases[phase].Sectors)
+                {
+                    if (index == i) active = true;
+                }
+                sim.World.Sectors[i].Active = active;
+            }
+            sim.World.BaseX[0] = Phases[phase].Base0;
+            sim.World.BaseX[1] = Phases[phase].Base1;
+            sim.Replan();
+        }
+
+        public override void Tick(Simulation sim)
+        {
+            bool taken = true;
+            foreach (int index in Phases[Current].Sectors)
+            {
+                if (sim.World.Sectors[index].Owner != Attacker) taken = false;
+            }
+            // Orden fijo: primero la captura y después el agotamiento o el reloj.
+            if (taken)
+            {
+                if (Current + 1 >= Phases.Length)
+                {
+                    sim.Finish(Attacker, "objetivos tomados");
+                    return;
+                }
+                // Cada avance devuelve parte de las fuerzas al atacante.
+                sim.Reinforcements[Attacker] += sim.SideSize(Attacker);
+                Enter(sim, Current + 1);
+                sim.PhaseChanged(Current);
+                return;
+            }
+            if (sim.Reinforcements[Attacker] <= 0 && sim.AliveCount(Attacker) == 0)
+            {
+                sim.Finish(1 - Attacker, "ataque agotado");
+                return;
+            }
+            if (sim.Tick < Deadline) return;
+            bool disputed = false;
+            foreach (int index in Phases[Current].Sectors)
+            {
+                Sector s = sim.World.Sectors[index];
+                // Prórroga mientras el objetivo siga en disputa, con tope de un minuto.
+                if (s.Owner != 1 - Attacker || Math.Abs(s.Control) < 0.98) disputed = true;
+            }
+            if (disputed && sim.Tick < Deadline + 60 * Simulation.TicksPerSecond) return;
+            sim.Finish(1 - Attacker, "la defensa resiste hasta el final");
+        }
+
+        public override void Sync(StateCodec c)
+        {
+            Current = c.Whole(Current);
+            Deadline = c.Whole(Deadline);
+        }
+    }
+
     /// <summary>Ajustes de una partida. Los presets son valores de partida, no límites.</summary>
     public sealed class MatchConfig
     {
@@ -103,7 +207,10 @@ namespace Frente.Core
         public int Size1 = 10;
         public int Reinforcements0 = 60;
         public int Reinforcements1 = 60;
+        /// <summary>En una ofensiva, minutos por fase.</summary>
         public int MaxMinutes = 20;
+        public bool Offensive;
+        public int Attacker;
 
         public static MatchConfig Skirmish10(long seed)
         {

@@ -1,0 +1,193 @@
+using System;
+using System.Text;
+
+namespace Frente.Core
+{
+    /// <summary>
+    /// Escribe o lee el estado con el mismo recorrido, así no pueden desajustarse.
+    /// Los decimales se guardan bit a bit: una batalla cargada continúa igual.
+    /// </summary>
+    public sealed class StateCodec
+    {
+        public const int Version = 1;
+        private readonly StringBuilder output;
+        private readonly char[] input;
+        private int at;
+        /// <summary>Vacío si todo va bien; si no, el primer problema encontrado.</summary>
+        public string Error = "";
+
+        public StateCodec()
+        {
+            output = new StringBuilder();
+            input = new char[0];
+        }
+
+        public StateCodec(string text)
+        {
+            output = null;
+            input = text.ToCharArray();
+        }
+
+        public bool Writing()
+        {
+            return output != null;
+        }
+
+        public bool Failed()
+        {
+            return !Error.Equals("");
+        }
+
+        public void Fail(string why)
+        {
+            if (!Failed()) Error = why;
+        }
+
+        public string Text()
+        {
+            return output.ToString();
+        }
+
+        public long Long(long value)
+        {
+            if (Writing())
+            {
+                output.Append(value).Append(" ");
+                return value;
+            }
+            while (at < input.Length && (input[at] == ' ' || input[at] == '\n' || input[at] == '\r')) at++;
+            bool negative = at < input.Length && input[at] == '-';
+            if (negative) at++;
+            int start = at;
+            long result = 0L;
+            // Se acumula en negativo para admitir el menor valor posible.
+            while (at < input.Length && input[at] >= '0' && input[at] <= '9')
+            {
+                result = result * 10L - (input[at] - '0');
+                at++;
+            }
+            if (at == start)
+            {
+                Fail("guardado incompleto o dañado");
+                return 0L;
+            }
+            return negative ? result : -result;
+        }
+
+        public int Whole(int value)
+        {
+            return (int)Long(value);
+        }
+
+        public double Real(double value)
+        {
+            return BitConverter.Int64BitsToDouble(Long(BitConverter.DoubleToInt64Bits(value)));
+        }
+
+        public bool Flag(bool value)
+        {
+            return Long(value ? 1L : 0L) == 1L;
+        }
+
+        private bool SameSize(int length)
+        {
+            if (Whole(length) == length) return true;
+            Fail("el guardado no corresponde a este escenario");
+            return false;
+        }
+
+        public void Wholes(int[] values)
+        {
+            if (!SameSize(values.Length)) return;
+            for (int i = 0; i < values.Length; i++) values[i] = Whole(values[i]);
+        }
+
+        public void Reals(double[] values)
+        {
+            if (!SameSize(values.Length)) return;
+            for (int i = 0; i < values.Length; i++) values[i] = Real(values[i]);
+        }
+
+        public void Flags(bool[] values)
+        {
+            if (!SameSize(values.Length)) return;
+            for (int i = 0; i < values.Length; i++) values[i] = Flag(values[i]);
+        }
+
+        /// <summary>Lista de longitud variable.</summary>
+        public int[] Path(int[] values)
+        {
+            int length = Whole(values.Length);
+            if (length < 0 || length > 100000 || Failed())
+            {
+                Fail("guardado incompleto o dañado");
+                return values;
+            }
+            int[] result = Writing() ? values : new int[length];
+            for (int i = 0; i < length; i++) result[i] = Whole(result[i]);
+            return result;
+        }
+    }
+
+    public sealed class LoadResult
+    {
+        public Simulation Sim;
+        public string Error = "";
+    }
+
+    /// <summary>Guardado completo de una batalla: escenario, versión, estado y huella de control.</summary>
+    public static class SaveGame
+    {
+        private const string Mark = "FRENTE-1936-BATALLA";
+        private const string Split = "\n=====\n";
+
+        public static string Save(Scenario scenario, Simulation sim)
+        {
+            StateCodec codec = new StateCodec();
+            sim.Sync(codec);
+            string body = codec.Text();
+            string head = Mark + " " + StateCodec.Version;
+            return head + Split + Scenario.Write(scenario) + Split + body + Split + Hash(body);
+        }
+
+        public static LoadResult Load(string text)
+        {
+            LoadResult result = new LoadResult();
+            string[] parts = TextTools.Cut(text, Split);
+            if (parts.Length != 4 || !parts[0].StartsWith(Mark))
+            {
+                result.Error = "no es una batalla guardada o está incompleta";
+                return result;
+            }
+            if (!parts[0].Equals(Mark + " " + StateCodec.Version))
+            {
+                result.Error = "la batalla se guardó con otra versión del juego";
+                return result;
+            }
+            if (!parts[3].Trim().Equals("" + Hash(parts[2])))
+            {
+                result.Error = "el archivo está dañado";
+                return result;
+            }
+            ScenarioResult read = Scenario.Read(parts[1]);
+            if (read.Scenario == null)
+            {
+                result.Error = "escenario del guardado: " + read.Error;
+                return result;
+            }
+            Simulation sim = read.Scenario.Start();
+            StateCodec codec = new StateCodec(parts[2]);
+            sim.Sync(codec);
+            if (codec.Failed()) result.Error = codec.Error;
+            else result.Sim = sim;
+            return result;
+        }
+
+        private static long Hash(string text)
+        {
+            long h = 1469598103934665603L;
+            foreach (char c in text.ToCharArray()) h = (h ^ c) * 1099511628211L;
+            return h;
+        }
+    }
+}
