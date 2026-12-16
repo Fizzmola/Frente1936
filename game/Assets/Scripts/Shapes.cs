@@ -1,0 +1,225 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Frente.Game
+{
+    /// <summary>
+    /// Mallas low-poly generadas por código, con caras planas. Sin modelos externos.
+    /// Todas caben en un cubo de lado 1 centrado en el origen, salvo el prisma, que se apoya en y = 0.
+    /// </summary>
+    public static class Shapes
+    {
+        private static Mesh cube;
+        private static Mesh ico;
+        private static Mesh prism;
+        private static Mesh hex;
+        private static Mesh wedge;
+
+        public static Mesh Cube { get { if (cube == null) cube = MakeCube(); return cube; } }
+        public static Mesh Ico { get { if (ico == null) ico = MakeIco(); return ico; } }
+        /// <summary>Prisma triangular: tejado a dos aguas. Base de ancho 1 en x, alto 1, largo 1 en z.</summary>
+        public static Mesh Prism { get { if (prism == null) prism = MakePrism(); return prism; } }
+        /// <summary>Prisma hexagonal: troncos, cañones, postes.</summary>
+        public static Mesh Hex { get { if (hex == null) hex = MakeHex(); return hex; } }
+        /// <summary>Cuña: un lado alto y otro a ras, para terraplenes y escombros.</summary>
+        public static Mesh Wedge { get { if (wedge == null) wedge = MakeWedge(); return wedge; } }
+
+        /// <summary>Malla con un vértice por esquina de cada triángulo: caras planas, aspecto facetado.</summary>
+        public static Mesh Faceted(string name, List<Vector3> corners)
+        {
+            Vector3[] v = corners.ToArray();
+            int[] t = new int[v.Length];
+            Vector2[] uv = new Vector2[v.Length];
+            for (int i = 0; i < t.Length; i++)
+            {
+                t[i] = i;
+                uv[i] = new Vector2(v[i].x + v[i].z, v[i].y + v[i].z);
+            }
+            Mesh m = new Mesh();
+            m.name = name;
+            if (v.Length > 60000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            m.vertices = v;
+            m.triangles = t;
+            m.uv = uv;
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            return m;
+        }
+
+        /// <summary>Gira los triángulos que miran hacia dentro: Unity dibuja la cara en sentido horario.</summary>
+        private static List<Vector3> Outward(List<Vector3> l, Vector3 center)
+        {
+            for (int i = 0; i < l.Count; i += 3)
+            {
+                Vector3 n = Vector3.Cross(l[i + 1] - l[i], l[i + 2] - l[i]);
+                Vector3 mid = (l[i] + l[i + 1] + l[i + 2]) / 3f;
+                if (Vector3.Dot(n, mid - center) >= 0f) continue;
+                Vector3 swap = l[i + 1];
+                l[i + 1] = l[i + 2];
+                l[i + 2] = swap;
+            }
+            return l;
+        }
+
+        private static void Tri(List<Vector3> list, Vector3 a, Vector3 b, Vector3 c)
+        {
+            list.Add(a);
+            list.Add(b);
+            list.Add(c);
+        }
+
+        private static void Quad(List<Vector3> list, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+        {
+            Tri(list, a, b, c);
+            Tri(list, a, c, d);
+        }
+
+        private static Mesh MakeCube()
+        {
+            List<Vector3> l = new List<Vector3>();
+            Vector3[] p =
+            {
+                new Vector3(-0.5f, -0.5f, -0.5f), new Vector3(0.5f, -0.5f, -0.5f), new Vector3(0.5f, 0.5f, -0.5f), new Vector3(-0.5f, 0.5f, -0.5f),
+                new Vector3(-0.5f, -0.5f, 0.5f), new Vector3(0.5f, -0.5f, 0.5f), new Vector3(0.5f, 0.5f, 0.5f), new Vector3(-0.5f, 0.5f, 0.5f)
+            };
+            Quad(l, p[0], p[3], p[2], p[1]);
+            Quad(l, p[5], p[6], p[7], p[4]);
+            Quad(l, p[4], p[7], p[3], p[0]);
+            Quad(l, p[1], p[2], p[6], p[5]);
+            Quad(l, p[3], p[7], p[6], p[2]);
+            Quad(l, p[4], p[0], p[1], p[5]);
+            return Faceted("Cubo", Outward(l, Vector3.zero));
+        }
+
+        private static Mesh MakeIco()
+        {
+            float t = (1f + Mathf.Sqrt(5f)) / 2f;
+            Vector3[] p =
+            {
+                new Vector3(-1, t, 0), new Vector3(1, t, 0), new Vector3(-1, -t, 0), new Vector3(1, -t, 0),
+                new Vector3(0, -1, t), new Vector3(0, 1, t), new Vector3(0, -1, -t), new Vector3(0, 1, -t),
+                new Vector3(t, 0, -1), new Vector3(t, 0, 1), new Vector3(-t, 0, -1), new Vector3(-t, 0, 1)
+            };
+            for (int i = 0; i < p.Length; i++) p[i] = p[i].normalized * 0.5f;
+            int[] f =
+            {
+                0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8,
+                3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1
+            };
+            List<Vector3> l = new List<Vector3>();
+            for (int i = 0; i < f.Length; i += 3) Tri(l, p[f[i]], p[f[i + 1]], p[f[i + 2]]);
+            return Faceted("Icosaedro", Outward(l, Vector3.zero));
+        }
+
+        private static Mesh MakePrism()
+        {
+            List<Vector3> l = new List<Vector3>();
+            Vector3 a0 = new Vector3(-0.5f, 0f, -0.5f), b0 = new Vector3(0.5f, 0f, -0.5f), c0 = new Vector3(0f, 1f, -0.5f);
+            Vector3 a1 = new Vector3(-0.5f, 0f, 0.5f), b1 = new Vector3(0.5f, 0f, 0.5f), c1 = new Vector3(0f, 1f, 0.5f);
+            Tri(l, a0, c0, b0);
+            Tri(l, b1, c1, a1);
+            Quad(l, a0, a1, c1, c0);
+            Quad(l, b0, c0, c1, b1);
+            Quad(l, a0, b0, b1, a1);
+            return Faceted("Prisma", Outward(l, new Vector3(0f, 0.33f, 0f)));
+        }
+
+        private static Mesh MakeHex()
+        {
+            List<Vector3> l = new List<Vector3>();
+            const int sides = 6;
+            for (int i = 0; i < sides; i++)
+            {
+                float a0 = i * Mathf.PI * 2f / sides;
+                float a1 = (i + 1) * Mathf.PI * 2f / sides;
+                Vector3 p0 = new Vector3(Mathf.Cos(a0) * 0.5f, 0f, Mathf.Sin(a0) * 0.5f);
+                Vector3 p1 = new Vector3(Mathf.Cos(a1) * 0.5f, 0f, Mathf.Sin(a1) * 0.5f);
+                Vector3 up = new Vector3(0f, 0.5f, 0f);
+                Quad(l, p0 - up, p0 + up, p1 + up, p1 - up);
+                Tri(l, up, p1 + up, p0 + up);
+                Tri(l, -up, p0 - up, p1 - up);
+            }
+            return Faceted("Hexágono", Outward(l, Vector3.zero));
+        }
+
+        private static Mesh MakeWedge()
+        {
+            List<Vector3> l = new List<Vector3>();
+            Vector3 a0 = new Vector3(-0.5f, 0f, -0.5f), b0 = new Vector3(0.5f, 0f, -0.5f), c0 = new Vector3(0.5f, 1f, -0.5f);
+            Vector3 a1 = new Vector3(-0.5f, 0f, 0.5f), b1 = new Vector3(0.5f, 0f, 0.5f), c1 = new Vector3(0.5f, 1f, 0.5f);
+            Tri(l, a0, c0, b0);
+            Tri(l, b1, c1, a1);
+            Quad(l, a0, a1, c1, c0);
+            Quad(l, b0, c0, c1, b1);
+            Quad(l, a0, b0, b1, a1);
+            return Faceted("Cuña", Outward(l, new Vector3(0.17f, 0.33f, 0f)));
+        }
+
+        /// <summary>
+        /// Terreno facetado: llano en el campo de batalla y lomas alrededor.
+        /// La simulación es plana; las lomas quedan siempre fuera de la zona de juego.
+        /// </summary>
+        public static Mesh Terrain(float width, float height, float margin, float step, int seed)
+        {
+            float x0 = -margin;
+            float z0 = -margin;
+            int nx = (int)((width + margin * 2f) / step) + 1;
+            int nz = (int)((height + margin * 2f) / step) + 1;
+            float[,] y = new float[nx + 1, nz + 1];
+            for (int i = 0; i <= nx; i++)
+            {
+                for (int j = 0; j <= nz; j++)
+                {
+                    float x = x0 + i * step;
+                    float z = z0 + j * step;
+                    float dx = Mathf.Max(0f, Mathf.Max(-x, x - width));
+                    float dz = Mathf.Max(0f, Mathf.Max(-z, z - height));
+                    float outside = Mathf.Sqrt(dx * dx + dz * dz);
+                    // Diez metros de llano alrededor del campo y después la loma sube poco a poco.
+                    float rise = Mathf.Clamp01((outside - 12f) / 140f);
+                    float noise = Mathf.PerlinNoise(seed + x * 0.012f, seed * 0.5f + z * 0.012f);
+                    float detail = Mathf.PerlinNoise(seed + x * 0.05f, z * 0.05f) - 0.5f;
+                    float inside = outside <= 0f ? (Mathf.PerlinNoise(x * 0.08f, z * 0.08f) - 0.5f) * 0.12f - 0.06f : 0f;
+                    y[i, j] = rise * rise * (10f + 38f * noise) + rise * detail * 4f + inside;
+                }
+            }
+            List<Vector3> l = new List<Vector3>(nx * nz * 6);
+            for (int i = 0; i < nx; i++)
+            {
+                for (int j = 0; j < nz; j++)
+                {
+                    float xa = x0 + i * step;
+                    float za = z0 + j * step;
+                    Vector3 a = new Vector3(xa, y[i, j], za);
+                    Vector3 b = new Vector3(xa + step, y[i + 1, j], za);
+                    Vector3 c = new Vector3(xa + step, y[i + 1, j + 1], za + step);
+                    Vector3 d = new Vector3(xa, y[i, j + 1], za + step);
+                    if ((i + j) % 2 == 0) Quad(l, a, d, c, b);
+                    else
+                    {
+                        Tri(l, a, d, b);
+                        Tri(l, b, d, c);
+                    }
+                }
+            }
+            Mesh m = Faceted("Terreno", l);
+            Vector3[] v = m.vertices;
+            Vector2[] uv = new Vector2[v.Length];
+            for (int i = 0; i < v.Length; i++) uv[i] = new Vector2(v[i].x / 9f, v[i].z / 9f);
+            m.uv = uv;
+            return m;
+        }
+
+        /// <summary>Altura del terreno visual en un punto, para plantar árboles en las lomas.</summary>
+        public static float TerrainHeight(float width, float height, float x, float z, int seed)
+        {
+            float dx = Mathf.Max(0f, Mathf.Max(-x, x - width));
+            float dz = Mathf.Max(0f, Mathf.Max(-z, z - height));
+            float outside = Mathf.Sqrt(dx * dx + dz * dz);
+            float rise = Mathf.Clamp01((outside - 12f) / 140f);
+            float noise = Mathf.PerlinNoise(seed + x * 0.012f, seed * 0.5f + z * 0.012f);
+            float detail = Mathf.PerlinNoise(seed + x * 0.05f, z * 0.05f) - 0.5f;
+            return rise * rise * (10f + 38f * noise) + rise * detail * 4f;
+        }
+    }
+}

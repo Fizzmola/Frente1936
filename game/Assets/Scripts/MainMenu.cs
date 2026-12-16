@@ -1,0 +1,507 @@
+using System.Collections.Generic;
+using Frente.Core;
+using UnityEngine;
+
+namespace Frente.Game
+{
+    /// <summary>
+    /// Menú principal sobre una batalla real de bots. Navegación a la izquierda y contenido a la derecha.
+    /// Lo que aún no existe se muestra como pendiente y no hace nada.
+    /// </summary>
+    public sealed class MainMenu : MonoBehaviour
+    {
+        private enum Page { Home, Custom, Training, Profile, Stats, History, Settings, Credits }
+
+        private static readonly string[] ClassNames = { "Cualquiera", "Fusilero", "Apoyo", "Asalto" };
+        private static readonly string[] RoleNames = { "Soldado de fila", "Jefe de escuadra" };
+        private static readonly string[] DifficultyNames = { "Recluta", "Veterano", "Élite" };
+        private static readonly string[] PresetNames = { "Escaramuza", "Batalla", "Gran batalla", "Solo bots" };
+        private static readonly int[] Sizes = { 0, 10, 16, 20, 24, 32, 40, 50, 64 };
+        private static readonly int[] ConquestMinutes = { 0, 10, 15, 20, 30, 45 };
+        private static readonly int[] PhaseMinutes = { 0, 3, 5, 8, 12 };
+        private static readonly int[] Supplies = { 25, 50, 75, 100, 150, 200, 300 };
+
+        private GameSession session;
+        private Page page = Page.Home;
+        private float opened;
+        private List<Scenario> scenarios;
+        private readonly List<string> modes = new List<string>();
+        private int mode;
+        private int map;
+        private int side;
+        private bool spectator;
+        private int kind;
+        private int role;
+        private int difficulty = 1;
+        private int size;
+        private int minutes;
+        private int supply = 3;
+        private string seed = "1936";
+        private Vector2 historyScroll;
+        private World preview;
+        private Scenario previewOf;
+
+        public void Setup(GameSession owner, CameraRig rig)
+        {
+            session = owner;
+        }
+
+        private void Open(Page next)
+        {
+            if (next == page) return;
+            page = next;
+            opened = Time.unscaledTime;
+        }
+
+        private void Update()
+        {
+            if (!session.InMenu) return;
+            if (Input.GetKeyDown(KeyCode.Escape) && page != Page.Home && !SettingsPanel.Capturing)
+            {
+                Look.PlayBack();
+                Open(Page.Home);
+            }
+        }
+
+        private void OnGUI()
+        {
+            if (!session.InMenu && session.Sim != null) return;
+            Look.Styles();
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            float scale = Screen.height / 900f;
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+            float width = Screen.width / scale;
+            const float height = 900f;
+
+            // Velo oscuro a la izquierda y abajo: el campo de batalla se ve, pero no distrae.
+            Look.FadeRight(new Rect(0f, 0f, Mathf.Min(980f, width * 0.75f), height), 1f);
+            Look.FadeUp(new Rect(0f, height - 260f, width, 260f), 0.8f);
+            Look.Fill(new Rect(0f, 0f, width, height), new Color(0.1f, 0.07f, 0.04f, 0.18f));
+
+            Header();
+            Navigation();
+            float t = Mathf.Clamp01((Time.unscaledTime - opened) / 0.25f);
+            Color before = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, t);
+            Rect content = new Rect(500f + (1f - t) * 30f, 170f, Mathf.Min(920f, width - 560f), 650f);
+            switch (page)
+            {
+                case Page.Home: Home(width); break;
+                case Page.Custom: Custom(content); break;
+                case Page.Training: Training(content); break;
+                case Page.Profile: Profile(content); break;
+                case Page.Stats: Stats(content); break;
+                case Page.History: History(content); break;
+                case Page.Settings: Look.Panel(content); SettingsPanel.Draw(Inset(content, 24f)); break;
+                case Page.Credits: Credits(content); break;
+            }
+            GUI.color = before;
+            Look.Text(new Rect(40f, height - 34f, 900f, 24f), "Alfa 0.2 · contenido provisional · Unity Personal · " + session.Message, Look.Tiny, Look.Pending);
+            Look.EndFrame();
+        }
+
+        private static Rect Inset(Rect r, float by)
+        {
+            return new Rect(r.x + by, r.y + by, r.width - by * 2f, r.height - by * 2f);
+        }
+
+        private void Header()
+        {
+            Look.Fill(new Rect(60f, 58f, 6f, 92f), Look.Accent);
+            Look.Text(new Rect(80f, 40f, 800f, 100f), "FRENTE 1936", Look.Huge, Look.Paper);
+            Look.Text(new Rect(84f, 128f, 800f, 30f), "GUERRA CIVIL ESPAÑOLA  ·  COMBATE DE INFANTERÍA", Look.Small, Look.Gold);
+        }
+
+        private void Navigation()
+        {
+            float x = 60f;
+            float y = 200f;
+            const float w = 390f;
+            const float h = 44f;
+            const float gap = 7f;
+            if (Look.Button(new Rect(x, y, w, h + 8f), "JUGAR", false, false, Look.Heading)) QuickBattle();
+            y += h + 8f + gap;
+            if (Look.Button(new Rect(x, y, w, h), "Partida personalizada", page == Page.Custom)) Open(Page.Custom);
+            y += h + gap;
+            if (Look.Button(new Rect(x, y, w, h), "Campo de entrenamiento  <size=12><color=" + Look.Hex(Look.Pending) + ">PENDIENTE</color></size>", page == Page.Training)) Open(Page.Training);
+            y += h + gap;
+            if (Look.Button(new Rect(x, y, w, h), "Modo espectador", false))
+            {
+                Preset(3);
+                Open(Page.Custom);
+            }
+            y += h + gap + 10f;
+            if (Look.Button(new Rect(x, y, w, h), "Perfil del jugador", page == Page.Profile)) Open(Page.Profile);
+            y += h + gap;
+            if (Look.Button(new Rect(x, y, w, h), "Estadísticas", page == Page.Stats)) Open(Page.Stats);
+            y += h + gap;
+            if (Look.Button(new Rect(x, y, w, h), "Historial de batallas", page == Page.History)) Open(Page.History);
+            y += h + gap + 10f;
+            if (Look.Button(new Rect(x, y, w, h), "Configuración", page == Page.Settings)) Open(Page.Settings);
+            y += h + gap;
+            if (Look.Button(new Rect(x, y, w, h), "Créditos", page == Page.Credits)) Open(Page.Credits);
+            y += h + gap;
+            if (GameSession.HasSave() && Look.Button(new Rect(x, y, w, h), "Cargar batalla guardada")) session.LoadBattle();
+            if (GameSession.HasSave()) y += h + gap;
+            if (Look.Button(new Rect(x, y, w, h), "Salir")) Application.Quit();
+        }
+
+        // ---- inicio ----------------------------------------------------------
+
+        private void Home(float width)
+        {
+            // Ficha del jugador, abajo a la derecha.
+            Rect card = new Rect(width - 440f, 680f, 400f, 150f);
+            Look.Panel(card);
+            Look.Text(new Rect(card.x + 20f, card.y + 14f, 360f, 30f), Records.Name, Look.Heading, Look.Paper);
+            Look.Text(new Rect(card.x + 20f, card.y + 48f, 360f, 24f), Records.Rank() + " · " + Records.Experience + " de experiencia", Look.Small, Look.Gold);
+            Look.Bar(new Rect(card.x + 20f, card.y + 78f, 360f, 10f), Records.RankProgress(), Look.Accent);
+            Look.Text(new Rect(card.x + 20f, card.y + 96f, 360f, 44f), Records.Battles + " batallas · " + Records.Wins + " victorias · " + Records.Kills + " enemigos abatidos", Look.Small, Look.PaperDim);
+
+            Rect news = new Rect(width - 440f, 200f, 400f, 180f);
+            Look.Panel(news);
+            Look.Text(new Rect(news.x + 20f, news.y + 14f, 360f, 30f), "PARTE DE GUERRA", Look.Small, Look.Gold);
+            Look.Text(new Rect(news.x + 20f, news.y + 42f, 360f, 130f),
+                "Mapas y uniformes todavía son provisionales. El primer escenario histórico será Belchite (agosto-septiembre de 1937); está en fase de documentación.\n\nDetrás de este menú combaten bots de verdad.",
+                Look.Small, Look.PaperDim);
+        }
+
+        private void QuickBattle()
+        {
+            Preset(1);
+            Begin();
+        }
+
+        // ---- partida personalizada --------------------------------------------
+
+        private void LoadScenarios()
+        {
+            if (scenarios != null) return;
+            scenarios = session.ListScenarios();
+            modes.Clear();
+            foreach (Scenario s in scenarios)
+            {
+                string m = GameSession.ModeName(s);
+                if (!modes.Contains(m)) modes.Add(m);
+            }
+            if (mode >= modes.Count) mode = 0;
+        }
+
+        private List<int> MapsOfMode()
+        {
+            List<int> list = new List<int>();
+            if (modes.Count == 0) return list;
+            for (int i = 0; i < scenarios.Count; i++)
+            {
+                if (GameSession.ModeName(scenarios[i]) == modes[mode]) list.Add(i);
+            }
+            return list;
+        }
+
+        private int Chosen()
+        {
+            List<int> maps = MapsOfMode();
+            if (maps.Count == 0) return -1;
+            map = Mathf.Clamp(map, 0, maps.Count - 1);
+            return maps[map];
+        }
+
+        private void Preset(int which)
+        {
+            LoadScenarios();
+            spectator = which == 3;
+            kind = 0;
+            role = 0;
+            difficulty = 1;
+            supply = 3;
+            minutes = 0;
+            mode = Mathf.Max(0, modes.IndexOf("Conquista"));
+            map = 0;
+            List<int> maps = MapsOfMode();
+            for (int i = 0; i < maps.Count; i++)
+            {
+                string name = scenarios[maps[i]].Name;
+                if (which == 0 && name.Contains("10")) map = i;
+                if (which > 0 && name.StartsWith("Pueblo")) map = i;
+            }
+            size = which == 0 ? 10 : which == 2 ? 50 : 0;
+        }
+
+        private void Custom(Rect area)
+        {
+            LoadScenarios();
+            Look.Panel(area);
+            if (scenarios.Count == 0)
+            {
+                Look.Text(Inset(area, 24f), "No hay escenarios válidos. " + session.Message, Look.Body, Look.Bad);
+                return;
+            }
+            float x = area.x + 24f;
+            float y = area.y + 20f;
+            float col = (area.width - 72f) / 2f;
+            Look.Text(new Rect(x, y, 400f, 30f), "PARTIDA PERSONALIZADA", Look.Heading, Look.Paper);
+            y += 42f;
+            float pw = (area.width - 48f - 18f) / 4f;
+            for (int i = 0; i < PresetNames.Length; i++)
+            {
+                if (Look.Button(new Rect(x + i * (pw + 6f), y, pw, 34f), PresetNames[i], false, false, Look.Small)) Preset(i);
+            }
+            y += 48f;
+            float top = y;
+            const float h = 38f;
+            const float gap = 5f;
+
+            int index = Chosen();
+            Scenario chosen = scenarios[index];
+            MatchConfig config = chosen.Config;
+            int step = Look.Stepper(new Rect(x, y, col, h), "Modo", modes[mode]);
+            if (step != 0) { mode = Wrap(mode + step, modes.Count); map = 0; minutes = 0; }
+            y += h + gap;
+            List<int> maps = MapsOfMode();
+            step = Look.Stepper(new Rect(x, y, col, h), "Mapa", GameSession.MapName(chosen));
+            if (step != 0) map = Wrap(map + step, maps.Count);
+            index = Chosen();
+            chosen = scenarios[index];
+            config = chosen.Config;
+            y += h + gap;
+            step = Look.Stepper(new Rect(x, y, col, h), "Participación", spectator ? "Espectador (solo bots)" : "Soldado");
+            if (step != 0) spectator = !spectator;
+            y += h + gap;
+            GUI.enabled = !spectator;
+            step = Look.Stepper(new Rect(x, y, col, h), "Bando", config.SideNames[side] + Duty(config, side));
+            if (step != 0) side = 1 - side;
+            y += h + gap;
+            step = Look.Stepper(new Rect(x, y, col, h), "Clase", ClassNames[kind]);
+            if (step != 0) kind = Wrap(kind + step, ClassNames.Length);
+            y += h + gap;
+            step = Look.Stepper(new Rect(x, y, col, h), "Función", RoleNames[role]);
+            if (step != 0) role = 1 - role;
+            y += h + gap;
+            step = Look.Stepper(new Rect(x, y, col, h), "Dificultad de la IA", DifficultyNames[difficulty]);
+            if (step != 0) difficulty = Mathf.Clamp(difficulty + step, 0, 2);
+            GUI.enabled = true;
+
+            float x2 = x + col + 24f;
+            y = top;
+            int people = size == 0 ? config.Size0 : size;
+            int sizeIndex = System.Array.IndexOf(Sizes, size);
+            step = Look.Stepper(new Rect(x2, y, col, h), "Soldados por bando", (size == 0 ? "Los del mapa (" + people + ")" : people.ToString()) + (people > 32 ? " · experimental" : ""));
+            if (step != 0) size = Sizes[Wrap(Mathf.Max(0, sizeIndex) + step, Sizes.Length)];
+            y += h + gap;
+            int squads = (people + 5) / 6;
+            step = Look.Stepper(new Rect(x2, y, col, h), "Escuadras por bando", squads + " de hasta 6");
+            if (step != 0) size = Mathf.Clamp((squads + step) * 6, 6, 96);
+            y += h + gap;
+            int[] durations = config.Offensive ? PhaseMinutes : ConquestMinutes;
+            int durationIndex = Mathf.Max(0, System.Array.IndexOf(durations, minutes));
+            string duration = minutes == 0 ? "La del mapa (" + config.MaxMinutes + " min)" : minutes + " min";
+            step = Look.Stepper(new Rect(x2, y, col, h), config.Offensive ? "Tiempo por fase" : "Duración máxima", duration);
+            if (step != 0) minutes = durations[Wrap(durationIndex + step, durations.Length)];
+            y += h + gap;
+            step = Look.Stepper(new Rect(x2, y, col, h), "Refuerzos", Supplies[supply] + " %");
+            if (step != 0) supply = Mathf.Clamp(supply + step, 0, Supplies.Length - 1);
+            y += h + gap;
+            Look.Fill(new Rect(x2, y, col, h), new Color(0.12f, 0.11f, 0.095f, 0.8f));
+            Look.Text(new Rect(x2 + 14f, y, 140f, h), "Semilla", Look.Mid(Look.Body), Look.PaperDim);
+            seed = GUI.TextField(new Rect(x2 + col * 0.45f, y + 4f, col * 0.55f - 110f, h - 8f), seed, 9, Look.Field);
+            if (Look.Button(new Rect(x2 + col - 100f, y + 4f, 96f, h - 8f), "Al azar", false, false, Look.Small)) seed = new System.Random().Next(1, 999999).ToString();
+            y += h + gap + 4f;
+            MapPreview(new Rect(x2, y, col, area.yMax - y - 84f), chosen);
+
+            string go = spectator ? "OBSERVAR LA BATALLA" : "AL FRENTE";
+            if (Look.Button(new Rect(area.xMax - 340f, area.yMax - 70f, 316f, 50f), go, true, false, Look.Heading)) Begin();
+            Look.Text(new Rect(x, area.yMax - 66f, area.width - 400f, 50f), Summary(chosen, people), Look.Small, Look.PaperDim);
+        }
+
+        private static string Duty(MatchConfig config, int who)
+        {
+            return !config.Offensive ? "" : config.Attacker == who ? " (ataca)" : " (defiende)";
+        }
+
+        private string Summary(Scenario chosen, int people)
+        {
+            string who = spectator ? "Observas" : "Combates con los " + chosen.Config.SideNames[side].ToLower();
+            return who + " en " + GameSession.MapName(chosen) + " (" + GameSession.ModeName(chosen).ToLower() + "), " + people + " contra " + people + ". Mapa provisional.";
+        }
+
+        /// <summary>Plano del mapa: edificios, parapetos y sectores, con el lado de cada bando.</summary>
+        private void MapPreview(Rect r, Scenario s)
+        {
+            if (previewOf != s)
+            {
+                preview = s.CreateWorld();
+                previewOf = s;
+            }
+            Look.Fill(r, new Color(0.55f, 0.47f, 0.33f, 0.9f));
+            float k = Mathf.Min((r.width - 16f) / (float)preview.Width, (r.height - 16f) / (float)preview.Height);
+            float ox = r.x + (r.width - (float)preview.Width * k) / 2f;
+            float oy = r.y + (r.height - (float)preview.Height * k) / 2f;
+            Look.Fill(new Rect(ox, oy, 6f, (float)preview.Height * k), Look.Side[0]);
+            Look.Fill(new Rect(ox + (float)preview.Width * k - 6f, oy, 6f, (float)preview.Height * k), Look.Side[1]);
+            foreach (Obstacle o in preview.Obstacles)
+            {
+                Look.Fill(new Rect(ox + (float)o.X0 * k, oy + (float)o.Y0 * k, Mathf.Max(1.5f, (float)(o.X1 - o.X0) * k), Mathf.Max(1.5f, (float)(o.Y1 - o.Y0) * k)), o.Tall ? new Color(0.25f, 0.2f, 0.15f) : new Color(0.4f, 0.34f, 0.24f));
+            }
+            foreach (Sector sec in preview.Sectors)
+            {
+                float cx = ox + (float)sec.X * k;
+                float cy = oy + (float)sec.Y * k;
+                float rad = (float)sec.Radius * k;
+                Look.Fill(new Rect(cx - rad, cy - rad, rad * 2f, rad * 2f), new Color(1f, 1f, 1f, 0.18f));
+                Look.Text(new Rect(cx - 30f, cy - 12f, 60f, 24f), sec.Name, Look.Center, Color.white);
+            }
+            Look.Frame(r, new Color(0f, 0f, 0f, 0.6f), 2f);
+        }
+
+        private void Begin()
+        {
+            long value;
+            if (!long.TryParse(seed, out value)) value = 1;
+            // Se lee otra vez: los ajustes de una partida no deben quedarse en la siguiente.
+            int index = Chosen();
+            scenarios = null;
+            LoadScenarios();
+            if (index < 0 || index >= scenarios.Count) return;
+            Scenario scenario = scenarios[index];
+            MatchConfig c = scenario.Config;
+            if (size > 0) scenario.Resize(size);
+            c.Reinforcements0 = c.Reinforcements0 * Supplies[supply] / 100;
+            c.Reinforcements1 = c.Reinforcements1 * Supplies[supply] / 100;
+            if (minutes > 0) c.MaxMinutes = minutes;
+            c.Seed = value;
+            c.Difficulty = difficulty;
+            c.HumanSide = spectator ? -1 : side;
+            session.WantedKind = kind - 1;
+            session.WantedSquad = -1;
+            session.WantLeader = role == 1;
+            session.TimeScale = 1f;
+            scenarios = null;
+            page = Page.Home;
+            session.StartBattle(scenario, spectator ? -1 : side);
+        }
+
+        // ---- otras páginas -----------------------------------------------------
+
+        private void Training(Rect area)
+        {
+            Look.Panel(area);
+            Rect r = Inset(area, 24f);
+            Look.Text(new Rect(r.x, r.y, r.width, 34f), "CAMPO DE ENTRENAMIENTO", Look.Heading, Look.Paper);
+            Look.Text(new Rect(r.x, r.y + 50f, r.width, 300f),
+                "Pendiente. Será un campo de tiro sin enemigos para practicar puntería, posturas, recarga y órdenes, con blancos a 50, 100 y 200 metros.\n\nMientras tanto, una escaramuza en dificultad Recluta sirve de práctica.",
+                Look.Body, Look.Pending);
+            if (Look.Button(new Rect(r.x, r.y + 230f, 380f, 44f), "Escaramuza de práctica (Recluta)"))
+            {
+                Preset(0);
+                difficulty = 0;
+                Begin();
+            }
+        }
+
+        private void Profile(Rect area)
+        {
+            Look.Panel(area);
+            Rect r = Inset(area, 24f);
+            Look.Text(new Rect(r.x, r.y, r.width, 34f), "PERFIL DEL JUGADOR", Look.Heading, Look.Paper);
+            Look.Text(new Rect(r.x, r.y + 56f, 200f, 36f), "Nombre", Look.Mid(Look.Body), Look.PaperDim);
+            string name = GUI.TextField(new Rect(r.x + 160f, r.y + 56f, 360f, 36f), Records.Name, 24, Look.Field);
+            if (name != Records.Name)
+            {
+                Records.Name = name;
+                Records.Save();
+            }
+            Look.Text(new Rect(r.x, r.y + 112f, r.width, 40f), Records.Rank().ToUpper(), Look.Title, Look.Gold);
+            Look.Bar(new Rect(r.x, r.y + 164f, 520f, 14f), Records.RankProgress(), Look.Accent);
+            Look.Text(new Rect(r.x, r.y + 184f, r.width, 24f), Records.Experience + " / " + Records.NextRankAt() + " de experiencia hasta el siguiente rango", Look.Small, Look.PaperDim);
+            Look.Text(new Rect(r.x, r.y + 230f, r.width, 120f),
+                "La experiencia se gana al combatir: 25 por batalla, 10 por enemigo abatido, hasta 60 por tiempo en el frente y 100 por victoria (40 por empate).\nRangos: " + string.Join(" · ", Records.Ranks) + ".",
+                Look.Small, Look.PaperDim);
+            Look.Text(new Rect(r.x, r.y + 360f, r.width, 30f), "MEDALLAS Y CONDECORACIONES", Look.Small, Look.Gold);
+            Look.Text(new Rect(r.x, r.y + 390f, r.width, 60f), "Pendiente: se añadirán cuando haya estadísticas suficientes para concederlas con criterio.", Look.Small, Look.Pending);
+            Look.Text(new Rect(r.x, r.y + 450f, r.width, 60f), "El perfil es local: se guarda solo en este equipo.", Look.Small, Look.Pending);
+        }
+
+        private void Stats(Rect area)
+        {
+            Look.Panel(area);
+            Rect r = Inset(area, 24f);
+            Look.Text(new Rect(r.x, r.y, r.width, 34f), "ESTADÍSTICAS", Look.Heading, Look.Paper);
+            float accuracy = Records.Shots > 0 ? Records.Hits * 100f / Records.Shots : 0f;
+            float ratio = Records.Deaths > 0 ? Records.Kills / (float)Records.Deaths : Records.Kills;
+            string[,] cells =
+            {
+                { "Batallas", Records.Battles.ToString() },
+                { "Victorias", Records.Wins.ToString() },
+                { "Derrotas", Records.Losses.ToString() },
+                { "Empates", Records.Draws.ToString() },
+                { "Enemigos abatidos", Records.Kills.ToString() },
+                { "Caídas", Records.Deaths.ToString() },
+                { "Proporción", ratio.ToString("0.00") },
+                { "Disparos", Records.Shots.ToString() },
+                { "Precisión", accuracy.ToString("0") + " %" },
+                { "Tiempo en el frente", Records.Duration(Records.Seconds) }
+            };
+            float cw = (r.width - 20f) / 2f;
+            for (int i = 0; i < cells.GetLength(0); i++)
+            {
+                float cx = r.x + (i % 2) * (cw + 20f);
+                float cy = r.y + 56f + (i / 2) * 82f;
+                Look.Fill(new Rect(cx, cy, cw, 72f), new Color(0.12f, 0.11f, 0.095f, 0.8f));
+                Look.Text(new Rect(cx + 16f, cy + 8f, cw, 22f), cells[i, 0], Look.Small, Look.PaperDim);
+                Look.Text(new Rect(cx + 16f, cy + 28f, cw, 40f), cells[i, 1], Look.Heading, Look.Paper);
+            }
+        }
+
+        private void History(Rect area)
+        {
+            Look.Panel(area);
+            Rect r = Inset(area, 24f);
+            Look.Text(new Rect(r.x, r.y, r.width, 34f), "HISTORIAL DE BATALLAS", Look.Heading, Look.Paper);
+            if (Records.History.Count == 0)
+            {
+                Look.Text(new Rect(r.x, r.y + 56f, r.width, 60f), "Aún no has terminado ninguna batalla. Las batallas como espectador no se anotan.", Look.Body, Look.PaperDim);
+                return;
+            }
+            string[] heads = { "Fecha", "Mapa", "Modo", "Bando", "Resultado", "Bajas", "Caídas", "Duración" };
+            float[] cols = { 0f, 150f, 330f, 430f, 560f, 670f, 730f, 800f };
+            float y = r.y + 50f;
+            for (int i = 0; i < heads.Length; i++) Look.Text(new Rect(r.x + cols[i], y, 160f, 22f), heads[i], Look.Tiny, Look.Gold);
+            y += 26f;
+            Rect view = new Rect(r.x, y, r.width, r.yMax - y);
+            historyScroll = GUI.BeginScrollView(view, historyScroll, new Rect(0f, 0f, r.width - 20f, Records.History.Count * 30f));
+            for (int i = 0; i < Records.History.Count; i++)
+            {
+                BattleRecord b = Records.History[i];
+                float ry = i * 30f;
+                if (i % 2 == 0) Look.Fill(new Rect(0f, ry, r.width - 20f, 28f), new Color(1f, 1f, 1f, 0.04f));
+                Color result = b.Result == "Victoria" ? Look.Good : b.Result == "Derrota" ? Look.Bad : Look.Paper;
+                string[] cells = { b.When, b.Map, b.Mode, b.Side, b.Result, b.Kills.ToString(), b.Deaths.ToString(), Records.Duration(b.Seconds) };
+                for (int c = 0; c < cells.Length; c++) Look.Text(new Rect(cols[c], ry + 4f, 170f, 22f), cells[c], Look.Tiny, c == 4 ? result : Look.Paper);
+            }
+            GUI.EndScrollView();
+        }
+
+        private void Credits(Rect area)
+        {
+            Look.Panel(area);
+            Rect r = Inset(area, 24f);
+            Look.Text(new Rect(r.x, r.y, r.width, 34f), "CRÉDITOS", Look.Heading, Look.Paper);
+            Look.Text(new Rect(r.x, r.y + 56f, r.width, 520f),
+                "FRENTE 1936 — videojuego de combate de infantería ambientado en la Guerra Civil española.\n\n" +
+                "Dirección del proyecto: Fizzmola.\n" +
+                "Programación: Claude Code (Anthropic) y Codex (OpenAI), bajo la dirección del autor.\n" +
+                "Motor: Unity 6.3 LTS con licencia Unity Personal. La simulación es un núcleo propio en C#.\n\n" +
+                "Modelos, mapas, uniformes y sonidos: provisionales, generados por código para este proyecto. No hay recursos de otros juegos ni de terceros.\n" +
+                "Letras: las del sistema operativo (Bahnschrift o Segoe UI); el juego no incluye ninguna fuente.\n\n" +
+                "Investigación histórica: pendiente. Belchite (1937) será el primer escenario histórico.\n\n" +
+                "En memoria de quienes combatieron y de la población civil que sufrió la guerra.",
+                Look.Body, Look.Paper);
+        }
+
+        private static int Wrap(int value, int count)
+        {
+            return count <= 0 ? 0 : (value % count + count) % count;
+        }
+    }
+}

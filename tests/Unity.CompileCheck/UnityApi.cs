@@ -1,5 +1,7 @@
 // Firmas mínimas de la API pública de Unity que usa game/. Sin implementación.
+// Deben copiar las firmas reales de Unity 6: una firma inventada daría una comprobación falsa.
 using System;
+using System.Collections.Generic;
 
 namespace UnityEngine
 {
@@ -7,6 +9,7 @@ namespace UnityEngine
     {
         public string name { get; set; }
         public static void Destroy(Object o) { }
+        public static void DontDestroyOnLoad(Object o) { }
         public static implicit operator bool(Object o) { return o != null; }
     }
     public class Component : Object
@@ -14,6 +17,7 @@ namespace UnityEngine
         public GameObject gameObject { get { return null; } }
         public Transform transform { get { return null; } }
         public T GetComponent<T>() { return default(T); }
+        public T[] GetComponentsInChildren<T>(bool includeInactive) { return null; }
     }
     public class Behaviour : Component { public bool enabled { get; set; } }
     public class MonoBehaviour : Behaviour { }
@@ -36,23 +40,47 @@ namespace UnityEngine
         public Vector3 position { get; set; }
         public Vector3 localPosition { get; set; }
         public Vector3 localScale { get; set; }
+        public Vector3 eulerAngles { get; set; }
         public Quaternion rotation { get; set; }
         public Quaternion localRotation { get; set; }
         public void SetParent(Transform p) { }
         public void SetParent(Transform p, bool worldPositionStays) { }
     }
     public class Collider : Component { }
+    public class Shader : Object { public static Shader Find(string name) { return null; } }
     public class Material : Object
     {
         public Material(Material source) { }
+        public Material(Shader shader) { }
         public Color color { get; set; }
+        public Texture mainTexture { get; set; }
         public bool enableInstancing { get; set; }
+        public void SetFloat(string name, float value) { }
+        public void SetColor(string name, Color value) { }
     }
     public class Renderer : Component
     {
         public bool enabled { get; set; }
         public Material sharedMaterial { get; set; }
         public Rendering.ShadowCastingMode shadowCastingMode { get; set; }
+    }
+    public sealed class MeshRenderer : Renderer { }
+    public sealed class MeshFilter : Component { public Mesh sharedMesh { get; set; } }
+    public sealed class Mesh : Object
+    {
+        public Vector3[] vertices { get; set; }
+        public Vector3[] normals { get; set; }
+        public Vector2[] uv { get; set; }
+        public int[] triangles { get; set; }
+        public Rendering.IndexFormat indexFormat { get; set; }
+        public void RecalculateNormals() { }
+        public void RecalculateBounds() { }
+        public void CombineMeshes(CombineInstance[] combine, bool mergeSubMeshes, bool useMatrices) { }
+    }
+    public struct CombineInstance
+    {
+        public Mesh mesh { get; set; }
+        public Matrix4x4 transform { get; set; }
     }
     public enum LightType { Spot, Directional, Point }
     public enum LightShadows { None, Hard, Soft }
@@ -62,11 +90,18 @@ namespace UnityEngine
         public Color color { get; set; }
         public float intensity { get; set; }
         public LightShadows shadows { get; set; }
+        public float shadowStrength { get; set; }
     }
-    public enum FogMode { Linear = 1, Exponential }
+    public enum FogMode { Linear = 1, Exponential, ExponentialSquared }
     public sealed class RenderSettings : Object
     {
         public static Color ambientLight { get; set; }
+        public static Rendering.AmbientMode ambientMode { get; set; }
+        public static Color ambientSkyColor { get; set; }
+        public static Color ambientEquatorColor { get; set; }
+        public static Color ambientGroundColor { get; set; }
+        public static Material skybox { get; set; }
+        public static Light sun { get; set; }
         public static bool fog { get; set; }
         public static Color fogColor { get; set; }
         public static FogMode fogMode { get; set; }
@@ -95,6 +130,7 @@ namespace UnityEngine
     {
         public AudioClip clip { get; set; }
         public bool playOnAwake { get; set; }
+        public bool loop { get; set; }
         public float spatialBlend { get; set; }
         public AudioRolloffMode rolloffMode { get; set; }
         public float minDistance { get; set; }
@@ -103,16 +139,58 @@ namespace UnityEngine
         public float pitch { get; set; }
         public float volume { get; set; }
         public void Play() { }
+        public void PlayOneShot(AudioClip clip) { }
         public void PlayOneShot(AudioClip clip, float volumeScale) { }
     }
-    public class Texture : Object { }
-    public sealed class Texture2D : Texture { public static Texture2D whiteTexture { get { return null; } } }
+    public enum TextureWrapMode { Repeat, Clamp }
+    public enum FilterMode { Point, Bilinear, Trilinear }
+    public enum TextureFormat { RGBA32 = 4 }
+    public class Texture : Object
+    {
+        public TextureWrapMode wrapMode { get; set; }
+        public FilterMode filterMode { get; set; }
+    }
+    public sealed class Texture2D : Texture
+    {
+        public Texture2D(int width, int height) { }
+        public Texture2D(int width, int height, TextureFormat format, bool mipChain) { }
+        public static Texture2D whiteTexture { get { return null; } }
+        public void SetPixel(int x, int y, Color c) { }
+        public void SetPixels(Color[] colors) { }
+        public void Apply() { }
+        public void Apply(bool updateMipmaps) { }
+    }
+    public sealed class Font : Object
+    {
+        public static Font CreateDynamicFontFromOSFont(string fontname, int size) { return null; }
+        public static Font CreateDynamicFontFromOSFont(string[] fontnames, int size) { return null; }
+        public static string[] GetOSInstalledFontNames() { return null; }
+    }
     public static class PlayerPrefs
     {
         public static float GetFloat(string key, float defaultValue) { return defaultValue; }
         public static void SetFloat(string key, float value) { }
+        public static int GetInt(string key, int defaultValue) { return defaultValue; }
+        public static void SetInt(string key, int value) { }
+        public static string GetString(string key, string defaultValue) { return defaultValue; }
+        public static void SetString(string key, string value) { }
+        public static bool HasKey(string key) { return false; }
+        public static void Save() { }
     }
-    public static class QualitySettings { public static int vSyncCount { get; set; } }
+    public enum ShadowQuality { Disable, HardOnly, All }
+    public enum ShadowResolution { Low, Medium, High, VeryHigh }
+    public enum AnisotropicFiltering { Disable, Enable, ForceEnable }
+    public static class QualitySettings
+    {
+        public static int vSyncCount { get; set; }
+        public static int antiAliasing { get; set; }
+        public static AnisotropicFiltering anisotropicFiltering { get; set; }
+        public static ShadowQuality shadows { get; set; }
+        public static ShadowResolution shadowResolution { get; set; }
+        public static float shadowDistance { get; set; }
+        public static int shadowCascades { get; set; }
+        public static float lodBias { get; set; }
+    }
     public static class SystemInfo
     {
         public static string graphicsDeviceName { get { return ""; } }
@@ -122,50 +200,133 @@ namespace UnityEngine
     {
         public float x, y, z;
         public Vector3(float x, float y, float z) { this.x = x; this.y = y; this.z = z; }
+        public static Vector3 zero { get { return default(Vector3); } }
+        public static Vector3 one { get { return default(Vector3); } }
         public static Vector3 up { get { return default(Vector3); } }
+        public static Vector3 right { get { return default(Vector3); } }
         public static Vector3 forward { get { return default(Vector3); } }
         public float sqrMagnitude { get { return 0f; } }
+        public float magnitude { get { return 0f; } }
         public Vector3 normalized { get { return this; } }
         public static float Distance(Vector3 a, Vector3 b) { return 0f; }
+        public static float Dot(Vector3 a, Vector3 b) { return 0f; }
+        public static Vector3 Cross(Vector3 a, Vector3 b) { return a; }
         public static Vector3 Lerp(Vector3 a, Vector3 b, float t) { return a; }
+        public static Vector3 Normalize(Vector3 v) { return v; }
         public static Vector3 operator +(Vector3 a, Vector3 b) { return a; }
         public static Vector3 operator -(Vector3 a, Vector3 b) { return a; }
+        public static Vector3 operator -(Vector3 a) { return a; }
         public static Vector3 operator *(Vector3 a, float d) { return a; }
+        public static Vector3 operator *(float d, Vector3 a) { return a; }
         public static Vector3 operator /(Vector3 a, float d) { return a; }
     }
-    public struct Vector2 { public float x, y; }
+    public struct Vector2
+    {
+        public float x, y;
+        public Vector2(float x, float y) { this.x = x; this.y = y; }
+        public static Vector2 zero { get { return default(Vector2); } }
+        public static Vector2 operator +(Vector2 a, Vector2 b) { return a; }
+        public static Vector2 operator -(Vector2 a, Vector2 b) { return a; }
+    }
+    public struct Vector2Int : IEquatable<Vector2Int>
+    {
+        public Vector2Int(int x, int y) { this.x = x; this.y = y; }
+        public int x { get; set; }
+        public int y { get; set; }
+        public bool Equals(Vector2Int o) { return true; }
+    }
     public struct Quaternion
     {
+        public static Quaternion identity { get { return default(Quaternion); } }
+        public Vector3 eulerAngles { get { return default(Vector3); } }
         public static Quaternion Euler(float x, float y, float z) { return default(Quaternion); }
         public static Quaternion LookRotation(Vector3 f) { return default(Quaternion); }
         public static Quaternion Slerp(Quaternion a, Quaternion b, float t) { return a; }
         public static Vector3 operator *(Quaternion q, Vector3 v) { return v; }
+        public static Quaternion operator *(Quaternion a, Quaternion b) { return a; }
     }
-    public struct Matrix4x4 { public static Matrix4x4 Scale(Vector3 v) { return default(Matrix4x4); } }
+    public struct Matrix4x4
+    {
+        public static Matrix4x4 identity { get { return default(Matrix4x4); } }
+        public static Matrix4x4 Scale(Vector3 v) { return default(Matrix4x4); }
+        public static Matrix4x4 TRS(Vector3 pos, Quaternion q, Vector3 s) { return default(Matrix4x4); }
+    }
     public struct Color : IEquatable<Color>
     {
         public float r, g, b, a;
         public Color(float r, float g, float b) { this.r = r; this.g = g; this.b = b; a = 1f; }
         public Color(float r, float g, float b, float a) { this.r = r; this.g = g; this.b = b; this.a = a; }
         public static Color white { get { return default(Color); } }
+        public static Color black { get { return default(Color); } }
+        public static Color clear { get { return default(Color); } }
         public static Color yellow { get { return default(Color); } }
+        public static Color Lerp(Color a, Color b, float t) { return a; }
         public static Color operator *(Color c, float d) { return c; }
+        public static Color operator *(Color a, Color b) { return a; }
+        public static Color operator +(Color a, Color b) { return a; }
         public bool Equals(Color o) { return true; }
     }
-    public struct Rect { public Rect(float x, float y, float w, float h) { } }
+    public struct Rect
+    {
+        public Rect(float x, float y, float width, float height) { this.x = x; this.y = y; this.width = width; this.height = height; }
+        public float x { get; set; }
+        public float y { get; set; }
+        public float width { get; set; }
+        public float height { get; set; }
+        public float xMin { get { return x; } }
+        public float yMin { get { return y; } }
+        public float xMax { get { return x; } }
+        public float yMax { get { return y; } }
+        public Vector2 center { get { return default(Vector2); } }
+        public bool Contains(Vector2 point) { return false; }
+    }
+    public sealed class RectOffset
+    {
+        public RectOffset() { }
+        public RectOffset(int left, int right, int top, int bottom) { }
+        public int left { get; set; }
+        public int right { get; set; }
+        public int top { get; set; }
+        public int bottom { get; set; }
+    }
     public static class Mathf
     {
         public const float PI = 3.14159274f;
+        public const float Deg2Rad = 0.0174532924f;
+        public const float Rad2Deg = 57.29578f;
         public static float Min(float a, float b) { return a; }
+        public static int Min(int a, int b) { return a; }
         public static float Max(float a, float b) { return a; }
+        public static int Max(int a, int b) { return a; }
         public static float Sin(float f) { return f; }
         public static float Cos(float f) { return f; }
         public static float Exp(float f) { return f; }
         public static float Abs(float f) { return f; }
+        public static int Abs(int f) { return f; }
+        public static float Sqrt(float f) { return f; }
+        public static float Pow(float f, float p) { return f; }
+        public static float Round(float f) { return f; }
+        public static int RoundToInt(float f) { return 0; }
+        public static int FloorToInt(float f) { return 0; }
+        public static int CeilToInt(float f) { return 0; }
+        public static float Repeat(float t, float length) { return t; }
+        public static float PingPong(float t, float length) { return t; }
+        public static float SmoothStep(float from, float to, float t) { return from; }
         public static float DeltaAngle(float a, float b) { return a; }
         public static float Atan2(float y, float x) { return y; }
         public static float Lerp(float a, float b, float t) { return a; }
+        public static float InverseLerp(float a, float b, float v) { return a; }
+        public static float MoveTowards(float c, float t, float d) { return c; }
         public static float Clamp(float v, float a, float b) { return v; }
+        public static int Clamp(int v, int a, int b) { return v; }
+        public static float Clamp01(float v) { return v; }
+        public static float PerlinNoise(float x, float y) { return 0f; }
+    }
+    public static class Random
+    {
+        public static float value { get { return 0f; } }
+        public static float Range(float a, float b) { return a; }
+        public static int Range(int a, int b) { return a; }
     }
     public static class Time
     {
@@ -173,21 +334,39 @@ namespace UnityEngine
         public static float deltaTime { get { return 0f; } }
         public static float unscaledTime { get { return 0f; } }
         public static float unscaledDeltaTime { get { return 0f; } }
+        public static float timeScale { get; set; }
+        public static int frameCount { get { return 0; } }
+    }
+    public enum FullScreenMode { ExclusiveFullScreen, FullScreenWindow, MaximizedWindow, Windowed }
+    public struct RefreshRate { public double value { get { return 0; } } }
+    public struct Resolution
+    {
+        public int width { get; set; }
+        public int height { get; set; }
+        public RefreshRate refreshRateRatio { get { return default(RefreshRate); } }
     }
     public static class Screen
     {
         public static int width { get { return 1; } }
         public static int height { get { return 1; } }
+        public static Resolution[] resolutions { get { return null; } }
+        public static Resolution currentResolution { get { return default(Resolution); } }
+        public static FullScreenMode fullScreenMode { get; set; }
+        public static bool fullScreen { get; set; }
+        public static void SetResolution(int width, int height, FullScreenMode mode) { }
     }
     public static class Debug { public static void Log(object o) { } public static void LogError(object o) { } public static void LogWarning(object o) { } }
     public static class Application
     {
         public static void Quit() { }
         public static void Quit(int code) { }
+        public static bool isEditor { get { return false; } }
         public static int targetFrameRate { get; set; }
+        public static string version { get { return ""; } }
         public static string streamingAssetsPath { get { return ""; } }
         public static string persistentDataPath { get { return ""; } }
         public static string unityVersion { get { return ""; } }
+        public static void OpenURL(string url) { }
     }
     public enum CursorLockMode { None, Locked, Confined }
     public static class Cursor
@@ -195,44 +374,127 @@ namespace UnityEngine
         public static CursorLockMode lockState { get; set; }
         public static bool visible { get; set; }
     }
-    public enum KeyCode { Tab, Escape, C, E, F, P, Q, R, V, M, G, B, T, Y, H, Space, Alpha1, Alpha2, Alpha3, F1, F5, F9, LeftShift, LeftControl }
+    public enum KeyCode
+    {
+        None = 0, Backspace = 8, Tab = 9, Return = 13, Escape = 27, Space = 32,
+        Alpha0 = 48, Alpha1, Alpha2, Alpha3, Alpha4, Alpha5, Alpha6, Alpha7, Alpha8, Alpha9,
+        A = 97, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z,
+        Delete = 127,
+        UpArrow = 273, DownArrow, RightArrow, LeftArrow,
+        F1 = 282, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12,
+        RightShift = 303, LeftShift, RightControl, LeftControl, RightAlt, LeftAlt,
+        Mouse0 = 323, Mouse1, Mouse2, Mouse3, Mouse4
+    }
     public static class Input
     {
         public static bool GetKey(KeyCode k) { return false; }
         public static bool GetKeyDown(KeyCode k) { return false; }
+        public static bool GetKeyUp(KeyCode k) { return false; }
         public static bool GetMouseButton(int b) { return false; }
         public static bool GetMouseButtonDown(int b) { return false; }
         public static float GetAxis(string n) { return 0f; }
         public static float GetAxisRaw(string n) { return 0f; }
+        public static Vector3 mousePosition { get { return default(Vector3); } }
+        public static bool anyKeyDown { get { return false; } }
     }
     public enum RuntimeInitializeLoadType { AfterSceneLoad, BeforeSceneLoad }
     public sealed class RuntimeInitializeOnLoadMethodAttribute : Attribute
     {
         public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType t) { }
     }
-    public enum FontStyle { Normal, Bold }
+    public enum FontStyle { Normal, Bold, Italic, BoldAndItalic }
+    public enum TextAnchor { UpperLeft, UpperCenter, UpperRight, MiddleLeft, MiddleCenter, MiddleRight, LowerLeft, LowerCenter, LowerRight }
+    public enum TextClipping { Overflow, Clip }
+    public sealed class GUIStyleState
+    {
+        public Texture2D background { get; set; }
+        public Color textColor { get; set; }
+    }
     public sealed class GUIStyle
     {
+        public GUIStyle() { }
         public GUIStyle(GUIStyle other) { }
+        public static GUIStyle none { get { return null; } }
+        public GUIStyleState normal { get; set; }
+        public GUIStyleState hover { get; set; }
+        public GUIStyleState active { get; set; }
+        public GUIStyleState focused { get; set; }
+        public GUIStyleState onNormal { get; set; }
+        public Font font { get; set; }
         public int fontSize { get; set; }
         public FontStyle fontStyle { get; set; }
         public bool wordWrap { get; set; }
+        public bool richText { get; set; }
+        public TextAnchor alignment { get; set; }
+        public TextClipping clipping { get; set; }
+        public RectOffset padding { get; set; }
+        public RectOffset margin { get; set; }
+        public RectOffset border { get; set; }
+        public Vector2 CalcSize(GUIContent content) { return default(Vector2); }
+        public float CalcHeight(GUIContent content, float width) { return 0f; }
+    }
+    public sealed class GUIContent
+    {
+        public GUIContent() { }
+        public GUIContent(string text) { }
     }
     public sealed class GUISkin : Object
     {
         public GUIStyle label { get { return null; } }
         public GUIStyle button { get { return null; } }
         public GUIStyle box { get { return null; } }
+        public GUIStyle textField { get { return null; } }
     }
-    public static class GUIUtility { public static int hotControl { get; set; } }
+    public enum EventType { MouseDown = 0, MouseUp = 1, MouseMove = 2, MouseDrag = 3, KeyDown = 4, KeyUp = 5, ScrollWheel = 6, Repaint = 7, Layout = 8, Used = 12 }
+    public sealed class Event
+    {
+        public static Event current { get { return null; } }
+        public EventType type { get; set; }
+        public Vector2 mousePosition { get; set; }
+        public Vector2 delta { get; set; }
+        public KeyCode keyCode { get; set; }
+        public char character { get; set; }
+        public int button { get; set; }
+        public bool isKey { get { return false; } }
+        public bool isMouse { get { return false; } }
+        public void Use() { }
+    }
+    public static class GUIUtility
+    {
+        public static int hotControl { get; set; }
+        public static int keyboardControl { get; set; }
+    }
+    public enum ScaleMode { StretchToFill, ScaleAndCrop, ScaleToFit }
     public static class GUI
     {
         public static GUISkin skin { get { return null; } }
         public static Matrix4x4 matrix { get; set; }
         public static Color color { get; set; }
+        public static Color contentColor { get; set; }
+        public static Color backgroundColor { get; set; }
+        public static bool enabled { get; set; }
+        public static bool changed { get; set; }
+        public static int depth { get; set; }
         public static void Box(Rect r, string t) { }
         public static void DrawTexture(Rect r, Texture t) { }
+        public static void DrawTexture(Rect r, Texture t, ScaleMode m) { }
+        public static void Label(Rect r, string t) { }
         public static void Label(Rect r, string t, GUIStyle s) { }
+        public static bool Button(Rect r, string t) { return false; }
+        public static bool Button(Rect r, string t, GUIStyle s) { return false; }
+        public static string TextField(Rect r, string t) { return t; }
+        public static string TextField(Rect r, string t, int maxLength) { return t; }
+        public static string TextField(Rect r, string t, int maxLength, GUIStyle s) { return t; }
+        public static string TextField(Rect r, string t, GUIStyle s) { return t; }
+        public static float HorizontalSlider(Rect r, float v, float a, float b) { return v; }
+        public static bool Toggle(Rect r, bool v, string t) { return v; }
+        public static void BeginGroup(Rect r) { }
+        public static void EndGroup() { }
+        public static Vector2 BeginScrollView(Rect position, Vector2 scrollPosition, Rect viewRect) { return scrollPosition; }
+        public static Vector2 BeginScrollView(Rect position, Vector2 scrollPosition, Rect viewRect, bool alwaysShowHorizontal, bool alwaysShowVertical) { return scrollPosition; }
+        public static void EndScrollView() { }
+        public static void FocusControl(string name) { }
+        public static void SetNextControlName(string name) { }
     }
     public sealed class GUILayoutOption { }
     public static class GUILayout
@@ -257,6 +519,8 @@ namespace UnityEngine
 namespace UnityEngine.Rendering
 {
     public enum ShadowCastingMode { Off, On }
+    public enum IndexFormat { UInt16, UInt32 }
+    public enum AmbientMode { Skybox = 0, Trilight = 1, Flat = 3, Custom = 4 }
 }
 
 namespace UnityEngine.SceneManagement
@@ -284,7 +548,15 @@ namespace UnityEditor
         public static UnityEngine.Object[] LoadAllAssetsAtPath(string path) { return null; }
         public static void SaveAssets() { }
     }
-    public sealed class SerializedProperty { public int intValue { get; set; } }
+    public sealed class SerializedProperty
+    {
+        public int intValue { get; set; }
+        public bool boolValue { get; set; }
+        public int arraySize { get; set; }
+        public UnityEngine.Object objectReferenceValue { get; set; }
+        public SerializedProperty GetArrayElementAtIndex(int index) { return null; }
+        public void InsertArrayElementAtIndex(int index) { }
+    }
     public sealed class SerializedObject
     {
         public SerializedObject(UnityEngine.Object o) { }

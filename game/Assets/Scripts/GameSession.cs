@@ -6,6 +6,18 @@ using UnityEngine;
 
 namespace Frente.Game
 {
+    /// <summary>Recuento de la partida del jugador, para el resultado y el historial.</summary>
+    public sealed class Tally
+    {
+        public int Kills;
+        public int Deaths;
+        public int Shots;
+        public int Hits;
+        public readonly int[] Fallen = new int[2];
+        public bool Recorded;
+        public BattleRecord Record;
+    }
+
     /// <summary>
     /// Une el núcleo con Unity. Se crea sola al arrancar, incluso en una escena vacía.
     /// La simulación avanza a su paso fijo; la vista solo interpola y nunca decide.
@@ -29,13 +41,22 @@ namespace Frente.Game
         public event Action<GameEvent> Happened;
         public event Action BattleStarted;
 
+        /// <summary>La batalla de fondo del menú principal: solo bots, nadie la juega.</summary>
+        public bool InMenu { get; private set; }
+        /// <summary>El jugador aún no ha elegido dónde desplegar: la batalla espera.</summary>
+        public bool AwaitingDeploy { get; private set; }
+        public Tally Tally { get; private set; }
+        /// <summary>Quiere mandar la escuadra al desplegar.</summary>
+        public bool WantLeader;
+
         /// <summary>Preferencias del jugador para su soldado; -1 si da igual.</summary>
         public int WantedSquad = -1;
         public int WantedKind = -1;
-        private const int RespawnDelay = 4 * Simulation.TicksPerSecond;
+        private const int RespawnDelay = 5 * Simulation.TicksPerSecond;
         private int playedSide;
         private float pending;
         private int seenEvents;
+        private float menuRestart;
         private BattlefieldView view;
         private CameraRig rig;
         private PlayerInput input;
@@ -43,9 +64,14 @@ namespace Frente.Game
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Boot()
         {
+            Prefs.Load();
+            Prefs.Apply();
+            Records.Load();
             GameObject root = new GameObject("Frente 1936");
+            Look.Prepare(root);
             GameSession session = root.AddComponent<GameSession>();
             session.Message = "";
+            session.Tally = new Tally();
             session.view = root.AddComponent<BattlefieldView>();
             session.rig = root.AddComponent<CameraRig>();
             session.input = root.AddComponent<PlayerInput>();
@@ -54,7 +80,10 @@ namespace Frente.Game
             root.AddComponent<BattleAudio>().Setup(session, session.rig);
             root.AddComponent<HeldWeapon>().Setup(session, session.rig);
             root.AddComponent<Hud>().Setup(session, session.rig);
-            root.AddComponent<FrameBenchmark>().Setup(session);
+            root.AddComponent<MainMenu>().Setup(session, session.rig);
+            FrameBenchmark benchmark = root.AddComponent<FrameBenchmark>();
+            benchmark.Setup(session);
+            if (!benchmark.Requested) session.StartBackground();
         }
 
         private static string ScenarioFolder()
@@ -76,7 +105,6 @@ namespace Frente.Game
         public List<Scenario> ListScenarios()
         {
             List<Scenario> found = new List<Scenario>();
-            Message = "";
             if (!Directory.Exists(ScenarioFolder()))
             {
                 Message = "No se encuentra la carpeta de escenarios.";
@@ -93,9 +121,53 @@ namespace Frente.Game
             return found;
         }
 
+        /// <summary>Conquista, Ofensiva (varias fases) o Asalto (una sola).</summary>
+        public static string ModeName(Scenario s)
+        {
+            if (!s.Config.Offensive) return "Conquista";
+            return s.Phases.Count <= 1 ? "Asalto" : "Ofensiva";
+        }
+
+        /// <summary>Nombre del mapa sin el tamaño. Todos los mapas actuales son provisionales.</summary>
+        public static string MapName(Scenario s)
+        {
+            string name = s.Name;
+            int cut = name.IndexOf(" contra ");
+            if (cut > 0)
+            {
+                int space = name.LastIndexOf(' ', cut - 1);
+                if (space > 0) name = name.Substring(0, space);
+            }
+            if (name == "Conquista") return "Campo de pruebas";
+            if (name == "Ofensiva") return "Cerros de pruebas";
+            if (name == "Asalto") return "Granja de pruebas";
+            if (name == "Frente") return "Línea del frente";
+            return name;
+        }
+
+        /// <summary>Batalla de bots detrás del menú, con otra semilla cada vez.</summary>
+        public void StartBackground()
+        {
+            List<Scenario> all = ListScenarios();
+            if (all.Count == 0) return;
+            Scenario pick = all[0];
+            foreach (Scenario s in all)
+            {
+                if (s.Name.StartsWith("Pueblo")) pick = s;
+            }
+            pick.Config.Seed = new System.Random().Next(1, 999999);
+            InMenu = true;
+            TimeScale = 1f;
+            playedSide = -1;
+            Scenario = pick;
+            Show(pick.Start(), -1);
+            if (BattleStarted != null) BattleStarted();
+        }
+
         /// <summary>Empieza una batalla. side: 0, 1 o -1 para observar.</summary>
         public void StartBattle(Scenario scenario, int side)
         {
+            InMenu = false;
             playedSide = side;
             Scenario = scenario;
             Show(scenario.Start(), side);
@@ -111,16 +183,38 @@ namespace Frente.Game
             Blend = 0f;
             seenEvents = Sim.Events.Count;
             Paused = false;
+            menuRestart = 0f;
+            Tally = new Tally();
             view.Build(this);
             Seat = side < 0 ? null : new PlayerSeat(PlayerId, side);
+            AwaitingDeploy = Seat != null;
             if (Seat != null)
             {
                 Seat.RespawnDelay = RespawnDelay;
                 Seat.WantedSquad = WantedSquad;
                 Seat.WantedKind = WantedKind;
-                Seat.Enter(Sim);
             }
             rig.BeginBattle(side);
+        }
+
+        /// <summary>Entra en combate: con un soldado concreto, o con las preferencias si es -1.</summary>
+        public void Deploy(int soldierId)
+        {
+            if (Seat == null || Sim == null) return;
+            AwaitingDeploy = false;
+            Seat.WantedSquad = WantedSquad;
+            Seat.WantedKind = WantedKind;
+            if (soldierId < 0 && WantLeader && WantedSquad >= 0)
+            {
+                foreach (Squad q in Sim.Squads)
+                {
+                    if (q.Side == Seat.Side && q.Index == WantedSquad && Sim.Soldiers[q.LeaderId].Alive) soldierId = q.LeaderId;
+                }
+            }
+            // Si el elegido ya no está disponible, Enter busca otro según las preferencias.
+            if (soldierId >= 0) Seat.Take(Sim, soldierId);
+            Seat.Enter(Sim);
+            rig.PlayAgain();
         }
 
         public void Say(string message)
@@ -133,16 +227,19 @@ namespace Frente.Game
             StartBattle(Scenario, playedSide);
         }
 
+        /// <summary>Deja la batalla y vuelve al menú, con su batalla de fondo.</summary>
         public void EndBattle()
         {
             view.Clear();
             Sim = null;
             Seat = null;
+            AwaitingDeploy = false;
+            StartBackground();
         }
 
         public void SaveBattle()
         {
-            if (Sim == null || Sim.Finished) return;
+            if (Sim == null || Sim.Finished || InMenu) return;
             try
             {
                 // Primero a un archivo aparte: un fallo a medias no estropea el guardado anterior.
@@ -194,6 +291,7 @@ namespace Frente.Game
             {
                 if (s.ControllerId != Soldier.AiController) loaded.Sim.AssignController(s.Id, Soldier.AiController);
             }
+            InMenu = false;
             Scenario = loaded.Scenario;
             playedSide = side;
             Show(loaded.Sim, side);
@@ -220,12 +318,54 @@ namespace Frente.Game
             for (int i = 0; i < Previous.Length; i++) Previous[i] = ToWorld(Sim.Soldiers[i].X, Sim.Soldiers[i].Y);
         }
 
+        private void Count(GameEvent e)
+        {
+            int me = Seat == null ? -1 : Seat.SoldierId;
+            if (e.Type == GameEvent.Death)
+            {
+                Tally.Fallen[Sim.Soldiers[e.A].Side]++;
+                if (me >= 0 && e.A == me) Tally.Deaths++;
+                if (me >= 0 && e.B == me) Tally.Kills++;
+            }
+            else if (me >= 0 && e.Type == GameEvent.Shot && e.A == me) Tally.Shots++;
+            else if (me >= 0 && e.Type == GameEvent.Hit && e.B == me) Tally.Hits++;
+        }
+
+        /// <summary>Al terminar una batalla jugada, la anota en el perfil una sola vez.</summary>
+        private void RecordIfDone()
+        {
+            if (!Sim.Finished || Tally.Recorded || InMenu || Seat == null) return;
+            Tally.Recorded = true;
+            BattleRecord r = new BattleRecord
+            {
+                When = DateTime.Now.ToString("dd/MM/yyyy HH:mm"),
+                Map = MapName(Scenario),
+                Mode = ModeName(Scenario),
+                Side = Scenario.Config.SideNames[Seat.Side],
+                Result = Sim.Winner < 0 ? "Empate" : Sim.Winner == Seat.Side ? "Victoria" : "Derrota",
+                Kills = Tally.Kills,
+                Deaths = Tally.Deaths,
+                Shots = Tally.Shots,
+                Hits = Tally.Hits,
+                Seconds = Sim.Tick / Simulation.TicksPerSecond
+            };
+            Records.Add(r);
+            Tally.Record = r;
+        }
+
         private void Update()
         {
             if (Sim == null) return;
-            if (Input.GetKeyDown(KeyCode.F5)) SaveBattle();
-            if (Input.GetKeyDown(KeyCode.F9)) LoadBattle();
-            if (Paused || Sim.Finished) return;
+            if (!InMenu && Input.GetKeyDown(KeyCode.F5)) SaveBattle();
+            if (!InMenu && Input.GetKeyDown(KeyCode.F9)) LoadBattle();
+            if (InMenu && Sim.Finished)
+            {
+                // El fondo del menú vuelve a empezar al poco de terminar.
+                if (menuRestart <= 0f) menuRestart = Time.unscaledTime + 4f;
+                else if (Time.unscaledTime > menuRestart) StartBackground();
+                return;
+            }
+            if (Paused || Sim.Finished || AwaitingDeploy) return;
             // Tope de medio segundo: tras un parón no intenta recuperar todo de golpe.
             pending = Mathf.Min(pending + Time.deltaTime * TimeScale, 0.5f);
             while (pending >= StepTime && !Sim.Finished)
@@ -236,11 +376,13 @@ namespace Frente.Game
                 Sim.Step();
                 for (; seenEvents < Sim.Events.Count; seenEvents++)
                 {
+                    Count(Sim.Events[seenEvents]);
                     if (Happened != null) Happened(Sim.Events[seenEvents]);
                 }
                 if (Seat != null) Seat.Update(Sim);
             }
             Blend = pending / StepTime;
+            RecordIfDone();
         }
     }
 }

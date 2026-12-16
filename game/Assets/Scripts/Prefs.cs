@@ -1,0 +1,228 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Frente.Game
+{
+    /// <summary>Acciones del jugador que se pueden reasignar.</summary>
+    public enum Act
+    {
+        Forward, Back, Left, Right, Run, Crouch, Prone, Reload, NextSoldier, Deploy, View, Spectate,
+        OrderSector, OrderFollow, OrderPlan, Interface, Up, Down
+    }
+
+    /// <summary>
+    /// Preferencias del jugador. Se guardan con PlayerPrefs y se aplican al arrancar.
+    /// </summary>
+    public static class Prefs
+    {
+        public static readonly string[] WindowNames = { "Pantalla completa (sin bordes)", "Pantalla completa exclusiva", "Ventana" };
+        public static readonly string[] QualityNames = { "Baja", "Media", "Alta", "Muy alta" };
+        public static readonly string[] ShadowNames = { "Desactivadas", "Duras", "Suaves" };
+        public static readonly int[] FpsOptions = { 0, 30, 60, 90, 120, 144, 165, 240 };
+        public static readonly string[] HudNames = { "Completa", "Reducida", "Inmersiva" };
+        public static readonly string[] CrosshairNames = { "Dinámica", "Punto", "Ninguna" };
+        public static readonly string[] Languages = { "Castellano" };
+
+        public static int Width;
+        public static int Height;
+        public static int Window;
+        public static int Quality = 2;
+        public static int Shadows = 2;
+        public static float DrawDistance = 650f;
+        public static int Fps;
+        public static bool VSync = true;
+        public static float Fov = 75f;
+        public static float Sensitivity = 1f;
+        public static float AimSensitivity = 0.75f;
+        public static bool InvertY;
+        public static float Master = 0.85f;
+        public static float Music = 0.5f;
+        public static float Effects = 1f;
+        public static float Interface = 0.6f;
+        public static int Hud;
+        public static int Crosshair;
+        public static bool Hints = true;
+        public static int Language;
+
+        public static readonly string[] ActionNames =
+        {
+            "Avanzar", "Retroceder", "Izquierda", "Derecha", "Correr", "Agacharse", "Cuerpo a tierra", "Recargar",
+            "Siguiente soldado", "Despliegue", "Primera o tercera persona", "Observar la batalla",
+            "Orden: al sector que miras", "Orden: conmigo", "Orden: plan general", "Cambiar la interfaz",
+            "Cámara libre: subir", "Cámara libre: bajar"
+        };
+
+        private static readonly KeyCode[] Defaults =
+        {
+            KeyCode.W, KeyCode.S, KeyCode.A, KeyCode.D, KeyCode.LeftShift, KeyCode.C, KeyCode.Z, KeyCode.R,
+            KeyCode.Tab, KeyCode.M, KeyCode.V, KeyCode.F, KeyCode.T, KeyCode.Y, KeyCode.H, KeyCode.F2,
+            KeyCode.E, KeyCode.Q
+        };
+
+        public static readonly KeyCode[] Keys = (KeyCode[])Defaults.Clone();
+
+        public static void Load()
+        {
+            Width = PlayerPrefs.GetInt("ancho", 0);
+            Height = PlayerPrefs.GetInt("alto", 0);
+            Window = PlayerPrefs.GetInt("ventana", 0);
+            Quality = PlayerPrefs.GetInt("calidad", 2);
+            Shadows = PlayerPrefs.GetInt("sombras", 2);
+            DrawDistance = PlayerPrefs.GetFloat("distancia", 650f);
+            Fps = PlayerPrefs.GetInt("fps", 0);
+            VSync = PlayerPrefs.GetInt("vsync", 1) == 1;
+            Fov = PlayerPrefs.GetFloat("campo_vision", 75f);
+            Sensitivity = PlayerPrefs.GetFloat("sensibilidad", 1f);
+            AimSensitivity = PlayerPrefs.GetFloat("sensibilidad_apuntando", 0.75f);
+            InvertY = PlayerPrefs.GetInt("invertir_y", 0) == 1;
+            Master = PlayerPrefs.GetFloat("volumen", 0.85f);
+            Music = PlayerPrefs.GetFloat("volumen_musica", 0.5f);
+            Effects = PlayerPrefs.GetFloat("volumen_efectos", 1f);
+            Interface = PlayerPrefs.GetFloat("volumen_interfaz", 0.6f);
+            Hud = PlayerPrefs.GetInt("interfaz", 0);
+            Crosshair = PlayerPrefs.GetInt("mira", 0);
+            Hints = PlayerPrefs.GetInt("consejos", 1) == 1;
+            Language = 0;
+            for (int i = 0; i < Keys.Length; i++)
+            {
+                int stored = PlayerPrefs.GetInt("tecla_" + (Act)i, (int)Defaults[i]);
+                Keys[i] = (KeyCode)stored;
+            }
+            Clamp();
+        }
+
+        private static void Clamp()
+        {
+            Window = Mathf.Clamp(Window, 0, WindowNames.Length - 1);
+            Quality = Mathf.Clamp(Quality, 0, QualityNames.Length - 1);
+            Shadows = Mathf.Clamp(Shadows, 0, ShadowNames.Length - 1);
+            DrawDistance = Mathf.Clamp(DrawDistance, 250f, 1500f);
+            Fov = Mathf.Clamp(Fov, 60f, 100f);
+            Sensitivity = Mathf.Clamp(Sensitivity, 0.1f, 4f);
+            AimSensitivity = Mathf.Clamp(AimSensitivity, 0.2f, 1.5f);
+            Hud = Mathf.Clamp(Hud, 0, HudNames.Length - 1);
+            Crosshair = Mathf.Clamp(Crosshair, 0, CrosshairNames.Length - 1);
+        }
+
+        public static void Save()
+        {
+            Clamp();
+            PlayerPrefs.SetInt("ancho", Width);
+            PlayerPrefs.SetInt("alto", Height);
+            PlayerPrefs.SetInt("ventana", Window);
+            PlayerPrefs.SetInt("calidad", Quality);
+            PlayerPrefs.SetInt("sombras", Shadows);
+            PlayerPrefs.SetFloat("distancia", DrawDistance);
+            PlayerPrefs.SetInt("fps", Fps);
+            PlayerPrefs.SetInt("vsync", VSync ? 1 : 0);
+            PlayerPrefs.SetFloat("campo_vision", Fov);
+            PlayerPrefs.SetFloat("sensibilidad", Sensitivity);
+            PlayerPrefs.SetFloat("sensibilidad_apuntando", AimSensitivity);
+            PlayerPrefs.SetInt("invertir_y", InvertY ? 1 : 0);
+            PlayerPrefs.SetFloat("volumen", Master);
+            PlayerPrefs.SetFloat("volumen_musica", Music);
+            PlayerPrefs.SetFloat("volumen_efectos", Effects);
+            PlayerPrefs.SetFloat("volumen_interfaz", Interface);
+            PlayerPrefs.SetInt("interfaz", Hud);
+            PlayerPrefs.SetInt("mira", Crosshair);
+            PlayerPrefs.SetInt("consejos", Hints ? 1 : 0);
+            for (int i = 0; i < Keys.Length; i++) PlayerPrefs.SetInt("tecla_" + (Act)i, (int)Keys[i]);
+            PlayerPrefs.Save();
+        }
+
+        public static void ResetKeys()
+        {
+            for (int i = 0; i < Keys.Length; i++) Keys[i] = Defaults[i];
+        }
+
+        /// <summary>Resoluciones distintas que admite el monitor, de menor a mayor.</summary>
+        public static List<Vector2Int> Resolutions()
+        {
+            List<Vector2Int> list = new List<Vector2Int>();
+            foreach (Resolution r in Screen.resolutions)
+            {
+                Vector2Int size = new Vector2Int(r.width, r.height);
+                if (!list.Contains(size)) list.Add(size);
+            }
+            if (list.Count == 0) list.Add(new Vector2Int(Screen.width, Screen.height));
+            return list;
+        }
+
+        /// <summary>Aplica pantalla, calidad, fotogramas y volumen. La cámara y las luces leen el resto.</summary>
+        public static void Apply()
+        {
+            Clamp();
+            if (!Application.isEditor)
+            {
+                FullScreenMode mode = Window == 0 ? FullScreenMode.FullScreenWindow : Window == 1 ? FullScreenMode.ExclusiveFullScreen : FullScreenMode.Windowed;
+                int w = Width > 0 ? Width : Screen.currentResolution.width;
+                int h = Height > 0 ? Height : Screen.currentResolution.height;
+                if (Screen.width != w || Screen.height != h || Screen.fullScreenMode != mode) Screen.SetResolution(w, h, mode);
+            }
+            QualitySettings.vSyncCount = VSync ? 1 : 0;
+            Application.targetFrameRate = VSync || Fps <= 0 ? -1 : Fps;
+            QualitySettings.antiAliasing = Quality == 0 ? 0 : Quality == 1 ? 2 : Quality == 2 ? 4 : 8;
+            QualitySettings.anisotropicFiltering = Quality == 0 ? AnisotropicFiltering.Disable : AnisotropicFiltering.ForceEnable;
+            QualitySettings.shadows = Shadows == 0 ? ShadowQuality.Disable : Shadows == 1 ? ShadowQuality.HardOnly : ShadowQuality.All;
+            QualitySettings.shadowResolution = Quality <= 0 ? ShadowResolution.Low : Quality == 1 ? ShadowResolution.Medium : Quality == 2 ? ShadowResolution.High : ShadowResolution.VeryHigh;
+            QualitySettings.shadowDistance = Quality <= 0 ? 45f : Quality == 1 ? 80f : Quality == 2 ? 130f : 200f;
+            QualitySettings.shadowCascades = Quality <= 1 ? 2 : 4;
+            QualitySettings.lodBias = Quality <= 0 ? 0.7f : Quality == 1 ? 1f : 1.5f;
+            AudioListener.volume = Master;
+        }
+
+        public static string KeyName(KeyCode key)
+        {
+            switch (key)
+            {
+                case KeyCode.LeftShift: return "Mayús izq.";
+                case KeyCode.RightShift: return "Mayús der.";
+                case KeyCode.LeftControl: return "Ctrl izq.";
+                case KeyCode.RightControl: return "Ctrl der.";
+                case KeyCode.LeftAlt: return "Alt izq.";
+                case KeyCode.Space: return "Espacio";
+                case KeyCode.Tab: return "Tabulador";
+                case KeyCode.Return: return "Intro";
+                case KeyCode.Backspace: return "Retroceso";
+                case KeyCode.Mouse2: return "Botón central";
+                case KeyCode.Mouse3: return "Botón lateral 1";
+                case KeyCode.Mouse4: return "Botón lateral 2";
+                case KeyCode.None: return "—";
+                default:
+                    string name = key.ToString();
+                    if (name.StartsWith("Alpha")) return name.Substring(5);
+                    if (name.StartsWith("Keypad")) return "Núm. " + name.Substring(6);
+                    return name;
+            }
+        }
+    }
+
+    /// <summary>Lectura de las teclas asignadas.</summary>
+    public static class Keys
+    {
+        public static bool Down(Act a)
+        {
+            return Input.GetKeyDown(Prefs.Keys[(int)a]);
+        }
+
+        public static bool Held(Act a)
+        {
+            return Input.GetKey(Prefs.Keys[(int)a]);
+        }
+
+        public static float Strafe()
+        {
+            return (Held(Act.Right) ? 1f : 0f) - (Held(Act.Left) ? 1f : 0f);
+        }
+
+        public static float Walk()
+        {
+            return (Held(Act.Forward) ? 1f : 0f) - (Held(Act.Back) ? 1f : 0f);
+        }
+
+        public static string Name(Act a)
+        {
+            return Prefs.KeyName(Prefs.Keys[(int)a]);
+        }
+    }
+}

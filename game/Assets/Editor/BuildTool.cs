@@ -28,6 +28,43 @@ namespace Frente.Editor
             Debug.LogWarning("Frente 1936: se ha activado la entrada clásica. Cierra y vuelve a abrir Unity una vez.");
         }
 
+        /// <summary>
+        /// El juego monta el escenario por código y la escena va vacía: sin esto, la build quitaría
+        /// el cielo procedural, la niebla y el dibujo por instancias porque ninguna escena los usa.
+        /// </summary>
+        private static void KeepRuntimeShaders()
+        {
+            Object[] graphics = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset");
+            if (graphics == null || graphics.Length == 0) return;
+            SerializedObject file = new SerializedObject(graphics[0]);
+            SerializedProperty fog = file.FindProperty("m_FogStripping");
+            if (fog != null) fog.intValue = 1;
+            foreach (string mode in new[] { "m_FogKeepLinear", "m_FogKeepExp", "m_FogKeepExp2" })
+            {
+                SerializedProperty keep = file.FindProperty(mode);
+                if (keep != null) keep.boolValue = true;
+            }
+            SerializedProperty instancing = file.FindProperty("m_InstancingStripping");
+            if (instancing != null) instancing.intValue = 2;
+            SerializedProperty shaders = file.FindProperty("m_AlwaysIncludedShaders");
+            Shader sky = Shader.Find("Skybox/Procedural");
+            if (shaders != null && sky != null)
+            {
+                bool present = false;
+                for (int i = 0; i < shaders.arraySize; i++)
+                {
+                    if (shaders.GetArrayElementAtIndex(i).objectReferenceValue == sky) present = true;
+                }
+                if (!present)
+                {
+                    shaders.InsertArrayElementAtIndex(shaders.arraySize);
+                    shaders.GetArrayElementAtIndex(shaders.arraySize - 1).objectReferenceValue = sky;
+                }
+            }
+            file.ApplyModifiedProperties();
+            AssetDatabase.SaveAssets();
+        }
+
         [MenuItem("Frente 1936/Compilar para Windows")]
         public static void BuildWindows()
         {
@@ -36,9 +73,10 @@ namespace Frente.Editor
                 Directory.CreateDirectory("Assets/Scenes");
                 EditorSceneManager.SaveScene(EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single), ScenePath);
             }
+            KeepRuntimeShaders();
             PlayerSettings.companyName = "Frente 1936";
             PlayerSettings.productName = "Frente 1936";
-            PlayerSettings.bundleVersion = "0.1.0";
+            PlayerSettings.bundleVersion = "0.2.0";
             PlayerSettings.runInBackground = true;
             // Mono no necesita módulos adicionales en Windows. IL2CPP se comparará cuando haya medidas.
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);

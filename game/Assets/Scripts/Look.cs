@@ -1,0 +1,407 @@
+using UnityEngine;
+
+namespace Frente.Game
+{
+    /// <summary>
+    /// Identidad visual de Frente 1936: tinta oscura, papel envejecido y rojo de cartel.
+    /// Letras del sistema (Bahnschrift o Segoe UI en Windows): no se distribuye ninguna fuente.
+    /// Sonidos de interfaz sintetizados al arrancar.
+    /// </summary>
+    public static class Look
+    {
+        public static readonly Color Ink = new Color(0.075f, 0.068f, 0.06f, 0.92f);
+        public static readonly Color InkSoft = new Color(0.075f, 0.068f, 0.06f, 0.62f);
+        public static readonly Color InkLight = new Color(0.2f, 0.18f, 0.15f, 0.9f);
+        public static readonly Color Paper = new Color(0.92f, 0.87f, 0.74f);
+        public static readonly Color PaperDim = new Color(0.92f, 0.87f, 0.74f, 0.6f);
+        public static readonly Color Accent = new Color(0.78f, 0.2f, 0.13f);
+        public static readonly Color Gold = new Color(0.93f, 0.72f, 0.3f);
+        public static readonly Color Pending = new Color(0.62f, 0.58f, 0.5f);
+        public static readonly Color Good = new Color(0.55f, 0.8f, 0.45f);
+        public static readonly Color Bad = new Color(0.95f, 0.38f, 0.3f);
+        /// <summary>Republicanos en morado de la tricolor; nacionales en gualda. Se distinguen también con daltonismo rojo-verde.</summary>
+        public static readonly Color[] Side = { new Color(0.68f, 0.52f, 0.95f), new Color(0.95f, 0.68f, 0.25f) };
+        public static readonly Color Neutral = new Color(0.9f, 0.88f, 0.82f);
+
+        public static GUIStyle Huge;
+        public static GUIStyle Title;
+        public static GUIStyle Heading;
+        public static GUIStyle Body;
+        public static GUIStyle Small;
+        public static GUIStyle Tiny;
+        public static GUIStyle Center;
+        public static GUIStyle Right;
+        public static GUIStyle Big;
+        public static GUIStyle Field;
+
+        private static Font regular;
+        private static Font heavy;
+        private static Texture2D fadeRight;
+        private static Texture2D fadeUp;
+        private static AudioSource voice;
+        private static AudioClip hover;
+        private static AudioClip click;
+        private static AudioClip back;
+        private static string hovered = "";
+        private static string hoveredNow = "";
+
+        public static void Prepare(GameObject owner)
+        {
+            if (voice != null) return;
+            regular = Font.CreateDynamicFontFromOSFont(new[] { "Bahnschrift", "Segoe UI", "Arial" }, 18);
+            heavy = Font.CreateDynamicFontFromOSFont(new[] { "Bahnschrift SemiBold Condensed", "Bahnschrift", "Impact", "Arial Black" }, 40);
+            fadeRight = Ramp(true);
+            fadeUp = Ramp(false);
+            voice = owner.AddComponent<AudioSource>();
+            voice.playOnAwake = false;
+            voice.spatialBlend = 0f;
+            hover = Synth.Tone("Interfaz: paso", 0.035f, 2200f, 1900f, 0.12f);
+            click = Synth.Click("Interfaz: pulsar");
+            back = Synth.Tone("Interfaz: volver", 0.09f, 520f, 380f, 0.25f);
+        }
+
+        /// <summary>
+        /// Estilos de texto. Unity solo deja leer GUI.skin dentro de OnGUI:
+        /// cada OnGUI lo llama al empezar y solo la primera vez hace algo.
+        /// </summary>
+        public static void Styles()
+        {
+            if (Body != null) return;
+            Huge = Style(heavy, 86, FontStyle.Bold, TextAnchor.UpperLeft);
+            Title = Style(heavy, 44, FontStyle.Bold, TextAnchor.UpperLeft);
+            Heading = Style(heavy, 26, FontStyle.Bold, TextAnchor.UpperLeft);
+            Body = Style(regular, 19, FontStyle.Normal, TextAnchor.UpperLeft);
+            Body.wordWrap = true;
+            Small = Style(regular, 15, FontStyle.Normal, TextAnchor.UpperLeft);
+            Small.wordWrap = true;
+            Tiny = Style(regular, 12, FontStyle.Normal, TextAnchor.UpperLeft);
+            Center = Style(regular, 17, FontStyle.Normal, TextAnchor.MiddleCenter);
+            Right = Style(regular, 17, FontStyle.Normal, TextAnchor.MiddleRight);
+            Big = Style(heavy, 40, FontStyle.Bold, TextAnchor.MiddleRight);
+            Field = new GUIStyle(GUI.skin.textField) { fontSize = 19, alignment = TextAnchor.MiddleLeft };
+            if (regular != null) Field.font = regular;
+            Field.normal.background = Solid(new Color(0.15f, 0.135f, 0.115f, 0.95f));
+            Field.focused.background = Solid(new Color(0.22f, 0.19f, 0.15f, 1f));
+            Field.normal.textColor = Paper;
+            Field.focused.textColor = Paper;
+            Field.padding = new RectOffset(10, 10, 4, 4);
+        }
+
+        private static GUIStyle Style(Font font, int size, FontStyle style, TextAnchor anchor)
+        {
+            GUIStyle s = new GUIStyle(GUI.skin.label) { fontSize = size, fontStyle = style, alignment = anchor, wordWrap = false, richText = true };
+            if (font != null) s.font = font;
+            s.normal.textColor = Color.white;
+            return s;
+        }
+
+        public static Texture2D Solid(Color color)
+        {
+            Texture2D t = new Texture2D(1, 1);
+            t.SetPixel(0, 0, color);
+            t.Apply();
+            return t;
+        }
+
+        /// <summary>Degradado de opaco a transparente, hacia la derecha o hacia arriba.</summary>
+        private static Texture2D Ramp(bool horizontal)
+        {
+            Texture2D t = new Texture2D(horizontal ? 64 : 1, horizontal ? 1 : 64);
+            t.wrapMode = TextureWrapMode.Clamp;
+            for (int i = 0; i < 64; i++)
+            {
+                float a = 1f - i / 63f;
+                Color c = new Color(0.05f, 0.045f, 0.04f, a * a * 0.95f);
+                if (horizontal) t.SetPixel(i, 0, c);
+                else t.SetPixel(0, i, c);
+            }
+            t.Apply();
+            return t;
+        }
+
+        // ---- sonido ---------------------------------------------------------
+
+        public static void PlayClick()
+        {
+            if (voice != null) voice.PlayOneShot(click, Prefs.Interface);
+        }
+
+        public static void PlayBack()
+        {
+            if (voice != null) voice.PlayOneShot(back, Prefs.Interface);
+        }
+
+        /// <summary>Llamar al final de cada OnGUI: suena al pasar por encima de un control nuevo.</summary>
+        public static void EndFrame()
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            if (hoveredNow != hovered && hoveredNow != "" && voice != null) voice.PlayOneShot(hover, Prefs.Interface * 0.5f);
+            hovered = hoveredNow;
+            hoveredNow = "";
+        }
+
+        // ---- dibujo ---------------------------------------------------------
+
+        public static void Fill(Rect area, Color color)
+        {
+            Color before = GUI.color;
+            GUI.color = new Color(color.r, color.g, color.b, color.a * before.a);
+            GUI.DrawTexture(area, Texture2D.whiteTexture);
+            GUI.color = before;
+        }
+
+        public static void FadeRight(Rect area, float alpha)
+        {
+            Color before = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, alpha * before.a);
+            GUI.DrawTexture(area, fadeRight);
+            GUI.color = before;
+        }
+
+        public static void FadeUp(Rect area, float alpha)
+        {
+            Color before = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, alpha * before.a);
+            GUI.DrawTexture(area, fadeUp);
+            GUI.color = before;
+        }
+
+        /// <summary>Marco fino, como el filete de un cartel.</summary>
+        public static void Frame(Rect r, Color color, float width)
+        {
+            Fill(new Rect(r.x, r.y, r.width, width), color);
+            Fill(new Rect(r.x, r.yMax - width, r.width, width), color);
+            Fill(new Rect(r.x, r.y, width, r.height), color);
+            Fill(new Rect(r.xMax - width, r.y, width, r.height), color);
+        }
+
+        public static void Panel(Rect r)
+        {
+            Fill(r, Ink);
+            Fill(new Rect(r.x, r.y, r.width, 3f), Accent);
+        }
+
+        /// <summary>Texto con una sombra leve, legible sobre el campo de batalla.</summary>
+        public static void Text(Rect r, string content, GUIStyle style, Color color)
+        {
+            Color before = GUI.color;
+            Color shadow = new Color(0f, 0f, 0f, 0.7f * color.a * before.a);
+            GUI.color = shadow;
+            GUI.Label(new Rect(r.x + 1.5f, r.y + 1.5f, r.width, r.height), Plain(content), style);
+            GUI.color = new Color(color.r, color.g, color.b, color.a * before.a);
+            GUI.Label(r, content, style);
+            GUI.color = before;
+        }
+
+        private static string Plain(string content)
+        {
+            // La sombra no lleva colores de texto enriquecido.
+            if (content.IndexOf('<') < 0) return content;
+            System.Text.StringBuilder b = new System.Text.StringBuilder();
+            bool tag = false;
+            foreach (char c in content)
+            {
+                if (c == '<') tag = true;
+                else if (c == '>') tag = false;
+                else if (!tag) b.Append(c);
+            }
+            return b.ToString();
+        }
+
+        public static string Hex(Color c)
+        {
+            return "#" + ((int)(Mathf.Clamp01(c.r) * 255f)).ToString("X2") + ((int)(Mathf.Clamp01(c.g) * 255f)).ToString("X2") + ((int)(Mathf.Clamp01(c.b) * 255f)).ToString("X2");
+        }
+
+        /// <summary>Botón propio. Las opciones aún no hechas se ven atenuadas y dicen «pendiente».</summary>
+        public static bool Button(Rect r, string label, bool selected = false, bool pending = false, GUIStyle style = null)
+        {
+            bool over = r.Contains(Event.current.mousePosition) && GUI.enabled;
+            if (over) hoveredNow = label + r.y;
+            Color back = selected ? new Color(0.5f, 0.13f, 0.09f, 0.95f) : over ? new Color(0.26f, 0.22f, 0.17f, 0.95f) : new Color(0.12f, 0.11f, 0.095f, 0.85f);
+            Fill(r, back);
+            if (selected || over) Fill(new Rect(r.x, r.y, 4f, r.height), selected ? Gold : Accent);
+            GUIStyle s = style ?? Body;
+            Color ink = pending ? Pending : selected ? Color.white : Paper;
+            Text(new Rect(r.x + 16f, r.y, r.width - 20f, r.height), label, Mid(s), ink);
+            if (pending) Text(new Rect(r.x, r.y, r.width - 12f, r.height), "PENDIENTE", RightMid(Tiny), Pending);
+            bool pressed = GUI.Button(r, "", GUIStyle.none);
+            if (pressed)
+            {
+                if (pending) PlayBack();
+                else PlayClick();
+            }
+            return pressed && !pending;
+        }
+
+        /// <summary>Selector de «‹ valor ›»: devuelve -1, 0 o +1.</summary>
+        public static int Stepper(Rect r, string label, string value, string help = null)
+        {
+            bool over = r.Contains(Event.current.mousePosition);
+            if (over) hoveredNow = label + r.y;
+            Fill(r, over ? new Color(0.2f, 0.18f, 0.14f, 0.92f) : new Color(0.12f, 0.11f, 0.095f, 0.8f));
+            Text(new Rect(r.x + 14f, r.y, r.width * 0.45f, r.height), label, Mid(Body), PaperDim);
+            float vx = r.x + r.width * 0.45f;
+            float vw = r.width * 0.55f;
+            Text(new Rect(vx + 34f, r.y, vw - 68f, r.height), value, Mid(Center), Paper);
+            int change = 0;
+            if (Arrow(new Rect(vx, r.y + 4f, 30f, r.height - 8f), "‹")) change = -1;
+            if (Arrow(new Rect(r.xMax - 34f, r.y + 4f, 30f, r.height - 8f), "›")) change = 1;
+            if (change == 0 && over && Event.current.type == EventType.ScrollWheel)
+            {
+                change = Event.current.delta.y > 0 ? 1 : -1;
+                Event.current.Use();
+            }
+            if (change != 0) PlayClick();
+            return change;
+        }
+
+        private static bool Arrow(Rect r, string glyph)
+        {
+            bool over = r.Contains(Event.current.mousePosition);
+            Fill(r, over ? Accent : new Color(0.25f, 0.22f, 0.18f, 0.9f));
+            Text(r, glyph, Mid(Center), Color.white);
+            return GUI.Button(r, "", GUIStyle.none);
+        }
+
+        public static float Slider(Rect r, string label, float value, float min, float max, string shown)
+        {
+            Fill(r, new Color(0.12f, 0.11f, 0.095f, 0.8f));
+            Text(new Rect(r.x + 14f, r.y, r.width * 0.45f, r.height), label, Mid(Body), PaperDim);
+            Rect bar = new Rect(r.x + r.width * 0.45f, r.y + r.height / 2f - 3f, r.width * 0.42f, 6f);
+            Fill(bar, new Color(0.3f, 0.27f, 0.22f, 1f));
+            float t = Mathf.InverseLerp(min, max, value);
+            Fill(new Rect(bar.x, bar.y, bar.width * t, bar.height), Accent);
+            Fill(new Rect(bar.x + bar.width * t - 5f, bar.y - 6f, 10f, 18f), Paper);
+            Text(new Rect(bar.xMax + 8f, r.y, r.xMax - bar.xMax - 14f, r.height), shown, RightMid(Small), Paper);
+            Rect hit = new Rect(bar.x - 6f, r.y, bar.width + 12f, r.height);
+            Event e = Event.current;
+            if ((e.type == EventType.MouseDown || e.type == EventType.MouseDrag) && hit.Contains(e.mousePosition))
+            {
+                value = Mathf.Lerp(min, max, Mathf.Clamp01((e.mousePosition.x - bar.x) / bar.width));
+                e.Use();
+            }
+            return value;
+        }
+
+        public static bool Toggle(Rect r, string label, bool value)
+        {
+            return Stepper(r, label, value ? "Sí" : "No") != 0 ? !value : value;
+        }
+
+        private static GUIStyle midCache;
+        private static GUIStyle midSource;
+        private static GUIStyle rightCache;
+        private static GUIStyle rightSource;
+
+        /// <summary>El mismo estilo, centrado en vertical.</summary>
+        public static GUIStyle Mid(GUIStyle s)
+        {
+            if (midSource != s)
+            {
+                midCache = new GUIStyle(s) { alignment = s.alignment == TextAnchor.MiddleCenter ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft, wordWrap = false };
+                midSource = s;
+            }
+            return midCache;
+        }
+
+        private static GUIStyle RightMid(GUIStyle s)
+        {
+            if (rightSource != s)
+            {
+                rightCache = new GUIStyle(s) { alignment = TextAnchor.MiddleRight, wordWrap = false };
+                rightSource = s;
+            }
+            return rightCache;
+        }
+
+        /// <summary>Barra fina con marco, para salud, aliento o progreso.</summary>
+        public static void Bar(Rect r, float value, Color color)
+        {
+            Fill(r, new Color(0f, 0f, 0f, 0.55f));
+            Fill(new Rect(r.x + 1f, r.y + 1f, (r.width - 2f) * Mathf.Clamp01(value), r.height - 2f), color);
+        }
+    }
+
+    /// <summary>Sonidos generados por código. Ningún archivo externo.</summary>
+    public static class Synth
+    {
+        public const int Rate = 44100;
+
+        public static AudioClip Tone(string label, float seconds, float from, float to, float volume)
+        {
+            float[] data = new float[(int)(seconds * Rate)];
+            float phase = 0f;
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = i / (float)data.Length;
+                phase += Mathf.Lerp(from, to, t) / Rate * Mathf.PI * 2f;
+                float envelope = Mathf.Min(1f, t * 20f) * (1f - t);
+                data[i] = Mathf.Sin(phase) * envelope * volume;
+            }
+            return Clip(label, data);
+        }
+
+        /// <summary>Golpe seco de máquina de escribir para pulsar botones.</summary>
+        public static AudioClip Click(string label)
+        {
+            float[] data = new float[(int)(0.06f * Rate)];
+            System.Random random = new System.Random(19);
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = i / (float)Rate;
+                float noise = (float)random.NextDouble() * 2f - 1f;
+                data[i] = (noise * 0.5f + Mathf.Sin(t * 2f * Mathf.PI * 180f)) * Mathf.Exp(-t * 90f) * 0.45f;
+            }
+            return Clip(label, data);
+        }
+
+        /// <summary>Ruido filtrado que se apaga, con un golpe grave al principio.</summary>
+        public static AudioClip Noise(string label, float seconds, float decay, float brightness, float thump, int seed)
+        {
+            float[] data = new float[(int)(seconds * Rate)];
+            System.Random random = new System.Random(seed);
+            float low = 0f;
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = i / (float)Rate;
+                low += ((float)random.NextDouble() * 2f - 1f - low) * brightness;
+                float body = Mathf.Sin(t * thump * Mathf.PI * 2f) * Mathf.Exp(-t * decay * 1.6f) * 0.5f;
+                data[i] = Mathf.Clamp((low * 1.4f + body) * Mathf.Exp(-t * decay), -1f, 1f);
+            }
+            return Clip(label, data);
+        }
+
+        /// <summary>Viento: ruido muy grave que sube y baja, en bucle sin cortes.</summary>
+        public static AudioClip Wind(string label, float seconds)
+        {
+            float[] data = new float[(int)(seconds * Rate)];
+            System.Random random = new System.Random(5);
+            float low = 0f;
+            float lower = 0f;
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = i / (float)data.Length;
+                low += ((float)random.NextDouble() * 2f - 1f - low) * 0.02f;
+                lower += (low - lower) * 0.05f;
+                float gust = 0.55f + 0.45f * Mathf.Sin(t * Mathf.PI * 2f * 3f) * Mathf.Sin(t * Mathf.PI * 2f * 2f);
+                data[i] = lower * 3.2f * gust;
+            }
+            // Funde el final con el principio para que el bucle no chasquee.
+            int blend = Rate / 4;
+            for (int i = 0; i < blend; i++)
+            {
+                float k = i / (float)blend;
+                data[data.Length - blend + i] = Mathf.Lerp(data[data.Length - blend + i], data[i], k);
+            }
+            return Clip(label, data);
+        }
+
+        public static AudioClip Clip(string label, float[] data)
+        {
+            AudioClip clip = AudioClip.Create(label, data.Length, 1, Rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+    }
+}

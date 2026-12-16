@@ -5,7 +5,7 @@ namespace Frente.Game
 {
     public enum ViewMode { Free, FirstPerson, ThirdPerson }
 
-    /// <summary>Cámara libre, primera y tercera persona sobre el mismo estado.</summary>
+    /// <summary>Cámara libre, primera y tercera persona sobre el mismo estado, y plano general del menú.</summary>
     public sealed class CameraRig : MonoBehaviour
     {
         public ViewMode Mode { get; private set; }
@@ -20,10 +20,7 @@ namespace Frente.Game
         /// <summary>El jugador está apuntando.</summary>
         public bool Aiming { get; private set; }
         public Transform CameraTransform { get { return cam.transform; } }
-        /// <summary>Sensibilidad del ratón; se conserva entre partidas.</summary>
-        public float Sensitivity = 1f;
 
-        private const float NormalView = 70f;
         private ViewMode playMode = ViewMode.FirstPerson;
         private float recoil;
         /// <summary>Cámara automática: busca a quien está combatiendo.</summary>
@@ -31,14 +28,16 @@ namespace Frente.Game
         private float nextCut;
         private int lastAction = -1;
         private int controlled = -1;
-        private float eyeHeight = 1.6f;
+        private float eyeHeight = 1.62f;
         private int hidden = -1;
+        private float bob;
+        private float shownDistance = -1f;
+        private float orbit;
 
         public void Setup(GameSession owner)
         {
             session = owner;
             view = GetComponent<BattlefieldView>();
-            Sensitivity = PlayerPrefs.GetFloat("sensibilidad", 1f);
             session.Happened += OnEvent;
             cam = Camera.main;
             if (cam == null)
@@ -48,11 +47,11 @@ namespace Frente.Game
                 cam = holder.AddComponent<Camera>();
                 holder.AddComponent<AudioListener>();
             }
-            cam.fieldOfView = NormalView;
+            cam.fieldOfView = Prefs.Fov;
             cam.nearClipPlane = 0.03f;
-            cam.farClipPlane = 600f;
+            cam.farClipPlane = Prefs.DrawDistance + 150f;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.62f, 0.73f, 0.82f);
+            cam.backgroundColor = new Color(0.66f, 0.72f, 0.8f);
             Watched = -1;
             Overview();
         }
@@ -68,18 +67,21 @@ namespace Frente.Game
             Aiming = false;
             lastAction = -1;
             controlled = -1;
-            Director = false;
-            if (side < 0) Overview();
+            Director = session.InMenu;
+            cam.clearFlags = view.HasSky ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor;
+            if (side < 0 || session.AwaitingDeploy) Overview();
         }
 
         private void OnEvent(GameEvent e)
         {
             if (e.Type == GameEvent.Hit) lastAction = e.B;
             if (e.Type != GameEvent.Shot || session.Seat == null || e.A != session.Seat.SoldierId) return;
-            // Sube la vista y desvía un poco: el jugador debe corregir.
-            bool support = session.Sim.Soldiers[e.A].Weapon.Automatic();
-            recoil += support ? 0.7f : 2.2f;
-            Yaw += (e.Tick % 3 - 1) * (support ? 0.35f : 0.5f);
+            // Sube la vista y desvía un poco: el jugador debe corregir. Tumbado, el retroceso es menor.
+            Soldier me = session.Sim.Soldiers[e.A];
+            bool support = me.Weapon.Automatic();
+            float steady = me.Prone ? 0.5f : me.Crouched ? 0.8f : 1f;
+            recoil += (support ? 0.7f : 2.2f) * steady;
+            Yaw += (e.Tick % 3 - 1) * (support ? 0.35f : 0.5f) * steady;
         }
 
         private void Overview()
@@ -100,25 +102,34 @@ namespace Frente.Game
 
         private void Update()
         {
-            if (session.Sim == null) return;
-            if (Input.GetKeyDown(KeyCode.V)) ToggleView();
-            if (Input.GetKeyDown(KeyCode.F)) ToggleFree();
+            if (Mathf.Abs(shownDistance - Prefs.DrawDistance) > 0.5f)
+            {
+                shownDistance = Prefs.DrawDistance;
+                cam.farClipPlane = Prefs.DrawDistance + 150f;
+                view.ApplyDistance();
+            }
+            if (session.Sim == null || session.InMenu) return;
+            bool free = !session.Paused && !session.AwaitingDeploy;
+            if (free && Keys.Down(Act.View)) ToggleView();
+            if (free && Keys.Down(Act.Spectate)) ToggleFree();
             if (session.Seat == null) Spectate();
             FollowNewSoldier();
             bool captured = Cursor.lockState == CursorLockMode.Locked;
             bool controlling = session.Seat != null && session.Seat.SoldierId >= 0;
-            Aiming = controlling && captured && Input.GetMouseButton(1) && !Input.GetKey(KeyCode.LeftShift);
-            cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, Aiming ? 45f : NormalView, Time.deltaTime * 11f);
+            Aiming = controlling && captured && Input.GetMouseButton(1) && !Keys.Held(Act.Run);
+            Soldier me = controlling ? session.Sim.Soldiers[session.Seat.SoldierId] : null;
+            float wanted = Aiming ? Prefs.Fov * 0.6f : me != null && me.Speed > 4.2 ? Prefs.Fov + 5f : Prefs.Fov;
+            cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, wanted, Time.deltaTime * 11f);
             float climb = recoil * Mathf.Min(1f, Time.deltaTime * 14f);
             recoil -= climb;
             Pitch -= climb;
             bool turning = captured || Input.GetMouseButton(1);
             if (turning && !session.Paused)
             {
-                // Al apuntar se gira menos, en proporción al aumento.
-                float speed = 2.4f * Sensitivity * cam.fieldOfView / NormalView;
+                // Al apuntar se gira menos, en proporción al aumento y a la sensibilidad de apuntado.
+                float speed = 2.4f * Prefs.Sensitivity * (Aiming ? Prefs.AimSensitivity : 1f) * cam.fieldOfView / Prefs.Fov;
                 Yaw += Input.GetAxis("Mouse X") * speed;
-                Pitch -= Input.GetAxis("Mouse Y") * speed;
+                Pitch -= Input.GetAxis("Mouse Y") * speed * (Prefs.InvertY ? -1f : 1f);
             }
             Pitch = Mathf.Clamp(Pitch, -70f, 85f);
         }
@@ -139,7 +150,8 @@ namespace Frente.Game
         /// <summary>Espectador: siguiente soldado, cámara automática, vista general y velocidad.</summary>
         private void Spectate()
         {
-            if (Input.GetKeyDown(KeyCode.Tab))
+            if (session.Paused) return;
+            if (Keys.Down(Act.NextSoldier))
             {
                 Director = false;
                 WatchNext();
@@ -155,13 +167,19 @@ namespace Frente.Game
             if (Input.GetKeyDown(KeyCode.Alpha1)) session.TimeScale = 1f;
             if (Input.GetKeyDown(KeyCode.Alpha2)) session.TimeScale = 2f;
             if (Input.GetKeyDown(KeyCode.Alpha3)) session.TimeScale = 4f;
+            DirectorCut();
+        }
+
+        /// <summary>La cámara automática salta a quien acaba de acertar, si el actual lleva rato quieto.</summary>
+        private void DirectorCut()
+        {
             if (!Director || Time.time < nextCut || lastAction < 0) return;
             Soldier star = session.Sim.Soldiers[lastAction];
             bool idle = Watched < 0 || !session.Sim.Soldiers[Watched].Alive || session.Sim.Tick - session.Sim.Soldiers[Watched].LastShotTick > 100;
             if (!idle || !star.Alive || lastAction == Watched) return;
             Watched = lastAction;
             Mode = ViewMode.ThirdPerson;
-            nextCut = Time.time + 5f;
+            nextCut = Time.time + 6f;
         }
 
         /// <summary>Punto de la pantalla, con el origen arriba; z negativa si queda detrás.</summary>
@@ -169,12 +187,6 @@ namespace Frente.Game
         {
             Vector3 p = cam.WorldToScreenPoint(point);
             return new Vector3(p.x, Screen.height - p.y, p.z);
-        }
-
-        public void ChangeSensitivity()
-        {
-            Sensitivity = Sensitivity >= 2f ? 0.25f : Sensitivity + 0.25f;
-            PlayerPrefs.SetFloat("sensibilidad", Sensitivity);
         }
 
         /// <summary>Vuelve a la vista de combate tras elegir soldado.</summary>
@@ -221,10 +233,19 @@ namespace Frente.Game
         private void LateUpdate()
         {
             if (session.Sim == null) return;
+            if (session.InMenu)
+            {
+                Cinematic();
+                return;
+            }
             int subject = Subject();
             int hide = -1;
             bool waiting = Mode != ViewMode.Free && session.Seat != null && subject < 0;
-            if (waiting)
+            if (session.AwaitingDeploy)
+            {
+                Cinematic();
+            }
+            else if (waiting)
             {
                 // Tras caer, la cámara se eleva despacio sobre el lugar; aún se puede mirar.
                 float lift = cam.transform.position.y < 7f ? Time.deltaTime * 1.5f : 0f;
@@ -237,20 +258,7 @@ namespace Frente.Game
             }
             else
             {
-                Soldier s = session.Sim.Soldiers[subject];
-                bool own = session.Seat != null && session.Seat.SoldierId == subject;
-                Quaternion aim = own
-                    ? Quaternion.Euler(Pitch, Yaw, 0f)
-                    : Quaternion.LookRotation(new Vector3((float)s.LookX, -0.08f, -(float)s.LookY));
-                eyeHeight = Mathf.Lerp(eyeHeight, s.Crouched ? 1.05f : 1.6f, Time.deltaTime * 10f);
-                Vector3 eyes = session.PositionOf(subject) + Vector3.up * eyeHeight;
-                Vector3 target = eyes;
-                if (Mode == ViewMode.ThirdPerson) target = KeepOutOfWalls(eyes, eyes + aim * new Vector3(0.6f, 0.5f, -3.4f));
-                else hide = subject;
-                bool near = Vector3.Distance(cam.transform.position, target) < 12f;
-                float smooth = own || !near ? 1f : Time.deltaTime * 9f;
-                cam.transform.position = Vector3.Lerp(cam.transform.position, target, smooth);
-                cam.transform.rotation = Quaternion.Slerp(cam.transform.rotation, aim, own ? 1f : smooth);
+                hide = Follow(subject);
             }
             if (hide != hidden)
             {
@@ -259,14 +267,60 @@ namespace Frente.Game
             }
         }
 
+        /// <summary>Primera o tercera persona sobre un soldado. Devuelve el que hay que ocultar.</summary>
+        private int Follow(int subject)
+        {
+            Soldier s = session.Sim.Soldiers[subject];
+            bool own = session.Seat != null && session.Seat.SoldierId == subject;
+            Quaternion aim = own
+                ? Quaternion.Euler(Pitch, Yaw, 0f)
+                : Quaternion.LookRotation(new Vector3((float)s.LookX, -0.08f, -(float)s.LookY));
+            float eyes = s.Prone ? 0.42f : s.Crouched ? 1.08f : 1.62f;
+            eyeHeight = Mathf.Lerp(eyeHeight, eyes, Time.deltaTime * 8f);
+            // Balanceo leve al andar; casi nada al apuntar.
+            bob += (float)s.Speed * Time.deltaTime * 2.2f;
+            float sway = s.Speed > 0.5 ? (Aiming ? 0.004f : 0.025f) : 0f;
+            Vector3 head = session.PositionOf(subject) + Vector3.up * (eyeHeight + Mathf.Abs(Mathf.Sin(bob)) * sway);
+            Vector3 target = head;
+            int hide = -1;
+            if (Mode == ViewMode.ThirdPerson) target = KeepOutOfWalls(head, head + aim * new Vector3(0.55f, 0.35f, Aiming ? -1.6f : -3.2f));
+            else hide = subject;
+            bool near = Vector3.Distance(cam.transform.position, target) < 12f;
+            float smooth = own || !near ? 1f : Time.deltaTime * 9f;
+            cam.transform.position = Vector3.Lerp(cam.transform.position, target, smooth);
+            cam.transform.rotation = Quaternion.Slerp(cam.transform.rotation, aim, own ? 1f : smooth);
+            return hide;
+        }
+
+        /// <summary>Plano lento que rodea la batalla: fondo del menú y de la pantalla de despliegue.</summary>
+        private void Cinematic()
+        {
+            World world = session.Sim.World;
+            orbit += Time.unscaledDeltaTime * 2.2f;
+            float cx = (float)world.Width / 2f;
+            float cz = (float)world.Height / 2f;
+            float radius = (float)world.Width * 0.55f;
+            float a = orbit * Mathf.Deg2Rad;
+            Vector3 position = new Vector3(cx + Mathf.Cos(a) * radius, 26f + Mathf.Sin(orbit * 0.05f) * 6f, cz + Mathf.Sin(a) * radius);
+            Vector3 target = new Vector3(cx + Mathf.Sin(orbit * 0.07f) * 30f, 0f, cz);
+            cam.transform.position = position;
+            cam.transform.rotation = Quaternion.LookRotation(target - position);
+            cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 50f, Time.unscaledDeltaTime * 2f);
+            if (hidden != -1)
+            {
+                hidden = -1;
+                view.HideForFirstPerson(-1);
+            }
+        }
+
         private void Fly()
         {
-            float speed = Input.GetKey(KeyCode.LeftShift) ? 60f : 22f;
-            Vector3 move = new Vector3(Input.GetAxisRaw("Horizontal"), 0f, Input.GetAxisRaw("Vertical"));
-            if (Input.GetKey(KeyCode.E)) move.y += 1f;
-            if (Input.GetKey(KeyCode.Q)) move.y -= 1f;
+            float speed = Keys.Held(Act.Run) ? 60f : 22f;
+            Vector3 move = new Vector3(Keys.Strafe(), 0f, Keys.Walk());
+            if (Keys.Held(Act.Up)) move.y += 1f;
+            if (Keys.Held(Act.Down)) move.y -= 1f;
             cam.transform.rotation = Quaternion.Euler(Pitch, Yaw, 0f);
-            Vector3 p = cam.transform.position + cam.transform.rotation * move * speed * Time.deltaTime;
+            Vector3 p = cam.transform.position + cam.transform.rotation * move * (speed * Time.unscaledDeltaTime);
             cam.transform.position = new Vector3(p.x, Mathf.Clamp(p.y, 1f, 200f), p.z);
         }
 

@@ -4,7 +4,11 @@ using UnityEngine;
 
 namespace Frente.Game
 {
-    /// <summary>Menú, marcador, minimapa y avisos de combate. Interfaz provisional.</summary>
+    /// <summary>
+    /// Interfaz de combate: marcador, sectores, brújula, minimapa, escuadra, munición, avisos,
+    /// despliegue, pausa y resultados. Tres niveles: completa, reducida e inmersiva.
+    /// Solo muestra lo que el soldado del jugador sabe: del enemigo, lo visto u oído.
+    /// </summary>
     public sealed class Hud : MonoBehaviour
     {
         private sealed class Notice
@@ -14,20 +18,15 @@ namespace Frente.Game
             public float Until;
         }
 
-        private static readonly string[] ClassName = { "Fusilero", "Apoyo", "Asalto" };
-        private static readonly int[] Sizes = { 10, 20, 32, 50, 100 };
-        private string[] SideName { get { return session.Scenario.Config.SideNames; } }
-        private int size;
-        private int supply = 100;
-        private int side;
-        private static readonly Color Shade = new Color(0f, 0f, 0f, 0.45f);
+        public static readonly string[] ClassName = { "Fusilero", "Apoyo", "Asalto" };
+        private static readonly string[] ClassMark = { "F", "A", "S" };
+        private static readonly string[] StanceName = { "De pie", "Agachado", "Cuerpo a tierra" };
+        private static readonly string[] Compass = { "N", "NE", "E", "SE", "S", "SO", "O", "NO" };
+
         private GameSession session;
         private CameraRig rig;
         private PlayerInput input;
         private readonly List<Notice> notices = new List<Notice>();
-        private List<Scenario> scenarios;
-        private int chosen;
-        private string seed = "8";
         private bool diagnosis;
         private float hitUntil;
         private bool hitKilled;
@@ -35,12 +34,15 @@ namespace Frente.Game
         private Vector3 hurtFrom;
         private string shownMessage = "";
         private float messageUntil;
-        private GUIStyle title;
-        private GUIStyle text;
-        private GUIStyle small;
-        private GUIStyle button;
-        private GUIStyle smallButton;
+        private bool settingsOpen;
+        private int lastOrder = -2;
+        private int lastSquad = -1;
         private Vector2 scroll;
+        private float width;
+        private float height;
+        private float scale;
+
+        private string[] SideName { get { return session.Scenario.Config.SideNames; } }
 
         public void Setup(GameSession owner, CameraRig cameraRig)
         {
@@ -48,21 +50,65 @@ namespace Frente.Game
             rig = cameraRig;
             input = GetComponent<PlayerInput>();
             session.Happened += OnEvent;
-            session.BattleStarted += notices.Clear;
+            session.BattleStarted += () =>
+            {
+                notices.Clear();
+                settingsOpen = false;
+                lastOrder = -2;
+                lastSquad = -1;
+            };
         }
 
         private void Update()
         {
+            if (session.Sim == null || session.InMenu) return;
             if (Input.GetKeyDown(KeyCode.F1)) diagnosis = !diagnosis;
+            if (Keys.Down(Act.Interface))
+            {
+                Prefs.Hud = (Prefs.Hud + 1) % Prefs.HudNames.Length;
+                Prefs.Save();
+                Tell("Interfaz " + Prefs.HudNames[Prefs.Hud].ToLower(), Look.Paper);
+            }
             if (session.Message != shownMessage)
             {
                 shownMessage = session.Message;
                 messageUntil = Time.unscaledTime + 4f;
             }
+            if (!session.Paused) settingsOpen = false;
+            WatchOrders();
+        }
+
+        /// <summary>Avisa cuando la escuadra del jugador recibe un objetivo nuevo del mando.</summary>
+        private void WatchOrders()
+        {
+            int me = rig.Subject();
+            if (me < 0 || session.Seat == null) return;
+            Soldier s = session.Sim.Soldiers[me];
+            Squad q = SquadOf(s);
+            if (q == null) return;
+            if (q.Index != lastSquad)
+            {
+                lastSquad = q.Index;
+                lastOrder = q.SectorIndex;
+                return;
+            }
+            if (q.SectorIndex == lastOrder) return;
+            lastOrder = q.SectorIndex;
+            if (q.SectorIndex >= 0) Tell("Orden recibida: al sector " + session.Sim.World.Sectors[q.SectorIndex].Name, Look.Gold);
+        }
+
+        private Squad SquadOf(Soldier s)
+        {
+            foreach (Squad q in session.Sim.Squads)
+            {
+                if (q.Side == s.Side && q.Index == s.SquadIndex) return q;
+            }
+            return null;
         }
 
         private void OnEvent(GameEvent e)
         {
+            if (session.InMenu) return;
             int me = rig.Subject();
             if (e.Type == GameEvent.Hit)
             {
@@ -87,14 +133,14 @@ namespace Frente.Game
                     hitKilled = true;
                 }
                 // Solo se anuncia lo propio y lo de la escuadra: el resto no se sabe.
-                if (e.B == me) Tell("Has abatido a un enemigo", Color.white);
-                else if (e.A == me) Tell("Has caído", new Color(1f, 0.5f, 0.4f));
+                if (e.B == me) Tell("Enemigo abatido", Color.white);
+                else if (e.A == me) Tell("Has caído", Look.Bad);
                 else if (me >= 0 && dead.SquadIndex == session.Sim.Soldiers[me].SquadIndex && dead.Side == session.Sim.Soldiers[me].Side) Tell("Ha caído un compañero de tu escuadra", new Color(1f, 0.75f, 0.5f));
             }
             else if (e.Type == GameEvent.SectorChange)
             {
                 Sector s = session.Sim.World.Sectors[e.A];
-                Tell(s.Owner < 0 ? "Sector " + s.Name + " en disputa" : SideName[s.Owner] + " toma el sector " + s.Name, s.Owner < 0 ? Color.white : BattlefieldView.SideColor[s.Owner]);
+                Tell(s.Owner < 0 ? "Sector " + s.Name + " en disputa" : SideName[s.Owner] + " toman el sector " + s.Name, s.Owner < 0 ? Color.white : Look.Side[s.Owner]);
             }
             else if (e.Type == GameEvent.Secured)
             {
@@ -102,415 +148,677 @@ namespace Frente.Game
             }
             else if (e.Type == GameEvent.PhaseChange)
             {
-                Tell("El frente avanza. Fase " + (e.A + 1), Color.white);
+                Tell("El frente avanza. Fase " + (e.A + 1), Look.Gold);
             }
         }
 
         private void Tell(string what, Color color)
         {
             notices.Add(new Notice { Text = what, Color = color, Until = Time.time + 6f });
-            if (notices.Count > 5) notices.RemoveAt(0);
+            if (notices.Count > 6) notices.RemoveAt(0);
         }
 
         private void OnGUI()
         {
-            float scale = Mathf.Max(1f, Screen.height / 900f);
+            if (session.Sim == null || session.InMenu) return;
+            Look.Styles();
+            scale = Screen.height / 900f;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-            float width = Screen.width / scale;
-            float height = Screen.height / scale;
-            if (title == null)
+            width = Screen.width / scale;
+            height = 900f;
+            bool waiting = session.Seat != null && session.Seat.SoldierId < 0 && rig.Mode != ViewMode.Free && !session.Sim.Finished;
+            if (session.AwaitingDeploy)
             {
-                title = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold };
-                text = new GUIStyle(GUI.skin.label) { fontSize = 18, wordWrap = true };
-                small = new GUIStyle(GUI.skin.label) { fontSize = 14, wordWrap = false };
-                button = new GUIStyle(GUI.skin.button) { fontSize = 18 };
-                smallButton = new GUIStyle(GUI.skin.button) { fontSize = 13 };
-            }
-            if (session.Sim == null)
-            {
-                Menu(width, height);
+                Deployment(true);
             }
             else
             {
-                Score(width);
-                Markers(scale);
-                if (diagnosis) Thoughts(scale);
-                Fighter(width, height);
-                Map(width, height);
-                News(width);
-                if (session.Paused || session.Sim.Finished) Panel(width, height);
-                else if (input.Deploying && session.Seat != null) Deployment(width, height);
+                bool full = Prefs.Hud == 0;
+                bool reduced = Prefs.Hud == 1;
+                bool peek = Prefs.Hud == 2 && Keys.Held(Act.Interface);
+                if (full || reduced || peek) Score();
+                if (full || reduced) CompassStrip();
+                if (Prefs.Hud < 2) Markers();
+                if (diagnosis) Thoughts();
+                if (!waiting) Fighter();
+                if (full) Map();
+                News();
+                Capture();
+                if (session.Sim.Finished) Results();
+                else if (session.Paused) Pause();
+                else if (waiting || (input.Deploying && session.Seat != null)) Deployment(false);
+                else if (session.Seat == null) SpectatorHelp();
             }
-            if (Time.unscaledTime < messageUntil && !string.IsNullOrEmpty(shownMessage)) Line(new Rect(width / 2f - 300f, height - 40f, 600f, 30f), shownMessage, Color.yellow);
-        }
-
-        // ---- menú ----------------------------------------------------------
-
-        private void Menu(float width, float height)
-        {
-            if (scenarios == null)
+            if (Time.unscaledTime < messageUntil && !string.IsNullOrEmpty(shownMessage))
             {
-                scenarios = session.ListScenarios();
-                for (int i = 0; i < scenarios.Count; i++)
-                {
-                    if (scenarios[i].Name.StartsWith("Frente")) chosen = i;
-                }
+                Look.Text(new Rect(width / 2f - 400f, height - 150f, 800f, 30f), shownMessage, Look.Center, Look.Gold);
             }
-            GUILayout.BeginArea(new Rect(width / 2f - 400f, height / 2f - 300f, 800f, 600f), GUI.skin.box);
-            GUILayout.Label("Frente 1936", title);
-            if (scenarios.Count == 0)
-            {
-                GUILayout.Label("No hay escenarios válidos. " + session.Message, text);
-                if (GUILayout.Button("Salir", button, GUILayout.Height(34f))) Application.Quit();
-                GUILayout.EndArea();
-                return;
-            }
-            GUILayout.BeginHorizontal();
-            GUILayout.BeginVertical(GUILayout.Width(380f));
-            GUILayout.Label("Batalla", text);
-            for (int i = 0; i < scenarios.Count; i++)
-            {
-                if (GUILayout.Button((i == chosen ? "▶ " : "") + scenarios[i].Name, button, GUILayout.Height(36f)))
-                {
-                    chosen = i;
-                    size = 0;
-                }
-            }
-            GUILayout.EndVertical();
-            GUILayout.Space(16f);
-            GUILayout.BeginVertical(GUILayout.Width(380f));
-            MatchConfig config = scenarios[chosen].Config;
-            GUILayout.Label("Configuración", text);
-            if (Option("Bando: " + (side < 0 ? "observar" : config.SideNames[side] + Duty(config, side)))) side = side == 1 ? -1 : side + 1;
-            if (side >= 0)
-            {
-                if (Option("Clase: " + (session.WantedKind < 0 ? "cualquiera" : ClassName[session.WantedKind]))) session.WantedKind = session.WantedKind == 2 ? -1 : session.WantedKind + 1;
-                int squads = ((size == 0 ? config.Size0 : size) + 5) / 6;
-                if (session.WantedSquad >= squads) session.WantedSquad = -1;
-                if (Option("Escuadra: " + (session.WantedSquad < 0 ? "cualquiera" : (session.WantedSquad + 1).ToString()))) session.WantedSquad = session.WantedSquad == squads - 1 ? -1 : session.WantedSquad + 1;
-            }
-            if (Option("Tamaño: " + (size == 0 ? "el del escenario" : size + " contra " + size + (size > 32 ? " (experimental)" : "")))) size = NextSize();
-            if (Option("Refuerzos: " + supply + " %")) supply = supply >= 200 ? 50 : supply + 50;
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Semilla", text, GUILayout.Width(90f));
-            seed = GUILayout.TextField(seed, 9, GUILayout.Height(30f));
-            if (GUILayout.Button("Al azar", button, GUILayout.Width(110f), GUILayout.Height(30f))) seed = new System.Random().Next(1, 999999).ToString();
-            GUILayout.EndHorizontal();
-            GUILayout.Space(12f);
-            if (GUILayout.Button(side < 0 ? "Observar la batalla" : "Combatir", button, GUILayout.Height(52f))) Begin();
-            if (GameSession.HasSave() && Option("Cargar la batalla guardada")) session.LoadBattle();
-            if (Option("Sensibilidad del ratón: " + rig.Sensitivity.ToString("0.00"))) rig.ChangeSensitivity();
-            if (Option("Volumen: " + (int)(AudioListener.volume * 100f + 0.5f) + " %")) AudioListener.volume = AudioListener.volume > 0.95f ? 0f : AudioListener.volume + 0.25f;
-            if (Option("Salir")) Application.Quit();
-            GUILayout.EndVertical();
-            GUILayout.EndHorizontal();
-            GUILayout.EndArea();
+            Look.EndFrame();
         }
 
-        private bool Option(string label)
-        {
-            return GUILayout.Button(label, button, GUILayout.Height(34f));
-        }
+        // ---- marcador y objetivos -----------------------------------------
 
-        private int NextSize()
-        {
-            foreach (int option in Sizes)
-            {
-                if (option > size) return option;
-            }
-            return 0;
-        }
-
-        private static string Duty(MatchConfig config, int who)
-        {
-            return !config.Offensive ? "" : config.Attacker == who ? " (ataca)" : " (defiende)";
-        }
-
-        private void Begin()
-        {
-            long value;
-            if (!long.TryParse(seed, out value)) value = 1;
-            // Se lee otra vez: los ajustes de una partida no deben quedarse en la siguiente.
-            scenarios = session.ListScenarios();
-            if (chosen >= scenarios.Count) return;
-            Scenario scenario = scenarios[chosen];
-            if (size > 0) scenario.Resize(size);
-            scenario.Config.Reinforcements0 = scenario.Config.Reinforcements0 * supply / 100;
-            scenario.Config.Reinforcements1 = scenario.Config.Reinforcements1 * supply / 100;
-            scenario.Config.Seed = value;
-            session.TimeScale = 1f;
-            session.StartBattle(scenario, side);
-        }
-
-        // ---- elegir soldado ------------------------------------------------
-
-        /// <summary>Escuadras del bando con sus miembros en pie. Al pulsar uno, se pasa a controlarlo.</summary>
-        private void Deployment(float width, float height)
+        private void Score()
         {
             Simulation sim = session.Sim;
-            GUILayout.BeginArea(new Rect(width / 2f - 360f, 130f, 720f, height - 230f), GUI.skin.box);
-            GUILayout.Label("Elige un soldado", text);
-            scroll = GUILayout.BeginScrollView(scroll);
-            foreach (Squad q in sim.Squads)
-            {
-                if (q.Side != session.Seat.Side) continue;
-                GUILayout.BeginHorizontal();
-                string order = q.SectorIndex < 0 ? "" : "\nSector " + sim.World.Sectors[q.SectorIndex].Name;
-                GUILayout.Label("Escuadra " + (q.Index + 1) + order, small, GUILayout.Width(100f), GUILayout.Height(40f));
-                foreach (Soldier s in q.Members)
-                {
-                    string label = ClassName[s.Kind] + (s.Role == Role.Leader ? " ★" : "") + "\n" + (s.Alive ? (int)s.Health + " %" : "caído");
-                    if (!GUILayout.Button(label, smallButton, GUILayout.Width(92f), GUILayout.Height(40f)) || !s.Alive) continue;
-                    if (!session.Seat.Take(sim, s.Id)) continue;
-                    session.Seat.WantedSquad = q.Index;
-                    session.Seat.WantedKind = s.Kind;
-                    rig.PlayAgain();
-                    input.OpenDeployment(false);
-                }
-                GUILayout.EndHorizontal();
-            }
-            GUILayout.EndScrollView();
-            if (GUILayout.Button("Cerrar (M)", button, GUILayout.Height(34f))) input.OpenDeployment(false);
-            GUILayout.EndArea();
-        }
-
-        // ---- marcador ------------------------------------------------------
-
-        private void Score(float width)
-        {
-            Simulation sim = session.Sim;
-            Fill(new Rect(width / 2f - 300f, 8f, 600f, 62f), Shade);
+            float cx = width / 2f;
+            Rect band = new Rect(cx - 330f, 10f, 660f, 54f);
+            Look.Fill(band, Look.InkSoft);
             for (int side = 0; side < 2; side++)
             {
-                float x = side == 0 ? width / 2f - 288f : width / 2f + 138f;
-                Line(new Rect(x, 12f, 160f, 54f), SideName[side] + ": " + sim.AliveCount(side) + " en pie\nRefuerzos " + sim.Reinforcements[side], BattlefieldView.SideColor[side]);
+                bool left = side == 0;
+                float x = left ? band.x + 12f : cx + 90f;
+                int full = side == 0 ? session.Scenario.Config.Reinforcements0 : session.Scenario.Config.Reinforcements1;
+                float tickets = full > 0 ? sim.Reinforcements[side] / (float)full : 0f;
+                Look.Text(new Rect(x, 12f, 230f, 22f), SideName[side].ToUpper(), left ? Look.Small : RightSmall(), Look.Side[side]);
+                Look.Bar(new Rect(x, 36f, 228f, 8f), tickets, Look.Side[side]);
+                Look.Text(new Rect(x, 44f, 228f, 18f), "Refuerzos " + sim.Reinforcements[side] + " · en pie " + sim.AliveCount(side), left ? Look.Tiny : RightTiny(), Look.PaperDim);
             }
-            string middle;
+            string clock;
+            string phase = "";
             if (sim.Offensive != null)
             {
                 OffensiveRule rule = sim.Offensive;
                 int left = (rule.Deadline - sim.Tick) / Simulation.TicksPerSecond;
-                string clock = left < 0 ? "prórroga" : left / 60 + ":" + (left % 60).ToString("00");
-                middle = "Fase " + (rule.Current + 1) + " de " + rule.Phases.Length + "   " + clock + "\n";
+                clock = left < 0 ? "PRÓRROGA" : left / 60 + ":" + (left % 60).ToString("00");
+                phase = "FASE " + (rule.Current + 1) + "/" + rule.Phases.Length + " · " + (rule.Attacker == 0 ? SideName[0] : SideName[1]).ToLower() + " atacan";
             }
             else
             {
-                int gone = sim.Tick / Simulation.TicksPerSecond;
-                middle = gone / 60 + ":" + (gone % 60).ToString("00") + "\n";
+                int left = session.Scenario.Config.MaxMinutes * 60 - sim.Tick / Simulation.TicksPerSecond;
+                clock = Mathf.Max(0, left) / 60 + ":" + (Mathf.Max(0, left) % 60).ToString("00");
+                phase = GameSession.ModeName(session.Scenario).ToUpper();
             }
-            foreach (Sector s in sim.World.Sectors)
+            Look.Text(new Rect(cx - 80f, 10f, 160f, 34f), clock, CenterHeading(), Look.Paper);
+            Look.Text(new Rect(cx - 90f, 42f, 180f, 18f), phase, CenterTiny(), Look.Gold);
+            // Fichas de los sectores, con quién los tiene y cuánto.
+            int count = sim.World.Sectors.Length;
+            float chip = 38f;
+            float x0 = cx - (count * (chip + 6f) - 6f) / 2f;
+            for (int i = 0; i < count; i++)
             {
-                if (s.Active) middle += s.Name + " " + (int)(System.Math.Abs(s.Control) * 100.0) + " %   ";
+                Sector s = sim.World.Sectors[i];
+                Rect r = new Rect(x0 + i * (chip + 6f), 70f, chip, chip);
+                Color c = !s.Active ? new Color(0.35f, 0.35f, 0.35f, 0.7f) : s.Owner < 0 ? new Color(0.85f, 0.85f, 0.8f, 0.85f) : Look.Side[s.Owner];
+                Look.Fill(r, new Color(0f, 0f, 0f, 0.55f));
+                float k = Mathf.Abs((float)s.Control);
+                Color fillColor = s.Control > 0 ? Look.Side[0] : s.Control < 0 ? Look.Side[1] : c;
+                Look.Fill(new Rect(r.x + 2f, r.yMax - 2f - (chip - 4f) * k, chip - 4f, (chip - 4f) * k), new Color(fillColor.r, fillColor.g, fillColor.b, s.Active ? 0.75f : 0.3f));
+                Look.Frame(r, c, 2f);
+                Look.Text(r, s.Name, CenterBold(), Color.white);
             }
-            Line(new Rect(width / 2f - 120f, 12f, 250f, 54f), middle, Color.white);
         }
 
-        /// <summary>Nombre y distancia de cada objetivo sobre el terreno.</summary>
-        private void Markers(float scale)
+        private GUIStyle centerHeading;
+        private GUIStyle centerTiny;
+        private GUIStyle centerBold;
+        private GUIStyle rightSmall;
+        private GUIStyle rightTiny;
+
+        private GUIStyle CenterHeading()
         {
-            int subject = rig.Subject();
+            if (centerHeading == null) centerHeading = new GUIStyle(Look.Heading) { alignment = TextAnchor.MiddleCenter };
+            return centerHeading;
+        }
+
+        private GUIStyle CenterTiny()
+        {
+            if (centerTiny == null) centerTiny = new GUIStyle(Look.Tiny) { alignment = TextAnchor.MiddleCenter };
+            return centerTiny;
+        }
+
+        private GUIStyle CenterBold()
+        {
+            if (centerBold == null) centerBold = new GUIStyle(Look.Body) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+            return centerBold;
+        }
+
+        private GUIStyle RightSmall()
+        {
+            if (rightSmall == null) rightSmall = new GUIStyle(Look.Small) { alignment = TextAnchor.UpperRight };
+            return rightSmall;
+        }
+
+        private GUIStyle RightTiny()
+        {
+            if (rightTiny == null) rightTiny = new GUIStyle(Look.Tiny) { alignment = TextAnchor.UpperRight };
+            return rightTiny;
+        }
+
+        /// <summary>Brújula con rumbos y la dirección de cada sector activo.</summary>
+        private void CompassStrip()
+        {
+            float cx = width / 2f;
+            const float span = 560f;
+            const float fov = 140f;
+            float top = 114f;
+            Look.Fill(new Rect(cx - span / 2f, top, span, 24f), new Color(0f, 0f, 0f, 0.35f));
+            float yaw = rig.Mode == ViewMode.Free || rig.Subject() < 0 ? rig.CameraTransform.eulerAngles.y : rig.Yaw;
+            for (int d = 0; d < 360; d += 15)
+            {
+                float delta = Mathf.DeltaAngle(yaw, d);
+                if (Mathf.Abs(delta) > fov / 2f) continue;
+                float x = cx + delta / fov * span;
+                bool major = d % 45 == 0;
+                Look.Fill(new Rect(x - 1f, top + (major ? 2f : 12f), 2f, major ? 8f : 6f), Look.PaperDim);
+                if (major) Look.Text(new Rect(x - 20f, top + 6f, 40f, 18f), Compass[d / 45], CenterTiny(), Look.Paper);
+            }
+            Look.Fill(new Rect(cx - 1f, top - 3f, 2f, 30f), Look.Gold);
+            Vector3 from = rig.CameraTransform.position;
             foreach (Sector s in session.Sim.World.Sectors)
             {
                 if (!s.Active) continue;
-                Vector3 at = session.ToWorld(s.X, s.Y) + Vector3.up * 9f;
+                Vector3 d = session.ToWorld(s.X, s.Y) - from;
+                float bearing = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+                float delta = Mathf.DeltaAngle(yaw, bearing);
+                if (Mathf.Abs(delta) > fov / 2f) continue;
+                float x = cx + delta / fov * span;
+                Color c = s.Owner < 0 ? Look.Neutral : Look.Side[s.Owner];
+                Look.Text(new Rect(x - 12f, top + 22f, 24f, 20f), s.Name, CenterBold(), c);
+            }
+        }
+
+        /// <summary>Rombo con la letra y la distancia de cada objetivo; y quién es de tu escuadra.</summary>
+        private void Markers()
+        {
+            int subject = rig.Subject();
+            Vector3 eye = rig.CameraTransform.position;
+            foreach (Sector s in session.Sim.World.Sectors)
+            {
+                if (!s.Active) continue;
+                Vector3 at = session.ToWorld(s.X, s.Y) + Vector3.up * 10f;
                 Vector3 p = rig.OnScreen(at);
                 if (p.z < 0f) continue;
-                string label = s.Name;
-                if (subject >= 0) label += " " + (int)Vector3.Distance(session.PositionOf(subject), at) + " m";
-                Small(new Rect(p.x / scale - 30f, p.y / scale - 12f, 120f, 24f), label, s.Owner < 0 ? Color.white : BattlefieldView.SideColor[s.Owner] * 1.4f);
+                float x = p.x / scale;
+                float y = Mathf.Clamp(p.y / scale, 150f, height - 200f);
+                Color c = s.Owner < 0 ? Look.Neutral : Look.Side[s.Owner];
+                Rect r = new Rect(x - 13f, y - 13f, 26f, 26f);
+                Look.Fill(r, new Color(0f, 0f, 0f, 0.5f));
+                Look.Frame(r, c, 2f);
+                Look.Text(r, s.Name, CenterBold(), c);
+                if (subject >= 0) Look.Text(new Rect(x - 40f, y + 14f, 80f, 18f), (int)Vector3.Distance(eye, at) + " m", CenterTiny(), Look.PaperDim);
+            }
+            if (subject < 0 || session.Seat == null) return;
+            Soldier me = session.Sim.Soldiers[subject];
+            foreach (Soldier s in session.Sim.Soldiers)
+            {
+                if (!s.Alive || s.Id == subject || s.Side != me.Side) continue;
+                Vector3 head = session.PositionOf(s.Id) + Vector3.up * (s.Prone ? 0.8f : 2.1f);
+                float distance = Vector3.Distance(eye, head);
+                if (distance > 90f) continue;
+                Vector3 p = rig.OnScreen(head);
+                if (p.z < 0f) continue;
+                bool mate = s.SquadIndex == me.SquadIndex;
+                Color c = mate ? new Color(0.55f, 0.9f, 0.5f, 0.9f) : new Color(Look.Side[me.Side].r, Look.Side[me.Side].g, Look.Side[me.Side].b, 0.7f);
+                float size = mate ? 9f : 6f;
+                Look.Fill(new Rect(p.x / scale - size / 2f, p.y / scale - size / 2f, size, size), c);
+                if (mate && distance < 30f) Look.Text(new Rect(p.x / scale - 50f, p.y / scale - 26f, 100f, 18f), ClassName[s.Kind] + (s.Role == Role.Leader ? " · jefe" : ""), CenterTiny(), c);
             }
         }
 
         /// <summary>Con F1, qué intenta cada bot cercano. Jugando, solo se ven los del propio bando.</summary>
-        private void Thoughts(float scale)
+        private void Thoughts()
         {
             foreach (Soldier s in session.Sim.Soldiers)
             {
                 if (!s.Alive || s.ControllerId != Soldier.AiController) continue;
                 if (session.Seat != null && s.Side != session.Seat.Side) continue;
-                Vector3 head = session.PositionOf(s.Id) + Vector3.up * 2.3f;
-                Vector3 p = rig.OnScreen(head);
+                Vector3 p = rig.OnScreen(session.PositionOf(s.Id) + Vector3.up * 2.5f);
                 if (p.z < 0f || p.z > 45f) continue;
-                Small(new Rect(p.x / scale - 90f, p.y / scale - 12f, 240f, 22f), ClassName[s.Kind] + ": " + s.Mind.Reason, BattlefieldView.SideColor[s.Side] * 1.5f);
+                Look.Text(new Rect(p.x / scale - 110f, p.y / scale - 12f, 260f, 20f), ClassName[s.Kind] + ": " + s.Mind.Reason, Look.Tiny, Look.Side[s.Side]);
             }
         }
 
-        private void Fighter(float width, float height)
+        // ---- el soldado ---------------------------------------------------
+
+        private void Fighter()
         {
             Simulation sim = session.Sim;
             int subject = rig.Subject();
-            if (rig.Mode != ViewMode.Free && subject < 0 && session.Seat != null)
-            {
-                int left = System.Math.Max(0, session.Seat.WaitingUntil - sim.Tick + Simulation.TicksPerSecond - 1) / Simulation.TicksPerSecond;
-                Line(new Rect(width / 2f - 260f, height * 0.62f, 520f, 60f), "Has caído. Tomas otro soldado en " + left + " s.\nEspacio: ahora · M: elegir", Color.white);
-                return;
-            }
-            if (rig.Mode == ViewMode.Free || subject < 0)
-            {
-                string help = session.Seat == null
-                    ? "Tab: seguir a un soldado · G: cámara automática" + (rig.Director ? " (activa)" : "") + " · B: vista general · F: cámara libre · V: primera o tercera persona · 1, 2, 3: velocidad · F1: IA"
-                    : "F: volver al combate · WASD, Q y E: volar · Esc: pausa";
-                Small(new Rect(12f, 76f, width - 24f, 24f), help, new Color(1f, 1f, 1f, 0.8f));
-                return;
-            }
+            if (rig.Mode == ViewMode.Free || subject < 0) return;
             Soldier me = sim.Soldiers[subject];
-            Fill(new Rect(12f, height - 82f, 330f, 70f), Shade);
-            Bar(24f, height - 72f, "Salud", (float)me.Health / 100f, new Color(0.45f, 0.75f, 0.4f));
-            Bar(24f, height - 52f, "Ánimo", (float)me.Morale, new Color(0.85f, 0.75f, 0.35f));
-            Bar(24f, height - 32f, me.Winded ? "Sin aliento" : "Aliento", 1f - (float)me.Fatigue, new Color(0.45f, 0.65f, 0.85f));
-            Fill(new Rect(width - 210f, height - 82f, 198f, 70f), Shade);
-            string ammo = me.ReloadUntil > 0 ? "Recargando" : me.Rounds + " / " + me.MagazineSize();
-            Line(new Rect(width - 198f, height - 78f, 190f, 60f), ammo + "\n" + me.Weapon.Name + (me.Role == Role.Leader ? ", al mando" : ""), Color.white);
-
+            bool mine = me.ControllerId == GameSession.PlayerId;
+            bool immersive = Prefs.Hud == 2;
             float x = width / 2f;
             float y = height / 2f;
-            bool mine = me.ControllerId == GameSession.PlayerId;
-            if (mine && !(rig.Aiming && rig.Mode == ViewMode.FirstPerson))
+
+            // Salud, aliento y postura.
+            float health = (float)me.Health / 100f;
+            if (!immersive || health < 0.99f)
             {
-                // La mira se abre con la dispersión real del arma.
-                float gap = 5f + 26f * (float)(1.0 - me.Steady) + 30f * (float)me.Suppression + (me.Speed > 0.5 ? 12f : 0f);
-                Fill(new Rect(x - gap - 9f, y - 1f, 9f, 2f), Color.white);
-                Fill(new Rect(x + gap, y - 1f, 9f, 2f), Color.white);
-                Fill(new Rect(x - 1f, y - gap - 9f, 2f, 9f), Color.white);
-                Fill(new Rect(x - 1f, y + gap, 2f, 9f), Color.white);
+                Rect panel = new Rect(24f, height - 92f, 300f, 70f);
+                Look.Fill(panel, Look.InkSoft);
+                Look.Text(new Rect(panel.x + 12f, panel.y + 6f, 80f, 20f), "SALUD", Look.Tiny, Look.PaperDim);
+                Look.Bar(new Rect(panel.x + 70f, panel.y + 10f, 216f, 10f), health, health > 0.35f ? Look.Good : Look.Bad);
+                Look.Text(new Rect(panel.x + 12f, panel.y + 26f, 80f, 20f), me.Winded ? "SIN ALIENTO" : "ALIENTO", Look.Tiny, me.Winded ? Look.Bad : Look.PaperDim);
+                Look.Bar(new Rect(panel.x + 70f, panel.y + 30f, 216f, 8f), 1f - (float)me.Fatigue, new Color(0.5f, 0.68f, 0.88f));
+                string stance = mine ? StanceName[input.Stance] : me.Prone ? StanceName[2] : me.Crouched ? StanceName[1] : StanceName[0];
+                Look.Text(new Rect(panel.x + 12f, panel.y + 44f, 290f, 22f), stance.ToUpper() + "   ·   " + ClassName[me.Kind] + (me.Role == Role.Leader ? " · jefe de escuadra" : ""), Look.Tiny, Look.Paper);
             }
-            if (Time.time < hitUntil) Line(new Rect(x - 7f, y - 15f, 30f, 30f), "×", hitKilled ? new Color(1f, 0.35f, 0.25f) : Color.white);
+            // Munición.
+            bool reloading = me.ReloadUntil > 0;
+            bool low = me.Rounds <= me.MagazineSize() / 4;
+            if (!immersive || reloading || low)
+            {
+                Rect ammo = new Rect(width - 264f, height - 92f, 240f, 70f);
+                Look.Fill(ammo, Look.InkSoft);
+                Look.Text(new Rect(ammo.x, ammo.y + 2f, 150f, 46f), reloading ? "··" : me.Rounds.ToString(), Look.Big, low ? Look.Bad : Look.Paper);
+                Look.Text(new Rect(ammo.x + 156f, ammo.y + 16f, 80f, 24f), "/ " + me.MagazineSize(), Look.Body, Look.PaperDim);
+                Look.Text(new Rect(ammo.x + 12f, ammo.y + 46f, 220f, 20f), reloading ? "RECARGANDO…" : me.Weapon.Name.ToUpper(), Look.Tiny, reloading ? Look.Gold : Look.PaperDim);
+            }
+            if (Prefs.Hud == 0) SquadPanel(me);
+
+            if (mine && Prefs.Crosshair < 2 && !(rig.Aiming && rig.Mode == ViewMode.FirstPerson))
+            {
+                if (Prefs.Crosshair == 1) Look.Fill(new Rect(x - 2f, y - 2f, 4f, 4f), new Color(1f, 1f, 1f, 0.9f));
+                else
+                {
+                    // La mira se abre con la dispersión real del arma.
+                    float gap = 5f + 26f * (float)(1.0 - me.Steady) + 30f * (float)me.Suppression + (me.Speed > 0.5 ? 12f : 0f);
+                    Color c = new Color(1f, 1f, 1f, 0.85f);
+                    Look.Fill(new Rect(x - gap - 10f, y - 1f, 10f, 2f), c);
+                    Look.Fill(new Rect(x + gap, y - 1f, 10f, 2f), c);
+                    Look.Fill(new Rect(x - 1f, y + gap, 2f, 10f), c);
+                    Look.Fill(new Rect(x - 1f, y - 1f, 2f, 2f), c);
+                }
+            }
+            if (Time.time < hitUntil)
+            {
+                Color c = hitKilled ? Look.Bad : Color.white;
+                for (int i = 0; i < 4; i++)
+                {
+                    float dx = i % 2 == 0 ? -1f : 1f;
+                    float dy = i < 2 ? -1f : 1f;
+                    Look.Fill(new Rect(x + dx * 9f - 3f, y + dy * 9f - 3f, 6f, 6f), c);
+                }
+            }
             if (Time.time < hurtUntil) Hurt(subject, x, y);
-            if (me.Suppression > 0.15)
+            float pain = Mathf.Clamp01((0.45f - health) / 0.45f);
+            if (me.Suppression > 0.15 || pain > 0f)
             {
-                // Bajo fuego, los bordes se oscurecen.
-                Color dark = new Color(0f, 0f, 0f, (float)me.Suppression * 0.4f);
-                Fill(new Rect(0f, 0f, width, height * 0.08f), dark);
-                Fill(new Rect(0f, height * 0.92f, width, height * 0.08f), dark);
-                Fill(new Rect(0f, 0f, width * 0.06f, height), dark);
-                Fill(new Rect(width * 0.94f, 0f, width * 0.06f, height), dark);
+                // Bajo fuego o malherido, los bordes se oscurecen y enrojecen.
+                Color dark = new Color(0.25f * pain, 0f, 0f, Mathf.Max((float)me.Suppression * 0.45f, pain * 0.4f));
+                Look.Fill(new Rect(0f, 0f, width, height * 0.08f), dark);
+                Look.Fill(new Rect(0f, height * 0.92f, width, height * 0.08f), dark);
+                Look.Fill(new Rect(0f, 0f, width * 0.06f, height), dark);
+                Look.Fill(new Rect(width * 0.94f, 0f, width * 0.06f, height), dark);
             }
-            if (diagnosis && !mine) Small(new Rect(24f, height - 112f, 600f, 24f), "IA: " + me.Mind.Reason, Color.yellow);
-            if (mine && me.Role == Role.Leader) Small(new Rect(12f, height - 112f, 620f, 24f), "Mandas la escuadra · T: al sector que miras · Y: conmigo · H: plan general", new Color(1f, 0.95f, 0.7f));
-            if (mine && sim.Tick < 400) Small(new Rect(12f, 76f, width - 24f, 24f), "WASD · Botón derecho: apuntar · R: recargar · Mayús: correr · C: agacharse · Tab: otro soldado · M: elegir soldado · V: cámara · F: observar · F5 y F9: guardar y cargar", new Color(1f, 1f, 1f, 0.8f));
+            if (diagnosis && !mine) Look.Text(new Rect(24f, height - 124f, 600f, 22f), "IA: " + me.Mind.Reason, Look.Small, Color.yellow);
+            if (!mine || !Prefs.Hints) return;
+            string hint = null;
+            if (session.Sim.Tick < 30 * Simulation.TicksPerSecond)
+            {
+                hint = Keys.Name(Act.Forward) + Keys.Name(Act.Left) + Keys.Name(Act.Back) + Keys.Name(Act.Right) + " moverse · botón derecho: apuntar · " + Keys.Name(Act.Run) + ": correr · "
+                     + Keys.Name(Act.Crouch) + ": agacharse · " + Keys.Name(Act.Prone) + ": cuerpo a tierra · " + Keys.Name(Act.Reload) + ": recargar · " + Keys.Name(Act.Deploy) + ": despliegue · Esc: pausa";
+            }
+            else if (me.Role == Role.Leader)
+            {
+                hint = "Mandas la escuadra · " + Keys.Name(Act.OrderSector) + ": al sector que miras · " + Keys.Name(Act.OrderFollow) + ": conmigo · " + Keys.Name(Act.OrderPlan) + ": plan general";
+            }
+            else if (me.Rounds == 0 && !reloading) hint = "Sin munición en el arma: " + Keys.Name(Act.Reload) + " para recargar";
+            if (hint != null) Look.Text(new Rect(width / 2f - 500f, height - 40f, 1000f, 22f), hint, CenterTiny(), new Color(1f, 1f, 1f, 0.75f));
+        }
+
+        /// <summary>Miembros de la escuadra con clase, salud y quién manda.</summary>
+        private void SquadPanel(Soldier me)
+        {
+            Squad q = SquadOf(me);
+            if (q == null) return;
+            float rows = q.Members.Length;
+            Rect panel = new Rect(24f, height - 112f - rows * 22f - 34f, 300f, rows * 22f + 30f);
+            Look.Fill(panel, Look.InkSoft);
+            string order = q.SectorIndex < 0 ? "sin objetivo" : "objetivo: sector " + session.Sim.World.Sectors[q.SectorIndex].Name;
+            if (q.Following) order = "siguen a su jefe";
+            Look.Text(new Rect(panel.x + 12f, panel.y + 4f, 280f, 20f), "ESCUADRA " + (q.Index + 1) + " · " + order, Look.Tiny, Look.Gold);
+            for (int i = 0; i < q.Members.Length; i++)
+            {
+                Soldier s = q.Members[i];
+                float y = panel.y + 26f + i * 22f;
+                bool self = s.Id == me.Id;
+                Color c = !s.Alive ? Look.Pending : self ? Look.Gold : Look.Paper;
+                Look.Text(new Rect(panel.x + 12f, y, 20f, 20f), ClassMark[s.Kind], Look.Small, c);
+                Look.Text(new Rect(panel.x + 34f, y, 150f, 20f), (self ? "Tú" : ClassName[s.Kind]) + (s.Role == Role.Leader ? " ★" : ""), Look.Small, c);
+                if (s.Alive) Look.Bar(new Rect(panel.x + 190f, y + 6f, 96f, 8f), (float)s.Health / 100f, s.Health > 35 ? Look.Good : Look.Bad);
+                else Look.Text(new Rect(panel.x + 190f, y, 96f, 20f), "caído", Look.Tiny, Look.Pending);
+            }
         }
 
         /// <summary>Marca de qué lado llegó el disparo.</summary>
         private void Hurt(int subject, float x, float y)
         {
             Vector3 d = hurtFrom - session.PositionOf(subject);
-            float angle = Mathf.Atan2(d.x, d.z) - rig.Yaw * Mathf.PI / 180f;
-            float px = x + Mathf.Sin(angle) * 120f;
-            float py = y - Mathf.Cos(angle) * 120f;
-            Fill(new Rect(px - 9f, py - 9f, 18f, 18f), new Color(0.9f, 0.15f, 0.1f, 0.8f));
+            float angle = Mathf.Atan2(d.x, d.z) - rig.Yaw * Mathf.Deg2Rad;
+            float alpha = Mathf.Clamp01((hurtUntil - Time.time) / 1.2f);
+            for (int i = -2; i <= 2; i++)
+            {
+                float a = angle + i * 0.06f;
+                Look.Fill(new Rect(x + Mathf.Sin(a) * 130f - 5f, y - Mathf.Cos(a) * 130f - 5f, 10f, 10f), new Color(0.9f, 0.15f, 0.1f, 0.85f * alpha));
+            }
+        }
+
+        /// <summary>Barra de captura cuando el soldado está dentro de un sector activo.</summary>
+        private void Capture()
+        {
+            int subject = rig.Subject();
+            if (subject < 0 || rig.Mode == ViewMode.Free) return;
+            Soldier me = session.Sim.Soldiers[subject];
+            foreach (Sector s in session.Sim.World.Sectors)
+            {
+                if (!s.Active || !s.Contains(me.X, me.Y)) continue;
+                float control = (float)s.Control;
+                bool ours = me.Side == 0 ? control > 0 : control < 0;
+                string state = s.Owner == me.Side && Mathf.Abs(control) > 0.99f ? "Defendiendo" : ours || s.Owner < 0 ? "Capturando" : "Neutralizando";
+                Rect r = new Rect(width / 2f - 160f, height * 0.7f, 320f, 46f);
+                Look.Fill(r, Look.InkSoft);
+                Look.Text(new Rect(r.x, r.y + 2f, r.width, 22f), state.ToUpper() + " SECTOR " + s.Name, CenterTiny(), Look.Paper);
+                Look.Bar(new Rect(r.x + 14f, r.y + 28f, r.width - 28f, 10f), Mathf.Abs(control), control > 0 ? Look.Side[0] : control < 0 ? Look.Side[1] : Look.Neutral);
+                return;
+            }
         }
 
         // ---- minimapa ------------------------------------------------------
 
-        private void Map(float width, float height)
+        private void Map()
         {
             World world = session.Sim.World;
-            float scale = 260f / (float)world.Width;
-            float left = width - 272f;
-            float top = 80f;
-            Fill(new Rect(left, top, 260f, (float)world.Height * scale), Shade);
+            const float size = 250f;
+            float k = size / (float)world.Width;
+            float left = width - size - 24f;
+            const float top = 16f;
+            Rect frame = new Rect(left - 4f, top - 4f, size + 8f, (float)world.Height * k + 8f);
+            Look.Fill(frame, new Color(0.35f, 0.3f, 0.22f, 0.75f));
+            Look.Frame(frame, new Color(0f, 0f, 0f, 0.6f), 2f);
             foreach (Obstacle o in world.Obstacles)
             {
-                Fill(new Rect(left + (float)o.X0 * scale, top + (float)o.Y0 * scale, Mathf.Max(1.5f, (float)(o.X1 - o.X0) * scale), Mathf.Max(1.5f, (float)(o.Y1 - o.Y0) * scale)), new Color(0.8f, 0.75f, 0.65f, o.Tall ? 0.9f : 0.5f));
+                Look.Fill(new Rect(left + (float)o.X0 * k, top + (float)o.Y0 * k, Mathf.Max(1.5f, (float)(o.X1 - o.X0) * k), Mathf.Max(1.5f, (float)(o.Y1 - o.Y0) * k)), o.Tall ? new Color(0.15f, 0.12f, 0.1f, 0.9f) : new Color(0.25f, 0.21f, 0.15f, 0.7f));
             }
             foreach (Sector s in world.Sectors)
             {
                 if (!s.Active) continue;
-                float r = (float)s.Radius * scale;
-                Color c = s.Owner < 0 ? Color.white : BattlefieldView.SideColor[s.Owner];
-                c.a = 0.35f;
-                Fill(new Rect(left + (float)s.X * scale - r, top + (float)s.Y * scale - r, r * 2f, r * 2f), c);
+                float r = (float)s.Radius * k;
+                Color c = s.Owner < 0 ? Color.white : Look.Side[s.Owner];
+                c.a = 0.3f;
+                Look.Fill(new Rect(left + (float)s.X * k - r, top + (float)s.Y * k - r, r * 2f, r * 2f), c);
+                Look.Text(new Rect(left + (float)s.X * k - 10f, top + (float)s.Y * k - 10f, 20f, 20f), s.Name, CenterTiny(), Color.white);
             }
             int subject = rig.Subject();
             bool spectator = session.Seat == null;
             foreach (Soldier s in session.Sim.Soldiers)
             {
                 if (!s.Alive || (!spectator && s.Side != session.Seat.Side)) continue;
-                Dot(left + (float)s.X * scale, top + (float)s.Y * scale, s.Id == subject ? 6f : 3f, s.Id == subject ? Color.yellow : BattlefieldView.SideColor[s.Side] * 1.3f);
+                bool self = s.Id == subject;
+                Dot(left + (float)s.X * k, top + (float)s.Y * k, self ? 7f : 4f, self ? Look.Gold : Look.Side[s.Side]);
+            }
+            if (subject >= 0 && rig.Mode != ViewMode.Free)
+            {
+                // Hacia dónde mira el jugador.
+                Soldier me = session.Sim.Soldiers[subject];
+                for (int i = 1; i <= 4; i++) Dot(left + (float)(me.X + me.LookX * i * 3.0) * k, top + (float)(me.Y + me.LookY * i * 3.0) * k, 2f, Look.Gold);
             }
             if (spectator || subject < 0) return;
-            // Del adversario, solo lo que tu soldado ha visto u oído.
+            // Del adversario, solo lo que tu soldado ha visto u oído, y cada vez con menos certeza.
             Knowledge know = session.Sim.Soldiers[subject].Knowledge;
             foreach (Soldier s in session.Sim.Soldiers)
             {
                 if (s.Side == session.Seat.Side || know.Tick[s.Id] < 0 || know.Confidence[s.Id] < 0.2) continue;
-                Color c = BattlefieldView.SideColor[s.Side] * 1.3f;
+                Color c = Look.Side[s.Side];
                 c.a = (float)know.Confidence[s.Id];
-                Dot(left + (float)know.X[s.Id] * scale, top + (float)know.Y[s.Id] * scale, 4f, c);
+                Dot(left + (float)know.X[s.Id] * k, top + (float)know.Y[s.Id] * k, 5f, c);
             }
         }
 
-        private void News(float width)
+        private static void Dot(float x, float y, float size, Color color)
+        {
+            Look.Fill(new Rect(x - size / 2f, y - size / 2f, size, size), color);
+        }
+
+        private void News()
         {
             for (int i = notices.Count - 1; i >= 0; i--)
             {
                 if (Time.time > notices[i].Until) notices.RemoveAt(i);
             }
-            for (int i = 0; i < notices.Count; i++) Small(new Rect(14f, 108f + i * 22f, 420f, 24f), notices[i].Text, notices[i].Color);
+            float top = height * 0.3f;
+            for (int i = 0; i < notices.Count; i++)
+            {
+                float fade = Mathf.Clamp01(notices[i].Until - Time.time);
+                Color c = notices[i].Color;
+                Look.Fill(new Rect(24f, top + i * 26f, 6f, 20f), new Color(c.r, c.g, c.b, fade));
+                Look.Text(new Rect(38f, top + i * 26f, 460f, 24f), notices[i].Text, Look.Small, new Color(c.r, c.g, c.b, fade));
+            }
         }
 
-        private void Panel(float width, float height)
+        private void SpectatorHelp()
+        {
+            string help = Keys.Name(Act.NextSoldier) + ": seguir a otro soldado · G: cámara automática" + (rig.Director ? " (activa)" : "") + " · B: vista general · "
+                        + Keys.Name(Act.Spectate) + ": cámara libre · " + Keys.Name(Act.View) + ": primera o tercera persona · 1, 2, 3: velocidad (" + session.TimeScale + "×) · F1: IA · Esc: pausa";
+            Look.Text(new Rect(24f, height - 40f, width - 48f, 22f), help, Look.Tiny, new Color(1f, 1f, 1f, 0.75f));
+        }
+
+        // ---- despliegue -----------------------------------------------------
+
+        /// <summary>
+        /// Pantalla de despliegue: mapa táctico con las escuadras propias y lista de soldados.
+        /// first: antes de entrar en la batalla, que espera; si no, tras caer o con la tecla de despliegue.
+        /// </summary>
+        private void Deployment(bool first)
         {
             Simulation sim = session.Sim;
-            GUILayout.BeginArea(new Rect(width / 2f - 210f, height / 2f - 200f, 420f, 400f), GUI.skin.box);
-            if (sim.Finished)
+            int side = session.Seat.Side;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            Look.Fill(new Rect(0f, 0f, width, height), new Color(0.05f, 0.045f, 0.04f, first ? 0.55f : 0.35f));
+            Look.Fill(new Rect(50f, 46f, 6f, 64f), Look.Accent);
+            Look.Text(new Rect(70f, 36f, 900f, 50f), "DESPLIEGUE", Look.Title, Look.Paper);
+            MatchConfig config = session.Scenario.Config;
+            string goal = config.Offensive
+                ? (config.Attacker == side ? "Atacáis: tomad los sectores de cada fase antes de que se acabe el tiempo." : "Defendéis: aguantad los sectores hasta que el enemigo se quede sin tiempo o sin refuerzos.")
+                : "Conquista: tomad y mantened más sectores que el enemigo hasta agotar sus refuerzos.";
+            Look.Text(new Rect(72f, 88f, 1100f, 24f), SideName[side].ToUpper() + " · " + GameSession.MapName(session.Scenario) + " · " + goal, Look.Small, Look.Gold);
+
+            // Mapa táctico.
+            World world = sim.World;
+            float mapWidth = Mathf.Min(width * 0.52f, 900f);
+            float k = mapWidth / (float)world.Width;
+            Rect map = new Rect(50f, 130f, mapWidth, (float)world.Height * k);
+            Look.Fill(new Rect(map.x - 6f, map.y - 6f, map.width + 12f, map.height + 12f), Look.Ink);
+            Look.Fill(map, new Color(0.5f, 0.43f, 0.3f, 0.95f));
+            foreach (Obstacle o in world.Obstacles)
             {
-                GUILayout.Label(sim.Winner < 0 ? "Empate" : "Gana el bando " + SideName[sim.Winner].ToLower(), title);
-                int seconds = sim.Tick / Simulation.TicksPerSecond;
-                GUILayout.Label("Motivo: " + sim.EndReason + ". Duración: " + seconds / 60 + " min " + seconds % 60 + " s.", text);
-                if (GUILayout.Button("Repetir con la misma semilla", button, GUILayout.Height(42f))) session.Restart();
+                Look.Fill(new Rect(map.x + (float)o.X0 * k, map.y + (float)o.Y0 * k, Mathf.Max(2f, (float)(o.X1 - o.X0) * k), Mathf.Max(2f, (float)(o.Y1 - o.Y0) * k)), o.Tall ? new Color(0.22f, 0.18f, 0.14f) : new Color(0.36f, 0.3f, 0.21f));
+            }
+            foreach (Sector s in world.Sectors)
+            {
+                float r = (float)s.Radius * k;
+                Color c = !s.Active ? new Color(0.4f, 0.4f, 0.4f, 0.3f) : s.Owner < 0 ? new Color(1f, 1f, 1f, 0.3f) : new Color(Look.Side[s.Owner].r, Look.Side[s.Owner].g, Look.Side[s.Owner].b, 0.4f);
+                Look.Fill(new Rect(map.x + (float)s.X * k - r, map.y + (float)s.Y * k - r, r * 2f, r * 2f), c);
+                Look.Text(new Rect(map.x + (float)s.X * k - 20f, map.y + (float)s.Y * k - 14f, 40f, 28f), s.Name, CenterHeading(), Color.white);
+            }
+            foreach (Squad q in sim.Squads)
+            {
+                if (q.Side != side || q.AliveCount == 0) continue;
+                float qx = map.x + (float)q.CenterX * k;
+                float qy = map.y + (float)q.CenterY * k;
+                bool chosen = session.WantedSquad == q.Index;
+                Rect marker = new Rect(qx - 15f, qy - 15f, 30f, 30f);
+                Look.Fill(marker, chosen ? Look.Gold : Look.Side[side]);
+                Look.Frame(marker, Look.Ink, 2f);
+                Look.Text(marker, (q.Index + 1).ToString(), CenterBold(), Look.Ink);
+                if (GUI.Button(marker, "", GUIStyle.none))
+                {
+                    session.WantedSquad = chosen ? -1 : q.Index;
+                    Look.PlayClick();
+                }
+            }
+
+            // Lista de escuadras y soldados.
+            Rect list = new Rect(map.xMax + 30f, 130f, width - map.xMax - 80f, height - 260f);
+            Look.Panel(list);
+            Look.Text(new Rect(list.x + 16f, list.y + 10f, list.width, 22f), "Pulsa una escuadra en el mapa o un soldado de la lista", Look.Tiny, Look.PaperDim);
+            GUI.BeginGroup(new Rect(list.x + 10f, list.y + 34f, list.width - 20f, list.height - 44f));
+            float rowWidth = list.width - 40f;
+            int shown = 0;
+            foreach (Squad q in sim.Squads) if (q.Side == side) shown++;
+            scroll = GUI.BeginScrollView(new Rect(0f, 0f, list.width - 20f, list.height - 44f), scroll, new Rect(0f, 0f, rowWidth, shown * 78f));
+            float y = 0f;
+            foreach (Squad q in sim.Squads)
+            {
+                if (q.Side != side) continue;
+                bool chosen = session.WantedSquad == q.Index;
+                Look.Fill(new Rect(0f, y, rowWidth, 72f), chosen ? new Color(0.35f, 0.12f, 0.08f, 0.8f) : new Color(1f, 1f, 1f, 0.04f));
+                string where = q.SectorIndex < 0 ? "" : " · sector " + sim.World.Sectors[q.SectorIndex].Name;
+                Look.Text(new Rect(8f, y + 4f, rowWidth, 20f), "ESCUADRA " + (q.Index + 1) + where + " · " + q.AliveCount + " en pie", Look.Tiny, chosen ? Look.Gold : Look.Paper);
+                float bx = 8f;
+                foreach (Soldier s in q.Members)
+                {
+                    Rect b = new Rect(bx, y + 26f, 84f, 40f);
+                    bx += 88f;
+                    if (bx > rowWidth) break;
+                    string label = ClassName[s.Kind] + (s.Role == Role.Leader ? " ★" : "") + "\n" + (s.Alive ? (int)s.Health + " %" : "caído");
+                    GUI.enabled = s.Alive && s.ControllerId == Soldier.AiController;
+                    if (Look.Button(b, label, false, false, Look.Tiny))
+                    {
+                        session.WantedSquad = q.Index;
+                        session.WantedKind = s.Kind;
+                        Join(first, s.Id);
+                    }
+                    GUI.enabled = true;
+                }
+                y += 78f;
+            }
+            GUI.EndScrollView();
+            GUI.EndGroup();
+
+            // Preferencias y botón principal.
+            float by = height - 116f;
+            float bw = (list.width - 12f) / 2f;
+            int kind = session.WantedKind + 1;
+            int step = Look.Stepper(new Rect(list.x, by, bw, 40f), "Clase", kind == 0 ? "Cualquiera" : ClassName[kind - 1]);
+            if (step != 0) session.WantedKind = (kind + step + 4) % 4 - 1;
+            step = Look.Stepper(new Rect(list.x + bw + 12f, by, bw, 40f), "Función", session.WantLeader ? "Jefe" : "Fila");
+            if (step != 0) session.WantLeader = !session.WantLeader;
+            string label2 = "DESPLEGAR" + (session.WantedSquad >= 0 ? " CON LA ESCUADRA " + (session.WantedSquad + 1) : "");
+            if (!first && session.Seat.SoldierId < 0)
+            {
+                int left = Mathf.Max(0, session.Seat.WaitingUntil - sim.Tick + Simulation.TicksPerSecond - 1) / Simulation.TicksPerSecond;
+                Look.Text(new Rect(50f, height - 112f, 800f, 30f), "Has caído. Despliegue automático en " + left + " s con tus preferencias.", Look.Body, Look.Paper);
+            }
+            if (Look.Button(new Rect(list.x, height - 66f, list.width, 50f), label2, true, false, Look.Heading)) Join(first, -1);
+            if (first && Look.Button(new Rect(50f, height - 66f, 260f, 50f), "Volver al menú")) session.EndBattle();
+            if (!first && session.Seat.SoldierId >= 0 && Look.Button(new Rect(50f, height - 66f, 260f, 50f), "Cerrar (" + Keys.Name(Act.Deploy) + ")")) input.OpenDeployment(false);
+        }
+
+        private void Join(bool first, int soldierId)
+        {
+            if (first || session.Seat.SoldierId < 0)
+            {
+                session.Deploy(soldierId);
+            }
+            else if (soldierId >= 0)
+            {
+                session.Seat.Take(session.Sim, soldierId);
+                rig.PlayAgain();
+            }
+            input.OpenDeployment(false);
+            input.Resume();
+        }
+
+        // ---- pausa y resultados ----------------------------------------------
+
+        private void Pause()
+        {
+            Look.Fill(new Rect(0f, 0f, width, height), new Color(0.04f, 0.035f, 0.03f, 0.6f));
+            if (settingsOpen)
+            {
+                Rect panel = new Rect(width / 2f - 460f, 90f, 920f, 720f);
+                Look.Panel(panel);
+                Look.Text(new Rect(panel.x + 24f, panel.y + 16f, 400f, 34f), "CONFIGURACIÓN", Look.Heading, Look.Paper);
+                SettingsPanel.Draw(new Rect(panel.x + 24f, panel.y + 64f, panel.width - 48f, panel.height - 140f));
+                if (Look.Button(new Rect(panel.x + 24f, panel.yMax - 64f, 240f, 44f), "‹ Volver")) settingsOpen = false;
+                return;
+            }
+            Rect box = new Rect(width / 2f - 220f, height / 2f - 280f, 440f, 560f);
+            Look.Panel(box);
+            Look.Text(new Rect(box.x + 30f, box.y + 20f, 380f, 50f), "PAUSA", Look.Title, Look.Paper);
+            Look.Text(new Rect(box.x + 32f, box.y + 72f, 380f, 22f), GameSession.MapName(session.Scenario) + " · " + GameSession.ModeName(session.Scenario), Look.Small, Look.Gold);
+            float y = box.y + 110f;
+            float w = box.width - 60f;
+            if (Look.Button(new Rect(box.x + 30f, y, w, 46f), "Continuar", true)) input.Resume();
+            y += 54f;
+            if (Look.Button(new Rect(box.x + 30f, y, w, 42f), "Configuración")) settingsOpen = true;
+            y += 50f;
+            if (Look.Button(new Rect(box.x + 30f, y, w, 42f), "Guardar la batalla (F5)")) session.SaveBattle();
+            y += 50f;
+            if (Look.Button(new Rect(box.x + 30f, y, w, 42f), "Cargar la batalla (F9)", false, !GameSession.HasSave())) session.LoadBattle();
+            y += 50f;
+            if (session.Seat == null)
+            {
+                if (Look.Button(new Rect(box.x + 30f, y, w, 42f), "Velocidad: " + session.TimeScale + "×")) session.TimeScale = session.TimeScale >= 4f ? 1f : session.TimeScale * 2f;
+                y += 50f;
+            }
+            if (Look.Button(new Rect(box.x + 30f, y, w, 42f), "Reiniciar con la misma semilla")) session.Restart();
+            y += 50f;
+            if (Look.Button(new Rect(box.x + 30f, y, w, 42f), "Abandonar y volver al menú")) session.EndBattle();
+        }
+
+        private void Results()
+        {
+            Simulation sim = session.Sim;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            Look.Fill(new Rect(0f, 0f, width, height), new Color(0.04f, 0.035f, 0.03f, 0.7f));
+            int side = session.Seat == null ? -1 : session.Seat.Side;
+            string title;
+            Color color;
+            if (sim.Winner < 0) { title = "EMPATE"; color = Look.Paper; }
+            else if (side < 0) { title = "VENCEN LOS " + SideName[sim.Winner].ToUpper(); color = Look.Side[sim.Winner]; }
+            else if (sim.Winner == side) { title = "VICTORIA"; color = Look.Gold; }
+            else { title = "DERROTA"; color = Look.Bad; }
+            Rect box = new Rect(width / 2f - 480f, 90f, 960f, 700f);
+            Look.Panel(box);
+            Look.Text(new Rect(box.x + 40f, box.y + 24f, 880f, 90f), title, Look.Huge, color);
+            int seconds = sim.Tick / Simulation.TicksPerSecond;
+            Look.Text(new Rect(box.x + 44f, box.y + 120f, 880f, 26f), "Motivo: " + sim.EndReason + " · duración " + Records.Duration(seconds) + " · " + GameSession.MapName(session.Scenario) + " (" + GameSession.ModeName(session.Scenario).ToLower() + ")", Look.Body, Look.PaperDim);
+
+            float y = box.y + 180f;
+            // Bajas de cada bando.
+            for (int s = 0; s < 2; s++)
+            {
+                float x = box.x + 44f + s * 440f;
+                Look.Text(new Rect(x, y, 400f, 26f), SideName[s].ToUpper(), Look.Heading, Look.Side[s]);
+                Look.Text(new Rect(x, y + 34f, 400f, 24f), "Bajas: " + session.Tally.Fallen[s] + " · refuerzos restantes: " + sim.Reinforcements[s] + " · sectores: " + sim.SectorsOwned(s), Look.Small, Look.Paper);
+            }
+            y += 90f;
+            Tally t = session.Tally;
+            if (side >= 0)
+            {
+                Look.Fill(new Rect(box.x + 40f, y, 880f, 2f), Look.Accent);
+                y += 14f;
+                Look.Text(new Rect(box.x + 44f, y, 880f, 26f), "TU ACTUACIÓN", Look.Small, Look.Gold);
+                y += 30f;
+                float accuracy = t.Shots > 0 ? t.Hits * 100f / t.Shots : 0f;
+                string[] labels = { "Enemigos abatidos", "Caídas", "Disparos", "Precisión" };
+                string[] values = { t.Kills.ToString(), t.Deaths.ToString(), t.Shots.ToString(), accuracy.ToString("0") + " %" };
+                for (int i = 0; i < labels.Length; i++)
+                {
+                    float x = box.x + 44f + i * 220f;
+                    Look.Text(new Rect(x, y, 210f, 20f), labels[i], Look.Small, Look.PaperDim);
+                    Look.Text(new Rect(x, y + 20f, 210f, 44f), values[i], Look.Title, Look.Paper);
+                }
+                y += 86f;
+                if (t.Record != null)
+                {
+                    Look.Text(new Rect(box.x + 44f, y, 880f, 26f), "+" + t.Record.Experience + " de experiencia · rango: " + Records.Rank() + " (" + Records.Experience + ")", Look.Body, Look.Gold);
+                    Look.Bar(new Rect(box.x + 44f, y + 32f, 500f, 10f), Records.RankProgress(), Look.Accent);
+                }
             }
             else
             {
-                GUILayout.Label("Pausa", title);
-                if (GUILayout.Button("Continuar", button, GUILayout.Height(42f))) input.Resume();
-                if (GUILayout.Button("Guardar (F5)", button, GUILayout.Height(38f))) session.SaveBattle();
-                if (GameSession.HasSave() && GUILayout.Button("Cargar (F9)", button, GUILayout.Height(38f))) session.LoadBattle();
-                if (GUILayout.Button("Velocidad: " + session.TimeScale + "×", button, GUILayout.Height(38f))) session.TimeScale = session.TimeScale >= 4f ? 1f : session.TimeScale * 2f;
-                if (GUILayout.Button("Sensibilidad: " + rig.Sensitivity.ToString("0.00"), button, GUILayout.Height(38f))) rig.ChangeSensitivity();
+                Look.Text(new Rect(box.x + 44f, y, 880f, 26f), "Batalla observada: no se anota en el historial.", Look.Body, Look.PaperDim);
             }
-            if (GUILayout.Button("Volver al menú", button, GUILayout.Height(42f))) session.EndBattle();
-            GUILayout.EndArea();
-        }
-
-        // ---- piezas --------------------------------------------------------
-
-        private void Bar(float x, float y, string label, float value, Color color)
-        {
-            Small(new Rect(x, y - 4f, 100f, 22f), label, Color.white);
-            Fill(new Rect(x + 92f, y + 1f, 200f, 10f), Shade);
-            Fill(new Rect(x + 92f, y + 1f, 200f * Mathf.Clamp(value, 0f, 1f), 10f), color);
-        }
-
-        private static void Dot(float x, float y, float size, Color color)
-        {
-            Fill(new Rect(x - size / 2f, y - size / 2f, size, size), color);
-        }
-
-        private static void Fill(Rect area, Color color)
-        {
-            Color before = GUI.color;
-            GUI.color = color;
-            GUI.DrawTexture(area, Texture2D.whiteTexture);
-            GUI.color = before;
-        }
-
-        private void Line(Rect area, string content, Color color)
-        {
-            Write(area, content, color, text);
-        }
-
-        private void Small(Rect area, string content, Color color)
-        {
-            Write(area, content, color, small);
-        }
-
-        private static void Write(Rect area, string content, Color color, GUIStyle style)
-        {
-            Color before = GUI.color;
-            GUI.color = color;
-            GUI.Label(area, content, style);
-            GUI.color = before;
+            float by = box.yMax - 76f;
+            if (Look.Button(new Rect(box.x + 40f, by, 280f, 50f), "Revancha (misma semilla)", true)) session.Restart();
+            if (Look.Button(new Rect(box.x + 340f, by, 280f, 50f), "Volver al menú")) session.EndBattle();
         }
     }
 }

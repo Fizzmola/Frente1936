@@ -55,7 +55,7 @@ namespace Frente.Game
         private void LateUpdate()
         {
             int subject = session.Sim == null ? -1 : rig.Subject();
-            bool show = subject >= 0 && rig.Mode == ViewMode.FirstPerson && session.Sim.Soldiers[subject].Alive;
+            bool show = subject >= 0 && !session.InMenu && !session.AwaitingDeploy && rig.Mode == ViewMode.FirstPerson && session.Sim.Soldiers[subject].Alive;
             if (holder.gameObject.activeSelf != show) holder.gameObject.SetActive(show);
             if (!show) return;
             Soldier me = session.Sim.Soldiers[subject];

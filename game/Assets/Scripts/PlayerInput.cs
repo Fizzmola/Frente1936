@@ -3,16 +3,18 @@ using UnityEngine;
 
 namespace Frente.Game
 {
-    /// <summary>Convierte teclado y ratón en la misma intención que usa la IA.</summary>
+    /// <summary>Convierte teclado y ratón en la misma intención que usa la IA. Las teclas se pueden reasignar.</summary>
     public sealed class PlayerInput : MonoBehaviour
     {
         private readonly Intent intent = new Intent();
         private GameSession session;
         private CameraRig rig;
         private bool crouched;
+        private bool prone;
         // Un clic más corto que un paso de la simulación no debe perderse.
         private bool fireLatched;
         private bool reloadLatched;
+        private bool wasControlling;
 
         public void Setup(GameSession owner, CameraRig cameraRig)
         {
@@ -23,6 +25,8 @@ namespace Frente.Game
 
         /// <summary>Panel para elegir soldado abierto: el ratón queda libre y la batalla sigue.</summary>
         public bool Deploying { get; private set; }
+        /// <summary>Postura que pide el jugador: 0 de pie, 1 agachado, 2 tumbado.</summary>
+        public int Stance { get { return prone ? 2 : crouched ? 1 : 0; } }
 
         public void OpenDeployment(bool open)
         {
@@ -34,9 +38,10 @@ namespace Frente.Game
         {
             Deploying = false;
             crouched = false;
+            prone = false;
             fireLatched = false;
             reloadLatched = false;
-            SetCursor(session.Seat != null);
+            SetCursor(false);
         }
 
         public void Resume()
@@ -52,45 +57,67 @@ namespace Frente.Game
 
         private void Update()
         {
-            if (session.Sim == null) return;
-            bool blocked = session.Paused || session.Sim.Finished;
-            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P))
+            if (session.Sim == null || session.InMenu) return;
+            if (session.AwaitingDeploy)
             {
-                session.Paused = !session.Paused;
-                blocked = session.Paused || session.Sim.Finished;
-                if (!blocked && Controlling()) SetCursor(true);
+                SetCursor(false);
+                return;
+            }
+            bool blocked = session.Paused || session.Sim.Finished;
+            if (Input.GetKeyDown(KeyCode.Escape) && !session.Sim.Finished && !SettingsPanel.Capturing)
+            {
+                if (Deploying) OpenDeployment(false);
+                else
+                {
+                    session.Paused = !session.Paused;
+                    blocked = session.Paused;
+                    if (!blocked && Controlling()) SetCursor(true);
+                }
             }
             if (blocked)
             {
                 SetCursor(false);
                 return;
             }
-            if (session.Seat != null && Input.GetKeyDown(KeyCode.M)) OpenDeployment(!Deploying);
+            // Al tomar un soldado (desplegar o reaparecer) el ratón vuelve a la cámara.
+            bool now = Controlling();
+            if (now && !wasControlling && !Deploying) SetCursor(true);
+            wasControlling = now;
+            if (session.Seat != null && Keys.Down(Act.Deploy)) OpenDeployment(!Deploying);
             if (Deploying) return;
             bool captured = Cursor.lockState == CursorLockMode.Locked;
             if (Input.GetMouseButtonDown(0))
             {
                 // El clic que recupera el ratón no dispara.
                 if (captured) fireLatched = true;
-                else if (GUIUtility.hotControl == 0) SetCursor(true);
+                else if (GUIUtility.hotControl == 0 && Controlling()) SetCursor(true);
             }
-            if (Input.GetKeyDown(KeyCode.R)) reloadLatched = true;
-            if (Input.GetKeyDown(KeyCode.C) || Input.GetKeyDown(KeyCode.LeftControl)) crouched = !crouched;
+            if (Keys.Down(Act.Reload)) reloadLatched = true;
+            if (Keys.Down(Act.Crouch))
+            {
+                crouched = prone || !crouched;
+                prone = false;
+            }
+            if (Keys.Down(Act.Prone))
+            {
+                prone = !prone;
+                if (prone) crouched = false;
+            }
             if (Controlling()) GiveOrders();
-            if (Controlling() && Input.GetKeyDown(KeyCode.Tab)) session.Seat.Next(session.Sim);
+            if (Controlling() && Keys.Down(Act.NextSoldier)) session.Seat.Next(session.Sim);
             // Tras caer, saltarse la espera.
             if (!Controlling() && session.Seat != null && rig.Mode != ViewMode.Free && Input.GetKeyDown(KeyCode.Space)) session.Seat.Enter(session.Sim);
         }
 
         private void GiveOrders()
         {
-            if (Input.GetKeyDown(KeyCode.T))
+            if (Keys.Down(Act.OrderSector))
             {
                 int sector = LookedSector();
                 Report(Simulation.OrderSector, sector, sector < 0 ? "" : "Escuadra, al sector " + session.Sim.World.Sectors[sector].Name);
             }
-            if (Input.GetKeyDown(KeyCode.Y)) Report(Simulation.OrderFollow, -1, "Escuadra, conmigo");
-            if (Input.GetKeyDown(KeyCode.H)) Report(Simulation.OrderCancel, -1, "Escuadra, seguid el plan general");
+            if (Keys.Down(Act.OrderFollow)) Report(Simulation.OrderFollow, -1, "Escuadra, conmigo");
+            if (Keys.Down(Act.OrderPlan)) Report(Simulation.OrderCancel, -1, "Escuadra, seguid el plan general");
         }
 
         private void Report(int order, int sector, string done)
@@ -135,17 +162,24 @@ namespace Frente.Game
             bool captured = Cursor.lockState == CursorLockMode.Locked;
             Quaternion heading = Quaternion.Euler(0f, rig.Yaw, 0f);
             Vector3 look = heading * Vector3.forward;
-            Vector3 move = heading * new Vector3(Input.GetAxisRaw("Horizontal"), 0f, Input.GetAxisRaw("Vertical"));
+            Vector3 move = heading * new Vector3(Keys.Strafe(), 0f, Keys.Walk());
+            if (Deploying) move = Vector3.zero;
             intent.LookX = look.x;
             intent.LookY = -look.z;
             intent.MoveX = move.x;
             intent.MoveY = -move.z;
             intent.Aim = rig.Aiming && !Deploying;
-            intent.Run = Input.GetKey(KeyCode.LeftShift) && !intent.Aim;
-            if (intent.Run && move.sqrMagnitude > 0.1f) crouched = false;
+            intent.Run = Keys.Held(Act.Run) && !intent.Aim;
+            if (intent.Run && move.sqrMagnitude > 0.1f)
+            {
+                // Echar a correr levanta al soldado.
+                crouched = false;
+                prone = false;
+            }
             intent.Crouch = crouched;
+            intent.Prone = prone;
             intent.Reload = reload;
-            intent.Fire = fire || (captured && Input.GetMouseButton(0));
+            intent.Fire = !Deploying && (fire || (captured && Input.GetMouseButton(0)));
             session.Sim.Submit(GameSession.PlayerId, session.Seat.SoldierId, intent);
         }
     }

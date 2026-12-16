@@ -27,6 +27,9 @@ namespace Frente.Game
         private bool running;
         private bool follow;
 
+        /// <summary>Se pidió una medida por la línea de órdenes: no hay menú ni batalla de fondo.</summary>
+        public bool Requested { get { return !string.IsNullOrEmpty(scenarioName); } }
+
         public void Setup(GameSession owner)
         {
             session = owner;
