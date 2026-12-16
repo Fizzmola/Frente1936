@@ -12,6 +12,7 @@ namespace Frente.Core
         /// <summary>A: alcanzado. B: quien dispara.</summary>
         public const int Hit = 5;
         public const int Reload = 6;
+        public const int Secured = 7;
 
         public readonly int Tick;
         public readonly int Type;
@@ -524,6 +525,12 @@ namespace Frente.Core
             replan = true;
         }
 
+        /// <summary>El mando sabe por reglamento que debe atacar.</summary>
+        public void SetAttacker(int side)
+        {
+            commanders[side].SetAttacker();
+        }
+
         public int SideSize(int side)
         {
             int n = 0;
@@ -532,6 +539,12 @@ namespace Frente.Core
                 if (s.Side == side) n++;
             }
             return n;
+        }
+
+        public void SectorSecured(int index)
+        {
+            Events.Add(new GameEvent(Tick, GameEvent.Secured, index, -1, World.Sectors[index].X, World.Sectors[index].Y));
+            replan = true;
         }
 
         public void PhaseChanged(int phase)

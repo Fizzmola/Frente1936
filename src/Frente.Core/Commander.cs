@@ -18,17 +18,38 @@ namespace Frente.Core
         private readonly double homeEnemyY;
         /// <summary>Contraataque en marcha: sector elegido y hasta cuándo se insiste.</summary>
         private int mainTarget = -1;
-        private int mainUntil;
         private bool gathering;
         private bool assaulting;
         private int phaseTick;
         private int consolidateUntil;
+        private const int PressureTicks = 1500;
+        private const int AssaultTicks = 2000;
+        /// <summary>Plan actual: presión repartida en vez de asalto general.</summary>
+        private bool pressing;
+        private int planTick = -1;
+        private int planOwned;
+        /// <summary>Asaltos fallidos seguidos contra cada sector y por la última dirección usada.</summary>
+        private readonly int[] failures;
+        private int lastApproach;
+        private double approachAngle;
+        private double approachDistance = 82.0;
+        private int failedApproach;
+        /// <summary>Le toca atacar por reglamento: no le basta con conservar lo que tiene.</summary>
+        private bool attacker;
+
+        public void SetAttacker()
+        {
+            attacker = true;
+            // Con varias escuadras, quien ataca por reglamento empieza presionando en todo el frente.
+            pressing = Squads.Length > 2;
+        }
 
         public Commander(World world, int side, Squad[] squads, int population)
         {
             this.world = world;
             Side = side;
             Squads = squads;
+            failures = new int[world.Sectors.Length];
             contactX = new double[population];
             contactY = new double[population];
             contactTick = new int[population];
@@ -42,18 +63,24 @@ namespace Frente.Core
             c.Reals(contactY);
             c.Wholes(contactTick);
             mainTarget = c.Whole(mainTarget);
-            mainUntil = c.Whole(mainUntil);
+            lastApproach = c.Whole(lastApproach);
+            approachAngle = c.Real(approachAngle);
+            approachDistance = c.Real(approachDistance);
+            failedApproach = c.Whole(failedApproach);
+            c.Wholes(failures);
+            attacker = c.Flag(attacker);
             gathering = c.Flag(gathering);
             assaulting = c.Flag(assaulting);
             phaseTick = c.Whole(phaseTick);
             consolidateUntil = c.Whole(consolidateUntil);
+            pressing = c.Flag(pressing);
+            planTick = c.Whole(planTick);
+            planOwned = c.Whole(planOwned);
         }
 
         public void Plan(int tick)
         {
             CollectReports(tick);
-            int[] assigned = new int[world.Sectors.Length];
-            bool[] placed = new bool[Squads.Length];
             int mine = 0;
             int theirs = 0;
             foreach (Sector s in world.Sectors)
@@ -62,13 +89,43 @@ namespace Frente.Core
                 if (s.Owner == Side) mine++;
                 else if (s.Owner >= 0) theirs++;
             }
-            // Por detrás en sectores, todo el bando se concentra en recuperar uno.
-            bool behind = theirs > mine;
-            if (!behind) mainTarget = -1;
-            DirectCounterattack(behind, tick);
-            if (gathering || assaulting) return;
-            foreach (Squad q in Squads)
+            // Quien debe tomar terreno concentra un asalto y deja lo justo guardando lo suyo.
+            bool mustAttack = theirs > mine || (attacker && theirs > 0);
+            AdaptPlan(mustAttack, mine, tick);
+            DirectAssault(mustAttack && !pressing, mine, tick);
+            Distribute(tick);
+        }
+
+        /// <summary>
+        /// Dos formas de atacar: presión repartida y continua, o asalto general concentrado.
+        /// Ninguna es mejor siempre. Si la actual no gana terreno en un tiempo, prueba la otra.
+        /// </summary>
+        private void AdaptPlan(bool mustAttack, int owned, int tick)
+        {
+            if (!mustAttack || owned > planOwned || planTick < 0)
             {
+                // Sin necesidad de atacar, o el plan funciona: se mantiene.
+                planTick = tick;
+                planOwned = owned;
+                return;
+            }
+            planOwned = Math.Min(planOwned, owned);
+            if (gathering || tick - planTick < (pressing ? PressureTicks : AssaultTicks)) return;
+            pressing = !pressing;
+            planTick = tick;
+        }
+
+        /// <summary>Reparte las escuadras que no participan en un asalto general.</summary>
+        private void Distribute(int tick)
+        {
+            bool assault = gathering || assaulting;
+            int[] assigned = new int[world.Sectors.Length];
+            bool[] placed = new bool[Squads.Length];
+            for (int k = 0; k < Squads.Length; k++)
+            {
+                Squad q = Squads[k];
+                placed[k] = assault && !q.Garrison;
+                if (placed[k]) continue;
                 bool attacking = q.SectorIndex >= 0 && world.Sectors[q.SectorIndex].Owner != Side;
                 if (attacking && !q.Regrouping && (q.LossesSinceOrder >= q.Members.Length || tick - q.OrderTick > 1600))
                 {
@@ -78,6 +135,13 @@ namespace Frente.Core
                     q.Flanking = !q.Flanking;
                     q.SectorIndex = -1;
                 }
+            }
+            // El valor de cada pareja no cambia durante el reparto; solo lo que ya se ha asignado.
+            double[] values = new double[Squads.Length * world.Sectors.Length];
+            for (int k = 0; k < Squads.Length; k++)
+            {
+                if (placed[k] || Squads[k].AliveCount == 0) continue;
+                for (int i = 0; i < world.Sectors.Length; i++) values[k * world.Sectors.Length + i] = Value(Squads[k], i, tick);
             }
             // Se asigna siempre la pareja escuadra-sector más conveniente, para que no se crucen.
             for (int round = 0; round < Squads.Length; round++)
@@ -92,7 +156,9 @@ namespace Frente.Core
                     {
                         // Cada bando recorre los sectores desde su propia izquierda: sin ventaja por el orden.
                         int i = Side == 0 ? n : world.Sectors.Length - 1 - n;
-                        double score = Value(Squads[k], i, tick) - assigned[i] * 0.4;
+                        // Durante un asalto, la guarnición no sale de lo propio.
+                        if (assault && world.Sectors[i].Owner != Side) continue;
+                        double score = values[k * world.Sectors.Length + i] - assigned[i] * 0.4;
                         if (score > bestScore)
                         {
                             bestScore = score;
@@ -110,26 +176,18 @@ namespace Frente.Core
         }
 
         /// <summary>
-        /// Elige dónde recuperar terreno: el sector con menos defensores conocidos.
-        /// Lo mantiene un tiempo para que el ataque llegue a producirse.
+        /// Objetivo del asalto: pocos defensores conocidos, cerca y sin fracasos recientes.
+        /// Después elige por dónde llegar.
         /// </summary>
-        private void ChooseMainTarget(bool behind, int tick)
+        private void ChooseTarget(int tick)
         {
-            if (!behind)
-            {
-                mainTarget = -1;
-                return;
-            }
-            bool won = mainTarget >= 0 && world.Sectors[mainTarget].Owner == Side;
-            if (mainTarget >= 0 && !won && tick < mainUntil) return;
-            int previous = mainTarget;
             mainTarget = -1;
             double best = 1e18;
             for (int n = 0; n < world.Sectors.Length; n++)
             {
                 int i = Side == 0 ? n : world.Sectors.Length - 1 - n;
                 if (world.Sectors[i].Owner == Side || !world.Sectors[i].Active) continue;
-                double cost = KnownNear(i, 60.0) + (i == previous ? 3.0 : 0.0);
+                double cost = KnownNear(world.Sectors[i].X, world.Sectors[i].Y, 60.0) + failures[i] * 2.0;
                 foreach (Squad q in Squads)
                 {
                     if (q.AliveCount == 0) continue;
@@ -143,16 +201,68 @@ namespace Frente.Core
                     mainTarget = i;
                 }
             }
-            mainUntil = tick + 1800;
+            if (mainTarget >= 0) ChooseApproach(mainTarget);
+        }
+
+        /// <summary>
+        /// De frente, por un flanco o desde un sector propio cercano. Evita contactos conocidos
+        /// y la dirección que ya falló.
+        /// </summary>
+        private void ChooseApproach(int index)
+        {
+            Sector target = world.Sectors[index];
+            double forward = Side == 0 ? -1.0 : 1.0;
+            double best = 1e18;
+            int chosen = 0;
+            for (int option = 0; option < 3; option++)
+            {
+                double cost = ApproachCost(target, option == 0 ? 0.0 : option == 1 ? 0.5 : -0.5, 82.0, option);
+                if (cost >= best) continue;
+                best = cost;
+                chosen = option;
+                approachAngle = option == 0 ? 0.0 : option == 1 ? 0.5 : -0.5;
+                approachDistance = 82.0;
+            }
+            for (int n = 0; n < world.Sectors.Length; n++)
+            {
+                int i = Side == 0 ? n : world.Sectors.Length - 1 - n;
+                Sector own = world.Sectors[i];
+                if (i == index || own.Owner != Side) continue;
+                double dx = (own.X - target.X) * forward;
+                double dy = (own.Y - target.Y) * forward;
+                double d = Math.Sqrt(dx * dx + dy * dy);
+                // Solo si no obliga a rodear el objetivo por detrás.
+                if (d > 100.0 || dx < -0.3 * d) continue;
+                double angle = Math.Atan2(dy, dx);
+                double reach = Math.Max(58.0, d);
+                double cost = ApproachCost(target, angle, reach, 3 + i) - 2.5;
+                if (cost >= best) continue;
+                best = cost;
+                chosen = 3 + i;
+                approachAngle = angle;
+                approachDistance = reach;
+            }
+            if (chosen != lastApproach) failedApproach = 0;
+            lastApproach = chosen;
+        }
+
+        private double ApproachCost(Sector target, double angle, double distance, int option)
+        {
+            double forward = Side == 0 ? -1.0 : 1.0;
+            double x = target.X + Math.Cos(angle) * forward * distance;
+            double y = target.Y + Math.Sin(angle) * forward * distance;
+            // Una línea de partida fuera del mapa no sirve.
+            double outside = Math.Max(0.0, Math.Max(12.0 - y, y - world.Height + 12.0)) + Math.Max(0.0, Math.Max(8.0 - x, x - world.Width + 8.0));
+            return KnownNear(x, y, 45.0) + outside * 0.3 + (option == 0 ? 0.0 : 2.5) + (option == lastApproach ? failedApproach * 1.2 : 0.0);
         }
 
         /// <summary>
         /// Alterna reunión y asalto general. Atacar por goteo contra quien se defiende solo
         /// regala bajas: se sale cuando hay gente suficiente y se para cuando ya no la hay.
         /// </summary>
-        private void DirectCounterattack(bool behind, int tick)
+        private void DirectAssault(bool mustAttack, int owned, int tick)
         {
-            if (!behind || Squads.Length < 2)
+            if (!mustAttack || Squads.Length < 2)
             {
                 if (assaulting || gathering) Release(tick, false);
                 gathering = false;
@@ -165,10 +275,11 @@ namespace Frente.Core
             bool reinforcements = true;
             foreach (Squad q in Squads)
             {
+                reinforcements = q.ReinforcementsLeft;
+                if (q.Garrison) continue;
                 alive += q.AliveCount;
                 total += q.Members.Length;
                 if (q.AtRally && q.AliveCount > 0) ready += q.AliveCount;
-                reinforcements = q.ReinforcementsLeft;
             }
             bool won = mainTarget >= 0 && world.Sectors[mainTarget].Owner == Side;
             if (assaulting && won)
@@ -176,6 +287,8 @@ namespace Frente.Core
                 // Objetivo tomado: primero se defiende lo ganado; el siguiente asalto, después.
                 assaulting = false;
                 consolidateUntil = tick + 900;
+                failures[mainTarget] = 0;
+                failedApproach = 0;
                 mainTarget = -1;
                 foreach (Squad q in Squads) q.Committed = false;
             }
@@ -183,24 +296,40 @@ namespace Frente.Core
             if (assaulting)
             {
                 bool spent = alive * 100 < total * 40 || tick - phaseTick > 1300;
-                if (spent && reinforcements) assaulting = false;
-                else return;
+                if (!spent || !reinforcements) return;
+                assaulting = false;
+                failures[mainTarget]++;
+                failedApproach++;
             }
             if (!gathering)
             {
                 gathering = true;
                 phaseTick = tick;
-                mainTarget = -1;
-                ChooseMainTarget(true, tick);
-                for (int k = 0; k < Squads.Length; k++)
+                ChooseTarget(tick);
+                if (mainTarget < 0)
                 {
-                    Squad q = Squads[k];
-                    q.Regrouping = false;
+                    gathering = false;
+                    return;
+                }
+                ChooseGarrison(owned);
+                int force = 0;
+                foreach (Squad q in Squads)
+                {
+                    if (!q.Garrison) force++;
+                }
+                int k = 0;
+                foreach (Squad q in Squads)
+                {
                     q.Committed = false;
-                    q.Coordinated = true;
-                    double place = Squads.Length == 1 ? 0.0 : 2.0 * k / (Squads.Length - 1) - 1.0;
-                    q.LinePosition = Side == 0 ? place : -place;
+                    q.Coordinated = !q.Garrison;
+                    if (q.Garrison) continue;
+                    q.Regrouping = false;
+                    double place = force == 1 ? 0.0 : 2.0 * k / (force - 1) - 1.0;
+                    q.LinePosition = place;
+                    q.ApproachAngle = approachAngle;
+                    q.ApproachDistance = approachDistance;
                     q.Order(world, mainTarget, tick, ThreatX(mainTarget), ThreatY(mainTarget));
+                    k++;
                 }
                 return;
             }
@@ -214,11 +343,40 @@ namespace Frente.Core
             }
         }
 
+        /// <summary>Una escuadra por sector propio, la más cercana, sin pasar de un tercio de la fuerza.</summary>
+        private void ChooseGarrison(int owned)
+        {
+            foreach (Squad q in Squads) q.Garrison = false;
+            int left = Math.Min(owned, Squads.Length / 3);
+            for (int n = 0; n < world.Sectors.Length && left > 0; n++)
+            {
+                Sector s = world.Sectors[Side == 0 ? n : world.Sectors.Length - 1 - n];
+                if (!s.Active || s.Owner != Side) continue;
+                Squad nearest = null;
+                double best = 1e18;
+                foreach (Squad q in Squads)
+                {
+                    if (q.Garrison || q.AliveCount == 0) continue;
+                    double dx = s.X - q.CenterX;
+                    double dy = s.Y - q.CenterY;
+                    if (dx * dx + dy * dy >= best) continue;
+                    best = dx * dx + dy * dy;
+                    nearest = q;
+                }
+                if (nearest == null) return;
+                nearest.Garrison = true;
+                nearest.SectorIndex = -1;
+                left--;
+            }
+        }
+
         private void Release(int tick, bool assault)
         {
             foreach (Squad q in Squads)
             {
                 q.Coordinated = false;
+                if (!assault) q.Garrison = false;
+                if (q.Garrison) continue;
                 q.Committed = assault;
                 q.RallyReached = true;
                 q.AssaultTick = tick;
@@ -253,15 +411,14 @@ namespace Frente.Core
             }
         }
 
-        private int KnownNear(int sector, double range)
+        private int KnownNear(double x, double y, double range)
         {
             int count = 0;
-            Sector s = world.Sectors[sector];
             for (int e = 0; e < contactTick.Length; e++)
             {
                 if (contactTick[e] < 0) continue;
-                double dx = contactX[e] - s.X;
-                double dy = contactY[e] - s.Y;
+                double dx = contactX[e] - x;
+                double dy = contactY[e] - y;
                 if (dx * dx + dy * dy < range * range) count++;
             }
             return count;
@@ -271,7 +428,7 @@ namespace Frente.Core
         {
             Sector s = world.Sectors[index];
             if (!s.Active) return -10.0;
-            int known = KnownNear(index, 40.0);
+            int known = KnownNear(s.X, s.Y, 40.0);
             double mine = Side == 0 ? -s.Control : s.Control;
             double value;
             if (s.Owner == Side)

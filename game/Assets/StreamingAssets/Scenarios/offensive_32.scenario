@@ -48,6 +48,6 @@ phase 50 225 Dos Tres
 phase 95 232 Cuatro
 
 # minutos por fase
-minutes 7
-force 0 32 120
+minutes 5
+force 0 32 60
 force 1 32 400

@@ -5,7 +5,7 @@ using Frente.Core;
 namespace Frente.Headless
 {
     /// <summary>
-    /// Uso: Frente.Headless 10|32|archivo.scenario semilla_inicial cantidad [repeticion.json]
+    /// Uso: Frente.Headless 10|32|archivo.scenario[@soldados] semilla_inicial cantidad [repeticion.json]
     ///      Frente.Headless bench
     /// </summary>
     public static class Program
@@ -23,6 +23,10 @@ namespace Frente.Headless
                 return;
             }
             string choice = args.Length > 0 ? args[0] : "10";
+            // archivo.scenario@50 juega el escenario con 50 soldados por bando.
+            string[] sized = TextTools.Cut(choice, "@");
+            choice = sized[0];
+            int perSide = sized.Length > 1 ? int.Parse(sized[1]) : 0;
             bool preset = choice.Equals("10") || choice.Equals("32");
             string text = preset ? "" : File.ReadAllText(choice);
             long firstSeed = args.Length > 1 ? long.Parse(args[1]) : 1L;
@@ -46,6 +50,7 @@ namespace Frente.Headless
                         Console.WriteLine("Escenario no válido. " + read.Error);
                         return;
                     }
+                    if (perSide > 0) read.Scenario.Resize(perSide);
                     config = read.Scenario.Config;
                     config.Seed = seed;
                     sim = read.Scenario.Start();

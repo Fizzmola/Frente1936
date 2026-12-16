@@ -9,6 +9,7 @@ namespace Frente.Core
         public readonly int Side;
         public readonly Soldier[] Members;
         private readonly int mirror;
+        private const int SlotSteps = (int)(26.0 / World.CellSize) + 1;
         public int LeaderId;
 
         public int SectorIndex = -1;
@@ -35,6 +36,11 @@ namespace Frente.Core
         public int AssaultTick;
         /// <summary>Puesto en la línea de partida de un ataque general, de -1 a 1.</summary>
         public double LinePosition;
+        /// <summary>Giro de la línea de partida respecto al camino directo, en radianes.</summary>
+        public double ApproachAngle;
+        public double ApproachDistance = 82.0;
+        /// <summary>Guarda lo conquistado mientras el resto asalta.</summary>
+        public bool Garrison;
 
         public double CenterX;
         public double CenterY;
@@ -82,6 +88,9 @@ namespace Frente.Core
             Committed = c.Flag(Committed);
             AssaultTick = c.Whole(AssaultTick);
             LinePosition = c.Real(LinePosition);
+            ApproachAngle = c.Real(ApproachAngle);
+            ApproachDistance = c.Real(ApproachDistance);
+            Garrison = c.Flag(Garrison);
             CenterX = c.Real(CenterX);
             CenterY = c.Real(CenterY);
             AliveCount = c.Whole(AliveCount);
@@ -213,9 +222,10 @@ namespace Frente.Core
             if (Coordinated)
             {
                 // Línea de partida común, fuera de la vista de los defensores.
-                double home = Side == 0 ? -1.0 : 1.0;
+                double ux = Math.Cos(ApproachAngle) * -mirror;
+                double uy = Math.Sin(ApproachAngle) * -mirror;
                 RallyReached = false;
-                SetRally(world, target, target.X + home * 82.0, target.Y + LinePosition * 26.0);
+                SetRally(world, target, target.X + ux * ApproachDistance + uy * LinePosition * 26.0, target.Y + uy * ApproachDistance - ux * LinePosition * 26.0);
                 return;
             }
             RallyReached = distance < 45.0;
@@ -242,6 +252,27 @@ namespace Frente.Core
             double enemyX, double enemyY, double[] slotX, double[] slotY)
         {
             int[] taken = new int[Members.Length];
+            // Las casillas útiles y su cobertura son las mismas para todos: se calculan una vez.
+            int[] cells = new int[SlotSteps * SlotSteps];
+            bool[] protects = new bool[cells.Length];
+            int usable = 0;
+            for (int row = 0; row < SlotSteps; row++)
+            {
+                for (int column = 0; column < SlotSteps; column++)
+                {
+                    double ox = -13.0 + column * World.CellSize;
+                    double oy = -13.0 + row * World.CellSize;
+                    int cell = world.CellAt(centerX + ox * mirror, centerY + oy * mirror);
+                    double x = world.CellX(cell);
+                    double y = world.CellY(cell);
+                    double rx = x - centerX;
+                    double ry = y - centerY;
+                    if (!world.IsFree(cell) || rx * rx + ry * ry > radius * radius) continue;
+                    cells[usable] = cell;
+                    protects[usable] = world.IsCoverCell(cell) && world.CoverAgainst(x, y, enemyX, enemyY) >= bestCover;
+                    usable++;
+                }
+            }
             for (int m = 0; m < Members.Length; m++)
             {
                 // Los miembros se abren en abanico alrededor del centro.
@@ -253,31 +284,23 @@ namespace Frente.Core
                 double wantY = centerY + fy / f * 3.0 + fx / f * spread;
                 int best = -1;
                 double bestScore = -1e18;
-                for (double oy = -13.0; oy <= 13.0; oy += World.CellSize)
+                for (int i = 0; i < usable; i++)
                 {
-                    for (double ox = -13.0; ox <= 13.0; ox += World.CellSize)
+                    int cell = cells[i];
+                    bool used = false;
+                    for (int k = 0; k < m; k++)
                     {
-                        int cell = world.CellAt(centerX + ox * mirror, centerY + oy * mirror);
-                        double x = world.CellX(cell);
-                        double y = world.CellY(cell);
-                        double rx = x - centerX;
-                        double ry = y - centerY;
-                        if (!world.IsFree(cell) || rx * rx + ry * ry > radius * radius) continue;
-                        bool used = false;
-                        for (int k = 0; k < m; k++)
-                        {
-                            if (taken[k] == cell) used = true;
-                        }
-                        if (used) continue;
-                        double ddx = x - wantX;
-                        double ddy = y - wantY;
-                        double score = -Math.Sqrt(ddx * ddx + ddy * ddy);
-                        if (world.IsCoverCell(cell) && world.CoverAgainst(x, y, enemyX, enemyY) >= bestCover) score += bestCover == 1 ? 6.0 : 14.0;
-                        if (score > bestScore)
-                        {
-                            bestScore = score;
-                            best = cell;
-                        }
+                        if (taken[k] == cell) used = true;
+                    }
+                    if (used) continue;
+                    double ddx = world.CellX(cell) - wantX;
+                    double ddy = world.CellY(cell) - wantY;
+                    double score = -Math.Sqrt(ddx * ddx + ddy * ddy);
+                    if (protects[i]) score += bestCover == 1 ? 6.0 : 14.0;
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        best = cell;
                     }
                 }
                 if (best < 0) best = world.NearestFree(centerX, centerY, mirror);

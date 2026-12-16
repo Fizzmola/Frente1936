@@ -307,6 +307,16 @@ namespace Frente.Core
             return "";
         }
 
+        /// <summary>Cambia los soldados por bando y conserva la proporción de refuerzos.</summary>
+        public void Resize(int perSide)
+        {
+            int size = Math.Max(1, Math.Min(500, perSide));
+            Config.Reinforcements0 = Config.Reinforcements0 * size / Config.Size0;
+            Config.Reinforcements1 = Config.Reinforcements1 * size / Config.Size1;
+            Config.Size0 = size;
+            Config.Size1 = size;
+        }
+
         public World CreateWorld()
         {
             Obstacle[] obstacles = new Obstacle[Pieces.Count * (Mirror ? 2 : 1)];

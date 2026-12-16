@@ -117,6 +117,9 @@ namespace Frente.Core
         public int Current;
         public int Deadline;
         private readonly int phaseTicks;
+        /// <summary>Tiempo que el atacante debe mantener un sector para asegurarlo.</summary>
+        private const int SecureTicks = 45 * Simulation.TicksPerSecond;
+        private int[] held = new int[0];
 
         public OffensiveRule(int attacker, Phase[] phases, int ticksPerPhase)
         {
@@ -127,7 +130,9 @@ namespace Frente.Core
 
         public override void Begin(Simulation sim)
         {
+            held = new int[sim.World.Sectors.Length];
             sim.Offensive = this;
+            sim.SetAttacker(Attacker);
             foreach (Sector s in sim.World.Sectors)
             {
                 s.Owner = 1 - Attacker;
@@ -159,7 +164,14 @@ namespace Frente.Core
             bool taken = true;
             foreach (int index in Phases[Current].Sectors)
             {
-                if (sim.World.Sectors[index].Owner != Attacker) taken = false;
+                Sector s = sim.World.Sectors[index];
+                if (s.Owner != Attacker) taken = false;
+                if (!s.Active) continue;
+                held[index] = s.Owner == Attacker && Math.Abs(s.Control) > 0.98 ? held[index] + 1 : 0;
+                if (held[index] < SecureTicks) continue;
+                // Asegurado: el defensor ya no puede recuperarlo.
+                s.Active = false;
+                sim.SectorSecured(index);
             }
             // Orden fijo: primero la captura y después el agotamiento o el reloj.
             if (taken)
@@ -185,6 +197,7 @@ namespace Frente.Core
             foreach (int index in Phases[Current].Sectors)
             {
                 Sector s = sim.World.Sectors[index];
+                if (!s.Active) continue;
                 // Prórroga mientras el objetivo siga en disputa, con tope de un minuto.
                 if (s.Owner != 1 - Attacker || Math.Abs(s.Control) < 0.98) disputed = true;
             }
@@ -196,6 +209,7 @@ namespace Frente.Core
         {
             Current = c.Whole(Current);
             Deadline = c.Whole(Deadline);
+            c.Wholes(held);
         }
     }
 

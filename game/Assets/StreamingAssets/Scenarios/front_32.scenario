@@ -1,0 +1,49 @@
+# Cinco sectores escalonados entre las bases: quien avanza se aleja de los suyos.
+# Es el mapa con menos efecto bola de nieve.
+version 1
+name Frente 32 contra 32
+size 240 160
+symmetry 180
+
+cover 34 24 8 2
+wall  36 60 2 12
+cover 32 104 10 2
+wall  38 132 2 10
+wall  54 14 2 10
+cover 52 40 12 2
+wall  56 78 2 8
+cover 50 92 2 10
+cover 58 118 10 2
+cover 54 142 8 2
+cover 74 26 2 12
+wall  72 54 10 8
+cover 78 84 10 2
+wall  70 104 2 10
+wall  76 128 12 8
+cover 92 12 10 2
+wall  94 36 2 10
+cover 96 66 2 10
+cover 94 96 8 2
+cover 98 112 2 10
+cover 96 144 10 2
+cover 108 24 8 2
+wall  112 50 4 8
+cover 106 74 2 8
+cover 112 86 8 2
+cover 108 122 2 8
+cover 114 136 6 2
+wall  114 14 4 4
+wall  100 54 12 2
+wall  126 54 14 2
+
+
+mode conquest
+minutes 20
+force 0 32 200
+force 1 32 200
+
+sector A 60 44 13
+sector B 90 118 13
+sector C 120 80 13
+sector D 150 42 13
+sector E 180 116 13

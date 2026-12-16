@@ -32,6 +32,8 @@ namespace Frente.Core
             double right = X1 + margin;
             double top = Y0 - margin;
             double bottom = Y1 + margin;
+            // La mayoría de las cajas están lejos: se descartan sin dividir.
+            if ((ax < left && bx < left) || (ax > right && bx > right) || (ay < top && by < top) || (ay > bottom && by > bottom)) return 2.0;
             double dx = bx - ax;
             double dy = by - ay;
             double t0 = 0.0;
@@ -101,6 +103,13 @@ namespace Frente.Core
         public readonly double Height;
         public readonly Obstacle[] Obstacles;
         public readonly Sector[] Sectors;
+        /// <summary>Solo los que tapan la vista.</summary>
+        private readonly Obstacle[] tall;
+        /// <summary>Obstáculos cercanos a cada zona del mapa, para no recorrerlos todos.</summary>
+        private readonly Obstacle[][] zones;
+        private const double ZoneSize = 8.0;
+        private readonly int zoneColumns;
+        private readonly int zoneRows;
         /// <summary>Posición de la base de cada bando. Puede cambiar entre fases.</summary>
         public readonly double[] BaseX;
         public readonly int Columns;
@@ -117,6 +126,23 @@ namespace Frente.Core
             BaseX = new double[] { 10.0, width - 10.0 };
             Columns = (int)(width / CellSize);
             Rows = (int)(height / CellSize);
+            int tallCount = 0;
+            foreach (Obstacle o in obstacles)
+            {
+                if (o.Tall) tallCount++;
+            }
+            tall = new Obstacle[tallCount];
+            int next = 0;
+            foreach (Obstacle o in obstacles)
+            {
+                if (!o.Tall) continue;
+                tall[next] = o;
+                next++;
+            }
+            zoneColumns = (int)(width / ZoneSize) + 1;
+            zoneRows = (int)(height / ZoneSize) + 1;
+            zones = new Obstacle[zoneColumns * zoneRows][];
+            for (int z = 0; z < zones.Length; z++) zones[z] = NearZone(z % zoneColumns, z / zoneColumns);
             blocked = new bool[Columns * Rows];
             nearObstacle = new bool[Columns * Rows];
             for (int cell = 0; cell < blocked.Length; cell++)
@@ -186,14 +212,39 @@ namespace Frente.Core
 
         public bool LineOfSight(double ax, double ay, double bx, double by)
         {
-            foreach (Obstacle o in Obstacles)
+            foreach (Obstacle o in tall)
             {
-                if (o.Tall && o.Enter(ax, ay, bx, by) <= 1.0) return false;
+                if (o.Enter(ax, ay, bx, by) <= 1.0) return false;
             }
             return true;
         }
 
         /// <summary>Protección de 'p' frente a 't' en sus 3 m más próximos: 0 ninguna, 1 baja, 2 alta.</summary>
+        private int Zone(double x, double y)
+        {
+            int column = Math.Max(0, Math.Min(zoneColumns - 1, (int)(x / ZoneSize)));
+            int row = Math.Max(0, Math.Min(zoneRows - 1, (int)(y / ZoneSize)));
+            return row * zoneColumns + column;
+        }
+
+        private Obstacle[] NearZone(int column, int row)
+        {
+            int count = 0;
+            for (int pass = 0; ; pass++)
+            {
+                Obstacle[] list = new Obstacle[count];
+                count = 0;
+                foreach (Obstacle o in Obstacles)
+                {
+                    if (o.X1 < column * ZoneSize - 3.1 || o.X0 > (column + 1) * ZoneSize + 3.1) continue;
+                    if (o.Y1 < row * ZoneSize - 3.1 || o.Y0 > (row + 1) * ZoneSize + 3.1) continue;
+                    if (pass > 0) list[count] = o;
+                    count++;
+                }
+                if (pass > 0) return list;
+            }
+        }
+
         public int CoverAgainst(double px, double py, double tx, double ty)
         {
             double dx = tx - px;
@@ -202,7 +253,7 @@ namespace Frente.Core
             if (distance < 0.01) return 0;
             double reach = Math.Min(1.0, 3.0 / distance);
             int best = 0;
-            foreach (Obstacle o in Obstacles)
+            foreach (Obstacle o in zones[Zone(px, py)])
             {
                 if (o.Enter(px, py, px + dx * reach, py + dy * reach) <= 1.0)
                 {
