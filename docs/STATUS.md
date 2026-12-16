@@ -14,7 +14,9 @@
 - La simulación en C# juega sola Conquista, Ofensiva y Asalto, con pruebas en .NET en Linux y Windows. Hay batallas completas medidas de 10, 32, 50 y 100 por bando.
 - IA: el mando adapta su plan y guarda lo conquistado. La bola de nieve casi desaparece en mapas con profundidad y sigue en parte con sectores en paralelo: [AI_BASELINE.md](AI_BASELINE.md).
 - Armas, clases, bandos y mapas son datos: [SCENARIOS.md](SCENARIOS.md).
-- `game/` tiene menú de configuración, despliegue, órdenes a la escuadra, primera y tercera persona, espectador con cámara automática, guardado y medida. **No se ha abierto todavía en Unity**, así que tendrá fallos por corregir.
+- `game/` (alfa 0.2, commit dd75525): menú principal propio con batalla de fondo, partida personalizada (modo, mapa, bando, tamaño, escuadras, duración, refuerzos, dificultad, clase, función, semilla, preajustes, solo bots), pantalla de despliegue, configuración persistente con teclas reasignables, perfil con rangos e historial, soldados articulados con uniformes por bando, casas encaladas, ruinas, parapetos, arbolado, cielo procedural, HUD en tres niveles, pausa y resultados. Cuerpo a tierra y dificultad de la IA en el núcleo.
+- La versión anterior abrió y funcionó en Unity 6000.3.23f1. La alfa 0.2 compila contra las firmas de Unity; en el editor, su primer Play falló al arrancar (estilos IMGUI fuera de `OnGUI`) y está corregido, **pendiente de volver a probar**.
+- Pendiente marcado en el propio menú: Campo de entrenamiento guiado, medallas.
 - Rendimiento del juego: sin medir. Simulación sola: ver [PERFORMANCE.md](PERFORMANCE.md).
 - Unity no se compila en GitHub por las condiciones de su licencia gratuita: [ADR 0005](decisions/0005-unity-en-ci.md).
 - Repositorio público por decisión del usuario: <https://github.com/Fizzmola/Frente1936>. La campaña estratégica está excluida.
@@ -23,9 +25,9 @@
 
 | Bloqueo | Qué lo resuelve |
 |---|---|
-| Abrir, corregir y compilar el juego | El usuario instala Unity 6.3 LTS, abre `game/` y pasa los errores |
+| Probar la alfa 0.2 y compilar el ejecutable (cierra F01-001) | El usuario pulsa Play y luego «Frente 1936 → Compilar para Windows» |
 | Suscripciones de Claude y Codex, y relevo real | SETUP.bat en el PC |
 
 ## Siguiente
 
-En el PC, F01-001. Sin Unity, F02-010.
+Probar la alfa 0.2 en Unity y corregir lo que salga; build de Windows y BENCHMARK. Después, F02-010 y equilibrio de Ofensiva.

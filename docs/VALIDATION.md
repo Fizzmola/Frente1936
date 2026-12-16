@@ -65,7 +65,7 @@ La primera medición, hecha con una traducción a Java, se repitió con .NET: la
 
 ## Sin probar
 
-- **Unity:** el proyecto no se ha abierto en el editor ni se ha generado ninguna build. Apuntado, sonido, interfaz, guardado desde el menú y `BENCHMARK.bat` están escritos, no probados.
+- **Unity:** la versión 0.1 se abrió y jugó en el editor (comprobado por el usuario). La alfa 0.2 compila contra las firmas de `tests/Unity.CompileCheck` (0 errores, 0 avisos) y el núcleo pasa 33/33 pruebas; el compilador real de Unity aceptó una versión intermedia, cuyo primer Play lanzó `ArgumentException` en `Look.Prepare` (GUI.skin fuera de `OnGUI`), ya corregido y **sin volver a probar**. No hay build de Windows ni medida de rendimiento en la RTX 4080.
 - **PC del usuario:** SETUP.bat, Claude y Codex con sus suscripciones, y rendimiento en la RTX 4080.
 - **Nube:** que el hook se ejecute al abrir una sesión remota, que instale .NET y que `empezar` suba la rama por el proxy de Git de Claude. Las pruebas lo simulan con dos clones y `FRENTE_ENTORNO`.
 
