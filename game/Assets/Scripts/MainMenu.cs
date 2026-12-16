@@ -124,7 +124,7 @@ namespace Frente.Game
             y += h + 8f + gap;
             if (Look.Button(new Rect(x, y, w, h), "Partida personalizada", page == Page.Custom)) Open(Page.Custom);
             y += h + gap;
-            if (Look.Button(new Rect(x, y, w, h), "Campo de entrenamiento  <size=12><color=" + Look.Hex(Look.Pending) + ">PENDIENTE</color></size>", page == Page.Training)) Open(Page.Training);
+            if (Look.Button(new Rect(x, y, w, h), "Campo de entrenamiento", page == Page.Training)) Open(Page.Training);
             y += h + gap;
             if (Look.Button(new Rect(x, y, w, h), "Modo espectador", false))
             {
@@ -388,10 +388,19 @@ namespace Frente.Game
             Look.Panel(area);
             Rect r = Inset(area, 24f);
             Look.Text(new Rect(r.x, r.y, r.width, 34f), "CAMPO DE ENTRENAMIENTO", Look.Heading, Look.Paper);
-            Look.Text(new Rect(r.x, r.y + 50f, r.width, 300f),
-                "Pendiente. Será un campo de tiro sin enemigos para practicar puntería, posturas, recarga y órdenes, con blancos a 50, 100 y 200 metros.\n\nMientras tanto, una escaramuza en dificultad Recluta sirve de práctica.",
-                Look.Body, Look.Pending);
-            if (Look.Button(new Rect(r.x, r.y + 230f, 380f, 44f), "Escaramuza de práctica (Recluta)"))
+            Look.Text(new Rect(r.x, r.y + 50f, r.width, 200f),
+                "Un campo de tiro con tu escuadra y blancos a 50, 100, 150 y 200 metros. Los blancos no se mueven ni disparan, y reaparecen cada 12 segundos. Aciertos y bajas siguen las mismas reglas que en batalla.\n\nUn instructor te pide doce ejercicios: andar, correr, agacharte, tumbarte, apuntar, disparar, recargar, abatir blancos a cada distancia, dar una orden y cambiar de soldado.\n\nNada de lo que hagas aquí cuenta para el historial, las medallas ni la experiencia.",
+                Look.Body, Look.Paper);
+            if (Look.Button(new Rect(r.x, r.y + 260f, 380f, 48f), "Entrar al campo de tiro", true))
+            {
+                Scenario drill = session.TrainingScenario();
+                if (drill != null)
+                {
+                    page = Page.Home;
+                    session.StartBattle(drill, 0);
+                }
+            }
+            if (Look.Button(new Rect(r.x, r.y + 322f, 380f, 44f), "Escaramuza de práctica (Recluta)"))
             {
                 Preset(0);
                 difficulty = 0;
@@ -411,15 +420,31 @@ namespace Frente.Game
                 Records.Name = name;
                 Records.Save();
             }
-            Look.Text(new Rect(r.x, r.y + 112f, r.width, 40f), Records.Rank().ToUpper(), Look.Title, Look.Gold);
-            Look.Bar(new Rect(r.x, r.y + 164f, 520f, 14f), Records.RankProgress(), Look.Accent);
-            Look.Text(new Rect(r.x, r.y + 184f, r.width, 24f), Records.Experience + " / " + Records.NextRankAt() + " de experiencia hasta el siguiente rango", Look.Small, Look.PaperDim);
-            Look.Text(new Rect(r.x, r.y + 230f, r.width, 120f),
-                "La experiencia se gana al combatir: 25 por batalla, 10 por enemigo abatido, hasta 60 por tiempo en el frente y 100 por victoria (40 por empate).\nRangos: " + string.Join(" · ", Records.Ranks) + ".",
-                Look.Small, Look.PaperDim);
-            Look.Text(new Rect(r.x, r.y + 360f, r.width, 30f), "MEDALLAS Y CONDECORACIONES", Look.Small, Look.Gold);
-            Look.Text(new Rect(r.x, r.y + 390f, r.width, 60f), "Pendiente: se añadirán cuando haya estadísticas suficientes para concederlas con criterio.", Look.Small, Look.Pending);
-            Look.Text(new Rect(r.x, r.y + 450f, r.width, 60f), "El perfil es local: se guarda solo en este equipo.", Look.Small, Look.Pending);
+            Look.Text(new Rect(r.x, r.y + 108f, r.width, 40f), Records.Rank().ToUpper(), Look.Title, Look.Gold);
+            Look.Bar(new Rect(r.x, r.y + 156f, 520f, 14f), Records.RankProgress(), Look.Accent);
+            Look.Text(new Rect(r.x, r.y + 176f, r.width, 24f), Records.Experience + " / " + Records.NextRankAt() + " de experiencia hasta el siguiente rango", Look.Small, Look.PaperDim);
+            int favourite = Records.FavouriteClass();
+            string service = Records.Battles + " batallas (" + Records.Wins + " victorias, " + Records.Losses + " derrotas, " + Records.Draws + " empates) · " + Records.Duration(Records.Seconds) + " en el frente";
+            if (favourite >= 0) service += " · clase preferida: " + Records.ClassNames[favourite].ToLower();
+            Look.Text(new Rect(r.x, r.y + 204f, r.width, 24f), service, Look.Small, Look.Paper);
+            Look.Text(new Rect(r.x, r.y + 236f, r.width, 50f),
+                "Experiencia: 25 por batalla, 10 por enemigo abatido, hasta 60 por tiempo en el frente y 100 por victoria (40 por empate). Rangos, especialidades y medallas son distinciones: no dan ninguna ventaja en combate.",
+                Look.Tiny, Look.PaperDim);
+            Look.Text(new Rect(r.x, r.y + 292f, r.width, 24f), "MEDALLAS · " + Records.Earned.Count + " de " + Records.Medals.Length, Look.Small, Look.Gold);
+            float cw = (r.width - 16f) / 2f;
+            for (int i = 0; i < Records.Medals.Length; i++)
+            {
+                Medal m = Records.Medals[i];
+                string when;
+                bool earned = Records.Earned.TryGetValue(m.Id, out when);
+                float cx = r.x + (i % 2) * (cw + 16f);
+                float cy = r.y + 322f + (i / 2) * 44f;
+                Look.Fill(new Rect(cx, cy, cw, 40f), earned ? new Color(0.25f, 0.2f, 0.1f, 0.85f) : new Color(0.12f, 0.11f, 0.095f, 0.6f));
+                Look.Fill(new Rect(cx + 8f, cy + 8f, 24f, 24f), earned ? Look.Gold : new Color(0.3f, 0.28f, 0.25f, 0.8f));
+                Look.Text(new Rect(cx + 42f, cy + 1f, cw - 50f, 20f), m.Name + (earned ? "  ·  " + when : ""), Look.Tiny, earned ? Look.Gold : Look.PaperDim);
+                Look.Text(new Rect(cx + 42f, cy + 19f, cw - 50f, 20f), m.Rule, Look.Tiny, earned ? Look.Paper : Look.Pending);
+            }
+            Look.Text(new Rect(r.x, r.yMax - 22f, r.width, 22f), "El perfil es local: se guarda solo en este equipo.", Look.Tiny, Look.Pending);
         }
 
         private void Stats(Rect area)
@@ -429,55 +454,74 @@ namespace Frente.Game
             Look.Text(new Rect(r.x, r.y, r.width, 34f), "ESTADÍSTICAS", Look.Heading, Look.Paper);
             float accuracy = Records.Shots > 0 ? Records.Hits * 100f / Records.Shots : 0f;
             float ratio = Records.Deaths > 0 ? Records.Kills / (float)Records.Deaths : Records.Kills;
+            float winRate = Records.Battles > 0 ? Records.Wins * 100f / Records.Battles : 0f;
             string[,] cells =
             {
                 { "Batallas", Records.Battles.ToString() },
-                { "Victorias", Records.Wins.ToString() },
-                { "Derrotas", Records.Losses.ToString() },
-                { "Empates", Records.Draws.ToString() },
+                { "Victorias", Records.Wins + "  (" + winRate.ToString("0") + " %)" },
+                { "Derrotas / empates", Records.Losses + " / " + Records.Draws },
                 { "Enemigos abatidos", Records.Kills.ToString() },
-                { "Caídas", Records.Deaths.ToString() },
-                { "Proporción", ratio.ToString("0.00") },
-                { "Disparos", Records.Shots.ToString() },
-                { "Precisión", accuracy.ToString("0") + " %" },
-                { "Tiempo en el frente", Records.Duration(Records.Seconds) }
+                { "Caídas · proporción", Records.Deaths + " · " + ratio.ToString("0.00") },
+                { "Precisión", accuracy.ToString("0") + " %  (" + Records.Shots + " disparos)" },
+                { "Tiempo en el frente", Records.Duration(Records.Seconds) },
+                { "Medallas", Records.Earned.Count + " de " + Records.Medals.Length }
             };
-            float cw = (r.width - 20f) / 2f;
+            float cw = (r.width - 30f) / 4f;
             for (int i = 0; i < cells.GetLength(0); i++)
             {
-                float cx = r.x + (i % 2) * (cw + 20f);
-                float cy = r.y + 56f + (i / 2) * 82f;
-                Look.Fill(new Rect(cx, cy, cw, 72f), new Color(0.12f, 0.11f, 0.095f, 0.8f));
-                Look.Text(new Rect(cx + 16f, cy + 8f, cw, 22f), cells[i, 0], Look.Small, Look.PaperDim);
-                Look.Text(new Rect(cx + 16f, cy + 28f, cw, 40f), cells[i, 1], Look.Heading, Look.Paper);
+                float cx = r.x + (i % 4) * (cw + 10f);
+                float cy = r.y + 50f + (i / 4) * 76f;
+                Look.Fill(new Rect(cx, cy, cw, 68f), new Color(0.12f, 0.11f, 0.095f, 0.8f));
+                Look.Text(new Rect(cx + 12f, cy + 6f, cw, 22f), cells[i, 0], Look.Tiny, Look.PaperDim);
+                Look.Text(new Rect(cx + 12f, cy + 26f, cw - 14f, 40f), cells[i, 1], Look.Body, Look.Paper);
             }
+            float y = r.y + 214f;
+            Look.Text(new Rect(r.x, y, r.width, 24f), "POR CLASE", Look.Small, Look.Gold);
+            y += 30f;
+            string[] heads = { "Clase", "Especialidad", "Tiempo", "Abatidos", "Caídas", "Precisión" };
+            float[] cols = { 0f, 150f, 300f, 450f, 560f, 670f };
+            for (int i = 0; i < heads.Length; i++) Look.Text(new Rect(r.x + cols[i], y, 150f, 22f), heads[i], Look.Tiny, Look.Gold);
+            y += 26f;
+            for (int k = 0; k < 3; k++)
+            {
+                ClassTally c = Records.Classes;
+                float classAccuracy = c.Shots[k] > 0 ? c.Hits[k] * 100f / c.Shots[k] : 0f;
+                string[] row = { Records.ClassNames[k], Records.Specialty(k), Records.Duration(c.Seconds[k]), c.Kills[k].ToString(), c.Deaths[k].ToString(), classAccuracy.ToString("0") + " %" };
+                Look.Fill(new Rect(r.x, y, r.width, 34f), new Color(1f, 1f, 1f, k % 2 == 0 ? 0.05f : 0.02f));
+                for (int i = 0; i < row.Length; i++) Look.Text(new Rect(r.x + cols[i] + 6f, y + 6f, 150f, 22f), row[i], Look.Small, i == 1 ? Look.Gold : Look.Paper);
+                y += 38f;
+            }
+            Look.Text(new Rect(r.x, y + 10f, r.width, 44f), "La especialidad sube con el tiempo y las bajas de cada clase: Novato, Instruido, Experto, Veterano y Maestro. Es un título; no cambia el arma ni la puntería.", Look.Tiny, Look.PaperDim);
         }
 
         private void History(Rect area)
         {
             Look.Panel(area);
             Rect r = Inset(area, 24f);
-            Look.Text(new Rect(r.x, r.y, r.width, 34f), "HISTORIAL DE BATALLAS", Look.Heading, Look.Paper);
+            Look.Text(new Rect(r.x, r.y, r.width, 34f), "HOJA DE SERVICIOS", Look.Heading, Look.Paper);
             if (Records.History.Count == 0)
             {
-                Look.Text(new Rect(r.x, r.y + 56f, r.width, 60f), "Aún no has terminado ninguna batalla. Las batallas como espectador no se anotan.", Look.Body, Look.PaperDim);
+                Look.Text(new Rect(r.x, r.y + 56f, r.width, 60f), "Aún no has terminado ninguna batalla. Las batallas como espectador y el campo de entrenamiento no se anotan.", Look.Body, Look.PaperDim);
                 return;
             }
-            string[] heads = { "Fecha", "Mapa", "Modo", "Bando", "Resultado", "Bajas", "Caídas", "Duración" };
-            float[] cols = { 0f, 150f, 330f, 430f, 560f, 670f, 730f, 800f };
+            string[] heads = { "Fecha", "Mapa", "Modo", "Bando", "Clase", "Resultado", "Bajas", "Caídas", "Precisión", "Duración", "Exp." };
+            float[] cols = { 0f, 130f, 290f, 380f, 490f, 570f, 660f, 710f, 765f, 840f, 940f };
             float y = r.y + 50f;
             for (int i = 0; i < heads.Length; i++) Look.Text(new Rect(r.x + cols[i], y, 160f, 22f), heads[i], Look.Tiny, Look.Gold);
             y += 26f;
             Rect view = new Rect(r.x, y, r.width, r.yMax - y);
-            historyScroll = GUI.BeginScrollView(view, historyScroll, new Rect(0f, 0f, r.width - 20f, Records.History.Count * 30f));
+            float row = 46f;
+            historyScroll = GUI.BeginScrollView(view, historyScroll, new Rect(0f, 0f, r.width - 20f, Records.History.Count * row));
             for (int i = 0; i < Records.History.Count; i++)
             {
                 BattleRecord b = Records.History[i];
-                float ry = i * 30f;
-                if (i % 2 == 0) Look.Fill(new Rect(0f, ry, r.width - 20f, 28f), new Color(1f, 1f, 1f, 0.04f));
+                float ry = i * row;
+                if (i % 2 == 0) Look.Fill(new Rect(0f, ry, r.width - 20f, row - 2f), new Color(1f, 1f, 1f, 0.04f));
                 Color result = b.Result == "Victoria" ? Look.Good : b.Result == "Derrota" ? Look.Bad : Look.Paper;
-                string[] cells = { b.When, b.Map, b.Mode, b.Side, b.Result, b.Kills.ToString(), b.Deaths.ToString(), Records.Duration(b.Seconds) };
-                for (int c = 0; c < cells.Length; c++) Look.Text(new Rect(cols[c], ry + 4f, 170f, 22f), cells[c], Look.Tiny, c == 4 ? result : Look.Paper);
+                string precision = b.Shots > 0 ? (b.Hits * 100 / b.Shots) + " %" : "—";
+                string[] cells = { b.When, b.Map, b.Mode, b.Side, b.Class == "" ? "—" : b.Class, b.Result, b.Kills.ToString(), b.Deaths.ToString(), precision, Records.Duration(b.Seconds), "+" + b.Experience };
+                for (int c = 0; c < cells.Length; c++) Look.Text(new Rect(cols[c], ry + 3f, 160f, 22f), cells[c], Look.Tiny, c == 5 ? result : Look.Paper);
+                if (b.Medals != "") Look.Text(new Rect(cols[1], ry + 22f, 800f, 20f), "Condecoración: " + b.Medals, Look.Tiny, Look.Gold);
             }
             GUI.EndScrollView();
         }

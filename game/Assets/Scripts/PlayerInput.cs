@@ -123,6 +123,7 @@ namespace Frente.Game
         private void Report(int order, int sector, string done)
         {
             string problem = session.Sim.OrderSquad(GameSession.PlayerId, session.Seat.SoldierId, order, sector);
+            if (problem == "") session.OrdersGiven++;
             session.Say(problem == "" ? done : "No puede ser: " + problem);
         }
 

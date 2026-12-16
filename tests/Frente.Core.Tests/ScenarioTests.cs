@@ -59,6 +59,37 @@ namespace Frente.Core.Tests
             Assert.Equal(once, Scenario.Write(again.Scenario));
         }
 
+        [Fact]
+        public void TrainingTargetsStayStillHoldFireAndComeBack()
+        {
+            Scenario drill = Load("training", 5);
+            Assert.True(drill.Config.Training);
+            ScenarioResult again = Scenario.Read(Scenario.Write(drill));
+            Assert.True(again.Scenario.Config.Training);
+            Simulation sim = drill.Start();
+            int firstTarget = drill.Config.Size0;
+            double[] x = new double[sim.Soldiers.Length];
+            for (int i = firstTarget; i < sim.Soldiers.Length; i++) x[i] = sim.Soldiers[i].X;
+            Run(sim, 20 * 60 * 3);
+            Assert.False(sim.Finished);
+            int targetShots = 0;
+            int deaths = 0;
+            foreach (GameEvent e in sim.Events)
+            {
+                if (e.Type == GameEvent.Shot && e.A >= firstTarget) targetShots++;
+                if (e.Type == GameEvent.Death && e.A >= firstTarget) deaths++;
+            }
+            Assert.Equal(0, targetShots);
+            Assert.True(deaths > 0, "la escuadra de reclutas debería abatir algún blanco");
+            for (int i = firstTarget; i < sim.Soldiers.Length; i++)
+            {
+                Soldier s = sim.Soldiers[i];
+                // Vivo o en espera de reaparecer, nunca ha avanzado: sigue en su línea de distancia.
+                if (s.Alive) Assert.True(Math.Abs(s.X - x[i]) < 1.5, "un blanco se ha movido");
+            }
+            Assert.True(sim.AliveCount(1) > 0);
+        }
+
         private static void Rejects(string text, string expected)
         {
             ScenarioResult r = Scenario.Read(text);

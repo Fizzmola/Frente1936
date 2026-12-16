@@ -231,6 +231,7 @@ namespace UnityEngine
         public Vector2(float x, float y) { this.x = x; this.y = y; }
         public static Vector2 zero { get { return default(Vector2); } }
         public static Vector2 Lerp(Vector2 a, Vector2 b, float t) { return a; }
+        public static float Distance(Vector2 a, Vector2 b) { return 0f; }
         public static Vector2 operator +(Vector2 a, Vector2 b) { return a; }
         public static Vector2 operator -(Vector2 a, Vector2 b) { return a; }
     }

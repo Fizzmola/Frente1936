@@ -263,6 +263,13 @@ namespace Frente.Core
                 if (w.Length == 2 && w[1].Equals("conquest"))
                 {
                     Config.Offensive = false;
+                    Config.Training = false;
+                    return "";
+                }
+                if (w.Length == 2 && w[1].Equals("training"))
+                {
+                    Config.Offensive = false;
+                    Config.Training = true;
                     return "";
                 }
                 if (w.Length == 4 && w[1].Equals("offensive") && w[2].Equals("attacker") && (w[3].Equals("0") || w[3].Equals("1")))
@@ -271,7 +278,7 @@ namespace Frente.Core
                     Config.Attacker = w[3].Equals("0") ? 0 : 1;
                     return "";
                 }
-                return "se esperaba: mode conquest, o mode offensive attacker 0|1";
+                return "se esperaba: mode conquest, mode training o mode offensive attacker 0|1";
             }
             if (order.Equals("phase"))
             {
@@ -401,6 +408,7 @@ namespace Frente.Core
 
         public Rule[] CreateRules()
         {
+            if (Config.Training) return Config.Drill();
             if (!Config.Offensive) return Config.Conquest();
             Phase[] phases = new Phase[Phases.Count];
             int i = 0;
@@ -452,7 +460,7 @@ namespace Frente.Core
                     o.Append(" ").Append(g.Name).Append("\n");
                 }
             }
-            o.Append(c.Offensive ? "mode offensive attacker " + c.Attacker : "mode conquest").Append("\n");
+            o.Append(c.Offensive ? "mode offensive attacker " + c.Attacker : c.Training ? "mode training" : "mode conquest").Append("\n");
             foreach (Phase p in s.Phases)
             {
                 o.Append("phase ").Append(Plain(p.Base0)).Append(" ").Append(Plain(p.Base1));

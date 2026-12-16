@@ -810,6 +810,7 @@ namespace Frente.Game
                 {
                     Look.Text(new Rect(box.x + 44f, y, 880f, 26f), "+" + t.Record.Experience + " de experiencia · rango: " + Records.Rank() + " (" + Records.Experience + ")", Look.Body, Look.Gold);
                     Look.Bar(new Rect(box.x + 44f, y + 32f, 500f, 10f), Records.RankProgress(), Look.Accent);
+                    if (t.Record.Medals != "") Look.Text(new Rect(box.x + 44f, y + 50f, 880f, 26f), "Nueva condecoración: " + t.Record.Medals, Look.Body, Look.Good);
                 }
             }
             else

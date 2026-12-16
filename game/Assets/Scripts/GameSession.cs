@@ -14,6 +14,10 @@ namespace Frente.Game
         public int Shots;
         public int Hits;
         public readonly int[] Fallen = new int[2];
+        /// <summary>Lo mismo, repartido por la clase del soldado que se llevaba en cada momento.</summary>
+        public readonly ClassTally ByClass = new ClassTally();
+        /// <summary>Pasos de simulación con cada clase; se pasan a segundos al anotar la batalla.</summary>
+        public readonly int[] ClassTicks = new int[3];
         public bool Recorded;
         public BattleRecord Record;
     }
@@ -46,6 +50,8 @@ namespace Frente.Game
         /// <summary>El jugador aún no ha elegido dónde desplegar: la batalla espera.</summary>
         public bool AwaitingDeploy { get; private set; }
         public Tally Tally { get; private set; }
+        /// <summary>Órdenes aceptadas por la escuadra del jugador; el instructor lo usa para su lista.</summary>
+        public int OrdersGiven;
         /// <summary>Quiere mandar la escuadra al desplegar.</summary>
         public bool WantLeader;
 
@@ -80,6 +86,7 @@ namespace Frente.Game
             root.AddComponent<BattleAudio>().Setup(session, session.rig);
             root.AddComponent<HeldWeapon>().Setup(session, session.rig);
             root.AddComponent<Hud>().Setup(session, session.rig);
+            root.AddComponent<TrainingCoach>().Setup(session);
             root.AddComponent<MainMenu>().Setup(session, session.rig);
             FrameBenchmark benchmark = root.AddComponent<FrameBenchmark>();
             benchmark.Setup(session);
@@ -115,15 +122,32 @@ namespace Frente.Game
             foreach (string file in files)
             {
                 ScenarioResult read = Scenario.Read(File.ReadAllText(file));
+                // El campo de entrenamiento tiene su propia entrada en el menú.
+                if (read.Scenario != null && read.Scenario.Config.Training) continue;
                 if (read.Scenario != null) found.Add(read.Scenario);
                 else Message = Path.GetFileName(file) + ": " + read.Error;
             }
             return found;
         }
 
-        /// <summary>Conquista, Ofensiva (varias fases) o Asalto (una sola).</summary>
+        /// <summary>Escenario del campo de entrenamiento, o null si falta o no es válido.</summary>
+        public Scenario TrainingScenario()
+        {
+            string file = Path.Combine(ScenarioFolder(), "training.scenario");
+            if (!File.Exists(file))
+            {
+                Message = "Falta training.scenario en la carpeta de escenarios.";
+                return null;
+            }
+            ScenarioResult read = Scenario.Read(File.ReadAllText(file));
+            if (read.Scenario == null) Message = "training.scenario: " + read.Error;
+            return read.Scenario;
+        }
+
+        /// <summary>Conquista, Ofensiva (varias fases), Asalto (una sola) o Entrenamiento.</summary>
         public static string ModeName(Scenario s)
         {
+            if (s.Config.Training) return "Entrenamiento";
             if (!s.Config.Offensive) return "Conquista";
             return s.Phases.Count <= 1 ? "Asalto" : "Ofensiva";
         }
@@ -324,17 +348,39 @@ namespace Frente.Game
             if (e.Type == GameEvent.Death)
             {
                 Tally.Fallen[Sim.Soldiers[e.A].Side]++;
-                if (me >= 0 && e.A == me) Tally.Deaths++;
-                if (me >= 0 && e.B == me) Tally.Kills++;
+                if (me >= 0 && e.A == me)
+                {
+                    Tally.Deaths++;
+                    Tally.ByClass.Deaths[KindOf(me)]++;
+                }
+                if (me >= 0 && e.B == me)
+                {
+                    Tally.Kills++;
+                    Tally.ByClass.Kills[KindOf(me)]++;
+                }
             }
-            else if (me >= 0 && e.Type == GameEvent.Shot && e.A == me) Tally.Shots++;
-            else if (me >= 0 && e.Type == GameEvent.Hit && e.B == me) Tally.Hits++;
+            else if (me >= 0 && e.Type == GameEvent.Shot && e.A == me)
+            {
+                Tally.Shots++;
+                Tally.ByClass.Shots[KindOf(me)]++;
+            }
+            else if (me >= 0 && e.Type == GameEvent.Hit && e.B == me)
+            {
+                Tally.Hits++;
+                Tally.ByClass.Hits[KindOf(me)]++;
+            }
+        }
+
+        private int KindOf(int soldier)
+        {
+            int kind = Sim.Soldiers[soldier].Kind;
+            return kind < 0 || kind > 2 ? 0 : kind;
         }
 
         /// <summary>Al terminar una batalla jugada, la anota en el perfil una sola vez.</summary>
         private void RecordIfDone()
         {
-            if (!Sim.Finished || Tally.Recorded || InMenu || Seat == null) return;
+            if (!Sim.Finished || Tally.Recorded || InMenu || Seat == null || Scenario.Config.Training) return;
             Tally.Recorded = true;
             BattleRecord r = new BattleRecord
             {
@@ -349,7 +395,8 @@ namespace Frente.Game
                 Hits = Tally.Hits,
                 Seconds = Sim.Tick / Simulation.TicksPerSecond
             };
-            Records.Add(r);
+            for (int k = 0; k < 3; k++) Tally.ByClass.Seconds[k] = Tally.ClassTicks[k] / Simulation.TicksPerSecond;
+            Records.Add(r, Tally.ByClass);
             Tally.Record = r;
         }
 
@@ -380,6 +427,7 @@ namespace Frente.Game
                     if (Happened != null) Happened(Sim.Events[seenEvents]);
                 }
                 if (Seat != null) Seat.Update(Sim);
+                if (Seat != null && Seat.SoldierId >= 0 && Sim.Soldiers[Seat.SoldierId].Alive) Tally.ClassTicks[KindOf(Seat.SoldierId)]++;
             }
             Blend = pending / StepTime;
             RecordIfDone();

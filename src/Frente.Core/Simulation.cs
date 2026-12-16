@@ -86,6 +86,8 @@ namespace Frente.Core
         private bool replan;
         private int difficulty;
         private int humanSide;
+        /// <summary>Bando de blancos del campo de entrenamiento, o -1. Sale del escenario: no se guarda.</summary>
+        private readonly int dummySide = -1;
 
         public Simulation(World world, MatchConfig config, Rule[] rules)
         {
@@ -93,6 +95,7 @@ namespace Frente.Core
             this.rules = rules;
             difficulty = config.Difficulty;
             humanSide = config.HumanSide;
+            if (config.Training) dummySide = 1;
             rng = new Rng(config.Seed);
             perception = new Perception(world, rng);
             brain = new BotBrain(world);
@@ -344,6 +347,22 @@ namespace Frente.Core
         /// <summary>Decisión de un bot. Pública para poder auditar que no usa información oculta.</summary>
         public void Think(Soldier s)
         {
+            if (s.Side == dummySide)
+            {
+                // Blanco de práctica: quieto, mirando al campo de tiro, de pie, rodilla en tierra o tumbado.
+                Intent dummy = s.Intent;
+                dummy.MoveX = 0.0;
+                dummy.MoveY = 0.0;
+                dummy.LookX = -1.0;
+                dummy.LookY = 0.0;
+                dummy.Run = false;
+                dummy.Fire = false;
+                dummy.Aim = false;
+                dummy.Reload = false;
+                dummy.Crouch = s.Id % 3 == 1;
+                dummy.Prone = s.Id % 3 == 2;
+                return;
+            }
             BotView view = views[ViewIndex(s)];
             view.Tick = Tick;
             BotAction before = s.Mind.Action;
@@ -564,6 +583,8 @@ namespace Frente.Core
             // El bando 1 es el reflejo exacto del 0.
             s.X = s.Side == 0 ? World.BaseX[0] + offset : World.BaseX[1] - offset;
             s.Y = s.Side == 0 ? y : World.Height - y;
+            // En el campo de entrenamiento, cada escuadra de blancos ocupa una distancia: 50, 100, 150 y 200 m.
+            if (s.Side == dummySide) s.X = World.BaseX[0] + 50.0 * (1 + s.SquadIndex % 4) + offset;
             if (World.Collides(s.X, s.Y))
             {
                 int free = World.NearestFree(s.X, s.Y, s.Side == 0 ? 1 : -1);

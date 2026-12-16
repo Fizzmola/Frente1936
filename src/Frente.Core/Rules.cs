@@ -225,6 +225,8 @@ namespace Frente.Core
         /// <summary>En una ofensiva, minutos por fase.</summary>
         public int MaxMinutes = 20;
         public bool Offensive;
+        /// <summary>Campo de entrenamiento: el bando 1 son blancos que no se mueven ni disparan y reaparecen.</summary>
+        public bool Training;
         public int Attacker;
         public Arsenal Arsenal = new Arsenal();
         /// <summary>Clase de cada puesto de la escuadra; el primero la manda.</summary>
@@ -255,6 +257,12 @@ namespace Frente.Core
             c.Reinforcements0 = 200;
             c.Reinforcements1 = 200;
             return c;
+        }
+
+        /// <summary>Entrenamiento: sin sectores que ganar; solo reaparecen los blancos y acaba el tiempo.</summary>
+        public Rule[] Drill()
+        {
+            return new Rule[] { new ReinforcementRule(), new VictoryRule(MaxMinutes * 60 * Simulation.TicksPerSecond) };
         }
 
         public Rule[] Conquest()

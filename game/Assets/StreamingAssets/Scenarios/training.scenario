@@ -1,0 +1,25 @@
+﻿# Campo de entrenamiento: el bando 1 son blancos quietos que reaparecen.
+# Cada escuadra de blancos se coloca a 50, 100, 150 y 200 m de la línea de tiro.
+version 1
+name Campo de entrenamiento
+size 260 120
+side 0 Reclutas
+side 1 Blancos
+
+# Parapetos y muros para practicar posturas y coberturas junto a la línea de tiro.
+cover 22 30 2 10
+cover 22 80 2 10
+cover 30 54 8 2
+wall  16 10 6 6
+wall  16 104 6 6
+cover 74 20 2 6
+cover 124 94 2 6
+wall  168 50 4 6
+
+sector Galería 240 60 10
+base 10 250
+
+mode training
+minutes 60
+force 0 6 999
+force 1 24 9999
