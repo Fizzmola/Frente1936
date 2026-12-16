@@ -85,3 +85,15 @@ Claude y Codex no acceden a GitHub por separado: trabajan sobre la misma carpeta
 ## Solo se sabrá cuando ocurra
 
 Que el gestor reconozca una cuota agotada real. Al suceder, conservar el registro de `.orchestrator/logs` y anotarlo aquí.
+
+## Alfa 0.3 (17-12-2026)
+
+| Prueba | Resultado |
+|---|---|
+| Alfa 0.2 en Unity | Funciona, según el usuario |
+| `Unity.CompileCheck` | 0 errores (stubs; no es Unity real) |
+| Pruebas del núcleo | 34 de 34 |
+| Pruebas de datos (Python) | 7 de 7 |
+| F02-010, 32 contra 32, semillas 1-100 | cambios por bot y minuto: de 20,1 a 17,1; líder a mitad: 84 % |
+| Regresión, 200 semillas | Pueblo 100-100, Ofensiva 95-105 |
+| Unity, build de Windows, rendimiento | NO PROBADO |

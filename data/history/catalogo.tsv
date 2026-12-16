@@ -1,0 +1,39 @@
+id	categoria	bando	nombre	relevancia_belchite	confianza	fuentes	representacion_juego	estado	nota
+ARM-MAUSER-1893	armas	ambos	Fusil Mauser modelo 1893 y mosquetón 1916	PROBABLE	SIN EVALUAR		Gunsmith.Mauser (provisional)	POR VERIFICAR	Arma reglamentaria del Ejército español antes de la guerra; confirmar su uso por ambos bandos en el sector y los modelos concretos.
+ARM-MOSIN-1891	armas	republica	Fusil Mosin-Nagant 1891 y 1891/30	POR VERIFICAR	SIN EVALUAR		Gunsmith.Mosin (provisional)	POR VERIFICAR	Material soviético enviado a la República; confirmar fechas de llegada y unidades del frente de Aragón que lo usaban en agosto de 1937.
+ARM-DP	armas	republica	Fusil ametrallador Degtiariov DP	POR VERIFICAR	SIN EVALUAR		Gunsmith.Degtyarev (provisional)	POR VERIFICAR	Confirmar presencia en las brigadas que atacaron Belchite.
+ARM-ZB26	armas	ambos	Fusil ametrallador ZB vz. 26	POR VERIFICAR	SIN EVALUAR		Gunsmith.Zb26 (provisional)	POR VERIFICAR	En el juego lo lleva el apoyo nacional como hipótesis; comprobar qué bando lo tenía en el sector.
+ARM-NARANJERO	armas	republica	Subfusil «Naranjero» (copia del MP 28)	IMPROBABLE	SIN EVALUAR		Gunsmith.Naranjero (provisional)	POR VERIFICAR	Confirmar la fecha de inicio de fabricación. Si es posterior a agosto de 1937 no debe aparecer en Belchite y el asalto republicano necesita otra arma.
+ARM-MP28	armas	sublevados	Subfusil MP 28	POR VERIFICAR	SIN EVALUAR		Gunsmith.Mp28 (provisional)	POR VERIFICAR	Confirmar presencia entre los defensores.
+ARM-HOTCHKISS	armas	ambos	Ametralladora Hotchkiss modelo 1914	POR VERIFICAR	SIN EVALUAR		sin representar	POR VERIFICAR	Ametralladora pesada habitual en las guarniciones españolas; comprobar en la defensa del pueblo.
+ARM-MAXIM	armas	republica	Ametralladora Maxim PM 1910	POR VERIFICAR	SIN EVALUAR		sin representar	POR VERIFICAR	Material soviético; confirmar en el sector.
+ARM-GRANADAS	armas	ambos	Granadas de mano (tipos Laffitte y otros)	POR VERIFICAR	SIN EVALUAR		sin representar	POR VERIFICAR	Identificar tipos por bando antes de modelar; el núcleo aún no tiene granadas.
+VEH-CAMION	vehiculos	ambos	Camiones de transporte	POR VERIFICAR	SIN EVALUAR		sin representar	POR VERIFICAR	Marcas y modelos por identificar en fotografías datadas.
+BLI-T26	blindados	republica	Carro ligero T-26	POR VERIFICAR	SIN EVALUAR		sin representar	POR VERIFICAR	Confirmar si participaron carros en los combates del pueblo o solo en la ofensiva de Zaragoza.
+BLI-BT5	blindados	republica	Carro rápido BT-5	POR VERIFICAR	SIN EVALUAR		sin representar	POR VERIFICAR	Asociado a combates posteriores en el frente de Aragón; probablemente fuera del recorte.
+BLI-PANZER-I	blindados	sublevados	Carro ligero Panzer I	POR VERIFICAR	SIN EVALUAR		sin representar	POR VERIFICAR	Confirmar presencia en la contraofensiva hacia Belchite.
+AVI-I15	aviacion	republica	Caza Polikarpov I-15 «Chato»	POR VERIFICAR	SIN EVALUAR		sin representar	POR VERIFICAR	Solo como ambiente (pasadas a lo lejos) mientras no haya aviación jugable.
+AVI-I16	aviacion	republica	Caza Polikarpov I-16 «Mosca»	POR VERIFICAR	SIN EVALUAR		sin representar	POR VERIFICAR	Igual que el anterior.
+AVI-SB	aviacion	republica	Bombardero Túpolev SB «Katiuska»	POR VERIFICAR	SIN EVALUAR		sin representar	POR VERIFICAR	Comprobar bombardeos sobre el pueblo durante el asedio.
+AVI-CR32	aviacion	sublevados	Caza Fiat CR.32	POR VERIFICAR	SIN EVALUAR		sin representar	POR VERIFICAR	Comprobar en el frente de Aragón en agosto y septiembre de 1937.
+AVI-JU52	aviacion	sublevados	Junkers Ju 52	POR VERIFICAR	SIN EVALUAR		sin representar	POR VERIFICAR	Comprobar lanzamientos de suministros a los sitiados.
+ART-75	artilleria	ambos	Cañones de campaña de 75 mm	POR VERIFICAR	SIN EVALUAR		cañoneo lejano (sonido)	POR VERIFICAR	Identificar modelos; el juego solo tiene el sonido de fondo.
+ART-105	artilleria	ambos	Obuses de 105 mm	POR VERIFICAR	SIN EVALUAR		cañoneo lejano (sonido)	POR VERIFICAR	Igual que el anterior.
+ART-MORTERO	artilleria	ambos	Morteros Valero de 50 y 81 mm	POR VERIFICAR	SIN EVALUAR		sin representar	POR VERIFICAR	Comprobar modelos y bando.
+UNI-REP-EP	uniformes	republica	Ejército Popular: guerrera y pantalón caqui, gorro isabelino o casco	POR VERIFICAR	SIN EVALUAR		BattlefieldView.Dress (provisional)	POR VERIFICAR	Distinguir lo reglamentario de lo que muestran fotografías datadas del sector.
+UNI-REP-MONO	uniformes	republica	Mono azul de milicias	IMPROBABLE	SIN EVALUAR		BattlefieldView.Dress (provisional)	POR VERIFICAR	En agosto de 1937 las milicias ya estaban militarizadas; confirmar si quedaba en uso antes de mantenerlo en Belchite.
+UNI-BI	uniformes	republica	Brigadas Internacionales: uniforme caqui y casco Adrian o checo	POR VERIFICAR	SIN EVALUAR	BEL-FOTO-A338	sin representar	POR VERIFICAR	La fotografía A338 de la XV Brigada es el primer punto de contraste.
+UNI-NAT-EJ	uniformes	sublevados	Guarnición del Ejército: uniforme caqui, gorro cuartelero y casco	POR VERIFICAR	SIN EVALUAR		BattlefieldView.Dress (provisional)	POR VERIFICAR	Identificar unidades de la guarnición antes de fijar insignias.
+UNI-NAT-REQ	uniformes	sublevados	Requetés con boina roja	POR VERIFICAR	SIN EVALUAR		BattlefieldView.Dress (provisional)	POR VERIFICAR	Confirmar qué milicias defendían el pueblo.
+UNI-NAT-FAL	uniformes	sublevados	Falange con camisa azul	POR VERIFICAR	SIN EVALUAR		sin representar	POR VERIFICAR	Igual que el anterior.
+UNID-XV-BI	unidades	republica	XV Brigada Internacional	PROBABLE	SIN EVALUAR	BEL-FOTO-A338	sin representar	POR VERIFICAR	La fotografía A338 de su unidad fotográfica está fechada en septiembre de 1937 en Belchite. Faltan los batallones concretos y sus fechas.
+UNID-REP-DIV	unidades	republica	Divisiones del Ejército Popular en el ataque al pueblo	POR VERIFICAR	SIN EVALUAR	BEL-IFC-1937; BEL-RHM	sin representar	POR VERIFICAR	Extraer el orden de batalla de las fuentes académicas antes de nombrar unidades en el juego.
+UNID-NAT-GUAR	unidades	sublevados	Guarnición y voluntarios defensores de Belchite	POR VERIFICAR	SIN EVALUAR	BEL-IFC-1937; BEL-RHM	sin representar	POR VERIFICAR	Composición, efectivos y mandos por extraer de las fuentes.
+ARQ-SAN-MARTIN	arquitectura	ninguno	Iglesia de San Martín de Tours	DOCUMENTADA	SIN EVALUAR	BEL-SIPCA	sin representar	POR VERIFICAR	Hito propuesto para el recorte jugable. Cotejar volumen con fotografías de época.
+ARQ-SAN-AGUSTIN	arquitectura	ninguno	Convento e iglesia de San Agustín	DOCUMENTADA	SIN EVALUAR	BEL-SIPCA	sin representar	POR VERIFICAR	Incluir solo si cae dentro del recorte.
+ARQ-CASAS	arquitectura	ninguno	Casas de dos y tres plantas, tapial y ladrillo, tejado a dos aguas	POR VERIFICAR	SIN EVALUAR	BEL-FOTOS-COYNE	pueblos lejanos y aldea (genérico)	POR VERIFICAR	Tipología a contrastar con fotografías; el juego usa casas genéricas.
+ARQ-CALLES	arquitectura	ninguno	Trazado de calles y manzanas del pueblo viejo	POR VERIFICAR	SIN EVALUAR	BEL-FOTOPLANO-1927; BEL-MAPA-1927	village_32 (abstracto)	POR VERIFICAR	Depende de la cobertura y licencia del fotoplano de 1927.
+ARQ-OLIVAR	arquitectura	ninguno	Olivares, campos de secano y lomas del entorno	POR VERIFICAR	SIN EVALUAR	BEL-MAPA-1927	olivos y lomas (genérico)	POR VERIFICAR	Contrastar con el mapa de 1927 y el vuelo de 1945.
+AMB-CALOR	atmosfera	ninguno	Calor de finales de agosto	POR VERIFICAR	SIN EVALUAR	BEL-IFC-1937	luz cálida (genérico)	POR VERIFICAR	Buscar testimonios del sector; el juego ya usa luz de verano.
+AMB-AGUA	atmosfera	ninguno	Escasez de agua de los sitiados	POR VERIFICAR	SIN EVALUAR	BEL-IFC-1937	sin representar	POR VERIFICAR	Si se confirma, puede inspirar objetivos (pozos), nunca reglas ocultas.
+AMB-POLVO	atmosfera	ninguno	Polvo, humo de incendios y escombros	POR VERIFICAR	SIN EVALUAR	BEL-FOTOS-COYNE; BEL-FOTO-A338	motas de polvo y humo (genérico)	POR VERIFICAR	Contrastar con fotografías datadas.

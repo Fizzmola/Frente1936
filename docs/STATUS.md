@@ -31,3 +31,9 @@
 ## Siguiente
 
 Probar la alfa 0.2 en Unity y corregir lo que salga; build de Windows y BENCHMARK. Después, F02-010 y equilibrio de Ofensiva.
+
+## Alfa 0.3 (17-12-2026, en curso)
+
+- La alfa 0.2 se probó en Unity y funciona (confirmado por el usuario).
+- Hecho: armas con manos y animaciones, soldados articulados, escenario con más detalle y sonidos; F02-010 cerrada; campo de entrenamiento; medallas y estadísticas por clase; catálogo histórico (`data/history`, [HISTORICAL_RESEARCH.md](HISTORICAL_RESEARCH.md)).
+- Pendiente de Unity: pulsar Play, revisar visualmente armas, brazos y posturas, compilar para Windows y medir 32 contra 32.
