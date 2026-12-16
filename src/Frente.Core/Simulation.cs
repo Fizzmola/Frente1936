@@ -39,6 +39,7 @@ namespace Frente.Core
         public int StuckDecisions;
         public int ThreatenedDecisions;
         public int CoveredDecisions;
+        public int SectorChanges;
         public int SectorLosses;
         public int SectorResponses;
         public int ResponseTicks;
@@ -416,6 +417,7 @@ namespace Frente.Core
         {
             Events.Add(new GameEvent(Tick, GameEvent.SectorChange, index, after, World.Sectors[index].X, World.Sectors[index].Y));
             replan = true;
+            Metrics.SectorChanges++;
             if (before >= 0)
             {
                 Metrics.SectorLosses++;

@@ -18,18 +18,35 @@ namespace Frente.Headless
             long firstSeed = args.Length > 1 ? long.Parse(args[1]) : 1L;
             int count = args.Length > 2 ? int.Parse(args[2]) : 1;
             int[] wins = new int[3];
-            Console.WriteLine("semilla;ganador;segundos;motivo;bajas;disparos;acierto%;atasco%;cubierto%;cambios_min_bot;sectores_perdidos;respuestas;respuesta_s;huella");
+            Console.WriteLine("semilla;ganador;segundos;motivo;bajas;disparos;acierto%;atasco%;cubierto%;cambios_min_bot;sectores_perdidos;respuestas;respuesta_s;remontada%;vuelcos;cambios_sector;huella");
             for (int i = 0; i < count; i++)
             {
                 long seed = firstSeed + i;
                 MatchConfig config = large ? MatchConfig.Battle32(seed) : MatchConfig.Skirmish10(seed);
                 Simulation sim = new Simulation(TestField.Create(), config, config.Conquest());
                 ReplayWriter replay = args.Length > 3 && i == 0 ? new ReplayWriter(sim) : null;
+                // Peor desventaja de cada bando, en porcentaje de su fuerza inicial.
+                double full = config.Size0 + config.Reinforcements0;
+                double worst0 = 0.0;
+                double worst1 = 0.0;
+                int lead = 0;
+                int leadChanges = 0;
                 while (!sim.Finished)
                 {
                     if (replay != null) replay.Capture();
                     sim.Step();
+                    if (sim.Tick % 20 != 0) continue;
+                    double balance = (sim.Reinforcements[0] + sim.AliveCount(0) - sim.Reinforcements[1] - sim.AliveCount(1)) / full;
+                    worst0 = Math.Min(worst0, balance);
+                    worst1 = Math.Min(worst1, -balance);
+                    int now = balance > 0.05 ? 1 : balance < -0.05 ? -1 : 0;
+                    if (now != 0 && now != lead)
+                    {
+                        if (lead != 0) leadChanges++;
+                        lead = now;
+                    }
                 }
+                double winnerWorst = sim.Winner == 0 ? worst0 : sim.Winner == 1 ? worst1 : 0.0;
                 if (replay != null) File.WriteAllText(args[3], replay.Finish(config.Name, seed));
                 wins[sim.Winner + 1]++;
                 Metrics m = sim.Metrics;
@@ -38,7 +55,8 @@ namespace Frente.Headless
                     + ";" + m.Shots + ";" + Percent(m.Hits, m.Shots) + ";" + Percent(m.StuckDecisions, m.TravelDecisions)
                     + ";" + Percent(m.CoveredDecisions, m.ThreatenedDecisions) + ";" + (int)(m.ActionChanges / botMinutes)
                     + ";" + m.SectorLosses + ";" + m.SectorResponses + ";"
-                    + (m.SectorResponses == 0 ? 0 : m.ResponseTicks / m.SectorResponses / Simulation.TicksPerSecond) + ";" + sim.Checksum());
+                    + (m.SectorResponses == 0 ? 0 : m.ResponseTicks / m.SectorResponses / Simulation.TicksPerSecond)
+                    + ";" + (winnerWorst <= -0.1 ? 100 : 0) + ";" + leadChanges + ";" + m.SectorChanges + ";" + sim.Checksum());
             }
             Console.WriteLine("victorias bando 0: " + wins[1] + " · bando 1: " + wins[2] + " · empates: " + wins[0]);
         }

@@ -31,6 +31,7 @@ class ConRepo(unittest.TestCase):
         shutil.copy(RAIZ / "tools/orchestrator/config.json", self.raiz / "tools/orchestrator")
         shutil.copy(RAIZ / "docs/models.json", self.raiz / "docs")
         (self.raiz / "docs/STATUS.md").write_text("# Estado\n<!-- AUTO -->\n<!-- /AUTO -->\n", encoding="utf-8")
+        (self.raiz / "docs/VALIDATION.md").write_text("# V\n<!-- AUTO -->\n<!-- /AUTO -->\n", encoding="utf-8")
         (self.raiz / "CLAUDE.md").write_text("guía\n", encoding="utf-8")
         (self.raiz / ".gitignore").write_text("/.orchestrator/\n*.tmp\n__pycache__/\n", encoding="utf-8")
         entorno = {"FRENTE_SIMULADOR": str(self.sim), "ANTHROPIC_API_KEY": "falsa", "OPENAI_API_KEY": "falsa",
