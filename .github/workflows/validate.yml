@@ -1,0 +1,54 @@
+# Validación real con .NET. Gratuita: repositorio público y máquinas estándar.
+name: validate
+on:
+  push:
+    branches: [develop, "task/**"]
+permissions:
+  contents: read
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Pruebas del núcleo
+        run: dotnet test tests/Frente.Core.Tests -c Release --logger "console;verbosity=normal"
+      - name: Compilar consola
+        run: dotnet build src/Frente.Headless -c Release
+      - name: Batería 10 contra 10
+        run: dotnet run --no-build -c Release --project src/Frente.Headless -- 10 1 400 > b10.csv; tail -1 b10.csv
+      - name: Batería 32 contra 32
+        run: dotnet run --no-build -c Release --project src/Frente.Headless -- 32 1 400 > b32.csv; tail -1 b32.csv
+      - name: Resumen
+        run: |
+          python tools/battery_summary.py b10.csv b32.csv | tee -a "$GITHUB_STEP_SUMMARY"
+  manager-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Pruebas del gestor en Windows
+        run: |
+          git config --global user.name ci
+          git config --global user.email ci@example.invalid
+          python -m unittest discover -s tests/orchestrator
+      - name: Comandos .bat
+        shell: cmd
+        run: |
+          call STATUS.bat < nul
+          call START.bat --dry-run < nul
