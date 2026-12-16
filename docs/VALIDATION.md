@@ -5,7 +5,19 @@
 ### En el PC del usuario
 
 <!-- AUTO -->
-Todavía nada: falta ejecutar `SETUP.bat`.
+Última ejecución de SETUP.bat: 2026-12-16T23:08:43+01:00
+
+| Comprobación real | Resultado |
+|---|---|
+| Pruebas del gestor en Windows | Ran 102 tests in 146.966s · OK |
+| Ramas en GitHub con el mismo SHA | 3 ramas con el mismo SHA |
+| claude · haiku · low | AUTH_REQUIRED · observado claude-haiku-5-5 |
+| codex · gpt-6.1-terra · low | DONE |
+| codex · gpt-6.2-sol · low | DONE |
+| codex · gpt-6.2-sol · medium | DONE |
+| codex · gpt-6.2-sol · high | DONE |
+| codex · gpt-6.2-astra · high | DONE |
+| Relevo con agentes reales y cuota forzada | NO: falta un proveedor verificado |
 <!-- /AUTO -->
 
 ### En el PC del usuario, desde una sesión de Claude Code (2026-12-16)

@@ -343,7 +343,7 @@
       ],
       "estado": "BLOQUEADA",
       "bloqueos": [
-        "Requiere el PC del usuario: ejecutar SETUP.bat"
+        "Falta: Claude Code verificado en todos los perfiles. Después, repetir SETUP.bat"
       ],
       "notas": "La cierra SETUP.bat; no la ejecuta un agente.",
       "solo_setup": true,
@@ -379,7 +379,7 @@
       ],
       "estado": "BLOQUEADA",
       "bloqueos": [
-        "Requiere el PC del usuario, gh y codex con sesión: ejecutar SETUP.bat"
+        "Falta: Claude Code verificado en todos los perfiles; ensayo de relevo: falta un proveedor verificado. Después, repetir SETUP.bat"
       ],
       "notas": "La cierra SETUP.bat. La cuota del ensayo es forzada.",
       "solo_setup": true,
