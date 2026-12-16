@@ -10,7 +10,7 @@
 | F00-A03 | HECHA | 1 | NORMAL | Bucle acotado, bloqueo, checkpoints y comandos | F00-A02 | — |
 | F00-A04 | HECHA | 1 | CRITICO | Prueba integral con CLI simuladas | F00-A03 | — |
 | F00-A05 | HECHA | 1 | NORMAL | Validación real en el PC Windows | F00-A04 | — |
-| F00-A06 | BLOQUEADA | 1 | NORMAL | Sincronización, Codex y relevo real | F00-A05 | Falta: ensayo de relevo: la tarea terminó como HECHA. Después, repetir SETUP.bat |
+| F00-A06 | HECHA | 1 | NORMAL | Sincronización, Codex y relevo real | F00-A05 | — |
 | F00-A07 | HECHA | 1 | CRITICO | Integración automática en develop | F00-A04 | — |
 | F00-A08 | HECHA | 1 | NORMAL | Exigir configuración compartida completa | F00-A07 | — |
 | F00-005 | HECHA | 1 | CRITICO | Actualización del plan maestro | F00-A07 | — |
@@ -37,20 +37,6 @@
 | F02-010 | PENDIENTE | 2 | CRITICO | Menos dudas con el mando adaptable | F02-007 | — |
 | F02-011 | HECHA | 2 | CRITICO | Órdenes del jugador a su escuadra | F03-004 | — |
 | F00-A10 | HECHA | 1 | COMPLEJO | Trabajo alterno entre el PC y la nube | F00-A07 | — |
-
-## F00-A06 · Sincronización, Codex y relevo real
-
-Comprobar que todas las ramas tienen el mismo SHA en GitHub, que Codex responde con los modelos previstos y que el relevo entre agentes reales conserva código, rama y tarea.
-
-**Fuera de alcance:** Agotar una cuota a propósito o usar API facturada.
-
-**Aceptación:**
-
-- (archivo) SHA, modelos observados y ensayo de relevo
-
-**Entorno:** solo en el PC del usuario.
-
-**Notas:** La cierra SETUP.bat. La cuota del ensayo es forzada.
 
 ## F01-001 · Proyecto mínimo del primer motor
 

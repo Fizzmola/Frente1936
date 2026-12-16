@@ -5,11 +5,11 @@
 ### En el PC del usuario
 
 <!-- AUTO -->
-Última ejecución de SETUP.bat: 2026-12-16T23:23:50+01:00
+Última ejecución de SETUP.bat: 2026-12-16T23:33:58+01:00
 
 | Comprobación real | Resultado |
 |---|---|
-| Pruebas del gestor en Windows | Ran 103 tests in 142.925s · OK |
+| Pruebas del gestor en Windows | Ran 103 tests in 129.427s · OK |
 | Ramas en GitHub con el mismo SHA | 4 ramas con el mismo SHA |
 | claude · haiku · low | DONE · observado claude-haiku-5-5 |
 | claude · sonnet · medium | DONE · observado claude-sonnet-5-5 |
@@ -21,7 +21,7 @@
 | codex · gpt-6.2-sol · medium | DONE |
 | codex · gpt-6.2-sol · high | DONE |
 | codex · gpt-6.2-astra · high | DONE |
-| Relevo con agentes reales y cuota forzada | NO: la tarea terminó como HECHA |
+| Relevo con agentes reales y cuota forzada | correcto: mismo código, rama y tarea; integrado en develop |
 <!-- /AUTO -->
 
 ### En el PC del usuario, desde una sesión de Claude Code (2026-12-16)
