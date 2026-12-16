@@ -72,6 +72,7 @@ class ConRepo(unittest.TestCase):
     def gestor(self, **limites):
         g = G.Gestor(self.raiz, decir=self.salida.append, dormir=self.pausas.append)
         g.lim.update(limites)
+        g.cfg["exigir_configuracion_compartida"] = False
         return g
 
     def llamadas(self):

@@ -1,5 +1,6 @@
 {
   "repositorio": "Fizzmola/Frente1936",
+  "exigir_configuracion_compartida": true,
   "fases_permitidas": ["F00", "F01", "F02"],
   "proveedores": ["claude", "codex"],
   "limites": {

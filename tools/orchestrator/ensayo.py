@@ -62,6 +62,7 @@ def _relevo(gestor, raiz):
 
     mensajes, llamadas, original = [], [], P.invocar
     g = type(gestor)(raiz, decir=mensajes.append)
+    g.cfg["exigir_configuracion_compartida"] = False  # repositorio desechable, sin remoto
     g.lim.update(max_tareas=1, intentos_correctivos=1, minutos_por_intento=10)
 
     def con_cuota_forzada(eleccion, *a, **k):

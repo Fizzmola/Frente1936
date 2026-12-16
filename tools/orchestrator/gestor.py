@@ -458,12 +458,20 @@ class Gestor:
         inicio, terminadas, planificadas = self.reloj(), 0, 0
         if not self.equipo().get("configurado"):
             raise Detener("falta la configuración inicial: ejecuta SETUP.bat")
+        exigir = self.cfg["exigir_configuracion_compartida"]
+        faltan = self.equipo().get("faltan_compartida", ["repetir SETUP.bat"])
+        if exigir and faltan:
+            raise Detener("la configuración compartida está INCOMPLETA:\n- " + "\n- ".join(faltan) + "\nCorrígelo y repite SETUP.bat")
         bien, motivo = self.repo.traer()
         self.sinc = motivo if bien else f"NO sincronizado: {motivo}"
+        if exigir and not bien:
+            raise Detener("GitHub no está accesible: " + motivo)
         self.recuperar()
         self.repo.situar_en_trabajo()
         for n, (bien, motivo) in self.preparar_proveedores().items():
             self.decir(f"{n}: {'listo' if bien else 'no disponible'} ({motivo})")
+        if exigir and len(self.exes) < len(self.cfg["proveedores"]):
+            raise Detener("falta un proveedor con sesión de suscripción; sin él no hay relevo")
         if not self.exes:
             raise Detener("ningún proveedor está disponible con suscripción")
         cola = self.cola()
@@ -477,6 +485,11 @@ class Gestor:
             if pedido == "stop" or (pedido == "pause" and not activa):
                 self.limpiar_solicitudes()
                 return self.fin("Parada solicitada; estado guardado.")
+            if exigir and self.sinc.startswith("NO"):
+                bien, motivo = self.repo.subir(*self.ramas_propias())
+                if not bien:
+                    return self.fin("El trabajo está a salvo en local, pero GitHub no está sincronizado: " + motivo, NECESITA_USUARIO)
+                self.sinc = motivo
             if terminadas >= self.lim["max_tareas"]:
                 return self.fin(f"Límite de {terminadas} tareas alcanzado.")
             if self.lim["max_minutos"] - (self.reloj() - inicio) / 60 < self.lim["min_minutos_para_empezar"]:
@@ -590,6 +603,8 @@ class Gestor:
             self.decir(f"  prueba {p['orden']} → {p['codigo']}")
         if e.get("motivo"):
             self.decir(f"Motivo de la última parada: {e['motivo']}")
+        faltan = self.equipo().get("faltan_compartida", ["ejecutar SETUP.bat"])
+        self.decir("Configuración compartida: " + ("INCOMPLETA: " + "; ".join(faltan) if faltan else "completa"))
         self.decir(f"Sincronización: {e.get('sincronizacion', 'no comprobada')}")
         for est in C.ESTADOS:
             ids = [t["id"] for t in cola["tareas"] if t["estado"] == est]
@@ -711,8 +726,10 @@ class Gestor:
         verificados = self.probar_modelos()
         local = self.equipo()
         local.update(modelos_verificados=verificados, confirmado_sin_gasto=ahora())
-        utiles = {p: any(v["ok"] for v in d.values()) for p, d in verificados.items()}
-        local["configurado"] = any(utiles.values())
+        # Un proveedor solo cuenta como listo si puede cubrir todos los perfiles.
+        utiles = {p: all(M.elegir(x, self.modelos(), verificados, (), (p,)) for x in C.PERFILES) for p in verificados}
+        local["configurado"] = any(v["ok"] for d in verificados.values() for v in d.values())
+        local["faltan_compartida"] = ["SETUP.bat no terminó"]
         C.escribir_atomico(self.local / "local.json", json.dumps(local, ensure_ascii=False, indent=2))
         if not local["configurado"]:
             raise Detener("ningún modelo respondió correctamente; revisa las sesiones y repite SETUP.bat")
@@ -721,10 +738,22 @@ class Gestor:
             relevo = self.ensayar_relevo()
             self.decir(f"  Ensayo de relevo: {'correcto' if relevo[0] else 'FALLIDO'} ({relevo[1]})")
         self.cerrar_validacion(texto, resumen, verificados, utiles, relevo, datos)
-        if not utiles.get("codex"):
-            self.decir("Codex no está disponible: se puede trabajar con Claude, pero sin relevo automático.")
-        self.decir("Configuración terminada. Siguiente paso: START.bat")
+        faltan = self.faltan_compartida(utiles, relevo)
+        local["faltan_compartida"] = faltan
+        C.escribir_atomico(self.local / "local.json", json.dumps(local, ensure_ascii=False, indent=2))
+        if faltan:
+            self.decir("Configuración compartida INCOMPLETA. START.bat no arrancará hasta resolver:\n- " + "\n- ".join(faltan)
+                       + "\nDespués, repite SETUP.bat.")
+            return NECESITA_USUARIO
+        self.decir("Configuración compartida completa. Siguiente paso: START.bat")
         return OK
+
+    def faltan_compartida(self, utiles, relevo) -> list:
+        bien, motivo = self.repo.sincronizadas(*self.ramas_propias())
+        return [n for n, ok in (("repositorio privado sincronizado: " + motivo, bien),
+                                ("Claude Code verificado en todos los perfiles", utiles.get("claude")),
+                                ("Codex verificado en todos los perfiles", utiles.get("codex")),
+                                ("ensayo de relevo: " + relevo[1], relevo[0])) if not ok]
 
     def ensayo_manual(self) -> int:
         def accion():
@@ -818,10 +847,7 @@ class Gestor:
             self.decir("Hay una tarea EN CURSO; repite SETUP.bat al cerrarla para registrar la validación.")
             return
         bien, motivo = self.repo.sincronizadas(*self.ramas_propias())
-        faltan = [n for n, ok in (("repositorio privado sincronizado: " + motivo, bien),
-                                  ("Claude Code verificado", utiles.get("claude")),
-                                  ("Codex verificado", utiles.get("codex")),
-                                  ("ensayo de relevo: " + relevo[1], relevo[0])) if not ok]
+        faltan = self.faltan_compartida(utiles, relevo)
         self.poner_estado(intento={"tarea": "F00-A05", "rama": self.repo.rama(), "numero": 1, "agente": "SETUP.bat"})
         C.escribir_atomico(self.raiz / "docs/LOCAL_ENVIRONMENT.md", informe)
         filas = [("Pruebas del gestor en Windows", pruebas), ("Ramas en GitHub con el mismo SHA", motivo if bien else "NO: " + motivo)]
@@ -837,6 +863,9 @@ class Gestor:
                      "limitaciones": "Una cuota agotada de verdad solo se verá cuando ocurra.",
                      "archivos": ["docs/LOCAL_ENVIRONMENT.md", "docs/VALIDATION.md"], "pruebas": []}
         for tid, t in pendientes.items():
+            if tid == "F00-A05" and not utiles.get("claude"):
+                t["bloqueos"] = ["Falta: Claude Code verificado en todos los perfiles. Después, repetir SETUP.bat"]
+                continue
             if tid == "F00-A06" and faltan:
                 t["bloqueos"] = ["Falta: " + "; ".join(faltan) + ". Después, repetir SETUP.bat"]
                 continue
@@ -846,8 +875,6 @@ class Gestor:
             t["estado"], t["bloqueos"] = "PENDIENTE", []
         self.checkpoint(cola, [*pendientes.values(), *desbloqueadas][0], "Validación en el PC Windows", "Ejecutar START.bat")
         self.poner_estado(intento=None)
-        for f in faltan:
-            self.decir("  Pendiente de validar: " + f)
 
 
 def main(argv=None) -> int:

@@ -365,7 +365,7 @@ class Configuracion(ConRepo):
     def test_verifica_cada_modelo_y_cierra_validacion_solo_en_windows(self):
         g = self.preparar_setup()
         g.ensayar_relevo = lambda: (True, "sustituido")
-        self.assertEqual(g.configurar(lambda _: "s"), G.OK)
+        self.assertEqual(g.configurar(lambda _: "s"), G.NECESITA_USUARIO)  # sin GitHub no está completa
         self.assertEqual({x["modelo"] for x in self.llamadas() if x["cli"] == "claude"}, {"haiku", "sonnet", "opus"})
         self.assertTrue(all("Read" == x["args"][x["args"].index("--tools") + 1] for x in self.llamadas() if x["cli"] == "claude"))
         self.assertEqual(self.estado("F00-A05")["estado"], "HECHA" if os.name == "nt" else "BLOQUEADA")
@@ -388,7 +388,46 @@ class Configuracion(ConRepo):
             d["herramientas"][".NET SDK"] = dotnet
             return d
         with mock.patch.object(G.entorno, "auditar", auditar):
-            self.assertEqual(g.configurar(lambda _: "s"), G.OK)
+            self.assertEqual(g.configurar(lambda _: "s"), G.OK if sincronizado else G.NECESITA_USUARIO)
+
+    def exigente(self):
+        g = self.gestor()
+        g.cfg["exigir_configuracion_compartida"] = True
+        return g
+
+    def test_start_no_arranca_si_falta_github(self):
+        self._setup_windows(sincronizado=False)
+        antes = len(self.llamadas())
+        self.assertEqual(self.exigente().ejecutar(), G.NECESITA_USUARIO)
+        self.assertIn("INCOMPLETA", self.salida[-1])
+        self.assertEqual(len(self.llamadas()), antes)
+
+    def test_start_no_arranca_si_falta_un_proveedor(self):
+        for queda in (("claude",), ("codex",)):
+            with self.subTest(queda=queda):
+                self.doCleanups()
+                self.proveedores = queda
+                self.setUp()
+                g = self.preparar_setup()
+                g.repo.sincronizadas = lambda *r: (True, "ok")
+                self.assertEqual(g.configurar(lambda _: "s"), G.NECESITA_USUARIO)
+                faltan = " ".join(g.equipo()["faltan_compartida"])
+                self.assertIn("Codex" if queda == ("claude",) else "Claude", faltan)
+                self.assertEqual(self.exigente().ejecutar(), G.NECESITA_USUARIO)
+
+    def test_si_github_falla_despues_se_detiene_sin_llamar_a_modelos(self):
+        self._setup_windows()
+        antes = len(self.llamadas())
+        g = self.exigente()
+        g.repo.traer = lambda: (False, "sin red")
+        self.assertEqual(g.ejecutar(), G.NECESITA_USUARIO)
+        g = self.exigente()
+        g.repo.traer = lambda: (True, "ok")
+        g.repo.subir = lambda *r: (False, "rechazado")
+        self.guion(escribe(A))
+        self.assertEqual(g.ejecutar(), G.NECESITA_USUARIO)
+        self.assertEqual(len(self.llamadas()), antes + 1)  # cierra la tarea y para antes de otra
+        self.assertIn("a salvo en local", self.salida[-1])
 
     def test_en_windows_registra_lo_real_y_desbloquea(self):
         self._setup_windows()
