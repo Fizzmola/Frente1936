@@ -32,7 +32,7 @@ Se midieron y se descartaron: exigir que cada salto entre coberturas se complete
 |---|---|---|---|
 | Ofensiva 32 contra 32, 100 partidas | 66 – 34 | 540 s | 3,3 % |
 | Asalto 10 contra 10, 200 partidas | 122 – 78 | 188 s | 2,3 % |
-| Pueblo de pruebas 32 contra 32 | 31 – 29 en 60, medido en local | 708 s | 3,0 % |
+| Pueblo de pruebas 32 contra 32, 100 partidas | 52 – 48 | 708 s | 3,0 % |
 
 En Ofensiva, una fase inicial con dos sectores simultáneos casi siempre la ganaba la defensa: la IA no reparte bien el ataque entre dos objetivos. El escenario empieza con uno.
 
