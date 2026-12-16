@@ -28,6 +28,8 @@ jobs:
         run: dotnet test tests/Frente.Core.Tests -c Release --logger "console;verbosity=normal"
       - name: Comprobar el código de Unity contra una API mínima
         run: dotnet build tests/Unity.CompileCheck -c Release
+      - name: Herramientas de rendimiento y datos
+        run: python -m unittest discover -s tests/benchmarks
       - name: Compilar consola
         run: dotnet build src/Frente.Headless -c Release
       - name: Batería 10 contra 10
@@ -39,11 +41,12 @@ jobs:
           S=game/Assets/StreamingAssets/Scenarios
           dotnet run --no-build -c Release --project src/Frente.Headless -- $S/offensive_32.scenario 1 100 > ofensiva.csv; tail -1 ofensiva.csv
           dotnet run --no-build -c Release --project src/Frente.Headless -- $S/assault_10.scenario 1 200 > asalto.csv; tail -1 asalto.csv
+          dotnet run --no-build -c Release --project src/Frente.Headless -- $S/village_32.scenario 1 100 > pueblo.csv; tail -1 pueblo.csv
       - name: Coste de la simulación por escala
         run: dotnet run --no-build -c Release --project src/Frente.Headless -- bench
       - name: Resumen
         run: |
-          python tools/battery_summary.py b10.csv b32.csv ofensiva.csv asalto.csv | tee -a "$GITHUB_STEP_SUMMARY"
+          python tools/battery_summary.py b10.csv b32.csv ofensiva.csv asalto.csv pueblo.csv | tee -a "$GITHUB_STEP_SUMMARY"
   manager-windows:
     runs-on: windows-latest
     timeout-minutes: 30

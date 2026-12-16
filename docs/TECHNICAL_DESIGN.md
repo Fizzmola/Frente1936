@@ -76,7 +76,15 @@ Cada escenario es un archivo con mapa, fuerzas, semilla, duración y lo que debe
 | Fuerzas iguales | Ningún bando gana de forma sistemática en un mapa simétrico |
 | Batalla completa | Termina con resultado válido sin intervención |
 
-Hoy están en `BattleTests.cs` y cubren contacto oculto, última posición, obstáculos, mando caído y batalla completa. La auditoría de omnisciencia mueve a los adversarios desconocidos y exige que la decisión no cambie. Faltan como archivos de datos.
+Hoy están en `BattleTests.cs` y `ScenarioTests.cs`. La auditoría de omnisciencia mueve a los adversarios desconocidos y exige que la decisión no cambie. Los mapas y las partidas se escriben en archivos: [SCENARIOS.md](SCENARIOS.md).
+
+### Batallas guardadas
+
+`StateCodec` recorre el estado igual al escribir y al leer, y guarda los decimales bit a bit. `SaveGame` añade escenario, versión y huella de control. Una batalla cargada continúa exactamente como la original; una dañada o de otra versión se rechaza. **Todo campo nuevo que influya en la simulación debe añadirse a su `Sync`**, y cambiar el formato obliga a subir `StateCodec.Version`.
+
+### Arma
+
+El arma dispersa igual para todos: menos al apuntar quieto, más al moverse, cansado o bajo fuego. A la IA se le suma un error de pulso; al jugador, no, porque ya lo pone su mano.
 
 ## 6. Métricas
 

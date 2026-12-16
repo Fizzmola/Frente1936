@@ -1,16 +1,34 @@
 # Rendimiento
 
-**No hay mediciones.** Ninguna cifra de este documento es un resultado.
+Meta: 60 FPS (16,67 ms) a 1440p en el PC del usuario, primero con 32 contra 32 y después con 50 contra 50. 100 contra 100 es el objetivo avanzado. 250 y 500 por bando son exploratorios.
 
-Meta: 60 FPS (16,67 ms) a 1440p en el PC del usuario con una batalla representativa, primero 32 contra 32 y después 50 contra 50. 100 contra 100 es el objetivo avanzado. 250 y 500 por bando son exploratorios y no condicionan ninguna fase.
+## Juego completo
 
-El rendimiento se mide junto a la calidad de la IA (TECHNICAL_DESIGN.md, sección 6): ganar fotogramas con bots peores no cuenta como mejora.
+**NO MEDIDO.** Hace falta la build de Windows y la RTX 4080.
 
-Requisitos que debe cubrir el protocolo (F00-002):
+1. Compila con **Frente 1936 → Compilar para Windows**.
+2. Ejecuta `BENCHMARK.bat`. Hace tres repeticiones por caso, con 15 s de calentamiento y 60 s de medida, a pantalla completa y sin sincronización vertical. Son unos 45 minutos.
+3. El resumen queda en `benchmarks/results/`.
 
-- Casos separados: renderizado, estado y navegación, IA de juego, y partida representativa. El primero no valida una batalla.
-- Entidades totales: 20, 64, 100 y 200; después 500 y 1.000 solo como exploración.
-- Punto de partida: 15 s de calentamiento, 60 s de medición y tres repeticiones.
-- Registro de motor, build, semilla, escena, cámara, resolución y ajustes.
-- Métricas: CPU, GPU, simulación, navegación, RAM, VRAM, FPS, p50/p95/p99, 1% low, entidades activas y errores.
-- Salida CSV/JSON y resumen Markdown. Lo no ejecutado se marca `NO MEDIDO`.
+`BENCHMARK.bat --caso batalla_64_player` mide solo 32 contra 32 en primera persona, en unos 4 minutos. `--exploratorios` añade 500 combatientes. Los casos están en `benchmarks/spec.json`.
+
+Un caso cumple si el 95 % de los fotogramas baja de 16,67 ms. Si las repeticiones difieren más de un 10 %, se avisa.
+
+Pendiente de añadir a la medida: tiempos separados de CPU y GPU, y memoria.
+
+## Solo la simulación, sin gráficos
+
+Máquina Linux compartida de GitHub Actions, .NET 10, campo de pruebas, un hilo. **No es el PC del usuario ni el juego.** Sirve para saber cómo crece el coste.
+
+| Combatientes | Media | p95 | p99 | Memoria por paso |
+|---|---|---|---|---|
+| 20 | 0,05 ms | 0,11 ms | 0,21 ms | 30 B |
+| 64 | 0,06 ms | 0,17 ms | 0,32 ms | 101 B |
+| 100 | 0,07 ms | 0,12 ms | 0,20 ms | 154 B |
+| 200 | 0,18 ms | 0,29 ms | 0,40 ms | 256 B |
+| 500 | 1,10 ms | 1,32 ms | 2,40 ms | 700 B |
+| 1.000 | 4,03 ms | 5,01 ms | 21,36 ms | 1,6 KB |
+
+Cada paso dispone de 50 ms, pero ocurre dentro de un fotograma: hasta 200 combatientes el coste es pequeño. En 1.000 ya aparecen picos. Unity usa otro entorno de ejecución y puede dar cifras distintas.
+
+Repetir: `dotnet run -c Release --project src/Frente.Headless -- bench`.

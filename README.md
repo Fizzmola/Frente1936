@@ -2,7 +2,7 @@
 
 FPS/TPS independiente ambientado en la Guerra Civil española, con IA local. Primero, una batalla de 32 contra 32 divertida y con bots convincentes; la escala crece después. La guía está en [CLAUDE.md](CLAUDE.md) y el diseño en [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md).
 
-**Estado:** existe el gestor de desarrollo automático. Dos bandos de bots juegan solos una Conquista, con pruebas en .NET. El proyecto de Unity está escrito y pendiente de abrirse en el editor. Aún no hay medidas de rendimiento. Lo comprobado de verdad está en [docs/VALIDATION.md](docs/VALIDATION.md).
+**Estado:** la simulación juega sola Conquista, Ofensiva y Asalto, guarda y carga batallas y lee escenarios desde archivos, con pruebas en .NET. El juego en Unity está escrito y **pendiente de abrirse en el editor**. Aún no hay medidas de rendimiento del juego. Lo comprobado de verdad está en [docs/VALIDATION.md](docs/VALIDATION.md).
 
 ## Primera vez en Windows
 
@@ -45,6 +45,20 @@ Cada tarea usa su rama `task/...`. Al superar sus pruebas y las anteriores, pasa
 
 Build: menú **Frente 1936 → Compilar para Windows**, o `Unity.exe -batchmode -projectPath game -executeMethod Frente.Editor.BuildTool.BuildWindows`.
 
+Si en la consola aparece un error sobre `Input System`, entra en **Edit → Project Settings → Player → Active Input Handling** y elige **Both**.
+
+| Control | Acción |
+|---|---|
+| WASD, ratón | Moverse y mirar |
+| Botón izquierdo, derecho | Disparar, apuntar |
+| R, C, Mayús | Recargar, agacharse, correr |
+| Tab | Pasar a otro soldado vivo |
+| V, F | Primera o tercera persona, observar |
+| F5, F9 | Guardar y cargar |
+| Esc o P | Pausa |
+
+Rendimiento: `BENCHMARK.bat`, con la build hecha. Crear o cambiar mapas: [docs/SCENARIOS.md](docs/SCENARIOS.md).
+
 ## Ver una batalla sin Unity
 
 ```bat
@@ -59,4 +73,5 @@ Abre `tools/battle_viewer/index.html` y carga un archivo. Para `3d.html`, copia 
 ```bat
 py -3 -m unittest discover -s tests/orchestrator
 dotnet test tests/Frente.Core.Tests
+py -3 -m unittest discover -s tests/benchmarks
 ```

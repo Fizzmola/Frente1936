@@ -34,3 +34,6 @@ battle*.json
 /game/**/DerivedDataCache/
 /game/**/Intermediate/
 /game/**/Saved/
+
+# Medidas en bruto; el resumen sí se guarda
+/benchmarks/results/**/*.csv

@@ -51,7 +51,8 @@ Un modo combina piezas reutilizables: objetivos, propiedad de sectores, refuerzo
 | Modo | Combinación | Momento |
 |---|---|---|
 | Conquista | Sectores simultáneos, refuerzos y puntuación | F02–F03 |
-| Asalto | Sectores consecutivos, atacante y defensor, fases | F04 |
+| Ofensiva | Sectores por fases, atacante y defensor | Hecho en el núcleo |
+| Asalto | Ofensiva de una fase | Hecho en el núcleo |
 | Entrenamiento | Objetivos de práctica, sin derrota | Tras F03 |
 | Escaramuza, desgaste, última resistencia, ataque y defensa | Variaciones de las mismas piezas | Evaluar tras Asalto |
 | Sandbox y espectador | Configuración abierta y cámara | F10; cámara mínima en F03 |

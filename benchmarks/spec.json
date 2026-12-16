@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "calentamiento_s": 15,
+  "medicion_s": 60,
+  "repeticiones": 3,
+  "resolucion": [
+    2560,
+    1440
+  ],
+  "semilla": 7,
+  "meta_ms": 16.67,
+  "casos": [
+    {
+      "id": "batalla_20_free",
+      "escenario": "conquest_32",
+      "por_bando": 10,
+      "vista": "free",
+      "exploratorio": false
+    },
+    {
+      "id": "batalla_20_player",
+      "escenario": "conquest_32",
+      "por_bando": 10,
+      "vista": "player",
+      "exploratorio": false
+    },
+    {
+      "id": "batalla_64_free",
+      "escenario": "conquest_32",
+      "por_bando": 32,
+      "vista": "free",
+      "exploratorio": false
+    },
+    {
+      "id": "batalla_64_player",
+      "escenario": "conquest_32",
+      "por_bando": 32,
+      "vista": "player",
+      "exploratorio": false
+    },
+    {
+      "id": "batalla_100_free",
+      "escenario": "conquest_32",
+      "por_bando": 50,
+      "vista": "free",
+      "exploratorio": false
+    },
+    {
+      "id": "batalla_100_player",
+      "escenario": "conquest_32",
+      "por_bando": 50,
+      "vista": "player",
+      "exploratorio": false
+    },
+    {
+      "id": "batalla_200_free",
+      "escenario": "conquest_32",
+      "por_bando": 100,
+      "vista": "free",
+      "exploratorio": false
+    },
+    {
+      "id": "batalla_200_player",
+      "escenario": "conquest_32",
+      "por_bando": 100,
+      "vista": "player",
+      "exploratorio": false
+    },
+    {
+      "id": "batalla_500_free",
+      "escenario": "conquest_32",
+      "por_bando": 250,
+      "vista": "free",
+      "exploratorio": true
+    },
+    {
+      "id": "pueblo_64_player",
+      "escenario": "village_32",
+      "por_bando": 32,
+      "vista": "player",
+      "exploratorio": false
+    }
+  ]
+}

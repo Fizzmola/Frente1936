@@ -2,15 +2,15 @@
 
 > Lo actualiza el gestor. Si difiere de Git, prevalece Git.
 
-- **Tarea / estado:** F02-005 Escuadras que remontan y deciden con firmeza · HECHA
+- **Tarea / estado:** F04-001 Ofensiva por fases y Asalto · HECHA
 - **Último agente:** claude (sesión remota)
-- **Rama:** `task/F02-005-escuadras` · checkpoint anterior `0e712b47ae0e`
+- **Rama:** `task/F02-001-guardado-y-escenarios` · checkpoint anterior `c09df2dc4dd1`
 - **Última sincronización conocida:** GitHub, desde la sesión remota
-- **Objetivo:** Corregir los defectos de la línea base: pocas remontadas, demasiados cambios de acción y posible ventaja del bando 0 en 32 contra 32. Medir antes y después con las mismas semillas.
-- **Resumen:** Más disputa y equilibrio; decisiones más estables en 10 contra 10. Remontadas en 32 contra 32 aún escasas. Tabla en docs/AI_BASELINE.md.
+- **Objetivo:** Reglas de fases sobre las piezas de Rules.cs: objetivo activo, bloqueo de la fase anterior y refuerzos del atacante. Asalto es la misma lógica con una fase. La IA distingue atacar y defender (RGD-10).
+- **Resumen:** Ofensiva por fases y Asalto, 30 partidas por modo con resultado y motivo.
 - **Motivo del resultado:** —
 - **Pendiente:** —
-- **Limitaciones:** —
+- **Limitaciones:** La IA no reparte bien el ataque entre dos objetivos simultáneos.
 - **Bloqueos:** ninguno
 
 ## Archivos modificados
@@ -23,6 +23,6 @@
 
 ## Siguiente acción
 
-Seguir con F02-006 (núcleo, sin Unity). En el PC: instalar Unity, SETUP.bat y RESUME.bat F01-001.
+Lo primero es abrir game/ en Unity 6.3 y corregir lo que falle (F01-001). Sin Unity: F02-007 y F02-008.
 
-Siguiente tarea seleccionable: F02-006 · perfil CRITICO
+Siguiente tarea seleccionable: F02-007 · perfil CRITICO

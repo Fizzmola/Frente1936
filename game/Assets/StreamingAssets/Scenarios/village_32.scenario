@@ -1,0 +1,48 @@
+# Pueblo abstracto para probar combate en calles antes de Belchite.
+# No representa ningún lugar real.
+version 1
+name Pueblo de pruebas 32 contra 32
+size 240 160
+symmetry 180
+
+wall  74 18 16 20
+wall  74 46 16 16
+wall  74 70 16 20
+wall  74 98 16 18
+wall  74 124 16 18
+wall  97 14 14 18
+wall  97 40 14 18
+wall  97 102 14 18
+wall  97 128 14 18
+cover 108 68 3 8
+cover 108 86 3 6
+cover 93 64 2 6
+cover 93 94 2 6
+cover 112 34 6 1
+cover 112 124 6 1
+cover 92 36 4 1
+cover 92 122 4 1
+cover 60 24 1 14
+cover 60 50 1 14
+cover 60 76 1 14
+cover 60 102 1 14
+cover 60 128 1 14
+cover 40 34 8 1
+cover 44 64 8 1
+cover 40 94 8 1
+cover 44 124 8 1
+cover 26 48 1 10
+cover 26 80 1 10
+cover 26 110 1 10
+cover 66 42 4 1
+cover 66 94 4 1
+cover 66 120 4 1
+
+sector Norte 120 24 12
+sector Plaza 120 80 13
+sector Sur 120 136 12
+
+mode conquest
+minutes 20
+force 0 32 200
+force 1 32 200

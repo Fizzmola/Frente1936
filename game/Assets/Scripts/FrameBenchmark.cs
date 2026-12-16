@@ -11,7 +11,8 @@ namespace Frente.Game
     /// <summary>
     /// Medida de rendimiento repetible. Uso:
     /// Frente1936.exe -benchmark conquest_32 -seconds 60 -output resultado.csv
-    /// Observa la batalla desde una cámara fija; 15 s de calentamiento no se cuentan.
+    /// Con -side 50 cambia los soldados por bando. Con -view player sigue a un soldado en primera persona.
+    /// Si no, observa la batalla desde una cámara fija; 15 s de calentamiento no se cuentan.
     /// </summary>
     public sealed class FrameBenchmark : MonoBehaviour
     {
@@ -22,7 +23,9 @@ namespace Frente.Game
         private string output;
         private float seconds = 60f;
         private float elapsed;
+        private int perSide;
         private bool running;
+        private bool follow;
 
         public void Setup(GameSession owner)
         {
@@ -31,6 +34,8 @@ namespace Frente.Game
             for (int i = 0; i < args.Length - 1; i++)
             {
                 if (args[i] == "-benchmark") scenarioName = args[i + 1];
+                if (args[i] == "-side") int.TryParse(args[i + 1], out perSide);
+                if (args[i] == "-view") follow = args[i + 1] == "player";
                 if (args[i] == "-output") output = args[i + 1];
                 if (args[i] == "-seconds") float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out seconds);
             }
@@ -51,7 +56,17 @@ namespace Frente.Game
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
             read.Scenario.Config.Seed = 7;
+            if (perSide > 0)
+            {
+                MatchConfig c = read.Scenario.Config;
+                // Refuerzos de sobra: la batalla no debe terminar durante la medida.
+                c.Size0 = perSide;
+                c.Size1 = perSide;
+                c.Reinforcements0 = perSide * 20;
+                c.Reinforcements1 = perSide * 20;
+            }
             session.StartBattle(read.Scenario, -1);
+            if (follow) GetComponent<CameraRig>().WatchNext();
             running = true;
         }
 

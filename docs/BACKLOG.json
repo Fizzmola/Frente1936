@@ -674,14 +674,31 @@
           "texto": "Guardar, cargar y continuar da la misma huella que no interrumpir"
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "HECHA",
       "intentos": {
         "total": 0,
         "correctivos": 0
       },
-      "rama": null,
+      "rama": "task/F02-001-guardado-y-escenarios",
       "bloqueos": [],
-      "evidencia": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión remota)",
+          "clase": "SUCCESS",
+          "motivo": "",
+          "resumen": "Guardado exacto con versión y huella de control.",
+          "pruebas": [
+            {
+              "orden": "dotnet test en GitHub Actions, Linux y Windows",
+              "codigo": 0
+            }
+          ],
+          "archivos": [],
+          "limitaciones": "—"
+        }
+      ],
       "revisiones": [],
       "notas": ""
     },
@@ -713,14 +730,31 @@
           "texto": "El campo cargado da la misma huella que el actual; versión desconocida, sector sin ruta y preset imposible de terminar se rechazan con un mensaje claro"
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "HECHA",
       "intentos": {
         "total": 0,
         "correctivos": 0
       },
-      "rama": null,
+      "rama": "task/F02-001-guardado-y-escenarios",
       "bloqueos": [],
-      "evidencia": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión remota)",
+          "clase": "SUCCESS",
+          "motivo": "",
+          "resumen": "Escenarios en archivos de texto, validados. Formato en docs/SCENARIOS.md.",
+          "pruebas": [
+            {
+              "orden": "dotnet test en GitHub Actions, Linux y Windows",
+              "codigo": 0
+            }
+          ],
+          "archivos": [],
+          "limitaciones": "—"
+        }
+      ],
       "revisiones": [],
       "notas": ""
     },
@@ -870,16 +904,15 @@
       "titulo": "Protocolo común de benchmark",
       "prioridad": 2,
       "dependencias": [
-        "F00-A05",
         "F00-005"
       ],
       "perfil": "NORMAL",
       "objetivo": "Definir el protocolo de CLAUDE.md, sección 3.1, con escalas totales 20/64/100/200 y 500/1000 solo exploratorias, y una especificación JSON sencilla legible por cualquier motor.",
       "fuera_de_alcance": "Crear escenas, elegir motor, medir o fijar umbrales definitivos.",
       "archivos_previstos": [
-        "docs/BENCHMARK_PROTOCOL.md",
-        "benchmarks/spec.json",
-        "tests/benchmarks/test_spec.py"
+        "docs/PERFORMANCE.md",
+        "benchmarks/",
+        "tests/benchmarks/"
       ],
       "pruebas": [
         [
@@ -894,7 +927,7 @@
       "aceptacion": [
         {
           "tipo": "archivo",
-          "ruta": "docs/BENCHMARK_PROTOCOL.md",
+          "ruta": "docs/PERFORMANCE.md",
           "texto": "Protocolo reproducible"
         },
         {
@@ -907,14 +940,31 @@
           "texto": "La especificación se valida automáticamente"
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "HECHA",
       "intentos": {
         "total": 0,
         "correctivos": 0
       },
-      "rama": null,
+      "rama": "task/F01-002-manejo-fps",
       "bloqueos": [],
-      "evidencia": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión remota)",
+          "clase": "SUCCESS",
+          "motivo": "",
+          "resumen": "Protocolo en benchmarks/spec.json y docs/PERFORMANCE.md.",
+          "pruebas": [
+            {
+              "orden": "python -m unittest discover -s tests/benchmarks",
+              "codigo": 0
+            }
+          ],
+          "archivos": [],
+          "limitaciones": "—"
+        }
+      ],
       "revisiones": [],
       "notas": ""
     },
@@ -1001,14 +1051,31 @@
           "texto": "Percentiles y casos límite comprobados con datos calculados a mano"
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "HECHA",
       "intentos": {
         "total": 0,
         "correctivos": 0
       },
-      "rama": null,
+      "rama": "task/F01-002-manejo-fps",
       "bloqueos": [],
-      "evidencia": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión remota)",
+          "clase": "SUCCESS",
+          "motivo": "",
+          "resumen": "Analizador con percentiles, repeticiones y casos no medidos declarados.",
+          "pruebas": [
+            {
+              "orden": "python -m unittest discover -s tests/benchmarks",
+              "codigo": 0
+            }
+          ],
+          "archivos": [],
+          "limitaciones": "—"
+        }
+      ],
       "revisiones": [],
       "notas": ""
     },
@@ -1080,7 +1147,7 @@
         "F00-003"
       ],
       "perfil": "CRITICO",
-      "objetivo": "Implementar el caso 1 del protocolo con figuras simplificadas a las escalas de la especificación y exportación CSV.",
+      "objetivo": "La medida ya está escrita (FrameBenchmark.cs y BENCHMARK.bat). Ejecutarla con la build en el PC, revisar los resultados y añadir tiempos separados de CPU y GPU.",
       "fuera_de_alcance": "Presentarlo como batalla funcional; IA, combate y arte final.",
       "archivos_previstos": [
         "game/",
@@ -1267,14 +1334,31 @@
           "texto": "Comparación con las mismas 400 semillas; cada cambio medido por separado"
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "HECHA",
       "intentos": {
         "total": 0,
         "correctivos": 0
       },
-      "rama": null,
+      "rama": "task/F02-006-batalla-32",
       "bloqueos": [],
-      "evidencia": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión remota)",
+          "clase": "SUCCESS",
+          "motivo": "",
+          "resumen": "Asaltos generales coordinados y decisiones más estables. Medidas en docs/AI_BASELINE.md.",
+          "pruebas": [
+            {
+              "orden": "dotnet test en GitHub Actions, Linux y Windows",
+              "codigo": 0
+            }
+          ],
+          "archivos": [],
+          "limitaciones": "Quien va ganando a mitad de partida sigue ganando casi siempre en 32 contra 32."
+        }
+      ],
       "revisiones": [],
       "notas": ""
     },
@@ -1314,8 +1398,7 @@
       "titulo": "Ofensiva por fases y Asalto",
       "prioridad": 2,
       "dependencias": [
-        "F02-006",
-        "F03-003"
+        "F02-006"
       ],
       "perfil": "CRITICO",
       "objetivo": "Reglas de fases sobre las piezas de Rules.cs: objetivo activo, bloqueo de la fase anterior y refuerzos del atacante. Asalto es la misma lógica con una fase. La IA distingue atacar y defender (RGD-10).",
@@ -1335,6 +1418,102 @@
         {
           "tipo": "pruebas",
           "texto": "30 partidas por modo sin jugador, con resultado y motivo; dos fases, una fase y agotamiento de refuerzos"
+        }
+      ],
+      "estado": "HECHA",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": "task/F02-001-guardado-y-escenarios",
+      "bloqueos": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión remota)",
+          "clase": "SUCCESS",
+          "motivo": "",
+          "resumen": "Ofensiva por fases y Asalto, 30 partidas por modo con resultado y motivo.",
+          "pruebas": [
+            {
+              "orden": "dotnet test en GitHub Actions, Linux y Windows",
+              "codigo": 0
+            }
+          ],
+          "archivos": [],
+          "limitaciones": "La IA no reparte bien el ataque entre dos objetivos simultáneos."
+        }
+      ],
+      "revisiones": [],
+      "notas": ""
+    },
+    {
+      "id": "F02-007",
+      "titulo": "Ataque repartido entre varios objetivos",
+      "prioridad": 2,
+      "dependencias": [
+        "F02-006"
+      ],
+      "perfil": "CRITICO",
+      "objetivo": "Con dos sectores activos en una fase, el mando atacante debe repartir fuerzas o tomarlos en orden sin quedarse a medias. Escenario de prueba: offensive_32 con la primera fase «Uno Dos».",
+      "fuera_de_alcance": "Ayudas al atacante, cambios de mapa.",
+      "archivos_previstos": [
+        "src/Frente.Core/",
+        "tests/Frente.Core.Tests/",
+        "docs/AI_BASELINE.md"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "El ataque gana entre 10 y 20 de 30 partidas en esa variante, sin empeorar Conquista"
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": ""
+    },
+    {
+      "id": "F02-008",
+      "titulo": "Frenar la bola de nieve en 32 contra 32",
+      "prioridad": 2,
+      "dependencias": [
+        "F02-006"
+      ],
+      "perfil": "CRITICO",
+      "objetivo": "Quien va ganando a mitad de partida gana el 95 % de las veces. Probar reglas honestas e iguales para ambos: distancia de las bases, ritmo de refuerzos y desgaste por sectores. Medir cada una por separado.",
+      "fuera_de_alcance": "Ventajas ocultas al bando que pierde.",
+      "archivos_previstos": [
+        "src/Frente.Core/",
+        "game/Assets/StreamingAssets/Scenarios/",
+        "docs/AI_BASELINE.md"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "archivo",
+          "ruta": "docs/AI_BASELINE.md",
+          "texto": "Tabla por cambio con 400 semillas"
         }
       ],
       "estado": "PENDIENTE",

@@ -37,6 +37,20 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
+        public void EveryShippedScenarioIsValidAndFair()
+        {
+            string[] names = new string[] { "conquest_10", "conquest_32", "village_32" };
+            foreach (string name in names)
+            {
+                World w = Load(name, 1).CreateWorld();
+                for (double x = 1.0; x < w.Width; x += 2.0)
+                {
+                    for (double y = 1.0; y < w.Height; y += 2.0) Assert.True(w.Collides(x, y) == w.Collides(w.Width - x, w.Height - y), name);
+                }
+            }
+        }
+
+        [Fact]
         public void ScenarioSurvivesWritingAndReading()
         {
             string once = Scenario.Write(Load("offensive_32", 3));

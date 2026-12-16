@@ -145,7 +145,7 @@ namespace Frente.Game
             cam.transform.position += Vector3.up * 8f;
         }
 
-        private void WatchNext()
+        public void WatchNext()
         {
             Soldier[] all = session.Sim.Soldiers;
             for (int i = 1; i <= all.Length; i++)
