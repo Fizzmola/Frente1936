@@ -45,6 +45,9 @@ namespace Frente.Core
         public bool Run;
         public bool Crouch;
         public bool Fire;
+        /// <summary>Apuntar: se anda despacio y el arma se estabiliza.</summary>
+        public bool Aim;
+        public bool Reload;
 
         public void Sync(StateCodec c)
         {
@@ -55,6 +58,8 @@ namespace Frente.Core
             Run = c.Flag(Run);
             Crouch = c.Flag(Crouch);
             Fire = c.Flag(Fire);
+            Aim = c.Flag(Aim);
+            Reload = c.Flag(Reload);
         }
 
         public void Stop()
@@ -63,6 +68,8 @@ namespace Frente.Core
             MoveY = 0.0;
             Run = false;
             Fire = false;
+            Aim = false;
+            Reload = false;
         }
     }
 
@@ -123,6 +130,18 @@ namespace Frente.Core
             Knowledge = new Knowledge(population);
         }
 
+        /// <summary>Cartuchos en el arma.</summary>
+        public int Rounds;
+        /// <summary>Paso en que termina la recarga; 0 si no está recargando.</summary>
+        public int ReloadUntil;
+        /// <summary>Estabilidad del arma, de 0 (recién movida) a 1 (bien apuntada).</summary>
+        public double Steady;
+
+        public int MagazineSize()
+        {
+            return Role == Role.Support ? 20 : 5;
+        }
+
         public void Sync(StateCodec c)
         {
             ControllerId = c.Whole(ControllerId);
@@ -145,6 +164,9 @@ namespace Frente.Core
             PendingFrom = c.Whole(PendingFrom);
             NextShotTick = c.Whole(NextShotTick);
             LastShotTick = c.Whole(LastShotTick);
+            Rounds = c.Whole(Rounds);
+            ReloadUntil = c.Whole(ReloadUntil);
+            Steady = c.Real(Steady);
             Kills = c.Whole(Kills);
             Deaths = c.Whole(Deaths);
             Intent.Sync(c);

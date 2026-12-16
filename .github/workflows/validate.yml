@@ -34,9 +34,16 @@ jobs:
         run: dotnet run --no-build -c Release --project src/Frente.Headless -- 10 1 400 > b10.csv; tail -1 b10.csv
       - name: Batería 32 contra 32
         run: dotnet run --no-build -c Release --project src/Frente.Headless -- 32 1 400 > b32.csv; tail -1 b32.csv
+      - name: Baterías de Ofensiva y Asalto
+        run: |
+          S=game/Assets/StreamingAssets/Scenarios
+          dotnet run --no-build -c Release --project src/Frente.Headless -- $S/offensive_32.scenario 1 100 > ofensiva.csv; tail -1 ofensiva.csv
+          dotnet run --no-build -c Release --project src/Frente.Headless -- $S/assault_10.scenario 1 200 > asalto.csv; tail -1 asalto.csv
+      - name: Coste de la simulación por escala
+        run: dotnet run --no-build -c Release --project src/Frente.Headless -- bench
       - name: Resumen
         run: |
-          python tools/battery_summary.py b10.csv b32.csv | tee -a "$GITHUB_STEP_SUMMARY"
+          python tools/battery_summary.py b10.csv b32.csv ofensiva.csv asalto.csv | tee -a "$GITHUB_STEP_SUMMARY"
   manager-windows:
     runs-on: windows-latest
     timeout-minutes: 30

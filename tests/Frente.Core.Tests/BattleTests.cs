@@ -339,5 +339,73 @@ namespace Frente.Core.Tests
             Assert.Equal(0, sim.World.Sectors[1].Owner);
             Assert.Equal(-1, sim.World.Sectors[0].Owner);
         }
+
+        private static Simulation Duel(int controller)
+        {
+            MatchConfig c = new MatchConfig();
+            c.Size0 = 1;
+            c.Size1 = 1;
+            Simulation sim = new Simulation(TestField.Create(), c, new Rule[0]);
+            sim.AssignController(0, controller);
+            sim.AssignController(1, 9);
+            return sim;
+        }
+
+        [Fact]
+        public void MagazineEmptiesAndReloadTakesTime()
+        {
+            Simulation sim = Duel(1);
+            Soldier me = sim.Soldiers[0];
+            Intent i = new Intent();
+            i.LookX = -1.0;
+            i.Fire = true;
+            int size = me.MagazineSize();
+            while (me.Rounds > 0)
+            {
+                sim.Submit(1, 0, i);
+                sim.Step();
+            }
+            Assert.Equal(size, sim.Metrics.Shots);
+            int start = sim.Tick;
+            while (sim.Metrics.Shots == size)
+            {
+                sim.Submit(1, 0, i);
+                sim.Step();
+                Assert.True(sim.Tick < start + 400);
+            }
+            Assert.True(sim.Tick - start >= 60);
+        }
+
+        private static int HitsOfSixty(bool aim)
+        {
+            Simulation sim = Duel(1);
+            Soldier me = sim.Soldiers[0];
+            Soldier other = sim.Soldiers[1];
+            Intent i = new Intent();
+            i.Aim = aim;
+            i.Fire = true;
+            while (sim.Metrics.Shots < 60)
+            {
+                me.X = 20.0;
+                me.Y = 80.0;
+                other.X = 45.0;
+                other.Y = 80.0;
+                other.Health = 1000000.0;
+                me.Rounds = 5;
+                sim.Submit(1, 0, i);
+                sim.Step();
+            }
+            return sim.Metrics.Hits;
+        }
+
+        [Fact]
+        public void AimingMakesShotsMoreAccurate()
+        {
+            Assert.True(new World(100, 100, new Obstacle[0], new Sector[0]).LineOfSight(20, 80, 45, 80));
+            int hip = HitsOfSixty(false);
+            int aimed = HitsOfSixty(true);
+            Assert.True(aimed >= 50, "apuntando acierta " + aimed);
+            Assert.True(hip < aimed * 3 / 4, "sin apuntar acierta " + hip);
+        }
     }
 }

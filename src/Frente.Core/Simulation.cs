@@ -9,6 +9,9 @@ namespace Frente.Core
         public const int SectorChange = 2;
         public const int Shot = 3;
         public const int PhaseChange = 4;
+        /// <summary>A: alcanzado. B: quien dispara.</summary>
+        public const int Hit = 5;
+        public const int Reload = 6;
 
         public readonly int Tick;
         public readonly int Type;
@@ -176,6 +179,8 @@ namespace Frente.Core
             s.Intent.Run = wanted.Run;
             s.Intent.Crouch = wanted.Crouch;
             s.Intent.Fire = wanted.Fire;
+            s.Intent.Aim = wanted.Aim;
+            s.Intent.Reload = wanted.Reload;
             return true;
         }
 
@@ -323,6 +328,8 @@ namespace Frente.Core
             s.Crouched = intent.Crouch;
             bool running = intent.Run && !intent.Crouch && !s.Winded;
             double limit = intent.Crouch ? 1.5 : running ? 5.2 : 3.0;
+            bool aiming = intent.Aim && !running && s.ReloadUntil == 0;
+            if (aiming) limit = Math.Min(limit, 1.4);
             double startX = s.X;
             double startY = s.Y;
             if (length > 0.001)
@@ -342,12 +349,40 @@ namespace Frente.Core
             if (s.Fatigue < 0.5) s.Winded = false;
             double calm = s.Suppression > 0.5 ? -0.002 : 0.0007 + 0.0007 * s.Experience;
             s.Morale = Math.Max(0.0, Math.Min(1.0, s.Morale + calm));
-            if (intent.Fire && Tick >= s.NextShotTick) Shoot(s);
+            HandleWeapon(s, aiming);
+        }
+
+        /// <summary>Mismo manejo del arma para el jugador y para la IA.</summary>
+        private void HandleWeapon(Soldier s, bool aiming)
+        {
+            double ready = !aiming ? 0.0 : s.Speed > 0.5 ? 0.5 : 1.0;
+            if (s.Steady < ready) s.Steady = Math.Min(ready, s.Steady + 0.08);
+            else s.Steady = Math.Max(ready, s.Steady - 0.2);
+            if (s.ReloadUntil > 0)
+            {
+                if (Tick < s.ReloadUntil) return;
+                s.ReloadUntil = 0;
+                s.Rounds = s.MagazineSize();
+            }
+            if (Tick < s.NextShotTick) return;
+            if (s.Rounds <= 0 || (s.Intent.Reload && s.Rounds < s.MagazineSize()))
+            {
+                s.ReloadUntil = Tick + (s.Role == Role.Support ? 80 : 60);
+                Events.Add(new GameEvent(Tick, GameEvent.Reload, s.Id, -1, s.X, s.Y));
+                return;
+            }
+            if (s.Intent.Fire) Shoot(s);
         }
 
         private static void Turn(Soldier s, double x, double y)
         {
-            // Giro limitado: nadie se encara al instante.
+            // Giro limitado: nadie se encara al instante, pero afinar la puntería es inmediato.
+            if (s.LookX * x + s.LookY * y > 0.99)
+            {
+                s.LookX = x;
+                s.LookY = y;
+                return;
+            }
             double nx = s.LookX + (x - s.LookX) * 0.35;
             double ny = s.LookY + (y - s.LookY) * 0.35;
             double n = Math.Sqrt(nx * nx + ny * ny);
@@ -367,10 +402,14 @@ namespace Frente.Core
             shooter.NextShotTick = Tick + (support ? 8 : 30) + (int)(rng.NextDouble() * 8.0);
             shooter.LastShotTick = Tick;
             Metrics.Shots++;
-            Events.Add(new GameEvent(Tick, GameEvent.Shot, shooter.Id, -1, shooter.X + shooter.LookX * 40.0, shooter.Y + shooter.LookY * 40.0));
-            double spread = (support ? 0.085 : 0.055) + 0.03 * (1.0 - shooter.Experience) + 0.08 * shooter.Suppression + 0.02 * shooter.Fatigue;
-            if (shooter.Speed > 0.5) spread += 0.04;
+            shooter.Rounds--;
+            // El arma dispersa igual para todos. El pulso de la IA es un error añadido;
+            // el del jugador ya lo pone su propia mano.
+            double spread = (support ? 0.04 : 0.012) + 0.05 * (1.0 - shooter.Steady) + 0.08 * shooter.Suppression + 0.02 * shooter.Fatigue;
+            if (shooter.ControllerId == Soldier.AiController) spread += 0.043 + 0.03 * (1.0 - shooter.Experience);
+            if (shooter.Speed > 0.5) spread += 0.03;
             if (shooter.Crouched) spread *= 0.8;
+            shooter.Steady *= support ? 0.9 : 0.4;
             double e = rng.NextCentered() * spread;
             double ux = shooter.LookX - shooter.LookY * e;
             double uy = shooter.LookY + shooter.LookX * e;
@@ -399,6 +438,8 @@ namespace Frente.Core
                 }
             }
             perception.Hear(shooter, Soldiers, Tick);
+            double reach = victim != null ? nearest : World.Reach(shooter.X, shooter.Y, ux, uy, 90.0);
+            Events.Add(new GameEvent(Tick, GameEvent.Shot, shooter.Id, -1, shooter.X + ux * reach, shooter.Y + uy * reach));
             if (victim == null) return;
             if (World.CoverAgainst(victim.X, victim.Y, shooter.X, shooter.Y) > 0)
             {
@@ -409,6 +450,7 @@ namespace Frente.Core
             Metrics.Hits++;
             victim.PendingDamage += 40.0 + rng.NextDouble() * 50.0;
             victim.PendingFrom = shooter.Id;
+            Events.Add(new GameEvent(Tick, GameEvent.Hit, victim.Id, shooter.Id, victim.X, victim.Y));
         }
 
         private void Wound(Soldier s)
@@ -466,6 +508,9 @@ namespace Frente.Core
             s.Crouched = false;
             s.NextShotTick = Tick;
             s.LastShotTick = -1000;
+            s.Rounds = s.MagazineSize();
+            s.ReloadUntil = 0;
+            s.Steady = 0.0;
             s.Knowledge.Clear();
             s.Mind.Reset(Tick);
             s.Intent.Stop();

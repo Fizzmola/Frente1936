@@ -214,6 +214,7 @@ namespace Frente.Core
                 // La experiencia acorta la reacción; no revela nada.
                 int reaction = 14 - (int)(me.Experience * 8.0);
                 bool ready = best == BotAction.Suppress || tick - know.SeenSince[target] >= reaction;
+                intent.Aim = true;
                 intent.Fire = ready && Aimed(me, know.X[target], know.Y[target]) && !FriendInLine(me, view.Friends, know.X[target], know.Y[target]);
             }
             else
@@ -228,6 +229,8 @@ namespace Frente.Core
                     Scan(me, tick);
                 }
             }
+            // Aprovecha que no ve a nadie para completar el cargador.
+            intent.Reload = seen < 0 && best != BotAction.Suppress && me.Rounds * 2 <= me.MagazineSize();
             Separate(me, view.Friends);
         }
 

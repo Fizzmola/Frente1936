@@ -173,6 +173,17 @@ namespace Frente.Core
             return false;
         }
 
+        /// <summary>Distancia hasta el primer muro en una dirección, con un máximo.</summary>
+        public double Reach(double x, double y, double ux, double uy, double limit)
+        {
+            double nearest = 1.0;
+            foreach (Obstacle o in Obstacles)
+            {
+                if (o.Tall) nearest = Math.Min(nearest, o.Enter(x, y, x + ux * limit, y + uy * limit, 0.0));
+            }
+            return nearest * limit;
+        }
+
         public bool LineOfSight(double ax, double ay, double bx, double by)
         {
             foreach (Obstacle o in Obstacles)
