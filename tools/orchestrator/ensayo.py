@@ -11,6 +11,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import uuid
 from pathlib import Path
 
 import cola as C
@@ -36,12 +37,21 @@ def _borrar(ruta):
 
 def relevo(gestor):
     """(bool, detalle)."""
-    base = Path(tempfile.mkdtemp(prefix="frente-relevo-")).resolve()
+    # No tempfile.mkdtemp: en Windows, Python 3.13 le da un permiso de «solo el propietario» y lo que
+    # escribe Codex desde el usuario de su sandbox queda ilegible para el gestor. Se heredan los de TEMP.
+    base = Path(tempfile.gettempdir()) / f"frente-relevo-{os.getpid()}-{uuid.uuid4().hex[:8]}"
+    base.mkdir()
+    base = base.resolve()
     try:
         return _relevo(gestor, base)
     except Exception as e:  # el ensayo informa; no debe tumbar SETUP
         return False, f"error durante el ensayo: {type(e).__name__}: {gestor.redactar(str(e))[:200]}"
     finally:
+        registros = base / ".orchestrator/logs"
+        if registros.is_dir():  # se conservan para diagnosticar el ensayo
+            destino = gestor.local / "logs/ensayo"
+            shutil.rmtree(destino, ignore_errors=True)
+            shutil.copytree(registros, destino)
         try:
             _borrar(base)
         except OSError:
@@ -90,7 +100,8 @@ def _relevo(gestor, raiz):
         return False, "cambió la rama durante el relevo"
     t = g.cola()["tareas"][0]
     if t["estado"] != "HECHA" or g.repo.rama() != "develop":
-        return False, f"la tarea terminó como {t['estado']}"
+        return False, (f"la tarea terminó como {t['estado']} en la rama {g.repo.rama()}; "
+                       f"último mensaje: {g.redactar(' | '.join(mensajes[-3:]))[:400]}")
     if (raiz / "parte1.txt").read_text(encoding="utf-8").strip() != "primera":
         return False, "se alteró el trabajo del primer agente"
     return True, "mismo código, rama y tarea; integrado en develop"
