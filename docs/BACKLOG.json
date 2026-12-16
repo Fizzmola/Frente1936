@@ -357,7 +357,7 @@
     },
     {
       "id": "F00-A06",
-      "titulo": "Sincronización privada, Codex y relevo real",
+      "titulo": "Sincronización, Codex y relevo real",
       "prioridad": 1,
       "dependencias": [
         "F00-A05"

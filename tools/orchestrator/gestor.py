@@ -78,7 +78,7 @@ class Gestor:
         self.lim = self.cfg["limites"]
         self.local = self.raiz / ".orchestrator"
         self.ruta_cola = self.raiz / "docs/BACKLOG.json"
-        self.repo = Repo(self.raiz, self.cfg["repositorio"])
+        self.repo = Repo(self.raiz, self.cfg["repositorio"], self.cfg["permitir_repositorio_publico"])
         self.bloqueo = Bloqueo(self.local / "lock")
         self.excluidos = {}          # (proveedor, modelo|*) -> hora de reinicio o None
         self.exes = {}
@@ -700,7 +700,7 @@ class Gestor:
         self.repo.situar_en_trabajo()
         if not (self.repo.git("config", "user.name", comprobar=False) and self.repo.git("config", "user.email", comprobar=False)):
             raise Detener("Git no tiene identidad. Ejecuta:\n  git config --global user.name \"Tu nombre\"\n"
-                          "  git config --global user.email \"tu correo privado de GitHub\"")
+                          "  git config --global user.email \"el correo noreply de GitHub\"")
         self.decir("1/4 Pruebas del gestor en este equipo...")
         cod, out, err, agotado = P.ejecutar([sys.executable, "-m", "unittest", "discover", "-s", "tests/orchestrator"],
                                             self.raiz, limite_s=900)
@@ -716,7 +716,7 @@ class Gestor:
         texto = entorno.informe(datos, ahora()[:10])
         self.decir(texto)
 
-        self.decir("3/4 Repositorio privado...")
+        self.decir("3/4 Repositorio de GitHub...")
         self.decir("  " + self.preparar_remoto(si))
 
         self.decir("4/4 Modelos. El gestor elimina las claves de API del entorno, pero NO puede ver si tu cuenta\n"
@@ -750,7 +750,7 @@ class Gestor:
 
     def faltan_compartida(self, utiles, relevo) -> list:
         bien, motivo = self.repo.sincronizadas(*self.ramas_propias())
-        return [n for n, ok in (("repositorio privado sincronizado: " + motivo, bien),
+        return [n for n, ok in (("repositorio de GitHub sincronizado: " + motivo, bien),
                                 ("Claude Code verificado en todos los perfiles", utiles.get("claude")),
                                 ("Codex verificado en todos los perfiles", utiles.get("codex")),
                                 ("ensayo de relevo: " + relevo[1], relevo[0])) if not ok]
@@ -810,7 +810,7 @@ class Gestor:
                 alta = self.repo.gh("repo", "create", destino, "--private")
                 if alta is None or alta.returncode:
                     return "Pendiente: GitHub no permitió crear el repositorio: " + (alta.stderr.strip()[:200] if alta else "sin respuesta")
-            elif not json.loads(vista.stdout)["isPrivate"]:
+            elif not json.loads(vista.stdout)["isPrivate"] and not self.cfg["permitir_repositorio_publico"]:
                 return "BLOQUEADO: el repositorio existente es público; no se sube nada"
             self.repo.git("remote", "add", "origin", f"https://github.com/{destino}.git")
         self.repo._remoto_ok = None

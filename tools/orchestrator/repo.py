@@ -1,4 +1,4 @@
-"""Operaciones Git: preservan cambios, no fuerzan nada y solo suben a un privado."""
+"""Operaciones Git: preservan cambios, no fuerzan nada y solo suben al destino autorizado."""
 from __future__ import annotations
 
 import fnmatch
@@ -44,9 +44,10 @@ def slug(texto: str) -> str:
 
 
 class Repo:
-    def __init__(self, raiz: Path, repositorio: str):
+    def __init__(self, raiz: Path, repositorio: str, permitir_publico=False):
         self.raiz = Path(raiz)
         self.repositorio = repositorio
+        self.permitir_publico = permitir_publico
         self._remoto_ok = None
 
     # ---- básico ---------------------------------------------------------
@@ -245,7 +246,7 @@ class Repo:
             return None
 
     def remoto_verificado(self):
-        """(bool, motivo). Comprueba destino exacto y visibilidad privada."""
+        """(bool, motivo). Comprueba el destino exacto y que su visibilidad esté autorizada."""
         if self._remoto_ok is not None:
             return self._remoto_ok
         self._remoto_ok = self._verificar_remoto()
@@ -261,9 +262,11 @@ class Repo:
         if p is None or p.returncode:
             return False, "no se pudo comprobar la visibilidad con GitHub CLI (gh auth login)"
         d = json.loads(p.stdout)
-        if not d.get("isPrivate") or d.get("nameWithOwner", "").lower() != self.repositorio.lower():
-            return False, "el remoto no es privado o no coincide; no se sube nada"
-        return True, "privado comprobado"
+        if d.get("nameWithOwner", "").lower() != self.repositorio.lower():
+            return False, "el remoto no coincide con el autorizado; no se sube nada"
+        if not d.get("isPrivate") and not self.permitir_publico:
+            return False, "el remoto es público y la configuración exige que sea privado; no se sube nada"
+        return True, "privado" if d.get("isPrivate") else "público, autorizado por el usuario"
 
     def _con_credencial(self, *args):
         # Credencial de gh solo para esta orden: no cambia la configuración del usuario.

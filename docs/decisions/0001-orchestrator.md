@@ -14,7 +14,7 @@ Python 3.9+ solo con biblioteca estándar. No se sabía qué había instalado en
 - **Bloqueo del sistema operativo.** Se libera al morir el proceso, sin PID obsoletos.
 - **Trabajo interrumpido.** Se guarda como WIP en su rama; nunca se descarta.
 - **Rutas protegidas.** Los cambios de un agente en la guía, la cola o el gestor se apartan y la tarea se bloquea.
-- **Subida.** Solo si GitHub CLI confirma que el destino exacto es privado. Nunca se fuerza.
+- **Subida.** Solo si GitHub CLI confirma el destino exacto y una visibilidad autorizada. Desde el 2026-12-16 se admite público, por decisión del usuario. Nunca se fuerza.
 
 ## Límites conocidos
 

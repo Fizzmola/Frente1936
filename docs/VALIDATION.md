@@ -14,7 +14,7 @@ Todavía nada: falta ejecutar `SETUP.bat`.
 |---|---|
 | Git: ramas, checkpoints, recuperación, integración y conflictos | Correcto, con Git real |
 | Claude Code 2.1.348 acepta los argumentos del gestor | Correcto, sin sesión iniciada |
-| Acceso a `Fizzmola/Frente1936` | Sin acceso: GitHub no lo encuentra o no lo permite |
+| Acceso a `Fizzmola/Frente1936` | Correcto desde la sesión remota; falta comprobarlo desde el PC |
 | Conexión con el PC | Sin conexión, en cuatro intentos |
 | Creación del repositorio desde la sesión | GitHub lo rechaza: la sesión solo accede a repositorios existentes y habilitados |
 | Núcleo de simulación | Ejecutado **traducido mecánicamente de C# a Java 21**: 11 pruebas y 800 batallas completas. No es una prueba con .NET |

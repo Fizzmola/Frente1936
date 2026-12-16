@@ -6,7 +6,7 @@ Antes de editar, lee `docs/STATUS.md`, `docs/BACKLOG.json`, `docs/HANDOFF.md` y 
 
 Prioridad del producto: primera batalla jugable e IA convincente antes que número de combatientes. Lee en `docs/GAME_DESIGN.md` y `docs/TECHNICAL_DESIGN.md` solo lo que necesite la tarea.
 
-Aplica el perfil de modelo indicado por la tarea (NORMAL por defecto, esfuerzo medio si disponible). No uses APIs de pago ni cambies modelos sin soporte del cliente. Implementa, prueba, registra evidencia, actualiza el handoff y crea un checkpoint; sube al remoto privado si está autorizado. No finjas pruebas ni sincronización. Termina el proceso hijo al cerrar la microtarea; el orquestador iniciará la siguiente automáticamente si está en modo activo y no hay bloqueos. No implementar campaña estratégica.
+Aplica el perfil de modelo indicado por la tarea (NORMAL por defecto, esfuerzo medio si disponible). No uses APIs de pago ni cambies modelos sin soporte del cliente. Implementa, prueba, registra evidencia, actualiza el handoff y crea un checkpoint; sube al remoto si está autorizado. No finjas pruebas ni sincronización. Termina el proceso hijo al cerrar la microtarea; el orquestador iniciará la siguiente automáticamente si está en modo activo y no hay bloqueos. No implementar campaña estratégica.
 
 Si trabajas en remoto sin acceso al PC, no declares haber medido su GPU ni ejecutado allí el juego. Deja instrucciones reproducibles para la prueba local.
 

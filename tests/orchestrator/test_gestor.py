@@ -317,7 +317,7 @@ class Remoto(ConRepo):
         self.assertEqual(self.conectado().ejecutar(), G.NECESITA_USUARIO)
         self.assertEqual(self.llamadas(), [])
 
-    def test_solo_acepta_destino_exacto_y_privado(self):
+    def test_solo_acepta_destino_exacto_y_visibilidad_autorizada(self):
         self.preparar(tarea(A))
         r = self.gestor().repo
         for url in ("https://github.com/Fizzmola/Frente1936.git", "git@github.com:fizzmola/Frente1936.git"):
@@ -326,11 +326,11 @@ class Remoto(ConRepo):
                     "https://mal.com/github.com/Fizzmola/Frente1936"):
             self.assertFalse(r.url_autorizada(url))
         self.g("remote", "add", "origin", "https://github.com/Fizzmola/Frente1936.git")
-        for privado in (True, False):
-            r._remoto_ok = None
+        for privado, permitir, esperado in ((True, False, True), (False, False, False), (False, True, True)):
+            r._remoto_ok, r.permitir_publico = None, permitir
             r.gh = lambda *a, **k: mock.Mock(returncode=0, stdout=json.dumps(
                 {"isPrivate": privado, "nameWithOwner": "Fizzmola/Frente1936"}))
-            self.assertEqual(r.remoto_verificado()[0], privado)
+            self.assertEqual(r.remoto_verificado()[0], esperado)
 
     def test_integrar_solo_avanza_main(self):
         self.preparar(tarea(A), guion=[escribe(A)])

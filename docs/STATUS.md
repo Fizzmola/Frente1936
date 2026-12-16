@@ -1,12 +1,12 @@
 # Estado
 
 <!-- AUTO -->
-- Actualizado: 2026-12-16T17:24:36+01:00
-- Rama de trabajo: `task/F02-001-nucleo-simulacion`
+- Actualizado: 2026-12-16T17:31:47+01:00
+- Rama de trabajo: `task/F00-A09-repositorio-publico`
 - Tarea: F02-004 · BLOQUEADA
 - Hechas: F00-001, F00-A01, F00-A02, F00-A03, F00-A04, F00-A07, F00-A08, F00-005, F00-004
 - Bloqueadas: F00-A05, F00-A06, F01-004, F02-003, F02-004, F01-001
-- Última sincronización conocida: NO sincronizado: Fizzmola/Frente1936 no existe todavía
+- Última sincronización conocida: subido a GitHub el 2026-12-16 desde la sesión remota
 <!-- /AUTO -->
 
 ## Realidad del proyecto
@@ -15,13 +15,13 @@
 - **Falta compilar y probar ese núcleo con .NET.** Se ha ejecutado traducido a Java; ver VALIDATION.md.
 - No hay motor instalado, ni gráficos 3D, ni jugador, ni mediciones de rendimiento.
 - Hardware indicado por el usuario y sin comprobar: RTX 4080, 32 GB de RAM y procesador AMD.
+- El código está en <https://github.com/Fizzmola/Frente1936>, público por decisión del usuario.
 - La campaña estratégica está excluida. El mod de HOI4 no se ha tocado.
 
 ## Bloqueos
 
 | Bloqueo | Qué lo resuelve |
 |---|---|
-| GitHub: `Fizzmola/Frente1936` no existe | Crearlo privado y vacío, o ejecutar SETUP.bat |
 | PC sin conexión con la sesión remota | Ejecutar SETUP.bat en el PC |
 | Motor | Instalar Unity según el ADR 0004 |
 

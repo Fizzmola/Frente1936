@@ -10,7 +10,7 @@
 | F00-A03 | HECHA | 1 | NORMAL | Bucle acotado, bloqueo, checkpoints y comandos | F00-A02 | — |
 | F00-A04 | HECHA | 1 | CRITICO | Prueba integral con CLI simuladas | F00-A03 | — |
 | F00-A05 | BLOQUEADA | 1 | NORMAL | Validación real en el PC Windows | F00-A04 | Requiere el PC del usuario: ejecutar SETUP.bat |
-| F00-A06 | BLOQUEADA | 1 | NORMAL | Sincronización privada, Codex y relevo real | F00-A05 | Requiere el PC del usuario, gh y codex con sesión: ejecutar SETUP.bat |
+| F00-A06 | BLOQUEADA | 1 | NORMAL | Sincronización, Codex y relevo real | F00-A05 | Requiere el PC del usuario, gh y codex con sesión: ejecutar SETUP.bat |
 | F00-A07 | HECHA | 1 | CRITICO | Integración automática en develop | F00-A04 | — |
 | F00-A08 | HECHA | 1 | NORMAL | Exigir configuración compartida completa | F00-A07 | — |
 | F00-005 | HECHA | 1 | CRITICO | Actualización del plan maestro | F00-A07 | — |
@@ -41,7 +41,7 @@ Ejecutar SETUP.bat: pruebas del gestor en Windows, hardware, sesión de Claude C
 
 **Notas:** La cierra SETUP.bat; no la ejecuta un agente.
 
-## F00-A06 · Sincronización privada, Codex y relevo real
+## F00-A06 · Sincronización, Codex y relevo real
 
 Comprobar que todas las ramas tienen el mismo SHA en GitHub, que Codex responde con los modelos previstos y que el relevo entre agentes reales conserva código, rama y tarea.
 

@@ -16,9 +16,10 @@ FPS/TPS independiente ambientado en la Guerra Civil española, con IA local. Pri
    ```
 
 2. Inicia sesión: `gh auth login`, `claude auth login` y `codex login`. Claude Code y Codex CLI deben estar instalados.
-3. Desactiva los créditos de uso adicional en los ajustes de Claude y de ChatGPT. El gestor no puede ver ese ajuste.
-4. Ejecuta `SETUP.bat`. Prueba el gestor, registra el hardware, ofrece crear el remoto privado, hace una llamada mínima por modelo y ensaya el relevo entre Claude y Codex. Se puede repetir.
-5. Ejecuta `START.bat`.
+3. El repositorio es público: usa en Git tu correo `noreply` de GitHub (Settings → Emails) para no publicar el personal.
+4. Desactiva los créditos de uso adicional en los ajustes de Claude y de ChatGPT. El gestor no puede ver ese ajuste.
+5. Ejecuta `SETUP.bat`. Prueba el gestor, registra el hardware, comprueba el repositorio de GitHub, hace una llamada mínima por modelo y ensaya el relevo entre Claude y Codex. Se puede repetir.
+6. Ejecuta `START.bat`.
 
 ## Uso
 
