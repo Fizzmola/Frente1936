@@ -68,7 +68,14 @@ namespace Frente.Core
             int cover = threat < 0 ? 0 : world.CoverAgainst(me.X, me.Y, know.X[threat], know.Y[threat]);
 
             double mirror = me.Side == 0 ? 1.0 : -1.0;
-            bool gathering = !squad.RallyReached;
+            // Quien llega tarde a un asalto no va solo detrás: espera al siguiente en la línea de partida.
+            bool late = false;
+            if (squad.Committed && squad.ReinforcementsLeft && tick - squad.AssaultTick > 200)
+            {
+                Sector front = world.Sectors[squad.SectorIndex];
+                late = Distance(me.X, me.Y, front.X, front.Y) > 78.0;
+            }
+            bool gathering = !squad.RallyReached || late;
             double goalX = gathering ? squad.RallySlotX[me.Member] : squad.SlotX[me.Member];
             double goalY = gathering ? squad.RallySlotY[me.Member] : squad.SlotY[me.Member];
             double goalDistance = Distance(me.X, me.Y, goalX, goalY);
@@ -95,6 +102,8 @@ namespace Frente.Core
                 {
                     // A cubierto y sin ser su turno, cubre a los demás en vez de seguir moviéndose.
                     value = squad.Regrouping ? 0.74 : myTurn ? 0.78 : cover > 0 ? 0.15 : 0.4;
+                    // En un asalto general los que cubren se quedan atrás solo mientras ven a quién disparar.
+                    if (squad.Committed && !myTurn && seen < 0) value = 0.7;
                     why = myTurn ? "avanza mientras le cubren" : "avanza bajo amenaza";
                     if (!squad.Regrouping && !gathering && myTurn && world.Sectors[squad.SectorIndex].Owner != me.Side)
                     {
@@ -160,9 +169,10 @@ namespace Frente.Core
                 }
             }
 
-            if (mind.Shaken && best != BotAction.TakeCover)
+            if (mind.Shaken)
             {
-                bool clear = threat < 0 || threatDistance > 70.0;
+                // A salvo si no hay amenaza cerca o si algo le protege de ella.
+                bool clear = threat < 0 || threatDistance > 60.0 || (cover > 0 && threatDistance > 18.0);
                 best = clear ? BotAction.Hold : BotAction.Withdraw;
                 reason = clear ? "recupera el ánimo" : "se retira a recuperar el ánimo";
             }

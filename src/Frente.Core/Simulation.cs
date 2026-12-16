@@ -374,7 +374,7 @@ namespace Frente.Core
             if (World.CoverAgainst(victim.X, victim.Y, shooter.X, shooter.Y) > 0)
             {
                 double block = 0.3;
-                if (victim.Crouched) block = Tick - victim.LastShotTick < 30 ? 0.45 : 0.8;
+                if (victim.Crouched) block = Tick - victim.LastShotTick < 30 ? 0.3 : 0.7;
                 if (rng.NextDouble() < block) return;
             }
             Metrics.Hits++;

@@ -30,6 +30,11 @@ namespace Frente.Core
         /// <summary>El mando pide esperar en el punto de reunión para atacar junto a otras escuadras.</summary>
         public bool Coordinated;
         public bool AtRally;
+        /// <summary>Asalto general en marcha: no se repliega por su cuenta.</summary>
+        public bool Committed;
+        public int AssaultTick;
+        /// <summary>Puesto en la línea de partida de un ataque general, de -1 a 1.</summary>
+        public double LinePosition;
 
         public double CenterX;
         public double CenterY;
@@ -91,7 +96,7 @@ namespace Frente.Core
                 }
                 return;
             }
-            if (ReinforcementsLeft && AliveCount * 2 <= Members.Length && Members.Length > 2 && tick - RegroupTick > 400)
+            if (!Coordinated && !Committed && ReinforcementsLeft && AliveCount * 2 <= Members.Length && Members.Length > 2 && tick - RegroupTick > 400)
             {
                 StartRegroup(world, tick);
                 return;
@@ -99,7 +104,9 @@ namespace Frente.Core
             if (RallyReached) return;
             bool gathered = Gathered();
             AtRally = AtRally || gathered;
-            if ((gathered && !Coordinated) || CloseContact(tick) || tick - ApproachTick > 900) RallyReached = true;
+            // En un ataque general, la salida la da el mando.
+            if (Coordinated) return;
+            if (gathered || CloseContact(tick) || tick - ApproachTick > 600) RallyReached = true;
         }
 
         private bool Gathered()
@@ -136,11 +143,7 @@ namespace Frente.Core
             RegroupTick = tick;
             RallyReached = false;
             double homeX = Side == 0 ? 24.0 : world.Width - 24.0;
-            int cell = world.NearestFree((CenterX + homeX) / 2.0, CenterY, mirror);
-            RallyX = world.CellX(cell);
-            RallyY = world.CellY(cell);
-            Sector front = world.Sectors[SectorIndex];
-            AssignSlots(world, RallyX, RallyY, 13.0, 2, front.X, front.Y, RallySlotX, RallySlotY);
+            SetRally(world, world.Sectors[SectorIndex], (CenterX + homeX) / 2.0, CenterY);
         }
 
         /// <summary>El mando pasa al superviviente con más experiencia.</summary>
@@ -174,21 +177,32 @@ namespace Frente.Core
             Sector target = world.Sectors[SectorIndex];
             double dx = target.X - CenterX;
             double dy = target.Y - CenterY;
-            double distance = Math.Sqrt(dx * dx + dy * dy);
-            // Un ataque conjunto se prepara más lejos, fuera de la vista de los defensores.
-            double back = Coordinated ? 75.0 : 30.0;
-            RallyReached = distance < back + 15.0 && !Coordinated;
+            double distance = Math.Max(1.0, Math.Sqrt(dx * dx + dy * dy));
+            if (Coordinated)
+            {
+                // Línea de partida común, fuera de la vista de los defensores.
+                double home = Side == 0 ? -1.0 : 1.0;
+                RallyReached = false;
+                SetRally(world, target, target.X + home * 82.0, target.Y + LinePosition * 26.0);
+                return;
+            }
+            RallyReached = distance < 45.0;
             if (!RallyReached)
             {
                 // Punto de reunión a un lado del objetivo: cada escuadra llega por un sitio distinto.
                 double side = (Index % 2 == 0) == Flanking ? 1.0 : -1.0;
-                double rx = target.X - dx / distance * back - dy / distance * side * 20.0;
-                double ry = target.Y - dy / distance * back + dx / distance * side * 20.0;
-                int cell = world.NearestFree(rx, ry, mirror);
-                RallyX = world.CellX(cell);
-                RallyY = world.CellY(cell);
-                AssignSlots(world, RallyX, RallyY, 13.0, 2, target.X, target.Y, RallySlotX, RallySlotY);
+                double rx = target.X - dx / distance * 30.0 - dy / distance * side * 20.0;
+                double ry = target.Y - dy / distance * 30.0 + dx / distance * side * 20.0;
+                SetRally(world, target, rx, ry);
             }
+        }
+
+        private void SetRally(World world, Sector front, double x, double y)
+        {
+            int cell = world.NearestFree(Math.Max(8.0, Math.Min(world.Width - 8.0, x)), Math.Max(8.0, Math.Min(world.Height - 8.0, y)), mirror);
+            RallyX = world.CellX(cell);
+            RallyY = world.CellY(cell);
+            AssignSlots(world, RallyX, RallyY, 13.0, 2, front.X, front.Y, RallySlotX, RallySlotY);
         }
 
         /// <summary>Reparte puestos alrededor de un punto, con preferencia por los que protegen del frente.</summary>

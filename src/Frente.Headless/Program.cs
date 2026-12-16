@@ -18,7 +18,7 @@ namespace Frente.Headless
             long firstSeed = args.Length > 1 ? long.Parse(args[1]) : 1L;
             int count = args.Length > 2 ? int.Parse(args[2]) : 1;
             int[] wins = new int[3];
-            Console.WriteLine("semilla;ganador;segundos;motivo;bajas;disparos;acierto%;atasco%;cubierto%;cambios_min_bot;sectores_perdidos;respuestas;respuesta_s;remontada%;vuelcos;cambios_sector;huella");
+            Console.WriteLine("semilla;ganador;segundos;motivo;bajas;disparos;acierto%;atasco%;cubierto%;cambios_min_bot;sectores_perdidos;respuestas;respuesta_s;margen%;lider_mitad_gana%;remontada%;vuelcos;cambios_sector;huella");
             for (int i = 0; i < count; i++)
             {
                 long seed = firstSeed + i;
@@ -31,12 +31,16 @@ namespace Frente.Headless
                 double worst1 = 0.0;
                 int lead = 0;
                 int leadChanges = 0;
+                // Quién iba por delante cuando se había gastado la mitad de las fuerzas.
+                int halfLeader = -2;
                 while (!sim.Finished)
                 {
                     if (replay != null) replay.Capture();
                     sim.Step();
                     if (sim.Tick % 20 != 0) continue;
                     double balance = (sim.Reinforcements[0] + sim.AliveCount(0) - sim.Reinforcements[1] - sim.AliveCount(1)) / full;
+                    double left = sim.Reinforcements[0] + sim.AliveCount(0) + sim.Reinforcements[1] + sim.AliveCount(1);
+                    if (halfLeader == -2 && left < full) halfLeader = balance > 0.0 ? 0 : balance < 0.0 ? 1 : -1;
                     worst0 = Math.Min(worst0, balance);
                     worst1 = Math.Min(worst1, -balance);
                     int now = balance > 0.05 ? 1 : balance < -0.05 ? -1 : 0;
@@ -56,6 +60,8 @@ namespace Frente.Headless
                     + ";" + Percent(m.CoveredDecisions, m.ThreatenedDecisions) + ";" + (int)(m.ActionChanges / botMinutes)
                     + ";" + m.SectorLosses + ";" + m.SectorResponses + ";"
                     + (m.SectorResponses == 0 ? 0 : m.ResponseTicks / m.SectorResponses / Simulation.TicksPerSecond)
+                    + ";" + (sim.Winner < 0 ? 0 : Percent(sim.Reinforcements[sim.Winner] + sim.AliveCount(sim.Winner), full))
+                    + ";" + (halfLeader == sim.Winner ? 100 : 0)
                     + ";" + (winnerWorst <= -0.1 ? 100 : 0) + ";" + leadChanges + ";" + m.SectorChanges + ";" + sim.Checksum());
             }
             Console.WriteLine("victorias bando 0: " + wins[1] + " · bando 1: " + wins[2] + " · empates: " + wins[0]);

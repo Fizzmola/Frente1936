@@ -19,6 +19,10 @@ namespace Frente.Core
         /// <summary>Contraataque en marcha: sector elegido y hasta cuándo se insiste.</summary>
         private int mainTarget = -1;
         private int mainUntil;
+        private bool gathering;
+        private bool assaulting;
+        private int phaseTick;
+        private int consolidateUntil;
 
         public Commander(World world, int side, Squad[] squads, int population)
         {
@@ -44,11 +48,11 @@ namespace Frente.Core
                 if (s.Owner == Side) mine++;
                 else if (s.Owner >= 0) theirs++;
             }
-            // Por detrás en sectores, concentra: gana uno con superioridad en vez de perder en todos.
+            // Por detrás en sectores, todo el bando se concentra en recuperar uno.
             bool behind = theirs > mine;
-            double crowding = behind ? 0.1 : 0.4;
-            ChooseMainTarget(behind, tick);
-            ReleaseGathered(tick);
+            if (!behind) mainTarget = -1;
+            DirectCounterattack(behind, tick);
+            if (gathering || assaulting) return;
             foreach (Squad q in Squads)
             {
                 bool attacking = q.SectorIndex >= 0 && world.Sectors[q.SectorIndex].Owner != Side;
@@ -74,7 +78,7 @@ namespace Frente.Core
                     {
                         // Cada bando recorre los sectores desde su propia izquierda: sin ventaja por el orden.
                         int i = Side == 0 ? n : world.Sectors.Length - 1 - n;
-                        double score = Value(Squads[k], i, tick) - assigned[i] * crowding + (i == mainTarget ? 0.6 : 0.0);
+                        double score = Value(Squads[k], i, tick) - assigned[i] * 0.4;
                         if (score > bestScore)
                         {
                             bestScore = score;
@@ -87,10 +91,7 @@ namespace Frente.Core
                 placed[bestSquad] = true;
                 assigned[bestSector]++;
                 Squad chosen = Squads[bestSquad];
-                bool joining = behind && Squads.Length > 1 && bestSector == mainTarget;
-                bool changed = bestSector != chosen.SectorIndex || (joining && !chosen.Coordinated);
-                chosen.Coordinated = joining;
-                if (changed) chosen.Order(world, bestSector, tick, ThreatX(bestSector), ThreatY(bestSector));
+                if (bestSector != chosen.SectorIndex) chosen.Order(world, bestSector, tick, ThreatX(bestSector), ThreatY(bestSector));
             }
         }
 
@@ -131,19 +132,89 @@ namespace Frente.Core
             mainUntil = tick + 1800;
         }
 
-        /// <summary>Da la salida a las escuadras que comparten objetivo cuando están todas listas.</summary>
-        private void ReleaseGathered(int tick)
+        /// <summary>
+        /// Alterna reunión y asalto general. Atacar por goteo contra quien se defiende solo
+        /// regala bajas: se sale cuando hay gente suficiente y se para cuando ya no la hay.
+        /// </summary>
+        private void DirectCounterattack(bool behind, int tick)
+        {
+            if (!behind || Squads.Length < 2)
+            {
+                if (assaulting || gathering) Release(tick, false);
+                gathering = false;
+                assaulting = false;
+                return;
+            }
+            int alive = 0;
+            int total = 0;
+            int ready = 0;
+            bool reinforcements = true;
+            foreach (Squad q in Squads)
+            {
+                alive += q.AliveCount;
+                total += q.Members.Length;
+                if (q.AtRally && q.AliveCount > 0) ready += q.AliveCount;
+                reinforcements = q.ReinforcementsLeft;
+            }
+            bool won = mainTarget >= 0 && world.Sectors[mainTarget].Owner == Side;
+            if (assaulting && won)
+            {
+                // Objetivo tomado: primero se defiende lo ganado; el siguiente asalto, después.
+                assaulting = false;
+                consolidateUntil = tick + 900;
+                mainTarget = -1;
+                foreach (Squad q in Squads) q.Committed = false;
+            }
+            if (!assaulting && !gathering && tick < consolidateUntil) return;
+            if (assaulting)
+            {
+                bool spent = alive * 100 < total * 40 || tick - phaseTick > 1300;
+                if (spent && reinforcements) assaulting = false;
+                else return;
+            }
+            if (!gathering)
+            {
+                gathering = true;
+                phaseTick = tick;
+                mainTarget = -1;
+                ChooseMainTarget(true, tick);
+                for (int k = 0; k < Squads.Length; k++)
+                {
+                    Squad q = Squads[k];
+                    q.Regrouping = false;
+                    q.Committed = false;
+                    q.Coordinated = true;
+                    double place = Squads.Length == 1 ? 0.0 : 2.0 * k / (Squads.Length - 1) - 1.0;
+                    q.LinePosition = Side == 0 ? place : -place;
+                    q.Order(world, mainTarget, tick, ThreatX(mainTarget), ThreatY(mainTarget));
+                }
+                return;
+            }
+            bool strong = alive * 100 >= total * 80 && ready * 100 >= alive * 70;
+            if (strong || !reinforcements || tick - phaseTick > 900)
+            {
+                gathering = false;
+                assaulting = true;
+                phaseTick = tick;
+                Release(tick, true);
+            }
+        }
+
+        private void Release(int tick, bool assault)
         {
             foreach (Squad q in Squads)
             {
-                if (!q.AtRally || q.RallyReached || q.Regrouping) continue;
-                bool ready = true;
-                foreach (Squad other in Squads)
+                q.Coordinated = false;
+                q.Committed = assault;
+                q.RallyReached = true;
+                q.AssaultTick = tick;
+                if (!assault) continue;
+                // Salir todos juntos da ánimo.
+                foreach (Soldier s in q.Members)
                 {
-                    bool pending = other.AliveCount > 0 && other.SectorIndex == q.SectorIndex && !other.AtRally && !other.RallyReached && !other.Regrouping;
-                    if (pending) ready = false;
+                    s.Morale = Math.Min(1.0, s.Morale + 0.3);
+                    s.Mind.Shaken = false;
                 }
-                if (ready || tick - q.ApproachTick > 700) q.RallyReached = true;
             }
         }
 
