@@ -2,6 +2,8 @@
 version 1
 name Ofensiva 32 contra 32
 size 240 160
+side 0 Republicanos
+side 1 Nacionales
 symmetry 180
 
 # x y ancho alto. La otra mitad se obtiene girando 180 grados.

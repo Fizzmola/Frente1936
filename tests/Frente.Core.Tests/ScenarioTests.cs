@@ -171,7 +171,7 @@ namespace Frente.Core.Tests
             Assert.True(SaveGame.Load("").Sim == null);
             Assert.True(SaveGame.Load(saved.Substring(0, 900)).Sim == null);
             Assert.Equal("el archivo está dañado", SaveGame.Load(saved.Replace(" 100 ", " 101 ").Replace(" 10 ", " 11 ")).Error);
-            Assert.Equal("la batalla se guardó con otra versión del juego", SaveGame.Load(saved.Replace("BATALLA 2", "BATALLA 3")).Error);
+            Assert.Equal("la batalla se guardó con otra versión del juego", SaveGame.Load(saved.Replace("BATALLA " + StateCodec.Version, "BATALLA " + (StateCodec.Version + 1))).Error);
         }
 
         private static void ThirtyBattles(string name, int phases)

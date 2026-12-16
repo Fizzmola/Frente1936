@@ -3,6 +3,8 @@
 version 1
 name Frente 32 contra 32
 size 240 160
+side 0 Republicanos
+side 1 Nacionales
 symmetry 180
 
 cover 34 24 8 2

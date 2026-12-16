@@ -78,6 +78,7 @@ namespace Frente.Core
             double dy = enemy.Y - observer.Y;
             double chance = Math.Max(0.06, 1.1 - Math.Sqrt(dx * dx + dy * dy) / ViewRange);
             if (enemy.Crouched) chance *= 0.5;
+            if (enemy.Prone) chance *= 0.5;
             if (enemy.Speed > 2.0) chance *= 1.3;
             if (tick - enemy.LastShotTick < 20) chance *= 2.0;
             return rng.NextDouble() < chance;

@@ -80,11 +80,15 @@ namespace Frente.Core
         private readonly int[] lossTick;
         private readonly int[] lossSide;
         private bool replan;
+        private int difficulty;
+        private int humanSide;
 
         public Simulation(World world, MatchConfig config, Rule[] rules)
         {
             World = world;
             this.rules = rules;
+            difficulty = config.Difficulty;
+            humanSide = config.HumanSide;
             rng = new Rng(config.Seed);
             perception = new Perception(world, rng);
             brain = new BotBrain(world);
@@ -216,6 +220,7 @@ namespace Frente.Core
             s.Intent.LookY = wanted.LookY;
             s.Intent.Run = wanted.Run;
             s.Intent.Crouch = wanted.Crouch;
+            s.Intent.Prone = wanted.Prone;
             s.Intent.Fire = wanted.Fire;
             s.Intent.Aim = wanted.Aim;
             s.Intent.Reload = wanted.Reload;
@@ -267,6 +272,8 @@ namespace Frente.Core
             Finished = c.Flag(Finished);
             Winner = c.Whole(Winner);
             replan = c.Flag(replan);
+            difficulty = c.Whole(difficulty);
+            humanSide = c.Whole(humanSide);
             rng.Sync(c);
             c.Wholes(Reinforcements);
             c.Reals(World.BaseX);
@@ -363,9 +370,11 @@ namespace Frente.Core
             if (look > 0.001) Turn(s, intent.LookX / look, intent.LookY / look);
 
             double length = Math.Sqrt(intent.MoveX * intent.MoveX + intent.MoveY * intent.MoveY);
-            s.Crouched = intent.Crouch;
-            bool running = intent.Run && !intent.Crouch && !s.Winded;
-            double limit = intent.Crouch ? 1.5 : running ? 5.2 : 3.0;
+            // Solo un jugador se tumba por ahora; la IA aún no sabe decidir cuándo conviene.
+            s.Prone = intent.Prone && s.ControllerId != Soldier.AiController;
+            s.Crouched = intent.Crouch || s.Prone;
+            bool running = intent.Run && !s.Crouched && !s.Winded;
+            double limit = s.Prone ? 0.7 : s.Crouched ? 1.5 : running ? 5.2 : 3.0;
             bool aiming = intent.Aim && !running && s.ReloadUntil == 0;
             if (aiming) limit = Math.Min(limit, 1.4);
             double startX = s.X;
@@ -444,9 +453,10 @@ namespace Frente.Core
             // El arma dispersa igual para todos. El pulso de la IA es un error añadido;
             // el del jugador ya lo pone su propia mano.
             double spread = weapon.Spread + 0.05 * (1.0 - shooter.Steady) + 0.08 * shooter.Suppression + 0.02 * shooter.Fatigue;
-            if (shooter.ControllerId == Soldier.AiController) spread += 0.043 + 0.03 * (1.0 - shooter.Experience);
+            if (shooter.ControllerId == Soldier.AiController) spread += AiError(shooter) * (0.043 + 0.03 * (1.0 - shooter.Experience));
             if (shooter.Speed > 0.5) spread += 0.03;
             if (shooter.Crouched) spread *= 0.8;
+            if (shooter.Prone) spread *= 0.8;
             shooter.Steady *= weapon.Automatic() ? 0.9 : 0.4;
             double e = rng.NextCentered() * spread;
             double ux = shooter.LookX - shooter.LookY * e;
@@ -466,7 +476,7 @@ namespace Frente.Core
                 double across = Math.Abs(dx * uy - dy * ux);
                 if (across > 2.0 || !World.LineOfSight(shooter.X, shooter.Y, t.X, t.Y)) continue;
                 t.Suppression = Math.Min(1.0, t.Suppression + 0.22);
-                double width = t.Crouched ? 0.28 : 0.38;
+                double width = t.Prone ? 0.2 : t.Crouched ? 0.28 : 0.38;
                 // Acertar a quien corre es más difícil cuanto más lejos está.
                 if (t.Speed > 2.0) width *= Math.Max(0.35, 1.0 - along / 70.0);
                 if (across < width && along < nearest)
@@ -489,6 +499,13 @@ namespace Frente.Core
             victim.PendingDamage += weapon.DamageMin + rng.NextDouble() * (weapon.DamageMax - weapon.DamageMin);
             victim.PendingFrom = shooter.Id;
             Events.Add(new GameEvent(Tick, GameEvent.Hit, victim.Id, shooter.Id, victim.X, victim.Y));
+        }
+
+        /// <summary>Error de mano de un bot según la dificultad. Solo afecta a los enemigos del jugador.</summary>
+        private double AiError(Soldier shooter)
+        {
+            if (humanSide < 0 || shooter.Side == humanSide) return 1.0;
+            return difficulty <= 0 ? 1.6 : difficulty >= 2 ? 0.7 : 1.0;
         }
 
         private void Wound(Soldier s)
@@ -544,6 +561,7 @@ namespace Frente.Core
             s.Winded = false;
             s.Morale = 0.65 + 0.35 * s.Experience;
             s.Crouched = false;
+            s.Prone = false;
             s.NextShotTick = Tick;
             s.LastShotTick = -1000;
             s.Rounds = s.MagazineSize();

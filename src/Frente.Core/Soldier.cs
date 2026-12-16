@@ -48,6 +48,8 @@ namespace Frente.Core
         /// <summary>Apuntar: se anda despacio y el arma se estabiliza.</summary>
         public bool Aim;
         public bool Reload;
+        /// <summary>Cuerpo a tierra: casi no se avanza, pero se ofrece menos blanco y se apunta mejor.</summary>
+        public bool Prone;
 
         public void Sync(StateCodec c)
         {
@@ -57,6 +59,7 @@ namespace Frente.Core
             LookY = c.Real(LookY);
             Run = c.Flag(Run);
             Crouch = c.Flag(Crouch);
+            Prone = c.Flag(Prone);
             Fire = c.Flag(Fire);
             Aim = c.Flag(Aim);
             Reload = c.Flag(Reload);
@@ -70,6 +73,7 @@ namespace Frente.Core
             Fire = false;
             Aim = false;
             Reload = false;
+            Prone = false;
         }
     }
 
@@ -97,6 +101,8 @@ namespace Frente.Core
         public double LookX;
         public double LookY;
         public bool Crouched;
+        /// <summary>Tumbado. También cuenta como agachado para ocultarse y cubrirse.</summary>
+        public bool Prone;
         public double Speed;
         public double Health = 100.0;
         public double Suppression;
@@ -157,6 +163,7 @@ namespace Frente.Core
             LookX = c.Real(LookX);
             LookY = c.Real(LookY);
             Crouched = c.Flag(Crouched);
+            Prone = c.Flag(Prone);
             Speed = c.Real(Speed);
             Health = c.Real(Health);
             Suppression = c.Real(Suppression);

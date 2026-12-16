@@ -53,6 +53,52 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
+        public void LyingDownIsSlowerAndHarderToHit()
+        {
+            Simulation sim = Create(MatchConfig.Skirmish10(5));
+            Soldier[] pair = Duel(sim, 60, 80, 180, 80);
+            Soldier me = pair[0];
+            Assert.True(sim.AssignController(me.Id, 1));
+            Intent move = new Intent { MoveX = 1.0, LookX = 1.0, Prone = true };
+            double start = me.X;
+            for (int i = 0; i < 20; i++)
+            {
+                sim.Submit(1, me.Id, move);
+                sim.Step();
+            }
+            Assert.True(me.Prone && me.Crouched);
+            Assert.InRange(me.X - start, 0.3, 1.0);
+            // La IA no se queda tumbada al recuperar al soldado.
+            sim.AssignController(me.Id, Soldier.AiController);
+            sim.Step();
+            Assert.False(me.Prone);
+        }
+
+        [Fact]
+        public void DifficultyOnlyChangesTheEnemyBotsAim()
+        {
+            Assert.True(EnemyKills(0) < EnemyKills(2));
+        }
+
+        private static int EnemyKills(int difficulty)
+        {
+            int total = 0;
+            for (int seed = 1; seed <= 6; seed++)
+            {
+                MatchConfig config = MatchConfig.Skirmish10(seed);
+                config.Difficulty = difficulty;
+                config.HumanSide = 0;
+                Simulation sim = Create(config);
+                Run(sim, 2400);
+                foreach (Soldier s in sim.Soldiers)
+                {
+                    if (s.Side == 1) total += s.Kills;
+                }
+            }
+            return total;
+        }
+
+        [Fact]
         public void ThirtyTwoAgainstThirtyTwoFinishes()
         {
             Simulation sim = Create(MatchConfig.Battle32(1));

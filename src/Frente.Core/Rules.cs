@@ -231,6 +231,11 @@ namespace Frente.Core
         public int[] SquadKinds = new int[] { 0, 1, 0, 2, 0, 0 };
         /// <summary>Solo para mostrar. La lógica usa 0 y 1.</summary>
         public readonly string[] SideNames = new string[] { "Azul", "Rojo" };
+        /// <summary>Puntería de los bots enemigos del jugador: 0 recluta, 1 veterano, 2 élite.
+        /// Solo cambia el error de su mano; nunca les da información que no tengan.</summary>
+        public int Difficulty = 1;
+        /// <summary>Bando del jugador, o -1 si solo hay bots: entonces la dificultad no se aplica.</summary>
+        public int HumanSide = -1;
 
         public static MatchConfig Skirmish10(long seed)
         {

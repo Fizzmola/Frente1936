@@ -9,7 +9,8 @@ namespace Frente.Core
     /// </summary>
     public sealed class StateCodec
     {
-        public const int Version = 2;
+        /// <summary>3: postura tumbada y dificultad de la IA.</summary>
+        public const int Version = 3;
         private readonly StringBuilder output;
         private readonly char[] input;
         private int at;
