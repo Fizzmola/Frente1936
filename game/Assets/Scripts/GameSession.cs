@@ -123,6 +123,11 @@ namespace Frente.Game
             rig.BeginBattle(side);
         }
 
+        public void Say(string message)
+        {
+            Message = message;
+        }
+
         public void Restart()
         {
             StartBattle(Scenario, playedSide);

@@ -75,7 +75,7 @@ namespace Frente.Core
                 Sector front = world.Sectors[squad.SectorIndex];
                 late = Distance(me.X, me.Y, front.X, front.Y) > 78.0;
             }
-            bool gathering = !squad.RallyReached || late;
+            bool gathering = !squad.RallyReached || squad.Following || late;
             double goalX = gathering ? squad.RallySlotX[me.Member] : squad.SlotX[me.Member];
             double goalY = gathering ? squad.RallySlotY[me.Member] : squad.SlotY[me.Member];
             double goalDistance = Distance(me.X, me.Y, goalX, goalY);
@@ -88,10 +88,10 @@ namespace Frente.Core
             double bestValue = 0.2;
             string reason = "mantiene su puesto";
 
-            if (squad.SectorIndex >= 0 && goalDistance > 1.5)
+            if ((squad.SectorIndex >= 0 || squad.Following) && goalDistance > 1.5)
             {
                 double value = 0.55;
-                string why = squad.Regrouping ? "se repliega para reorganizarse" : gathering ? "va al punto de reunión" : "avanza hacia el sector";
+                string why = squad.Following ? "se reúne con su jefe" : squad.Regrouping ? "se repliega para reorganizarse" : gathering ? "va al punto de reunión" : "avanza hacia el sector";
                 double squadDistance = Distance(squad.CenterX, squad.CenterY, goalX, goalY);
                 if (squad.AliveCount > 1 && goalDistance > 16.0 && goalDistance + 16.0 < squadDistance)
                 {

@@ -35,7 +35,7 @@
 | F02-009 | HECHA | 2 | CRITICO | Armas, clases y bandos en datos | F02-002 | — |
 | F03-004 | HECHA | 2 | CRITICO | Despliegue, configuración de partida y espectador | F01-004 | — |
 | F02-010 | PENDIENTE | 2 | CRITICO | Menos dudas con el mando adaptable | F02-007 | — |
-| F02-011 | PENDIENTE | 2 | CRITICO | Órdenes del jugador a su escuadra | F03-004 | — |
+| F02-011 | HECHA | 2 | CRITICO | Órdenes del jugador a su escuadra | F03-004 | — |
 
 ## F00-A05 · Validación real en el PC Windows
 
@@ -124,13 +124,3 @@ Los cambios de acción subieron de 16,8 a 19,8 por bot y minuto en 32 contra 32.
 **Aceptación:**
 
 - (pruebas) Por debajo de 17,5 con líder a mitad de partida por debajo del 88 %
-
-## F02-011 · Órdenes del jugador a su escuadra
-
-Quien lleva al jefe puede ordenar atacar, defender o reunirse. La escuadra obedece o explica por qué no puede (GAME_DESIGN.md, nivel 5).
-
-**Fuera de alcance:** Mando de otras escuadras y vista táctica.
-
-**Aceptación:**
-
-- (pruebas) La orden sustituye a la del mando mientras dura y se guarda con la batalla

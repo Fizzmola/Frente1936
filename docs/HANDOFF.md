@@ -2,15 +2,15 @@
 
 > Lo actualiza el gestor. Si difiere de Git, prevalece Git.
 
-- **Tarea / estado:** F03-004 Despliegue, configuración de partida y espectador · HECHA
+- **Tarea / estado:** F02-011 Órdenes del jugador a su escuadra · HECHA
 - **Último agente:** claude (sesión remota)
-- **Rama:** `task/F03-004-despliegue` · checkpoint anterior `91bedca05b46`
+- **Rama:** `task/F02-011-ordenes` · checkpoint anterior `f4c36639b2c4`
 - **Última sincronización conocida:** GitHub, desde la sesión remota
-- **Objetivo:** Elegir bando, clase, escuadra, tamaño y refuerzos; cambiar de soldado en una lista; cámara automática.
-- **Resumen:** Escrito y compilado contra firmas mínimas.
+- **Objetivo:** Quien lleva al jefe puede ordenar atacar, defender o reunirse. La escuadra obedece o explica por qué no puede (GAME_DESIGN.md, nivel 5).
+- **Resumen:** El jefe ordena ir a un sector, reunirse o volver al plan. La orden dura 90 s, se guarda con la batalla y se explica si no se puede.
 - **Motivo del resultado:** —
 - **Pendiente:** —
-- **Limitaciones:** Sin abrir en Unity.
+- **Limitaciones:** Los controles no se han probado en Unity.
 - **Bloqueos:** ninguno
 
 ## Archivos modificados
@@ -23,6 +23,6 @@
 
 ## Siguiente acción
 
-Lo primero es que el usuario abra game/ en Unity 6.3 y corregir lo que falle (F01-001). Sin Unity: F02-011 y F02-010.
+Lo primero es que el usuario abra game/ en Unity 6.3 y corregir lo que falle (F01-001). Sin Unity: F02-010.
 
 Siguiente tarea seleccionable: F02-010 · perfil CRITICO

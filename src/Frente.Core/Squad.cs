@@ -41,6 +41,10 @@ namespace Frente.Core
         public double ApproachDistance = 82.0;
         /// <summary>Guarda lo conquistado mientras el resto asalta.</summary>
         public bool Garrison;
+        /// <summary>Hasta cuándo obedece al jugador en vez de al mando del bando.</summary>
+        public int PlayerUntil;
+        /// <summary>Reunida en torno a su jefe y moviéndose con él.</summary>
+        public bool Following;
 
         public double CenterX;
         public double CenterY;
@@ -91,6 +95,8 @@ namespace Frente.Core
             ApproachAngle = c.Real(ApproachAngle);
             ApproachDistance = c.Real(ApproachDistance);
             Garrison = c.Flag(Garrison);
+            PlayerUntil = c.Whole(PlayerUntil);
+            Following = c.Flag(Following);
             CenterX = c.Real(CenterX);
             CenterY = c.Real(CenterY);
             AliveCount = c.Whole(AliveCount);
@@ -126,6 +132,12 @@ namespace Frente.Core
             CenterY /= AliveCount;
             if (!leaderAlive) Promote();
             MovingHalf = tick / 80 % 2;
+            if (tick >= PlayerUntil) Following = false;
+            if (Following)
+            {
+                FollowLeader(world);
+                return;
+            }
             if (SectorIndex < 0) return;
             if (Regrouping)
             {
@@ -148,6 +160,48 @@ namespace Frente.Core
             // En un ataque general, la salida la da el mando.
             if (Coordinated) return;
             if (gathered || CloseContact(tick) || tick - ApproachTick > 600) RallyReached = true;
+        }
+
+        private void FollowLeader(World world)
+        {
+            foreach (Soldier s in Members)
+            {
+                if (s.Id != LeaderId || !s.Alive) continue;
+                double dx = s.X - RallyX;
+                double dy = s.Y - RallyY;
+                // Con un paso corto del jefe no se recolocan todos.
+                if (dx * dx + dy * dy < 5.0 * 5.0) return;
+                SetRally(world, s.X + s.LookX * 40.0, s.Y + s.LookY * 40.0, s.X, s.Y);
+                return;
+            }
+        }
+
+        /// <summary>Deja el plan del bando y se reúne con su jefe.</summary>
+        public void Follow(World world, int until)
+        {
+            LeavePlan(until);
+            Following = true;
+            RallyReached = false;
+            RallyX = -1000.0;
+            FollowLeader(world);
+        }
+
+        /// <summary>Deja el plan del bando y va a un sector: lo ataca o lo defiende según de quién sea.</summary>
+        public void GoTo(World world, int sector, int tick, int until)
+        {
+            LeavePlan(until);
+            Sector s = world.Sectors[sector];
+            Order(world, sector, tick, s.X + mirror * 60.0, s.Y);
+        }
+
+        private void LeavePlan(int until)
+        {
+            PlayerUntil = until;
+            Following = false;
+            Garrison = false;
+            Coordinated = false;
+            Committed = false;
+            Regrouping = false;
         }
 
         private bool Gathered()
@@ -184,7 +238,7 @@ namespace Frente.Core
             RegroupTick = tick;
             RallyReached = false;
             double homeX = Side == 0 ? world.BaseX[0] + 14.0 : world.BaseX[1] - 14.0;
-            SetRally(world, world.Sectors[SectorIndex], (CenterX + homeX) / 2.0, CenterY);
+            SetRally(world, world.Sectors[SectorIndex].X, world.Sectors[SectorIndex].Y, (CenterX + homeX) / 2.0, CenterY);
         }
 
         /// <summary>El mando pasa al superviviente con más experiencia.</summary>
@@ -225,7 +279,7 @@ namespace Frente.Core
                 double ux = Math.Cos(ApproachAngle) * -mirror;
                 double uy = Math.Sin(ApproachAngle) * -mirror;
                 RallyReached = false;
-                SetRally(world, target, target.X + ux * ApproachDistance + uy * LinePosition * 26.0, target.Y + uy * ApproachDistance - ux * LinePosition * 26.0);
+                SetRally(world, target.X, target.Y, target.X + ux * ApproachDistance + uy * LinePosition * 26.0, target.Y + uy * ApproachDistance - ux * LinePosition * 26.0);
                 return;
             }
             RallyReached = distance < 45.0;
@@ -235,16 +289,16 @@ namespace Frente.Core
                 double side = (Index % 2 == 0) == Flanking ? 1.0 : -1.0;
                 double rx = target.X - dx / distance * 30.0 - dy / distance * side * 20.0;
                 double ry = target.Y - dy / distance * 30.0 + dx / distance * side * 20.0;
-                SetRally(world, target, rx, ry);
+                SetRally(world, target.X, target.Y, rx, ry);
             }
         }
 
-        private void SetRally(World world, Sector front, double x, double y)
+        private void SetRally(World world, double frontX, double frontY, double x, double y)
         {
             int cell = world.NearestFree(Math.Max(8.0, Math.Min(world.Width - 8.0, x)), Math.Max(8.0, Math.Min(world.Height - 8.0, y)), mirror);
             RallyX = world.CellX(cell);
             RallyY = world.CellY(cell);
-            AssignSlots(world, RallyX, RallyY, 13.0, 2, front.X, front.Y, RallySlotX, RallySlotY);
+            AssignSlots(world, RallyX, RallyY, 13.0, 2, frontX, frontY, RallySlotX, RallySlotY);
         }
 
         /// <summary>Reparte puestos alrededor de un punto, con preferencia por los que protegen del frente.</summary>

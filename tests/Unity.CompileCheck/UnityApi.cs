@@ -162,6 +162,7 @@ namespace UnityEngine
         public static float Cos(float f) { return f; }
         public static float Exp(float f) { return f; }
         public static float Abs(float f) { return f; }
+        public static float DeltaAngle(float a, float b) { return a; }
         public static float Atan2(float y, float x) { return y; }
         public static float Lerp(float a, float b, float t) { return a; }
         public static float Clamp(float v, float a, float b) { return v; }
@@ -194,7 +195,7 @@ namespace UnityEngine
         public static CursorLockMode lockState { get; set; }
         public static bool visible { get; set; }
     }
-    public enum KeyCode { Tab, Escape, C, E, F, P, Q, R, V, M, G, B, Space, Alpha1, Alpha2, Alpha3, F1, F5, F9, LeftShift, LeftControl }
+    public enum KeyCode { Tab, Escape, C, E, F, P, Q, R, V, M, G, B, T, Y, H, Space, Alpha1, Alpha2, Alpha3, F1, F5, F9, LeftShift, LeftControl }
     public static class Input
     {
         public static bool GetKey(KeyCode k) { return false; }

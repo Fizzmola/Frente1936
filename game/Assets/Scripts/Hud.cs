@@ -386,6 +386,7 @@ namespace Frente.Game
                 Fill(new Rect(width * 0.94f, 0f, width * 0.06f, height), dark);
             }
             if (diagnosis && !mine) Small(new Rect(24f, height - 112f, 600f, 24f), "IA: " + me.Mind.Reason, Color.yellow);
+            if (mine && me.Role == Role.Leader) Small(new Rect(12f, height - 112f, 620f, 24f), "Mandas la escuadra · T: al sector que miras · Y: conmigo · H: plan general", new Color(1f, 0.95f, 0.7f));
             if (mine && sim.Tick < 400) Small(new Rect(12f, 76f, width - 24f, 24f), "WASD · Botón derecho: apuntar · R: recargar · Mayús: correr · C: agacharse · Tab: otro soldado · M: elegir soldado · V: cámara · F: observar · F5 y F9: guardar y cargar", new Color(1f, 1f, 1f, 0.8f));
         }
 

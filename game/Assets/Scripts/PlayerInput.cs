@@ -76,9 +76,46 @@ namespace Frente.Game
             }
             if (Input.GetKeyDown(KeyCode.R)) reloadLatched = true;
             if (Input.GetKeyDown(KeyCode.C) || Input.GetKeyDown(KeyCode.LeftControl)) crouched = !crouched;
+            if (Controlling()) GiveOrders();
             if (Controlling() && Input.GetKeyDown(KeyCode.Tab)) session.Seat.Next(session.Sim);
             // Tras caer, saltarse la espera.
             if (!Controlling() && session.Seat != null && rig.Mode != ViewMode.Free && Input.GetKeyDown(KeyCode.Space)) session.Seat.Enter(session.Sim);
+        }
+
+        private void GiveOrders()
+        {
+            if (Input.GetKeyDown(KeyCode.T))
+            {
+                int sector = LookedSector();
+                Report(Simulation.OrderSector, sector, sector < 0 ? "" : "Escuadra, al sector " + session.Sim.World.Sectors[sector].Name);
+            }
+            if (Input.GetKeyDown(KeyCode.Y)) Report(Simulation.OrderFollow, -1, "Escuadra, conmigo");
+            if (Input.GetKeyDown(KeyCode.H)) Report(Simulation.OrderCancel, -1, "Escuadra, seguid el plan general");
+        }
+
+        private void Report(int order, int sector, string done)
+        {
+            string problem = session.Sim.OrderSquad(GameSession.PlayerId, session.Seat.SoldierId, order, sector);
+            session.Say(problem == "" ? done : "No puede ser: " + problem);
+        }
+
+        /// <summary>Sector en disputa más cercano a donde se mira, en un cono de 25 grados.</summary>
+        private int LookedSector()
+        {
+            Vector3 from = session.PositionOf(session.Seat.SoldierId);
+            float best = 25f;
+            int found = -1;
+            for (int i = 0; i < session.Sim.World.Sectors.Length; i++)
+            {
+                Sector s = session.Sim.World.Sectors[i];
+                if (!s.Active) continue;
+                Vector3 d = session.ToWorld(s.X, s.Y) - from;
+                float angle = Mathf.Abs(Mathf.DeltaAngle(rig.Yaw, Mathf.Atan2(d.x, d.z) * 180f / Mathf.PI));
+                if (angle >= best) continue;
+                best = angle;
+                found = i;
+            }
+            return found;
         }
 
         private static void SetCursor(bool locked)

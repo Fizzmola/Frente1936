@@ -170,6 +170,41 @@ namespace Frente.Core
             return true;
         }
 
+        public const int OrderCancel = 0;
+        public const int OrderSector = 1;
+        public const int OrderFollow = 2;
+        private const int OrderTicks = 90 * TicksPerSecond;
+
+        /// <summary>
+        /// Orden del jugador a su escuadra. Devuelve "" si se acepta o el motivo si no.
+        /// Dura 90 segundos; después la escuadra vuelve al plan del bando.
+        /// </summary>
+        public string OrderSquad(int controllerId, int soldierId, int order, int sector)
+        {
+            Soldier s = Soldiers[soldierId];
+            if (controllerId == Soldier.AiController || s.ControllerId != controllerId || !s.Alive) return "no controlas a ese soldado";
+            if (s.Role != Role.Leader) return "solo el jefe puede dar órdenes";
+            Squad q = Squads[ViewIndex(s)];
+            if (q.AliveCount < 2) return "no queda nadie más en la escuadra";
+            if (order == OrderFollow)
+            {
+                q.Follow(World, Tick + OrderTicks);
+                return "";
+            }
+            if (order == OrderSector)
+            {
+                if (sector < 0 || sector >= World.Sectors.Length) return "no hay ningún objetivo ahí";
+                if (!World.Sectors[sector].Active) return "ese sector no se disputa ahora";
+                q.GoTo(World, sector, Tick, Tick + OrderTicks);
+                return "";
+            }
+            q.PlayerUntil = 0;
+            q.Following = false;
+            q.SectorIndex = -1;
+            replan = true;
+            return "";
+        }
+
         /// <summary>Entrada de un controlador externo. Se ignora si no controla a ese soldado.</summary>
         public bool Submit(int controllerId, int soldierId, Intent wanted)
         {

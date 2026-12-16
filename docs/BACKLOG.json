@@ -1738,14 +1738,31 @@
           "texto": "La orden sustituye a la del mando mientras dura y se guarda con la batalla"
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "HECHA",
       "intentos": {
         "total": 0,
         "correctivos": 0
       },
-      "rama": null,
+      "rama": "task/F02-011-ordenes",
       "bloqueos": [],
-      "evidencia": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-16",
+          "intento": 1,
+          "agente": "claude (sesión remota)",
+          "clase": "SUCCESS",
+          "motivo": "",
+          "resumen": "El jefe ordena ir a un sector, reunirse o volver al plan. La orden dura 90 s, se guarda con la batalla y se explica si no se puede.",
+          "pruebas": [
+            {
+              "orden": "dotnet test en GitHub Actions, Linux y Windows",
+              "codigo": 0
+            }
+          ],
+          "archivos": [],
+          "limitaciones": "Los controles no se han probado en Unity."
+        }
+      ],
       "revisiones": [],
       "notas": ""
     }

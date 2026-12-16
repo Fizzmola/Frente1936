@@ -437,5 +437,42 @@ namespace Frente.Core.Tests
             // No queda otro de apoyo en la escuadra: se respeta la escuadra antes que la clase.
             Assert.Equal(2, sim.Soldiers[seat.SoldierId].SquadIndex);
         }
+
+        [Fact]
+        public void SquadObeysItsPlayerLeaderAndReturnsToThePlan()
+        {
+            MatchConfig c = MatchConfig.Battle32(5);
+            Simulation sim = new Simulation(TestField.Create(), c, c.Conquest());
+            Squad squad = sim.Squads[2];
+            int leader = squad.LeaderId;
+            int other = squad.Members[3].Id;
+            Assert.False(sim.OrderSquad(1, leader, Simulation.OrderSector, 0).Equals(""));
+            sim.AssignController(other, 1);
+            Assert.Equal("solo el jefe puede dar órdenes", sim.OrderSquad(1, other, Simulation.OrderSector, 0));
+            sim.AssignController(leader, 1);
+            for (int i = 0; i < 20; i++) sim.Step();
+            Assert.Equal("", sim.OrderSquad(1, leader, Simulation.OrderSector, 2));
+            for (int i = 0; i < 150; i++) sim.Step();
+            Assert.Equal(2, squad.SectorIndex);
+            Assert.Equal("", sim.OrderSquad(1, leader, Simulation.OrderFollow, -1));
+            // El jefe se queda quieto y los suyos vuelven con él.
+            for (int i = 0; i < 300 && sim.Soldiers[leader].Alive; i++)
+            {
+                sim.Soldiers[leader].Health = 100.0;
+                sim.Step();
+            }
+            int near = 0;
+            foreach (Soldier s in squad.Members)
+            {
+                double dx = s.X - sim.Soldiers[leader].X;
+                double dy = s.Y - sim.Soldiers[leader].Y;
+                if (s.Alive && dx * dx + dy * dy < 20.0 * 20.0) near++;
+            }
+            Assert.True(near >= 3, "cerca del jefe: " + near);
+            Assert.Equal("", sim.OrderSquad(1, leader, Simulation.OrderCancel, -1));
+            Assert.False(squad.Following);
+            for (int i = 0; i < 5; i++) sim.Step();
+            Assert.True(squad.SectorIndex >= 0);
+        }
     }
 }

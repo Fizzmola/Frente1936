@@ -124,7 +124,8 @@ namespace Frente.Core
             for (int k = 0; k < Squads.Length; k++)
             {
                 Squad q = Squads[k];
-                placed[k] = assault && !q.Garrison;
+                // Las que siguen órdenes del jugador no entran en el reparto.
+                placed[k] = tick < q.PlayerUntil || (assault && !q.Garrison);
                 if (placed[k]) continue;
                 bool attacking = q.SectorIndex >= 0 && world.Sectors[q.SectorIndex].Owner != Side;
                 if (attacking && !q.Regrouping && (q.LossesSinceOrder >= q.Members.Length || tick - q.OrderTick > 1600))
@@ -276,7 +277,7 @@ namespace Frente.Core
             foreach (Squad q in Squads)
             {
                 reinforcements = q.ReinforcementsLeft;
-                if (q.Garrison) continue;
+                if (!InForce(q, tick)) continue;
                 alive += q.AliveCount;
                 total += q.Members.Length;
                 if (q.AtRally && q.AliveCount > 0) ready += q.AliveCount;
@@ -290,7 +291,10 @@ namespace Frente.Core
                 failures[mainTarget] = 0;
                 failedApproach = 0;
                 mainTarget = -1;
-                foreach (Squad q in Squads) q.Committed = false;
+                foreach (Squad q in Squads)
+                {
+                    if (InForce(q, tick)) q.Committed = false;
+                }
             }
             if (!assaulting && !gathering && tick < consolidateUntil) return;
             if (assaulting)
@@ -311,15 +315,16 @@ namespace Frente.Core
                     gathering = false;
                     return;
                 }
-                ChooseGarrison(owned);
+                ChooseGarrison(owned, tick);
                 int force = 0;
                 foreach (Squad q in Squads)
                 {
-                    if (!q.Garrison) force++;
+                    if (InForce(q, tick)) force++;
                 }
                 int k = 0;
                 foreach (Squad q in Squads)
                 {
+                    if (tick < q.PlayerUntil) continue;
                     q.Committed = false;
                     q.Coordinated = !q.Garrison;
                     if (q.Garrison) continue;
@@ -344,7 +349,7 @@ namespace Frente.Core
         }
 
         /// <summary>Una escuadra por sector propio, la más cercana, sin pasar de un tercio de la fuerza.</summary>
-        private void ChooseGarrison(int owned)
+        private void ChooseGarrison(int owned, int tick)
         {
             foreach (Squad q in Squads) q.Garrison = false;
             int left = Math.Min(owned, Squads.Length / 3);
@@ -356,7 +361,7 @@ namespace Frente.Core
                 double best = 1e18;
                 foreach (Squad q in Squads)
                 {
-                    if (q.Garrison || q.AliveCount == 0) continue;
+                    if (!InForce(q, tick) || q.AliveCount == 0) continue;
                     double dx = s.X - q.CenterX;
                     double dy = s.Y - q.CenterY;
                     if (dx * dx + dy * dy >= best) continue;
@@ -370,10 +375,16 @@ namespace Frente.Core
             }
         }
 
+        private static bool InForce(Squad q, int tick)
+        {
+            return !q.Garrison && tick >= q.PlayerUntil;
+        }
+
         private void Release(int tick, bool assault)
         {
             foreach (Squad q in Squads)
             {
+                if (tick < q.PlayerUntil) continue;
                 q.Coordinated = false;
                 if (!assault) q.Garrison = false;
                 if (q.Garrison) continue;

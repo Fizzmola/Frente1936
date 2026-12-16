@@ -53,6 +53,7 @@ Si la consola pide reiniciar por la entrada clásica, cierra y abre Unity una ve
 | Botón izquierdo, derecho | Disparar, apuntar |
 | R, C, Mayús | Recargar, agacharse, correr |
 | Tab, M | Pasar a otro soldado, elegirlo en una lista |
+| T, Y, H | Siendo jefe: escuadra al sector que miras, conmigo, plan general |
 | V, F | Primera o tercera persona, observar |
 | G, B, 1 a 3 | Observando: cámara automática, vista general, velocidad |
 | F1 | Ver qué intenta cada bot |
