@@ -651,3 +651,11 @@ Punto 15 del recorrido de [STATUS.md](STATUS.md).
 - Que la rueda del ratón no cambie de arma sin querer.
 - Que el HUD de munición con la segunda línea no se solape con otros elementos.
 - Que el soldado propio no vea su pistola de tercera persona al estar en primera persona.
+
+## F03-034: Ingeniero y sacos terreros (17-12-2026)
+
+El Ingeniero tiene carabina y pala. Puede construir en anclajes libres con la tecla de vendar, permaneciendo quieto durante 8 s. Cada anclaje se construye una vez. Los sacos son cobertura baja y actualizan la zona correspondiente de la rejilla. La obra en progreso y el parapeto terminado se conservan al guardar y cargar. Los bots eligen anclajes junto a sectores propios y se apartan de la tarea si ven una amenaza. El Apoyo mantiene la reparación de la barricada anterior.
+
+Las pruebas dirigidas comprueban la colocación, la duración, el guardado, el recálculo local, el paso libre por el eje de la calle y que un bot construye en una partida del Pueblo. La comparación de anclajes y los resultados de las partidas completas están en [AI_BASELINE.md](AI_BASELINE.md#f03-034-ingeniero-y-sacos-terreros-17-12-2026).
+
+**Pendiente en Unity.** En el [punto 18 del recorrido](STATUS.md), comprobar el Ingeniero en despliegue, la pala, las estacas, el aviso de construcción, el polvo, la apariencia de los sacos, la colisión y la recarga de la partida. En espectador, con la semilla 61, seguir un Ingeniero y comprobar que construye cerca de un sector propio.

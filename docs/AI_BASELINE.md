@@ -440,3 +440,19 @@ Es una decisión poco frecuente, de cruce cercano.
 
 **Prueba de dificultad.** `DifficultyOnlyChangesTheEnemyBotsAim` pasa de 6 a 12 semillas. Con 6, el ruido invertía la comparación con la pistola: 65 bajas en fácil y 64 en difícil. Con 40 semillas son 458 y 537, y con 12 son 137 y 150.
 
+## F03-034: Ingeniero y sacos terreros (17-12-2026)
+
+La primera versión de Claude (`b0c3282`) daba 3,94 % de atasco en el Pueblo. La comprobación de progreso se actualiza al viajar (`BotBrain.Travel`). El constructor quieto pide `Rebuild` y no actualiza ese progreso, así que no suma directamente decisiones atascadas. Se conservó la misma métrica para todas las comparaciones.
+
+En 64 partidas (semillas 61–124), con el Ingeniero y sin anclajes se obtuvo 3,67 %. El diseño inicial marcó 3,84 %. Acortar a 3 m sin mover los anclajes marcó 3,91 %. Desplazarlos hacia el borde oeste de la calle, de x=113 a x=111, junto con el espejo al este, bajó a 3,59 %. Otra variante acercó los sacos de 4 m a diferentes piezas de fachada y obtuvo 3,58 %. Ambas candidatas pasaron a la batería completa para evitar elegir por un solo lote corto.
+
+| Disposición, Pueblo 32 contra 32 | Victorias en 600 partidas | Atasco en semillas 61–260 | 261–460 | 461–660 | Media |
+|---|---:|---:|---:|---:|---:|
+| Anclajes de 5 m, checkpoint de Claude | 322–278 | 3,94 % | 3,87 % | 4,02 % | 3,94 % |
+| Anclajes de 4 m, alternativa junto a fachadas | 322–278 | 3,60 % | 3,54 % | 3,62 % | 3,59 % |
+| Anclajes de 3 m al borde de la calle, elegidos | **312–288 (52,0 %)** | **3,62 %** | **3,48 %** | **3,48 %** | **3,53 %** |
+
+La variante elegida cumple el límite de 3,8 % en cada lote, deja un corredor comprobable y da el mejor equilibrio global de las medidas. El guardado, la duración de obra y la IA del Ingeniero conservan las reglas del checkpoint. En Conquista 32 sin Ingeniero ni sacos, el checkpoint ya dio la misma huella que la base en 150 partidas. El ajuste final cambia solo anclajes del Pueblo.
+
+Para reproducir el resultado, ejecutar `Frente.Headless` con `village_32.scenario` y semillas iniciales 61, 261 y 461, 200 partidas por lote, y pasar los CSV a `tools/battery_summary.py`. `atasco%` se redondea por partida antes de promediar.
+

@@ -27,9 +27,9 @@
 
 ## Recorrido de prueba en Unity: bloques 1 y 2 y camión (18-12-2026)
 
-**Commit que hay que probar: `develop` con F03-026 integrada** (código en `501880f`; antes, `fa0e375` con F03-023). Contiene el bloque 1 (F03-011 a F03-016), el bloque 2 (F03-017 a F03-021), el camión (F03-022 y F03-023), el transporte de escuadras en camión (F03-026) y el Belchite provisional de Codex (F03-024, F03-025 y F03-027). Todo se comprobó en la nube con pruebas, compilación contra las firmas de Unity y partidas autónomas. Ningún efecto visual ni sonoro se ha visto ni oído todavía. Hay que recorrerlo una sola vez, en orden, desde Conquista 32 contra 32.
+**Versión que hay que probar: `develop` con F03-034 integrada.** Incluye el Pueblo renovado, interiores, barricadas, transporte en camión, Belchite provisional, IA a pie, mapa táctico, pistola e Ingeniero. Se han ejecutado pruebas del núcleo, compilación contra las firmas de Unity y partidas autónomas. La revisión visual y sonora sigue pendiente en el editor. Empieza en Conquista 32 contra 32 y sigue el recorrido en orden.
 
-1. **Arranque.** Abrir `game/` en `6238710` o un commit posterior de `develop` con Unity 6000.3.23f1 → Play → **Pueblo de pruebas** (Conquista 32 contra 32) → bando Republicanos.
+1. **Arranque.** Abrir `game/` desde el `develop` actualizado con Unity 6000.3.23f1 → Play → **Pueblo de pruebas** (Conquista 32 contra 32) → bando Republicanos.
 2. **Fotos.** Con la cámara libre o en espectador, pulsar **F6** «Calle» y **F7** «Plaza» y hacer una captura en cada una. *Verificar:* camino de tierra, cal con zócalo, disco de captura, luz, la casa hueca y la barricada naranja en el minimapa.
 3. **Controles.** Desplegar como Fusilero.
    - Correr por la calle principal, agacharse, tumbarse y apuntar.
@@ -115,7 +115,12 @@
    - Seguir a un bot que saque la pistola (punto 16). *Verificar:* se ve con la pistola, no con el arma larga.
    - En Opciones → Controles, cambiar «Cambiar de arma» a otra tecla. *Verificar:* la nueva la cambia.
 
-Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), secciones F03-011 a F03-033. Las medidas de la IA están en [AI_BASELINE.md](AI_BASELINE.md).
+18. **Ingeniero y sacos terreros (F03-034).** Partida personalizada: Pueblo de pruebas, Conquista 32 contra 32, modo **espectador**, semilla **61**.
+   - Pulsa **F1** y sigue con **Tab** a un Ingeniero cerca de un sector propio. Desde la cámara libre, busca las estacas con cuerda junto a la calle principal.
+   - *Verificar:* el Ingeniero se acerca, se queda agachado junto a la obra y aparece el parapeto de sacos con polvo. La calle sigue siendo transitable y los soldados rodean los sacos.
+   - En una nueva partida, despliega como **Ingeniero**. Acércate a un anclaje libre y mantén la **tecla de vendar** durante 8 s, quieto. Comprueba el aviso, el progreso, la pala, los sacos y que el mismo punto no se pueda construir otra vez. Con **F5/F9**, guarda y carga cuando esté construido.
+
+Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), secciones F03-011 a F03-034. Las medidas de la IA están en [AI_BASELINE.md](AI_BASELINE.md).
 
 **Pendiente de verificar en el editor:** todo lo marcado como *Verificar* arriba. Nada visual ni sonoro está probado. Otros puntos dudosos:
 
@@ -132,9 +137,10 @@ Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), s
 - **Bloque 2, interiores y destrucción:** hecho en la nube (F03-017 a F03-021). Falta la revisión visual del recorrido anterior.
 - **Bloque 3, Belchite y primer vehículo:** el sector provisional de Belchite ya tiene campanario, ruinas y cajas comunitarias CC0. En Partida personalizada usa **F6** (Plaza), **F7** (Patio) y **F8** (Ruinas) en cámara libre. Pendiente de ver en Unity. El camión ya funciona en la nube (F03-022 y F03-023): subir, conducir y bajar, con su presentación en Unity. Los bots ya llevan a su escuadra en camión hasta el borde del pueblo (F03-026). Se ve en el punto 12 y está pendiente de ver en Unity.
 - **Bloque A del usuario, IA a pie y combate básico** (17-12-2026): F03-029 corrige el ir y venir entre puesto y cobertura y el Apoyo que da media vuelta al rehacer (punto 13). Sigue F03-030, repaso de movimiento, posturas, apuntado, miras, recarga y sonido.
-- **Bloque B del usuario, mapa, minimapa y órdenes** (17-12-2026): F03-031 añade el mapa táctico (**J**) con la planta y la leyenda comunes y las órdenes desde el mapa (punto 15). Sigue el bloque C: armas, clases y vestimenta. F03-032 da la pistola a Apoyo y Sanitario en el núcleo (punto 16); siguen su presentación en Unity (F03-033), el Ingeniero (F03-034) y la vestimenta (F03-035).
+- **Bloque B del usuario, mapa, minimapa y órdenes** (17-12-2026): F03-031 añade el mapa táctico (**J**) con la planta y la leyenda comunes y las órdenes desde el mapa (punto 15).
+- **Bloque C del usuario, armas, clases y vestimenta:** pistola de Apoyo y Sanitario (puntos 16 y 17) e Ingeniero con sacos terreros (punto 18). Sigue la vestimenta (F03-035).
 - **Reaparición por sectores:** sigue como propuesta, aplazada a petición del usuario.
 
 ## Siguiente prueba
 
-En Unity 6000.3.23f1, completar el recorrido de los bloques 1 y 2 de arriba (commit `6238710`) y [el recorrido general](VALIDATION.md#recorrido-de-prueba-en-unity). Si funciona, generar el ejecutable desde **Frente 1936 → Compilar para Windows** y ejecutar `BENCHMARK.bat --caso batalla_64_player`. Registrar el commit, la build y el resultado para cerrar F01-001 y retomar F03-001. **F01-001 sigue abierta hasta que se registren el resultado de la prueba, la build y el benchmark.**
+En Unity 6000.3.23f1, completar el recorrido de arriba y [el recorrido general](VALIDATION.md#recorrido-de-prueba-en-unity). Si funciona, generar el ejecutable desde **Frente 1936 → Compilar para Windows** y ejecutar `BENCHMARK.bat --caso batalla_64_player`. Registrar el commit, la build y el resultado para cerrar F01-001 y retomar F03-001. **F01-001 sigue abierta hasta que se registren el resultado de la prueba, la build y el benchmark.**

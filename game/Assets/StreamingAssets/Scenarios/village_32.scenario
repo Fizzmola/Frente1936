@@ -29,10 +29,10 @@ dropoff 63 97 0
 # a su lado la rompe y abre el paso; la simetría pone la otra en el callejón este del otro bando.
 barricade 80 62 2 8
 # Anclajes de sacos terreros (F03-034): el Ingeniero los levanta durante la partida. Uno al oeste de la Plaza,
-# del Norte y del Sur; la simetría pone los otros tres al este. No cierran ninguna calle: dejan paso a los lados.
-sandbags 113 76 1 5
-sandbags 113 22 1 5
-sandbags 113 131 1 5
+# del Norte y del Sur; la simetría pone los otros tres al este. Pegados al borde para dejar libre el eje de la calle.
+sandbags 111 77 1 3
+sandbags 111 23 1 3
+sandbags 111 132 1 3
 wall  97 102 14 18
 wall  97 128 14 18
 cover 108 68 3 8
