@@ -39,7 +39,7 @@ namespace Frente.Core.Tests
         [Fact]
         public void EveryShippedScenarioIsValidAndFair()
         {
-            string[] names = new string[] { "conquest_10", "conquest_32", "village_32", "front_32" };
+            string[] names = new string[] { "conquest_10", "conquest_32", "village_32", "front_32", "belchite_plaza" };
             foreach (string name in names)
             {
                 World w = Load(name, 1).CreateWorld();
@@ -48,6 +48,24 @@ namespace Frente.Core.Tests
                     for (double y = 1.0; y < w.Height; y += 2.0) Assert.True(w.Collides(x, y) == w.Collides(w.Width - x, w.Height - y), name);
                 }
             }
+        }
+
+        [Fact]
+        public void BelchitePatioConnectsToThePlazaThroughTheHouse()
+        {
+            Simulation sim = Load("belchite_plaza", 1).Start();
+            World world = sim.World;
+            House house = world.Houses[0];
+            int patio = world.CellAt(57, 57);
+            int calle = world.CellAt(89, 57);
+            int[] path = new Pathfinder(world).Find(patio, calle, 1);
+
+            Assert.False(world.Collides(64.2, 57));
+            Assert.False(world.Collides(81.8, 57));
+            Assert.Contains(path, cell => house.Inside(world.CellX(cell), world.CellY(cell)));
+
+            Run(sim, 4 * 60 * Simulation.TicksPerSecond);
+            Assert.True(sim.Metrics.IndoorDecisions > 0, "ningún bot entró en las casas");
         }
 
         [Fact]

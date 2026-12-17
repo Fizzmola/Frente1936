@@ -71,7 +71,7 @@ Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), s
 ## Bloques siguientes
 
 - **Bloque 2, interiores y destrucción:** hecho en la nube (F03-017 a F03-021). Falta la revisión visual del recorrido anterior.
-- **Bloque 3, Belchite y primer vehículo:** en curso. Las tareas están en la cola a partir de F03-022.
+- **Bloque 3, Belchite y primer vehículo:** en curso. Las tareas están en la cola a partir de F03-022. El camión continúa en su [checkpoint `4d5890f`](https://github.com/Fizzmola/Frente1936/commit/4d5890f), con los pendientes en el [relevo del camión](https://github.com/Fizzmola/Frente1936/blob/ef27b92/docs/HANDOFF.md).
 - **Reaparición por sectores:** sigue como propuesta, aplazada a petición del usuario.
 
 ## Siguiente prueba
