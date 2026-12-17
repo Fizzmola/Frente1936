@@ -55,7 +55,7 @@
 | F03-016 | HECHA | 1 | NORMAL | Granada jugable: modelo, sonido y lanzamiento | F03-015, F03-014 | — |
 | F03-017 | HECHA | 2 | CRITICO | Casa con interior y dos accesos en el núcleo | F03-016 | — |
 | F03-018 | HECHA | 2 | NORMAL | Interior de la casa en Unity | F03-017 | — |
-| F03-019 | EN CURSO | 2 | CRITICO | Barricada rompible en el núcleo | F03-017 | — |
+| F03-019 | HECHA | 2 | CRITICO | Barricada rompible en el núcleo | F03-017 | — |
 | F03-020 | PENDIENTE | 2 | NORMAL | Barricada en Unity: rotura, polvo y sonido | F03-019, F03-018 | — |
 | F03-021 | PENDIENTE | 2 | COMPLEJO | Apoyo reconstruye la barricada una vez por partida | F03-020 | — |
 
@@ -121,19 +121,6 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
-
-## F03-019 · Barricada rompible en el núcleo
-
-Obstáculo con resistencia que las granadas (y el fuego sostenido, si se decide) rompen y que al romperse deja de bloquear: colisión, visión y navegación se actualizan solo en su zona. Una barricada en un paso del Pueblo que, rota, abre una ruta a la Plaza. Los bots usan el paso abierto.
-
-**Fuera de alcance:** Destrucción de casas, terreno modificable.
-
-**Aceptación:**
-
-- (pruebas) Rota, deja de bloquear paso y vista y los bots la cruzan; entera, bloquea. Sobrevive a guardar y cargar. Solo se recalcula la navegación de su zona. Victorias del Pueblo entre 45 y 55 %.
-- (revision) En Unity, romper la barricada con una granada y cruzar el paso.
-
-**Notas:** Bloque 2 pedido por el usuario el 2026-12-17: interiores y destrucción en el Pueblo.
 
 ## F03-020 · Barricada en Unity: rotura, polvo y sonido
 

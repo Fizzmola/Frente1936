@@ -3556,15 +3556,60 @@
           "texto": "En Unity, romper la barricada con una granada y cruzar el paso."
         }
       ],
-      "estado": "EN CURSO",
+      "estado": "HECHA",
       "intentos": {
         "total": 1,
         "correctivos": 0
       },
       "rama": "task/F03-019-barricada-rompible-en-el-nucleo",
       "bloqueos": [],
-      "evidencia": [],
-      "revisiones": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-17T11:16:17+00:00",
+          "intento": 1,
+          "agente": "sesión interactiva (remoto)",
+          "modelo_observado": null,
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Barricada rompible (orden barricade, 100 de resistencia, granada la daña con DamageAt); rota abre paso, vista y navegación rehaciendo solo su zona (12 m), idéntico al mapa sin ella; guardado v7. Asaltos bot la rompen (1,4 por partida) y los bots se apartan de granadas propias (heridos propios 1,6→0,3). Pueblo 303/600 (50,5 %), atasco +0,09 como mucho; Conquista 53-47; Ofensiva 101-99. 68/68 núcleo, Unity 0/0. Visual pendiente (F03-020).",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            "docs/AI_BASELINE.md",
+            "docs/VALIDATION.md",
+            "game/Assets/Scripts/CameraRig.cs",
+            "game/Assets/Scripts/Hud.cs",
+            "game/Assets/StreamingAssets/Scenarios/village_32.scenario",
+            "src/Frente.Core/BotBrain.cs",
+            "src/Frente.Core/Scenario.cs",
+            "src/Frente.Core/Simulation.cs",
+            "src/Frente.Core/StateCodec.cs",
+            "src/Frente.Core/World.cs",
+            "src/Frente.Headless/Program.cs",
+            "tests/Frente.Core.Tests/ScenarioTests.cs"
+          ],
+          "pruebas": [
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 0,
+              "final": "Determining projects to restore...\n  All projects are up-to-date for restore.\n  Frente.Core -> <repo>/artifacts/bin/Frente.Core/debug/Frente.Core.dll\n  Frente.Core.Tests -> <repo>/artifacts/bin/Frente.Core.Tests/debug/Frente.Core.Tests.dll\nTest run for <repo>/artifacts/bin/Frente.Core.Tests/debug/Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\nVSTest version 18.0.2 (x64)\n\nStarting test execution, please wait...\nA total of 1 test files matched the specified pattern.\n\nPassed!  - Failed:     0, Passed:    68, Skipped:     0, Total:    68, Duration: 37 s - Frente.Core.Tests.dll (net10.0)\nVSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project."
+            },
+            {
+              "orden": "dotnet build tests/Unity.CompileCheck",
+              "codigo": 0,
+              "final": "Determining projects to restore...\n  All projects are up-to-date for restore.\n  Frente.Core -> <repo>/artifacts/bin/Frente.Core/debug/Frente.Core.dll\n  Unity.CompileCheck -> <repo>/artifacts/bin/Unity.CompileCheck/debug/Unity.CompileCheck.dll\n\nBuild succeeded.\n    0 Warning(s)\n    0 Error(s)\n\nTime Elapsed 00:00:01.49"
+            },
+            {
+              "orden": "{python} -m unittest discover -s tests/benchmarks",
+              "codigo": 0,
+              "final": ".............\n----------------------------------------------------------------------\nRan 13 tests in 2.959s\n\nOK"
+            }
+          ]
+        }
+      ],
+      "revisiones": [
+        "En Unity, romper la barricada con una granada y cruzar el paso."
+      ],
       "notas": "Bloque 2 pedido por el usuario el 2026-12-17: interiores y destrucción en el Pueblo.",
       "entorno": "cualquiera"
     },
