@@ -153,11 +153,11 @@ namespace Frente.Game
         private void LateUpdate()
         {
             int subject = session.Sim == null ? -1 : rig.Subject();
-            bool show = subject >= 0 && !session.InMenu && !session.AwaitingDeploy && rig.Mode == ViewMode.FirstPerson && session.Sim.Soldiers[subject].Alive;
+            Soldier me = subject >= 0 ? session.Sim.Soldiers[subject] : null;
+            bool show = me != null && me.Alive && me.Riding < 0 && !session.InMenu && !session.AwaitingDeploy && rig.Mode == ViewMode.FirstPerson;
             if (holder.gameObject.activeSelf != show) holder.gameObject.SetActive(show);
             UpdateCasings();
             if (!show) return;
-            Soldier me = session.Sim.Soldiers[subject];
             // F03-033: al cambiar de arma, la vieja baja, se cambia el modelo a mitad del gesto y la nueva sube.
             int model = Gunsmith.ModelOf(me);
             float draw = (session.Sim.Tick + session.Blend - me.SwitchTick) / Simulation.DrawTicks;

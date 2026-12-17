@@ -471,6 +471,7 @@ namespace Frente.Game
             if (rig.Mode == ViewMode.Free || subject < 0) return;
             Soldier me = sim.Soldiers[subject];
             bool mine = me.ControllerId == GameSession.PlayerId;
+            bool onFoot = me.Riding < 0;
             bool immersive = Prefs.Hud == 2;
             float x = width / 2f;
             float y = height / 2f;
@@ -485,11 +486,12 @@ namespace Frente.Game
                 Look.Bar(new Rect(panel.x + 70f, panel.y + 10f, 216f, 10f), health, health > 0.35f ? Look.Good : Look.Bad);
                 Look.Text(new Rect(panel.x + 12f, panel.y + 26f, 80f, 20f), me.Winded ? "SIN ALIENTO" : "ALIENTO", Look.Tiny, me.Winded ? Look.Bad : Look.PaperDim);
                 Look.Bar(new Rect(panel.x + 70f, panel.y + 30f, 216f, 8f), 1f - (float)me.Fatigue, new Color(0.5f, 0.68f, 0.88f));
-                string stance = mine ? StanceName[input.Stance] : me.Prone ? StanceName[2] : me.Crouched ? StanceName[1] : StanceName[0];
+                string stance = !onFoot ? (me.Seat == 0 ? "Conduciendo" : "Pasajero")
+                    : mine ? StanceName[input.Stance] : me.Prone ? StanceName[2] : me.Crouched ? StanceName[1] : StanceName[0];
                 Look.Text(new Rect(panel.x + 12f, panel.y + 44f, 290f, 22f), stance.ToUpper() + "   ·   " + ClassName[me.Kind] + (me.Role == Role.Leader ? " · jefe de escuadra" : ""), Look.Tiny, Look.Paper);
             }
             // Vendaje propio, o de un compañero si el jugador es sanitario (misma barra, su duración).
-            Soldier patient = mine ? sim.Patient(me) : null;
+            Soldier patient = mine && onFoot ? sim.Patient(me) : null;
             if (patient != null)
             {
                 bool other = patient != me;
@@ -506,12 +508,12 @@ namespace Frente.Game
             }
             if (mine) TruckPrompt(sim, me, height, width);
             // F03-021: Apoyo junto a una barricada rota. El núcleo decide; aquí solo se explica por qué sí o no.
-            if (mine && patient == null && me.Kind == Barricade.BuilderKind) RebuildPrompt(sim, me, height);
-            if (mine && patient == null && me.Kind == Arsenal.Engineer) SandbagPrompt(sim, me, height);
+            if (mine && onFoot && patient == null && me.Kind == Barricade.BuilderKind) RebuildPrompt(sim, me, height);
+            if (mine && onFoot && patient == null && me.Kind == Arsenal.Engineer) SandbagPrompt(sim, me, height);
             // Munición.
             bool reloading = me.ReloadUntil > 0;
             bool low = me.Rounds <= me.MagazineSize() / 4;
-            if (!immersive || reloading || low)
+            if (onFoot && (!immersive || reloading || low))
             {
                 float extra = me.HasSidearm ? 18f : 0f;
                 Rect ammo = new Rect(width - 264f, height - 92f - extra, 240f, 70f + extra);
@@ -527,10 +529,10 @@ namespace Frente.Game
                     Look.Text(new Rect(ammo.x + 12f, ammo.y + 62f, 220f, 18f), Keys.Name(Act.SwitchWeapon) + ": " + other.Name + " " + me.OtherRounds, Look.Tiny, Look.PaperDim);
                 }
             }
-            if (me.Kind == Arsenal.Assault && (me.Grenades > 0 || !immersive)) Grenades(me, mine, immersive);
+            if (onFoot && me.Kind == Arsenal.Assault && (me.Grenades > 0 || !immersive)) Grenades(me, mine, immersive);
             if (Prefs.Hud == 0) SquadPanel(me);
 
-            if (mine && Prefs.Crosshair < 2 && !(rig.Aiming && rig.Mode == ViewMode.FirstPerson))
+            if (mine && onFoot && Prefs.Crosshair < 2 && !(rig.Aiming && rig.Mode == ViewMode.FirstPerson))
             {
                 if (Prefs.Crosshair == 1) Look.Fill(new Rect(x - 2f, y - 2f, 4f, 4f), new Color(1f, 1f, 1f, reloading ? 0.3f : 0.9f));
                 else

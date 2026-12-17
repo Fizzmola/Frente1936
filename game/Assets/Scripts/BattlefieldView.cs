@@ -81,6 +81,7 @@ namespace Frente.Game
         private Material crateMaterial;
         private Material belchitePlaster;
         private Material belchitePaving;
+        private Material fieldPropsMaterial;
         /// <summary>Tramos del camino principal en coordenadas de Unity: pares a, b.</summary>
         private readonly List<Vector3> streets = new List<Vector3>();
         private sealed class FrontHouse
@@ -494,6 +495,7 @@ namespace Frente.Game
             Mesh cupboard = LoadPropMesh("KenneyCupboard");
             Mesh table = village ? LoadPropMesh("KenneyTable") : null;
             foreach (House hs in world.Houses) BuildHouse(hs, houseExterior, bench, cupboard, table);
+            if (village) PlaceVillageProps(world, table != null);
             if (village && bench != null)
             {
                 Quaternion alongWall = Quaternion.Euler(0f, 90f, 0f);
@@ -838,6 +840,40 @@ namespace Frente.Game
             GameObject model = Resources.Load<GameObject>(resource);
             MeshFilter filter = model == null ? null : model.GetComponentInChildren<MeshFilter>();
             return filter == null ? null : filter.sharedMesh;
+        }
+
+        private Material FieldPropsMaterial()
+        {
+            if (fieldPropsMaterial == null)
+                fieldPropsMaterial = ImportedSurface("Atrezo de campaña", "FieldPropsPalette", Color.white);
+            return fieldPropsMaterial;
+        }
+
+        private void PlaceVillageProps(World world, bool hasTables)
+        {
+            Material material = FieldPropsMaterial();
+            if (material == null) return;
+            Mesh barrel = LoadPropMesh("WoodenBarrel");
+            Mesh lantern = hasTables ? LoadPropMesh("TableLantern") : null;
+            Mesh trough = LoadPropMesh("WaterTrough");
+            foreach (House h in world.Houses)
+            {
+                double middleX = (h.X0 + h.X1) / 2.0;
+                bool west = middleX < world.Width / 2.0;
+                double backY = west ? h.Y0 + House.WallThickness + 0.45 : h.Y1 - House.WallThickness - 0.45;
+                if (lantern != null)
+                    Part(lantern, root.transform, session.ToWorld(middleX + (west ? 0.5 : -0.5), backY) + Vector3.up * 0.86f,
+                        new Vector3(0.23f, 0.41f, 0.26f), material);
+                if (barrel != null)
+                    Part(barrel, root.transform, session.ToWorld(west ? h.X0 + 1.1 : h.X1 - 1.1, backY) + Vector3.up * 0.03f,
+                        new Vector3(0.57f, 0.87f, 0.57f), material);
+            }
+            if (trough != null)
+            {
+                Vector3 size = new Vector3(1.7f, 0.62f, 0.6f);
+                Part(trough, root.transform, session.ToWorld(109.5, 76.45), size, material);
+                Part(trough, root.transform, session.ToWorld(130.5, 83.55), size, material).localRotation = Quaternion.Euler(0f, 180f, 0f);
+            }
         }
 
         private Transform WoodenCrate(Transform parent, Vector3 bottom, Vector3 size)
@@ -2475,6 +2511,9 @@ namespace Frente.Game
         private void BuildSandbags(World world)
         {
             sandbagViews = new SandbagView[world.Sandbags.Length];
+            if (sandbagViews.Length == 0) return;
+            Material sandbagMaterial = FieldPropsMaterial();
+            Mesh sandbagMesh = LoadPropMesh("SandbagWall");
             Material peg = wood;
             Material rope = Paint(new Color(0.62f, 0.55f, 0.42f));
             for (int i = 0; i < sandbagViews.Length; i++)
@@ -2494,17 +2533,24 @@ namespace Frente.Game
                 float hx = length / 2f - 0.05f;
                 float depth = Mathf.Max(0.3f, width - 0.1f);
                 int count = Mathf.Max(2, Mathf.RoundToInt(hx * 2f / 0.7f));
-                for (int layer = 0; layer < 2; layer++)
+                if (sandbagMesh != null && sandbagMaterial != null)
                 {
-                    bool shifted = layer == 1;
-                    int n = shifted ? count - 1 : count;
-                    float len = hx * 2f / count;
-                    float start = -hx + len * (shifted ? 1f : 0.5f);
-                    for (int k = 0; k < n; k++)
+                    Part(sandbagMesh, v.Wall, Vector3.zero, new Vector3(hx * 2f, 0.62f, depth), sandbagMaterial);
+                }
+                else
+                {
+                    for (int layer = 0; layer < 2; layer++)
                     {
-                        float h = 0.29f + (float)r.NextDouble() * 0.04f;
-                        Piece(Shapes.Cube, v.Wall, new Vector3(start + k * len, layer * 0.31f + h / 2f, 0f),
-                            new Vector3(0f, (float)r.NextDouble() * 6f - 3f, 0f), new Vector3(len * 0.96f, h, depth), burlap);
+                        bool shifted = layer == 1;
+                        int n = shifted ? count - 1 : count;
+                        float len = hx * 2f / count;
+                        float start = -hx + len * (shifted ? 1f : 0.5f);
+                        for (int k = 0; k < n; k++)
+                        {
+                            float h = 0.29f + (float)r.NextDouble() * 0.04f;
+                            Piece(Shapes.Cube, v.Wall, new Vector3(start + k * len, layer * 0.31f + h / 2f, 0f),
+                                new Vector3(0f, (float)r.NextDouble() * 6f - 3f, 0f), new Vector3(len * 0.96f, h, depth), burlap);
+                        }
                     }
                 }
                 v.Marker = Pivot("Anclaje", pivot, Vector3.zero);

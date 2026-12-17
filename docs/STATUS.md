@@ -133,6 +133,7 @@ Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), s
 **Otros puntos pendientes de verificar en el editor:**
 
 - **Muebles y construcción del Pueblo.** En Conquista, pasa a cámara libre. **F8** entra a la casa oeste y mira a la mesa. Alrededor están los bancos y la alacena. **F7** muestra la Plaza con dos bancos nuevos al pie de las coberturas. **F10** mira al anclaje de sacos de Plaza. La caja desaparece al construirse el muro. Ninguna de estas piezas decorativas añade colisión.
+- **Atrezo de campaña y cabina.** En la misma partida, **F8** muestra el farol sobre la mesa y el barril en el rincón. **F7** muestra los abrevaderos junto a la cobertura. Construye en **F10** para ver el muro de sacos nuevo. Conduce en primera persona y comprueba que la cabina queda libre del arma y la retícula. Al bajar deben volver. Todos estos cambios compilan contra firmas de Unity y quedan pendientes de comprobar en el editor.
 
 - **DP automática.** Despliega como Apoyo republicano. Mantén el botón izquierdo durante un segundo, suelta y comprueba que cesa el fuego. El jugador tiene una cadencia fija de cinco disparos por segundo. El HUD indica el modo y el disco, la palanca y el sonido tienen un pase nuevo. Siete pruebas dirigidas y compilación contra firmas de Unity superadas. Pendiente el aspecto y el sonido en Play.
 

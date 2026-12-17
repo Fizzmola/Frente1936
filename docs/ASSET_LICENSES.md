@@ -39,3 +39,16 @@
 - **Archivo de origen:** `kenney_furniture-kit.zip`, SHA-256 `e67652d0932cee41683f74711c03d3e192a2af9979ef8e6b237711f5482d46b0`. Se usaron `bench.obj`, `tableCross.obj` y `bookcaseClosedDoors.obj` de la carpeta OBJ.
 - **Archivos importados:** `KenneyBench.obj`, `KenneyTable.obj` y `KenneyCupboard.obj` en `game/Assets/Resources/`. Dimensiones normalizadas con el origen en la base. Se conservan caras y UV, y se ajustan las normales a la nueva escala. Las referencias a materiales se sustituyen por la madera que usa el escenario.
 - **Uso:** bancos en la plaza del Pueblo, mesa en sus dos casas accesibles y bancos y alacenas en los interiores. La caja CC0 de Survival Kit también marca dónde construir sacos y desaparece al terminarlos. Los muebles y la caja son decorativos.
+
+## `kernelcad-field-props` — sacos terreros, barril, farol y abrevadero
+
+Autor: KernelCAD. Licencia declarada en cada ficha [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). Se verificó el SHA-256 de los cuatro GLB con el identificador de su enlace oficial. Los OBJ se convierten aplicando la orientación original, centrando el origen en la base y normalizando la escala. Los colores de vértice pasan a una paleta PNG común para usar el shader existente.
+
+| Ficha | SHA-256 del GLB original | Archivo | Uso |
+|---|---|---|---|
+| [Sandbags](https://kernelcad.com/catalog/props/sandbags/) | `6d63e6275eaeac67ed772e547314a4de8f6d54d5005bfa244ea66ebc7a1a111e` | `SandbagWall.obj` | Muro que se ve tras construir, ajustado a la planta y altura anteriores. |
+| [Wooden barrel](https://kernelcad.com/catalog/props/barrel/) | `907dde97050d329a62b0446bbd86eb28851d532b2642661a0f6d2468b917a6b5` | `WoodenBarrel.obj` | Barril pegado a la pared del fondo de las dos casas del Pueblo. |
+| [Lantern](https://kernelcad.com/catalog/props/lantern/) | `485a94660526ea5e60e05c011dc3864727267cba414dda7cb86f4aaa338b9b4b` | `TableLantern.obj` | Farol sobre cada mesa. |
+| [Water trough](https://kernelcad.com/catalog/props/water-trough/) | `0b0d5b176fe8d14a15adc41496fba7e9a71b5db99ed34473e52710cfad2b4c4f` | `WaterTrough.obj` | Dos abrevaderos junto a las coberturas de la Plaza. |
+
+Archivos en `game/Assets/Resources/` junto a `FieldPropsPalette.png`. Coste 0 €. Falta revisión visual en Unity.
