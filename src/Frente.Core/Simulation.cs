@@ -25,6 +25,9 @@ namespace Frente.Core
         public const int BarricadeBroken = 12;
         /// <summary>A: quien la rehízo (B = índice); posición: centro. Vuelve a bloquear.</summary>
         public const int BarricadeRebuilt = 13;
+        /// <summary>A: soldado; B: camión. Posición: la del soldado.</summary>
+        public const int Mounted = 14;
+        public const int Dismounted = 15;
 
         public readonly int Tick;
         public readonly int Type;
@@ -83,6 +86,10 @@ namespace Frente.Core
         /// <summary>F03-019: barricadas rotas y decisiones de bots tomadas en el hueco de una rota.</summary>
         public int BarricadesBroken;
         public int BarricadesRebuilt;
+        /// <summary>F03-022: subidas y bajadas de camión, y metros recorridos por todos los camiones.</summary>
+        public int Mounts;
+        public int Dismounts;
+        public double VehicleMeters;
         public int GapDecisions;
     }
 
@@ -278,6 +285,9 @@ namespace Frente.Core
             s.Intent.Reload = wanted.Reload;
             s.Intent.Bandage = wanted.Bandage;
             s.Intent.Rebuild = wanted.Rebuild;
+            s.Intent.Use = s.Intent.Use || wanted.Use;
+            s.Intent.Drive = wanted.Drive;
+            s.Intent.Turn = wanted.Turn;
             // El lanzamiento es una pulsación: se guarda hasta el siguiente paso aunque lleguen más intenciones.
             s.Intent.Throw = s.Intent.Throw || wanted.Throw;
             if (wanted.Throw) s.Intent.ThrowDistance = wanted.ThrowDistance;
@@ -317,6 +327,7 @@ namespace Frente.Core
                 h = h * 31L + (long)(s.Health * 10.0) + s.Kills * 7L + s.Deaths;
             }
             foreach (Barricade b in World.Barricades) h = h * 31L + (long)(b.Health * 10.0) + (b.Broken ? 1 : 0);
+            foreach (Vehicle v in World.Vehicles) h = h * 31L + (long)(v.X * 1000.0) + (long)(v.Y * 1000.0) * 7L + (long)(v.Heading * 1000.0);
             return h * 31L + rng.State();
         }
 
@@ -356,6 +367,16 @@ namespace Frente.Core
                     for (int i = 0; i < count && i < 4096; i++) Grenades.Add(new Grenade());
                 }
                 foreach (Grenade g in Grenades) g.Sync(c);
+            }
+            if (c.FormatVersion >= 9)
+            {
+                // Los camiones salen del escenario: el guardado solo trae su estado, en el mismo orden.
+                int count = c.Whole(World.Vehicles.Length);
+                for (int i = 0; i < count; i++)
+                {
+                    Vehicle v = i < World.Vehicles.Length ? World.Vehicles[i] : new Vehicle(i, 0, 0, 0, 0);
+                    v.Sync(c);
+                }
             }
             if (c.FormatVersion >= 7)
             {
@@ -403,6 +424,7 @@ namespace Frente.Core
                 Soldier s = Soldiers[Tick % 2 == 0 ? i : Soldiers.Length - 1 - i];
                 if (s.Alive) Apply(s);
             }
+            foreach (Vehicle v in World.Vehicles) Drive(v);
             Detonate();
             foreach (Soldier s in Soldiers)
             {
@@ -509,6 +531,23 @@ namespace Frente.Core
             s.Suppression = Math.Max(0.0, s.Suppression - 0.01);
             double look = Math.Sqrt(intent.LookX * intent.LookX + intent.LookY * intent.LookY);
             if (look > 0.001) Turn(s, intent.LookX / look, intent.LookY / look);
+            if (intent.Use)
+            {
+                intent.Use = false;
+                if (s.Riding >= 0) Dismount(s);
+                else Mount(s);
+            }
+            if (s.Riding >= 0)
+            {
+                // Montado: viaja. Ni anda, ni dispara, ni venda; el camión le lleva en Drive.
+                s.BandageProgress = 0;
+                s.BandageTarget = -1;
+                s.RebuildProgress = 0;
+                s.RebuildTarget = -1;
+                s.Crouched = false;
+                s.Prone = false;
+                return;
+            }
 
             double length = Math.Sqrt(intent.MoveX * intent.MoveX + intent.MoveY * intent.MoveY);
             // Solo un jugador se tumba por ahora; la IA aún no sabe decidir cuándo conviene.
@@ -525,8 +564,8 @@ namespace Frente.Core
                 double step = limit * Math.Min(1.0, length) / TicksPerSecond;
                 double nx = s.X + intent.MoveX / length * step;
                 double ny = s.Y + intent.MoveY / length * step;
-                if (!World.Collides(nx, s.Y)) s.X = nx;
-                if (!World.Collides(s.X, ny)) s.Y = ny;
+                if (!Collides(nx, s.Y)) s.X = nx;
+                if (!Collides(s.X, ny)) s.Y = ny;
             }
             double mx = s.X - startX;
             double my = s.Y - startY;
@@ -752,6 +791,172 @@ namespace Frente.Core
             MapChanged();
         }
 
+        // ---- camiones (F03-022) ----------------------------------------------
+
+        /// <summary>Un cuerpo no puede ocupar ese punto: muro, borde o un camión.</summary>
+        public bool Collides(double x, double y)
+        {
+            if (World.Collides(x, y)) return true;
+            foreach (Vehicle v in World.Vehicles)
+            {
+                if (v.Overlaps(x, y, World.BodyRadius)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Camión al que puede subir ahora: de su bando, casi parado, a su alcance y con sitio. El más cercano.</summary>
+        public Vehicle MountableBy(Soldier s)
+        {
+            if (!s.Alive || s.Riding >= 0) return null;
+            Vehicle best = null;
+            double nearest = Vehicle.EnterReach;
+            foreach (Vehicle v in World.Vehicles)
+            {
+                if (v.Side != s.Side || Math.Abs(v.Speed) > 1.5 || v.FreeSeats() == 0) continue;
+                double d = v.DistanceTo(s.X, s.Y);
+                if (d <= nearest)
+                {
+                    nearest = d;
+                    best = v;
+                }
+            }
+            return best;
+        }
+
+        private void Mount(Soldier s)
+        {
+            Vehicle v = MountableBy(s);
+            if (v == null) return;
+            // Al volante si está libre; si no, a la caja.
+            int seat = -1;
+            for (int i = 0; i < Vehicle.SeatCount && seat < 0; i++)
+            {
+                if (v.Seats[i] < 0) seat = i;
+            }
+            v.Seats[seat] = s.Id;
+            s.Riding = v.Id;
+            s.Seat = seat;
+            s.Intent.Drive = 0.0;
+            s.Intent.Turn = 0.0;
+            v.SeatPosition(seat, out s.X, out s.Y);
+            s.Speed = 0.0;
+            Metrics.Mounts++;
+            Events.Add(new GameEvent(Tick, GameEvent.Mounted, s.Id, v.Id, s.X, s.Y));
+        }
+
+        /// <summary>Sitio libre para bajar: a su costado, detrás, al otro costado o delante. Null si no hay.</summary>
+        public double[] ExitPoint(Soldier s)
+        {
+            if (s.Riding < 0) return null;
+            Vehicle v = World.Vehicles[s.Riding];
+            double fx = v.ForwardX;
+            double fy = v.ForwardY;
+            double across = Vehicle.SeatAcross[s.Seat] >= 0.0 ? 1.0 : -1.0;
+            double side = Vehicle.Width / 2.0 + 0.8;
+            double along = Vehicle.SeatAlong[s.Seat];
+            double[][] tries = {
+                new double[] { along, across * side }, new double[] { -Vehicle.Length / 2.0 - 0.8, 0.0 },
+                new double[] { along, -across * side }, new double[] { Vehicle.Length / 2.0 + 0.8, 0.0 },
+                new double[] { 0.0, across * side }, new double[] { 0.0, -across * side }
+            };
+            foreach (double[] t in tries)
+            {
+                double x = v.X + fx * t[0] - fy * t[1];
+                double y = v.Y + fy * t[0] + fx * t[1];
+                if (!Collides(x, y)) return new double[] { x, y };
+            }
+            return null;
+        }
+
+        private void Dismount(Soldier s)
+        {
+            Vehicle v = World.Vehicles[s.Riding];
+            if (Math.Abs(v.Speed) > 1.5) return;
+            double[] p = ExitPoint(s);
+            if (p == null) return;
+            int vehicle = s.Riding;
+            Vacate(s);
+            s.X = p[0];
+            s.Y = p[1];
+            Metrics.Dismounts++;
+            Events.Add(new GameEvent(Tick, GameEvent.Dismounted, s.Id, vehicle, s.X, s.Y));
+        }
+
+        private void Vacate(Soldier s)
+        {
+            if (s.Riding < 0) return;
+            Vehicle v = World.Vehicles[s.Riding];
+            if (s.Seat >= 0 && v.Seats[s.Seat] == s.Id) v.Seats[s.Seat] = -1;
+            s.Riding = -1;
+            s.Seat = -1;
+        }
+
+        /// <summary>
+        /// Avanza un camión con lo que pide su conductor. Si la nueva pose toca un muro o a alguien a pie, se
+        /// queda donde estaba y se para: ni atraviesa ni atropella.
+        /// </summary>
+        private void Drive(Vehicle v)
+        {
+            double throttle = 0.0;
+            double turn = 0.0;
+            if (v.Driver >= 0)
+            {
+                Intent intent = Soldiers[v.Driver].Intent;
+                throttle = Math.Max(-1.0, Math.Min(1.0, intent.Drive));
+                turn = Math.Max(-1.0, Math.Min(1.0, intent.Turn));
+            }
+            double dt = 1.0 / TicksPerSecond;
+            double steer = turn * Vehicle.MaxSteer;
+            double change = Vehicle.SteerRate * dt;
+            v.Steer += Math.Max(-change, Math.Min(change, steer - v.Steer));
+            double speed = v.Speed;
+            if (throttle > 0.0) speed += (speed < 0.0 ? Vehicle.Braking : Vehicle.Acceleration * throttle) * dt;
+            else if (throttle < 0.0) speed += (speed > 0.0 ? -Vehicle.Braking : Vehicle.Acceleration * throttle) * dt;
+            else speed = speed > 0.0 ? Math.Max(0.0, speed - Vehicle.Drag * dt) : Math.Min(0.0, speed + Vehicle.Drag * dt);
+            speed = Math.Max(-Vehicle.MaxReverse, Math.Min(Vehicle.MaxSpeed, speed));
+            v.Speed = speed;
+            if (Math.Abs(speed) > 1e-6)
+            {
+                double heading = v.Heading + speed / Vehicle.Wheelbase * Math.Tan(v.Steer) * dt;
+                double x = v.X + Math.Cos(heading) * speed * dt;
+                double y = v.Y + Math.Sin(heading) * speed * dt;
+                if (Vehicle.Blocked(World, x, y, heading) || HitsSomeoneOnFoot(v, x, y, heading))
+                {
+                    v.Speed = 0.0;
+                }
+                else
+                {
+                    Metrics.VehicleMeters += Math.Abs(speed) * dt;
+                    v.X = x;
+                    v.Y = y;
+                    v.Heading = heading;
+                }
+            }
+            for (int i = 0; i < Vehicle.SeatCount; i++)
+            {
+                if (v.Seats[i] < 0) continue;
+                Soldier r = Soldiers[v.Seats[i]];
+                v.SeatPosition(i, out r.X, out r.Y);
+                r.Speed = Math.Abs(v.Speed);
+            }
+        }
+
+        private bool HitsSomeoneOnFoot(Vehicle v, double x, double y, double heading)
+        {
+            Vehicle moved = new Vehicle(v.Id, v.Side, x, y, heading);
+            foreach (Soldier s in Soldiers)
+            {
+                if (!s.Alive || s.Riding >= 0) continue;
+                if (moved.Overlaps(s.X, s.Y, World.BodyRadius)) return true;
+            }
+            foreach (Vehicle o in World.Vehicles)
+            {
+                if (o == v) continue;
+                if (moved.DistanceTo(o.X, o.Y) < Vehicle.Width / 2.0 || o.DistanceTo(x, y) < Vehicle.Width / 2.0) return true;
+            }
+            return false;
+        }
+
         /// <summary>El paso cambió: todos los bots vuelven a buscar camino y los mandos replanean.</summary>
         private void MapChanged()
         {
@@ -861,6 +1066,7 @@ namespace Frente.Core
 
         private void Kill(Soldier victim, Soldier shooter)
         {
+            Vacate(victim);
             victim.Alive = false;
             victim.Deaths++;
             victim.RespawnTick = Tick + 100;

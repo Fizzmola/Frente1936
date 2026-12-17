@@ -56,6 +56,11 @@ namespace Frente.Core
         public double ThrowDistance;
         /// <summary>Rehacer la barricada rota que tiene al lado (solo Apoyo, quieto).</summary>
         public bool Rebuild;
+        /// <summary>Subir al camión que tiene al lado o bajar del que ocupa. Es una pulsación.</summary>
+        public bool Use;
+        /// <summary>Al volante: acelerador (-1 marcha atrás o freno, 1 a fondo) y giro (-1 derecha, 1 izquierda).</summary>
+        public double Drive;
+        public double Turn;
 
         public void Sync(StateCodec c)
         {
@@ -76,6 +81,12 @@ namespace Frente.Core
                 ThrowDistance = c.Real(ThrowDistance);
             }
             if (c.FormatVersion >= 8) Rebuild = c.Flag(Rebuild);
+            if (c.FormatVersion >= 9)
+            {
+                Use = c.Flag(Use);
+                Drive = c.Real(Drive);
+                Turn = c.Real(Turn);
+            }
         }
 
         public void Stop()
@@ -90,6 +101,9 @@ namespace Frente.Core
             Prone = false;
             Throw = false;
             Rebuild = false;
+            Use = false;
+            Drive = 0.0;
+            Turn = 0.0;
         }
     }
 
@@ -139,6 +153,9 @@ namespace Frente.Core
         /// <summary>F03-021: pasos seguidos rehaciendo una barricada, y cuál (-1 ninguna).</summary>
         public int RebuildProgress;
         public int RebuildTarget = -1;
+        /// <summary>F03-022: camión y asiento que ocupa, o -1. Montado no anda ni dispara: viaja.</summary>
+        public int Riding = -1;
+        public int Seat = -1;
         /// <summary>Granadas que le quedan. La clase de asalto lleva dos por vida.</summary>
         public int Grenades;
         public int LastThrowTick = -1000;
@@ -214,6 +231,11 @@ namespace Frente.Core
             {
                 RebuildProgress = c.Whole(RebuildProgress);
                 RebuildTarget = c.Whole(RebuildTarget);
+            }
+            if (c.FormatVersion >= 9)
+            {
+                Riding = c.Whole(Riding);
+                Seat = c.Whole(Seat);
             }
             Suppression = c.Real(Suppression);
             Fatigue = c.Real(Fatigue);

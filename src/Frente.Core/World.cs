@@ -254,6 +254,8 @@ namespace Frente.Core
         public House[] Houses = new House[0];
         /// <summary>Barricadas, reflejadas incluidas. Sus cajas también están en Obstacles.</summary>
         public Barricade[] Barricades = new Barricade[0];
+        /// <summary>Camiones del escenario (F03-022). Su estado lo mueve y guarda la simulación.</summary>
+        public Vehicle[] Vehicles = new Vehicle[0];
         /// <summary>Solo los que tapan la vista.</summary>
         private readonly Obstacle[] tall;
         /// <summary>Obstáculos cercanos a cada zona del mapa, para no recorrerlos todos.</summary>
@@ -407,6 +409,17 @@ namespace Frente.Core
             foreach (Obstacle o in Obstacles)
             {
                 if (!o.Open && Inside(o, x, y, BodyRadius)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Si un círculo de ese radio toca un obstáculo cerrado o se sale del mapa.</summary>
+        public bool Touches(double x, double y, double radius)
+        {
+            if (x < radius || y < radius || x > Width - radius || y > Height - radius) return true;
+            foreach (Obstacle o in Obstacles)
+            {
+                if (!o.Open && Inside(o, x, y, radius)) return true;
             }
             return false;
         }
