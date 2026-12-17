@@ -53,7 +53,7 @@
 | F03-014 | HECHA | 1 | NORMAL | Sanitario jugable en Unity | F03-013, F03-012 | — |
 | F03-015 | HECHA | 1 | CRITICO | Granada de mano en el núcleo | F03-013 | — |
 | F03-016 | HECHA | 1 | NORMAL | Granada jugable: modelo, sonido y lanzamiento | F03-015, F03-014 | — |
-| F03-017 | EN CURSO | 2 | CRITICO | Casa con interior y dos accesos en el núcleo | F03-016 | — |
+| F03-017 | HECHA | 2 | CRITICO | Casa con interior y dos accesos en el núcleo | F03-016 | — |
 | F03-018 | PENDIENTE | 2 | NORMAL | Interior de la casa en Unity | F03-017 | — |
 | F03-019 | PENDIENTE | 2 | CRITICO | Barricada rompible en el núcleo | F03-017 | — |
 | F03-020 | PENDIENTE | 2 | NORMAL | Barricada en Unity: rotura, polvo y sonido | F03-019, F03-018 | — |
@@ -121,19 +121,6 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
-
-## F03-017 · Casa con interior y dos accesos en el núcleo
-
-Una orden de escenario para casas huecas: muros finos con huecos de puerta que el núcleo convierte en obstáculos, y una casa de la calle principal del Pueblo abierta con dos accesos y una ruta útil hacia la Plaza. Navegación, visión y cobertura coherentes dentro y fuera.
-
-**Fuera de alcance:** Plantas superiores, escaleras, destrucción.
-
-**Aceptación:**
-
-- (pruebas) La casa se recorre de un acceso al otro, los muros tapan la vista, el escenario sigue siendo justo y simétrico, y los bots la usan. Victorias del Pueblo entre 45 y 55 % y atasco sin subir más de 0,2 puntos.
-- (revision) En Unity, entrar por un acceso y salir por el otro hacia la Plaza.
-
-**Notas:** Bloque 2 pedido por el usuario el 2026-12-17: interiores y destrucción en el Pueblo.
 
 ## F03-018 · Interior de la casa en Unity
 

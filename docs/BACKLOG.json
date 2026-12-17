@@ -3378,15 +3378,56 @@
           "texto": "En Unity, entrar por un acceso y salir por el otro hacia la Plaza."
         }
       ],
-      "estado": "EN CURSO",
+      "estado": "HECHA",
       "intentos": {
         "total": 1,
         "correctivos": 0
       },
       "rama": "task/F03-017-casa-con-interior-y-dos-accesos-en-el-nu",
       "bloqueos": [],
-      "evidencia": [],
-      "revisiones": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-17T10:54:11+00:00",
+          "intento": 1,
+          "agente": "sesión interactiva (remoto)",
+          "modelo_observado": null,
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Orden house con muros altos de 0,4 m y puertas de 3 m; World.Houses para la presentación. En el Pueblo, el bloque 97 40 14 18 es una casa hueca con puertas oeste (calle lateral) y este (calle principal); la reflejada para el otro bando. La ruta más corta entre ambas calles la atraviesa. Medido en 600 partidas del Pueblo: 54,2 % (antes 52,7), atasco +0,08 como mucho, 0,18 s dentro por bot y minuto. 62/62 del núcleo, compilación Unity, 13/13 de datos. Perfil CRITICO (Opus). En Unity se ve como tapias hasta F03-018.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            "docs/AI_BASELINE.md",
+            "docs/VALIDATION.md",
+            "game/Assets/StreamingAssets/Scenarios/village_32.scenario",
+            "src/Frente.Core/Scenario.cs",
+            "src/Frente.Core/Simulation.cs",
+            "src/Frente.Core/World.cs",
+            "src/Frente.Headless/Program.cs",
+            "tests/Frente.Core.Tests/ScenarioTests.cs"
+          ],
+          "pruebas": [
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 0,
+              "final": "Determining projects to restore...\n  All projects are up-to-date for restore.\n  Frente.Core -> <repo>/artifacts/bin/Frente.Core/debug/Frente.Core.dll\n  Frente.Core.Tests -> <repo>/artifacts/bin/Frente.Core.Tests/debug/Frente.Core.Tests.dll\nTest run for <repo>/artifacts/bin/Frente.Core.Tests/debug/Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\nVSTest version 18.0.2 (x64)\n\nStarting test execution, please wait...\nA total of 1 test files matched the specified pattern.\n\nPassed!  - Failed:     0, Passed:    62, Skipped:     0, Total:    62, Duration: 37 s - Frente.Core.Tests.dll (net10.0)\nVSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project."
+            },
+            {
+              "orden": "dotnet build tests/Unity.CompileCheck",
+              "codigo": 0,
+              "final": "Determining projects to restore...\n  All projects are up-to-date for restore.\n  Frente.Core -> <repo>/artifacts/bin/Frente.Core/debug/Frente.Core.dll\n  Unity.CompileCheck -> <repo>/artifacts/bin/Unity.CompileCheck/debug/Unity.CompileCheck.dll\n\nBuild succeeded.\n    0 Warning(s)\n    0 Error(s)\n\nTime Elapsed 00:00:01.63"
+            },
+            {
+              "orden": "{python} -m unittest discover -s tests/benchmarks",
+              "codigo": 0,
+              "final": ".............\n----------------------------------------------------------------------\nRan 13 tests in 3.060s\n\nOK"
+            }
+          ]
+        }
+      ],
+      "revisiones": [
+        "En Unity, entrar por un acceso y salir por el otro hacia la Plaza."
+      ],
       "notas": "Bloque 2 pedido por el usuario el 2026-12-17: interiores y destrucción en el Pueblo.",
       "entorno": "cualquiera"
     },
