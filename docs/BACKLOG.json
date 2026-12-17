@@ -4171,15 +4171,56 @@
           "texto": "En Unity, F6 muestra adoquín en la Plaza y F7 muestra cal con piedra vista en la fachada. Comparar distancias a pie de calle."
         }
       ],
-      "estado": "EN CURSO",
+      "estado": "HECHA",
       "intentos": {
         "total": 1,
         "correctivos": 0
       },
       "rama": "task/F03-027-cal-y-adoquines-cc0-en-el-belchite-provi",
       "bloqueos": [],
-      "evidencia": [],
-      "revisiones": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-17T13:01:49+01:00",
+          "intento": 1,
+          "agente": "Codex (pc)",
+          "modelo_observado": null,
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Dos mapas de color CC0 originales a 1024 x 1024 de Poly Haven: cal con piedra vista en nave y fachadas, y adoquines en el disco de la Plaza. MD5 de catálogo y SHA-256 verificados. Reutiliza UV en metros y materiales estáticos. No toca escenarios ni el núcleo. CompileCheck 0/0. Pendiente revisar presentación en Unity con F6/F7. Camión F03-022 permanece en su checkpoint.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            "docs/ASSET_LICENSES.md",
+            "docs/BELCHITE.md",
+            "docs/VALIDATION.md",
+            "game/Assets/Resources/Belchite/PolyHavenCobbles.jpg",
+            "game/Assets/Resources/Belchite/PolyHavenCobbles.jpg.meta",
+            "game/Assets/Resources/Belchite/PolyHavenPlaster.jpg",
+            "game/Assets/Resources/Belchite/PolyHavenPlaster.jpg.meta",
+            "game/Assets/Scripts/BattlefieldView.cs"
+          ],
+          "pruebas": [
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Todos los proyectos están actualizados para la restauración.\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n  Frente.Core.Tests -> <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll\nSerie de pruebas para <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\n1 archivos de prueba en total coincidieron con el patrón especificado.\n\nCorrectas! - Con error:     0, Superado:    73, Omitido:     0, Total:    73, Duración: 32 s - Frente.Core.Tests.dll (net10.0)"
+            },
+            {
+              "orden": "dotnet build tests/Unity.CompileCheck",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n  Todos los proyectos están actualizados para la restauración.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n  Unity.CompileCheck -> <repo>\\artifacts\\bin\\Unity.CompileCheck\\debug\\Unity.CompileCheck.dll\n\nCompilación correcta.\n    0 Advertencia(s)\n    0 Errores\n\nTiempo transcurrido 00:00:00.30"
+            },
+            {
+              "orden": "{python} -m unittest discover -s tests/benchmarks",
+              "codigo": 0,
+              "final": ".............\n----------------------------------------------------------------------\nRan 13 tests in 3.846s\n\nOK"
+            }
+          ]
+        }
+      ],
+      "revisiones": [
+        "En Unity, F6 muestra adoquín en la Plaza y F7 muestra cal con piedra vista en la fachada. Comparar distancias a pie de calle."
+      ],
       "notas": "El usuario autorizó reutilizar recursos comunitarios compatibles. Coste adicional 0 €.",
       "entorno": "cualquiera"
     }
