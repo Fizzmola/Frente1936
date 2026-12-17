@@ -62,7 +62,7 @@
 | F03-023 | HECHA | 3 | NORMAL | Camión en Unity: subir, conducir y bajar | F03-022 | — |
 | F03-024 | HECHA | 3 | COMPLEJO | Sector provisional de Belchite: plaza, calle en ruinas y patios | F03-021 | — |
 | F03-025 | HECHA | 3 | NORMAL | Belchite en Unity: ruinas, iglesia y puntos de cámara | F03-024, F03-020 | — |
-| F03-026 | EN CURSO | 3 | COMPLEJO | Los bots usan el camión para llevar la escuadra al borde del pueblo | F03-022, F03-024 | — |
+| F03-026 | HECHA | 3 | COMPLEJO | Los bots usan el camión para llevar la escuadra al borde del pueblo | F03-022, F03-024 | — |
 | F03-027 | HECHA | 3 | NORMAL | Cal y adoquines CC0 en el Belchite provisional | F03-025 | — |
 | F03-028 | PENDIENTE | 3 | COMPLEJO | El camión vacío vuelve a su base tras el desembarco | F03-026 | — |
 
@@ -128,19 +128,6 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
-
-## F03-026 · Los bots usan el camión para llevar la escuadra al borde del pueblo
-
-Una escuadra sube al camión en su base, un bot conduce hasta un punto de desembarco al borde del pueblo y todos bajan y siguen con su orden. El camión vuelve o se queda.
-
-**Fuera de alcance:** Convoyes, varios vehículos por bando, ataque desde el camión.
-
-**Aceptación:**
-
-- (pruebas) En partidas autónomas el camión transporta escuadras sin atascarse y el equilibrio queda entre 45 y 55 %.
-- (revision) En Unity, en espectador, ver una escuadra bot llegar en camión.
-
-**Notas:** Bloque 3 pedido por el usuario el 2026-12-17: primer sector de Belchite y camión de transporte. Primero subir, conducir y bajar en una partida normal.
 
 ## F03-028 · El camión vacío vuelve a su base tras el desembarco
 
