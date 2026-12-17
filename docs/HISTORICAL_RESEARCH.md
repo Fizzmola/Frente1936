@@ -39,3 +39,19 @@ Dudas que afectan al juego actual:
 4. Si cambia lo que se ve en el juego, actualizar `Gunsmith.ModelFor` o `BattlefieldView.Dress`. Es el único punto donde la historia toca el código, y nunca cambia las reglas de combate.
 
 Los datos de juego (daño, cadencia, alcance) siguen en los `.scenario`. Son valores de diseño, no medidas históricas.
+
+## Vestimenta y equipo visibles en el Pueblo (F03-035)
+
+Referencias consultadas el 17-12-2026. **Confianza B para las tipologías de casco**, usando el [catálogo de tocados del Muséu del Pueblu d’Asturies](https://redmeda-bibliotecadigital.s3.eu-de.cloud-object-storage.appdomain.cloud/museopa_2020_elsombrero.pdf#page=207) y el [inventario de cascos Adrian y Trubia del Ministerio de Defensa](https://publicaciones.defensa.gob.es/media/downloadable/files/links/b/o/bod_20251126_231-al.pdf#page=40). La [colección de uniformidad del Museo del Ejército](https://ejercito.defensa.gob.es/museo/colecciones/uniformidad/) es una referencia de prendas y fornituras. Estas fuentes sirven para orientar formas generales. La asignación a una unidad concreta exige cotejar fotografías de la época y del lugar.
+
+**Confianza C para el aspecto del Pueblo.** La combinación de prendas, las paletas de caqui, oliva y azul y la distribución de los accesorios por bando y función son decisiones jugables. Para distinguir clases se usa esta silueta provisional:
+
+| Clase | Rasgo que se ve en tercera persona |
+|---|---|
+| Fusilero | Macuto estrecho y manta corta encima |
+| Apoyo | Caja ancha de munición a la espalda, con dos correas |
+| Asalto | Bolsa compacta al costado derecho |
+| Sanitario | Bolsa clara a la izquierda y brazalete existente |
+| Ingeniero | Pala diagonal a la espalda y bolsa de herramientas |
+
+Las piezas se hicieron sobre la figura articulada existente. Se revisaron [Kenney Survivors](https://kenney.nl/assets/animated-characters-survivors) y [Quaternius Ultimate Modular Men](https://quaternius.com/packs/ultimatemodularcharacters.html) como candidatos CC0. Integrar sus cuerpos requeriría adaptar las animaciones y preparar prendas de época. Para esta pasada se reutilizó la [caja CC0 de Kenney ya importada](ASSET_LICENSES.md#kenney-survival-box--caja-de-madera-y-paleta). Las referencias de museos se usaron como documentación. El arte del juego no contiene copias de sus imágenes.

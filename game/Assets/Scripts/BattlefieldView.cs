@@ -77,7 +77,8 @@ namespace Frente.Game
         private Material square;
         private Material innerPlaster;
         private Material tileFloor;
-        private Material patioCrate;
+        private Mesh crateMesh;
+        private Material crateMaterial;
         private Material belchitePlaster;
         private Material belchitePaving;
         /// <summary>Tramos del camino principal en coordenadas de Unity: pares a, b.</summary>
@@ -817,21 +818,28 @@ namespace Frente.Game
             Static(Shapes.Hex, tower + Vector3.up * 9.43f, Quaternion.identity, new Vector3(0.95f, 0.8f, 0.95f), shade);
         }
 
+        private Transform WoodenCrate(Transform parent, Vector3 bottom, Vector3 size)
+        {
+            if (crateMaterial == null)
+            {
+                GameObject model = Resources.Load<GameObject>("Belchite/KenneyBox");
+                MeshFilter filter = model == null ? null : model.GetComponentInChildren<MeshFilter>();
+                crateMesh = filter == null ? null : filter.sharedMesh;
+                if (crateMesh != null)
+                {
+                    crateMaterial = ImportedSurface("Caja de madera", "Belchite/KenneySurvivalPalette", new Color(0.78f, 0.70f, 0.59f));
+                }
+                if (crateMaterial == null) crateMaterial = wood;
+            }
+            // La caja de Kenney mide 0,25 m y su origen está en la base. Part conserva las UV originales.
+            if (crateMesh != null) return Part(crateMesh, parent, bottom, size * 4f, crateMaterial);
+            return Part(Shapes.Cube, parent, bottom + Vector3.up * (size.y / 2f), size, crateMaterial);
+        }
+
         private void BelchitePatio()
         {
-            GameObject model = Resources.Load<GameObject>("Belchite/KenneyBox");
-            if (model == null) return;
-            MeshFilter filter = model.GetComponentInChildren<MeshFilter>();
-            if (filter == null || filter.sharedMesh == null) return;
-            if (patioCrate == null)
-            {
-                patioCrate = new Material(Base());
-                patioCrate.mainTexture = Resources.Load<Texture2D>("Belchite/KenneySurvivalPalette");
-                patioCrate.color = new Color(0.78f, 0.70f, 0.59f);
-            }
-            // Usar la malla original directamente conserva las UV de la paleta. Flush las sustituiría.
-            Part(filter.sharedMesh, root.transform, session.ToWorld(58.5, 50.55), Vector3.one * 2f, patioCrate).localRotation = Quaternion.Euler(0f, 12f, 0f);
-            Part(filter.sharedMesh, root.transform, session.ToWorld(59.16, 50.54), Vector3.one * 1.55f, patioCrate).localRotation = Quaternion.Euler(0f, -21f, 0f);
+            WoodenCrate(root.transform, session.ToWorld(58.5, 50.55), Vector3.one * 0.5f).localRotation = Quaternion.Euler(0f, 12f, 0f);
+            WoodenCrate(root.transform, session.ToWorld(59.16, 50.54), Vector3.one * 0.3875f).localRotation = Quaternion.Euler(0f, -21f, 0f);
         }
 
         /// <summary>
@@ -1604,19 +1612,61 @@ namespace Frente.Game
             else
             {
                 // Nacionales: caqui verdoso con polainas; casco o boina roja de requeté.
-                o.Jacket = new Color(0.43f, 0.44f, 0.31f);
-                o.Trousers = new Color(0.4f, 0.41f, 0.29f);
+                bool earthCloth = s.Id % 3 == 1 && !o.Officer;
+                o.Jacket = earthCloth ? new Color(0.49f, 0.43f, 0.31f) : new Color(0.41f, 0.45f, 0.31f);
+                o.Trousers = earthCloth ? new Color(0.39f, 0.34f, 0.25f) : new Color(0.37f, 0.41f, 0.28f);
                 o.Puttees = new Color(0.5f, 0.48f, 0.36f);
                 o.HatShape = o.Officer ? HatGorrillo : s.Kind == 2 ? HatBoina : HatTrubia;
                 o.Hat = o.HatShape == HatBoina ? new Color(0.68f, 0.1f, 0.08f) : o.HatShape == HatTrubia ? new Color(0.29f, 0.32f, 0.25f) : new Color(0.42f, 0.42f, 0.3f);
-                o.Blanket = !o.Officer && Pick(8) < 0.55f;
-                o.Rolled = false;
+                o.Blanket = s.Kind == 0 && !o.Officer && Pick(8) < 0.55f;
+                o.Rolled = !o.Officer && s.Kind == Arsenal.Assault;
                 o.Pack = new Color(0.36f, 0.34f, 0.24f);
             }
             // Telas desteñidas de forma distinta en cada soldado.
             o.Jacket = Color.Lerp(o.Jacket, new Color(0.7f, 0.66f, 0.55f), fade);
             o.Trousers = Color.Lerp(o.Trousers, new Color(0.7f, 0.66f, 0.55f), fade * 0.7f);
             return o;
+        }
+
+        /// <summary>Equipo visual de cada función, unido al tronco para seguir posturas y animaciones.</summary>
+        private void ClassGear(Transform torso, int kind, Outfit outfit, Material belt)
+        {
+            Material canvas = Paint(outfit.Pack);
+            switch (kind)
+            {
+                case 1: // Apoyo
+                    WoodenCrate(torso, new Vector3(0f, 0.14f, -0.225f), new Vector3(0.38f, 0.33f, 0.17f));
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        Part(Shapes.Cube, torso, new Vector3(0.12f * side, 0.305f, -0.314f), new Vector3(0.032f, 0.34f, 0.014f), belt);
+                    }
+                    break;
+                case Arsenal.Assault:
+                    // Equipo compacto y asimétrico para dejar el hombro libre.
+                    Part(Shapes.Cube, torso, new Vector3(0.21f, 0.16f, -0.15f), new Vector3(0.17f, 0.23f, 0.14f), canvas).localRotation = Quaternion.Euler(0f, 0f, -14f);
+                    Part(Shapes.Cube, torso, new Vector3(0.23f, 0.24f, -0.226f), new Vector3(0.148f, 0.07f, 0.021f), Paint(outfit.Pack * 0.8f)).localRotation = Quaternion.Euler(0f, 0f, -14f);
+                    break;
+                case Arsenal.Medic:
+                    // Bolsa clara al costado, visible por delante y en perfil. Conserva el brazalete existente.
+                    Part(Shapes.Cube, torso, new Vector3(-0.2f, 0.04f, 0.112f), new Vector3(0.21f, 0.22f, 0.15f), Paint(new Color(0.7f, 0.66f, 0.54f)));
+                    Part(Shapes.Cube, torso, new Vector3(-0.2f, 0.13f, 0.127f), new Vector3(0.205f, 0.068f, 0.155f), canvas);
+                    Material red = Paint(new Color(0.75f, 0.1f, 0.08f));
+                    Part(Shapes.Cube, torso, new Vector3(-0.2f, 0.035f, 0.191f), new Vector3(0.021f, 0.088f, 0.009f), red);
+                    Part(Shapes.Cube, torso, new Vector3(-0.2f, 0.035f, 0.191f), new Vector3(0.088f, 0.021f, 0.009f), red);
+                    break;
+                case Arsenal.Engineer:
+                    Transform spade = Pivot("Pala", torso, new Vector3(-0.075f, 0.27f, -0.175f));
+                    spade.localRotation = Quaternion.Euler(0f, 0f, 23f);
+                    Part(Shapes.Cube, spade, Vector3.zero, new Vector3(0.035f, 0.54f, 0.035f), Paint(new Color(0.39f, 0.27f, 0.15f)));
+                    Part(Shapes.Hex, spade, new Vector3(0f, 0.30f, 0f), new Vector3(0.17f, 0.024f, 0.19f), Paint(new Color(0.33f, 0.34f, 0.32f))).localRotation = Quaternion.Euler(90f, 0f, 0f);
+                    Part(Shapes.Cube, torso, new Vector3(0.13f, 0.1f, -0.16f), new Vector3(0.16f, 0.12f, 0.14f), canvas);
+                    break;
+                default:
+                    // Macuto vertical y manta corta encima, dentro del ancho de los hombros.
+                    Part(Shapes.Cube, torso, new Vector3(0f, 0.27f, -0.184f), new Vector3(0.245f, 0.32f, 0.147f), canvas);
+                    Part(Shapes.Hex, torso, new Vector3(0f, 0.455f, -0.196f), new Vector3(0.11f, 0.28f, 0.11f), Paint(outfit.Trousers * 0.92f)).localRotation = Quaternion.Euler(0f, 0f, 90f);
+                    break;
+            }
         }
 
         /// <summary>Pieza de miembro: un tubo que nace en la articulación y crece hacia abajo.</summary>
@@ -1699,25 +1749,11 @@ namespace Frente.Game
                 // Manta enrollada en bandolera, muy de la infantería nacional.
                 Part(Shapes.Limb, f.Torso, new Vector3(0.18f, 0.62f, 0f), new Vector3(0.11f, 0.11f, 0.78f), Paint(new Color(0.5f, 0.46f, 0.38f))).localRotation = Quaternion.Euler(90f, 0f, -38f);
             }
-            if (s.Id % 2 == 0) Part(Shapes.Limb, f.Torso, new Vector3(-0.24f, 0.5f, -0.17f), new Vector3(0.15f, 0.15f, 0.48f), Paint(o.Trousers * 0.85f)).localRotation = Quaternion.Euler(0f, 90f, 0f);
-            // F03-034: el Ingeniero lleva una pala de zapador a la espalda (mango de madera y hoja de hierro).
-            if (s.Kind == Arsenal.Engineer)
-            {
-                Part(Shapes.Cube, f.Torso, new Vector3(0.08f, 0.36f, -0.16f), new Vector3(0.035f, 0.5f, 0.03f), wood).localRotation = Quaternion.Euler(0f, 0f, -12f);
-                Part(Shapes.Cube, f.Torso, new Vector3(0.12f, 0.08f, -0.165f), new Vector3(0.15f, 0.18f, 0.015f), Paint(new Color(0.3f, 0.29f, 0.27f))).localRotation = Quaternion.Euler(0f, 0f, -12f);
-            }
-            else Part(Shapes.Cube, f.Torso, new Vector3(0f, 0.3f, -0.17f), new Vector3(0.3f, 0.3f, 0.12f), Paint(o.Pack));
+            ClassGear(f.Torso, s.Kind, o, belt);
             // Cantimplora y bayoneta o pistolera.
             Part(Shapes.Hex, f.Torso, new Vector3(0.2f, 0.0f, -0.06f), new Vector3(0.1f, 0.16f, 0.1f), Paint(new Color(0.3f, 0.32f, 0.28f)));
             if (o.Officer) Part(Shapes.Cube, f.Torso, new Vector3(-0.21f, 0.0f, 0.05f), new Vector3(0.05f, 0.16f, 0.1f), Paint(new Color(0.25f, 0.15f, 0.08f)));
             else Part(Shapes.Cube, f.Torso, new Vector3(-0.21f, -0.06f, -0.04f), new Vector3(0.025f, 0.3f, 0.04f), Paint(new Color(0.15f, 0.14f, 0.12f)));
-            if (s.IsMedic)
-            {
-                // Bolsa de cura en la cadera, delante a la izquierda, con su cruz roja.
-                Part(Shapes.Cube, f.Torso, new Vector3(-0.15f, 0.0f, 0.15f), new Vector3(0.16f, 0.14f, 0.07f), Paint(new Color(0.62f, 0.6f, 0.5f)));
-                Part(Shapes.Cube, f.Torso, new Vector3(-0.15f, 0.0f, 0.188f), new Vector3(0.012f, 0.07f, 0.01f), Paint(new Color(0.75f, 0.1f, 0.08f)));
-                Part(Shapes.Cube, f.Torso, new Vector3(-0.15f, 0.0f, 0.188f), new Vector3(0.07f, 0.012f, 0.01f), Paint(new Color(0.75f, 0.1f, 0.08f)));
-            }
             // Cuello, cabeza, nariz, orejas, pelo y bigote.
             Part(Shapes.Limb, f.Torso, new Vector3(0f, 0.57f, 0.01f), new Vector3(0.11f, 0.11f, 0.1f), skin).localRotation = Quaternion.Euler(-90f, 0f, 0f);
             Transform head = Pivot("Cabeza", f.Torso, new Vector3(0f, 0.75f, 0.015f));
