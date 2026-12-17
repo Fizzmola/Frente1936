@@ -52,3 +52,37 @@ Los juegos y sus ideas proceden del usuario; no se han verificado aquí. Se toma
 ## Investigación de Codex
 
 Recibida el 2026-12-16 y cruzada con el plan en [research/README.md](research/README.md).
+
+## Reaparecer en sectores propios no disputados
+
+`PROPUESTA` (17-12-2026). Redactada en la nube mientras F01-001 espera la prueba en Unity. Se implementa y se mide sin Unity: núcleo, `Frente.Headless` y las semillas de AI_BASELINE.
+
+**Problema jugable.** Hoy todos reaparecen en la base de su bando (`Simulation.Spawn`). Al morir, el jugador camina todo el mapa para volver a la batalla. Ganar sectores solo da puntos y quita refuerzos al rival; no cambia por dónde se combate.
+
+**Propuesta.** Al reaparecer, el humano y los bots pueden aparecer en un sector propio que no esté disputado: sin enemigos vivos dentro de su radio más un margen configurable, por defecto 25 m. Si no hay ninguno, aparecen en la base. Los bots eligen el sector propio más cercano al objetivo de su escuadra; el jugador lo elige en la pantalla de despliegue, con la base como opción por defecto.
+
+- **Igual para los dos bandos.** La condición sale de la regla de partida, no del conocimiento de un bot, igual que la captura de sectores. Ningún bot recibe información nueva: el sector propio solo indica dónde aparece.
+- **Configurable.** Nueva opción de partida, `reaparicion_en_sectores`, desactivada por defecto hasta medirla. Va en los presets y en la instantánea de partida.
+- **Fuera de alcance.** Puntos de reunión de escuadra, vehículos, interfaz de mapa definitiva y cambios en la IA de mando.
+
+**Riesgo principal: bola de nieve.** Quien tiene más sectores aparece más cerca del frente. Por eso se mide antes de activarla.
+
+**Medición en la nube** (mismas semillas, con la opción desactivada y activada):
+
+| Medida | Lote | Criterio para aceptarla |
+|---|---|---|
+| Segundos desde la reaparición hasta llegar a un sector disputado o entrar en contacto | front_32 y conquest_32, semillas 1–100 | Baja de forma clara; es la mejora jugable |
+| Líder a mitad | front_32, 1–400 | No sube más de 3 puntos (hoy 77 %) |
+| Victorias por bando | front_32, conquest_32 y village_32 | Siguen entre 45 y 55 % |
+| Cambios de sector por partida | front_32 y conquest_32 | No bajan |
+| Atasco | village_32, 61–260 | No sube más de 0,2 puntos (hoy 3,4 %) |
+| Auditoría de omnisciencia y pruebas del núcleo | — | En verde |
+
+Si no cumple el criterio de líder a mitad, se prueba una sola variante: solo se puede aparecer en sectores que se tienen desde hace al menos 60 s. Si tampoco cumple, la propuesta se descarta y los resultados quedan en AI_BASELINE.
+
+**Microtareas, si se aprueba** (todas en la nube):
+
+1. **Opción y regla** (NORMAL). Regla de reaparición, opción en configuración, presets e instantánea. Pruebas: simetría entre bandos, sector disputado rechazado, caída a la base y una partida cargada que continúa igual.
+2. **Métrica** (LIGERO). Tiempo de vuelta al combate en `Frente.Headless` y línea base con la opción desactivada.
+3. **Medición y decisión** (CRITICO). Lotes de la tabla, AI_BASELINE y, si procede, la variante de 60 s.
+4. **Despliegue del jugador** (NORMAL, revisión en Unity). Elegir sector en el HUD de despliegue. El código y la compilación contra las firmas se hacen en la nube; el aspecto queda para la próxima prueba en el PC.
