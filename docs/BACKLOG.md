@@ -37,7 +37,7 @@
 | F02-010 | HECHA | 2 | CRITICO | Menos dudas con el mando adaptable | F02-007 | — |
 | F02-011 | HECHA | 2 | CRITICO | Órdenes del jugador a su escuadra | F03-004 | — |
 | F00-A10 | HECHA | 1 | COMPLEJO | Trabajo alterno entre el PC y la nube | F00-A07 | — |
-| F03-005 | EN CURSO | 1 | NORMAL | Estabilizar el entrenamiento de la alfa 0.3 | F02-010, F03-004, F02-011 | — |
+| F03-005 | HECHA | 1 | NORMAL | Estabilizar el entrenamiento de la alfa 0.3 | F02-010, F03-004, F02-011 | — |
 | F03-006 | PENDIENTE | 1 | NORMAL | Comprobar la cartografía de partida para Belchite | F03-005 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
@@ -102,17 +102,6 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
-
-## F03-005 · Estabilizar el entrenamiento de la alfa 0.3
-
-Corregir los avisos de fuentes registrados en Unity y convertir el campo de tiro en un recorrido claro con dianas 3D y ejercicios fiables.
-
-**Fuera de alcance:** Cambiar el balance, introducir material externo o reconstruir Belchite.
-
-**Aceptación:**
-
-- (pruebas) La presentación compila y el núcleo y los escenarios conservan sus regresiones en verde.
-- (revision) En Unity 6000.3.23f1, recorrer menú y entrenamiento, revisar fuentes y dianas, y comprobar el reinicio.
 
 ## F03-006 · Comprobar la cartografía de partida para Belchite
 
