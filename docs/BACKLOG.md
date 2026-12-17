@@ -59,7 +59,7 @@
 | F03-020 | HECHA | 2 | NORMAL | Barricada en Unity: rotura, polvo y sonido | F03-019, F03-018 | — |
 | F03-021 | HECHA | 2 | COMPLEJO | Apoyo reconstruye la barricada una vez por partida | F03-020 | — |
 | F03-022 | HECHA | 3 | CRITICO | Camión de transporte en el núcleo | F03-021 | — |
-| F03-023 | EN CURSO | 3 | NORMAL | Camión en Unity: subir, conducir y bajar | F03-022 | — |
+| F03-023 | HECHA | 3 | NORMAL | Camión en Unity: subir, conducir y bajar | F03-022 | — |
 | F03-024 | HECHA | 3 | COMPLEJO | Sector provisional de Belchite: plaza, calle en ruinas y patios | F03-021 | — |
 | F03-025 | HECHA | 3 | NORMAL | Belchite en Unity: ruinas, iglesia y puntos de cámara | F03-024, F03-020 | — |
 | F03-026 | PENDIENTE | 3 | COMPLEJO | Los bots usan el camión para llevar la escuadra al borde del pueblo | F03-022, F03-024 | — |
@@ -127,19 +127,6 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
-
-## F03-023 · Camión en Unity: subir, conducir y bajar
-
-Camión low-poly procedimental de la época, ruedas que giran, cámara de conducción en tercera persona, teclas de subir/bajar y de conducción, avisos en el HUD, motor por código.
-
-**Fuera de alcance:** Interior detallado, daños visuales.
-
-**Aceptación:**
-
-- (pruebas) Compila contra las firmas de Unity y las pruebas del núcleo pasan.
-- (revision) En Unity, en una partida normal del Pueblo: subir al camión, conducir de la base al borde del pueblo y bajar.
-
-**Notas:** Bloque 3 pedido por el usuario el 2026-12-17: primer sector de Belchite y camión de transporte. Primero subir, conducir y bajar en una partida normal.
 
 ## F03-026 · Los bots usan el camión para llevar la escuadra al borde del pueblo
 
