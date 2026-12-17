@@ -1136,7 +1136,7 @@
       ],
       "estado": "BLOQUEADA",
       "bloqueos": [
-        "Falta instalar Unity 6.3 LTS (ADR 0004); después: RESUME.bat F01-001"
+        "Unity 6000.3.23f1 está instalado. Queda probar develop, generar la build de Windows y comprobar el ejecutable en el PC (docs/VALIDATION.md)."
       ],
       "intentos": {
         "total": 0,

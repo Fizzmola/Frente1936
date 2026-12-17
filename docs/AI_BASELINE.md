@@ -1,5 +1,7 @@
 # Evolución medida de la IA
 
+Para la candidata 0.3.0, las comparaciones de referencia están en [avances con cobertura](#f02-012-escuadras-que-se-cubren-al-avanzar-17-12-2026), [combate en calles](#f02-013-combate-en-calles-17-12-2026) y [efecto del vendaje](#f03-008-efecto-del-vendaje-en-las-partidas-autónomas). Son mediciones de simulación. El registro del editor, la build y el protocolo de la prueba manual están en [VALIDATION.md](VALIDATION.md). Las rondas de abajo conservan sus bases históricas.
+
 ## Tercera ronda: F02-007, F02-008 y clase de asalto
 
 Medido con .NET, mismas semillas, desde la 1. «Líder a mitad» es cuántas veces gana quien va por delante al gastarse la mitad de las fuerzas. En un duelo equilibrado y al azar sería un 75 %: por debajo no hay bola de nieve.

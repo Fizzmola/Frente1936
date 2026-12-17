@@ -119,7 +119,7 @@ Revisada en `%LOCALAPPDATA%\Unity\Editor\Editor.log`, que solo guarda la última
 |---|---|
 | Editor | Unity 6000.3.23f1 |
 | Proyecto abierto | Una copia en la carpeta de Codex (`...\novedades-de-hoi4-chatgpt-conversation-6aec4c5b\Frente1936\game`), **no** la copia principal `Documents\Frente1936` |
-| Commit de esa copia | `b3c2325` (F03-007), sin cambios locales, 8 commits por detrás de develop |
+| Commit de esa copia | `b3c2325` (F03-007), sin cambios locales cuando se revisó el registro |
 | Play | Se entró una vez en modo Play. El registro no muestra excepciones ni errores de compilación |
 | Build de Windows | No hay rastro de ninguna build |
 
@@ -159,3 +159,11 @@ El cálculo explica el recorte de las ametralladoras, pero no prueba el aspecto:
 - Un guardado de formato 3, generado con el núcleo de `060cf47`, se abre en el mismo paso y con la misma huella. El vendaje empieza sin progreso en ese formato. Al volver a guardar se escribe el formato 4.
 
 **Revisión manual pendiente.** En el campo de entrenamiento, desplegar y mantener **N** sin moverse durante cuatro segundos. El HUD debe mostrar el progreso y la salud debe pasar del 55 % al 70 %. Reiniciar y probar que al moverse se cancela el progreso. Reasignar la tecla en Configuración y repetir.
+
+## Recorrido de prueba en Unity
+
+1. Abrir `game/` desde la copia actualizada de `develop` con Unity **6000.3.23f1**. Anotar el SHA de `git rev-parse --short HEAD` y pulsar **Play**. El pie del menú debe mostrar **Alfa 0.3.0**.
+2. Entrar en **Campo de entrenamiento** y desplegar. Confirmar que se ven las dianas 3D y el instructor. Mantener **N** sin moverse y comprobar la barra y el cambio de salud. Reiniciar y probar la cancelación al caminar.
+3. En **Partida personalizada**, elegir **Conquista**, **Pueblo de pruebas** y **32 por bando**. Comprobar el cambio entre FPS y TPS y observar cómo las escuadras se mueven entre calles y fachadas. Anotar el mapa, el bando, la semilla y los pasos si aparece un fallo.
+4. Salir de Play y elegir **Frente 1936 → Compilar para Windows**. Abrir `build/windows/Frente1936.exe` y comprobar que el menú y una partida arrancan sin conexión. [Instrucciones de build](BUILD.md)
+5. Cerrar el juego y ejecutar `BENCHMARK.bat --caso batalla_64_player` desde la raíz. Guardar el resumen de `benchmarks/results/` con las tres repeticiones y los ajustes de la prueba. [Protocolo](PERFORMANCE.md)

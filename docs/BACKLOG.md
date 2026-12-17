@@ -22,7 +22,7 @@
 | F00-002 | HECHA | 2 | NORMAL | Protocolo común de benchmark | F00-005 | — |
 | F00-004 | HECHA | 2 | CRITICO | ADR provisional del primer motor a medir | — | — |
 | F00-003 | HECHA | 3 | NORMAL | Analizador de resultados de benchmark | F00-002 | — |
-| F01-001 | BLOQUEADA | 1 | COMPLEJO | Proyecto mínimo del primer motor | F00-004, F01-004 | Falta instalar Unity 6.3 LTS (ADR 0004); después: RESUME.bat F01-001 |
+| F01-001 | BLOQUEADA | 1 | COMPLEJO | Proyecto mínimo del primer motor | F00-004, F01-004 | Unity 6000.3.23f1 está instalado. Queda probar develop, generar la build de Windows y comprobar el ejecutable en el PC (docs/VALIDATION.md). |
 | F01-002 | PENDIENTE | 3 | CRITICO | Benchmark de renderizado de entidades | F01-001, F00-003 | — |
 | F02-005 | HECHA | 1 | CRITICO | Escuadras que remontan y deciden con firmeza | F02-004 | — |
 | F03-001 | PENDIENTE | 1 | COMPLEJO | Afinar la batalla 3D en Unity | F01-001 | — |

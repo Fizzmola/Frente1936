@@ -9,33 +9,22 @@
 - Última sincronización conocida: pendiente
 <!-- /AUTO -->
 
-## Realidad del proyecto
+## Alfa 0.3.0
 
-- La simulación en C# juega sola Conquista, Ofensiva y Asalto, con pruebas en .NET en Linux y Windows. Hay batallas completas medidas de 10, 32, 50 y 100 por bando.
-- IA: el mando adapta su plan y guarda lo conquistado. La bola de nieve casi desaparece en mapas con profundidad y sigue en parte con sectores en paralelo: [AI_BASELINE.md](AI_BASELINE.md).
-- Armas, clases, bandos y mapas son datos: [SCENARIOS.md](SCENARIOS.md).
-- `game/` (alfa 0.2, commit dd75525): menú principal propio con batalla de fondo, partida personalizada (modo, mapa, bando, tamaño, escuadras, duración, refuerzos, dificultad, clase, función, semilla, preajustes, solo bots), pantalla de despliegue, configuración persistente con teclas reasignables, perfil con rangos e historial, soldados articulados con uniformes por bando, casas encaladas, ruinas, parapetos, arbolado, cielo procedural, HUD en tres niveles, pausa y resultados. Cuerpo a tierra y dificultad de la IA en el núcleo.
-- La alfa 0.2 funcionó en Unity 6000.3.23f1, según confirmó el usuario. La versión 0.3 incorpora el campo de entrenamiento guiado y las medallas.
-- Rendimiento del juego: sin medir. Simulación sola: ver [PERFORMANCE.md](PERFORMANCE.md).
-- Unity no se compila en GitHub por las condiciones de su licencia gratuita: [ADR 0005](decisions/0005-unity-en-ci.md).
-- Repositorio público por decisión del usuario: <https://github.com/Fizzmola/Frente1936>. La campaña estratégica está excluida.
+- **Jugabilidad y presentación.** Entrenamiento con dianas 3D, instructor y vendaje. En batalla hay armas con manos y animaciones, soldados articulados, trincheras visuales y adoquines. El perfil recoge medallas y estadísticas por clase.
+- **IA.** Conquista, Ofensiva y Asalto se ejecutan sin gráficos. F02-010 reduce las dudas, F02-012 coordina los avances y F02-013 reduce la exposición en las calles de Pueblo. Las variantes, los resultados y el efecto del vendaje sobre el equilibrio están en [AI_BASELINE.md](AI_BASELINE.md).
+- **Belchite.** El catálogo histórico y el contraste de fuentes están preparados. El recorte y la fecha jugable siguen por decidir. [Preparación de Belchite](BELCHITE.md) · [Catálogo histórico](HISTORICAL_RESEARCH.md)
 
-## Bloqueos
+## Validación de la candidata
 
-| Bloqueo | Qué lo resuelve |
+| Comprobación | Estado |
 |---|---|
-| Prueba interactiva de la candidata 0.3, ejecutable y rendimiento | Unity 6000.3.23f1, menú de build y caso `batalla_64_player`, según [VALIDATION.md](VALIDATION.md) |
+| Pruebas automáticas y compilación contra las firmas de Unity | Pasadas. Ver [VALIDATION.md](VALIDATION.md) |
+| Play en Unity 6000.3.23f1 | El registro acredita un arranque en `b3c2325`. El recorrido completo sobre el `develop` actual queda pendiente |
+| Ejecutable de Windows | Pendiente. Es el requisito abierto de F01-001 |
+| Rendimiento del juego en el PC | Pendiente. El benchmark de simulación se recoge aparte en [PERFORMANCE.md](PERFORMANCE.md) |
+| Miras FPS del PR #2 | Pendientes de capturas comparadas en Unity. El parche sigue en borrador |
 
-## Siguiente
+## Siguiente prueba
 
-Comprobar el campo de tiro y Conquista 32 contra 32 en Unity 6000.3.23f1, compilar el ejecutable desde el menú y ejecutar `BENCHMARK.bat --caso batalla_64_player`. Registrar el resultado antes de cerrar F01-001 y retomar F03-001.
-
-## Alfa 0.3 (17-12-2026, en curso)
-
-- Hecho: armas con manos y animaciones, soldados articulados, escenario con más detalle y sonidos, medallas y estadísticas por clase, y catálogo histórico (`data/history`, [HISTORICAL_RESEARCH.md](HISTORICAL_RESEARCH.md)).
-- F02-010 ya estaba implementada en `7f31672`. La repetición de 100 partidas confirmó 17,11 cambios por bot y minuto y un 84 % de acierto del líder a mitad de partida. La cola refleja el cierre.
-- F03-005 usa la tipografía de la interfaz de Unity y añade dianas 3D originales, órdenes de práctica desde el despliegue y un instructor que reinicia los ejercicios al cargar o iniciar otra sesión. Revisión interactiva pendiente.
-- F03-006 comprobó la hoja 0440 y dejó un plan de contraste de fuentes para Belchite. El recorte y la fecha jugable siguen por decidir. [Preparación de Belchite](BELCHITE.md)
-- F03-007 prepara la build como 0.3.0 y comprueba que las mediciones de Windows coincidan con el protocolo solicitado. El proceso de build y la primera medición de GPU siguen pendientes. [Protocolo de rendimiento](PERFORMANCE.md)
-- F02-013 reduce la exposición de la IA en las calles de Pueblo. Las mediciones y sus límites están en [AI_BASELINE.md](AI_BASELINE.md).
-- F03-008 añade el vendaje para jugador e IA, con una tecla reasignable y una barra en el HUD. Los reclutas empiezan heridos en el campo de entrenamiento para practicarlo. La validación interactiva sigue pendiente.
+En Unity 6000.3.23f1, abrir `game/` desde una copia actualizada de `develop` y completar [el recorrido de prueba](VALIDATION.md#recorrido-de-prueba-en-unity). Si funciona, generar el ejecutable desde **Frente 1936 → Compilar para Windows** y ejecutar `BENCHMARK.bat --caso batalla_64_player`. Registrar el commit, la build y el resultado para cerrar F01-001 y retomar F03-001.
