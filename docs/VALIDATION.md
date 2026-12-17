@@ -129,3 +129,25 @@ Esto prueba que el editor abrió y ejecutó la candidata, no que se completara l
 
 - La comprobación de compilación pasa con las firmas mínimas de CI y con los ensamblados instalados de Unity 6000.3.23f1. La segunda conserva un aviso preexistente en `HeldWeapon`.
 - Las pruebas de Python comprueban los argumentos del protocolo y el rechazo de capturas cortas o con resolución distinta. La verificación con un ejecutable de Windows sigue pendiente.
+
+### PR #2 (`task/alpha04-visual-fps`, f493d0a) frente a develop 174d291
+
+Comprobado sin Unity el 17-12-2026:
+
+- Solo cambia `game/Assets/Scripts/HeldWeapon.cs`, que develop no ha tocado desde b3c2325. Fusiona sin conflictos, y la fusión compila contra las firmas mínimas (`Unity.CompileCheck`: 0 errores). No está integrado.
+- Distancia del alza al ojo con el arma al hombro (`0.13 + Sight.z` antes; `max(0.13, 0.18 − Sight.z) + Sight.z` después). La cámara recorta a 0,03 m (`CameraRig`).
+
+| Arma (`Gunsmith`) | `Sight.z` | Antes | PR #2 |
+|---|---|---|---|
+| Fusil de cerrojo | 0,18 | 0,31 m | 0,31 m (igual) |
+| Degtiariov DP | −0,11 | **0,02 m: dentro del recorte** | 0,18 m |
+| ZB vz. 26 | −0,08 | 0,05 m | 0,18 m |
+| Subfusil | −0,02 | 0,11 m | 0,18 m |
+
+El cálculo explica el recorte de las ametralladoras, pero no prueba el aspecto: el cajón y la culata quedan detrás del alza y pueden seguir cortándose.
+
+**Evidencia visual pendiente (manual, ADR 0005).** En Unity 6000.3.23f1, sobre la copia principal:
+
+1. En develop, abrir Conquista 32 y apuntar (botón derecho) con cada una de las 4 armas, de pie, agachado y tumbado. Hacer una captura de cada caso.
+2. Cambiar a `task/alpha04-visual-fps`, repetir las mismas capturas y comparar: mira visible y sin corte, el arma no tapa media pantalla, y el retroceso y el balanceo no la meten en la cámara.
+3. Anotar aquí el commit de cada lado y el resultado. Si es correcto, el PR puede integrarse en develop.
