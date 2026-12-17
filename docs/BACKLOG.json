@@ -4437,12 +4437,12 @@
           "texto": "En Unity, en espectador, ver el camión volver vacío a la base y salir otra vez."
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "EN CURSO",
       "intentos": {
-        "total": 0,
+        "total": 1,
         "correctivos": 0
       },
-      "rama": null,
+      "rama": "task/F03-028-el-camion-vacio-vuelve-a-su-base-tras-el",
       "bloqueos": [],
       "evidencia": [],
       "revisiones": [],
