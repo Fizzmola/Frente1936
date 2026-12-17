@@ -1732,14 +1732,39 @@
           "texto": "Por debajo de 17,5 con líder a mitad de partida por debajo del 88 %"
         }
       ],
-      "estado": "EN CURSO",
+      "estado": "HECHA",
       "intentos": {
         "total": 1,
         "correctivos": 0
       },
       "rama": "task/F02-010-menos-dudas-con-el-mando-adaptable",
       "bloqueos": [],
-      "evidencia": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-17T01:11:45+01:00",
+          "intento": 1,
+          "agente": "Codex (pc)",
+          "modelo_observado": null,
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Reconciliación del cambio existente en 7f31672, sin cambios de IA. Windows Release, 32 contra 32, semillas 1 a 100: 100 resultados, 54–46, 17,11 cambios por bot y minuto y 84 % de acierto del líder a mitad, ambos dentro de los límites. Se encola F03-005 para corregir los fallos de presentación detectados en el registro local de Unity.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [],
+          "pruebas": [
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Todos los proyectos están actualizados para la restauración.\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n<repo>\\tests\\Frente.Core.Tests\\BattleTests.cs(495,13): warning xUnit2010: Do not use Assert.False() to check for string equality. Use Assert.NotEqual instead. (https://xunit.net/xunit.analyzers/rules/xUnit2010) [<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj]\n  Frente.Core.Tests -> <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll\nSerie de pruebas para <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\n1 archivos de prueba en total coincidieron con el patrón especificado.\n\nCorrectas! - Con error:     0, Superado:    34, Omitido:     0, Total:    34, Duración: 26 s - Frente.Core.Tests.dll (net10.0)"
+            },
+            {
+              "orden": "{python} -m unittest discover -s tests/benchmarks",
+              "codigo": 0,
+              "final": ".......\n----------------------------------------------------------------------\nRan 7 tests in 0.015s\n\nOK"
+            }
+          ]
+        }
+      ],
       "revisiones": [],
       "notas": ""
     },
