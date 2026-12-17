@@ -2,12 +2,12 @@
 
 > Lo actualiza el gestor. Si difiere de Git, prevalece Git.
 
-- **Tarea / estado:** F03-025 Belchite en Unity: ruinas, iglesia y puntos de cámara · HECHA
-- **Último agente:** Codex (pc)
-- **Rama:** `task/F03-025-belchite-en-unity-ruinas-iglesia-y-punto` · checkpoint anterior `699895f41234`
-- **Última sincronización conocida:** pendiente (no comprobado)
-- **Objetivo:** Aspecto de ruina para el escenario provisional: muros con remate roto, escombros, iglesia con torre, sin tejados en lo derruido, cámaras F6/F7.
-- **Resumen:** Belchite provisional: iglesia con campanario en su huella, calle de muros desmochados, escombros bajos y dos cajas CC0 de Kenney con la paleta original. Cámaras F6 Plaza, F7 Patio y F8 Ruinas. Verificada licencia del ZIP y geometría/UV/normales/caras/paleta. 12 partidas conservan huellas y métricas de 56a169e. CompileCheck 0/0. Pendiente comprobar importación y presentación en Play de Unity. Camión sigue en 4d5890f y relevo original enlazado desde STATUS.
+- **Tarea / estado:** F03-027 Cal y adoquines CC0 en el Belchite provisional · EN CURSO
+- **Último agente:** ninguno
+- **Rama:** `task/F03-027-cal-y-adoquines-cc0-en-el-belchite-provi` · checkpoint anterior `330f2b85f45f`
+- **Última sincronización conocida:** pendiente
+- **Objetivo:** Importar dos texturas de color de Poly Haven a 1K verificadas y usarlas en la Plaza, la iglesia y las fachadas de las casas abiertas del Belchite provisional. Reusar las mallas estáticas y sus UV en metros. Registrar licencias y rutas de prueba.
+- **Resumen:** intento iniciado, sin resultado todavía
 - **Motivo del resultado:** —
 - **Pendiente:** —
 - **Limitaciones:** —
@@ -15,27 +15,14 @@
 
 ## Archivos modificados
 
-- `docs/ASSET_LICENSES.md`
-- `docs/BELCHITE.md`
-- `docs/VALIDATION.md`
-- `game/Assets/Resources.meta`
-- `game/Assets/Resources/Belchite.meta`
-- `game/Assets/Resources/Belchite/KenneyBox.obj`
-- `game/Assets/Resources/Belchite/KenneyBox.obj.meta`
-- `game/Assets/Resources/Belchite/KenneySurvivalPalette.png`
-- `game/Assets/Resources/Belchite/KenneySurvivalPalette.png.meta`
-- `game/Assets/Scripts/BattlefieldView.cs`
-- `game/Assets/StreamingAssets/Scenarios/belchite_plaza.scenario`
-- `tests/Unity.CompileCheck/UnityApi.cs`
+- ninguno
 
 ## Comprobaciones reales
 
-- `dotnet test tests/Frente.Core.Tests` → 0
-- `dotnet build tests/Unity.CompileCheck` → 0
-- `{python} -m unittest discover -s tests/benchmarks` → 0
+- ninguna en este intento
 
 ## Siguiente acción
 
-Continuar con la siguiente tarea desbloqueada.
+Codex (pc) trabaja en F03-027. Checkpoints en task/F03-027-cal-y-adoquines-cc0-en-el-belchite-provi.
 
-Siguiente tarea seleccionable: F03-022 · perfil CRITICO
+Siguiente tarea seleccionable: F03-027 · perfil NORMAL
