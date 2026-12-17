@@ -420,6 +420,7 @@ namespace Frente.Game
             Countryside(w, h);
             Scrub(world);
             Dressing(world);
+            Cobbles(world);
             flags = new GameObject[world.Sectors.Length][];
             for (int i = 0; i < world.Sectors.Length; i++) Flagpole(i, world.Sectors[i]);
             Flush();
@@ -643,6 +644,8 @@ namespace Frente.Game
                     }
                 }
                 Static(Shapes.Prism, center, turn * Quaternion.Euler(0f, 90f, 0f), new Vector3(small + 1.6f, 0.55f, big), ground);
+                // Parapeto largo: trinchera detrás, hacia el borde del mapa (el enemigo viene del centro).
+                if (big >= 6f) Trench(center, alongX, small, big, turn);
                 return;
             }
             double pick = random.NextDouble();
@@ -668,6 +671,96 @@ namespace Frente.Game
                 // Pila de cajas con un barril.
                 Static(Shapes.Cube, center + Vector3.up * 0.5f, Quaternion.Euler(0f, Rand(-10f, 10f), 0f), new Vector3(sx * 0.9f, 1f, sz * 0.9f), wood);
                 Static(Shapes.Hex, center + new Vector3(sx * 0.2f, 1.35f, 0f), Quaternion.identity, new Vector3(0.7f, 0.7f, 0.7f), Paint(new Color(0.35f, 0.25f, 0.16f)));
+            }
+        }
+
+        /// <summary>
+        /// Trinchera simulada tras un parapeto largo. No hay excavación: el terreno es una malla, así que son
+        /// piezas planas a ras de suelo (tierra removida, pasarela de tablones) más un talud y postes de revestimiento.
+        /// Va del lado contrario al de las alambradas de Dressing (hacia el borde del mapa, no hacia el centro).
+        /// Máximo aprox. 4 + big/0,8 + 2·big/2 + big/2 piezas (unas 90 con big = 30).
+        /// </summary>
+        private void Trench(Vector3 center, bool alongX, float small, float big, Quaternion turn)
+        {
+            float w = (float)session.Sim.World.Width;
+            float h = (float)session.Sim.World.Height;
+            // Mismo criterio que las alambradas, pero invertido: el lado que mira al borde más cercano.
+            Vector3 toward = alongX ? new Vector3(0f, 0f, center.z < h / 2f ? 1f : -1f) : new Vector3(center.x < w / 2f ? 1f : -1f, 0f, 0f);
+            Vector3 behind = -toward;
+            Vector3 along = alongX ? Vector3.right : Vector3.forward;
+            float length = Mathf.Min(big, 30f);
+            // Centro de la trinchera: pasado el caballón de sacos (semiancho small/2 + 0,8).
+            float offset = small / 2f + 0.8f + 0.9f;
+            Vector3 mid = center + behind * offset;
+            Material soil = Paint(new Color(0.27f, 0.2f, 0.14f));
+            Material mound = Paint(new Color(0.4f, 0.31f, 0.21f));
+            // Fondo de tierra removida: más oscuro que el suelo y apenas sobre él (el suelo llega a y = 0,01).
+            Static(Shapes.Cube, mid + Vector3.up * 0.025f, turn, new Vector3(length + 0.6f, 0.03f, 1.6f), soil);
+            // Talud de tierra en el borde trasero (parapeto de retaguardia), de cuerpo triangular.
+            Static(Shapes.Prism, mid + behind * 1.4f, turn * Quaternion.Euler(0f, 90f, 0f), new Vector3(1.5f, 0.45f, length + 0.4f), mound);
+            // Tablones de pasarela cada ~0,8 m sobre el fondo.
+            for (float d = -length / 2f + 0.3f; d < length / 2f; d += 0.8f)
+            {
+                Static(Shapes.Cube, mid + along * d + Vector3.up * 0.055f, turn * Quaternion.Euler(0f, Rand(-4f, 4f), 0f), new Vector3(0.55f, 0.03f, 1.1f), wood);
+            }
+            // Postes de revestimiento a ambos lados cada ~2 m, con un tablón a lo largo del borde trasero.
+            for (float d = -length / 2f + 0.2f; d <= length / 2f; d += 2f)
+            {
+                Static(Shapes.Cube, mid + along * d + behind * 0.8f + Vector3.up * 0.3f, Quaternion.identity, new Vector3(0.1f, 0.6f, 0.1f), wood);
+                Static(Shapes.Cube, mid + along * d - behind * 0.8f + Vector3.up * 0.3f, Quaternion.identity, new Vector3(0.1f, 0.6f, 0.1f), wood);
+                if (d + 2f <= length / 2f)
+                {
+                    Static(Shapes.Cube, mid + along * (d + 1f) + behind * 0.8f + Vector3.up * 0.3f, turn, new Vector3(1.9f, 0.3f, 0.04f), wood);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Adoquines en los huecos entre casas cercanas (menos de 12 m): losetas pequeñas a ras de suelo en dos tonos.
+        /// Máximo 2.500 losetas en todo el mapa; cada una se comprueba contra el núcleo para no pisar obstáculos.
+        /// </summary>
+        private void Cobbles(World world)
+        {
+            const int maxTiles = 2500;
+            const double step = 0.55;
+            Material cobbleA = Paint(new Color(0.46f, 0.44f, 0.4f));
+            Material cobbleB = Paint(new Color(0.38f, 0.36f, 0.33f));
+            List<Obstacle> houses = new List<Obstacle>();
+            foreach (Obstacle o in world.Obstacles) if (o.Tall) houses.Add(o);
+            HashSet<long> used = new HashSet<long>();
+            int count = 0;
+            for (int i = 0; i < houses.Count && count < maxTiles; i++)
+            {
+                for (int j = i + 1; j < houses.Count && count < maxTiles; j++)
+                {
+                    Obstacle a = houses[i];
+                    Obstacle b = houses[j];
+                    double dx = System.Math.Max(0.0, System.Math.Max(a.X0 - b.X1, b.X0 - a.X1));
+                    double dy = System.Math.Max(0.0, System.Math.Max(a.Y0 - b.Y1, b.Y0 - a.Y1));
+                    double dist = System.Math.Sqrt(dx * dx + dy * dy);
+                    if (dist < 1.5 || dist > 12.0) continue;
+                    // Hueco entre ambas: en cada eje, el tramo libre entre bordes o el solape de los lados.
+                    double x0 = dx > 0 ? System.Math.Min(a.X1, b.X1) : System.Math.Max(a.X0, b.X0);
+                    double x1 = dx > 0 ? System.Math.Max(a.X0, b.X0) : System.Math.Min(a.X1, b.X1);
+                    double y0 = dy > 0 ? System.Math.Min(a.Y1, b.Y1) : System.Math.Max(a.Y0, b.Y0);
+                    double y1 = dy > 0 ? System.Math.Max(a.Y0, b.Y0) : System.Math.Min(a.Y1, b.Y1);
+                    if (x1 <= x0 || y1 <= y0) continue;
+                    for (double x = x0 + step / 2; x < x1 && count < maxTiles; x += step)
+                    {
+                        for (double y = y0 + step / 2; y < y1 && count < maxTiles; y += step)
+                        {
+                            long key = (long)System.Math.Floor(x / step) * 100003L + (long)System.Math.Floor(y / step);
+                            if (!used.Add(key)) continue;
+                            // Algún hueco en la calle: aspecto gastado y menos piezas.
+                            if (random.NextDouble() < 0.12) continue;
+                            if (world.Collides(x, y) || world.Collides(x - 0.25, y - 0.25) || world.Collides(x + 0.25, y - 0.25)
+                                || world.Collides(x - 0.25, y + 0.25) || world.Collides(x + 0.25, y + 0.25)) continue;
+                            Vector3 at = session.ToWorld(x + Rand(-0.04f, 0.04f), y + Rand(-0.04f, 0.04f));
+                            Static(Shapes.Cube, at + Vector3.up * 0.022f, Quaternion.Euler(0f, Rand(-12f, 12f), 0f), new Vector3(Rand(0.4f, 0.5f), 0.025f, Rand(0.4f, 0.5f)), random.NextDouble() < 0.5 ? cobbleA : cobbleB);
+                            count++;
+                        }
+                    }
+                }
             }
         }
 
