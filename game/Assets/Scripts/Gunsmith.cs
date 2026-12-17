@@ -336,10 +336,10 @@ namespace Frente.Game
             }
             Tube(f, Dark, new Vector3(0f, 0f, 0.6f), new Vector3(0f, 0f, 0.72f), 0.011f, 0.011f, 8);
             Tube(f, Steel, new Vector3(0f, 0f, 0.66f), new Vector3(0f, 0f, 0.74f), 0.012f, 0.026f, 10);
-            Box(f, Steel, new Vector3(0f, 0.052f, 0.6f), new Vector3(0.004f, 0.045f, 0.012f));
-            Box(f, Steel, new Vector3(-0.012f, 0.05f, 0.6f), new Vector3(0.003f, 0.04f, 0.012f));
-            Box(f, Steel, new Vector3(0.012f, 0.05f, 0.6f), new Vector3(0.003f, 0.04f, 0.012f));
-            Box(f, Steel, new Vector3(0f, 0.045f, -0.11f), new Vector3(0.026f, 0.04f, 0.03f));
+            Box(f, Steel, new Vector3(0f, 0.056f, 0.6f), new Vector3(0.004f, 0.054f, 0.012f));
+            Box(f, Steel, new Vector3(-0.012f, 0.052f, 0.6f), new Vector3(0.003f, 0.044f, 0.012f));
+            Box(f, Steel, new Vector3(0.012f, 0.052f, 0.6f), new Vector3(0.003f, 0.044f, 0.012f));
+            OpenRearSight(f, -0.11f, 0.025f, 0.083f);
             p.Mag = new Forge(new Vector3(0f, 0.045f, 0.03f));
             Tube(p.Mag, Dark, new Vector3(0f, 0.028f, 0.03f), new Vector3(0f, 0.052f, 0.03f), 0.13f, 0.13f, 14);
             Tube(p.Mag, Steel, new Vector3(0f, 0.052f, 0.03f), new Vector3(0f, 0.066f, 0.03f), 0.06f, 0.05f, 10);
@@ -348,7 +348,7 @@ namespace Frente.Game
             p.Bipod = Bipod(new Vector3(0f, -0.032f, 0.55f), 0.3f);
             GunModel g = p.Points;
             g.Muzzle = new Vector3(0f, 0f, 0.74f);
-            g.Sight = new Vector3(0f, 0.07f, -0.11f);
+            g.Sight = new Vector3(0f, 0.083f, -0.11f);
             g.RightHand = new Vector3(0.01f, -0.075f, -0.105f);
             g.LeftHand = new Vector3(0f, -0.04f, 0.16f);
             g.BoltHand = new Vector3(0.05f, -0.005f, 0.06f);
@@ -392,6 +392,15 @@ namespace Frente.Game
             g.MagHand = new Vector3(0f, 0.12f, 0.04f);
         }
 
+        /// <summary>Alza abierta, con espacio entre las dos orejas para ver el punto delantero.</summary>
+        private static void OpenRearSight(Forge f, float z, float baseY, float sightY)
+        {
+            float notchY = sightY - 0.003f;
+            Box(f, Steel, new Vector3(0f, (baseY + notchY) * 0.5f, z), new Vector3(0.025f, notchY - baseY, 0.02f));
+            Box(f, Dark, new Vector3(-0.009f, sightY, z), new Vector3(0.007f, 0.006f, 0.012f));
+            Box(f, Dark, new Vector3(0.009f, sightY, z), new Vector3(0.007f, 0.006f, 0.012f));
+        }
+
         /// <summary>Subfusil de culata de madera, camisa perforada y cargador a la izquierda.</summary>
         private static void Smg(Blueprint p, bool german)
         {
@@ -408,8 +417,8 @@ namespace Frente.Game
             Tube(f, Dark, new Vector3(0f, 0.018f, 0.37f), new Vector3(0f, 0.018f, 0.39f), 0.007f, 0.007f, 6);
             Tube(f, Steel, new Vector3(-0.015f, 0.012f, 0.095f), new Vector3(-0.05f, 0.012f, 0.095f), 0.018f, 0.018f, 6);
             Extrude(f, Steel, -0.004f, 0.004f, -0.06f, -0.038f, -0.055f, -0.07f, 0.01f, -0.07f, 0.015f, -0.038f, 0.006f, -0.038f, 0.002f, -0.062f, -0.048f, -0.062f, -0.052f, -0.038f);
-            Box(f, Steel, new Vector3(0f, 0.04f, -0.02f), new Vector3(0.012f, 0.008f, 0.03f));
-            Box(f, Steel, new Vector3(0f, 0.04f, 0.36f), new Vector3(0.003f, 0.014f, 0.008f));
+            OpenRearSight(f, -0.02f, 0.034f, 0.052f);
+            Box(f, Steel, new Vector3(0f, 0.042f, 0.36f), new Vector3(0.004f, 0.02f, 0.01f));
             if (german) Box(f, Steel, new Vector3(0f, -0.05f, -0.41f), new Vector3(0.042f, 0.12f, 0.008f));
             p.Mag = new Forge(new Vector3(-0.05f, 0.012f, 0.095f));
             Box(p.Mag, Dark, new Vector3(-0.12f, 0.012f, 0.095f), new Vector3(0.15f, 0.028f, 0.034f));
@@ -417,7 +426,7 @@ namespace Frente.Game
             Box(p.Bolt, Steel, new Vector3(0.028f, 0.025f, -0.02f), new Vector3(0.022f, 0.01f, 0.01f));
             GunModel g = p.Points;
             g.Muzzle = new Vector3(0f, 0.018f, 0.39f);
-            g.Sight = new Vector3(0f, 0.046f, -0.02f);
+            g.Sight = new Vector3(0f, 0.052f, -0.02f);
             g.RightHand = new Vector3(0.008f, -0.05f, -0.075f);
             g.LeftHand = new Vector3(-0.03f, -0.005f, 0.09f);
             g.BoltHand = new Vector3(0.04f, 0.025f, -0.02f);

@@ -38,7 +38,7 @@ namespace Frente.Game
         private float shownDistance = -1f;
         private float orbit;
         // F03-023: cámara de conducción.
-        private bool chasing;
+        private int rider = -1;
         private float chaseYaw;
         private float lastTruckYaw;
 
@@ -76,6 +76,7 @@ namespace Frente.Game
             Aiming = false;
             lastAction = -1;
             controlled = -1;
+            rider = -1;
             Director = session.InMenu;
             cam.clearFlags = view.HasSky ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor;
             if (side < 0 || session.AwaitingDeploy) Overview();
@@ -343,7 +344,7 @@ namespace Frente.Game
             Vector3 seatAt;
             float truckYaw;
             if (s.Riding >= 0 && view.RiderPose(subject, out seatAt, out truckYaw)) return FollowRider(subject, s, own, seatAt, truckYaw);
-            chasing = false;
+            rider = -1;
             Quaternion aim = own
                 ? Quaternion.Euler(Pitch, Yaw, 0f)
                 : Quaternion.LookRotation(new Vector3((float)s.LookX, -0.08f, -(float)s.LookY));
@@ -379,11 +380,16 @@ namespace Frente.Game
         /// </summary>
         private int FollowRider(int subject, Soldier s, bool own, Vector3 seatAt, float truckYaw)
         {
-            if (!chasing)
+            if (rider != subject)
             {
-                chasing = true;
-                chaseYaw = own ? Yaw : truckYaw;
+                rider = subject;
+                chaseYaw = truckYaw;
                 lastTruckYaw = truckYaw;
+                if (own)
+                {
+                    Yaw = truckYaw;
+                    Pitch = 0f;
+                }
             }
             float turned = Mathf.DeltaAngle(lastTruckYaw, truckYaw);
             lastTruckYaw = truckYaw;
@@ -399,11 +405,16 @@ namespace Frente.Game
                 cam.transform.rotation = Quaternion.LookRotation(truckAt + Vector3.up * 1.5f - target);
                 return -1;
             }
-            Vector3 eye = seatAt + Vector3.up * 1.15f;
+            Vector3 eye = seatAt + Vector3.up * (s.Seat == 0 ? 1f : 1.15f);
             Quaternion aim;
             if (own)
             {
                 Yaw += turned;
+                if (s.Seat == 0)
+                {
+                    Yaw = truckYaw + Mathf.Clamp(Mathf.DeltaAngle(truckYaw, Yaw), -80f, 80f);
+                    Pitch = Mathf.Clamp(Pitch, -30f, 40f);
+                }
                 aim = Quaternion.Euler(Pitch, Yaw, 0f);
             }
             else aim = Quaternion.Euler(0f, truckYaw, 0f);

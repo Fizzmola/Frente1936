@@ -80,7 +80,6 @@ namespace Frente.Game
             Material dark = Paint(new Color(0.09f, 0.09f, 0.08f));
             Material wood = Paint(new Color(0.42f, 0.3f, 0.18f));
             Material woodDark = Paint(new Color(0.34f, 0.24f, 0.14f));
-            Material glass = Paint(new Color(0.16f, 0.2f, 0.22f));
             Material tire = Paint(new Color(0.07f, 0.07f, 0.07f));
             Material rim = Paint(new Color(0.5f, 0.45f, 0.35f));
             Material lamp = Paint(new Color(0.95f, 0.9f, 0.6f));
@@ -102,18 +101,18 @@ namespace Frente.Game
             TruckBox(r, -0.65f, BedFloor + 0.42f, -0.75f, 0.45f, 0.06f, 2.9f, seat);
             TruckBox(r, 0.65f, BedFloor + 0.42f, -0.75f, 0.45f, 0.06f, 2.9f, seat);
             TruckBox(r, 0f, BedFloor + 0.42f, -2.6f, 1.0f, 0.06f, 0.4f, seat);
-            // Cabina: suelo, puertas, pilares, techo, luneta y parabrisas inclinado.
+            // Cabina: huecos de las ventanillas y del parabrisas delimitados por marcos.
             TruckBox(r, 0f, 0.98f, 1.6f, 1.9f, 0.1f, 1.8f, dark);
             TruckBox(r, 0f, 1.65f, 0.76f, 1.9f, 1.3f, 0.06f, paint);
             for (int side = -1; side <= 1; side += 2)
             {
                 TruckBox(r, side * 0.93f, 1.3f, 1.6f, 0.06f, 0.65f, 1.8f, paint);
-                TruckBox(r, side * 0.95f, 1.92f, 1.55f, 0.03f, 0.55f, 1.1f, glass);
                 TruckBox(r, side * 0.93f, 1.9f, 0.78f, 0.08f, 1.15f, 0.08f, paint);
                 TruckBox(r, side * 0.93f, 1.9f, 2.38f, 0.08f, 1.15f, 0.08f, paint);
             }
             TruckBox(r, 0f, 2.3f, 1.62f, 1.96f, 0.08f, 1.95f, paint);
-            Part(Shapes.Cube, r, new Vector3(0f, 1.86f, 2.42f), new Vector3(1.72f, 0.7f, 0.04f), glass).localRotation = Quaternion.Euler(-12f, 0f, 0f);
+            TruckBox(r, 0f, 2.20f, 2.42f, 1.86f, 0.10f, 0.06f, paint);
+            TruckBox(r, 0f, 1.59f, 2.42f, 1.86f, 0.12f, 0.07f, paint);
             TruckBox(r, 0f, 1.3f, 2.5f, 1.9f, 0.5f, 0.1f, paint);
             // Asiento del conductor, volante y salpicadero.
             TruckBox(r, -0.45f, CabFloor + 0.38f, 1.6f, 0.55f, 0.08f, 0.5f, seat);
@@ -184,8 +183,8 @@ namespace Frente.Game
                 t.Roll = t.Roll % 360f;
                 Quaternion roll = Quaternion.Euler(t.Roll, 0f, 0f);
                 foreach (Transform w in t.Spinning) w.localRotation = roll;
-                // Steer positivo = izquierda; en Unity, girar a la izquierda es una guiñada negativa.
-                Quaternion turn = Quaternion.Euler(0f, -(float)v.Steer * Mathf.Rad2Deg, 0f);
+                // Un giro positivo del núcleo corresponde a una guiñada positiva en Unity.
+                Quaternion turn = Quaternion.Euler(0f, (float)v.Steer * Mathf.Rad2Deg, 0f);
                 foreach (Transform w in t.Steered) w.localRotation = turn;
             }
         }

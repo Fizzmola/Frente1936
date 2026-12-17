@@ -126,7 +126,11 @@
 
 Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), secciones F03-011 a F03-034. Las medidas de la IA están en [AI_BASELINE.md](AI_BASELINE.md).
 
-**Pendiente de verificar en el editor:** todo lo marcado como *Verificar* arriba. Nada visual ni sonoro está probado. Otros puntos dudosos:
+**Primera partida del 17-12:** se han comunicado problemas de lectura del Pueblo y las clases, de miras en la DP y el subfusil y de conducción y visibilidad del camión. El rediseño está descrito en [prioridades](PRODUCT_PRIORITIES.md#revisión-tras-la-primera-partida-del-17-de-diciembre). La partida, build de Windows y benchmark completos siguen pendientes.
+
+**Comprobación de las correcciones:** al desplegar, escoger Asalto y Apoyo republicano y apuntar de pie y tumbado. El punto delantero debe verse entre las orejas del alza del subfusil y por encima del disco de la DP. En el camión, entrar mirando desde un lado. La cámara debe quedar orientada hacia el parabrisas, y A/D deben girar las ruedas y el morro hacia el lado correspondiente al avanzar. Repetir en tercera persona. Las correcciones compilan contra las firmas de Unity. Queda por verlas en el editor.
+
+**Otros puntos pendientes de verificar en el editor:**
 
 - Que el tejado de la casa no se estire.
 - Que la rueda y la puerta de la barricada estén bien orientadas.

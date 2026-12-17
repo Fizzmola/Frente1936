@@ -31,6 +31,15 @@ Las [referencias de Battlefield, Hell Let Loose, BattleBit y juegos de la Segund
 3. **Convertir la destrucción en una decisión de partida.** Partir de la casa y la barricada existentes. Añadir un punto donde romper un cierre conecte dos rutas y otro donde se pueda colocar una defensa nueva durante la partida. Comprobar el cambio con un jugador y con bots de ambos bandos.
 4. **Dar al transporte una función.** Completar el recorrido de escuadra de F03-026, desde subir en base hasta desembarcar y continuar a pie. Elegir el siguiente vehículo según la necesidad que se vea en la partida. Desarrollar Belchite y otros mapas sobre lo aprendido en el principal. El lugar y la fecha de la reconstrucción histórica de Belchite siguen pendientes de decisión.
 
+## Revisión tras la primera partida del 17 de diciembre
+
+El jugador ve un Pueblo difícil de entender, clases poco claras, una ametralladora de disco incómoda, miras de subfusil ilegibles y un camión que gira al revés y apenas deja ver desde la cabina. Esta prueba cualitativa sirve para ordenar correcciones. La build y el benchmark de F01-001 siguen pendientes.
+
+1. **Redibujar el Pueblo a escala de una escuadra.** El escenario actual distribuye los edificios en dos hileras espejadas y une Norte, Plaza y Sur con una recta. Dar a cada sector un sitio reconocible desde el suelo. Tomar la Plaza como cruce central, probar una era en un extremo y un patio de corrales en el otro. Dibujar primero un croquis con ambas bases, los tres objetivos y las conexiones visibles también en el mapa táctico.
+2. **Hacer que cada recorrido sirva para algo.** Calle principal legible, un paso a cubierto por casa o patio y una ronda exterior por la que de verdad se llegue en camión. Usar lo que ya hay: la casa conecta dos rutas y la barricada convierte un callejón cerrado en un atajo. Colocar los sacos de forma que defiendan el paso sin sellar su única salida. Probar a pie desde cada base y revisar un desembarco por bando antes de medir equilibrio.
+3. **Dar una tarea visible a cada clase.** Fusilero para ocupar el terreno, Apoyo para cubrir y recomponer un paso, Asalto para entrar en patios, Sanitario para recuperar compañeros e Ingeniero para defender un acceso que el equipo ya controla. En despliegue debe verse qué lleva y cuándo conviene elegir cada una. Revisar por separado arma, herramienta y silueta. Se mantiene la plantilla actual durante la primera prueba del nuevo mapa.
+4. **Probar armas y camión antes del siguiente lote de contenido.** Con Asalto, centrar el punto del subfusil dentro de la muesca. Con Apoyo republicano, comprobar que el disco no tapa la línea al apuntar y al tumbarse. En una recta, W debe llevar el morro hacia delante y A/D girarlo al lado indicado. Comprobar salida y marcha atrás desde la cabina y desde fuera.
+
 ## Qué debe mejorar en los bots
 
 El primer objetivo es corregir los fallos visibles en **Pueblo de pruebas, Conquista 32 contra 32**. Antes de cambiar el comportamiento, reproducir los peores casos en espectador y guardar semilla, situación y motivo de decisión. Las situaciones concretas de abajo son criterios de prueba, pendientes de contrastar en partida.

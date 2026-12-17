@@ -253,7 +253,7 @@ namespace Frente.Game
             // La misma tecla rehace una barricada rota si el soldado es de Apoyo y está a su lado (F03-021).
             intent.Rebuild = intent.Bandage;
             // F03-023: subir o bajar del camión es una pulsación; conducir, un acelerador y un giro continuos.
-            // Giro: positivo = izquierda (convención del núcleo), así que A (izquierda) es +1 y D (derecha), -1.
+            // Con y invertida al pasar a Unity, un giro positivo del núcleo lleva el morro hacia la derecha.
             Soldier mine = session.Sim.Soldiers[session.Seat.SoldierId];
             bool riding = mine.Riding >= 0;
             intent.Use = useNow && !Busy;
@@ -266,7 +266,7 @@ namespace Frente.Game
                 if (mine.Seat == 0 && !Busy)
                 {
                     intent.Drive = Keys.Walk();
-                    intent.Turn = Keys.Held(Act.Left) ? (Keys.Held(Act.Right) ? 0.0 : 1.0) : (Keys.Held(Act.Right) ? -1.0 : 0.0);
+                    intent.Turn = Keys.Strafe();
                 }
                 intent.MoveX = 0.0;
                 intent.MoveY = 0.0;

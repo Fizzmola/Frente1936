@@ -13,6 +13,15 @@ namespace Frente.Game
         private enum Page { Home, Custom, Training, Profile, Stats, History, Settings, Credits }
 
         private static readonly string[] ClassNames = { "Cualquiera", "Fusilero", "Apoyo", "Asalto", "Sanitario", "Ingeniero" };
+        private static readonly string[] ClassBriefs =
+        {
+            "Despliega en un puesto disponible.",
+            "Fusil de cerrojo para avanzar y defender sectores.",
+            "Ametralladora para dar cobertura. Puede reconstruir barricadas.",
+            "Subfusil y granadas para abrir paso a corta distancia.",
+            "Mosquetón y vendajes para atender a compañeros.",
+            "Mosquetón. Levanta sacos donde haya un punto de obra."
+        };
         private static readonly string[] RoleNames = { "Soldado de fila", "Jefe de escuadra" };
         private static readonly string[] DifficultyNames = { "Recluta", "Veterano", "Élite" };
         private static readonly string[] PresetNames = { "Escaramuza", "Batalla", "Gran batalla", "Solo bots" };
@@ -313,7 +322,9 @@ namespace Frente.Game
 
             string go = spectator ? "OBSERVAR LA BATALLA" : "AL FRENTE";
             if (Look.Button(new Rect(area.xMax - 340f, area.yMax - 70f, 316f, 50f), go, true, false, Look.Heading)) Begin();
-            Look.Text(new Rect(x, area.yMax - 66f, area.width - 400f, 50f), Summary(chosen, people), Look.Small, Look.PaperDim);
+            string summary = Summary(chosen, people);
+            if (!spectator) summary += "\n" + ClassBriefs[kind];
+            Look.Text(new Rect(x, area.yMax - 76f, area.width - 400f, 60f), summary, Look.Small, Look.PaperDim);
         }
 
         private static string Duty(MatchConfig config, int who)
