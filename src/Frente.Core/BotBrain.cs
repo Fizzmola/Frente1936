@@ -172,7 +172,8 @@ namespace Frente.Core
                     reason = why;
                 }
             }
-            bool inRange = threatDistance <= me.Weapon.Range;
+            // El alcance que cuenta es el del arma larga: con la pistola en la mano, volver a ella es rápido (F03-032).
+            bool inRange = threatDistance <= me.Primary.Range;
             if (seen >= 0 && inRange)
             {
                 double value = 0.9 - threatDistance / 200.0 + (cover == 1 ? 0.1 : 0.0) - me.Suppression * 0.3;
@@ -290,7 +291,10 @@ namespace Frente.Core
                     BuildSpot(world.Barricades[site], world.Sectors[squad.SectorIndex], out sx, out sy);
                     int spot = world.CellAt(sx, sy);
                     if (!world.IsFree(spot)) spot = world.NearestFree(sx, sy, me.Side == 0 ? 1 : -1);
-                    if (threatened && mind.GoalCell != spot) site = -1;
+                    // F03-032: para salir hacia la obra no basta con 6 s sin amenaza: se espera a no recordar ninguna en
+                    // 20 s (la misma cautela que su puesto). Con 6 s iba y volvía entre la obra y la cobertura cada vez que
+                    // oía otro disparo.
+                    if (wary && mind.GoalCell != spot) site = -1;
                 }
                 if (site >= 0)
                 {
@@ -375,8 +379,36 @@ namespace Frente.Core
             }
             // Aprovecha que no ve a nadie para completar el cargador.
             intent.Reload = seen < 0 && best != BotAction.Suppress && me.Rounds * 2 <= me.MagazineSize();
+            intent.SwitchWeapon = WantsSwitch(me, seen, threatDistance, tick);
+            if (intent.SwitchWeapon) intent.Reload = false;
             Dodge(me, view);
             Separate(me, view.Friends);
+        }
+
+        /// <summary>F03-032: distancia extra al radio de una granada propia a la que un bot ya se aparta.</summary>
+        public const double DodgeMargin = 2.5;
+
+        /// <summary>F03-032: distancia a la que compensa sacar la pistola en vez de esperar al arma larga.</summary>
+        public const double SidearmRange = 20.0;
+        /// <summary>Tiempo mínimo entre dos cambios de arma de un bot: sin ir y venir.</summary>
+        public const int SwitchGapTicks = 2 * Simulation.TicksPerSecond;
+
+        /// <summary>
+        /// F03-032: con el arma larga vacía o a más de un segundo de acabar de recargar y un enemigo visto a menos
+        /// de 15 m, saca la pistola. Vuelve al arma larga cuando no ve a nadie cerca, o si la pistola se vacía y
+        /// el arma larga aún tiene cartuchos.
+        /// </summary>
+        private static bool WantsSwitch(Soldier me, int seen, double threatDistance, int tick)
+        {
+            if (!me.HasSidearm || me.Riding >= 0 || tick - me.SwitchTick < SwitchGapTicks) return false;
+            bool close = seen >= 0 && threatDistance <= SidearmRange;
+            if (me.Slot == 0)
+            {
+                bool slow = me.Rounds == 0 || (me.ReloadUntil > 0 && me.ReloadUntil - tick > Simulation.TicksPerSecond);
+                return close && slow && me.OtherRounds > 0;
+            }
+            bool calm = seen < 0 || threatDistance > SidearmRange * 1.6;
+            return calm || (me.Rounds == 0 && me.OtherRounds > 0);
         }
 
         /// <summary>
@@ -483,7 +515,9 @@ namespace Frente.Core
             {
                 if (g.Side != me.Side) continue;
                 double d = Distance(me.X, me.Y, g.X, g.Y);
-                if (d >= Grenade.Radius + 0.5) continue;
+                // F03-032: margen de 2,5 m. Entre dos decisiones se recorre más de un metro: con 0,5 m de margen, quien
+                // avanzaba hacia la granada se metía en el radio antes de verla (seed 61 del Pueblo, brecha oeste).
+                if (d >= Grenade.Radius + DodgeMargin) continue;
                 double ux = d < 0.01 ? (me.Side == 0 ? -1.0 : 1.0) : (me.X - g.X) / d;
                 double uy = d < 0.01 ? 0.0 : (me.Y - g.Y) / d;
                 me.Intent.MoveX = ux;

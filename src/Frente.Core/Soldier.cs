@@ -61,6 +61,8 @@ namespace Frente.Core
         /// <summary>Al volante: acelerador (-1 marcha atrás o freno, 1 a fondo) y giro (-1 derecha, 1 izquierda).</summary>
         public double Drive;
         public double Turn;
+        /// <summary>F03-032: pasar del arma larga a la pistola o al revés. Es una pulsación.</summary>
+        public bool SwitchWeapon;
 
         public void Sync(StateCodec c)
         {
@@ -87,6 +89,7 @@ namespace Frente.Core
                 Drive = c.Real(Drive);
                 Turn = c.Real(Turn);
             }
+            if (c.FormatVersion >= 11) SwitchWeapon = c.Flag(SwitchWeapon);
         }
 
         public void Stop()
@@ -104,6 +107,7 @@ namespace Frente.Core
             Use = false;
             Drive = 0.0;
             Turn = 0.0;
+            SwitchWeapon = false;
         }
     }
 
@@ -198,7 +202,27 @@ namespace Frente.Core
         public double Steady;
         /// <summary>Clase: 0 fusilero, 1 apoyo, 2 asalto, 3 sanitario. No cambia aunque reciba el mando.</summary>
         public int Kind;
-        public Weapon Weapon;
+        /// <summary>Arma larga de su clase.</summary>
+        public Weapon Primary;
+        /// <summary>F03-032: pistola de reserva, o null si su clase no la lleva.</summary>
+        public Weapon Secondary;
+        /// <summary>0 el arma larga en la mano; 1 la pistola.</summary>
+        public int Slot;
+        /// <summary>Cartuchos del arma que no está en la mano.</summary>
+        public int OtherRounds;
+        /// <summary>Paso del último cambio de arma; -1000 si ninguno.</summary>
+        public int SwitchTick = -1000;
+
+        /// <summary>Arma en la mano.</summary>
+        public Weapon Weapon
+        {
+            get { return Slot == 1 && Secondary != null ? Secondary : Primary; }
+        }
+
+        public bool HasSidearm
+        {
+            get { return Secondary != null; }
+        }
 
         public int MagazineSize()
         {
@@ -247,6 +271,13 @@ namespace Frente.Core
             LastShotTick = c.Whole(LastShotTick);
             Rounds = c.Whole(Rounds);
             ReloadUntil = c.Whole(ReloadUntil);
+            if (c.FormatVersion >= 11)
+            {
+                Slot = c.Whole(Slot);
+                OtherRounds = c.Whole(OtherRounds);
+                SwitchTick = c.Whole(SwitchTick);
+            }
+            else OtherRounds = Secondary != null ? Secondary.Rounds : 0;
             Steady = c.Real(Steady);
             Kills = c.Whole(Kills);
             Deaths = c.Whole(Deaths);

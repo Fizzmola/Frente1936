@@ -273,6 +273,7 @@ namespace Frente.Core
                 return "";
             }
             if (order.Equals("weapon")) return ReadWeapon(w);
+            if (order.Equals("sidearm")) return ReadWeapon(w);
             if (order.Equals("house")) return ReadHouse(w);
             if (order.Equals("truck"))
             {
@@ -439,8 +440,21 @@ namespace Frente.Core
         }
 
         /// <summary>weapon bando|both clase cartuchos recarga_s intervalo_s dispersión daño_min daño_max alcance nombre...</summary>
+        /// <summary>sidearm bando|both clase none, o con los mismos datos que weapon: la pistola de esa clase (F03-032).</summary>
         private string ReadWeapon(string[] w)
         {
+            bool sidearm = w[0].Equals("sidearm");
+            if (sidearm && w.Length == 4 && w[3].Equals("none"))
+            {
+                int none = Kind(w[2]);
+                if (none < 0) return "clase desconocida: " + w[2];
+                if (!w[1].Equals("both") && !w[1].Equals("0") && !w[1].Equals("1")) return "bando desconocido: " + w[1];
+                for (int side = 0; side < 2; side++)
+                {
+                    if (w[1].Equals("both") || w[1].Equals(side == 0 ? "0" : "1")) Config.Arsenal.SetSidearm(side, none, null);
+                }
+                return "";
+            }
             if (w.Length < 11) return "se esperaba: weapon 0|1|both clase cartuchos recarga_s intervalo_s dispersion daño_min daño_max alcance nombre";
             bool both = w[1].Equals("both");
             if (!both && !w[1].Equals("0") && !w[1].Equals("1")) return "bando desconocido: " + w[1];
@@ -457,9 +471,25 @@ namespace Frente.Core
             for (int side = 0; side < 2; side++)
             {
                 if (!both && !w[1].Equals(side == 0 ? "0" : "1")) continue;
-                Config.Arsenal.Set(side, kind, new Weapon(Spaced(w, 10), (int)At(w, 3), reload, interval, At(w, 6), At(w, 7), At(w, 8), At(w, 9)));
+                Weapon made = new Weapon(Spaced(w, 10), (int)At(w, 3), reload, interval, At(w, 6), At(w, 7), At(w, 8), At(w, 9));
+                if (sidearm) Config.Arsenal.SetSidearm(side, kind, made);
+                else Config.Arsenal.Set(side, kind, made);
             }
             return "";
+        }
+
+        private static void WriteWeapon(System.Text.StringBuilder o, string order, int side, int kind, Weapon g)
+        {
+            o.Append(order).Append(" ").Append(side).Append(" ").Append(Arsenal.Classes[kind]).Append(" ");
+            if (g == null)
+            {
+                o.Append("none\n");
+                return;
+            }
+            o.Append(g.Rounds).Append(" ");
+            o.Append(Plain((double)g.ReloadTicks / Simulation.TicksPerSecond)).Append(" ").Append(Plain((double)g.IntervalTicks / Simulation.TicksPerSecond));
+            o.Append(" ").Append(Plain(g.Spread)).Append(" ").Append(Plain(g.DamageMin)).Append(" ").Append(Plain(g.DamageMax)).Append(" ").Append(Plain(g.Range));
+            o.Append(" ").Append(g.Name).Append("\n");
         }
 
         private string Validate()
@@ -652,11 +682,8 @@ namespace Frente.Core
                 o.Append("side ").Append(side).Append(" ").Append(c.SideNames[side]).Append("\n");
                 for (int kind = 0; kind < Arsenal.Classes.Length; kind++)
                 {
-                    Weapon g = c.Arsenal.Get(side, kind);
-                    o.Append("weapon ").Append(side).Append(" ").Append(Arsenal.Classes[kind]).Append(" ").Append(g.Rounds).Append(" ");
-                    o.Append(Plain((double)g.ReloadTicks / Simulation.TicksPerSecond)).Append(" ").Append(Plain((double)g.IntervalTicks / Simulation.TicksPerSecond));
-                    o.Append(" ").Append(Plain(g.Spread)).Append(" ").Append(Plain(g.DamageMin)).Append(" ").Append(Plain(g.DamageMax)).Append(" ").Append(Plain(g.Range));
-                    o.Append(" ").Append(g.Name).Append("\n");
+                    WriteWeapon(o, "weapon", side, kind, c.Arsenal.Get(side, kind));
+                    WriteWeapon(o, "sidearm", side, kind, c.Arsenal.GetSidearm(side, kind));
                 }
             }
             o.Append(c.Offensive ? "mode offensive attacker " + c.Attacker : c.Training ? "mode training" : "mode conquest").Append("\n");

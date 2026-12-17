@@ -16,6 +16,8 @@ namespace Frente.Core
         public double DamageMax;
         /// <summary>Distancia a la que la IA considera útil disparar.</summary>
         public double Range;
+        /// <summary>F03-032: arma corta de reserva. Tiro a tiro aunque su cadencia sea alta.</summary>
+        public bool Sidearm;
 
         public Weapon(string name, int rounds, int reloadTicks, int intervalTicks, double spread, double damageMin, double damageMax, double range)
         {
@@ -32,7 +34,13 @@ namespace Frente.Core
         /// <summary>De tiro rápido: cada disparo desestabiliza menos que el de un cerrojo.</summary>
         public bool Automatic()
         {
-            return IntervalTicks < 15;
+            return IntervalTicks < 15 && !Sidearm;
+        }
+
+        /// <summary>Pistola provisional (F03-032): 8 cartuchos, 2 s de recarga, tiro a tiro, útil a corta distancia.</summary>
+        public static Weapon Pistol()
+        {
+            return new Weapon("Pistola", 8, 40, 9, 0.03, 25.0, 45.0, 25.0) { Sidearm = true };
         }
     }
 
@@ -95,6 +103,10 @@ namespace Frente.Core
         public const int Assault = 2;
         public const int Medic = 3;
         private readonly Weapon[] weapons = new Weapon[2 * 4];
+        /// <summary>F03-032: arma de reserva por bando y clase; null si no lleva.</summary>
+        private readonly Weapon[] sidearms = new Weapon[2 * 4];
+        /// <summary>Clases que llevan pistola: Apoyo y Sanitario.</summary>
+        public static readonly int[] SidearmKinds = { 1, Medic };
 
         public Arsenal()
         {
@@ -105,7 +117,19 @@ namespace Frente.Core
                 Set(side, 2, new Weapon("Subfusil", 30, 60, 3, 0.055, 22.0, 38.0, 40.0));
                 // El sanitario lleva un mosquetón: fusil corto, algo menos preciso y de menos alcance.
                 Set(side, Medic, new Weapon("Mosquetón", 5, 60, 30, 0.016, 40.0, 90.0, 110.0));
+                foreach (int kind in SidearmKinds) SetSidearm(side, kind, Weapon.Pistol());
             }
+        }
+
+        public void SetSidearm(int side, int kind, Weapon weapon)
+        {
+            if (weapon != null) weapon.Sidearm = true;
+            sidearms[side * Classes.Length + kind] = weapon;
+        }
+
+        public Weapon GetSidearm(int side, int kind)
+        {
+            return sidearms[side * Classes.Length + kind];
         }
 
         public void Set(int side, int kind, Weapon weapon)

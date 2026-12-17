@@ -103,7 +103,9 @@ namespace Frente.Core.Tests
         private static int EnemyKills(int difficulty)
         {
             int total = 0;
-            for (int seed = 1; seed <= 6; seed++)
+            // F03-032: 12 semillas. Con 6, el ruido de una partida corta podía invertir la comparación (65 frente a 64
+            // con la pistola; en 40 semillas, 458 frente a 537).
+            for (int seed = 1; seed <= 12; seed++)
             {
                 MatchConfig config = MatchConfig.Skirmish10(seed);
                 config.Difficulty = difficulty;

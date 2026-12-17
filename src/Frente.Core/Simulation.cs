@@ -30,6 +30,8 @@ namespace Frente.Core
         public const int Dismounted = 15;
         /// <summary>A: escuadra; B: 1 si se cortó antes de llegar, 0 si llegó al desembarco. Posición: centro de la escuadra.</summary>
         public const int TransportEnded = 16;
+        /// <summary>F03-032. A: soldado; B: arma que queda en la mano (0 larga, 1 pistola).</summary>
+        public const int WeaponSwitch = 17;
 
         public readonly int Tick;
         public readonly int Type;
@@ -102,6 +104,9 @@ namespace Frente.Core
         public int TransportedSoldiers;
         public int TruckReversals;
         public int GapDecisions;
+        /// <summary>F03-032: cambios de arma y disparos hechos con la pistola.</summary>
+        public int WeaponSwitches;
+        public int SidearmShots;
     }
 
     /// <summary>
@@ -188,7 +193,8 @@ namespace Frente.Core
                     Soldier s = new Soldier(firstSoldier + next, side, q, m, next, population);
                     s.Role = m == 0 ? Role.Leader : m == 1 ? Role.Support : Role.Rifleman;
                     s.Kind = config.SquadKinds[m % config.SquadKinds.Length];
-                    s.Weapon = config.Arsenal.Get(side, s.Kind);
+                    s.Primary = config.Arsenal.Get(side, s.Kind);
+                    s.Secondary = config.Arsenal.GetSidearm(side, s.Kind);
                     s.Experience = 0.25 + 0.5 * rng.NextDouble() + (m == 0 ? 0.2 : 0.0);
                     list[m] = s;
                     friends[next] = s;
@@ -298,6 +304,7 @@ namespace Frente.Core
             s.Intent.Bandage = wanted.Bandage;
             s.Intent.Rebuild = wanted.Rebuild;
             s.Intent.Use = s.Intent.Use || wanted.Use;
+            s.Intent.SwitchWeapon = s.Intent.SwitchWeapon || wanted.SwitchWeapon;
             s.Intent.Drive = wanted.Drive;
             s.Intent.Turn = wanted.Turn;
             // El lanzamiento es una pulsación: se guarda hasta el siguiente paso aunque lleguen más intenciones.
@@ -558,6 +565,11 @@ namespace Frente.Core
                 if (s.Riding >= 0) Dismount(s);
                 else Mount(s);
             }
+            if (intent.SwitchWeapon)
+            {
+                intent.SwitchWeapon = false;
+                SwitchWeapon(s);
+            }
             if (s.Riding >= 0)
             {
                 // Montado: viaja. Ni anda, ni dispara, ni venda; el camión le lleva en Drive.
@@ -674,6 +686,34 @@ namespace Frente.Core
                 return;
             }
             if (s.Intent.Fire) Shoot(s);
+        }
+
+        /// <summary>F03-032: tiempo de sacar o guardar la pistola, sin disparar.</summary>
+        public const int DrawTicks = 12;
+
+        /// <summary>Se puede cambiar de arma: lleva pistola, está vivo y va a pie.</summary>
+        public bool CanSwitch(Soldier s)
+        {
+            return s.Alive && s.HasSidearm && s.Riding < 0;
+        }
+
+        /// <summary>
+        /// Cambia entre arma larga y pistola. Cada una guarda sus cartuchos; la recarga a medias se pierde y
+        /// no se dispara hasta acabar de sacar la otra. Las mismas reglas para el jugador y para la IA.
+        /// </summary>
+        private void SwitchWeapon(Soldier s)
+        {
+            if (!CanSwitch(s)) return;
+            int rounds = s.Rounds;
+            s.Rounds = s.OtherRounds;
+            s.OtherRounds = rounds;
+            s.Slot = 1 - s.Slot;
+            s.ReloadUntil = 0;
+            s.NextShotTick = Math.Max(s.NextShotTick, Tick + DrawTicks);
+            s.SwitchTick = Tick;
+            s.Steady = 0.0;
+            Metrics.WeaponSwitches++;
+            Events.Add(new GameEvent(Tick, GameEvent.WeaponSwitch, s.Id, s.Slot, s.X, s.Y));
         }
 
         public bool CanThrow(Soldier s)
@@ -1027,6 +1067,7 @@ namespace Frente.Core
             shooter.NextShotTick = Tick + weapon.IntervalTicks + (int)(rng.NextDouble() * Math.Min(8, weapon.IntervalTicks));
             shooter.LastShotTick = Tick;
             Metrics.Shots++;
+            if (weapon.Sidearm) Metrics.SidearmShots++;
             shooter.Rounds--;
             // El arma dispersa igual para todos. El pulso de la IA es un error añadido;
             // el del jugador ya lo pone su propia mano.
@@ -1181,7 +1222,10 @@ namespace Frente.Core
             s.Prone = false;
             s.NextShotTick = Tick;
             s.LastShotTick = -1000;
+            s.Slot = 0;
             s.Rounds = s.MagazineSize();
+            s.OtherRounds = s.HasSidearm ? s.Secondary.Rounds : 0;
+            s.SwitchTick = -1000;
             s.Grenades = s.Kind == Arsenal.Assault ? Grenade.PerLife : 0;
             s.LastThrowTick = -1000;
             s.ReloadUntil = 0;
