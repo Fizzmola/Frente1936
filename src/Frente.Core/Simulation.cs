@@ -60,6 +60,9 @@ namespace Frente.Core
         public int SectorLosses;
         public int SectorResponses;
         public int ResponseTicks;
+        /// <summary>F03-013: vendajes completados a otro compañero por un sanitario, y a uno mismo.</summary>
+        public int MedicTreatments;
+        public int SelfBandages;
     }
 
     /// <summary>
@@ -355,6 +358,8 @@ namespace Frente.Core
                 if (!s.Alive || !patient.Alive) continue;
                 // Un sanitario deja casi intacto al compañero; para sí mismo, el vendaje normal.
                 patient.Health = other ? Math.Max(patient.Health, Soldier.MedicRecovery) : Soldier.BandageRecovery;
+                if (other) Metrics.MedicTreatments++;
+                else Metrics.SelfBandages++;
                 Events.Add(new GameEvent(Tick, GameEvent.Bandaged, patient.Id, other ? s.Id : -1, patient.X, patient.Y));
             }
             TrackResponses();

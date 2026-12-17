@@ -264,3 +264,21 @@ Camino de tierra ancho en el eje norte-sur, discos de captura con borde de piedr
 4. Agacharse (C) y tumbarse (Z): la vista baja con suavidad, sin saltos; tumbado no hay balanceo. Probar con el límite de fotogramas en 30 y en 144 y comparar que la bajada dura lo mismo.
 5. Apuntar con el botón derecho (de pie, agachado y tumbado): zoom suave, balanceo casi nulo, «· apuntando». Mantenerlo y pulsar R: el zoom se quita durante la recarga y vuelve al acabar.
 6. Pulsar F2 dos veces: Reducida (una línea) e Inmersiva (sin ayuda). Reasignar «Correr» y «Agacharse» en Ajustes y comprobar que la ayuda muestra las teclas nuevas. Cambiar a tercera persona (V): sin balanceo de cabeza.
+
+## F03-013: clase Sanitario en el núcleo (17-12-2026)
+
+Comprobado en la nube:
+
+| Prueba | Resultado |
+|---|---|
+| `dotnet test tests/Frente.Core.Tests` | 52 de 52: vendaje a compañero en 3 s hasta 100, solo sanitarios, nunca a enemigos ni a más de 2 m, se interrumpe si el herido se aleja o muere, el bot acude y atiende y no lo hace con fuego encima, y el vendaje sobrevive a guardar y cargar a mitad |
+| `dotnet build tests/Unity.CompileCheck` | 0 errores, 0 avisos. La clase cabe en menús, HUD y perfil (cuatro clases) |
+| Partidas autónomas | Ver [AI_BASELINE.md](AI_BASELINE.md#f03-013-clase-sanitario-17-12-2026) |
+
+Guardados: el formato de estado pasa a la versión 5 y se siguen leyendo los de la 3 y la 4. La lectura de la 4 se apoya en que cada campo nuevo se lee solo si el guardado lo tiene; no se ha probado con un archivo real de la versión 4.
+
+Pendiente en Unity (F03-014 añade lo jugable: aviso, figura y sonido):
+
+1. Menú → Pueblo de pruebas → espectador. Activar el diagnóstico de la IA y seguir (Tab) a un soldado marcado «Sanitario».
+2. Tras un tiroteo, comprobar que en algún momento muestra «acude a un herido» y después «atiende a un herido» junto a un compañero, y que este se levanta con la vida casi llena.
+3. En el despliegue, la clase «Sanitario» aparece en el selector, y en el perfil hay una cuarta fila de clase.

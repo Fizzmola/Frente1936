@@ -166,3 +166,22 @@ Se repitieron los lotes de F02-013 con las mismas semillas. El atasco se redonde
 | Ofensiva, 61–260 | 94–106 · 98–102 | 3,4 % · 3,5 % | 6,66 · 6,80 |
 
 En Pueblo, el bando 0 pasa del 52 % al 54 % en las 400 semillas. El primer lote alcanza el 55,5 %, medio punto por encima del criterio anterior. El atasco aumenta en el segundo lote de Pueblo y en Ofensiva. Conviene vigilar ambas medidas al añadir nuevas funciones de escuadra.
+
+## F03-013: clase Sanitario (17-12-2026)
+
+Cada escuadra cambia un fusilero por un sanitario (`squad rifle support rifle assault medic rifle`). Lleva mosquetón, venda a un compañero a 2 m o menos en 3 s (no en 4) y lo deja con 100 de vida (no con 70). Para sí mismo usa el vendaje normal. El bot sanitario acude a heridos graves de su escuadra (vida < 60, a 25 m o menos) solo si no ve enemigos, no está amenazado y no tiene fuego encima. Del compañero solo usa la posición, como haría un jugador con su escuadra; no recibe información del adversario.
+
+Medido en la nube con `src/Frente.Headless` (Release, .NET 10.0.116, Linux), mismas semillas. «Antes» es el develop de F03-012; repite exactamente las cifras de F03-008.
+
+| Lote | Victorias antes · ahora | Atasco antes · ahora | Líder a mitad antes · ahora | Exposición en calle antes · ahora |
+|---|---|---|---|---|
+| Pueblo, 61–260 | 111–89 · **100–100** | 3,40 % · 3,42 % | 79,5 % · 84 % | 4,53 · 4,59 |
+| Pueblo, 261–460 | 105–95 · **102–98** | 3,48 % · 3,42 % | 79,5 % · 86 % | 4,51 · 4,59 |
+| Conquista 32, 1–400 | 217–183 · **192–208** | 3,07 % · 3,19 % | 87 % · 86 % | — |
+| Ofensiva, 61–260 | 98–102 · 109–91 | 3,48 % · 3,68 % | — | 6,80 · 6,87 |
+
+Vendajes por partida: unos 11 de sanitario a compañero y 61–67 propios (Conquista 32 y Pueblo, 40–150 semillas).
+
+Cumple el criterio de la tarea: victorias entre 45 y 55 % y atasco sin subir más de 0,2 puntos. En Ofensiva el atasco sube justo 0,20 puntos: está en el límite.
+
+**A vigilar:** en el Pueblo, quien va por delante a mitad de partida gana más a menudo (del 79,5 % a 84–86 %): curar ayuda algo más a quien ya domina. En Conquista 32 no se aprecia. Conviene repetir esta medida al añadir la granada (F03-015).

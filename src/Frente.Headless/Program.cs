@@ -41,6 +41,8 @@ namespace Frente.Headless
             long exposedStreet = 0;
             long allDecisions = 0;
             long changes = 0;
+            long treatments = 0;
+            long selfBandages = 0;
             Console.WriteLine("semilla;ganador;segundos;motivo;bajas;disparos;acierto%;atasco%;cubierto%;cambios_min_bot;sectores_perdidos;respuestas;respuesta_s;margen%;lider_mitad_gana%;remontada%;vuelcos;cambios_sector;huella");
             for (int i = 0; i < count; i++)
             {
@@ -102,6 +104,8 @@ namespace Frente.Headless
                 exposedStreet += m.ExposedStreetDecisions;
                 allDecisions += m.Decisions;
                 changes += m.ActionChanges;
+                treatments += m.MedicTreatments;
+                selfBandages += m.SelfBandages;
                 double botMinutes = m.Decisions * 4.0 / Simulation.TicksPerSecond / 60.0;
                 Console.WriteLine(seed + ";" + sim.Winner + ";" + sim.Tick / Simulation.TicksPerSecond + ";" + sim.EndReason + ";" + m.Deaths
                     + ";" + m.Shots + ";" + Percent(m.Hits, m.Shots) + ";" + Percent(m.StuckDecisions, m.TravelDecisions)
@@ -118,6 +122,8 @@ namespace Frente.Headless
             double perMinute = 60.0 / Math.Max(1, allDecisions);
             Console.WriteLine("calle (s por bot y minuto): " + (streetDecisions * perMinute).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
                 + " · expuesto en calle: " + (exposedStreet * perMinute).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
+            Console.WriteLine("vendajes por partida: de sanitario a otro " + (treatments / (double)Math.Max(1, count)).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)
+                + " · propios " + (selfBandages / (double)Math.Max(1, count)).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
             Console.WriteLine("saltos bajo amenaza cubiertos por la otra mitad: " + Percent(coveredBounds, Math.Max(1, bounds)) + " % de " + bounds);
             Console.WriteLine("vueltas atras (A, B, A): " + Percent(reversals, Math.Max(1, changes)) + " % de los cambios");
             List<string> pairs = new List<string>();
