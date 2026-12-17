@@ -16,12 +16,12 @@ En Unity, abre **Belchite - sector provisional (no reconstrucción histórica)**
 
 ### Recursos comunitarios candidatos para la pasada gráfica
 
-Licencias verificadas en la fuente el 17-12-2026. Los recursos listados cuestan 0 € y se pueden redistribuir. La caja de Kenney ya forma parte del patio. Su procedencia y sus modificaciones están en el [registro de recursos](ASSET_LICENSES.md). El resto queda como candidato.
+Licencias verificadas en la fuente el 17-12-2026. Los recursos listados cuestan 0 € y se pueden redistribuir. El Belchite provisional ya incluye la caja de Kenney y los mapas de color a 1K de Poly Haven. La procedencia y el uso de cada pieza importada están en el [registro de recursos](ASSET_LICENSES.md).
 
 | Recurso | Autor | Licencia | Dónde probarlo |
 |---|---|---|---|
-| [Plaster Stone Wall 01](https://polyhaven.com/a/plaster_stone_wall_01) | Charlotte Baglioni / Poly Haven | CC0 | Cal envejecida de fachada. Empezar por mapas de color y normal a 1K |
-| [Cobblestone 01](https://polyhaven.com/a/cobblestone_01) | Rob Tuytel / Poly Haven | CC0 | Adoquín localizado en plaza y pasos interiores |
+| [Plaster Stone Wall 01](https://polyhaven.com/a/plaster_stone_wall_01) | Charlotte Baglioni / Poly Haven | CC0 | Mapa de color importado en la nave de la iglesia y fachadas de las casas abiertas |
+| [Cobblestone 01](https://polyhaven.com/a/cobblestone_01) | Rob Tuytel / Poly Haven | CC0 | Mapa de color importado en el disco de la Plaza |
 | [Survival Kit](https://kenney.nl/assets/survival-kit) | Kenney | CC0 | Caja importada para el patio oeste. Barril y cubo como candidatos |
 | [Fantasy Props MegaKit, versión gratuita](https://quaternius.itch.io/fantasy-props-megakit) | Quaternius | CC0 | Evaluar piezas de madera o mobiliario de la edición gratuita que encajen con el estilo |
 
