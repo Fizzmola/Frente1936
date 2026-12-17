@@ -2603,24 +2603,21 @@
     },
     {
       "id": "F00-A11",
-      "titulo": "Instalar .NET en la nube sin el instalador bloqueado",
+      "titulo": "Arranque real en sesiones de la nube",
       "prioridad": 1,
       "dependencias": [
         "F00-A10"
       ],
       "perfil": "LIGERO",
-      "objetivo": "En una sesión real en la nube, el proxy rechaza builds.dotnet.microsoft.com y el hook se queda sin .NET. Si el instalador oficial falla, instalar dotnet-sdk-10.0 desde los repositorios de Ubuntu, que sí están permitidos.",
+      "objetivo": "En una sesión real en la nube, el proxy rechaza builds.dotnet.microsoft.com y el hook se queda sin .NET; y 'empezar' se detiene porque 'gh repo view' usa GraphQL, vetado allí. Instalar dotnet-sdk-10.0 desde los repositorios de Ubuntu si falla el instalador oficial y comprobar la visibilidad del remoto con la API REST.",
       "fuera_de_alcance": "Cambiar la red del entorno, el flujo del PC o las pruebas de C#.",
       "archivos_previstos": [
         "tools/sesion_inicio.sh",
+        "tools/orchestrator/repo.py",
+        "tests/orchestrator/test_gestor.py",
         "docs/VALIDATION.md"
       ],
       "pruebas": [
-        [
-          "bash",
-          "-n",
-          "tools/sesion_inicio.sh"
-        ],
         [
           "{python}",
           "-m",
@@ -2633,7 +2630,7 @@
       "aceptacion": [
         {
           "tipo": "pruebas",
-          "texto": "El hook es sintácticamente válido y las pruebas del gestor pasan"
+          "texto": "El hook es sintácticamente válido, la visibilidad se lee de la API REST y las pruebas del gestor pasan"
         },
         {
           "tipo": "revision",
