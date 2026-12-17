@@ -422,3 +422,21 @@ Ruta corta en el editor:
 5. Comprobar la barra, el sonido y que el modelo vuelve. El paso queda cerrado.
 6. Repetirlo para ver el aviso «Tu bando ya rehízo esta barricada».
 7. Probar con un compañero dentro del hueco.
+
+## F03-025: aspecto del Belchite provisional (17-12-2026)
+
+La iglesia ocupa su huella anterior, con una nave, puerta rematada en arco y campanario. La fachada mira hacia la plaza. Los otros muros altos muestran remates irregulares y escombros bajos. Las casas transitables conservan sus dos puertas y el tejado que se oculta en el interior. El patio oeste muestra dos instancias de una [caja CC0 de Kenney](ASSET_LICENSES.md).
+
+**Comprobado fuera del editor.** `dotnet build tests/Unity.CompileCheck` pasa con 0 errores y avisos. El OBJ conserva posiciones, UV, normales y caras del archivo original. La paleta de 512 × 512 se conserva íntegra. Doce partidas headless con las mismas semillas conservan exactamente las huellas y las métricas de `56a169e`.
+
+**Recorrido pendiente en Unity.** Abre Belchite provisional en Partida personalizada. Desde cámara libre o espectador, comprueba los tres encuadres:
+
+1. **F6, Plaza.** La puerta de la iglesia y el campanario se ven desde la plaza. Comprueba que se distingue el hueco de la campana.
+2. **F7, Patio.** Busca dos cajas de madera al pie del muro, a la izquierda de la puerta. Comprueba que se ven los colores de su paleta. Entra por la puerta oeste y sal por la este.
+3. **F8, Ruinas.** Comprueba que se ven los perfiles rotos y los escombros bajos. Recorre los pasos entre muros y verifica que las cajas decorativas quedan fuera de la ruta habitual.
+
+## F03-027: materiales comunitarios de Belchite (17-12-2026)
+
+Se importaron dos mapas de color CC0 a 1024 × 1024. Se comprobaron los MD5 del catálogo de Poly Haven y se registraron los SHA-256 en [el inventario](ASSET_LICENSES.md). La cal se aplica al exterior de las casas huecas y a la nave de la iglesia. El adoquín queda dentro de la Plaza, cuyo borde sigue marcando la captura. Ambos usan las UV en metros del render de escenario.
+
+**Pendiente en Unity.** En Belchite, compara el adoquín desde **F6** y en primera persona. Con **F7**, mira la cal de cerca y comprueba que siga distinta del zócalo de color y del material interior al cruzar el umbral. Regresa al Pueblo de pruebas y comprueba sus materiales habituales. Las pruebas automáticas comprueban el núcleo y la compilación contra firmas de Unity.

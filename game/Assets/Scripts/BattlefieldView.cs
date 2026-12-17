@@ -6,7 +6,7 @@ namespace Frente.Game
 {
     /// <summary>
     /// Dibuja el estado del núcleo en low-poly. Solo lee: nada de lo que hay aquí cambia la batalla.
-    /// Todo el arte es provisional y está generado por código: formas, texturas, uniformes y pueblos.
+    /// La geometría provisional se genera por código y puede incluir atrezo externo acreditado.
     /// </summary>
     public sealed class BattlefieldView : MonoBehaviour
     {
@@ -73,6 +73,9 @@ namespace Frente.Game
         private Material square;
         private Material innerPlaster;
         private Material tileFloor;
+        private Material patioCrate;
+        private Material belchitePlaster;
+        private Material belchitePaving;
         /// <summary>Tramos del camino principal en coordenadas de Unity: pares a, b.</summary>
         private readonly List<Vector3> streets = new List<Vector3>();
         private sealed class FrontHouse
@@ -317,6 +320,18 @@ namespace Frente.Game
             tiles = Tiles();
         }
 
+        private Material ImportedSurface(string name, string resource, Color tint)
+        {
+            Texture2D texture = Resources.Load<Texture2D>(resource);
+            if (texture == null) return null;
+            Material surface = new Material(Base());
+            surface.name = name;
+            surface.mainTexture = texture;
+            surface.color = tint;
+            surface.enableInstancing = true;
+            return surface;
+        }
+
         // ---- piezas -----------------------------------------------------------
 
         /// <summary>Pieza animada: un objeto con malla propia, sin colisiones (son del núcleo).</summary>
@@ -378,6 +393,8 @@ namespace Frente.Game
         /// <summary>Metros que ocupa una repetición de la textura de cada material.</summary>
         private float TileOf(Material m)
         {
+            if (m == belchitePlaster) return 2.3f;
+            if (m == belchitePaving) return 2.4f;
             if (m == ground) return 7f;
             if (m == road) return 4f;
             if (m == plaster || m == innerPlaster) return 3f;
@@ -427,6 +444,12 @@ namespace Frente.Game
             random = new System.Random(world.Obstacles.Length * 7919 + (int)world.Width);
             float w = (float)world.Width;
             float h = (float)world.Height;
+            bool belchite = session.Scenario.Name.StartsWith("Belchite - sector provisional", System.StringComparison.Ordinal);
+            if (belchite)
+            {
+                if (belchitePlaster == null) belchitePlaster = ImportedSurface("Cal envejecida", "Belchite/PolyHavenPlaster", new Color(0.98f, 0.94f, 0.88f));
+                if (belchitePaving == null) belchitePaving = ImportedSurface("Adoquín de la plaza", "Belchite/PolyHavenCobbles", new Color(0.90f, 0.87f, 0.80f));
+            }
 
             Sky();
             GameObject land = new GameObject("Terreno");
@@ -437,7 +460,7 @@ namespace Frente.Game
             Static(Shapes.Cube, new Vector3(w / 2f, -0.04f, h / 2f), Quaternion.identity, new Vector3(w + 16f, 0.1f, h + 16f), ground);
 
             Roads(world);
-            CaptureZones(world);
+            CaptureZones(world, belchite ? belchitePaving : null);
             List<Obstacle> houseWalls = new List<Obstacle>();
             foreach (House hs in world.Houses) houseWalls.AddRange(hs.Walls());
             foreach (Obstacle o in world.Obstacles)
@@ -446,7 +469,8 @@ namespace Frente.Game
                 if (o.Tall && IsHouseWall(o, houseWalls)) continue;
                 // Las barricadas tienen su propio objeto (BuildBarricades): no son una tapia estática.
                 if (IsBarricadeBody(world, o)) continue;
-                if (o.Tall) Building(o);
+                if (o.Tall && belchite) BelchiteBuilding(o);
+                else if (o.Tall) Building(o);
                 else Cover(o);
             }
             Countryside(w, h);
@@ -456,7 +480,9 @@ namespace Frente.Game
             Laundry();
             flags = new GameObject[world.Sectors.Length][];
             for (int i = 0; i < world.Sectors.Length; i++) Flagpole(i, world.Sectors[i]);
-            foreach (House hs in world.Houses) BuildHouse(hs);
+            Material houseExterior = belchite ? (belchitePlaster ?? plaster) : plaster;
+            foreach (House hs in world.Houses) BuildHouse(hs, houseExterior);
+            if (belchite) BelchitePatio();
             Flush();
             BuildBarricades(world);
 
@@ -585,7 +611,7 @@ namespace Frente.Game
         /// Zona de captura de cada sector: disco de tierra apisonada más claro (a ras de suelo, 4,5 cm) del radio del sector
         /// del núcleo, con un borde de piedras y cal. Es solo visual: no tapa ni protege a nadie.
         /// </summary>
-        private void CaptureZones(World world)
+        private void CaptureZones(World world, Material plazaPaving)
         {
             Material chalk = Paint(new Color(0.92f, 0.9f, 0.83f));
             Material rim = Paint(new Color(0.5f, 0.47f, 0.41f));
@@ -593,7 +619,8 @@ namespace Frente.Game
             {
                 Vector3 c = session.ToWorld(s.X, s.Y);
                 float r = (float)s.Radius;
-                Static(Shapes.Disc, c + Vector3.up * 0.0225f, Quaternion.identity, new Vector3(r * 2f, 0.045f, r * 2f), square);
+                Material surface = s.Name == "Plaza" && plazaPaving != null ? plazaPaving : square;
+                Static(Shapes.Disc, c + Vector3.up * 0.0225f, Quaternion.identity, new Vector3(r * 2f, 0.045f, r * 2f), surface);
                 int stones = Mathf.Max(16, Mathf.RoundToInt(Mathf.PI * 2f * r / 0.95f));
                 for (int k = 0; k < stones; k++)
                 {
@@ -717,6 +744,85 @@ namespace Frente.Game
                 Static(Shapes.Cube, center + Vector3.up * (height * 0.8f), Quaternion.Euler(0f, 0f, Rand(-8f, 8f)), new Vector3(sx * 0.9f, 0.22f, 0.22f), wood);
             }
             Openings(center, sx, sz, floors, height, ruined, front ? toward : Vector3.zero);
+        }
+
+        private void BelchiteBuilding(Obstacle wall)
+        {
+            Vector3 center = session.ToWorld((wall.X0 + wall.X1) / 2.0, (wall.Y0 + wall.Y1) / 2.0);
+            float sx = (float)(wall.X1 - wall.X0);
+            float sz = (float)(wall.Y1 - wall.Y0);
+            // Es la huella reservada en belchite_plaza.scenario. La pieza simétrica recibe el acabado de ruina.
+            if (wall.X0 == 92 && wall.Y0 == 44 && sx == 16f && sz == 6f)
+            {
+                BelchiteChurch(center, sx, sz);
+                return;
+            }
+
+            bool alongX = sx >= sz;
+            Vector3 axis = alongX ? Vector3.right : Vector3.forward;
+            Vector3 normal = alongX ? Vector3.forward : Vector3.right;
+            float length = alongX ? sx : sz;
+            float depth = alongX ? sz : sx;
+            int segments = Mathf.Max(2, Mathf.RoundToInt(length / 2.1f));
+            float span = length / segments;
+            Material paleStone = Paint(new Color(0.65f, 0.57f, 0.46f));
+            for (int i = 0; i < segments; i++)
+            {
+                Vector3 p = center + axis * ((i + 0.5f) * span - length / 2f);
+                float height = Rand(2.2f, 4.1f);
+                Vector3 size = new Vector3(alongX ? span : depth, height, alongX ? depth : span);
+                Static(Shapes.Cube, p + Vector3.up * (height / 2f), Quaternion.identity, size, stone);
+                Static(Shapes.Wedge, p + Vector3.up * (height + 0.1f), Quaternion.Euler(0f, alongX ? 90f : 0f, 0f),
+                    new Vector3(depth, 0.48f, span * 0.92f), paleStone);
+                Vector3 debris = p + normal * ((depth / 2f + 0.13f) * (i % 2 == 0 ? 1f : -1f));
+                Static(Shapes.Ico, debris + Vector3.up * 0.11f, Quaternion.Euler(0f, Rand(0f, 360f), 0f),
+                    new Vector3(0.64f, 0.24f, 0.48f), paleStone);
+            }
+        }
+
+        private void BelchiteChurch(Vector3 center, float width, float depth)
+        {
+            const float naveHeight = 5.2f;
+            Material trim = Paint(new Color(0.70f, 0.60f, 0.46f));
+            Material shade = Paint(new Color(0.22f, 0.18f, 0.14f));
+            Static(Shapes.Cube, center + Vector3.up * (naveHeight / 2f), Quaternion.identity, new Vector3(width, naveHeight, depth), belchitePlaster ?? stone);
+            Static(Shapes.Prism, center + Vector3.up * naveHeight, Quaternion.Euler(0f, 90f, 0f), new Vector3(depth, 1.6f, width), tiles);
+            Vector3 facade = center - Vector3.forward * (depth / 2f + 0.012f);
+            Static(Shapes.Cube, facade + Vector3.up * 1.13f, Quaternion.identity, new Vector3(1.75f, 2.26f, 0.02f), shade);
+            Static(Shapes.Disc, facade + Vector3.up * 2.24f, Quaternion.Euler(90f, 0f, 0f), new Vector3(1.75f, 0.021f, 1.75f), shade);
+            Static(Shapes.Cube, facade + Vector3.up * 3.9f, Quaternion.identity, new Vector3(width - 0.2f, 0.28f, 0.021f), trim);
+
+            Vector3 tower = center - Vector3.right * (width / 2f - 2.3f);
+            Static(Shapes.Cube, tower + Vector3.up * 4.1f, Quaternion.identity, new Vector3(4.4f, 8.2f, 4.4f), stone);
+            Static(Shapes.Cube, tower + Vector3.up * 8.15f, Quaternion.identity, new Vector3(4.6f, 0.28f, 4.6f), trim);
+            for (int x = -1; x <= 1; x += 2)
+            {
+                for (int z = -1; z <= 1; z += 2)
+                {
+                    Vector3 pillar = tower + new Vector3(x * 1.83f, 9.35f, z * 1.83f);
+                    Static(Shapes.Cube, pillar, Quaternion.identity, new Vector3(0.74f, 2.4f, 0.74f), stone);
+                }
+            }
+            Static(Shapes.Cube, tower + Vector3.up * 10.55f, Quaternion.identity, new Vector3(4.65f, 0.38f, 4.65f), trim);
+            Static(Shapes.Prism, tower + Vector3.up * 10.74f, Quaternion.identity, new Vector3(4.65f, 1.35f, 4.65f), tiles);
+            Static(Shapes.Hex, tower + Vector3.up * 9.43f, Quaternion.identity, new Vector3(0.95f, 0.8f, 0.95f), shade);
+        }
+
+        private void BelchitePatio()
+        {
+            GameObject model = Resources.Load<GameObject>("Belchite/KenneyBox");
+            if (model == null) return;
+            MeshFilter filter = model.GetComponentInChildren<MeshFilter>();
+            if (filter == null || filter.sharedMesh == null) return;
+            if (patioCrate == null)
+            {
+                patioCrate = new Material(Base());
+                patioCrate.mainTexture = Resources.Load<Texture2D>("Belchite/KenneySurvivalPalette");
+                patioCrate.color = new Color(0.78f, 0.70f, 0.59f);
+            }
+            // Usar la malla original directamente conserva las UV de la paleta. Flush las sustituiría.
+            Part(filter.sharedMesh, root.transform, session.ToWorld(58.5, 50.55), Vector3.one * 2f, patioCrate).localRotation = Quaternion.Euler(0f, 12f, 0f);
+            Part(filter.sharedMesh, root.transform, session.ToWorld(59.16, 50.54), Vector3.one * 1.55f, patioCrate).localRotation = Quaternion.Euler(0f, -21f, 0f);
         }
 
         /// <summary>
@@ -850,13 +956,13 @@ namespace Frente.Game
         /// Tramo de muro: la planta completa es la del núcleo, repartida en dos cajas pegadas
         /// (exterior encalado y capa interior más sucia), sin sobresalir ni un centímetro.
         /// </summary>
-        private void WallSlab(House h, double x0, double y0, double x1, double y1, float from, float to)
+        private void WallSlab(House h, double x0, double y0, double x1, double y1, float from, float to, Material exterior)
         {
             // Zócalo pintado como en las otras casas: la capa exterior cambia de material hasta 0,9 m.
             int hash = (int)(h.X0 * 7.0 + h.Y0 * 13.0);
             Material dado = Paint((hash & 1) == 0 ? new Color(0.2f, 0.3f, 0.52f) : new Color(0.72f, 0.5f, 0.2f));
             WallLayers(h, x0, y0, x1, y1, from, System.Math.Min(to, 0.9f), dado);
-            WallLayers(h, x0, y0, x1, y1, System.Math.Max(from, 0.9f), to, plaster);
+            WallLayers(h, x0, y0, x1, y1, System.Math.Max(from, 0.9f), to, exterior);
         }
 
         private void WallLayers(House h, double x0, double y0, double x1, double y1, float from, float to, Material outer)
@@ -884,7 +990,7 @@ namespace Frente.Game
         /// Casa hueca del núcleo: muros de House.Walls() (exactamente), dintel y marco en cada hueco, ventanas
         /// ciegas, suelo de baldosa, mobiliario pegado a la pared y tejado propio que se oculta al entrar.
         /// </summary>
-        private void BuildHouse(House h)
+        private void BuildHouse(House h, Material exterior)
         {
             double t = House.WallThickness;
             Material frame = wood;
@@ -893,7 +999,7 @@ namespace Frente.Game
             Slab(h.X0, h.Y0, h.X1, h.Y1, 0f, 0.03f, tileFloor);
             foreach (Obstacle w in h.Walls())
             {
-                WallSlab(h, w.X0, w.Y0, w.X1, w.Y1, 0f, HouseWallHeight);
+                WallSlab(h, w.X0, w.Y0, w.X1, w.Y1, 0f, HouseWallHeight, exterior);
                 bool alongX = (w.X1 - w.X0) >= (w.Y1 - w.Y0);
                 double length = alongX ? w.X1 - w.X0 : w.Y1 - w.Y0;
                 if (length < 2.5) continue;
@@ -926,7 +1032,7 @@ namespace Frente.Game
                 else if (d.Edge == 1) { wx0 = h.X1 - t; wx1 = h.X1; wy0 = a; wy1 = b; }
                 else if (d.Edge == 2) { wx0 = a; wx1 = b; wy0 = h.Y0; wy1 = h.Y0 + t; }
                 else { wx0 = a; wx1 = b; wy0 = h.Y1 - t; wy1 = h.Y1; }
-                WallSlab(h, wx0, wy0, wx1, wy1, DoorClear, HouseWallHeight);
+                WallSlab(h, wx0, wy0, wx1, wy1, DoorClear, HouseWallHeight, exterior);
                 // Viga de madera bajo el dintel (por encima de la cabeza, 2,1 a 2,2 m).
                 Slab(wx0, wy0, wx1, wy1, DoorClear - 0.1f, DoorClear, frame);
                 // Jambas: tiras de 10 cm y 2 cm de relieve en las caras del muro junto al hueco, no en el paso.

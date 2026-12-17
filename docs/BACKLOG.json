@@ -3835,12 +3835,12 @@
           "texto": "En Unity, subir, conducir y bajar (F03-023)."
         }
       ],
-      "estado": "EN CURSO",
+      "estado": "PENDIENTE",
       "intentos": {
-        "total": 1,
+        "total": 0,
         "correctivos": 0
       },
-      "rama": "task/F03-022-camion-de-transporte-en-el-nucleo",
+      "rama": null,
       "bloqueos": [],
       "evidencia": [],
       "revisiones": [],
@@ -3936,15 +3936,54 @@
           "texto": "En Unity, recorrer la plaza, la calle en ruinas y la ruta por patios."
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "HECHA",
       "intentos": {
-        "total": 0,
+        "total": 1,
         "correctivos": 0
       },
-      "rama": null,
+      "rama": "task/F03-024-sector-provisional-de-belchite-plaza-cal",
       "bloqueos": [],
-      "evidencia": [],
-      "revisiones": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-17T12:45:53+01:00",
+          "intento": 1,
+          "agente": "Codex (pc)",
+          "modelo_observado": null,
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Belchite provisional de confianza C, Conquista 32 contra 32, plaza, calle en ruinas y paso por patio e interior. 73/73 núcleo y CompileCheck sin avisos. Headless semillas 1–200: Belchite 99–101 y 3,32 % de atasco; Pueblo 104–96 y 3,46 %. Pase visual pendiente, con cámaras F6/F7. Candidatos CC0 revisados en BELCHITE.md, pendientes de importación. Camión preservado en 4d5890f y relevo original enlazado desde STATUS.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            "docs/AI_BASELINE.md",
+            "docs/BELCHITE.md",
+            "docs/SCENARIOS.md",
+            "game/Assets/StreamingAssets/Scenarios/belchite_plaza.scenario",
+            "game/Assets/StreamingAssets/Scenarios/belchite_plaza.scenario.meta",
+            "tests/Frente.Core.Tests/ScenarioTests.cs"
+          ],
+          "pruebas": [
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Todos los proyectos están actualizados para la restauración.\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n  Frente.Core.Tests -> <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll\nSerie de pruebas para <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\n1 archivos de prueba en total coincidieron con el patrón especificado.\n\nCorrectas! - Con error:     0, Superado:    73, Omitido:     0, Total:    73, Duración: 32 s - Frente.Core.Tests.dll (net10.0)"
+            },
+            {
+              "orden": "dotnet build tests/Unity.CompileCheck",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n  Todos los proyectos están actualizados para la restauración.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n  Unity.CompileCheck -> <repo>\\artifacts\\bin\\Unity.CompileCheck\\debug\\Unity.CompileCheck.dll\n\nCompilación correcta.\n    0 Advertencia(s)\n    0 Errores\n\nTiempo transcurrido 00:00:00.90"
+            },
+            {
+              "orden": "{python} -m unittest discover -s tests/benchmarks",
+              "codigo": 0,
+              "final": ".............\n----------------------------------------------------------------------\nRan 13 tests in 3.929s\n\nOK"
+            }
+          ]
+        }
+      ],
+      "revisiones": [
+        "En Unity, recorrer la plaza, la calle en ruinas y la ruta por patios."
+      ],
       "notas": "Bloque 3 pedido por el usuario el 2026-12-17: primer sector de Belchite y camión de transporte. Primero subir, conducir y bajar en una partida normal.",
       "entorno": "cualquiera"
     },
@@ -3985,15 +4024,60 @@
           "texto": "En Unity, fotos F6/F7 de la plaza y de la calle en ruinas."
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "HECHA",
       "intentos": {
-        "total": 0,
+        "total": 1,
         "correctivos": 0
       },
-      "rama": null,
+      "rama": "task/F03-025-belchite-en-unity-ruinas-iglesia-y-punto",
       "bloqueos": [],
-      "evidencia": [],
-      "revisiones": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-17T12:55:47+01:00",
+          "intento": 1,
+          "agente": "Codex (pc)",
+          "modelo_observado": null,
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Belchite provisional: iglesia con campanario en su huella, calle de muros desmochados, escombros bajos y dos cajas CC0 de Kenney con la paleta original. Cámaras F6 Plaza, F7 Patio y F8 Ruinas. Verificada licencia del ZIP y geometría/UV/normales/caras/paleta. 12 partidas conservan huellas y métricas de 56a169e. CompileCheck 0/0. Pendiente comprobar importación y presentación en Play de Unity. Camión sigue en 4d5890f y relevo original enlazado desde STATUS.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            "docs/ASSET_LICENSES.md",
+            "docs/BELCHITE.md",
+            "docs/VALIDATION.md",
+            "game/Assets/Resources.meta",
+            "game/Assets/Resources/Belchite.meta",
+            "game/Assets/Resources/Belchite/KenneyBox.obj",
+            "game/Assets/Resources/Belchite/KenneyBox.obj.meta",
+            "game/Assets/Resources/Belchite/KenneySurvivalPalette.png",
+            "game/Assets/Resources/Belchite/KenneySurvivalPalette.png.meta",
+            "game/Assets/Scripts/BattlefieldView.cs",
+            "game/Assets/StreamingAssets/Scenarios/belchite_plaza.scenario",
+            "tests/Unity.CompileCheck/UnityApi.cs"
+          ],
+          "pruebas": [
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Todos los proyectos están actualizados para la restauración.\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n  Frente.Core.Tests -> <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll\nSerie de pruebas para <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\n1 archivos de prueba en total coincidieron con el patrón especificado.\n\nCorrectas! - Con error:     0, Superado:    73, Omitido:     0, Total:    73, Duración: 32 s - Frente.Core.Tests.dll (net10.0)"
+            },
+            {
+              "orden": "dotnet build tests/Unity.CompileCheck",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n  Todos los proyectos están actualizados para la restauración.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n  Unity.CompileCheck -> <repo>\\artifacts\\bin\\Unity.CompileCheck\\debug\\Unity.CompileCheck.dll\n\nCompilación correcta.\n    0 Advertencia(s)\n    0 Errores\n\nTiempo transcurrido 00:00:00.34"
+            },
+            {
+              "orden": "{python} -m unittest discover -s tests/benchmarks",
+              "codigo": 0,
+              "final": ".............\n----------------------------------------------------------------------\nRan 13 tests in 3.880s\n\nOK"
+            }
+          ]
+        }
+      ],
+      "revisiones": [
+        "En Unity, fotos F6/F7 de la plaza y de la calle en ruinas."
+      ],
       "notas": "Bloque 3 pedido por el usuario el 2026-12-17: primer sector de Belchite y camión de transporte. Primero subir, conducir y bajar en una partida normal.",
       "entorno": "cualquiera"
     },
@@ -4047,6 +4131,97 @@
       "evidencia": [],
       "revisiones": [],
       "notas": "Bloque 3 pedido por el usuario el 2026-12-17: primer sector de Belchite y camión de transporte. Primero subir, conducir y bajar en una partida normal.",
+      "entorno": "cualquiera"
+    },
+    {
+      "id": "F03-027",
+      "titulo": "Cal y adoquines CC0 en el Belchite provisional",
+      "prioridad": 3,
+      "dependencias": [
+        "F03-025"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "Importar dos texturas de color de Poly Haven a 1K verificadas y usarlas en la Plaza, la iglesia y las fachadas de las casas abiertas del Belchite provisional. Reusar las mallas estáticas y sus UV en metros. Registrar licencias y rutas de prueba.",
+      "fuera_de_alcance": "Rediseñar escenarios, cambiar navegación, alterar otros mapas o añadir paquetes de renderizado.",
+      "archivos_previstos": [
+        "game/Assets/Scripts/BattlefieldView.cs",
+        "game/Assets/Resources/Belchite",
+        "docs/ASSET_LICENSES.md",
+        "docs/VALIDATION.md"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Texturas y procedencia verificadas, compilación contra las firmas de Unity y pruebas del núcleo correctas."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity, F6 muestra adoquín en la Plaza y F7 muestra cal con piedra vista en la fachada. Comparar distancias a pie de calle."
+        }
+      ],
+      "estado": "HECHA",
+      "intentos": {
+        "total": 1,
+        "correctivos": 0
+      },
+      "rama": "task/F03-027-cal-y-adoquines-cc0-en-el-belchite-provi",
+      "bloqueos": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-17T13:01:49+01:00",
+          "intento": 1,
+          "agente": "Codex (pc)",
+          "modelo_observado": null,
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Dos mapas de color CC0 originales a 1024 x 1024 de Poly Haven: cal con piedra vista en nave y fachadas, y adoquines en el disco de la Plaza. MD5 de catálogo y SHA-256 verificados. Reutiliza UV en metros y materiales estáticos. No toca escenarios ni el núcleo. CompileCheck 0/0. Pendiente revisar presentación en Unity con F6/F7. Camión F03-022 permanece en su checkpoint.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            "docs/ASSET_LICENSES.md",
+            "docs/BELCHITE.md",
+            "docs/VALIDATION.md",
+            "game/Assets/Resources/Belchite/PolyHavenCobbles.jpg",
+            "game/Assets/Resources/Belchite/PolyHavenCobbles.jpg.meta",
+            "game/Assets/Resources/Belchite/PolyHavenPlaster.jpg",
+            "game/Assets/Resources/Belchite/PolyHavenPlaster.jpg.meta",
+            "game/Assets/Scripts/BattlefieldView.cs"
+          ],
+          "pruebas": [
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Todos los proyectos están actualizados para la restauración.\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n  Frente.Core.Tests -> <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll\nSerie de pruebas para <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\n1 archivos de prueba en total coincidieron con el patrón especificado.\n\nCorrectas! - Con error:     0, Superado:    73, Omitido:     0, Total:    73, Duración: 32 s - Frente.Core.Tests.dll (net10.0)"
+            },
+            {
+              "orden": "dotnet build tests/Unity.CompileCheck",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n  Todos los proyectos están actualizados para la restauración.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n  Unity.CompileCheck -> <repo>\\artifacts\\bin\\Unity.CompileCheck\\debug\\Unity.CompileCheck.dll\n\nCompilación correcta.\n    0 Advertencia(s)\n    0 Errores\n\nTiempo transcurrido 00:00:00.30"
+            },
+            {
+              "orden": "{python} -m unittest discover -s tests/benchmarks",
+              "codigo": 0,
+              "final": ".............\n----------------------------------------------------------------------\nRan 13 tests in 3.846s\n\nOK"
+            }
+          ]
+        }
+      ],
+      "revisiones": [
+        "En Unity, F6 muestra adoquín en la Plaza y F7 muestra cal con piedra vista en la fachada. Comparar distancias a pie de calle."
+      ],
+      "notas": "El usuario autorizó reutilizar recursos comunitarios compatibles. Coste adicional 0 €.",
       "entorno": "cualquiera"
     }
   ]

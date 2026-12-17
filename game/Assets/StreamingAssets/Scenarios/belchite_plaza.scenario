@@ -1,0 +1,33 @@
+# Sector inventado para jugar. Confianza C: no reproduce el trazado ni edificios de 1937.
+# La simetría de la planta es una decisión de equilibrio.
+version 1
+name Belchite - sector provisional (no reconstrucción histórica)
+size 200 144
+side 0 Republicanos
+side 1 Nacionales
+symmetry 180
+
+# Patio de acceso oeste, con salida a la calle por el interior de la casa.
+wall 48 48 14 2
+house 64 48 18 18 x0@9 x1@9
+
+# Fachadas interrumpidas y escombros dejan dos rutas a la plaza.
+wall 64 80 13 3
+wall 75 83 2 11
+wall 60 98 18 2
+wall 47 20 13 4
+wall 77 17 2 15
+
+# Iglesia provisional frente a la plaza: volumen central y laterales descubiertos.
+wall 92 44 16 6
+
+sector Calle 100 28 11
+sector Plaza 100 72 12
+sector Patios 100 116 11
+camera Plaza 112 90 12 198 14
+camera Patio 51 55.5 1.7 100 0
+camera Ruinas 69 105 2.25 155 0
+mode conquest
+minutes 20
+force 0 32 200
+force 1 32 200

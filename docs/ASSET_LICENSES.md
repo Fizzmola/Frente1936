@@ -1,0 +1,21 @@
+# Registro de recursos externos
+
+## `kenney-survival-box` — caja de madera y paleta
+
+- **Autor:** Kenney. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). Atribución voluntaria, registrada aquí.
+- **Fuente:** [Survival Kit 2.0](https://kenney.nl/assets/survival-kit), [publicación de Kenney en OpenGameArt](https://opengameart.org/content/survival-kit). Licencia de la página y `License.txt` del ZIP comprobadas el 17-12-2026.
+- **Archivo de origen:** `kenney_survival-kit.zip`, SHA-256 `c3586341b5932c87eb43d75d915434f47daed168b17ed36a03e8ca9977c7443e`. Se seleccionaron `Models/OBJ format/box.obj` y `Models/OBJ format/Textures/colormap.png`.
+- **Archivos importados:** `game/Assets/Resources/Belchite/KenneyBox.obj` y `KenneySurvivalPalette.png`. El OBJ conserva geometría y UV. Se retiraron las declaraciones MTL y los colores de vértice, dado que la escena asigna la paleta directamente. La imagen se conserva tal cual. Las instancias se escalan y se tiñen ligeramente al dibujar el patio.
+- **Revisión:** licencia y contenido comprobados. Presentación pendiente de revisar en el editor, con la cámara F7 del Belchite provisional.
+
+## `polyhaven-plaster-stone-wall-01` — cal y piedra vista
+
+- **Autora:** Charlotte Baglioni / Poly Haven. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). Atribución voluntaria, registrada aquí. [Ficha y licencia](https://polyhaven.com/a/plaster_stone_wall_01)
+- **Archivo:** `game/Assets/Resources/Belchite/PolyHavenPlaster.jpg`. Mapa original de color a 1024 × 1024, sin edición. SHA-256 `53f220d923dca17a209b64695c1edbdb7e3fa945a4e1965263dabeef75fa36e1`. [Descarga original](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plaster_stone_wall_01/plaster_stone_wall_01_diff_1k.jpg)
+- **Uso y revisión:** ligera variación de color en el material, con repetición cada 2,3 m en la nave y las fachadas. Licencia y archivo verificados el 17-12-2026. Presentación pendiente en Unity.
+
+## `polyhaven-cobblestone-01` — adoquín de la plaza
+
+- **Autor:** Rob Tuytel / Poly Haven. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). Atribución voluntaria, registrada aquí. [Ficha y licencia](https://polyhaven.com/a/cobblestone_01)
+- **Archivo:** `game/Assets/Resources/Belchite/PolyHavenCobbles.jpg`. Mapa original de color a 1024 × 1024, sin edición. SHA-256 `aab330227974aadbc477b2022351112f5696fa7048d99dc776c2e6f23f4e0d2a`. [Descarga original](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_01/cobblestone_01_diff_1k.jpg)
+- **Uso y revisión:** material de tono ligeramente más cálido, con repetición cada 2,4 m en el disco de la Plaza. Licencia y archivo verificados el 17-12-2026. Presentación pendiente en Unity.

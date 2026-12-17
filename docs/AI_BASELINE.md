@@ -278,3 +278,14 @@ Mismas semillas que F03-019. «Antes» es F03-019:
 | Pueblo, 461–660 | 97–103 · 97–103 | 3,39 % · 3,44 % | 1,46 / 0,10 |
 
 En las 600 partidas, el bando 0 gana 302 (50,3 %). Atasco: como mucho +0,06 puntos. Los bots la rehacen poco, unas 0,1 veces por partida: solo cuando su escuadra ya defiende un sector propio cerca y nadie les amenaza. Conquista 32 y Ofensiva no tienen barricadas y no cambian.
+
+## F03-024: Belchite provisional (17-12-2026)
+
+Conquista 32 contra 32, semillas 1–200. Ejecutar `dotnet run -c Release --project src/Frente.Headless -- game/Assets/StreamingAssets/Scenarios/belchite_plaza.scenario 1 200`. Para el control, repetir con `village_32.scenario` y las mismas semillas. El atasco es la media de la columna `atasco%`, que se redondea a enteros por partida.
+
+| Escenario | Victorias por bando | Atasco medio | Tiempo interior, s por bot y minuto |
+|---|---:|---:|---:|
+| Pueblo de pruebas | 104–96 | 3,46 % | 0,19 |
+| Belchite provisional | 99–101 | 3,32 % | 0,35 |
+
+El primer trazado concentraba obstáculos junto a las entradas y la plaza, con atascos típicos del 6–8 %. Se quitaron piezas bajas, se despejaron los accesos del patio y se retranqueó el volumen reservado para la iglesia. El test de escenario comprueba el cruce del patio a la calle por las dos puertas y detecta decisiones de los bots dentro de las casas en una partida. La presentación y el recorrido desde el editor siguen pendientes.

@@ -7,6 +7,7 @@ Cada `.scenario` de `game/Assets/StreamingAssets/Scenarios/` aparece solo en el 
 | `front_32` | Cinco sectores escalonados. El más disputado; recomendado |
 | `conquest_10`, `conquest_32` | Campo de pruebas, sectores en paralelo |
 | `village_32` | Pueblo abstracto, para probar combate en calles antes de Belchite |
+| `belchite_plaza` | Conquista 32 contra 32 con plaza, ruinas y patios. Geometría provisional de juego |
 | `offensive_32` | Ofensiva en tres fases |
 | `assault_10` | Asalto: una sola fase |
 

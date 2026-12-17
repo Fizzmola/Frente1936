@@ -1,12 +1,12 @@
 # Estado
 
 <!-- AUTO -->
-- Actualizado: 2026-12-17T11:32:28+00:00
-- Rama de trabajo: `task/F03-022-camion-de-transporte-en-el-nucleo`
-- Tarea: F03-022 · EN CURSO
-- Hechas: F00-001, F00-A01, F00-A02, F00-A03, F00-A04, F00-A05, F00-A06, F00-A07, F00-A08, F00-005, F01-004, F02-001, F02-002, F02-003, F02-004, F00-002, F00-004, F00-003, F02-005, F02-006, F04-001, F02-007, F02-008, F02-009, F03-004, F02-010, F02-011, F00-A10, F03-005, F03-006, F03-007, F02-012, F02-013, F03-008, F03-009, F03-010, F00-A11, F00-A12, F03-011, F03-012, F03-013, F03-014, F03-015, F03-016, F03-017, F03-018, F03-019, F03-020, F03-021
+- Actualizado: 2026-12-17T13:01:49+01:00
+- Rama de trabajo: `task/F03-027-cal-y-adoquines-cc0-en-el-belchite-provi`
+- Tarea: F03-027 · HECHA
+- Hechas: F00-001, F00-A01, F00-A02, F00-A03, F00-A04, F00-A05, F00-A06, F00-A07, F00-A08, F00-005, F01-004, F02-001, F02-002, F02-003, F02-004, F00-002, F00-004, F00-003, F02-005, F02-006, F04-001, F02-007, F02-008, F02-009, F03-004, F02-010, F02-011, F00-A10, F03-005, F03-006, F03-007, F02-012, F02-013, F03-008, F03-009, F03-010, F00-A11, F00-A12, F03-011, F03-012, F03-013, F03-014, F03-015, F03-016, F03-017, F03-018, F03-019, F03-020, F03-021, F03-024, F03-025, F03-027
 - Bloqueadas: F01-001
-- Última sincronización conocida: pendiente
+- Última sincronización conocida: pendiente (no comprobado)
 <!-- /AUTO -->
 
 ## Alfa 0.3.0
@@ -71,7 +71,7 @@ Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), s
 ## Bloques siguientes
 
 - **Bloque 2, interiores y destrucción:** hecho en la nube (F03-017 a F03-021). Falta la revisión visual del recorrido anterior.
-- **Bloque 3, Belchite y primer vehículo:** en curso. Las tareas están en la cola a partir de F03-022.
+- **Bloque 3, Belchite y primer vehículo:** el sector provisional de Belchite ya tiene campanario, ruinas y cajas comunitarias CC0. En Partida personalizada usa **F6** (Plaza), **F7** (Patio) y **F8** (Ruinas) en cámara libre. Pendiente de ver en Unity. El camión continúa en su [checkpoint `4d5890f`](https://github.com/Fizzmola/Frente1936/commit/4d5890f), con los pendientes en el [relevo del camión](https://github.com/Fizzmola/Frente1936/blob/ef27b92/docs/HANDOFF.md).
 - **Reaparición por sectores:** sigue como propuesta, aplazada a petición del usuario.
 
 ## Siguiente prueba
