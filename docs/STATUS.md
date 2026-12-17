@@ -27,7 +27,7 @@
 
 ## Recorrido de prueba en Unity: bloques 1 y 2 y camión (18-12-2026)
 
-**Commit que hay que probar: `fa0e375`** (`develop`, F03-023 integrada). Contiene el bloque 1 (F03-011 a F03-016), el bloque 2 (F03-017 a F03-021), el camión (F03-022 y F03-023) y el Belchite provisional de Codex (F03-024, F03-025 y F03-027). Todo se comprobó en la nube con pruebas, compilación contra las firmas de Unity y partidas autónomas. Ningún efecto visual ni sonoro se ha visto ni oído todavía. Hay que recorrerlo una sola vez, en orden, desde Conquista 32 contra 32.
+**Commit que hay que probar: `develop` con F03-026 integrada** (código en `501880f`; antes, `fa0e375` con F03-023). Contiene el bloque 1 (F03-011 a F03-016), el bloque 2 (F03-017 a F03-021), el camión (F03-022 y F03-023), el transporte de escuadras en camión (F03-026) y el Belchite provisional de Codex (F03-024, F03-025 y F03-027). Todo se comprobó en la nube con pruebas, compilación contra las firmas de Unity y partidas autónomas. Ningún efecto visual ni sonoro se ha visto ni oído todavía. Hay que recorrerlo una sola vez, en orden, desde Conquista 32 contra 32.
 
 1. **Arranque.** Abrir `game/` en `6238710` o un commit posterior de `develop` con Unity 6000.3.23f1 → Play → **Pueblo de pruebas** (Conquista 32 contra 32) → bando Republicanos.
 2. **Fotos.** Con la cámara libre o en espectador, pulsar **F6** «Calle» y **F7** «Plaza» y hacer una captura en cada una. *Verificar:* camino de tierra, cal con zócalo, disco de captura, luz, la casa hueca y la barricada naranja en el minimapa.
@@ -71,6 +71,18 @@
       - que **F5/F9** en marcha conservan el camión.
     - Si **E** choca con «Cámara libre: subir», reasignarla en Ajustes.
 11. **Belchite provisional.** En Partida personalizada, en cámara libre: **F6** (Plaza), **F7** (Patio) y **F8** (Ruinas).
+12. **Transporte de escuadra (F03-026), en espectador.** Nueva partida en el **Pueblo de pruebas** (Conquista 32 contra 32), en modo **espectador**.
+    1. Mirar el camión republicano detrás de la base, al oeste (≈ 4, 80). Suele salir en el primer minuto o cuando reaparece una escuadra junto a él. El nacional está reflejado al este (≈ 236, 80).
+    2. Cuando unos soldados vayan hacia él con el motivo «va al camión», seguir a uno con **Tab**. Seguir al conductor (el primero en subir) permite ver la conducción.
+    3. *Verificar,* en este orden:
+       - los motivos «va al camión», «sube al camión» y «espera en el camión» (o «espera al volante a su escuadra»);
+       - el camión arranca con el motor y el conductor dice «conduce el camión» (o «maniobra con el camión» si da marcha atrás); los demás dicen «viaja en el camión» y van sentados;
+       - el camión rodea casas y coberturas por la calle abierta del oeste hasta el borde del pueblo, frente a Norte (63, 47), Plaza (63, 67) o Sur (63, 97);
+       - frena («frena para bajar»), los de la caja bajan con el golpe de puerta («baja del camión») y el conductor baja el último, con el camión quieto;
+       - la escuadra sigue a pie hacia su sector sin volver a subir;
+       - el camión vacío se queda allí y los que pasan lo rodean sin quedarse pegados.
+    4. Si hay contacto con el enemigo durante el viaje, el camión para y bajan donde esté. Es lo esperado.
+    5. **F5/F9** con el camión en marcha: al cargar, el viaje sigue igual.
 
 Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), secciones F03-011 a F03-027. Las medidas de la IA están en [AI_BASELINE.md](AI_BASELINE.md).
 
@@ -87,7 +99,7 @@ Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), s
 ## Bloques siguientes
 
 - **Bloque 2, interiores y destrucción:** hecho en la nube (F03-017 a F03-021). Falta la revisión visual del recorrido anterior.
-- **Bloque 3, Belchite y primer vehículo:** el sector provisional de Belchite ya tiene campanario, ruinas y cajas comunitarias CC0. En Partida personalizada usa **F6** (Plaza), **F7** (Patio) y **F8** (Ruinas) en cámara libre. Pendiente de ver en Unity. El camión ya funciona en la nube (F03-022 y F03-023): subir, conducir y bajar, con su presentación en Unity. Que los bots lleven a su escuadra en camión es F03-026, pendiente.
+- **Bloque 3, Belchite y primer vehículo:** el sector provisional de Belchite ya tiene campanario, ruinas y cajas comunitarias CC0. En Partida personalizada usa **F6** (Plaza), **F7** (Patio) y **F8** (Ruinas) en cámara libre. Pendiente de ver en Unity. El camión ya funciona en la nube (F03-022 y F03-023): subir, conducir y bajar, con su presentación en Unity. Los bots ya llevan a su escuadra en camión hasta el borde del pueblo (F03-026). Se ve en el punto 12 y está pendiente de ver en Unity.
 - **Reaparición por sectores:** sigue como propuesta, aplazada a petición del usuario.
 
 ## Siguiente prueba

@@ -488,3 +488,46 @@ Unity: **sin cambios aún.** El camión no se dibuja ni se controla hasta F03-02
 4. Comprueba que no atraviesa muros y que se para ante soldados a pie.
 5. Frena (S). Con más de 1,5 m/s debe decir «Frena para bajar»; parado, **E** baja y suena la puerta.
 6. Repite con un compañero en la caja (un bot con el camión parado): debe viajar sentado en su asiento. Hazlo también desde el bando Nacionales.
+
+## F03-026: los bots llevan a su escuadra en camión (18-12-2026)
+
+**Qué se hizo** (núcleo; Unity sin cambios, porque el camión ya se dibuja desde el estado):
+
+- **Desembarcos.** Nueva orden de escenario `dropoff x y bando`, reflejada al otro bando. Se valida que quepa un camión y que haya ruta de camión desde cada camión de ese bando.
+  - En el Pueblo hay tres por bando al borde del pueblo, frente a los callejones de Norte, Plaza y Sur: (63, 47), (63, 67) y (63, 97).
+  - Van en coordenadas impares, en el centro de su casilla, para que el reflejo caiga en la casilla reflejada. Con 64 el bando 1 llegaba 2 m antes y ganaba el bando 0 (56 %).
+- **Decisión.** Cada segundo, cada camión parado, libre y vacío busca una escuadra de su bando. Tiene que tener orden y estar a 35 m o menos del camión, sin contacto cercano, con tres o más vivos y todos bots. Solo sale si el desembarco más cercano a su objetivo le ahorra 50 m o más y hay ruta de camión.
+- **Secuencia.**
+  1. El conductor (el más cercano que no es el jefe) sube primero y los demás después.
+  2. Sale cuando están todos, o a los 25 s si van al menos dos.
+  3. Conduce por una rejilla de camión (1,7 m de holgura) y frena en las curvas y al llegar.
+  4. A 4 m del desembarco frena. Los de la caja saltan por debajo de 1 m/s y el conductor, con el camión quieto.
+  5. La escuadra sigue a pie con la misma orden. El transporte no la cambia.
+- **Si algo sale mal.**
+  - Si se queda parado queriendo avanzar, da 1,5 s de marcha atrás con el volante al revés. Al cuarto atasco, a los 90 s o con enemigos cerca, para y baja donde esté, al primer sitio libre alrededor del camión.
+  - Al subir, se anula si muere el conductor, hay amenaza o alguien se lleva el camión.
+- **Camión aparcado.** Parado y sin conductor, tapa a los que van a pie las casillas a menos de 0,9 m de su caja (recálculo local) y las líneas rectas que las cruzan. Contra su costado girado, el soldado se desliza a lo largo de él en vez de quedarse clavado.
+  - Sin esto, los camiones aparcados en los callejones doblaban el atasco: del 3,4 % al 7,0 %.
+  - El estado de aparcado se deduce al final de cada tic y al cargar, así que no se guarda.
+- **Guardado.** Formato 10: la fase de transporte de la escuadra, el camión, el conductor, el desembarco y la ruta.
+- **Medidas.** Nuevas métricas en el resumen de `Frente.Headless`: camiones decididos, que salen, que llegan, cortados, anulados al subir, soldados llevados y marchas atrás. Evento `TransportEnded` (16).
+
+**Pruebas reales, en la nube** (`tests/Frente.Core.Tests/TransportTests.cs`, 7 pruebas; 89/89 en total):
+
+- **Secuencia completa en el Pueblo**, semilla 3.
+  - Una escuadra sube, conduce, frena y baja junto al desembarco (menos de 6 m).
+  - Al acabar, el camión está quieto y vacío, nadie baja dentro de algo y la escuadra conserva la orden.
+  - En 15 s ya no hay motivos del camión y al menos la mitad se ha alejado más de 3 m.
+  - En todos los tics, cada asiento y su soldado coinciden.
+- **Camino cortado.** Cinco soldados quietos (controlados como jugadores) cortan la ruta. El camión da marcha atrás, corta el viaje (`TransportEnded` con B = 1) y todos bajan en sitio libre, con los asientos libres. Después siguen a pie.
+- **Guardar a mitad de viaje** y cargar da la misma huella y los mismos transportes 600 tics después.
+- **Camión aparcado.** Tapa su casilla y la línea recta que lo cruza. Al subir el conductor, la casilla se libera.
+- **Sin desembarcos**, los camiones no se mueven: ni transportes ni subidas en 2 minutos.
+- **Validación.** Se rechaza un desembarco junto a una cobertura donde no cabe el camión.
+- **Tres semillas** de 3 minutos: al menos dos transportes completos y asientos coherentes.
+
+**Regresión.** Seis escenarios sin camión tienen la misma huella conjunta que `develop` en las mismas semillas: Belchite y Conquista 32 con 40 partidas cada uno, Ofensiva y Frente con 40, Asalto 10 con 60 y la Conquista 32 contra 32 sin escenario con 60. Las medidas del Pueblo están en [AI_BASELINE.md](AI_BASELINE.md#f03-026-los-bots-llevan-a-su-escuadra-en-camión-18-12-2026).
+
+**Pendiente en Unity:** verlo en espectador; es el punto 12 del recorrido de [STATUS.md](STATUS.md). No se ha visto en pantalla.
+
+**Recursos comunitarios.** No se importó ninguno. Desde la nube no se llega a Kenney, OpenGameArt ni Poly Haven, y el camión ya es procedimental. Si aparece uno de época con licencia CC0 o compatible, se importa desde el PC y se registra en [ASSET_LICENSES.md](ASSET_LICENSES.md).

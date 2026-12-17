@@ -64,6 +64,7 @@
 | F03-025 | HECHA | 3 | NORMAL | Belchite en Unity: ruinas, iglesia y puntos de cámara | F03-024, F03-020 | — |
 | F03-026 | EN CURSO | 3 | COMPLEJO | Los bots usan el camión para llevar la escuadra al borde del pueblo | F03-022, F03-024 | — |
 | F03-027 | HECHA | 3 | NORMAL | Cal y adoquines CC0 en el Belchite provisional | F03-025 | — |
+| F03-028 | PENDIENTE | 3 | COMPLEJO | El camión vacío vuelve a su base tras el desembarco | F03-026 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
@@ -140,3 +141,16 @@ Una escuadra sube al camión en su base, un bot conduce hasta un punto de desemb
 - (revision) En Unity, en espectador, ver una escuadra bot llegar en camión.
 
 **Notas:** Bloque 3 pedido por el usuario el 2026-12-17: primer sector de Belchite y camión de transporte. Primero subir, conducir y bajar en una partida normal.
+
+## F03-028 · El camión vacío vuelve a su base tras el desembarco
+
+Tras bajar la escuadra, un bot del bando (o el propio conductor, que luego vuelve a pie) devuelve el camión vacío a la base para otro viaje, sin cruzar el frente ni quedarse atascado.
+
+**Fuera de alcance:** Convoyes, varios camiones por bando, reaparecer dentro del camión, ataque desde el camión.
+
+**Aceptación:**
+
+- (pruebas) En el Pueblo, más transportes completos por partida que en F03-026 (2,36), atasco ≤ 3,8 % y equilibrio entre 45 y 55 %; escenarios sin camión con la misma huella.
+- (revision) En Unity, en espectador, ver el camión volver vacío a la base y salir otra vez.
+
+**Notas:** Límite medido en F03-026: el camión se queda en el desembarco y casi solo hace un viaje.

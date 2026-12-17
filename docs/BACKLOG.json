@@ -4311,6 +4311,55 @@
       ],
       "notas": "El usuario autorizó reutilizar recursos comunitarios compatibles. Coste adicional 0 €.",
       "entorno": "cualquiera"
+    },
+    {
+      "id": "F03-028",
+      "titulo": "El camión vacío vuelve a su base tras el desembarco",
+      "prioridad": 3,
+      "dependencias": [
+        "F03-026"
+      ],
+      "perfil": "COMPLEJO",
+      "objetivo": "Tras bajar la escuadra, un bot del bando (o el propio conductor, que luego vuelve a pie) devuelve el camión vacío a la base para otro viaje, sin cruzar el frente ni quedarse atascado.",
+      "fuera_de_alcance": "Convoyes, varios camiones por bando, reaparecer dentro del camión, ataque desde el camión.",
+      "archivos_previstos": [
+        "src/Frente.Core/Simulation.Transport.cs",
+        "tests/Frente.Core.Tests/TransportTests.cs",
+        "docs/AI_BASELINE.md"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "En el Pueblo, más transportes completos por partida que en F03-026 (2,36), atasco ≤ 3,8 % y equilibrio entre 45 y 55 %; escenarios sin camión con la misma huella."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity, en espectador, ver el camión volver vacío a la base y salir otra vez."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Límite medido en F03-026: el camión se queda en el desembarco y casi solo hace un viaje.",
+      "entorno": "cualquiera"
     }
   ]
 }

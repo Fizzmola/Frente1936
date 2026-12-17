@@ -309,3 +309,37 @@ IA: un bot que se queda montado, por ejemplo porque el jugador cambia de soldado
 **Regresión.**
 - Escenarios sin camión: Belchite, Ofensiva, Frente, Asalto 10 y Conquista 32, 20 partidas cada uno. La huella conjunta es idéntica a la de `develop`.
 - Pueblo, con los camiones aparcados: las 600 partidas de las semillas 61–660 dan los mismos ganadores, duraciones, bajas y atasco (3,44 %) que en F03-021. Solo cambia la huella, que ahora incluye la posición de los camiones. Los bots no tropiezan con ellos.
+
+## F03-026: los bots llevan a su escuadra en camión (18-12-2026)
+
+Pueblo de pruebas, Conquista 32 contra 32: 600 partidas, lotes de 200 con semillas 61, 261 y 461 (`Frente.Headless`). La comparación es con F03-022, donde los camiones estaban aparcados y no los usaba nadie.
+
+| Medida | F03-022 | F03-026 |
+|---|---|---|
+| Victorias (bando 0 – bando 1) | 302 – 298 | 317 – 283 (52,8 %) |
+| Por lote | 108-92, 97-103, 97-103 | 95-105, 108-92, 114-86 |
+| Atasco | 3,44 % | 3,62 % |
+| Expuesto en calle (s por bot y minuto) | 4,60 | 4,59 |
+| Duración media | — | 645–664 s |
+
+Transportes por partida, media de los tres lotes:
+
+| Decididos | Salen | Llegan | Cortados | Anulados al subir | Soldados llevados | Marchas atrás |
+|---|---|---|---|---|---|---|
+| 4,21 | 2,82 | 2,36 | 0,46 | 1,39 | 15,1 | 0,43 |
+
+- **Completados.** El 84 % de los que salen llega al desembarco. Los cortados lo son casi siempre por contacto con el enemigo; con la ruta cortada solo lo provocan las pruebas.
+- **Anulados al subir.** Casi todos por amenaza cercana mientras suben. En el lote 61 fueron 87 del bando 0 y 113 del bando 1, de 200 partidas.
+- **Atasco: cómo se corrigió.** Antes de corregir los camiones aparcados, el atasco era del 7,0 %. Los camiones se quedan en los desembarcos, en la boca de los callejones, y los soldados empujaban contra su caja girada. El arreglo:
+  - Sus casillas se tapan para quien va a pie.
+  - El atajo en línea recta no las cruza (con 0,9 m de margen y sin cruzarlas, el soldado oscilaba sobre el borde).
+  - Contra el costado se desliza.
+  - Con 1,4 m de margen en vez de 0,9 fue peor (5,2 %).
+- **Equilibrio.** Con los desembarcos en coordenadas pares, la rejilla de 2 m no se reflejaba igual: el bando 1 conducía 3 s más por viaje y el bando 0 ganaba el 54–56 % en todas las variantes. En coordenadas impares, el 52,8 %.
+
+**Regresión.** La huella es idéntica a `develop` en los escenarios sin camión: Belchite, Ofensiva, Frente, Asalto 10, Conquista 32 y la Conquista 32 contra 32 de código. Ni el aparcado ni el deslizamiento hacen nada sin camiones.
+
+**Límites.**
+- Solo el Pueblo tiene camiones y desembarcos.
+- Un camión hace un viaje por partida o pocos más, porque se queda en el desembarco y solo sale con una escuadra a 35 m. No vuelve a la base: es una propuesta para más adelante.
+- Los conductores no esquivan a otros camiones en marcha: hay uno por bando y no se cruzan.
