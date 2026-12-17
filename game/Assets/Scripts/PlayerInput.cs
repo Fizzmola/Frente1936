@@ -19,6 +19,7 @@ namespace Frente.Game
         private bool useLatched;
         private bool switchLatched;
         private bool wasControlling;
+        private Vector2 travel;
 
         public void Setup(GameSession owner, CameraRig cameraRig)
         {
@@ -71,6 +72,7 @@ namespace Frente.Game
             throwLatched = false;
             useLatched = false;
             switchLatched = false;
+            travel = Vector2.zero;
             SetCursor(false);
         }
 
@@ -229,14 +231,22 @@ namespace Frente.Game
             bool captured = Cursor.lockState == CursorLockMode.Locked;
             Quaternion heading = Quaternion.Euler(0f, rig.Yaw, 0f);
             Vector3 look = heading * Vector3.forward;
-            Vector3 move = heading * new Vector3(Keys.Strafe(), 0f, Keys.Walk());
-            if (Busy) move = Vector3.zero;
+            Soldier mine = session.Sim.Soldiers[session.Seat.SoldierId];
+            bool riding = mine.Riding >= 0;
+            float strafe = Busy || riding ? 0f : Keys.Strafe();
+            float walk = Busy || riding ? 0f : Keys.Walk();
+            // Se llega a la velocidad deseada en unos pasos de simulación. Soltar frena antes
+            // que acelerar, para poder parar con precisión al llegar a una puerta.
+            travel.x = Mathf.MoveTowards(travel.x, strafe, strafe == 0f ? 0.65f : 0.4f);
+            travel.y = Mathf.MoveTowards(travel.y, walk, walk == 0f ? 0.65f : 0.4f);
+            if (Busy || riding) travel = Vector2.zero;
+            Vector3 move = heading * new Vector3(travel.x, 0f, travel.y);
             intent.LookX = look.x;
             intent.LookY = -look.z;
             intent.MoveX = move.x;
             intent.MoveY = -move.z;
             intent.Aim = rig.Aiming && !Busy;
-            intent.Run = Keys.Held(Act.Run) && !intent.Aim;
+            intent.Run = Keys.Held(Act.Run) && !intent.Aim && !rig.BinocularsActive;
             if (intent.Run && move.sqrMagnitude > 0.1f)
             {
                 // Echar a correr levanta al soldado.
@@ -247,15 +257,13 @@ namespace Frente.Game
             intent.Prone = prone;
             intent.Reload = reload;
             // Solo la pulsación, y solo si el núcleo la admitirá (granadas, pausa, no recargando).
-            intent.Throw = throwNow && !Busy && session.Sim.CanThrow(session.Sim.Soldiers[session.Seat.SoldierId]);
+            intent.Throw = throwNow && !Busy && (session.Sim.CanThrow(mine) || session.Sim.CanPlaceAid(mine));
             intent.ThrowDistance = GrenadeDistance();
             intent.Bandage = !Busy && Keys.Held(Act.Bandage);
             // La misma tecla rehace una barricada rota si el soldado es de Apoyo y está a su lado (F03-021).
             intent.Rebuild = intent.Bandage;
             // F03-023: subir o bajar del camión es una pulsación; conducir, un acelerador y un giro continuos.
             // Con y invertida al pasar a Unity, un giro positivo del núcleo lleva el morro hacia la derecha.
-            Soldier mine = session.Sim.Soldiers[session.Seat.SoldierId];
-            bool riding = mine.Riding >= 0;
             intent.Use = useNow && !Busy;
             intent.SwitchWeapon = switchNow && !Busy && session.Sim.CanSwitch(session.Sim.Soldiers[session.Seat.SoldierId]);
             intent.Drive = 0.0;
@@ -277,7 +285,8 @@ namespace Frente.Game
                 intent.Aim = false;
                 intent.Run = false;
             }
-            intent.Fire = !Busy && !riding && (fire || (captured && Input.GetMouseButton(0)));
+            intent.Fire = !Busy && !riding && !rig.BinocularsActive
+                && (fire || (captured && mine.Weapon.Automatic() && Input.GetMouseButton(0)));
             session.Sim.Submit(GameSession.PlayerId, session.Seat.SoldierId, intent);
         }
     }

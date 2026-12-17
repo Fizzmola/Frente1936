@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Frente.Core
 {
@@ -231,6 +232,15 @@ namespace Frente.Core
         public Arsenal Arsenal = new Arsenal();
         /// <summary>Clase de cada puesto de la escuadra; el primero la manda.</summary>
         public int[] SquadKinds = new int[] { 0, 1, 0, 2, Arsenal.Medic, 0 };
+        public int SquadSize = 6;
+        public bool FieldKits;
+        public readonly List<int[]> SquadVariants = new List<int[]>();
+
+        public int[] SquadComposition(int squad)
+        {
+            int pattern = squad % (SquadVariants.Count + 1);
+            return pattern == 0 ? SquadKinds : SquadVariants[pattern - 1];
+        }
         /// <summary>Solo para mostrar. La lógica usa 0 y 1.</summary>
         public readonly string[] SideNames = new string[] { "Azul", "Rojo" };
         /// <summary>Puntería de los bots enemigos del jugador: 0 recluta, 1 veterano, 2 élite.

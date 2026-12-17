@@ -23,6 +23,7 @@ namespace Frente.Game
         public Vector3 MagHand;
         public Vector3 BoltHand;
         public bool BoltAction;
+        public bool FixedMagazine;
         public Vector3 BoltHome;
         public Vector3 MagHome;
         public Vector3 BipodHome;
@@ -55,7 +56,7 @@ namespace Frente.Game
             if (kind == 2) return side == 0 ? Naranjero : Mp28;
             if (kind == Arsenal.Sniper) return ScopedRifle;
             // Sanitario e Ingeniero: mosquetón, un fusil corto, en ambos bandos.
-            if (kind == Arsenal.Medic || kind == Arsenal.Engineer) return Mosqueton;
+            if (kind == Arsenal.Medic || kind == Arsenal.Engineer || kind == Arsenal.Officer) return Mosqueton;
             // Fusileros republicanos: Mauser de los arsenales y Mosin llegados de la URSS.
             return side == 0 && soldierId % 2 == 0 ? Mosin : Mauser;
         }
@@ -135,6 +136,8 @@ namespace Frente.Game
         }
 
         private static readonly Dictionary<int, Blueprint> plans = new Dictionary<int, Blueprint>();
+        private static Mesh communityPistol;
+        private static Material communityPistolMaterial;
 
         /// <summary>Perfil lateral (pares z, y) extruido entre x0 y x1. Admite perfiles cóncavos.</summary>
         private static void Extrude(Forge f, int mat, float x0, float x1, params float[] zy)
@@ -533,6 +536,7 @@ namespace Frente.Game
             g.BoltAction = p.BoltAction;
             g.Root = new GameObject(Names[model]);
             g.Root.transform.SetParent(parent, false);
+            if (model == Pistol && MountCommunityPistol(g, view, shadows)) return g;
             Place(plan.Body, g.Root.transform, view, model, "cuerpo", shadows);
             if (plan.Bolt != null) { g.Bolt = Place(plan.Bolt, g.Root.transform, view, model, "cerrojo", shadows); g.BoltHome = plan.Bolt.Pivot; }
             if (plan.Mag != null) { g.Mag = Place(plan.Mag, g.Root.transform, view, model, "cargador", shadows); g.MagHome = plan.Mag.Pivot; }
@@ -543,6 +547,32 @@ namespace Frente.Game
                 g.Clip.gameObject.SetActive(false);
             }
             return g;
+        }
+
+        private static bool MountCommunityPistol(GunModel g, BattlefieldView view, bool shadows)
+        {
+            if (communityPistol == null)
+            {
+                GameObject source = Resources.Load<GameObject>("MauserC96");
+                MeshFilter filter = source == null ? null : source.GetComponentInChildren<MeshFilter>();
+                communityPistol = filter == null ? null : filter.sharedMesh;
+            }
+            if (communityPistolMaterial == null)
+                communityPistolMaterial = view.ImportedSurface("Mauser C96", "MauserC96Palette", Color.white);
+            if (communityPistol == null || communityPistolMaterial == null) return false;
+            g.Root.name = "Pistola Mauser C96";
+            g.Root.AddComponent<MeshFilter>().sharedMesh = communityPistol;
+            MeshRenderer renderer = g.Root.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = communityPistolMaterial;
+            if (!shadows) renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            g.Muzzle = new Vector3(0f, 0.016f, 0.226f);
+            g.Sight = new Vector3(0f, 0.032f, -0.07f);
+            g.RightHand = new Vector3(0.004f, -0.065f, -0.066f);
+            g.LeftHand = new Vector3(-0.027f, -0.087f, -0.062f);
+            g.MagHand = new Vector3(-0.014f, 0.076f, 0.045f);
+            g.BoltHand = new Vector3(0.017f, 0.028f, -0.043f);
+            g.FixedMagazine = true;
+            return true;
         }
 
         private static Transform Place(Forge forge, Transform parent, BattlefieldView view, int model, string part, bool shadows)
@@ -595,6 +625,12 @@ namespace Frente.Game
                         left = g.MagHand + new Vector3(0f, 0.04f - push * 0.045f, 0f);
                     }
                     else if (reload > 0.12f && reload < 0.3f) left = new Vector3(-0.12f, -0.25f, -0.1f);
+                }
+                else if (g.FixedMagazine)
+                {
+                    if (reload > 0.22f && reload < 0.79f)
+                        left = g.MagHand + Vector3.up * (0.04f * (1f - Mathf.Clamp01((reload - 0.35f) / 0.35f)));
+                    if (reload < 0.2f || reload > 0.8f) right = g.BoltHand;
                 }
                 else
                 {

@@ -34,6 +34,7 @@ namespace Frente.Core
         public const int WeaponSwitch = 17;
         /// <summary>F03-034. A: Ingeniero; B: anclaje de sacos. Posición: centro de los sacos.</summary>
         public const int SandbagsBuilt = 18;
+        public const int Revived = 19;
 
         public readonly int Tick;
         public readonly int Type;
@@ -158,6 +159,7 @@ namespace Frente.Core
             this.rules = rules;
             difficulty = config.Difficulty;
             humanSide = config.HumanSide;
+            FieldKits = config.FieldKits;
             if (config.Training) dummySide = 1;
             rng = new Rng(config.Seed);
             perception = new Perception(world, rng);
@@ -165,8 +167,8 @@ namespace Frente.Core
             Reinforcements = new int[] { config.Reinforcements0, config.Reinforcements1 };
             int population = config.Size0 + config.Size1;
             Soldiers = new Soldier[population];
-            int squads0 = (config.Size0 + 5) / 6;
-            int squads1 = (config.Size1 + 5) / 6;
+            int squads0 = (config.Size0 + config.SquadSize - 1) / config.SquadSize;
+            int squads1 = (config.Size1 + config.SquadSize - 1) / config.SquadSize;
             Squads = new Squad[squads0 + squads1];
             views = new BotView[Squads.Length];
             commanders = new Commander[] {
@@ -193,12 +195,13 @@ namespace Frente.Core
             for (int q = 0; q < squadCount; q++)
             {
                 int members = size / squadCount + (q < size % squadCount ? 1 : 0);
+                int[] composition = config.SquadComposition(q);
                 Soldier[] list = new Soldier[members];
                 for (int m = 0; m < members; m++)
                 {
                     Soldier s = new Soldier(firstSoldier + next, side, q, m, next, population);
                     s.Role = m == 0 ? Role.Leader : m == 1 ? Role.Support : Role.Rifleman;
-                    s.Kind = config.SquadKinds[m % config.SquadKinds.Length];
+                    s.Kind = composition[m % composition.Length];
                     s.Primary = config.Arsenal.Get(side, s.Kind);
                     s.Secondary = config.Arsenal.GetSidearm(side, s.Kind);
                     s.Experience = 0.25 + 0.5 * rng.NextDouble() + (m == 0 ? 0.2 : 0.0);
@@ -476,6 +479,11 @@ namespace Frente.Core
                 // Un impacto en el último paso también interrumpe el vendaje.
                 Soldier patient = s.BandageTarget >= 0 ? Soldiers[s.BandageTarget] : s;
                 bool other = patient != s;
+                if (other && !patient.Alive && s.BandageTarget >= 0)
+                {
+                    if (s.BandageProgress >= ReviveDuration) FinishRevival(s, patient);
+                    continue;
+                }
                 if (s.BandageProgress < (s.IsMedic ? Soldier.MedicDuration : Soldier.BandageDuration)) continue;
                 s.BandageProgress = 0;
                 s.BandageTarget = -1;
@@ -487,6 +495,7 @@ namespace Frente.Core
                 Events.Add(new GameEvent(Tick, GameEvent.Bandaged, patient.Id, other ? s.Id : -1, patient.X, patient.Y));
             }
             foreach (Soldier s in Soldiers) FinishRebuild(s);
+            if (FieldKits && Tick % TicksPerSecond == 0) SupplyFirstAid();
             Park(true);
             TrackResponses();
             foreach (Rule rule in rules)
@@ -579,7 +588,15 @@ namespace Frente.Core
             Intent intent = s.Intent;
             s.Suppression = Math.Max(0.0, s.Suppression - 0.01);
             double look = Math.Sqrt(intent.LookX * intent.LookX + intent.LookY * intent.LookY);
-            if (look > 0.001) Turn(s, intent.LookX / look, intent.LookY / look);
+            if (look > 0.001)
+            {
+                if (s.ControllerId == Soldier.AiController) Turn(s, intent.LookX / look, intent.LookY / look);
+                else
+                {
+                    s.LookX = intent.LookX / look;
+                    s.LookY = intent.LookY / look;
+                }
+            }
             if (intent.Use)
             {
                 intent.Use = false;
@@ -632,7 +649,18 @@ namespace Frente.Core
             double calm = s.Suppression > 0.5 ? -0.002 : 0.0007 + 0.0007 * s.Experience;
             s.Morale = Math.Max(0.0, Math.Min(1.0, s.Morale + calm));
             bool still = length <= 0.001 && !intent.Fire && !intent.Reload && s.ReloadUntil == 0;
-            Soldier patient = intent.Bandage && still ? Patient(s) : null;
+            if (intent.Throw && FieldKits && s.IsMedic && s.ControllerId != Soldier.AiController)
+            {
+                intent.Throw = false;
+                if (still && CanPlaceAid(s))
+                {
+                    s.AidX = s.X;
+                    s.AidY = s.Y;
+                    s.AidCharges = 3;
+                    s.AidUntil = Tick + 24 * TicksPerSecond;
+                }
+            }
+            Soldier patient = intent.Bandage && still ? RevivalPatient(s) ?? Patient(s) : null;
             int site = patient == null && intent.Rebuild && still ? RebuildSite(s) : -1;
             if (site != s.RebuildTarget) s.RebuildProgress = 0;
             s.RebuildTarget = site;
@@ -1165,6 +1193,10 @@ namespace Frente.Core
             if (shooter.Speed > 0.5) spread += 0.03;
             if (shooter.Crouched) spread *= 0.8;
             if (shooter.Prone) spread *= 0.8;
+            bool scoped = shooter.ControllerId != Soldier.AiController && shooter.Kind == Arsenal.Sniper
+                && !weapon.Sidearm && shooter.Intent.Aim && shooter.Speed < 0.5;
+            if (scoped) spread *= 0.4;
+            if (FieldKits && shooter.Kind == 1 && shooter.Prone && shooter.Intent.Aim && !weapon.Sidearm) spread *= 0.7;
             shooter.Steady *= weapon.Automatic() ? 0.9 : 0.4;
             double e = rng.NextCentered() * spread;
             double ux = shooter.LookX - shooter.LookY * e;
@@ -1173,14 +1205,15 @@ namespace Frente.Core
             ux /= n;
             uy /= n;
             Soldier victim = null;
-            double nearest = 150.0;
+            double maxRange = scoped ? 185.0 : 150.0;
+            double nearest = maxRange;
             foreach (Soldier t in Soldiers)
             {
                 if (t.Side == shooter.Side || !t.Alive) continue;
                 double dx = t.X - shooter.X;
                 double dy = t.Y - shooter.Y;
                 double along = dx * ux + dy * uy;
-                if (along < 0.0 || along > 150.0) continue;
+                if (along < 0.0 || along > maxRange) continue;
                 double across = Math.Abs(dx * uy - dy * ux);
                 if (across > 2.0 || !World.LineOfSight(shooter.X, shooter.Y, t.X, t.Y)) continue;
                 t.Suppression = Math.Min(1.0, t.Suppression + 0.22);
@@ -1194,7 +1227,7 @@ namespace Frente.Core
                 }
             }
             perception.Hear(shooter, Soldiers, Tick);
-            double reach = victim != null ? nearest : World.Reach(shooter.X, shooter.Y, ux, uy, 90.0);
+            double reach = victim != null ? nearest : World.Reach(shooter.X, shooter.Y, ux, uy, scoped ? maxRange : 90.0);
             Events.Add(new GameEvent(Tick, GameEvent.Shot, shooter.Id, -1, shooter.X + ux * reach, shooter.Y + uy * reach));
             if (victim == null) return;
             if (World.CoverAgainst(victim.X, victim.Y, shooter.X, shooter.Y) > 0)
@@ -1234,7 +1267,8 @@ namespace Frente.Core
             Vacate(victim);
             victim.Alive = false;
             victim.Deaths++;
-            victim.RespawnTick = Tick + 100;
+            victim.DownedAt = FieldKits ? Tick : -1;
+            victim.RespawnTick = Tick + (FieldKits ? 8 * TicksPerSecond : 100);
             victim.ControllerId = Soldier.AiController;
             victim.Speed = 0.0;
             // Una baja propia (granada) no cuenta como baja enemiga.
@@ -1315,7 +1349,12 @@ namespace Frente.Core
             s.Rounds = s.MagazineSize();
             s.OtherRounds = s.HasSidearm ? s.Secondary.Rounds : 0;
             s.SwitchTick = -1000;
-            s.Grenades = s.Kind == Arsenal.Assault ? Grenade.PerLife : 0;
+            s.Grenades = s.Kind == Arsenal.Assault ? Grenade.PerLife : FieldKits && s.Kind == Arsenal.Engineer ? 1 : 0;
+            s.DownedAt = -1;
+            s.HasBeenRevived = false;
+            s.UsedRevival = false;
+            s.AidUntil = 0;
+            s.AidCharges = 0;
             s.LastThrowTick = -1000;
             s.ReloadUntil = 0;
             s.Steady = 0.0;

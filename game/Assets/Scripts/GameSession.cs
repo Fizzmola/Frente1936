@@ -171,6 +171,11 @@ namespace Frente.Game
             return name;
         }
 
+        public static bool MainVillage(Scenario s)
+        {
+            return s.Name.StartsWith("Pueblo de la Vega", System.StringComparison.Ordinal);
+        }
+
         /// <summary>Batalla de bots detrás del menú, con otra semilla cada vez.</summary>
         public void StartBackground()
         {
@@ -179,7 +184,7 @@ namespace Frente.Game
             Scenario pick = all[0];
             foreach (Scenario s in all)
             {
-                if (s.Name.StartsWith("Pueblo")) pick = s;
+                if (MainVillage(s)) { pick = s; break; }
             }
             pick.Config.Seed = new System.Random().Next(1, 999999);
             InMenu = true;

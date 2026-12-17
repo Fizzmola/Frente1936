@@ -154,7 +154,8 @@ namespace Frente.Game
         {
             int subject = session.Sim == null ? -1 : rig.Subject();
             Soldier me = subject >= 0 ? session.Sim.Soldiers[subject] : null;
-            bool show = me != null && me.Alive && me.Riding < 0 && !session.InMenu && !session.AwaitingDeploy && rig.Mode == ViewMode.FirstPerson && !rig.ScopeActive;
+            bool show = me != null && me.Alive && me.Riding < 0 && !session.InMenu && !session.AwaitingDeploy
+                && rig.Mode == ViewMode.FirstPerson && !rig.ScopeActive && !rig.BinocularsActive;
             if (holder.gameObject.activeSelf != show) holder.gameObject.SetActive(show);
             UpdateCasings();
             if (!show) return;

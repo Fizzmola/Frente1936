@@ -101,12 +101,13 @@ namespace Frente.Core
     /// <summary>Qué lleva cada clase en cada bando. Un escenario puede cambiarlo sin tocar la lógica.</summary>
     public sealed class Arsenal
     {
-        public static readonly string[] Classes = new string[] { "rifle", "support", "assault", "medic", "engineer", "sniper" };
+        public static readonly string[] Classes = new string[] { "rifle", "support", "assault", "medic", "engineer", "sniper", "officer" };
         public const int Assault = 2;
         public const int Medic = 3;
         /// <summary>F03-034: Ingeniero. Levanta sacos terreros en los anclajes del escenario.</summary>
         public const int Engineer = 4;
         public const int Sniper = 5;
+        public const int Officer = 6;
         private readonly Weapon[] weapons = new Weapon[2 * Classes.Length];
         /// <summary>F03-032: arma de reserva por bando y clase; null si no lleva.</summary>
         private readonly Weapon[] sidearms = new Weapon[2 * Classes.Length];
@@ -127,6 +128,7 @@ namespace Frente.Core
                 // El Ingeniero también lleva arma corta de cerrojo: la pala y los sacos le ocupan.
                 Set(side, Engineer, new Weapon("Carabina", 5, 60, 30, 0.016, 40.0, 90.0, 110.0));
                 Set(side, Sniper, new Weapon("Fusil con visor", 5, 76, 35, 0.006, 40.0, 90.0, 150.0));
+                Set(side, Officer, new Weapon("Carabina de mando", 5, 60, 30, 0.016, 40.0, 90.0, 110.0));
                 foreach (int kind in SidearmKinds) SetSidearm(side, kind, Weapon.Pistol());
             }
         }

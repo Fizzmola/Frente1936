@@ -259,10 +259,10 @@ namespace Frente.Game
                 bool full = Prefs.Hud == 0;
                 bool reduced = Prefs.Hud == 1;
                 bool peek = Prefs.Hud == 2 && Keys.Held(Act.Interface);
-                if (rig.ScopeActive && !input.Busy) DrawScope();
+                if ((rig.ScopeActive || rig.BinocularsActive) && !input.Busy) DrawScope();
                 if (full || reduced || peek) Score();
                 if (full || reduced) CompassStrip();
-                if (Prefs.Hud < 2 && !rig.ScopeActive) Markers();
+                if (Prefs.Hud < 2 && !rig.ScopeActive && !rig.BinocularsActive) Markers();
                 if (diagnosis) Thoughts();
                 if (!waiting) Fighter();
                 if (!waiting && !input.Busy) ControlsHelp();
@@ -311,8 +311,13 @@ namespace Frente.Game
             Look.Fill(new Rect(0f, lens.y, lens.x, lens.height), rim);
             Look.Fill(new Rect(lens.xMax, lens.y, width - lens.xMax, lens.height), rim);
             GUI.DrawTexture(lens, scopeMask);
-            Look.Fill(new Rect(x - side * 0.37f, y, side * 0.74f, 1f), rim);
-            Look.Fill(new Rect(x, y - side * 0.37f, 1f, side * 0.74f), rim);
+            if (rig.BinocularsActive)
+                Look.Text(new Rect(x - 100f, lens.yMax - 48f, 200f, 20f), "PRISMÁTICOS", Look.Center, Look.Paper);
+            else
+            {
+                Look.Fill(new Rect(x - side * 0.37f, y, side * 0.74f, 1f), rim);
+                Look.Fill(new Rect(x, y - side * 0.37f, 1f, side * 0.74f), rim);
+            }
         }
 
         // ---- marcador y objetivos -----------------------------------------
@@ -526,15 +531,16 @@ namespace Frente.Game
                 Look.Text(new Rect(panel.x + 12f, panel.y + 44f, 290f, 22f), stance.ToUpper() + "   ·   " + ClassName[me.Kind] + (me.Role == Role.Leader ? " · jefe de escuadra" : ""), Look.Tiny, Look.Paper);
             }
             // Vendaje propio, o de un compañero si el jugador es sanitario (misma barra, su duración).
-            Soldier patient = mine && onFoot ? sim.Patient(me) : null;
+            Soldier patient = mine && onFoot ? sim.RevivalPatient(me) ?? sim.Patient(me) : null;
             if (patient != null)
             {
                 bool other = patient != me;
                 bool bandaging = me.BandageProgress > 0;
-                int duration = me.IsMedic ? Soldier.MedicDuration : Soldier.BandageDuration;
+                bool reviving = !patient.Alive;
+                int duration = reviving ? Simulation.ReviveDuration : me.IsMedic ? Soldier.MedicDuration : Soldier.BandageDuration;
                 Rect bandage = new Rect(24f, height - 130f, 300f, 34f);
                 Look.Fill(bandage, Look.InkSoft);
-                string text = other
+                string text = reviving ? (bandaging ? "REANIMANDO…" : "[" + Keys.Name(Act.Bandage) + "] Reanimar (quieto)") : other
                     ? (bandaging ? "VENDANDO A " + ClassName[patient.Kind].ToUpper() + "…" : "[" + Keys.Name(Act.Bandage) + "] Vendar a " + ClassName[patient.Kind].ToLower() + " (quieto)")
                     : (bandaging ? "VENDANDO…" : "HERIDO · mantén " + Keys.Name(Act.Bandage) + " sin moverte");
                 Look.Text(new Rect(bandage.x + 12f, bandage.y + 4f, 275f, 22f), text, Look.Small, bandaging ? Look.Gold : Look.Paper);
@@ -542,6 +548,8 @@ namespace Frente.Game
                     me.BandageProgress / (float)duration, Look.Gold);
             }
             if (mine) TruckPrompt(sim, me, height, width);
+            if (mine && sim.CanPlaceAid(me))
+                Look.Text(new Rect(30f, height - 157f, 290f, 22f), "[" + Keys.Name(Act.Grenade) + "] Dejar caja de curas (quieto)", Look.Small, Look.Paper);
             // F03-021: Apoyo junto a una barricada rota. El núcleo decide; aquí solo se explica por qué sí o no.
             if (mine && onFoot && patient == null && me.Kind == Barricade.BuilderKind) RebuildPrompt(sim, me, height);
             if (mine && onFoot && patient == null && me.Kind == Arsenal.Engineer) SandbagPrompt(sim, me, height);
@@ -564,10 +572,11 @@ namespace Frente.Game
                     Look.Text(new Rect(ammo.x + 12f, ammo.y + 62f, 220f, 18f), Keys.Name(Act.SwitchWeapon) + ": " + other.Name + " " + me.OtherRounds, Look.Tiny, Look.PaperDim);
                 }
             }
-            if (onFoot && me.Kind == Arsenal.Assault && (me.Grenades > 0 || !immersive)) Grenades(me, mine, immersive);
+            if (onFoot && (me.Kind == Arsenal.Assault || (me.Kind == Arsenal.Engineer && sim.FieldKits))
+                && (me.Grenades > 0 || !immersive)) Grenades(me, mine, immersive);
             if (Prefs.Hud == 0) SquadPanel(me);
 
-            if (mine && onFoot && Prefs.Crosshair < 2 && !(rig.Aiming && rig.Mode == ViewMode.FirstPerson))
+            if (mine && onFoot && !rig.BinocularsActive && Prefs.Crosshair < 2 && !(rig.Aiming && rig.Mode == ViewMode.FirstPerson))
             {
                 if (Prefs.Crosshair == 1) Look.Fill(new Rect(x - 2f, y - 2f, 4f, 4f), new Color(1f, 1f, 1f, reloading ? 0.3f : 0.9f));
                 else
@@ -784,7 +793,7 @@ namespace Frente.Game
         private void Grenades(Soldier me, bool mine, bool immersive)
         {
             bool ready = session.Sim.CanThrow(me);
-            Rect box = new Rect(width - 264f, height - 122f, 240f, 26f);
+            Rect box = new Rect(width - 264f, height - 122f - (me.HasSidearm ? 18f : 0f), 240f, 26f);
             Look.Fill(box, Look.InkSoft);
             string text = "Granadas: " + me.Grenades + (mine && me.Grenades > 0 ? "  [" + Keys.Name(Act.Grenade) + "]" : "");
             Look.Text(new Rect(box.x + 12f, box.y + 3f, 220f, 20f), text, Look.Small, me.Grenades == 0 ? Look.Bad : ready ? Look.Paper : Look.PaperDim);
@@ -923,7 +932,7 @@ namespace Frente.Game
             {
                 int options = classes.Count;
                 session.WantedKind = classes[(kindIndex + step + options) % options];
-                if (session.WantedKind > 0) session.WantLeader = false;
+                if (session.WantedKind > 0) session.WantLeader = session.WantedKind == Arsenal.Officer;
             }
             GUI.enabled = session.WantedKind <= 0;
             int roleStep = Look.Stepper(new Rect(list.x + bw + 12f, by, bw, 40f), "Función", session.WantLeader ? "Jefe" : "Fila");

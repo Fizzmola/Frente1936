@@ -73,6 +73,8 @@ namespace Frente.Game
                 PlanLandmark(v, 104, 108, "Ayuntamiento");
                 PlanLandmark(v, 136, 140, "Puesto de Socorro");
             }
+            if (v.Large)
+                foreach (var landmark in session.Scenario.Landmarks) PlanLandmark(v, landmark.X, landmark.Y, landmark.Name);
             // Pasos: barricada en pie = cerrado (naranja macizo); rota = abierto (marco verde).
             foreach (Barricade bar in world.Barricades)
             {

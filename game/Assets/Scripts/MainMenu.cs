@@ -20,7 +20,8 @@ namespace Frente.Game
             "Subfusil y granadas para abrir paso a corta distancia.",
             "Mosquetón y vendajes para atender a compañeros.",
             "Mosquetón. Levanta sacos donde haya un punto de obra.",
-            "Fusil de cerrojo con visor. Busca una posición con buena vista."
+            "Fusil de cerrojo con visor y prismáticos.",
+            "Carabina y prismáticos. Da órdenes a su escuadra desde el mapa."
         };
         private static readonly string[] RoleNames = { "Soldado de fila", "Jefe de escuadra" };
         private static readonly string[] DifficultyNames = { "Recluta", "Veterano", "Élite" };
@@ -234,7 +235,7 @@ namespace Frente.Game
             {
                 string name = scenarios[maps[i]].Name;
                 if (which == 0 && name.Contains("10")) map = i;
-                if (which > 0 && name.StartsWith("Pueblo")) map = i;
+                if (which > 0 && GameSession.MainVillage(scenarios[maps[i]])) map = i;
             }
             size = which == 0 ? 10 : which == 2 ? 50 : 0;
         }
@@ -284,9 +285,10 @@ namespace Frente.Game
             if (step != 0) side = 1 - side;
             y += h + gap;
             List<int> classes = new List<int> { 0 };
-            foreach (int candidate in config.SquadKinds)
+            for (int pattern = 0; pattern <= config.SquadVariants.Count; pattern++)
             {
-                if (!classes.Contains(candidate + 1)) classes.Add(candidate + 1);
+                foreach (int candidate in config.SquadComposition(pattern))
+                    if (!classes.Contains(candidate + 1)) classes.Add(candidate + 1);
             }
             int currentClass = classes.IndexOf(kind);
             if (currentClass < 0) { currentClass = 0; kind = 0; }
@@ -294,7 +296,7 @@ namespace Frente.Game
             if (step != 0)
             {
                 kind = classes[Wrap(currentClass + step, classes.Count)];
-                if (kind > 1) role = 0;
+                if (kind > 1) role = kind == Arsenal.Officer + 1 ? 1 : 0;
             }
             y += h + gap;
             GUI.enabled = !spectator && kind <= 1;
@@ -313,9 +315,10 @@ namespace Frente.Game
             step = Look.Stepper(new Rect(x2, y, col, h), "Soldados por bando", (size == 0 ? "Los del mapa (" + people + ")" : people.ToString()) + (people > 32 ? " · experimental" : ""));
             if (step != 0) size = Sizes[Wrap(Mathf.Max(0, sizeIndex) + step, Sizes.Length)];
             y += h + gap;
-            int squads = (people + 5) / 6;
-            step = Look.Stepper(new Rect(x2, y, col, h), "Escuadras por bando", squads + " de hasta 6");
-            if (step != 0) size = Mathf.Clamp((squads + step) * 6, 6, 96);
+            int squadSize = config.SquadSize;
+            int squads = (people + squadSize - 1) / squadSize;
+            step = Look.Stepper(new Rect(x2, y, col, h), "Escuadras por bando", squads + " de hasta " + squadSize);
+            if (step != 0) size = Mathf.Clamp((squads + step) * squadSize, squadSize, 96);
             y += h + gap;
             int[] durations = config.Offensive ? PhaseMinutes : ConquestMinutes;
             int durationIndex = Mathf.Max(0, System.Array.IndexOf(durations, minutes));

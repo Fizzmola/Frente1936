@@ -51,13 +51,15 @@ namespace Frente.Game
             /// <summary>Gravedad (m/s²) de un escombro; con ella el objeto vuela, gira y reposa en el suelo.</summary>
             public float Fall;
             public Vector3 Spin;
+            public bool Billboard;
         }
 
         private const int HatAdrian = 0, HatGorrillo = 1, HatCap = 2, HatTrubia = 3, HatBoina = 4;
 
         private readonly Dictionary<Color, Material> materials = new Dictionary<Color, Material>();
         private readonly List<Effect> effects = new List<Effect>();
-        private readonly List<GameObject> fallen = new List<GameObject>();
+        private readonly List<(int SoldierId, GameObject Model)> fallen = new List<(int SoldierId, GameObject Model)>();
+        private Transform[] aidCrates;
         private readonly Dictionary<Material, List<CombineInstance>> batches = new Dictionary<Material, List<CombineInstance>>();
         private GameSession session;
         private GameObject root;
@@ -84,6 +86,9 @@ namespace Frente.Game
         private Material fieldPropsMaterial;
         private readonly Dictionary<string, Material> civicSigns = new Dictionary<string, Material>();
         private Mesh civicSignMesh;
+        private Mesh blastSpriteMesh;
+        private Material blastFlame;
+        private Material blastSmoke;
         /// <summary>Tramos del camino principal en coordenadas de Unity: pares a, b.</summary>
         private readonly List<Vector3> streets = new List<Vector3>();
         private sealed class FrontHouse
@@ -332,7 +337,7 @@ namespace Frente.Game
             tiles = Tiles();
         }
 
-        private Material ImportedSurface(string name, string resource, Color tint)
+        internal Material ImportedSurface(string name, string resource, Color tint)
         {
             Texture2D texture = Resources.Load<Texture2D>(resource);
             if (texture == null) return null;
@@ -457,7 +462,8 @@ namespace Frente.Game
             float w = (float)world.Width;
             float h = (float)world.Height;
             bool belchite = session.Scenario.Name.StartsWith("Belchite - sector provisional", System.StringComparison.Ordinal);
-            bool village = session.Scenario.Name.StartsWith("Pueblo de pruebas", System.StringComparison.Ordinal);
+            bool vega = GameSession.MainVillage(session.Scenario);
+            bool village = vega || session.Scenario.Name.StartsWith("Pueblo de pruebas", System.StringComparison.Ordinal);
             if (belchite || village)
             {
                 if (belchitePlaster == null) belchitePlaster = ImportedSurface("Cal envejecida", "Belchite/PolyHavenPlaster", new Color(0.98f, 0.94f, 0.88f));
@@ -473,6 +479,7 @@ namespace Frente.Game
             Static(Shapes.Cube, new Vector3(w / 2f, -0.04f, h / 2f), Quaternion.identity, new Vector3(w + 16f, 0.1f, h + 16f), ground);
 
             Roads(world);
+            if (vega) VegaRoadsAndFields();
             CaptureZones(world, belchite || village ? belchitePaving : null);
             List<Obstacle> houseWalls = new List<Obstacle>();
             foreach (House hs in world.Houses) houseWalls.AddRange(hs.Walls());
@@ -484,8 +491,10 @@ namespace Frente.Game
                 if (IsBarricadeBody(world, o)) continue;
                 // F03-034: los sacos del Ingeniero también tienen el suyo (BuildSandbags): aparecen al levantarlos.
                 if (IsSandbagBody(world, o)) continue;
-                if (o.Tall && village && o.X0 == 74 && o.Y0 == 70 && o.X1 == 90 && o.Y1 == 90)
-                    Church(session.ToWorld(82, 80), 16f, 20f);
+                double cx = (o.X0 + o.X1) / 2.0, cy = (o.Y0 + o.Y1) / 2.0;
+                if (o.Tall && ((vega && LandmarkAt(cx, cy) == "Iglesia")
+                    || (village && o.X0 == 74 && o.Y0 == 70 && o.X1 == 90 && o.Y1 == 90)))
+                    Church(session.ToWorld(cx, cy), (float)(o.X1 - o.X0), (float)(o.Y1 - o.Y0));
                 else if (o.Tall && belchite) BelchiteBuilding(o);
                 else if (o.Tall) Building(o, village ? belchitePlaster : null);
                 else Cover(o);
@@ -504,15 +513,15 @@ namespace Frente.Game
             foreach (House hs in world.Houses) BuildHouse(hs, houseExterior, bench, cupboard, table);
             if (village)
             {
-                PlaceVillageProps(world, table != null);
-                PlaceCivicInteriors(world, bench, table);
+                PlaceVillageProps(world, table != null, vega);
+                PlaceCivicInteriors(world, bench, table, vega);
             }
             if (village && bench != null)
             {
                 Quaternion alongWall = Quaternion.Euler(0f, 90f, 0f);
                 Vector3 benchSize = new Vector3(1.7f, 0.62f, 0.36f);
-                Static(bench, session.ToWorld(111.2, 88.4), alongWall, benchSize, wood);
-                Static(bench, session.ToWorld(128.8, 71.6), alongWall, benchSize, wood);
+                Static(bench, session.ToWorld(vega ? 105 : 111.2, vega ? 83 : 88.4), alongWall, benchSize, wood);
+                Static(bench, session.ToWorld(vega ? 111 : 128.8, vega ? 67 : 71.6), alongWall, benchSize, wood);
             }
             if (belchite) BelchitePatio();
             Flush();
@@ -521,6 +530,7 @@ namespace Frente.Game
             BuildTrucks(world);
 
             figures = new Figure[session.Sim.Soldiers.Length];
+            aidCrates = session.Sim.FieldKits ? new Transform[figures.Length] : null;
             foreach (Soldier s in session.Sim.Soldiers)
             {
                 figures[s.Id] = IsTrainingTarget(s) ? CreateTrainingTarget(s) : CreateFigure(s);
@@ -534,6 +544,7 @@ namespace Frente.Game
             if (root != null) Destroy(root);
             root = null;
             figures = null;
+            aidCrates = null;
             trucks = null;
             grenades = null;
             barricades = null;
@@ -638,6 +649,38 @@ namespace Frente.Game
                 Static(Shapes.Cube, mid + turn * new Vector3(3.05f, 0.006f, 0f), turn, new Vector3(0.5f, 0.04f, length + 4f), verge);
                 Static(Shapes.Cube, mid + turn * new Vector3(-1.2f, 0.012f, 0f), turn, new Vector3(0.38f, 0.04f, length + 4f), rut);
                 Static(Shapes.Cube, mid + turn * new Vector3(1.2f, 0.012f, 0f), turn, new Vector3(0.38f, 0.04f, length + 4f), rut);
+            }
+        }
+
+        private void VegaRoadsAndFields()
+        {
+            // Las entradas de camión rodean la barricada y desembocan en el borde de la plaza.
+            Vector3[] approach = { session.ToWorld(13, 75), session.ToWorld(57, 78), session.ToWorld(84, 78), session.ToWorld(108, 75) };
+            foreach (int side in new[] { -1, 1 })
+            {
+                Vector3 center = session.ToWorld(108, 75);
+                for (int i = 1; i < approach.Length; i++)
+                {
+                    Vector3 a = center + (approach[i - 1] - center) * side;
+                    Vector3 b = center + (approach[i] - center) * side;
+                    Vector3 mid = (a + b) / 2f + Vector3.up * 0.013f;
+                    float yaw = Mathf.Atan2(b.x - a.x, b.z - a.z) * Mathf.Rad2Deg;
+                    Static(Shapes.Cube, mid, Quaternion.Euler(0f, yaw, 0f),
+                        new Vector3(3.2f, 0.02f, Vector3.Distance(a, b) + 1.5f), road);
+                }
+            }
+            // Tierra labrada y matas bajas más allá de la Huerta. La era queda despejada para trillar.
+            Material soil = Paint(new Color(0.39f, 0.28f, 0.18f));
+            Material stalk = Paint(new Color(0.44f, 0.47f, 0.25f));
+            for (int row = 0; row < 7; row++)
+            {
+                double x = 115 + row * 1.55;
+                Static(Shapes.Cube, session.ToWorld(x, 140) + Vector3.up * 0.02f, Quaternion.identity, new Vector3(1.05f, 0.03f, 9.5f), soil);
+                for (int plant = 0; plant < 7; plant++)
+                {
+                    Vector3 at = session.ToWorld(x, 136 + plant * 1.25) + Vector3.up * 0.12f;
+                    Static(Shapes.Ico, at, Quaternion.identity, new Vector3(0.38f, 0.24f, 0.52f), stalk);
+                }
             }
         }
 
@@ -859,7 +902,14 @@ namespace Frente.Game
             return fieldPropsMaterial;
         }
 
-        private void PlaceVillageProps(World world, bool hasTables)
+        private string LandmarkAt(double x, double y)
+        {
+            foreach (var landmark in session.Scenario.Landmarks)
+                if (landmark.X == x && landmark.Y == y) return landmark.Name;
+            return "";
+        }
+
+        private void PlaceVillageProps(World world, bool hasTables, bool vega)
         {
             Material material = FieldPropsMaterial();
             if (material == null) return;
@@ -881,12 +931,12 @@ namespace Frente.Game
             if (trough != null)
             {
                 Vector3 size = new Vector3(1.7f, 0.62f, 0.6f);
-                Part(trough, root.transform, session.ToWorld(109.5, 76.45), size, material);
-                Part(trough, root.transform, session.ToWorld(130.5, 83.55), size, material).localRotation = Quaternion.Euler(0f, 180f, 0f);
+                Part(trough, root.transform, session.ToWorld(vega ? 103.5 : 109.5, vega ? 69.5 : 76.45), size, material);
+                Part(trough, root.transform, session.ToWorld(vega ? 112.5 : 130.5, vega ? 80.5 : 83.55), size, material).localRotation = Quaternion.Euler(0f, 180f, 0f);
             }
         }
 
-        private void PlaceCivicInteriors(World world, Mesh bench, Mesh table)
+        private void PlaceCivicInteriors(World world, Mesh bench, Mesh table, bool vega)
         {
             Material paleLinen = Paint(new Color(0.82f, 0.79f, 0.68f));
             Material slate = Paint(new Color(0.14f, 0.2f, 0.17f));
@@ -894,7 +944,8 @@ namespace Frente.Game
             {
                 double cx = (h.X0 + h.X1) / 2.0;
                 bool west = cx < world.Width / 2.0;
-                if (west && h.Y0 == 14)
+                string landmark = LandmarkAt(cx, (h.Y0 + h.Y1) / 2.0);
+                if (landmark == "Escuela" || (!vega && west && h.Y0 == 14))
                 {
                     CivicSign(h, "SchoolSign", true);
                     Static(Shapes.Cube, session.ToWorld(cx, h.Y0 + 0.49) + Vector3.up * 1.65f,
@@ -909,7 +960,7 @@ namespace Frente.Game
                                 Quaternion.Euler(0f, 180f, 0f), new Vector3(2f, 0.65f, 0.38f), wood);
                     }
                 }
-                else if (!west && h.Y1 == world.Height - 14)
+                else if (landmark == "Puesto de Socorro" || (!vega && !west && h.Y1 == world.Height - 14))
                 {
                     CivicSign(h, "ClinicSign", false);
                     for (int side = -1; side <= 1; side += 2)
@@ -921,7 +972,7 @@ namespace Frente.Game
                         Static(Shapes.Cube, bed + new Vector3(-0.74f, 0.74f, 0f), Quaternion.identity, new Vector3(0.38f, 0.08f, 0.58f), paleLinen);
                     }
                 }
-                else if (west && h.Y0 == 102)
+                else if (landmark == "Ayuntamiento" || (!vega && west && h.Y0 == 102))
                 {
                     CivicSign(h, "TownHallSign", true);
                     Vector3 counter = session.ToWorld(cx, h.Y0 + 3f);
@@ -1784,6 +1835,10 @@ namespace Frente.Game
                     Part(Shapes.Cube, spade, Vector3.zero, new Vector3(0.035f, 0.54f, 0.035f), Paint(new Color(0.39f, 0.27f, 0.15f)));
                     Part(Shapes.Hex, spade, new Vector3(0f, 0.30f, 0f), new Vector3(0.17f, 0.024f, 0.19f), Paint(new Color(0.33f, 0.34f, 0.32f))).localRotation = Quaternion.Euler(90f, 0f, 0f);
                     Part(Shapes.Cube, torso, new Vector3(0.13f, 0.1f, -0.16f), new Vector3(0.16f, 0.12f, 0.14f), canvas);
+                    Transform hammer = Pivot("Martillo", torso, new Vector3(0.19f, 0.07f, -0.16f));
+                    hammer.localRotation = Quaternion.Euler(0f, 0f, -24f);
+                    Part(Shapes.Cube, hammer, Vector3.zero, new Vector3(0.038f, 0.23f, 0.038f), wood);
+                    Part(Shapes.Cube, hammer, new Vector3(0f, 0.11f, 0f), new Vector3(0.13f, 0.05f, 0.05f), Paint(new Color(0.26f, 0.26f, 0.24f)));
                     break;
                 default:
                     // Macuto vertical y manta corta encima, dentro del ancho de los hombros.
@@ -2002,6 +2057,7 @@ namespace Frente.Game
             }
             UpdateBarricades();
             UpdateSandbags();
+            ShowAidCrates();
             DrawGrenades(now);
             for (int i = effects.Count - 1; i >= 0; i--)
             {
@@ -2028,7 +2084,9 @@ namespace Frente.Game
                 }
                 if (e.Grow <= 0f) continue;
                 float age = (Time.time - e.Born) / (e.Until - e.Born);
-                e.Item.transform.localScale = e.Size * ((1f + age * e.Grow) * (1f - age * 0.3f));
+                if (e.Billboard && Camera.main != null) e.Item.transform.rotation = Camera.main.transform.rotation;
+                float fade = e.Billboard ? 1f - Mathf.Clamp01((age - 0.65f) / 0.35f) : 1f - age * 0.3f;
+                e.Item.transform.localScale = e.Size * ((1f + age * e.Grow) * fade);
                 e.Item.transform.position += e.Drift * dt;
             }
             Ambient(dt);
@@ -2186,6 +2244,16 @@ namespace Frente.Game
             else if (e.Type == GameEvent.Death)
             {
                 if (!IsTrainingTarget(session.Sim.Soldiers[e.A])) ShowFallen(e);
+            }
+            else if (e.Type == GameEvent.Revived)
+            {
+                for (int i = fallen.Count - 1; i >= 0; i--)
+                {
+                    if (fallen[i].SoldierId != e.A) continue;
+                    Destroy(fallen[i].Model);
+                    fallen.RemoveAt(i);
+                    break;
+                }
             }
             else if (e.Type == GameEvent.GrenadeThrown)
             {
@@ -2756,6 +2824,10 @@ namespace Frente.Game
             light.range = 18f;
             light.intensity = 6f;
             effects.Add(new Effect { Item = flash.gameObject, Born = Time.time, Until = Time.time + 0.14f, Grow = 1.2f, Size = Vector3.one * 1.6f });
+            BlastSprite(ground + Vector3.up * 0.65f, "KenneyBlastFlame", new Color(1f, 0.62f, 0.27f, 0.9f),
+                ref blastFlame, 1.35f, 0.24f, Vector3.up * 1.2f);
+            BlastSprite(ground + Vector3.up * 1.05f, "KenneyBlastSmoke", new Color(0.52f, 0.45f, 0.37f, 0.72f),
+                ref blastSmoke, 1.7f, 1.35f, Vector3.up * 1.6f);
             // Nube: tierra parda abajo, polvo claro arriba, algo de humo oscuro en el centro.
             for (int i = 0; i < 9; i++)
             {
@@ -2781,6 +2853,31 @@ namespace Frente.Game
                     Spin = new Vector3(Rand(-500f, 500f), Rand(-500f, 500f), Rand(-500f, 500f))
                 });
             }
+        }
+
+        private void BlastSprite(Vector3 at, string resource, Color tint, ref Material material, float size, float lifetime, Vector3 drift)
+        {
+            if (effects.Count >= 280) return;
+            if (material == null)
+            {
+                Shader shader = Shader.Find("Sprites/Default");
+                Texture2D texture = Resources.Load<Texture2D>(resource);
+                if (shader == null || texture == null) return;
+                material = new Material(shader) { mainTexture = texture, color = tint };
+            }
+            if (blastSpriteMesh == null)
+            {
+                blastSpriteMesh = new Mesh { name = "Partícula de explosión" };
+                blastSpriteMesh.vertices = new[] { new Vector3(-0.5f, -0.5f, 0), new Vector3(-0.5f, 0.5f, 0),
+                    new Vector3(0.5f, 0.5f, 0), new Vector3(0.5f, -0.5f, 0) };
+                blastSpriteMesh.uv = new[] { Vector2.zero, new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) };
+                blastSpriteMesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+                blastSpriteMesh.RecalculateBounds();
+            }
+            Vector3 scale = Vector3.one * size;
+            Transform puff = Part(blastSpriteMesh, root.transform, at, scale, material);
+            puff.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            effects.Add(new Effect { Item = puff.gameObject, Born = Time.time, Until = Time.time + lifetime, Grow = 1.2f, Size = scale, Billboard = true, Drift = drift });
         }
 
         /// <summary>
@@ -2849,10 +2946,32 @@ namespace Frente.Game
             Gunsmith.Work(body.Gun, -1f, 10f, false, out handR, out handL, out handR);
             foreach (Renderer r in body.Root.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             Puff(t.position + Vector3.up * 0.2f, new Color(0.65f, 0.58f, 0.46f), 0.4f, 1f, 3f);
-            fallen.Add(body.Root);
+            fallen.Add((e.A, body.Root));
             if (fallen.Count <= 50) return;
-            Destroy(fallen[0]);
+            Destroy(fallen[0].Model);
             fallen.RemoveAt(0);
+        }
+
+        private void ShowAidCrates()
+        {
+            if (aidCrates == null) return;
+            foreach (Soldier s in session.Sim.Soldiers)
+            {
+                bool active = s.AidCharges > 0 && session.Sim.Tick < s.AidUntil;
+                Transform crate = aidCrates[s.Id];
+                if (active && crate == null)
+                {
+                    crate = Pivot("Caja de curas", root.transform, Vector3.zero);
+                    WoodenCrate(crate, Vector3.zero, new Vector3(0.55f, 0.29f, 0.40f));
+                    Material mark = Paint(new Color(0.78f, 0.85f, 0.69f));
+                    Part(Shapes.Cube, crate, new Vector3(0f, 0.296f, 0f), new Vector3(0.25f, 0.008f, 0.065f), mark);
+                    Part(Shapes.Cube, crate, new Vector3(0f, 0.296f, 0f), new Vector3(0.065f, 0.008f, 0.25f), mark);
+                    aidCrates[s.Id] = crate;
+                }
+                if (crate == null) continue;
+                if (active) crate.localPosition = session.ToWorld(s.AidX, s.AidY);
+                if (crate.gameObject.activeSelf != active) crate.gameObject.SetActive(active);
+            }
         }
         public void HideForFirstPerson(int soldierId)
         {

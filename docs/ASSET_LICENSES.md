@@ -58,3 +58,15 @@ Archivos en `game/Assets/Resources/` junto a `FieldPropsPalette.png`. Coste 0 �
 - **Autor:** Rob Tuytel / Poly Haven. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). [Ficha original](https://polyhaven.com/a/fine_grained_wood)
 - **Archivo:** `game/Assets/Resources/PolyHavenGunstock.jpg`, mapa de color a 1K. SHA-256 `d171f45ef01bc6e239b00dfaa4961bcd27f7d8e93e3962da3bd3d0ce703d802c`. [Descarga original](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/fine_grained_wood/fine_grained_wood_col_1k.jpg)
 - **Uso:** la veta recorre longitudinalmente las superficies de madera de las armas. Cada modelo conserva su tono.
+
+## `byzmod3d-mauser-c96` — pistola secundaria
+
+- **Autor:** byzmod3d. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). [Ficha original](https://opengameart.org/content/ak-47-low-poly-weapon-pack-wip)
+- **Origen:** `mauser_c96.obj`, SHA-256 `81dc10b2bf5002e7931f1d22b9047a642b054741b7efdbe2ddb73829be3b3677`. [Descarga original](https://opengameart.org/sites/default/files/mauser_c96.obj)
+- **Adaptación:** `MauserC96.obj` se orienta hacia +z y `MauserC96Palette.png` colorea las tres superficies del original. Se alinearon manos, boca y punto de mira. La recarga muestra la mano sobre el depósito fijo. Aspecto y alineación pendientes de revisión en Play.
+
+## `kenney-particle-pack` — fuego y humo
+
+- **Autor:** Kenney. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) según la ficha y `License.txt`. [Ficha original](https://opengameart.org/content/particle-pack-80-sprites)
+- **Origen:** `kenney_particlePack.zip` SHA-256 `163b839ba7f62f8a420da93a62beaa80013588d5d6b1eb30841e1a553635ad70`. [Descarga original](https://opengameart.org/sites/default/files/kenney_particlePack.zip)
+- **Adaptación:** `fire_02.png` y `smoke_03.png` se convierten de intensidad a canal alfa para las capas `KenneyBlastFlame.png` y `KenneyBlastSmoke.png`. Se añaden a los efectos del juego cuando el núcleo produce una explosión.

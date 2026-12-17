@@ -20,6 +20,7 @@ namespace Frente.Game
         /// <summary>El jugador está apuntando.</summary>
         public bool Aiming { get; private set; }
         public bool ScopeActive { get; private set; }
+        public bool BinocularsActive { get; private set; }
         public Transform CameraTransform { get { return cam.transform; } }
 
         private ViewMode playMode = ViewMode.FirstPerson;
@@ -76,6 +77,7 @@ namespace Frente.Game
             shake = 0f;
             Aiming = false;
             ScopeActive = false;
+            BinocularsActive = false;
             lastAction = -1;
             controlled = -1;
             rider = -1;
@@ -146,10 +148,13 @@ namespace Frente.Game
             bool controlling = session.Seat != null && session.Seat.SoldierId >= 0;
             Soldier me = controlling ? session.Sim.Soldiers[session.Seat.SoldierId] : null;
             // Igual que el núcleo: no se apunta corriendo ni recargando (al acabar la recarga vuelve solo).
-            Aiming = controlling && captured && Input.GetMouseButton(1) && !Keys.Held(Act.Run) && me.ReloadUntil == 0 && me.Riding < 0;
-            ScopeActive = Aiming && free && Mode == ViewMode.FirstPerson && me.Kind == Arsenal.Sniper;
+            BinocularsActive = controlling && free && captured && Mode == ViewMode.FirstPerson && me.Riding < 0
+                && (me.Kind == Arsenal.Officer || me.Kind == Arsenal.Sniper) && Keys.Held(Act.Binoculars);
+            Aiming = controlling && captured && !BinocularsActive && Input.GetMouseButton(1) && !Keys.Held(Act.Run)
+                && me.ReloadUntil == 0 && me.Riding < 0;
+            ScopeActive = Aiming && free && Mode == ViewMode.FirstPerson && me.Kind == Arsenal.Sniper && !me.Weapon.Sidearm;
             // Correr abre un poco la vista; apuntar la cierra. Suavizado independiente de los fotogramas.
-            float wanted = ScopeActive ? Prefs.Fov * 0.36f
+            float wanted = BinocularsActive ? Prefs.Fov * 0.45f : ScopeActive ? Prefs.Fov * 0.36f
                 : Aiming ? Prefs.Fov * 0.6f : me != null && me.Riding < 0 && me.Speed > 4.2 ? Prefs.Fov + 5f : Prefs.Fov;
             cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, wanted, 1f - Mathf.Exp(-11f * Time.deltaTime));
             float climb = recoil * Mathf.Min(1f, Time.deltaTime * 14f);

@@ -141,6 +141,7 @@ namespace Frente.Core
         public readonly List<Sector> Sectors = new List<Sector>();
         public readonly List<Phase> Phases = new List<Phase>();
         public readonly List<ScenarioCamera> Cameras = new List<ScenarioCamera>();
+        public readonly List<(double X, double Y, string Name)> Landmarks = new List<(double X, double Y, string Name)>();
         public readonly List<House> Houses = new List<House>();
         public const int MaxHouses = 32;
         /// <summary>Barricadas rompibles, sin reflejar.</summary>
@@ -263,7 +264,14 @@ namespace Frente.Core
                 Config.SideNames[w[1].Equals("0") ? 0 : 1] = Spaced(w, 2);
                 return "";
             }
-            if (order.Equals("squad"))
+            if (order.Equals("squadsize"))
+            {
+                if (!Numbers(w, 1, 1) || At(w, 1) < 4 || At(w, 1) > 8 || At(w, 1) % 1 != 0)
+                    return "se esperaba: squadsize 4 a 8";
+                Config.SquadSize = (int)At(w, 1);
+                return "";
+            }
+            if (order.Equals("squad") || order.Equals("squadvariant"))
             {
                 int[] kinds = new int[w.Length - 1];
                 for (int i = 1; i < w.Length; i++)
@@ -272,12 +280,28 @@ namespace Frente.Core
                     if (kinds[i - 1] < 0) return "clase desconocida: " + w[i];
                 }
                 if (kinds.Length == 0) return "se esperaba: squad clase...";
-                Config.SquadKinds = kinds;
+                if (order.Equals("squad")) Config.SquadKinds = kinds;
+                else Config.SquadVariants.Add(kinds);
                 return "";
             }
             if (order.Equals("weapon")) return ReadWeapon(w);
+            if (order.Equals("fieldkits") && w.Length == 1) { Config.FieldKits = true; return ""; }
+            if (order.Equals("pistols") && w.Length == 1)
+            {
+                for (int side = 0; side < 2; side++)
+                    for (int kind = 0; kind < Arsenal.Classes.Length; kind++)
+                        Config.Arsenal.SetSidearm(side, kind, Weapon.Pistol());
+                return "";
+            }
             if (order.Equals("sidearm")) return ReadWeapon(w);
             if (order.Equals("house")) return ReadHouse(w);
+            if (order.Equals("landmark"))
+            {
+                if (w.Length < 4 || double.IsNaN(At(w, 1)) || double.IsNaN(At(w, 2)))
+                    return "se esperaba: landmark x y nombre";
+                Landmarks.Add((At(w, 1), At(w, 2), Spaced(w, 3)));
+                return "";
+            }
             if (order.Equals("truck"))
             {
                 if (!Numbers(w, 1, 4) || (At(w, 4) != 0 && At(w, 4) != 1)) return "se esperaba: truck x y rumbo bando";
@@ -517,6 +541,11 @@ namespace Frente.Core
             {
                 if (c.X < 0 || c.Y < 0 || c.X > Width || c.Y > Height) return "la cámara " + c.Name + " está fuera del mapa";
             }
+            foreach (var landmark in Landmarks)
+            {
+                if (landmark.X < 0 || landmark.Y < 0 || landmark.X > Width || landmark.Y > Height)
+                    return "el punto " + landmark.Name + " está fuera del mapa";
+            }
             foreach (House h in Houses)
             {
                 if (h.X0 < 0 || h.Y0 < 0 || h.X1 > Width || h.Y1 > Height) return "hay una casa fuera del mapa";
@@ -702,6 +731,14 @@ namespace Frente.Core
             o.Append("squad");
             foreach (int kind in c.SquadKinds) o.Append(" ").Append(Arsenal.Classes[kind]);
             o.Append("\n");
+            if (c.SquadSize != 6) o.Append("squadsize ").Append(c.SquadSize).Append("\n");
+            if (c.FieldKits) o.Append("fieldkits\n");
+            foreach (int[] variant in c.SquadVariants)
+            {
+                o.Append("squadvariant");
+                foreach (int kind in variant) o.Append(" ").Append(Arsenal.Classes[kind]);
+                o.Append("\n");
+            }
             for (int side = 0; side < 2; side++)
             {
                 o.Append("side ").Append(side).Append(" ").Append(c.SideNames[side]).Append("\n");
@@ -753,6 +790,8 @@ namespace Frente.Core
                 o.Append("camera ").Append(cam.Name).Append(" ").Append(Plain(cam.X)).Append(" ").Append(Plain(cam.Y)).Append(" ").Append(Plain(cam.Height));
                 o.Append(" ").Append(Plain(cam.Heading)).Append(" ").Append(Plain(cam.Pitch)).Append("\n");
             }
+            foreach (var landmark in s.Landmarks)
+                o.Append("landmark ").Append(Plain(landmark.X)).Append(" ").Append(Plain(landmark.Y)).Append(" ").Append(landmark.Name).Append("\n");
             return o.ToString();
         }
 

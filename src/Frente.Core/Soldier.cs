@@ -143,6 +143,13 @@ namespace Frente.Core
         public const double BandageRecovery = 70.0;
         /// <summary>Pasos consecutivos de vendaje.</summary>
         public int BandageProgress;
+        public int DownedAt = -1;
+        public bool HasBeenRevived;
+        public bool UsedRevival;
+        public int AidUntil;
+        public int AidCharges;
+        public double AidX;
+        public double AidY;
         public bool CanBandage { get { return Alive && Health > 0.0 && Health < 60.0; } }
         /// <summary>El sanitario venda más rápido y deja al compañero que atiende casi intacto.</summary>
         public const int MedicDuration = 3 * Simulation.TicksPerSecond;
@@ -284,6 +291,16 @@ namespace Frente.Core
             Intent.Sync(c);
             Knowledge.Sync(c);
             Mind.Sync(c);
+            if (c.FormatVersion >= 13)
+            {
+                DownedAt = c.Whole(DownedAt);
+                HasBeenRevived = c.Flag(HasBeenRevived);
+                UsedRevival = c.Flag(UsedRevival);
+                AidUntil = c.Whole(AidUntil);
+                AidCharges = c.Whole(AidCharges);
+                AidX = c.Real(AidX);
+                AidY = c.Real(AidY);
+            }
         }
     }
 

@@ -1,0 +1,100 @@
+using System;
+using System.IO;
+using System.Linq;
+using Frente.Core;
+using Xunit;
+
+namespace Frente.Core.Tests
+{
+    public sealed class FieldKitsTests
+    {
+        private static Scenario Vega()
+        {
+            ScenarioResult result = Scenario.Read(File.ReadAllText("Scenarios/pueblo_de_la_vega.scenario"));
+            Assert.Equal("", result.Error);
+            return result.Scenario;
+        }
+
+        [Fact]
+        public void VegaKeepsRiflemenCommonAndSpecialistsInTheirOwnSlots()
+        {
+            ScenarioResult roundTrip = Scenario.Read(Scenario.Write(Vega()));
+            Assert.Equal("", roundTrip.Error);
+            Assert.Equal(4, roundTrip.Scenario.Landmarks.Count);
+            Simulation sim = roundTrip.Scenario.Start();
+            Soldier[] side = sim.Soldiers.Where(s => s.Side == 0).ToArray();
+            Assert.Equal(18, side.Count(s => s.Kind == 0));
+            Assert.Equal(4, side.Count(s => s.Kind == Arsenal.Officer && s.Role == Role.Leader));
+            Assert.Equal(2, side.Count(s => s.Kind == Arsenal.Medic));
+            Assert.Single(side, s => s.Kind == Arsenal.Engineer && s.Grenades == 1);
+            Assert.Single(side, s => s.Kind == Arsenal.Sniper);
+            Assert.All(side, s => Assert.True(s.HasSidearm));
+        }
+
+        [Fact]
+        public void MedicDeploysOneCrateAndRevivesOnceWithoutSpendingReinforcements()
+        {
+            Scenario scenario = Vega();
+            Simulation sim = scenario.Start();
+            Soldier medic = sim.Soldiers.First(s => s.Side == 0 && s.IsMedic);
+            Soldier patient = sim.Soldiers.First(s => s.Side == 0 && s.Kind == 0);
+            Assert.True(sim.AssignController(medic.Id, 1));
+            Assert.True(sim.AssignController(patient.Id, 2));
+            medic.X = 18;
+            medic.Y = 20;
+            patient.X = 19;
+            patient.Y = 20;
+            patient.Health = 52.0;
+            Assert.True(sim.Submit(1, medic.Id, new Intent { Throw = true }));
+            sim.Step();
+            Assert.Equal(72.0, patient.Health);
+            Assert.Equal(2, medic.AidCharges);
+            Assert.False(sim.CanPlaceAid(medic));
+
+            // Se aparta la caja del punto de reanimación para probar el resultado sin curación adicional.
+            medic.X = 32;
+            patient.X = 33;
+            patient.Alive = false;
+            patient.Health = 0.0;
+            patient.DownedAt = sim.Tick;
+            patient.RespawnTick = sim.Tick + 8 * Simulation.TicksPerSecond;
+            int reinforcements = sim.Reinforcements[0];
+            for (int i = 0; i < Simulation.ReviveDuration; i++)
+            {
+                Assert.True(sim.Submit(1, medic.Id, new Intent { Bandage = true }));
+                sim.Step();
+            }
+            Assert.True(patient.Alive);
+            Assert.True(patient.HasBeenRevived);
+            Assert.True(medic.UsedRevival);
+            Assert.Equal(45.0, patient.Health);
+            Assert.Equal(reinforcements, sim.Reinforcements[0]);
+            LoadResult loaded = SaveGame.Load(SaveGame.Save(scenario, sim));
+            Assert.Equal("", loaded.Error);
+            Assert.True(loaded.Sim.Soldiers[medic.Id].UsedRevival);
+            Assert.Equal(2, loaded.Sim.Soldiers[medic.Id].AidCharges);
+        }
+
+        [Fact]
+        public void SniperCanHitAtRangeImmediatelyAfterTurning()
+        {
+            const string text = "version 1\nname Campo\nsize 220 70\nsector A 150 35 12\n"
+                + "force 0 1 5\nforce 1 1 5\nsquad sniper\nmode conquest\n";
+            ScenarioResult read = Scenario.Read(text);
+            Assert.Equal("", read.Error);
+            Simulation sim = read.Scenario.Start();
+            Soldier sniper = sim.Soldiers[0];
+            Soldier target = sim.Soldiers[1];
+            Assert.True(sim.AssignController(sniper.Id, 1));
+            Assert.True(sim.AssignController(target.Id, 2));
+            sniper.X = 20; sniper.Y = 24;
+            target.X = 176; target.Y = 24;
+            sniper.LookX = -1; sniper.LookY = 0;
+            sniper.Steady = 1.0;
+            Assert.True(sim.Submit(1, sniper.Id, new Intent { LookX = 1, Aim = true, Fire = true }));
+            sim.Step();
+            Assert.Contains(sim.Events, e => e.Type == GameEvent.Hit && e.A == target.Id && e.B == sniper.Id);
+            Assert.InRange(target.Health, 1.0, 60.0);
+        }
+    }
+}

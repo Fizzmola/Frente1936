@@ -11,6 +11,26 @@
 
 ## Alfa 0.3.0
 
+### Candidata de Pueblo de la Vega
+
+**Jugar** abre el Pueblo de la Vega. El plano nuevo separa la era, la plaza y la huerta, conecta las bases con caminos laterales y deja un callejón rompible como atajo. El mapa grande señala la iglesia, la escuela, el ayuntamiento y el puesto de socorro. El Pueblo de pruebas anterior queda en **Partida personalizada** para comparar recorridos y seguir abriendo guardados.
+
+| Clase por bando en 32v32 | Equipo y función |
+|---|---|
+| 18 Fusileros | Fusil, pistola C96 y autovendaje. Es el puesto habitual. |
+| 4 Apoyos | DP o ZB según bando, pistola y reconstrucción de barricadas. Al apuntar tumbado, baja la dispersión del arma larga. |
+| 2 Asaltos | Subfusil, pistola y dos granadas. |
+| 2 Sanitarios | Mosquetón, pistola y vendajes. **G** dejando de moverte suelta una caja con tres curas de hasta 20 puntos, solo para aliados y con tope de 75 de vida. Se agota en 24 s o al consumir las cargas. **N** junto a un aliado caído durante tres segundos le devuelve 45 de vida. Cada sanitario puede hacerlo una vez por vida y el mismo caído solo vuelve una vez antes de reaparecer en base. |
+| 1 Ingeniero | Carabina, pistola, pala y martillo en el equipo, y una granada para abrir paso. **N** construye sacos desde sus anclajes. |
+| 1 Francotirador | Fusil con visor, pistola y prismáticos con **B**. La puntería del jugador se aplica al disparo en el mismo paso del núcleo. |
+| 4 Oficiales | Carabina, pistola y prismáticos con **B**. Cada oficial manda su escuadra y usa las órdenes de sector, seguimiento y plan general. |
+
+Las cajas y reanimaciones están disponibles para el jugador. Los bots sanitarios conservan el vendaje. El guardado de esta candidata es formato 13 y cada campo nuevo se omite al leer guardados de versiones anteriores.
+
+**Prueba corta en Unity.** Entra en una partida nueva. **F6/F7** en cámara libre para ver la calle y la plaza. **F8** entra a la Escuela y **F10** muestra la obra próxima a la Plaza. Pulsa **M** para desplegar otra clase, **X** para ver la C96 y **J** para localizar los edificios. Para comprobar el tiro, prueba un golpe de ratón seguido de un disparo apuntado y usa el visor del Francotirador en primera persona. El disparo sigue usando la simulación horizontal y la cobertura del núcleo.
+
+**Primera medida.** Semillas 1–12, Conquista 32 contra 32. 4–8 en victorias, 6,67 % de media en la columna entera de atasco y 1,17 barricadas rotas por partida. Se conservó la planta con menor atasco de las dos que se compararon. Estas doce partidas completadas son una primera muestra. La revisión de las fachadas, interiores, efectos y sensación de control sigue pendiente en Play.
+
 - **Jugabilidad y presentación.** Entrenamiento con dianas 3D, instructor y vendaje. El despliegue y la reaparición usan las preferencias de función, escuadra y clase. En batalla hay armas con manos y animaciones, soldados articulados, trincheras visuales y adoquines. El perfil recoge medallas y estadísticas por clase.
 - **IA.** Conquista, Ofensiva y Asalto se ejecutan sin gráficos. F02-010 reduce las dudas, F02-012 coordina los avances y F02-013 reduce la exposición en las calles de Pueblo. Las variantes, los resultados y el efecto del vendaje sobre el equilibrio están en [AI_BASELINE.md](AI_BASELINE.md).
 - **Belchite.** El catálogo histórico y el contraste de fuentes están preparados. El recorte y la fecha jugable siguen por decidir. [Preparación de Belchite](BELCHITE.md) · [Catálogo histórico](HISTORICAL_RESEARCH.md)
