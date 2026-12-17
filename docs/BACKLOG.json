@@ -3467,12 +3467,12 @@
           "texto": "En Unity, recorrer la casa en primera y tercera persona sin atravesar muros visibles ni chocar con muros invisibles."
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "EN CURSO",
       "intentos": {
-        "total": 0,
+        "total": 1,
         "correctivos": 0
       },
-      "rama": null,
+      "rama": "task/F03-018-interior-de-la-casa-en-unity",
       "bloqueos": [],
       "evidencia": [],
       "revisiones": [],
