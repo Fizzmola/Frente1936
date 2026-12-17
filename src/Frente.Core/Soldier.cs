@@ -54,6 +54,8 @@ namespace Frente.Core
         /// <summary>Lanzar una granada hacia donde mira, a esta distancia en metros (se limita entre 5 y 30).</summary>
         public bool Throw;
         public double ThrowDistance;
+        /// <summary>Rehacer la barricada rota que tiene al lado (solo Apoyo, quieto).</summary>
+        public bool Rebuild;
 
         public void Sync(StateCodec c)
         {
@@ -73,6 +75,7 @@ namespace Frente.Core
                 Throw = c.Flag(Throw);
                 ThrowDistance = c.Real(ThrowDistance);
             }
+            if (c.FormatVersion >= 8) Rebuild = c.Flag(Rebuild);
         }
 
         public void Stop()
@@ -86,6 +89,7 @@ namespace Frente.Core
             Bandage = false;
             Prone = false;
             Throw = false;
+            Rebuild = false;
         }
     }
 
@@ -132,6 +136,9 @@ namespace Frente.Core
         /// <summary>A quién está vendando: él mismo o el compañero que atiende. -1 si no venda.</summary>
         public int BandageTarget = -1;
         public bool IsMedic { get { return Kind == Arsenal.Medic; } }
+        /// <summary>F03-021: pasos seguidos rehaciendo una barricada, y cuál (-1 ninguna).</summary>
+        public int RebuildProgress;
+        public int RebuildTarget = -1;
         /// <summary>Granadas que le quedan. La clase de asalto lleva dos por vida.</summary>
         public int Grenades;
         public int LastThrowTick = -1000;
@@ -202,6 +209,11 @@ namespace Frente.Core
             {
                 Grenades = c.Whole(Grenades);
                 LastThrowTick = c.Whole(LastThrowTick);
+            }
+            if (c.FormatVersion >= 8)
+            {
+                RebuildProgress = c.Whole(RebuildProgress);
+                RebuildTarget = c.Whole(RebuildTarget);
             }
             Suppression = c.Real(Suppression);
             Fatigue = c.Real(Fatigue);

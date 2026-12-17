@@ -102,6 +102,11 @@ namespace Frente.Core
     public sealed class Barricade
     {
         public const double MaxHealth = 100.0;
+        /// <summary>F03-021: rehacerla cuesta 5 s quieto, a menos de 2,5 m de su caja.</summary>
+        public const int RebuildTicks = 5 * Simulation.TicksPerSecond;
+        public const double RebuildReach = 2.5;
+        /// <summary>Clase que puede rehacerla: Apoyo.</summary>
+        public const int BuilderKind = 1;
         public readonly Obstacle Body;
         public double Health = MaxHealth;
         /// <summary>Bit 1 bando 0, bit 2 bando 1: quién ya la ha reconstruido.</summary>
@@ -115,6 +120,11 @@ namespace Frente.Core
         public bool Broken
         {
             get { return Body.Open; }
+        }
+
+        public bool RebuiltBy(int side)
+        {
+            return (Rebuilt & (1 << side)) != 0;
         }
 
         /// <summary>Distancia desde un punto hasta la caja (0 dentro).</summary>

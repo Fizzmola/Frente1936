@@ -20,6 +20,27 @@ namespace Frente.Game
 
         public static readonly string[] ClassName = { "Fusilero", "Apoyo", "Asalto", "Sanitario" };
         private static readonly string[] ClassMark = { "F", "A", "S", "+" };
+        private static void RebuildPrompt(Simulation sim, Soldier me, float height)
+        {
+            Barricade near = null;
+            foreach (Barricade b in sim.World.Barricades)
+            {
+                if (b.Broken && b.DistanceTo(me.X, me.Y) <= Barricade.RebuildReach + 1.5) near = b;
+            }
+            if (near == null) return;
+            bool building = me.RebuildTarget >= 0 && me.RebuildProgress > 0;
+            string text;
+            if (building) text = "REHACIENDO LA BARRICADA…";
+            else if (near.RebuiltBy(me.Side)) text = "Tu bando ya rehízo esta barricada";
+            else if (sim.GapOccupied(near)) text = "Hay alguien en el hueco: no se puede rehacer";
+            else if (near.DistanceTo(me.X, me.Y) > Barricade.RebuildReach) text = "Acércate más para rehacer la barricada";
+            else text = "[" + Keys.Name(Act.Bandage) + "] Rehacer la barricada (quieto, una vez por bando)";
+            Rect box = new Rect(24f, height - 130f, 360f, 34f);
+            Look.Fill(box, Look.InkSoft);
+            Look.Text(new Rect(box.x + 12f, box.y + 4f, 340f, 22f), text, Look.Small, building ? Look.Gold : Look.Paper);
+            if (building) Look.Bar(new Rect(box.x + 12f, box.y + 25f, 336f, 5f), me.RebuildProgress / (float)Barricade.RebuildTicks, Look.Gold);
+        }
+
         private static readonly string[] StanceName = { "De pie", "Agachado", "Cuerpo a tierra" };
         private static readonly string[] Compass = { "N", "NE", "E", "SE", "S", "SO", "O", "NO" };
 
@@ -429,6 +450,8 @@ namespace Frente.Game
                 if (bandaging) Look.Bar(new Rect(bandage.x + 12f, bandage.y + 25f, 276f, 5f),
                     me.BandageProgress / (float)duration, Look.Gold);
             }
+            // F03-021: Apoyo junto a una barricada rota. El núcleo decide; aquí solo se explica por qué sí o no.
+            if (mine && patient == null && me.Kind == Barricade.BuilderKind) RebuildPrompt(sim, me, height);
             // Munición.
             bool reloading = me.ReloadUntil > 0;
             bool low = me.Rounds <= me.MagazineSize() / 4;
@@ -658,7 +681,8 @@ namespace Frente.Game
                       + Keys.Name(Act.Reload) + ": recargar · " + Keys.Name(Act.Bandage) + ": vendar";
                 line2 = Keys.Name(Act.NextSoldier) + ": otro soldado · " + Keys.Name(Act.View) + ": primera o tercera persona · " + Keys.Name(Act.Deploy) + ": desplegar · "
                       + Keys.Name(Act.OrderSector) + "/" + Keys.Name(Act.OrderFollow) + "/" + Keys.Name(Act.OrderPlan) + ": órdenes (sector/conmigo/plan) · "
-                      + Keys.Name(Act.Interface) + ": ocultar o reducir esta ayuda" + grenade;
+                      + Keys.Name(Act.Interface) + ": ocultar o reducir esta ayuda" + grenade
+                      + (me.Kind == Barricade.BuilderKind ? " · " + Keys.Name(Act.Bandage) + " junto a una barricada rota: rehacerla" : "");
             }
             float w = Mathf.Min(width - 700f, 1100f);
             float x = (width - w) / 2f;

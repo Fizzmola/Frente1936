@@ -255,3 +255,26 @@ Variantes descartadas:
 | Con espera del lanzador, sin `Dodge` | 5,4 heridos propios: los compañeros entran en la explosión |
 
 **Pendiente:** las balas no dañan la barricada, solo las granadas. Decidirlo si en Unity se echa de menos.
+
+## F03-021: Apoyo rehace la barricada (17-12-2026)
+
+Un soldado de Apoyo vivo, quieto, a menos de 2,5 m de una barricada rota y con el hueco vacío puede rehacerla manteniendo la acción 5 s. Lo comprueba `Simulation.RebuildSite`, la misma regla para el jugador y la IA. Cada bando puede rehacer cada barricada una vez por partida (`Barricade.Rebuilt`, un bit por bando). Si alguien entra en el hueco, el progreso vuelve a cero, y al terminar se comprueba otra vez. Rehecha, vuelve a bloquear y se rehace la navegación de su zona. Guardado: formato 8, con el progreso y la barricada en curso de cada soldado.
+
+IA: un Apoyo bot la rehace si se cumplen estas condiciones:
+
+- No ve enemigos ni está amenazado.
+- Su escuadra tiene un sector de su bando a menos de 45 m de la barricada.
+- La barricada queda del lado del enemigo respecto a ese sector, es decir, defienden ese paso.
+- Está a menos de 40 m de ella.
+
+Se coloca pegado a la cara que mira a su sector.
+
+Mismas semillas que F03-019. «Antes» es F03-019:
+
+| Lote | Victorias antes · ahora | Atasco antes · ahora | Rotas / rehechas por partida |
+|---|---|---|---|
+| Pueblo, 61–260 | 102–98 · 108–92 | 3,38 % · 3,44 % | 1,43 / 0,08 |
+| Pueblo, 261–460 | 104–96 · 97–103 | 3,42 % · 3,44 % | 1,46 / 0,12 |
+| Pueblo, 461–660 | 97–103 · 97–103 | 3,39 % · 3,44 % | 1,46 / 0,10 |
+
+En las 600 partidas, el bando 0 gana 302 (50,3 %). Atasco: como mucho +0,06 puntos. Los bots la rehacen poco, unas 0,1 veces por partida: solo cuando su escuadra ya defiende un sector propio cerca y nadie les amenaza. Conquista 32 y Ofensiva no tienen barricadas y no cambian.

@@ -250,6 +250,40 @@ namespace Frente.Core
                 }
             }
 
+            // F03-021: Apoyo rehace la barricada rota del paso que defiende su escuadra, si nadie le amenaza.
+            if (me.Kind == Barricade.BuilderKind && seen < 0 && !threatened && me.Suppression < 0.25 && me.ReloadUntil == 0)
+            {
+                int site = DefendedBreach(me, squad, world);
+                if (site >= 0)
+                {
+                    Barricade b = world.Barricades[site];
+                    double sx;
+                    double sy;
+                    BuildSpot(b, world.Sectors[squad.SectorIndex], out sx, out sy);
+                    mind.Target = -1;
+                    if (Distance(me.X, me.Y, sx, sy) <= 0.9 && b.DistanceTo(me.X, me.Y) <= Barricade.RebuildReach)
+                    {
+                        intent.Crouch = true;
+                        intent.Rebuild = true;
+                        intent.LookX = (b.Body.X0 + b.Body.X1) / 2.0 - me.X;
+                        intent.LookY = (b.Body.Y0 + b.Body.Y1) / 2.0 - me.Y;
+                        double n = Math.Sqrt(intent.LookX * intent.LookX + intent.LookY * intent.LookY);
+                        if (n > 0.01)
+                        {
+                            intent.LookX /= n;
+                            intent.LookY /= n;
+                        }
+                        mind.Reason = "rehace la barricada";
+                    }
+                    else
+                    {
+                        Travel(me, world, sx, sy, true, tick);
+                        mind.Reason = "va a rehacer la barricada";
+                    }
+                    return;
+                }
+            }
+
             if (best == BotAction.Advance)
             {
                 // En plena calle no se cruza al paso: se corre hasta la otra fachada.
@@ -423,6 +457,48 @@ namespace Frente.Core
                 me.Intent.Crouch = false;
                 me.Mind.Reason = "se aparta de una granada de los suyos";
                 return;
+            }
+        }
+
+        /// <summary>
+        /// Barricada rota que la escuadra de este Apoyo defiende: su sector es de su bando, la barricada está a
+        /// menos de 45 m de él y del lado del enemigo, su bando aún no la ha rehecho y él está a menos de 40 m.
+        /// </summary>
+        private static int DefendedBreach(Soldier me, Squad squad, World world)
+        {
+            if (squad.SectorIndex < 0) return -1;
+            Sector sector = world.Sectors[squad.SectorIndex];
+            if (sector.Owner != me.Side) return -1;
+            double enemyBase = world.BaseX[1 - me.Side];
+            for (int i = 0; i < world.Barricades.Length; i++)
+            {
+                Barricade b = world.Barricades[i];
+                if (!b.Broken || b.RebuiltBy(me.Side)) continue;
+                double cx = (b.Body.X0 + b.Body.X1) / 2.0;
+                double cy = (b.Body.Y0 + b.Body.Y1) / 2.0;
+                if (Distance(cx, cy, sector.X, sector.Y) > 45.0 || b.DistanceTo(me.X, me.Y) > 40.0) continue;
+                if (Math.Abs(cx - enemyBase) >= Math.Abs(sector.X - enemyBase)) continue;
+                return i;
+            }
+            return -1;
+        }
+
+        /// <summary>Dónde se pone para rehacerla: pegado a la cara que mira a su sector, en medio del eje largo.</summary>
+        private static void BuildSpot(Barricade b, Sector sector, out double x, out double y)
+        {
+            Obstacle o = b.Body;
+            double cx = (o.X0 + o.X1) / 2.0;
+            double cy = (o.Y0 + o.Y1) / 2.0;
+            const double gap = 1.3;
+            if (o.X1 - o.X0 <= o.Y1 - o.Y0)
+            {
+                x = sector.X >= cx ? o.X1 + gap : o.X0 - gap;
+                y = cy;
+            }
+            else
+            {
+                x = cx;
+                y = sector.Y >= cy ? o.Y1 + gap : o.Y0 - gap;
             }
         }
 

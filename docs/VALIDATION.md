@@ -396,3 +396,29 @@ Unity: el minimapa, el mapa grande y la cámara en tercera persona ignoran una b
 **No probado.** Nada visual ni sonoro se ha visto ni oído: no hay Unity en la nube. Pendiente: que el modelo cabe de verdad en la caja a la vista, que los escombros no parecen obstáculo, el aspecto del polvo y su duración, el volumen y timbre de los sonidos y la sacudida de cámara. Los 6 cm de holgura y las alturas son cálculos de código, no medidas en pantalla.
 
 **Ruta corta en Unity (pendiente de comprobar, nada marcado como probado).** Pueblo de pruebas, bando Republicanos, clase Asalto. Ir al callejón oeste de la Plaza (x 80, y 62–70; entre las manzanas al oeste de la Plaza) y mirar la barricada: debe ocupar exactamente su caja, sin salirse. Lanzar una granada (G) a unos 10 m: ver y oír el impacto (astillas, polvo pequeño, golpe seco); repetir hasta que se rompa: nube grande de polvo que tarda unos segundos en asentarse, tablas que saltan, crujido y derrumbe, sacudida de cámara si se está cerca; el modelo desaparece y quedan escombros planos. Cruzar el hueco: comprobar que no queda nada invisible que bloquee ni nada visible que no bloquee, y que los escombros se pueden pisar. Probar también la reflejada (x 158–160, y 90–98). Minimapa: barricada en naranja en pie y sin ella al romperse. F5 y F9 guardar y cargar con la barricada rota: debe volver rota, con escombros y sin modelo. Mirar una barricada dañada (una granada a unos 5 m solo la daña): debe verse alguna viga o la puerta caída.
+
+## F03-021: Apoyo rehace la barricada una vez por bando (17-12-2026)
+
+Comprobado en la nube con pruebas reales (`dotnet test tests/Frente.Core.Tests`, 72/72; `dotnet build tests/Unity.CompileCheck`, 0 avisos):
+
+- **Rehacer con Apoyo.** Apoyo la rehace tras 5 s quieto. Vuelve a bloquear paso y navegación, con la resistencia completa. Su bando no puede rehacerla otra vez; el otro bando puede, una vez (`SupportRebuildsTheBarricadeOncePerSide`).
+- **Quién y dónde.** Un Fusilero no puede rehacerla. Con alguien en el hueco no se rehace y el progreso se queda a cero. Lejos de la barricada tampoco se puede (`OnlySupportRebuildsAndNeverWithSomeoneInTheGap`).
+- **Guardado.** Guardar a mitad de la reconstrucción conserva el progreso, y la partida cargada sigue igual que la original. Lo rehecho también se guarda (`RebuildingSurvivesSavingMidway`).
+- **Bots.** En partidas reales, un Apoyo bot rehace la barricada que defiende su escuadra (`SupportBotsRebuildTheBarricadeTheyDefend`, desde la semilla 75). Las medidas están en `docs/AI_BASELINE.md`.
+
+Unity, compilado pero **no probado en el editor**:
+
+- Con Apoyo, la tecla de vendar, si no hay que vendarse, rehace la barricada.
+- El aviso explica por qué sí o por qué no: bando que ya la rehízo, alguien en el hueco, demasiado lejos. Durante la reconstrucción se ve una barra de progreso de 5 s.
+- La ayuda de controles lo menciona.
+- La reaparición de la barricada, con su polvo y golpes de martillo, es de F03-020.
+
+Ruta corta en el editor:
+
+1. Pueblo de pruebas, Republicanos.
+2. Romper la barricada del callejón oeste de la Plaza (x 80, y 62–70) con una granada de Asalto.
+3. Cambiar a Apoyo en el despliegue, o tomar un Apoyo con la transferencia.
+4. Ponerse al lado de la barricada rota y mantener la tecla de vendar 5 s, quieto.
+5. Comprobar la barra, el sonido y que el modelo vuelve. El paso queda cerrado.
+6. Repetirlo para ver el aviso «Tu bando ya rehízo esta barricada».
+7. Probar con un compañero dentro del hueco.

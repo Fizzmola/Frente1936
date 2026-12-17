@@ -205,6 +205,8 @@ namespace Frente.Game
             intent.Throw = throwNow && !Deploying && session.Sim.CanThrow(session.Sim.Soldiers[session.Seat.SoldierId]);
             intent.ThrowDistance = GrenadeDistance();
             intent.Bandage = !Deploying && Keys.Held(Act.Bandage);
+            // La misma tecla rehace una barricada rota si el soldado es de Apoyo y está a su lado (F03-021).
+            intent.Rebuild = intent.Bandage;
             intent.Fire = !Deploying && (fire || (captured && Input.GetMouseButton(0)));
             session.Sim.Submit(GameSession.PlayerId, session.Seat.SoldierId, intent);
         }

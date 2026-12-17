@@ -82,6 +82,7 @@ namespace Frente.Core
         public int SelfBandages;
         /// <summary>F03-019: barricadas rotas y decisiones de bots tomadas en el hueco de una rota.</summary>
         public int BarricadesBroken;
+        public int BarricadesRebuilt;
         public int GapDecisions;
     }
 
@@ -220,6 +221,8 @@ namespace Frente.Core
             target.Intent.Stop();
             target.BandageProgress = 0;
             target.BandageTarget = -1;
+            target.RebuildProgress = 0;
+            target.RebuildTarget = -1;
             return true;
         }
 
@@ -274,6 +277,7 @@ namespace Frente.Core
             s.Intent.Aim = wanted.Aim;
             s.Intent.Reload = wanted.Reload;
             s.Intent.Bandage = wanted.Bandage;
+            s.Intent.Rebuild = wanted.Rebuild;
             // El lanzamiento es una pulsación: se guarda hasta el siguiente paso aunque lleguen más intenciones.
             s.Intent.Throw = s.Intent.Throw || wanted.Throw;
             if (wanted.Throw) s.Intent.ThrowDistance = wanted.ThrowDistance;
@@ -416,6 +420,7 @@ namespace Frente.Core
                 else Metrics.SelfBandages++;
                 Events.Add(new GameEvent(Tick, GameEvent.Bandaged, patient.Id, other ? s.Id : -1, patient.X, patient.Y));
             }
+            foreach (Soldier s in Soldiers) FinishRebuild(s);
             TrackResponses();
             foreach (Rule rule in rules)
             {
@@ -534,7 +539,17 @@ namespace Frente.Core
             s.Morale = Math.Max(0.0, Math.Min(1.0, s.Morale + calm));
             bool still = length <= 0.001 && !intent.Fire && !intent.Reload && s.ReloadUntil == 0;
             Soldier patient = intent.Bandage && still ? Patient(s) : null;
-            if (patient != null)
+            int site = patient == null && intent.Rebuild && still ? RebuildSite(s) : -1;
+            if (site != s.RebuildTarget) s.RebuildProgress = 0;
+            s.RebuildTarget = site;
+            if (site >= 0)
+            {
+                s.RebuildProgress++;
+                s.Steady = 0.0;
+                s.BandageProgress = 0;
+                s.BandageTarget = -1;
+            }
+            else if (patient != null)
             {
                 // Cambiar de herido empieza de cero.
                 if (s.BandageTarget != patient.Id) s.BandageProgress = 0;
@@ -692,6 +707,51 @@ namespace Frente.Core
             }
         }
 
+        /// <summary>
+        /// Barricada que este soldado puede rehacer ahora, o -1: Apoyo vivo, a su alcance, rota, su bando aún no
+        /// la ha rehecho y nadie dentro del hueco. Las mismas reglas para el jugador y para la IA.
+        /// </summary>
+        public int RebuildSite(Soldier s)
+        {
+            if (!s.Alive || s.Kind != Barricade.BuilderKind) return -1;
+            for (int i = 0; i < World.Barricades.Length; i++)
+            {
+                Barricade b = World.Barricades[i];
+                if (!b.Broken || b.RebuiltBy(s.Side) || b.DistanceTo(s.X, s.Y) > Barricade.RebuildReach) continue;
+                if (GapOccupied(b)) continue;
+                return i;
+            }
+            return -1;
+        }
+
+        /// <summary>Alguien vivo, de cualquier bando, tiene el cuerpo dentro de la caja.</summary>
+        public bool GapOccupied(Barricade b)
+        {
+            foreach (Soldier t in Soldiers)
+            {
+                if (t.Alive && b.DistanceTo(t.X, t.Y) < World.BodyRadius + 0.05) return true;
+            }
+            return false;
+        }
+
+        private void FinishRebuild(Soldier s)
+        {
+            if (s.RebuildTarget < 0 || s.RebuildProgress < Barricade.RebuildTicks) return;
+            Barricade b = World.Barricades[s.RebuildTarget];
+            int index = s.RebuildTarget;
+            s.RebuildProgress = 0;
+            s.RebuildTarget = -1;
+            s.Intent.Rebuild = false;
+            // Comprobado otra vez al cerrar: alguien puede haber entrado en el último paso.
+            if (!s.Alive || !b.Broken || b.RebuiltBy(s.Side) || GapOccupied(b)) return;
+            World.SetOpen(b, false);
+            b.Health = Barricade.MaxHealth;
+            b.Rebuilt |= 1 << s.Side;
+            Metrics.BarricadesRebuilt++;
+            Events.Add(new GameEvent(Tick, GameEvent.BarricadeRebuilt, s.Id, index, (b.Body.X0 + b.Body.X1) / 2.0, (b.Body.Y0 + b.Body.Y1) / 2.0));
+            MapChanged();
+        }
+
         /// <summary>El paso cambió: todos los bots vuelven a buscar camino y los mandos replanean.</summary>
         private void MapChanged()
         {
@@ -788,6 +848,8 @@ namespace Frente.Core
 
         private void Wound(Soldier s)
         {
+            s.RebuildProgress = 0;
+            s.RebuildTarget = -1;
             s.BandageProgress = 0;
             s.BandageTarget = -1;
             // Tanto el jugador como la IA necesitan volver a solicitar el vendaje.
@@ -845,6 +907,8 @@ namespace Frente.Core
             s.Health = dummySide >= 0 && s.Side == 0 && Tick == 0 ? 55.0 : 100.0;
             s.BandageProgress = 0;
             s.BandageTarget = -1;
+            s.RebuildProgress = 0;
+            s.RebuildTarget = -1;
             s.Suppression = 0.0;
             s.Fatigue = 0.0;
             s.Winded = false;

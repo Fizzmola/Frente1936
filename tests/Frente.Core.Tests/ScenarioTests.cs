@@ -503,6 +503,151 @@ namespace Frente.Core.Tests
             Assert.Equal(0, sim.Metrics.GrenadeFriendlyHits);
         }
 
+        /// <summary>Pueblo recién empezado con la barricada oeste rota y un soldado de esa clase y bando junto a ella, en manos de un jugador.</summary>
+        private static Soldier Builder(Simulation sim, int side, int kind, int controller)
+        {
+            Soldier me = null;
+            foreach (Soldier s in sim.Soldiers)
+            {
+                if (me == null && s.Side == side && s.Kind == kind) me = s;
+            }
+            Assert.NotNull(me);
+            Assert.True(sim.AssignController(me.Id, controller));
+            me.X = 83.3;
+            me.Y = 66.0;
+            sim.World.SetOpen(sim.World.Barricades[0], true);
+            sim.World.Barricades[0].Health = 0.0;
+            return me;
+        }
+
+        private static void HoldRebuild(Simulation sim, Soldier me, int controller, int ticks)
+        {
+            for (int t = 0; t < ticks; t++)
+            {
+                Assert.True(sim.Submit(controller, me.Id, new Intent { Rebuild = true, LookX = -1.0 }), "tic " + sim.Tick + " vivo " + me.Alive + " mando " + me.ControllerId + " vida " + me.Health);
+                sim.Step();
+            }
+        }
+
+        [Fact]
+        public void SupportRebuildsTheBarricadeOncePerSide()
+        {
+            Scenario village = Load("village_32", 5);
+            Simulation sim = village.Start();
+            Soldier me = Builder(sim, 0, Barricade.BuilderKind, 1);
+            Barricade b = sim.World.Barricades[0];
+            Assert.Equal(0, sim.RebuildSite(me));
+            HoldRebuild(sim, me, 1, Barricade.RebuildTicks - 1);
+            Assert.True(b.Broken);
+            Assert.Equal(Barricade.RebuildTicks - 1, me.RebuildProgress);
+            HoldRebuild(sim, me, 1, 2);
+            Assert.False(b.Broken);
+            Assert.Equal(Barricade.MaxHealth, b.Health);
+            Assert.True(b.RebuiltBy(0));
+            Assert.False(b.RebuiltBy(1));
+            Assert.True(sim.World.Collides(81.0, 66.0));
+            Assert.False(sim.World.IsFree(sim.World.CellAt(81.0, 66.0)));
+            Assert.Single(sim.Events, e => e.Type == GameEvent.BarricadeRebuilt && e.A == me.Id && e.B == 0);
+
+            // Rota otra vez, su bando ya no puede; el otro bando, una vez.
+            sim.World.SetOpen(b, true);
+            Assert.Equal(-1, sim.RebuildSite(me));
+            HoldRebuild(sim, me, 1, Barricade.RebuildTicks + 2);
+            Assert.True(b.Broken);
+            Assert.Equal(1, sim.Metrics.BarricadesRebuilt);
+
+            // El otro bando aún puede, una vez (partida nueva: allí lo matarían mientras espera).
+            Simulation other = village.Start();
+            Soldier foe = Builder(other, 1, Barricade.BuilderKind, 2);
+            foe.X = 78.7;
+            Barricade ob = other.World.Barricades[0];
+            ob.Rebuilt = 1;
+            Assert.Equal(0, other.RebuildSite(foe));
+            HoldRebuild(other, foe, 2, Barricade.RebuildTicks + 1);
+            Assert.False(ob.Broken);
+            Assert.Equal(3, ob.Rebuilt);
+        }
+
+        [Fact]
+        public void OnlySupportRebuildsAndNeverWithSomeoneInTheGap()
+        {
+            Scenario village = Load("village_32", 5);
+            Simulation sim = village.Start();
+            Soldier rifle = Builder(sim, 0, 0, 1);
+            Assert.Equal(-1, sim.RebuildSite(rifle));
+            HoldRebuild(sim, rifle, 1, Barricade.RebuildTicks + 2);
+            Assert.True(sim.World.Barricades[0].Broken);
+
+            Simulation other = village.Start();
+            Soldier me = Builder(other, 0, Barricade.BuilderKind, 1);
+            Soldier inside = null;
+            foreach (Soldier s in other.Soldiers)
+            {
+                if (inside == null && s.Side == 0 && s != me) inside = s;
+            }
+            Assert.True(other.AssignController(inside.Id, 2));
+            inside.X = 81.0;
+            inside.Y = 66.0;
+            Assert.True(other.GapOccupied(other.World.Barricades[0]));
+            Assert.Equal(-1, other.RebuildSite(me));
+            for (int t = 0; t < Barricade.RebuildTicks + 2; t++)
+            {
+                Assert.True(other.Submit(2, inside.Id, new Intent()));
+                HoldRebuild(other, me, 1, 1);
+            }
+            Assert.True(other.World.Barricades[0].Broken);
+            Assert.Equal(0, me.RebuildProgress);
+            // A otra distancia tampoco: hay que estar a su lado.
+            me.X = 90.0;
+            Assert.Equal(-1, other.RebuildSite(me));
+        }
+
+        [Fact]
+        public void RebuildingSurvivesSavingMidway()
+        {
+            Scenario village = Load("village_32", 5);
+            Simulation sim = village.Start();
+            Soldier me = Builder(sim, 0, Barricade.BuilderKind, 1);
+            HoldRebuild(sim, me, 1, Barricade.RebuildTicks / 2);
+            LoadResult loaded = SaveGame.Load(SaveGame.Save(village, sim));
+            Assert.Equal("", loaded.Error);
+            Soldier copy = loaded.Sim.Soldiers[me.Id];
+            Assert.Equal(me.RebuildProgress, copy.RebuildProgress);
+            Assert.Equal(0, copy.RebuildTarget);
+            Assert.True(loaded.Sim.World.Barricades[0].Broken);
+            Assert.Equal(sim.Checksum(), loaded.Sim.Checksum());
+            Assert.Equal(1, copy.ControllerId);
+            HoldRebuild(sim, me, 1, Barricade.RebuildTicks);
+            HoldRebuild(loaded.Sim, copy, 1, Barricade.RebuildTicks);
+            Assert.False(loaded.Sim.World.Barricades[0].Broken);
+            Assert.True(loaded.Sim.World.Barricades[0].RebuiltBy(0));
+            Assert.Equal(sim.Checksum(), loaded.Sim.Checksum());
+            // Y lo rehecho también se guarda.
+            LoadResult again = SaveGame.Load(SaveGame.Save(village, loaded.Sim));
+            Assert.True(again.Sim.World.Barricades[0].RebuiltBy(0));
+            Assert.True(again.Sim.World.Collides(81.0, 66.0));
+        }
+
+        [Fact]
+        public void SupportBotsRebuildTheBarricadeTheyDefend()
+        {
+            // La 75 es la primera desde la 61 con una reconstrucción (0,1 por partida); se prueban unas cuantas más por si cambia.
+            for (long seed = 75; seed < 115; seed++)
+            {
+                Simulation sim = Load("village_32", seed).Start();
+                while (!sim.Finished && sim.Metrics.BarricadesRebuilt == 0) sim.Step();
+                if (sim.Metrics.BarricadesRebuilt == 0) continue;
+                GameEvent e = sim.Events.Find(x => x.Type == GameEvent.BarricadeRebuilt);
+                Soldier builder = sim.Soldiers[e.A];
+                Assert.Equal(Barricade.BuilderKind, builder.Kind);
+                Assert.Equal(Soldier.AiController, builder.ControllerId);
+                Assert.False(sim.World.Barricades[e.B].Broken && !sim.World.Barricades[e.B].RebuiltBy(builder.Side));
+                foreach (Soldier s in sim.Soldiers) Assert.True(!s.Alive || !sim.World.Collides(s.X, s.Y));
+                return;
+            }
+            Assert.Fail("ningún Apoyo bot ha rehecho una barricada en 40 partidas");
+        }
+
         [Fact]
         public void SavedScenarioKeepsTheMedicClass()
         {
