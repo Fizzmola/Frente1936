@@ -466,6 +466,9 @@ namespace Frente.Game
             cam.transform.position = new Vector3(p.x, Mathf.Clamp(p.y, 1f, 200f), p.z);
         }
 
+        private const float EaveMargin = 0.6f;
+        private const float EaveCameraHeight = 3.1f;
+
         /// <summary>Acerca la cámara si un muro del núcleo se interpone.</summary>
         private Vector3 KeepOutOfWalls(Vector3 from, Vector3 to)
         {
@@ -477,6 +480,15 @@ namespace Frente.Game
                 nearest = System.Math.Min(nearest, o.Enter(from.x, world.Height - from.z, to.x, world.Height - to.z, 0.25));
             }
             Vector3 result = Vector3.Lerp(from, to, Mathf.Max(0.1f, (float)nearest * 0.95f));
+            // El alero sobresale 0,35 m del muro. Si la cámara (que sube al mirar abajo) queda dentro del
+            // tejado, Unity no dibuja sus caras vistas desde dentro y el tejado «desaparece»; se baja bajo el alero.
+            double ex = result.x, ey = world.Height - result.z;
+            foreach (Obstacle o in world.Obstacles)
+            {
+                if (o.Open || !o.Tall) continue;
+                if (ex < o.X0 - EaveMargin || ex > o.X1 + EaveMargin || ey < o.Y0 - EaveMargin || ey > o.Y1 + EaveMargin) continue;
+                result.y = Mathf.Min(result.y, EaveCameraHeight);
+            }
             // Dentro de una casa la cámara no sube por encima de los dinteles ni atraviesa el tejado.
             double ry = world.Height - result.z;
             foreach (House h in world.Houses)

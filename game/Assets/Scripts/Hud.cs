@@ -364,8 +364,16 @@ namespace Frente.Game
                 Color fillColor = TacticalPicture.Leaning(s) < 0 ? c : Look.Side[TacticalPicture.Leaning(s)];
                 Look.Fill(new Rect(r.x + 2f, r.yMax - 2f - (chip - 4f) * k, chip - 4f, (chip - 4f) * k), new Color(fillColor.r, fillColor.g, fillColor.b, s.Active ? 0.75f : 0.3f));
                 Look.Frame(r, c, 2f);
-                Look.Text(r, s.Name, CenterBold(), Color.white);
+                Look.Text(r, Tag(s), CenterBold(), Color.white);
+                Look.Text(new Rect(r.x - 14f, r.yMax + 1f, chip + 28f, 16f), s.Name, CenterTiny(), Look.Paper);
             }
+        }
+
+        /// <summary>Letra del sector para casillas pequeñas: la inicial, o dos letras si otra empieza igual.</summary>
+        public static string Tag(Sector s)
+        {
+            if (string.IsNullOrEmpty(s.Name)) return "?";
+            return s.Name.Length <= 2 ? s.Name.ToUpper() : s.Name.Substring(0, 1).ToUpper();
         }
 
         private GUIStyle centerHeading;
@@ -410,7 +418,8 @@ namespace Frente.Game
             float cx = width / 2f;
             const float span = 560f;
             const float fov = 140f;
-            float top = 114f;
+            // Debajo de las fichas y de sus nombres.
+            float top = 130f;
             Look.Fill(new Rect(cx - span / 2f, top, span, 24f), new Color(0f, 0f, 0f, 0.35f));
             float yaw = rig.Mode == ViewMode.Free || rig.Subject() < 0 ? rig.CameraTransform.eulerAngles.y : rig.Yaw;
             for (int d = 0; d < 360; d += 15)
@@ -433,7 +442,7 @@ namespace Frente.Game
                 if (Mathf.Abs(delta) > fov / 2f) continue;
                 float x = cx + delta / fov * span;
                 Color c = s.Owner < 0 ? Look.Neutral : Look.Side[s.Owner];
-                Look.Text(new Rect(x - 12f, top + 22f, 24f, 20f), s.Name, CenterBold(), c);
+                Look.Text(new Rect(x - 12f, top + 22f, 24f, 20f), Tag(s), CenterBold(), c);
             }
         }
 
@@ -454,8 +463,9 @@ namespace Frente.Game
                 Rect r = new Rect(x - 13f, y - 13f, 26f, 26f);
                 Look.Fill(r, new Color(0f, 0f, 0f, 0.5f));
                 Look.Frame(r, c, 2f);
-                Look.Text(r, s.Name, CenterBold(), c);
-                if (subject >= 0) Look.Text(new Rect(x - 40f, y + 14f, 80f, 18f), (int)Vector3.Distance(eye, at) + " m", CenterTiny(), Look.PaperDim);
+                Look.Text(r, Tag(s), CenterBold(), c);
+                string below = s.Name + (subject >= 0 ? " · " + (int)Vector3.Distance(eye, at) + " m" : "");
+                Look.Text(new Rect(x - 60f, y + 14f, 120f, 18f), below, CenterTiny(), Look.PaperDim);
             }
             if (subject < 0 || session.Seat == null) return;
             Soldier me = session.Sim.Soldiers[subject];

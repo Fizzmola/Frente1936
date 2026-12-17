@@ -1,4 +1,4 @@
-using Frente.Core;
+﻿using Frente.Core;
 using UnityEngine;
 
 namespace Frente.Game
@@ -100,11 +100,12 @@ namespace Frente.Game
                 if (i == v.Hover) Look.Frame(new Rect(box.x - 3f, box.y - 3f, box.width + 6f, box.height + 6f), Look.Gold, 2f);
                 if (v.Large)
                 {
-                    Look.Text(new Rect(v.X(s.X) - 20f, v.Y(s.Y) - 16f, 40f, 28f), s.Name, CenterHeading(), Color.white);
+                    Look.Text(new Rect(v.X(s.X) - 20f, v.Y(s.Y) - 16f, 40f, 28f), Tag(s), CenterHeading(), Color.white);
                     // Cuánto control tiene quien va ganando.
                     if (s.Active) Look.Bar(new Rect(v.X(s.X) - 18f, v.Y(s.Y) + 12f, 36f, 4f), Mathf.Abs((float)s.Control), LeaningColor(s));
+                    Look.Text(new Rect(v.X(s.X) - 60f, v.Y(s.Y) + 18f, 120f, 18f), s.Name.ToUpper(), CenterTiny(), Look.Paper);
                 }
-                else Look.Text(new Rect(v.X(s.X) - 10f, v.Y(s.Y) - 10f, 20f, 20f), s.Name, CenterTiny(), Color.white);
+                else Look.Text(new Rect(v.X(s.X) - 10f, v.Y(s.Y) - 10f, 20f, 20f), Tag(s), CenterTiny(), Color.white);
             }
             bool spectator = v.Side < 0;
             Soldier subject = v.Subject >= 0 ? sim.Soldiers[v.Subject] : null;
@@ -153,8 +154,12 @@ namespace Frente.Game
 
         private void PlanLandmark(PlanView v, double x, double y, string name)
         {
-            Rect label = new Rect(v.X(x) - 62f, v.Y(y) - 8f, 124f, 17f);
-            Look.Text(label, name, CenterTiny(), Look.Paper);
+            // Placa oscura con punto dorado: los edificios se leen sobre los tejados y no se confunden con los sectores.
+            float w = 14f + 7f * name.Length;
+            Rect label = new Rect(v.X(x) - w / 2f, v.Y(y) - 9f, w, 18f);
+            Look.Fill(label, new Color(0.05f, 0.045f, 0.04f, 0.78f));
+            Look.Fill(new Rect(label.x + 4f, label.y + 7f, 4f, 4f), Look.Gold);
+            Look.Text(new Rect(label.x + 6f, label.y, label.width - 6f, label.height), name, CenterTiny(), Look.Paper);
         }
 
         private static void DottedLine(float x0, float y0, float x1, float y1, float step, float size, Color color)

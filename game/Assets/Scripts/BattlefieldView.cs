@@ -442,6 +442,29 @@ namespace Frente.Game
             mesh.uv = uv;
         }
 
+        /// <summary>Manchas de tierra de 5 a 14 m a lo largo del perímetro, a distintas distancias, y matas
+        /// de pasto que entran en la tierra: el campo acaba en un contorno quebrado, sin esquinas rectas.</summary>
+        private void FrayedEdge(float w, float h)
+        {
+            float perimeter = 2f * (w + h);
+            for (float d = 0f; d < perimeter; d += Rand(4f, 7f))
+            {
+                Vector3 edge;
+                Vector3 outward;
+                if (d < w) { edge = new Vector3(d, 0f, 0f); outward = -Vector3.forward; }
+                else if (d < w + h) { edge = new Vector3(w, 0f, d - w); outward = Vector3.right; }
+                else if (d < 2f * w + h) { edge = new Vector3(2f * w + h - d, 0f, h); outward = Vector3.forward; }
+                else { edge = new Vector3(0f, 0f, perimeter - d); outward = -Vector3.right; }
+                Vector3 at = edge + outward * Rand(-1f, 6f);
+                Static(Shapes.Disc, at + Vector3.up * -0.045f, Quaternion.Euler(0f, Rand(0f, 360f), 0f),
+                    new Vector3(Rand(5f, 14f), 0.1f, Rand(4f, 9f)), ground);
+                // Un salpicón más pequeño, algo más fuera, para que el contorno no sea una línea de discos.
+                if (random.NextDouble() < 0.55)
+                    Static(Shapes.Disc, edge + outward * Rand(6f, 11f) + Vector3.up * -0.05f, Quaternion.Euler(0f, Rand(0f, 360f), 0f),
+                        new Vector3(Rand(2f, 5f), 0.1f, Rand(2f, 4f)), ground);
+            }
+        }
+
         private float Rand(float min, float max)
         {
             return min + (float)random.NextDouble() * (max - min);
@@ -475,8 +498,10 @@ namespace Frente.Game
             land.transform.SetParent(root.transform, false);
             land.AddComponent<MeshFilter>().sharedMesh = Shapes.Terrain(w, h, 420f, 9f, 7);
             land.AddComponent<MeshRenderer>().sharedMaterial = dryGrass;
-            // El campo de juego, de tierra pisada, sobre el pasto.
-            Static(Shapes.Cube, new Vector3(w / 2f, -0.04f, h / 2f), Quaternion.identity, new Vector3(w + 16f, 0.1f, h + 16f), ground);
+            // El campo de juego, de tierra pisada, sobre el pasto. El borde ya no es un rectángulo:
+            // la losa queda algo dentro y una orla de manchas irregulares la funde con el campo.
+            Static(Shapes.Cube, new Vector3(w / 2f, -0.04f, h / 2f), Quaternion.identity, new Vector3(w + 2f, 0.1f, h + 2f), ground);
+            FrayedEdge(w, h);
 
             Roads(world);
             if (vega) VegaRoadsAndFields();
@@ -560,11 +585,12 @@ namespace Frente.Game
         {
             GameObject light = new GameObject("Sol");
             light.transform.SetParent(root.transform);
-            light.transform.rotation = Quaternion.Euler(31f, -32f, 0f);
+            // Sol de media mañana, más alto y casi blanco: la luz anterior teñía de amarillo cal y tierra.
+            light.transform.rotation = Quaternion.Euler(42f, -32f, 0f);
             sun = light.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = new Color(1f, 0.9f, 0.74f);
-            sun.intensity = 1.12f;
+            sun.color = new Color(1f, 0.96f, 0.9f);
+            sun.intensity = 1.0f;
             sun.shadowStrength = 0.82f;
             RenderSettings.sun = sun;
             if (skybox == null)
@@ -576,17 +602,17 @@ namespace Frente.Game
                     skybox.SetFloat("_SunSize", 0.035f);
                     skybox.SetFloat("_AtmosphereThickness", 1.15f);
                     skybox.SetColor("_SkyTint", new Color(0.55f, 0.62f, 0.75f));
-                    skybox.SetColor("_GroundColor", new Color(0.52f, 0.47f, 0.4f));
-                    skybox.SetFloat("_Exposure", 1.15f);
+                    skybox.SetColor("_GroundColor", new Color(0.46f, 0.44f, 0.41f));
+                    skybox.SetFloat("_Exposure", 1.05f);
                 }
             }
             RenderSettings.skybox = skybox;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.55f, 0.59f, 0.68f);
-            RenderSettings.ambientEquatorColor = new Color(0.52f, 0.48f, 0.41f);
-            RenderSettings.ambientGroundColor = new Color(0.31f, 0.27f, 0.22f);
+            RenderSettings.ambientSkyColor = new Color(0.52f, 0.57f, 0.68f);
+            RenderSettings.ambientEquatorColor = new Color(0.47f, 0.47f, 0.45f);
+            RenderSettings.ambientGroundColor = new Color(0.27f, 0.25f, 0.22f);
             RenderSettings.fog = true;
-            RenderSettings.fogColor = new Color(0.8f, 0.76f, 0.68f);
+            RenderSettings.fogColor = new Color(0.74f, 0.76f, 0.77f);
             RenderSettings.fogMode = FogMode.Linear;
         }
 
@@ -696,7 +722,10 @@ namespace Frente.Game
             {
                 Vector3 c = session.ToWorld(s.X, s.Y);
                 float r = (float)s.Radius;
-                Material surface = s.Name == "Plaza" && plazaPaving != null ? plazaPaving : square;
+                Material surface = s.Name == "Plaza" && plazaPaving != null ? plazaPaving
+                    : s.Name == "Era" ? Paint(new Color(0.74f, 0.66f, 0.45f))
+                    : s.Name == "Huerta" ? Paint(new Color(0.33f, 0.25f, 0.17f))
+                    : square;
                 // El adoquín queda por encima de las rodadas del camino central.
                 float depth = surface == plazaPaving ? 0.056f : 0.045f;
                 Static(Shapes.Disc, c + Vector3.up * (depth / 2f), Quaternion.identity, new Vector3(r * 2f, depth, r * 2f), surface);
@@ -710,6 +739,56 @@ namespace Frente.Game
                     float yaw = Mathf.Atan2(-Mathf.Sin(a), -Mathf.Cos(a)) * Mathf.Rad2Deg;
                     bool white = k % 2 == 0;
                     Static(Shapes.Cube, session.ToWorld(px, py) + Vector3.up * 0.04f, Quaternion.Euler(0f, yaw, 0f), new Vector3(white ? 0.3f : 0.34f, 0.08f, white ? 0.62f : 0.5f), white ? chalk : rim);
+                }
+                if (s.Name == "Era") ThreshingFloor(world, s);
+                else if (s.Name == "Huerta") Furrows(world, s);
+            }
+        }
+
+        /// <summary>Era empedrada: anillo de losas y paja suelta. Todo a ras de suelo; se cruza sin tropezar.</summary>
+        private void ThreshingFloor(World world, Sector s)
+        {
+            Material slab = Paint(new Color(0.6f, 0.57f, 0.5f));
+            Material straw = Paint(new Color(0.86f, 0.76f, 0.48f));
+            float r = (float)s.Radius;
+            for (float ring = r * 0.35f; ring < r - 0.8f; ring += r * 0.3f)
+            {
+                int n = Mathf.Max(10, Mathf.RoundToInt(Mathf.PI * 2f * ring / 1.1f));
+                for (int k = 0; k < n; k++)
+                {
+                    float a = k * Mathf.PI * 2f / n;
+                    double px = s.X + Mathf.Cos(a) * ring, py = s.Y + Mathf.Sin(a) * ring;
+                    if (world.Collides(px, py)) continue;
+                    Static(Shapes.Cube, session.ToWorld(px, py) + Vector3.up * 0.05f, Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f), new Vector3(0.9f, 0.03f, 0.5f), slab);
+                }
+            }
+            for (int i = 0; i < 40; i++)
+            {
+                float a = Rand(0f, Mathf.PI * 2f);
+                float d = Mathf.Sqrt(Rand(0f, 1f)) * r;
+                double px = s.X + Mathf.Cos(a) * d, py = s.Y + Mathf.Sin(a) * d;
+                if (world.Collides(px, py)) continue;
+                Static(Shapes.Disc, session.ToWorld(px, py) + Vector3.up * 0.06f, Quaternion.Euler(0f, Rand(0f, 360f), 0f), new Vector3(Rand(0.8f, 2.2f), 0.02f, Rand(0.5f, 1.2f)), straw);
+            }
+        }
+
+        /// <summary>Huerta: surcos paralelos con matas bajas (hasta 0,3 m) que no tapan ni frenan.</summary>
+        private void Furrows(World world, Sector s)
+        {
+            Material ridge = Paint(new Color(0.42f, 0.31f, 0.2f));
+            Material leaf = Paint(new Color(0.33f, 0.47f, 0.22f));
+            float r = (float)s.Radius;
+            for (float off = -r + 1f; off < r - 0.5f; off += 1.6f)
+            {
+                float half = Mathf.Sqrt(Mathf.Max(0f, r * r - off * off)) - 0.6f;
+                for (float t = -half; t < half; t += 1.1f)
+                {
+                    double px = s.X + t, py = s.Y + off;
+                    if (world.Collides(px, py)) continue;
+                    Vector3 at = session.ToWorld(px, py);
+                    Static(Shapes.Cube, at + Vector3.up * 0.07f, Quaternion.identity, new Vector3(1.15f, 0.08f, 0.45f), ridge);
+                    if (random.NextDouble() < 0.7)
+                        Static(Shapes.Ico, at + Vector3.up * 0.2f, Quaternion.Euler(0f, Rand(0f, 360f), 0f), new Vector3(0.45f, 0.26f, 0.45f), leaf);
                 }
             }
         }

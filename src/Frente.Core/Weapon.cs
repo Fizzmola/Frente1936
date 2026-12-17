@@ -127,7 +127,8 @@ namespace Frente.Core
                 Set(side, Medic, new Weapon("Mosquetón", 5, 60, 30, 0.016, 40.0, 90.0, 110.0));
                 // El Ingeniero también lleva arma corta de cerrojo: la pala y los sacos le ocupan.
                 Set(side, Engineer, new Weapon("Carabina", 5, 60, 30, 0.016, 40.0, 90.0, 110.0));
-                Set(side, Sniper, new Weapon("Fusil con visor", 5, 76, 35, 0.006, 40.0, 90.0, 150.0));
+                // Un impacto con visor deja al blanco fuera de combate casi siempre: el tiro cuesta, el resultado se nota.
+                Set(side, Sniper, new Weapon("Fusil con visor", 5, 76, 35, 0.006, 70.0, 100.0, 150.0));
                 Set(side, Officer, new Weapon("Carabina de mando", 5, 60, 30, 0.016, 40.0, 90.0, 110.0));
                 foreach (int kind in SidearmKinds) SetSidearm(side, kind, Weapon.Pistol());
             }
