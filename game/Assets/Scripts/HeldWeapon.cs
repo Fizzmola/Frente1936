@@ -239,8 +239,16 @@ namespace Frente.Game
             Vector3 shoulderL = cam.position + cam.rotation * new Vector3(-0.18f, -0.29f, 0.05f);
             Quaternion gunTurn = gunMount.rotation;
             Vector3 gunAt = gunMount.position;
+            // En los subfusiles, al apuntar se sujeta el guardamanos por debajo y por delante
+            // del cargador lateral. La palma sigue el arma en vez de girar hacia el alza con el codo.
+            float supportGrip = reload < 0f && (g.Model == Gunsmith.Naranjero || g.Model == Gunsmith.Mp28)
+                ? Ease(aimBlend) : 0f;
+            if (supportGrip > 0f)
+                handL = Vector3.Lerp(handL, new Vector3(-0.025f, -0.035f, 0.145f), supportGrip);
             Pose(right, shoulderR, gunAt + gunTurn * handR, cam.rotation * new Vector3(0.7f, -1f, -0.2f), cam);
             Pose(left, shoulderL, gunAt + gunTurn * handL, cam.rotation * new Vector3(-0.5f, -1f, -0.1f), cam);
+            if (supportGrip > 0f)
+                left.Hand.rotation = Quaternion.Slerp(left.Hand.rotation, gunTurn * Quaternion.Euler(0f, 0f, 25f), supportGrip);
 
             bool lit = Time.time < flashUntil;
             if (flash.gameObject.activeSelf != lit) flash.gameObject.SetActive(lit);
