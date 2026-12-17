@@ -377,3 +377,22 @@ Comprobado en la nube con pruebas reales (`dotnet test tests/Frente.Core.Tests`,
 - **Medidas.** Están en `docs/AI_BASELINE.md`: Pueblo 50,5 % en 600 partidas y 1,4 barricadas rotas por partida.
 
 Unity: el minimapa, el mapa grande y la cámara en tercera persona ignoran una barricada rota. Compila contra las firmas, con 0 avisos. **No probado en el editor.** El dibujo propio de la barricada, que desaparezca al romperse, el polvo y el sonido son F03-020. Hasta entonces se dibuja como una tapia que no desaparece.
+
+## F03-020: barricada en Unity (17-12-2026)
+
+**Qué se hizo.** `BattlefieldView` ya no dibuja el cuerpo de una barricada como tapia de piedra: `Build` salta los obstáculos que son `world.Barricades[i].Body` (comparación por referencia) y crea un objeto propio por barricada, fuera de los lotes estáticos. Modelo procedimental: sacos terreros a todo lo ancho, postes y vigas cruzadas en las dos caras, puerta arrancada y rueda de carro volcado. Hasta 2,3 m de alto. Al romperse se oculta entero y aparecen escombros planos (tablas, sacos reventados, arena; ≤ 0,25 m). `BattleAudio` suma golpe de madera, rotura con crujidos y derrumbe, y martilleo/arrastre al rehacerla (todo sintetizado). `CameraRig` sacude la vista con la rotura a unos 25 m. El minimapa y el mapa grande dibujan en naranja las barricadas en pie.
+
+**Cómo se garantiza que lo dibujado coincide con la colisión.**
+- El modelo se construye con la caja del núcleo (X0..X1, Y0..Y1, centro por `ToWorld`) y se orienta por su eje largo; todas las piezas quedan a 6 cm del borde como mínimo, sin giros que las saquen de ella; la sacudida es de 2,5 cm.
+- El estado sale de `Barricade.Broken` (= `Body.Open`) y `Barricade.Health`, revisado cada frame, no de los sucesos: una barricada rota al cargar partida sale ya con escombros. Roto: modelo oculto, escombros visibles. Entero: modelo completo. Dañada: nivel 1 con vida < 100, 2 con < 66 y 3 con < 33, que tumba vigas, la puerta y la rueda y deja astillas sobre los sacos, siempre dentro de la caja. Rehecha (`Broken` falso): vuelve el modelo y se quitan escombros.
+- Los suelos de escombros no tienen colisión (el núcleo ignora la caja abierta) y miden menos que un tobillo; las astillas y tablas voladoras son efectos que desaparecen solos.
+- Las losetas de adoquín tampoco cuentan la barricada como casa.
+
+**Pruebas reales (nube, sin Unity).**
+- `dotnet test tests/Frente.Core.Tests`: 68/68 correctas.
+- `dotnet build tests/Unity.CompileCheck`: compila, 0 avisos, 0 errores. No hizo falta añadir firmas nuevas.
+- `python3 -m unittest discover -s tests/benchmarks`: 13 pruebas, OK.
+
+**No probado.** Nada visual ni sonoro se ha visto ni oído: no hay Unity en la nube. Pendiente: que el modelo cabe de verdad en la caja a la vista, que los escombros no parecen obstáculo, el aspecto del polvo y su duración, el volumen y timbre de los sonidos y la sacudida de cámara. Los 6 cm de holgura y las alturas son cálculos de código, no medidas en pantalla.
+
+**Ruta corta en Unity (pendiente de comprobar, nada marcado como probado).** Pueblo de pruebas, bando Republicanos, clase Asalto. Ir al callejón oeste de la Plaza (x 80, y 62–70; entre las manzanas al oeste de la Plaza) y mirar la barricada: debe ocupar exactamente su caja, sin salirse. Lanzar una granada (G) a unos 10 m: ver y oír el impacto (astillas, polvo pequeño, golpe seco); repetir hasta que se rompa: nube grande de polvo que tarda unos segundos en asentarse, tablas que saltan, crujido y derrumbe, sacudida de cámara si se está cerca; el modelo desaparece y quedan escombros planos. Cruzar el hueco: comprobar que no queda nada invisible que bloquee ni nada visible que no bloquee, y que los escombros se pueden pisar. Probar también la reflejada (x 158–160, y 90–98). Minimapa: barricada en naranja en pie y sin ella al romperse. F5 y F9 guardar y cargar con la barricada rota: debe volver rota, con escombros y sin modelo. Mirar una barricada dañada (una granada a unos 5 m solo la daña): debe verse alguna viga o la puerta caída.

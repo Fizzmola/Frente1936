@@ -444,6 +444,8 @@ namespace Frente.Game
             {
                 // Los muros de las casas huecas se dibujan con House(): la misma planta que el núcleo.
                 if (o.Tall && IsHouseWall(o, houseWalls)) continue;
+                // Las barricadas tienen su propio objeto (BuildBarricades): no son una tapia estática.
+                if (IsBarricadeBody(world, o)) continue;
                 if (o.Tall) Building(o);
                 else Cover(o);
             }
@@ -456,6 +458,7 @@ namespace Frente.Game
             for (int i = 0; i < world.Sectors.Length; i++) Flagpole(i, world.Sectors[i]);
             foreach (House hs in world.Houses) BuildHouse(hs);
             Flush();
+            BuildBarricades(world);
 
             figures = new Figure[session.Sim.Soldiers.Length];
             foreach (Soldier s in session.Sim.Soldiers)
@@ -472,6 +475,7 @@ namespace Frente.Game
             root = null;
             figures = null;
             grenades = null;
+            barricades = null;
             effects.Clear();
             fallen.Clear();
             batches.Clear();
@@ -1153,7 +1157,7 @@ namespace Frente.Game
             Material cobbleA = Paint(new Color(0.46f, 0.44f, 0.4f));
             Material cobbleB = Paint(new Color(0.38f, 0.36f, 0.33f));
             List<Obstacle> houses = new List<Obstacle>();
-            foreach (Obstacle o in world.Obstacles) if (o.Tall) houses.Add(o);
+            foreach (Obstacle o in world.Obstacles) if (o.Tall && !IsBarricadeBody(world, o)) houses.Add(o);
             HashSet<long> used = new HashSet<long>();
             int count = 0;
             for (int i = 0; i < houses.Count && count < maxTiles; i++)
@@ -1704,6 +1708,7 @@ namespace Frente.Game
                 flags[i][show].transform.localPosition = new Vector3(0f, lift, 0f);
             }
             UpdateRoofs();
+            UpdateBarricades();
             DrawGrenades(now);
             for (int i = effects.Count - 1; i >= 0; i--)
             {
@@ -1850,6 +1855,7 @@ namespace Frente.Game
                 if (figures != null) figures[e.A].ThrowAt = Time.time;
             }
             else if (e.Type == GameEvent.Explosion) Blast(session.ToWorld(e.X, e.Y));
+            else if (e.Type == GameEvent.BarricadeHit || e.Type == GameEvent.BarricadeBroken || e.Type == GameEvent.BarricadeRebuilt) BarricadeEvent(e);
             else if (e.Type == GameEvent.Hit)
             {
                 bool target = IsTrainingTarget(session.Sim.Soldiers[e.A]);
@@ -1910,6 +1916,307 @@ namespace Frente.Game
             t.rotation = Quaternion.Euler(Rand(0f, 360f), Rand(0f, 360f), 0f);
             t.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             effects.Add(new Effect { Item = t.gameObject, Born = Time.time, Until = Time.time + seconds, Grow = grow, Size = Vector3.one * size, Drift = drift });
+        }
+
+        // ---- barricadas ---------------------------------------------------------
+
+        /// <summary>Alto máximo de la barricada entera y de sus escombros, en metros.</summary>
+        private const float BarricadeHeight = 2.3f;
+        private const float RubbleHeight = 0.25f;
+
+        /// <summary>Pieza suelta de una barricada: en pie en su sitio y caída cuando el daño llega a su nivel.</summary>
+        private sealed class LoosePiece
+        {
+            public Transform Item;
+            public Vector3 Rest, Fell;
+            public Quaternion RestTurn, FellTurn;
+            public int Level;
+        }
+
+        private sealed class BarricadeView
+        {
+            public Barricade Source;
+            public Transform Pivot, Model, Rubble, Splinters;
+            public List<LoosePiece> Loose = new List<LoosePiece>();
+            /// <summary>-1 rota; 0 entera; 1 a 3 dañada. Nada se dibuja distinto si no cambia.</summary>
+            public int State = -2;
+            public float ShakeUntil;
+            public Vector3 Center;
+            public float Length, Width;
+            public bool Along;
+        }
+
+        private BarricadeView[] barricades;
+
+        private static bool IsBarricadeBody(World world, Obstacle o)
+        {
+            foreach (Barricade b in world.Barricades) if (ReferenceEquals(b.Body, o)) return true;
+            return false;
+        }
+
+        /// <summary>Estado visual a partir del núcleo: roto, entero o nivel de daño 1 a 3 (por vida restante).</summary>
+        private static int BarricadeState(Barricade b)
+        {
+            if (b.Broken) return -1;
+            if (b.Health >= Barricade.MaxHealth) return 0;
+            return b.Health >= 66.0 ? 1 : b.Health >= 33.0 ? 2 : 3;
+        }
+
+        private Transform Piece(Mesh mesh, Transform parent, Vector3 position, Vector3 euler, Vector3 scale, Material material)
+        {
+            Transform t = Part(mesh, parent, position, scale, material);
+            t.localRotation = Quaternion.Euler(euler.x, euler.y, euler.z);
+            return t;
+        }
+
+        private void Loosen(BarricadeView v, Transform item, Vector3 rest, Vector3 restEuler, Vector3 fell, Vector3 fellEuler, int level)
+        {
+            v.Loose.Add(new LoosePiece
+            {
+                Item = item, Rest = rest, RestTurn = Quaternion.Euler(restEuler.x, restEuler.y, restEuler.z),
+                Fell = fell, FellTurn = Quaternion.Euler(fellEuler.x, fellEuler.y, fellEuler.z), Level = level
+            });
+        }
+
+        /// <summary>
+        /// Una barricada por cada del núcleo, con su propio objeto. Todo el modelo cabe en la caja del núcleo
+        /// (X0..X1, Y0..Y1) con 6 cm de holgura, mide 2,3 m como mucho y se dibuja en el eje largo de la caja;
+        /// los escombros miden 0,25 m como mucho y no se ven como obstáculo.
+        /// </summary>
+        private void BuildBarricades(World world)
+        {
+            barricades = new BarricadeView[world.Barricades.Length];
+            for (int i = 0; i < barricades.Length; i++)
+            {
+                Barricade b = world.Barricades[i];
+                BarricadeView v = new BarricadeView { Source = b };
+                float sx = (float)(b.Body.X1 - b.Body.X0);
+                float sz = (float)(b.Body.Y1 - b.Body.Y0);
+                v.Along = sx >= sz;
+                v.Length = Mathf.Max(sx, sz);
+                v.Width = Mathf.Min(sx, sz);
+                Vector3 c = session.ToWorld((b.Body.X0 + b.Body.X1) / 2.0, (b.Body.Y0 + b.Body.Y1) / 2.0);
+                v.Center = new Vector3(c.x, 0f, c.z);
+                v.Pivot = Pivot("Barricada " + (i + 1), root.transform, v.Center);
+                v.Pivot.localRotation = Quaternion.Euler(0f, v.Along ? 0f : 90f, 0f);
+                v.Model = Pivot("Entera", v.Pivot, Vector3.zero);
+                v.Splinters = Pivot("Astillas", v.Model, Vector3.zero);
+                BuildBarricadeModel(v, i);
+                v.Rubble = Pivot("Escombros", v.Pivot, Vector3.zero);
+                BuildRubble(v, i);
+                barricades[i] = v;
+            }
+        }
+
+        private void BuildBarricadeModel(BarricadeView v, int index)
+        {
+            const float margin = 0.06f;
+            float hx = v.Length / 2f - margin;
+            float hz = v.Width / 2f - margin;
+            Transform m = v.Model;
+            Material beam = wood;
+            Material sack = burlap;
+            Material plank = Paint(new Color(0.36f, 0.25f, 0.15f));
+            Material iron = Paint(new Color(0.22f, 0.21f, 0.2f));
+            System.Random r = new System.Random(4100 + index);
+            // Sacos terreros: tres hileras de 0,31 m hasta 0,95 m, a todo lo ancho y largo.
+            int count = Mathf.Max(2, Mathf.RoundToInt(hx * 2f / 0.75f));
+            for (int layer = 0; layer < 3; layer++)
+            {
+                bool shifted = layer % 2 == 1;
+                int n = shifted ? count - 1 : count;
+                float len = hx * 2f / count;
+                float start = -hx + len * (shifted ? 1f : 0.5f);
+                for (int k = 0; k < n; k++)
+                {
+                    float h = 0.3f + (float)r.NextDouble() * 0.04f;
+                    Piece(Shapes.Ico, m, new Vector3(start + k * len, 0.16f + layer * 0.31f, 0f), Vector3.zero, new Vector3(len * 0.98f, h, hz * 1.96f), sack);
+                }
+            }
+            // Postes y vigas horizontales en las dos caras.
+            int posts = Mathf.Max(2, Mathf.RoundToInt(v.Length / 1.6f) + 1);
+            float span = hx * 2f - 0.18f;
+            float step = span / (posts - 1);
+            int mid = (posts - 1) / 2;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float z = side * (hz - 0.09f);
+                for (int p = 0; p < posts; p++)
+                {
+                    float x = -hx + 0.09f + p * step;
+                    Piece(Shapes.Cube, m, new Vector3(x, BarricadeHeight / 2f, z), Vector3.zero, new Vector3(0.18f, BarricadeHeight, 0.18f), beam);
+                }
+                Piece(Shapes.Cube, m, new Vector3(0f, 2.2f, z), Vector3.zero, new Vector3(hx * 2f, 0.14f, 0.12f), plank);
+                Piece(Shapes.Cube, m, new Vector3(0f, 1.1f, z), Vector3.zero, new Vector3(hx * 2f, 0.12f, 0.12f), plank);
+                // Vigas cruzadas entre cada par de postes: la del tramo central cae con el daño.
+                for (int p = 0; p < posts - 1; p++)
+                {
+                    float x0 = -hx + 0.09f + p * step;
+                    float dx = step;
+                    float dy = 1.0f;
+                    float length = Mathf.Sqrt(dx * dx + dy * dy) * 0.96f;
+                    float angle = Mathf.Atan2(dy, dx) * Mathf.Rad2Deg;
+                    // Reposo en el suelo del tramo: casi plana, con el largo cabiendo entre postes.
+                    float cosFall = Mathf.Clamp((dx - 0.1f) / length, 0f, 1f);
+                    float fall = Mathf.Atan2(Mathf.Sqrt(1f - cosFall * cosFall), cosFall) * Mathf.Rad2Deg;
+                    Vector3 at = new Vector3(x0 + dx / 2f, 1.65f, z);
+                    Vector3 size = new Vector3(length, 0.12f, 0.1f);
+                    Transform a = Piece(Shapes.Cube, m, at, new Vector3(0f, 0f, angle), size, beam);
+                    Transform b = Piece(Shapes.Cube, m, at, new Vector3(0f, 0f, -angle), size, beam);
+                    if (p == mid)
+                    {
+                        Vector3 down = new Vector3(at.x, 1.08f + length * Mathf.Sin(fall * Mathf.Deg2Rad) / 2f + 0.06f, z);
+                        Loosen(v, a, at, new Vector3(0f, 0f, angle), down, new Vector3(0f, 0f, fall), 1);
+                        Loosen(v, b, at, new Vector3(0f, 0f, -angle), down + Vector3.up * 0.12f, new Vector3(0f, 0f, -fall), 3);
+                    }
+                }
+            }
+            // Puerta arrancada, de pie entre las dos caras y ligeramente inclinada; cae plana sobre los sacos.
+            float doorWide = Mathf.Clamp(v.Length * 0.3f, 0.6f, 2f);
+            float doorDeep = Mathf.Min(1.1f, hz * 1.8f);
+            float doorX = Mathf.Clamp(-v.Length * 0.18f, -hx + doorWide / 2f + 0.2f, hx - doorWide / 2f - 0.2f);
+            Transform door = Pivot("Puerta", m, new Vector3(doorX, 1.55f, 0f));
+            Piece(Shapes.Cube, door, Vector3.zero, Vector3.zero, new Vector3(doorWide, doorDeep, 0.08f), plank);
+            Piece(Shapes.Cube, door, new Vector3(0f, doorDeep * 0.28f, -0.05f), Vector3.zero, new Vector3(doorWide * 0.98f, 0.1f, 0.04f), beam);
+            Piece(Shapes.Cube, door, new Vector3(0f, -doorDeep * 0.28f, -0.05f), Vector3.zero, new Vector3(doorWide * 0.98f, 0.1f, 0.04f), beam);
+            Piece(Shapes.Hex, door, new Vector3(doorWide * 0.4f, 0f, 0.05f), new Vector3(90f, 0f, 0f), new Vector3(0.1f, 0.03f, 0.1f), iron);
+            door.localRotation = Quaternion.Euler(-12f, 0f, 0f);
+            Loosen(v, door, door.localPosition, new Vector3(-12f, 0f, 0f), new Vector3(doorX, 1.12f, 0f), new Vector3(-84f, 0f, 0f), 2);
+            // Carro volcado: rueda de eje horizontal y varal torcido; cae plano.
+            float wr = Mathf.Min(0.6f, Mathf.Min(hx * 0.7f, hz * 0.8f));
+            float wheelX = Mathf.Clamp(v.Length * 0.22f, 0f, Mathf.Max(0f, hx - wr - 0.05f));
+            Transform wheel = Pivot("Rueda", m, new Vector3(wheelX, 1.05f + wr, 0f));
+            Piece(Shapes.Hex, wheel, Vector3.zero, Vector3.zero, new Vector3(wr * 2f, 0.1f, wr * 2f), plank);
+            Piece(Shapes.Cube, wheel, Vector3.zero, Vector3.zero, new Vector3(wr * 1.8f, 0.14f, 0.07f), beam);
+            Piece(Shapes.Cube, wheel, Vector3.zero, new Vector3(0f, 60f, 0f), new Vector3(wr * 1.8f, 0.14f, 0.07f), beam);
+            Piece(Shapes.Cube, wheel, Vector3.zero, new Vector3(0f, 120f, 0f), new Vector3(wr * 1.8f, 0.14f, 0.07f), beam);
+            Piece(Shapes.Cube, wheel, Vector3.zero, new Vector3(0f, -50f, 0f), new Vector3(wr * 2.6f, 0.1f, 0.1f), plank);
+            wheel.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            Loosen(v, wheel, wheel.localPosition, new Vector3(90f, 0f, 0f), new Vector3(wheelX, 1.1f, 0.1f), Vector3.zero, 3);
+            // Astillas y tablas rotas sobre los sacos: solo se ven con daño.
+            for (int k = 0; k < 7; k++)
+            {
+                Vector3 at = new Vector3((float)(r.NextDouble() * 2.0 - 1.0) * (hx - 0.3f), 1.0f + 0.02f * k, (float)(r.NextDouble() * 2.0 - 1.0) * (hz - 0.2f));
+                Piece(Shapes.Cube, v.Splinters, at, new Vector3(0f, (float)r.NextDouble() * 180f, 0f), new Vector3(0.25f + (float)r.NextDouble() * 0.35f, 0.04f, 0.07f), plank);
+            }
+            v.Splinters.gameObject.SetActive(false);
+        }
+
+        /// <summary>Tablas, sacos reventados y arena, planos (menos de 0,25 m) dentro de la caja y en un metro a su alrededor.</summary>
+        private void BuildRubble(BarricadeView v, int index)
+        {
+            System.Random r = new System.Random(9100 + index);
+            Material plank = Paint(new Color(0.36f, 0.25f, 0.15f));
+            Material sand = Paint(new Color(0.58f, 0.5f, 0.37f));
+            int pieces = Mathf.RoundToInt(v.Length * v.Width * 1.6f) + 6;
+            for (int k = 0; k < pieces; k++)
+            {
+                float x = ((float)r.NextDouble() * 2f - 1f) * (v.Length / 2f + 0.8f);
+                float z = ((float)r.NextDouble() * 2f - 1f) * (v.Width / 2f + 0.8f);
+                float yaw = (float)r.NextDouble() * 180f;
+                int kind = k % 4;
+                if (kind == 0 || kind == 1)
+                {
+                    float len = 0.5f + (float)r.NextDouble() * 1.0f;
+                    Piece(Shapes.Cube, v.Rubble, new Vector3(x, 0.05f + (float)r.NextDouble() * 0.04f, z), new Vector3((float)r.NextDouble() * 6f - 3f, yaw, (float)r.NextDouble() * 6f - 3f), new Vector3(len, 0.05f, 0.12f), kind == 0 ? plank : wood);
+                }
+                else if (kind == 2)
+                {
+                    Piece(Shapes.Ico, v.Rubble, new Vector3(x, 0.06f, z), new Vector3(0f, yaw, 0f), new Vector3(0.55f, 0.12f, 0.42f), burlap);
+                    Piece(Shapes.Ico, v.Rubble, new Vector3(x + 0.2f, 0.025f, z), new Vector3(0f, yaw, 0f), new Vector3(0.9f, 0.05f, 0.7f), sand);
+                }
+                else
+                {
+                    Piece(Shapes.Cube, v.Rubble, new Vector3(x, 0.025f, z), new Vector3(0f, yaw, 0f), new Vector3(0.2f + (float)r.NextDouble() * 0.2f, 0.04f, 0.05f), plank);
+                }
+            }
+            v.Rubble.gameObject.SetActive(false);
+        }
+
+        /// <summary>Pone cada barricada como el núcleo la tiene: se llama cada frame y solo toca lo que cambió.</summary>
+        private void UpdateBarricades()
+        {
+            if (barricades == null) return;
+            foreach (BarricadeView v in barricades)
+            {
+                int state = BarricadeState(v.Source);
+                if (state != v.State)
+                {
+                    v.State = state;
+                    bool broken = state < 0;
+                    v.Model.gameObject.SetActive(!broken);
+                    v.Rubble.gameObject.SetActive(broken);
+                    v.Splinters.gameObject.SetActive(state >= 1);
+                    foreach (LoosePiece p in v.Loose)
+                    {
+                        bool fell = state >= p.Level;
+                        p.Item.localPosition = fell ? p.Fell : p.Rest;
+                        p.Item.localRotation = fell ? p.FellTurn : p.RestTurn;
+                    }
+                }
+                // Sacudida breve tras un impacto, siempre dentro de la holgura de 6 cm.
+                float left = v.ShakeUntil - Time.time;
+                if (left > 0f && state >= 0)
+                {
+                    float s = Mathf.Clamp01(left / 0.3f);
+                    v.Model.localPosition = new Vector3(Mathf.Sin(Time.time * 70f) * 0.025f * s, 0f, Mathf.Sin(Time.time * 53f) * 0.025f * s);
+                }
+                else if (v.Model.localPosition.sqrMagnitude > 0f) v.Model.localPosition = Vector3.zero;
+            }
+        }
+
+        /// <summary>Nube, astillas y tablas de una barricada. Solo imagen.</summary>
+        private void BarricadeEvent(GameEvent e)
+        {
+            if (barricades == null || e.B < 0 || e.B >= barricades.Length) return;
+            BarricadeView v = barricades[e.B];
+            Vector3 c = v.Center;
+            Vector3 along = v.Pivot.rotation * Vector3.right;
+            Color dust = new Color(0.66f, 0.58f, 0.45f);
+            Color pale = new Color(0.74f, 0.69f, 0.6f);
+            if (e.Type == GameEvent.BarricadeHit)
+            {
+                v.ShakeUntil = Time.time + 0.3f;
+                Vector3 at = c + along * Rand(-v.Length * 0.3f, v.Length * 0.3f);
+                Puff(at + Vector3.up * 1.2f, dust, 0.5f, 1.1f, 2.4f, new Vector3(0f, 0.5f, 0f));
+                Puff(at + Vector3.up * 0.9f, pale, 0.4f, 0.9f, 2.4f, new Vector3(0.1f, 0.4f, 0f));
+                Chips(at + Vector3.up * 1.2f, 6, 2.5f, 0.05f, 0.14f, 3f);
+            }
+            else if (e.Type == GameEvent.BarricadeBroken)
+            {
+                for (int k = 0; k < 11; k++)
+                {
+                    float t = (k / 10f - 0.5f) * v.Length * 0.9f;
+                    Vector3 at = c + along * t + Vector3.up * Rand(0.4f, 1.8f);
+                    Puff(at, k % 2 == 0 ? dust : pale, Rand(1.2f, 2.2f), Rand(3.8f, 6.5f), 1.8f, new Vector3(Rand(-0.25f, 0.25f), Rand(0.15f, 0.5f), Rand(-0.25f, 0.25f)));
+                }
+                Puff(c + Vector3.up * 0.5f, new Color(0.5f, 0.44f, 0.34f), 2.4f, 5f, 1.6f, new Vector3(0f, 0.2f, 0f));
+                Chips(c + Vector3.up * 1.2f, 16, 5f, 0.09f, 0.9f, 5f);
+            }
+            else if (e.Type == GameEvent.BarricadeRebuilt)
+            {
+                for (int k = 0; k < 5; k++) Puff(c + along * ((k / 4f - 0.5f) * v.Length * 0.8f) + Vector3.up * 0.6f, dust, 0.5f, 1.2f, 2.2f, new Vector3(0f, 0.3f, 0f));
+                Chips(c + Vector3.up * 1.0f, 5, 1.5f, 0.05f, 0.2f, 3f);
+            }
+        }
+
+        /// <summary>Astillas y tablas que saltan, giran y quedan en el suelo hasta desaparecer: sin física de restos.</summary>
+        private void Chips(Vector3 at, int count, float speed, float minSize, float maxLength, float seconds)
+        {
+            for (int i = 0; i < count && effects.Count < 280; i++)
+            {
+                float a = Rand(0f, Mathf.PI * 2f);
+                float s = Rand(0.4f, 1f) * speed;
+                float length = Rand(minSize * 2f, maxLength);
+                Transform piece = Part(Shapes.Cube, root.transform, at + new Vector3(Rand(-0.5f, 0.5f), 0f, Rand(-0.5f, 0.5f)), new Vector3(length, minSize, Mathf.Max(minSize, 0.07f)), i % 3 == 0 ? burlap : wood);
+                piece.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                effects.Add(new Effect
+                {
+                    Item = piece.gameObject, Born = Time.time, Until = Time.time + seconds, Fall = 14f,
+                    Drift = new Vector3(Mathf.Cos(a) * s, Rand(2f, 5f), Mathf.Sin(a) * s),
+                    Spin = new Vector3(Rand(-400f, 400f), Rand(-400f, 400f), Rand(-400f, 400f))
+                });
+            }
         }
 
         // ---- granadas -----------------------------------------------------------

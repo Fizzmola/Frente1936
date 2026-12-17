@@ -87,6 +87,13 @@ namespace Frente.Game
                 float closeness = Mathf.Clamp01(1f - distance / ShakeRange);
                 shake = Mathf.Max(shake, closeness * closeness);
             }
+            if (e.Type == GameEvent.BarricadeBroken && session.Sim != null && !session.InMenu)
+            {
+                // Como la explosión pero más corta: se nota a unos 25 m.
+                float distance = Vector3.Distance(cam.transform.position, session.ToWorld(e.X, e.Y));
+                float closeness = Mathf.Clamp01(1f - distance / (ShakeRange * 0.55f));
+                shake = Mathf.Max(shake, closeness * closeness * 0.6f);
+            }
             if (e.Type != GameEvent.Shot || session.Seat == null || e.A != session.Seat.SoldierId) return;
             // Sube la vista y desvía un poco: el jugador debe corregir. Tumbado, el retroceso es menor.
             Soldier me = session.Sim.Soldiers[e.A];

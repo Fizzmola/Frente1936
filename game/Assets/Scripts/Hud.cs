@@ -568,6 +568,12 @@ namespace Frente.Game
                 if (o.Open) continue;
                 Look.Fill(new Rect(left + (float)o.X0 * k, top + (float)o.Y0 * k, Mathf.Max(1.5f, (float)(o.X1 - o.X0) * k), Mathf.Max(1.5f, (float)(o.Y1 - o.Y0) * k)), o.Tall ? new Color(0.15f, 0.12f, 0.1f, 0.9f) : new Color(0.25f, 0.21f, 0.15f, 0.7f));
             }
+            // Barricadas en pie: naranja, para distinguirlas de los muros; rotas no se dibujan (Open).
+            foreach (Barricade bar in world.Barricades)
+            {
+                if (bar.Broken) continue;
+                Look.Fill(new Rect(left + (float)bar.Body.X0 * k, top + (float)bar.Body.Y0 * k, Mathf.Max(2f, (float)(bar.Body.X1 - bar.Body.X0) * k), Mathf.Max(2f, (float)(bar.Body.Y1 - bar.Body.Y0) * k)), new Color(0.85f, 0.5f, 0.15f, 0.95f));
+            }
             foreach (Sector s in world.Sectors)
             {
                 if (!s.Active) continue;
@@ -725,6 +731,11 @@ namespace Frente.Game
             {
                 if (o.Open) continue;
                 Look.Fill(new Rect(map.x + (float)o.X0 * k, map.y + (float)o.Y0 * k, Mathf.Max(2f, (float)(o.X1 - o.X0) * k), Mathf.Max(2f, (float)(o.Y1 - o.Y0) * k)), o.Tall ? new Color(0.22f, 0.18f, 0.14f) : new Color(0.36f, 0.3f, 0.21f));
+            }
+            foreach (Barricade bar in world.Barricades)
+            {
+                if (bar.Broken) continue;
+                Look.Fill(new Rect(map.x + (float)bar.Body.X0 * k, map.y + (float)bar.Body.Y0 * k, Mathf.Max(3f, (float)(bar.Body.X1 - bar.Body.X0) * k), Mathf.Max(3f, (float)(bar.Body.Y1 - bar.Body.Y0) * k)), new Color(0.85f, 0.5f, 0.15f));
             }
             foreach (Sector s in world.Sectors)
             {

@@ -33,6 +33,10 @@ namespace Frente.Game
         private AudioClip echo;
         private AudioClip blast;
         private AudioClip pin;
+        private AudioClip woodHit;
+        private AudioClip woodCrack;
+        private AudioClip woodCollapse;
+        private AudioClip woodDrag;
         private AudioClip zb;
         private AudioClip chirp;
         private AudioClip chirp2;
@@ -69,6 +73,11 @@ namespace Frente.Game
             // Explosión: golpe muy grave con ruido que decae despacio. Espoleta: tintineo metálico seco.
             blast = Synth.Noise("Explosión", 1.6f, 3.2f, 0.18f, 48f, 13);
             pin = Synth.Noise("Espoleta", 0.12f, 38f, 0.8f, 1800f, 14);
+            // Barricada: golpe seco de madera, crujidos cortos, derrumbe grave con ruido y arrastre.
+            woodHit = Synth.Noise("Golpe de madera", 0.2f, 28f, 0.3f, 140f, 21);
+            woodCrack = Synth.Noise("Crujido", 0.08f, 65f, 0.75f, 1300f, 22);
+            woodCollapse = Synth.Noise("Derrumbe de madera", 1.1f, 4.5f, 0.2f, 62f, 23);
+            woodDrag = Synth.Noise("Arrastre", 0.35f, 7f, 0.1f, 0f, 24);
             zb = Synth.Noise("ZB 26", 0.26f, 22f, 0.24f, 105f, 10);
             chirp = Synth.Tone("Pájaro", 0.09f, 3600f, 2700f, 0.12f);
             chirp2 = Synth.Tone("Pájaro 2", 0.06f, 2900f, 4200f, 0.1f);
@@ -138,6 +147,11 @@ namespace Frente.Game
                 if (away > 60f && later.Count < 24) later.Add(new Later { Clip = echo, At = burst, When = Time.time + away / 340f, Volume = Mathf.Clamp01(away / 300f) * 0.4f, Own = true });
                 return;
             }
+            if (e.Type == GameEvent.BarricadeHit || e.Type == GameEvent.BarricadeBroken || e.Type == GameEvent.BarricadeRebuilt)
+            {
+                OnBarricade(e, scale);
+                return;
+            }
             Soldier who = session.Sim.Soldiers[e.A];
             if (e.Type == GameEvent.GrenadeThrown)
             {
@@ -181,6 +195,29 @@ namespace Frente.Game
             {
                 if (e.B == me) Own(confirm, 0.7f);
                 if (e.A == me) Own(pain, 1f);
+            }
+        }
+
+        /// <summary>Sonido 3D en el centro de la barricada: impacto, rotura con crujidos y derrumbe, o martilleo y arrastre.</summary>
+        private void OnBarricade(GameEvent e, float scale)
+        {
+            Vector3 at = session.ToWorld(e.X, e.Y) + Vector3.up * 1f;
+            if (e.Type == GameEvent.BarricadeHit)
+            {
+                At(woodHit, at, 1.2f * scale);
+                if (later.Count < 24) later.Add(new Later { Clip = woodCrack, At = at, When = Time.time + 0.06f, Volume = 0.5f * scale });
+            }
+            else if (e.Type == GameEvent.BarricadeBroken)
+            {
+                At(woodCollapse, at, 1.8f * scale);
+                At(woodHit, at, 1.5f * scale);
+                for (int i = 0; i < 4 && later.Count < 24; i++) later.Add(new Later { Clip = woodCrack, At = at, When = Time.time + 0.05f + i * 0.09f, Volume = 0.8f * scale });
+                if (later.Count < 24) later.Add(new Later { Clip = woodHit, At = at, When = Time.time + 0.55f, Volume = 0.7f * scale });
+            }
+            else
+            {
+                At(woodDrag, at, 0.7f * scale);
+                for (int i = 0; i < 3 && later.Count < 24; i++) later.Add(new Later { Clip = woodHit, At = at, When = Time.time + 0.3f + i * 0.28f, Volume = 0.8f * scale });
             }
         }
 
