@@ -39,7 +39,7 @@
 | F00-A10 | HECHA | 1 | COMPLEJO | Trabajo alterno entre el PC y la nube | F00-A07 | — |
 | F03-005 | HECHA | 1 | NORMAL | Estabilizar el entrenamiento de la alfa 0.3 | F02-010, F03-004, F02-011 | — |
 | F03-006 | HECHA | 1 | NORMAL | Comprobar la cartografía de partida para Belchite | F03-005 | — |
-| F03-007 | PENDIENTE | 1 | NORMAL | Hacer verificable la medición de la alfa 0.3 | F03-006 | — |
+| F03-007 | EN CURSO | 1 | NORMAL | Hacer verificable la medición de la alfa 0.3 | F03-006 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
