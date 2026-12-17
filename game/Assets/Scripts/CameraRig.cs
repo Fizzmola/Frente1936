@@ -151,7 +151,8 @@ namespace Frente.Game
             Soldier me = controlling ? session.Sim.Soldiers[session.Seat.SoldierId] : null;
             // Igual que el núcleo: no se apunta corriendo ni recargando (al acabar la recarga vuelve solo).
             BinocularsActive = controlling && free && captured && Mode == ViewMode.FirstPerson && me.Riding < 0
-                && (me.Kind == Arsenal.Officer || me.Kind == Arsenal.Sniper) && Keys.Held(Act.Binoculars);
+                && (me.Kind == Arsenal.Officer || me.Kind == Arsenal.Sniper)
+                && (Keys.Held(Act.Binoculars) || (GetComponent<PlayerInput>() != null && GetComponent<PlayerInput>().BinocularsInHand(me)));
             Aiming = controlling && captured && !BinocularsActive && Input.GetMouseButton(1) && !Keys.Held(Act.Run)
                 && me.ReloadUntil == 0 && me.Riding < 0;
             ScopeActive = Aiming && free && Mode == ViewMode.FirstPerson && me.Kind == Arsenal.Sniper && !me.Weapon.Sidearm;
@@ -261,7 +262,7 @@ namespace Frente.Game
             Mode = playMode;
         }
 
-        private void ToggleView()
+        public void ToggleView()
         {
             playMode = playMode == ViewMode.FirstPerson ? ViewMode.ThirdPerson : ViewMode.FirstPerson;
             if (Subject() >= 0) Mode = playMode;
@@ -398,8 +399,9 @@ namespace Frente.Game
                 lastTruckYaw = truckYaw;
                 if (own)
                 {
+                    // Revisión 4: al subir se mira al frente y un poco abajo, para ver el capó y la calzada.
                     Yaw = truckYaw;
-                    Pitch = 0f;
+                    Pitch = s.Seat == 0 ? 6f : 0f;
                 }
             }
             float turned = Mathf.DeltaAngle(lastTruckYaw, truckYaw);
@@ -416,7 +418,9 @@ namespace Frente.Game
                 cam.transform.rotation = Quaternion.LookRotation(truckAt + Vector3.up * 1.5f - target);
                 return -1;
             }
-            Vector3 eye = seatAt + Vector3.up * (s.Seat == 0 ? 1f : 1.15f);
+            // El conductor, algo adelantado y más alto: ve por encima del salpicadero, bajo el techo de la cabina.
+            Vector3 eye = seatAt + Vector3.up * (s.Seat == 0 ? 1.1f : 1.15f)
+                + (s.Seat == 0 ? Quaternion.Euler(0f, truckYaw, 0f) * new Vector3(0f, 0f, 0.15f) : Vector3.zero);
             Quaternion aim;
             if (own)
             {

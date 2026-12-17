@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace Frente.Game
@@ -98,7 +98,7 @@ namespace Frente.Game
                     if (Look.Button(r, Prefs.ActionNames[i] + "   <color=" + Look.Hex(Look.Gold) + ">" + value + "</color>", capturing == i, false, Look.Small)) capturing = i;
                 }
                 GUI.EndScrollView();
-                if (Look.Button(new Rect(x, area.yMax - 42f, 260f, 38f), "Restablecer teclas", false, false, Look.Small))
+                if (Look.Button(new Rect(x, area.yMax - 42f, 380f, 38f), "Restablecer el esquema " + Prefs.SchemeName, false, false, Look.Small))
                 {
                     Prefs.ResetKeys();
                     changed = true;

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace Frente.Core
 {
@@ -408,6 +408,16 @@ namespace Frente.Core
             q.Retries = 0;
         }
 
+        /// <summary>Tiempo máximo marcha atrás al salir del punto de descarga: 6 s.</summary>
+        public const int ReverseOutTicks = 6 * TicksPerSecond;
+
+        private static double Angle(double a)
+        {
+            while (a > Math.PI) a -= 2.0 * Math.PI;
+            while (a < -Math.PI) a += 2.0 * Math.PI;
+            return a;
+        }
+
         private void ReturnHome(Squad q, Vehicle v, Soldier driver)
         {
             if (!IsReturnDriver(driver, v))
@@ -424,7 +434,11 @@ namespace Frente.Core
                 ParkAtHome(q, v, driver);
                 return;
             }
-            DriveRoute(q, v, driver, v.HomeX, v.HomeY, distance, "devuelve el camión a la base", backing: true);
+            // Revisión 4: sale marcha atrás del punto de descarga solo mientras la base queda a la espalda y
+            // como mucho ReverseOutTicks; luego gira y vuelve de frente (antes iba marcha atrás todo el camino).
+            double behind = Math.Abs(Angle(Math.Atan2(v.HomeY - v.Y, v.HomeX - v.X) - v.Heading));
+            bool backing = Tick - q.PhaseTick < ReverseOutTicks && behind > Math.PI / 2.0;
+            DriveRoute(q, v, driver, v.HomeX, v.HomeY, distance, backing ? "saca el camión marcha atrás" : "devuelve el camión a la base", backing);
         }
 
         private void ParkAtHome(Squad q, Vehicle v, Soldier driver)

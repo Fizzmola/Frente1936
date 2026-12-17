@@ -351,7 +351,10 @@ namespace Frente.Game
             Soldier s = Sim.Soldiers[soldierId];
             Vector3 now = ToWorld(s.X, s.Y);
             // Una reaparición no se interpola: sería un salto visible por el mapa.
-            return Vector3.Distance(Previous[soldierId], now) > 3f ? now : Vector3.Lerp(Previous[soldierId], now, Blend);
+            Vector3 at = Vector3.Distance(Previous[soldierId], now) > 3f ? now : Vector3.Lerp(Previous[soldierId], now, Blend);
+            // Salto o franqueo: el cuerpo (y la cámara que lo sigue) suben con el arco del núcleo.
+            at.y += (float)Sim.JumpHeight(s, Blend);
+            return at;
         }
 
         private void RememberPositions()

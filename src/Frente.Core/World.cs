@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace Frente.Core
 {
@@ -495,6 +495,16 @@ namespace Frente.Core
                 if (!o.Open && Inside(o, x, y, BodyRadius)) return true;
             }
             return false;
+        }
+
+        /// <summary>Primer obstáculo cerrado que toca un cuerpo en ese punto, o null.</summary>
+        public Obstacle Blocking(double x, double y)
+        {
+            foreach (Obstacle o in Obstacles)
+            {
+                if (!o.Open && Inside(o, x, y, BodyRadius)) return o;
+            }
+            return null;
         }
 
         /// <summary>Si un círculo de ese radio toca un obstáculo cerrado o se sale del mapa.</summary>

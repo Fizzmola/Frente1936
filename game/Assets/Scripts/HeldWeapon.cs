@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Frente.Core;
 using UnityEngine;
 
@@ -245,11 +245,13 @@ namespace Frente.Game
             float supportGrip = reload < 0f && (g.Model == Gunsmith.Naranjero || g.Model == Gunsmith.Mp28)
                 ? Ease(aimBlend) : 0f;
             if (supportGrip > 0f)
-                handL = Vector3.Lerp(handL, new Vector3(-0.025f, -0.035f, 0.145f), supportGrip);
+                // Revisión 4: más abajo y menos girada. Antes el pulgar asomaba a la altura del alza y
+                // tapaba la mira; ahora la parte más alta de la mano queda unos 5 cm por debajo de la línea de mira.
+                handL = Vector3.Lerp(handL, new Vector3(-0.035f, -0.065f, 0.14f), supportGrip);
             Pose(right, shoulderR, gunAt + gunTurn * handR, cam.rotation * new Vector3(0.7f, -1f, -0.2f), cam);
             Pose(left, shoulderL, gunAt + gunTurn * handL, cam.rotation * new Vector3(-0.5f, -1f, -0.1f), cam);
             if (supportGrip > 0f)
-                left.Hand.rotation = Quaternion.Slerp(left.Hand.rotation, gunTurn * Quaternion.Euler(0f, 0f, 25f), supportGrip);
+                left.Hand.rotation = Quaternion.Slerp(left.Hand.rotation, gunTurn * Quaternion.Euler(0f, 0f, 8f), supportGrip);
 
             bool lit = Time.time < flashUntil;
             if (flash.gameObject.activeSelf != lit) flash.gameObject.SetActive(lit);

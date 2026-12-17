@@ -18,6 +18,10 @@ namespace Frente.Game
         // F03-023: la pulsación de subir o bajar del camión no debe perderse entre dos pasos de la simulación.
         private bool useLatched;
         private bool switchLatched;
+        private bool jumpLatched;
+        private bool placeLatched;
+        // Q: pulsar marca (orden al sector que se mira); mantener abre el mapa de órdenes.
+        private float markSince = -1f;
         private bool wasControlling;
         private Vector2 travel;
 
@@ -37,6 +41,30 @@ namespace Frente.Game
         public bool MapOpen { get; private set; }
         /// <summary>Despliegue o mapa abiertos: el soldado no se mueve, ni dispara ni gira.</summary>
         public bool Busy { get { return Deploying || MapOpen; } }
+
+        /// <summary>Ranura de equipo elegida con 3 o 4 (0: el arma). Con una herramienta en la mano, el clic izquierdo la usa.</summary>
+        public int Gadget { get; private set; }
+        /// <summary>Modo de disparo de las armas automáticas: tiro a tiro (B lo alterna).</summary>
+        public bool SemiAuto { get; private set; }
+
+        /// <summary>Herramienta de cada ranura según la clase, la misma regla para todas: 3 es la cura, 4 la herramienta de la clase.</summary>
+        public static string GadgetName(Simulation sim, Soldier s, int slot)
+        {
+            if (slot == 1) return s.IsMedic ? "Vendas y reanimación" : "Vendas";
+            if (slot != 2) return "";
+            if (s.IsMedic) return sim.FieldKits ? "Caja de curas" : "";
+            if (s.Kind == Barricade.BuilderKind) return "Herramientas (rehacer barricadas)";
+            if (s.Kind == Arsenal.Engineer) return "Pala y martillo (sacos terreros)";
+            if (s.Kind == Arsenal.Officer || s.Kind == Arsenal.Sniper) return "Prismáticos";
+            return "";
+        }
+
+        /// <summary>Con los prismáticos en la mano, el botón izquierdo o el derecho miran por ellos.</summary>
+        public bool BinocularsInHand(Soldier s)
+        {
+            return Gadget == 2 && (s.Kind == Arsenal.Officer || s.Kind == Arsenal.Sniper)
+                && (Input.GetMouseButton(0) || Input.GetMouseButton(1));
+        }
 
         public void OpenDeployment(bool open)
         {
@@ -72,6 +100,10 @@ namespace Frente.Game
             throwLatched = false;
             useLatched = false;
             switchLatched = false;
+            jumpLatched = false;
+            placeLatched = false;
+            markSince = -1f;
+            Gadget = 0;
             travel = Vector2.zero;
             SetCursor(false);
         }
@@ -120,33 +152,123 @@ namespace Frente.Game
             // El mapa táctico también sirve al observar la batalla; mientras está abierto, las teclas de orden siguen valiendo.
             if (Keys.Down(Act.TacticalMap)) OpenMap(!MapOpen);
             if (MapOpen && Controlling()) GiveOrders();
+            Mark();
             if (Busy) return;
             bool captured = Cursor.lockState == CursorLockMode.Locked;
+            Soldier me = Controlling() ? session.Sim.Soldiers[session.Seat.SoldierId] : null;
+            bool riding = me != null && me.Riding >= 0;
             if (Input.GetMouseButtonDown(0))
             {
-                // El clic que recupera el ratón no dispara.
-                if (captured) fireLatched = true;
-                else if (GUIUtility.hotControl == 0 && Controlling()) SetCursor(true);
+                // El clic que recupera el ratón no dispara. Con una herramienta en la mano, el clic la usa.
+                if (!captured)
+                {
+                    if (GUIUtility.hotControl == 0 && Controlling()) SetCursor(true);
+                }
+                else if (Gadget == 0) fireLatched = true;
+                else placeLatched = true;
             }
             if (Keys.Down(Act.Reload)) reloadLatched = true;
             if (Keys.Down(Act.Grenade)) throwLatched = true;
             if (Keys.Down(Act.Use)) useLatched = true;
-            // F03-033: la tecla o la rueda del ratón (con el ratón capturado) cambian a la otra arma.
-            if (Keys.Down(Act.SwitchWeapon) || (captured && Input.mouseScrollDelta.y != 0f)) switchLatched = true;
-            if (Keys.Down(Act.Crouch))
+            if (me != null) Slots(me, captured);
+            if (!riding)
             {
-                crouched = prone || !crouched;
-                prone = false;
+                // C alterna; Ctrl izq. agacha mientras se mantiene (se suma en SubmitIntent).
+                if (Keys.Down(Act.Crouch))
+                {
+                    crouched = prone || !crouched;
+                    prone = false;
+                }
+                if (Keys.Down(Act.Prone))
+                {
+                    prone = !prone;
+                    if (prone) crouched = false;
+                }
+                if (me != null && Keys.Down(Act.Jump))
+                {
+                    // Como en Battlefield: Espacio levanta al soldado agachado o tumbado; de pie, salta o franquea.
+                    if (prone || crouched)
+                    {
+                        prone = false;
+                        crouched = false;
+                    }
+                    else jumpLatched = true;
+                }
             }
-            if (Keys.Down(Act.Prone))
+            else if (Keys.Down(Act.VehicleCamera)) rig.ToggleView();
+            if (Keys.Down(Act.FireMode) && me != null)
             {
-                prone = !prone;
-                if (prone) crouched = false;
+                if (me.Weapon.Automatic())
+                {
+                    SemiAuto = !SemiAuto;
+                    session.Say(SemiAuto ? "Modo de disparo: tiro a tiro" : "Modo de disparo: automático");
+                }
+                else session.Say("Esta arma solo dispara tiro a tiro");
             }
             if (Controlling()) GiveOrders();
             if (Controlling() && Keys.Down(Act.NextSoldier)) session.Seat.Next(session.Sim);
-            // Tras caer, saltarse la espera.
-            if (!Controlling() && session.Seat != null && rig.Mode != ViewMode.Free && Input.GetKeyDown(KeyCode.Space)) session.Seat.Enter(session.Sim);
+        }
+
+        /// <summary>
+        /// Ranuras de Battlefield: 1 el arma principal, 2 la pistola, 3 y 4 el equipo de la clase. La rueda y la
+        /// tecla de alternar siguen cambiando de arma.
+        /// </summary>
+        private void Slots(Soldier me, bool captured)
+        {
+            if (Keys.Down(Act.Primary))
+            {
+                if (me.Slot != 0) switchLatched = true;
+                Gadget = 0;
+            }
+            if (Keys.Down(Act.Sidearm))
+            {
+                if (!me.HasSidearm) session.Say("Tu clase no lleva pistola");
+                else if (me.Slot != 1) switchLatched = true;
+                Gadget = 0;
+            }
+            for (int slot = 1; slot <= 2; slot++)
+            {
+                if (!Keys.Down(slot == 1 ? Act.Gadget1 : Act.Gadget2)) continue;
+                string name = GadgetName(session.Sim, me, slot);
+                if (name == "")
+                {
+                    session.Say("Tu clase no lleva nada en la ranura " + (slot + 2));
+                    continue;
+                }
+                Gadget = Gadget == slot ? 0 : slot;
+                if (Gadget != 0) session.Say("En la mano: " + name + " · clic izquierdo para usar");
+            }
+            if (Keys.Down(Act.SwitchWeapon) || (captured && Input.mouseScrollDelta.y != 0f))
+            {
+                switchLatched = true;
+                Gadget = 0;
+            }
+        }
+
+        /// <summary>Q o botón central: pulsar marca el sector que se mira (orden a la escuadra); mantener abre el mapa de órdenes.</summary>
+        private void Mark()
+        {
+            bool down = Keys.Down(Act.Mark) || Input.GetMouseButtonDown(2);
+            bool held = Keys.Held(Act.Mark) || Input.GetMouseButton(2);
+            if (!Controlling())
+            {
+                markSince = -1f;
+                return;
+            }
+            if (down && !Busy) markSince = Time.unscaledTime;
+            if (markSince < 0f) return;
+            if (held && Time.unscaledTime - markSince > 0.35f)
+            {
+                markSince = -1f;
+                OpenMap(true);
+            }
+            else if (!held)
+            {
+                markSince = -1f;
+                int sector = LookedSector();
+                if (sector < 0) session.Say("No miras hacia ningún sector en disputa");
+                else Order(Simulation.OrderSector, sector);
+            }
         }
 
         private void GiveOrders()
@@ -227,6 +349,10 @@ namespace Frente.Game
             useLatched = false;
             bool switchNow = switchLatched;
             switchLatched = false;
+            bool jumpNow = jumpLatched;
+            jumpLatched = false;
+            bool placeNow = placeLatched;
+            placeLatched = false;
             if (!Controlling()) return;
             bool captured = Cursor.lockState == CursorLockMode.Locked;
             Quaternion heading = Quaternion.Euler(0f, rig.Yaw, 0f);
@@ -264,15 +390,21 @@ namespace Frente.Game
                 crouched = false;
                 prone = false;
             }
-            intent.Crouch = crouched;
+            intent.Crouch = crouched || (!riding && !prone && Keys.Held(Act.CrouchHold));
+            intent.Jump = jumpNow && !Busy && !riding;
             intent.Prone = prone;
             intent.Reload = reload;
             // Solo la pulsación, y solo si el núcleo la admitirá (granadas, pausa, no recargando).
-            intent.Throw = throwNow && !Busy && (session.Sim.CanThrow(mine) || session.Sim.CanPlaceAid(mine));
+            // G lanza granada; la caja de curas del Sanitario se deja con la ranura 4 y un clic (o con G, como antes).
+            bool place = throwNow || (placeNow && Gadget == 2 && mine.IsMedic);
+            intent.Throw = place && !Busy && (session.Sim.CanThrow(mine) || session.Sim.CanPlaceAid(mine));
             intent.ThrowDistance = GrenadeDistance();
-            intent.Bandage = !Busy && Keys.Held(Act.Bandage);
-            // La misma tecla rehace una barricada rota si el soldado es de Apoyo y está a su lado (F03-021).
-            intent.Rebuild = intent.Bandage;
+            // Herramientas: se mantienen con el clic izquierdo. La ranura 3 cura; la 4 construye o rehace.
+            bool using_ = captured && !Busy && Input.GetMouseButton(0);
+            bool legacy = !Busy && Keys.Held(Act.Bandage);
+            intent.Bandage = legacy || (using_ && Gadget == 1);
+            // F03-021: la tecla antigua de vendar también rehace; con las ranuras, la herramienta es la 4.
+            intent.Rebuild = legacy || (using_ && Gadget == 2 && !mine.IsMedic);
             // F03-023: subir o bajar del camión es una pulsación; conducir, un acelerador y un giro continuos.
             // Con y invertida al pasar a Unity, un giro positivo del núcleo lleva el morro hacia la derecha.
             intent.Use = useNow && !Busy;
@@ -296,8 +428,8 @@ namespace Frente.Game
                 intent.Aim = false;
                 intent.Run = false;
             }
-            intent.Fire = !Busy && !riding && !rig.BinocularsActive
-                && (fire || (captured && mine.Weapon.Automatic() && Input.GetMouseButton(0)));
+            intent.Fire = !Busy && !riding && !rig.BinocularsActive && Gadget == 0
+                && (fire || (captured && mine.Weapon.Automatic() && !SemiAuto && Input.GetMouseButton(0)));
             session.Sim.Submit(GameSession.PlayerId, session.Seat.SoldierId, intent);
         }
     }

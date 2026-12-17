@@ -702,3 +702,38 @@ Abre la **copia principal**, `C:\Users\34659\Documents\Frente1936\game`, con la 
 - La carga de demolición del Ingeniero, que sustituiría a la granada provisional, no está hecha.
 - El rediseño completo de la planta, las calles y los interiores está pendiente, igual que la integración de recursos de la investigación de `docs/research/2026-12-17-assets-comunitarios.md`.
 - Las capturas de antes y después: los agentes no ejecutan Unity (ADR 0005). Las capturas «antes» que mencionaba el usuario no llegaron a esta sesión.
+
+## Revisión 4: controles de Battlefield 6, salto, hitmarker y camión (17-12-2026, rama `fix/revision-jugable-pueblo`)
+
+Estado: **compilado y probado fuera de Unity**. Nada de esta sección se ha observado aún en Unity.
+
+### Qué se ha cambiado
+
+| Tema | Causa encontrada | Cambio |
+| --- | --- | --- |
+| X de impacto descentrada | `GUIUtility.RotateAroundPivot` recibe el pivote en píxeles de pantalla, pero el HUD dibuja con `GUI.matrix` escalada a 900 px de alto. La X solo quedaba centrada con 900 px de alto. | `Hud.HitMark` traza las diagonales sin girar la matriz. El centro es el mismo que el de la mira (`width/2`, `height/2` en unidades del HUD) a cualquier resolución, en primera y tercera persona y con visor. Blanca al acertar, roja al abatir, nada al fallar. |
+| Esquema de teclas | El esquema anterior era propio (J mapa, X pistola, M despliegue, B prismáticos). | Esquema de Battlefield 6 por defecto: WASD, Mayús, Ctrl mantenido y C alterno para agacharse, Z tumbarse, Espacio saltar o franquear, R, 1 arma, 2 pistola, 3 y 4 equipo de clase, G granada, B modo de disparo, E usar o camión, Q o botón central marca (mantener abre las órdenes), M mapa, Tab marcador, Esc pausa y, tras caer, Espacio despliega. En el camión: W, S, A/D, C cámara y E bajar. Las instalaciones antiguas migran solas las teclas que el jugador no había cambiado. Hay un botón «Restablecer el esquema Battlefield 6». |
+| Ranuras 3 y 4 | Cada clase usaba su herramienta con una tecla distinta. | Misma regla para todas: 3 son las vendas (con reanimación en el Sanitario); 4 es la herramienta de la clase (caja de curas, herramientas de Apoyo, pala del Ingeniero, prismáticos del Francotirador y del Oficial). Se elige la ranura y se usa con el clic izquierdo. |
+| Salto y franqueo | No existían. | `Simulation.Jump.cs`: una pulsación da un salto de 0,6 s. Delante de una valla, parapeto o muro bajo (obstáculo no alto) se franquea si hay sitio al otro lado y nada alto por medio. Los muros altos, las casas y los camiones no se franquean. Tumbado o en el aire no se salta. La IA no salta. |
+| El camión parecía ir marcha atrás | La IA volvía a la base marcha atrás todo el camino. | Sale marcha atrás como mucho 6 s, solo si la base queda a la espalda, y vuelve de frente. Cámara de cabina más alta y adelantada, mirando al capó; salpicadero con relojes y palanca. |
+| La mano tapaba la mira del subfusil | El pulgar de la mano de apoyo, girado 25°, llegaba a la altura del alza. | Mano más baja (y −0,065) y menos girada (8°). |
+| Visor lento | La sensibilidad al apuntar (0,75) se sumaba a la reducción por campo de visión. | 1,0 por defecto. |
+
+### Comprobaciones hechas
+
+- `dotnet test tests/Frente.Core.Tests`: 123 de 123, con 3 pruebas nuevas de salto en `JumpTests.cs` (franquea el parapeto bajo y aterriza fuera de colisión; no atraviesa un muro alto; mantener la tecla da un solo salto y tumbado no se salta).
+- `dotnet build tests/Unity.CompileCheck`: 0 errores y 0 advertencias.
+- `tests/benchmarks`: OK.
+- Pueblo de la Vega, semillas 1 a 12: 7–5 y atasco medio del 6,50 % (antes 6,67 %). `VillageBotsSpendLittleTimeExposedInStreets` sigue por debajo de 80 por mil. Con el camión de vuelta de frente todo el camino llegaba a 82,3; por eso se mantiene una salida corta marcha atrás.
+
+### Ruta de cinco minutos en Unity
+
+1. Menú: el pie dice «revisión 4». En Configuración › Controles aparece «Restablecer el esquema Battlefield 6».
+2. Entrenamiento: corre con Mayús, agáchate con C y con Ctrl mantenido, túmbate con Z y levántate con Espacio.
+3. Corre hacia el parapeto bajo y pulsa Espacio: debe cruzarlo. Contra el muro alto, solo salta.
+4. Apunta con el botón derecho y acierta a una diana: la X sale sobre la mira, blanca al acertar y roja al abatir. Repite en tercera persona (V) y con otra resolución.
+5. Recarga con R, saca la pistola con 2, vuelve con 1 y abre el mapa con M.
+6. En el Pueblo de la Vega, sube al camión con E, cambia la cámara con C y conduce con W, S y A/D. Baja con E.
+7. Como Francotirador, mira por el visor y comprueba que el disparo va al centro. Pulsa 4 y mantén el clic para los prismáticos.
+
+Qué anotar si algo falla: la resolución, la vista (primera, tercera o visor) y la línea de `Editor.log`.

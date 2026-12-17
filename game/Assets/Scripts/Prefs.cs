@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace Frente.Game
@@ -7,7 +7,9 @@ namespace Frente.Game
     public enum Act
     {
         Forward, Back, Left, Right, Run, Crouch, Prone, Reload, NextSoldier, Deploy, View, Spectate,
-        OrderSector, OrderFollow, OrderPlan, Interface, Up, Down, Bandage, Grenade, Use, TacticalMap, SwitchWeapon, Binoculars
+        OrderSector, OrderFollow, OrderPlan, Interface, Up, Down, Bandage, Grenade, Use, TacticalMap, SwitchWeapon, Binoculars,
+        // Esquema de Battlefield 6 (revisión 4). Se añaden al final: las teclas guardadas van por nombre.
+        CrouchHold, Jump, Primary, Sidearm, Gadget1, Gadget2, FireMode, Mark, Scoreboard, VehicleCamera
     }
 
     /// <summary>
@@ -33,7 +35,9 @@ namespace Frente.Game
         public static bool VSync = true;
         public static float Fov = 75f;
         public static float Sensitivity = 1f;
-        public static float AimSensitivity = 0.75f;
+        // Revisión 4: 1,0 por defecto. El giro ya se reduce en proporción al aumento (campo de visión), como el
+        // «apuntado uniforme» de Battlefield; con 0,75 encima, el visor quedaba demasiado lento.
+        public static float AimSensitivity = 1f;
         public static bool InvertY;
         public static float Master = 0.85f;
         public static float Music = 0.5f;
@@ -49,15 +53,33 @@ namespace Frente.Game
             "Avanzar", "Retroceder", "Izquierda", "Derecha", "Correr", "Agacharse", "Cuerpo a tierra", "Recargar",
             "Siguiente soldado", "Despliegue", "Primera o tercera persona", "Observar la batalla",
             "Orden: al sector que miras", "Orden: conmigo", "Orden: plan general", "Cambiar la interfaz",
-            "Cámara libre: subir", "Cámara libre: bajar", "Vendarse", "Lanzar granada", "Subir o bajar del camión", "Mapa táctico", "Cambiar de arma", "Prismáticos"
+            "Cámara libre: subir", "Cámara libre: bajar", "Usar herramienta (alternativa)", "Lanzar granada", "Usar · subir o bajar del camión", "Mapa táctico", "Alternar arma", "Prismáticos (alternativa)",
+            "Agacharse (mantener)", "Saltar o franquear", "Arma principal", "Pistola", "Equipo de clase 1", "Equipo de clase 2", "Modo de disparo", "Marcar · mantener: órdenes", "Marcador (mantener)", "Cámara del vehículo"
         };
 
+        /// <summary>
+        /// Esquema predeterminado: el de Battlefield 6 en PC para las acciones que comparten ambos juegos.
+        /// C alterna agacharse a pie y cambia la cámara en el camión; E y Q solo mueven la cámara libre al
+        /// observar. Ninguna otra tecla se repite en un mismo contexto.
+        /// </summary>
         private static readonly KeyCode[] Defaults =
+        {
+            KeyCode.W, KeyCode.S, KeyCode.A, KeyCode.D, KeyCode.LeftShift, KeyCode.C, KeyCode.Z, KeyCode.R,
+            KeyCode.N, KeyCode.None, KeyCode.V, KeyCode.F, KeyCode.T, KeyCode.Y, KeyCode.H, KeyCode.F2,
+            KeyCode.E, KeyCode.Q, KeyCode.None, KeyCode.G, KeyCode.E, KeyCode.M, KeyCode.None, KeyCode.None,
+            KeyCode.LeftControl, KeyCode.Space, KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.Alpha4, KeyCode.B, KeyCode.Q, KeyCode.Tab, KeyCode.C
+        };
+
+        /// <summary>Esquema anterior (hasta la revisión 3). Una tecla guardada igual que esta no la eligió el jugador.</summary>
+        private static readonly KeyCode[] OldDefaults =
         {
             KeyCode.W, KeyCode.S, KeyCode.A, KeyCode.D, KeyCode.LeftShift, KeyCode.C, KeyCode.Z, KeyCode.R,
             KeyCode.Tab, KeyCode.M, KeyCode.V, KeyCode.F, KeyCode.T, KeyCode.Y, KeyCode.H, KeyCode.F2,
             KeyCode.E, KeyCode.Q, KeyCode.N, KeyCode.G, KeyCode.E, KeyCode.J, KeyCode.X, KeyCode.B
         };
+
+        public const int Scheme = 2;
+        public const string SchemeName = "Battlefield 6";
 
         public static readonly KeyCode[] Keys = (KeyCode[])Defaults.Clone();
 
@@ -73,7 +95,7 @@ namespace Frente.Game
             VSync = PlayerPrefs.GetInt("vsync", 1) == 1;
             Fov = PlayerPrefs.GetFloat("campo_vision", 75f);
             Sensitivity = PlayerPrefs.GetFloat("sensibilidad", 1f);
-            AimSensitivity = PlayerPrefs.GetFloat("sensibilidad_apuntando", 0.75f);
+            AimSensitivity = PlayerPrefs.GetFloat("sensibilidad_apuntando", 1f);
             InvertY = PlayerPrefs.GetInt("invertir_y", 0) == 1;
             Master = PlayerPrefs.GetFloat("volumen", 0.85f);
             Music = PlayerPrefs.GetFloat("volumen_musica", 0.5f);
@@ -83,11 +105,16 @@ namespace Frente.Game
             Crosshair = PlayerPrefs.GetInt("mira", 0);
             Hints = PlayerPrefs.GetInt("consejos", 1) == 1;
             Language = 0;
+            // Instalaciones anteriores: las teclas que seguían en el esquema viejo pasan al nuevo; las que
+            // el jugador cambió a mano se conservan.
+            bool migrate = PlayerPrefs.GetInt("esquema_teclas", 1) < Scheme;
             for (int i = 0; i < Keys.Length; i++)
             {
                 int stored = PlayerPrefs.GetInt("tecla_" + (Act)i, (int)Defaults[i]);
+                if (migrate && i < OldDefaults.Length && stored == (int)OldDefaults[i]) stored = (int)Defaults[i];
                 Keys[i] = (KeyCode)stored;
             }
+            if (migrate) PlayerPrefs.SetInt("esquema_teclas", Scheme);
             Clamp();
         }
 

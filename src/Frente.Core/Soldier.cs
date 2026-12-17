@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace Frente.Core
 {
@@ -63,6 +63,8 @@ namespace Frente.Core
         public double Turn;
         /// <summary>F03-032: pasar del arma larga a la pistola o al revés. Es una pulsación.</summary>
         public bool SwitchWeapon;
+        /// <summary>Saltar, o franquear el obstáculo bajo que hay delante. Es una pulsación y no se guarda.</summary>
+        public bool Jump;
 
         public void Sync(StateCodec c)
         {
@@ -138,6 +140,11 @@ namespace Frente.Core
         /// <summary>Tumbado. También cuenta como agachado para ocultarse y cubrirse.</summary>
         public bool Prone;
         public double Speed;
+        /// <summary>Salto del jugador: paso en que despegó (sin saltar, muy negativo). No se guarda: dura 0,6 s.</summary>
+        public int JumpTick = -1000;
+        /// <summary>Franqueo en curso: del punto de despegue al de aterrizaje, por encima de un obstáculo bajo.</summary>
+        public bool Vaulting;
+        public double VaultFromX, VaultFromY, VaultToX, VaultToY;
         public double Health = 100.0;
         public const int BandageDuration = 4 * Simulation.TicksPerSecond;
         public const double BandageRecovery = 70.0;

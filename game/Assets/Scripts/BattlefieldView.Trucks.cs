@@ -1,4 +1,4 @@
-using Frente.Core;
+﻿using Frente.Core;
 using UnityEngine;
 
 namespace Frente.Game
@@ -117,6 +117,11 @@ namespace Frente.Game
             TruckBox(r, -0.45f, CabFloor + 0.38f, 1.6f, 0.55f, 0.08f, 0.5f, seat);
             TruckBox(r, 0.45f, CabFloor + 0.38f, 1.6f, 0.55f, 0.08f, 0.5f, seat);
             Part(Shapes.Disc, r, new Vector3(-0.45f, 1.62f, 2.28f), new Vector3(0.36f, 0.03f, 0.36f), dark).localRotation = Quaternion.Euler(-60f, 0f, 0f);
+            // Revisión 4: salpicadero con dos relojes y palanca de cambios, para que la cabina se lea desde dentro.
+            TruckBox(r, 0f, 1.5f, 2.34f, 1.8f, 0.22f, 0.12f, dark);
+            for (int g = 0; g < 2; g++)
+                Part(Shapes.Disc, r, new Vector3(-0.62f + g * 0.22f, 1.55f, 2.27f), new Vector3(0.14f, 0.02f, 0.14f), metal).localRotation = Quaternion.Euler(-90f, 0f, 0f);
+            TruckBox(r, 0f, CabFloor + 0.35f, 1.95f, 0.05f, 0.6f, 0.05f, metal).localRotation = Quaternion.Euler(-20f, 0f, 0f);
             // Morro: capó, radiador, faros y parachoques. Más corto de lo habitual para respetar la caja de 6 m.
             TruckBox(r, 0f, 1.35f, 2.77f, 1.5f, 0.72f, 0.46f, paint);
             TruckBox(r, 0f, 1.32f, 3.0f - 0.03f, 1.1f, 0.62f, 0.05f, metal);

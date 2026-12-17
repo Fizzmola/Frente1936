@@ -1,0 +1,101 @@
+using System;
+
+namespace Frente.Core
+{
+    /// <summary>
+    /// Salto y franqueo del jugador, como en Battlefield: una pulsación salta; delante de una valla,
+    /// un parapeto o un muro bajo, la misma pulsación lo cruza si al otro lado hay sitio. Los muros
+    /// altos, las casas y los camiones no se franquean. La IA no salta: su navegación no lo necesita.
+    /// </summary>
+    public sealed partial class Simulation
+    {
+        /// <summary>0,6 s en el aire.</summary>
+        public const int JumpTicks = 12;
+        /// <summary>Hasta 1,4 m por delante se busca el obstáculo bajo; se aterriza como mucho 3 m más allá del primer contacto.</summary>
+        public const double VaultReach = 1.4;
+        public const double VaultLanding = 3.0;
+
+        public bool Airborne(Soldier s)
+        {
+            return Tick - s.JumpTick < JumpTicks;
+        }
+
+        /// <summary>Altura del cuerpo sobre el suelo (m), con la mezcla entre pasos para que el arco sea suave.</summary>
+        public double JumpHeight(Soldier s, double blend)
+        {
+            double t = (Tick - s.JumpTick + blend) / JumpTicks;
+            if (t <= 0.0 || t >= 1.0) return 0.0;
+            return (s.Vaulting ? 1.1 : 0.5) * Math.Sin(Math.PI * t);
+        }
+
+        /// <summary>Devuelve si despegó. Tumbado, montado o ya en el aire no se salta.</summary>
+        private bool TryJump(Soldier s, double dirX, double dirY)
+        {
+            if (!s.Alive || s.Riding >= 0 || s.Prone || Airborne(s)) return false;
+            double n = Math.Sqrt(dirX * dirX + dirY * dirY);
+            if (n < 1e-6) { dirX = s.LookX; dirY = s.LookY; n = Math.Sqrt(dirX * dirX + dirY * dirY); }
+            if (n < 1e-6) return false;
+            dirX /= n;
+            dirY /= n;
+            s.JumpTick = Tick;
+            s.Vaulting = false;
+            double landX, landY;
+            if (VaultTarget(s, dirX, dirY, out landX, out landY))
+            {
+                s.Vaulting = true;
+                s.VaultFromX = s.X;
+                s.VaultFromY = s.Y;
+                s.VaultToX = landX;
+                s.VaultToY = landY;
+            }
+            return true;
+        }
+
+        /// <summary>Punto libre al otro lado del primer obstáculo bajo delante; falso si es alto o no hay sitio.</summary>
+        public bool VaultTarget(Soldier s, double dirX, double dirY, out double landX, out double landY)
+        {
+            landX = s.X;
+            landY = s.Y;
+            for (double d = 0.2; d <= VaultReach; d += 0.1)
+            {
+                double px = s.X + dirX * d, py = s.Y + dirY * d;
+                Obstacle o = World.Blocking(px, py);
+                if (o == null)
+                {
+                    // Un camión delante no se salta.
+                    if (Collides(px, py)) return false;
+                    continue;
+                }
+                if (o.Tall) return false;
+                for (double e = d + 0.2; e <= d + VaultLanding; e += 0.1)
+                {
+                    double qx = s.X + dirX * e, qy = s.Y + dirY * e;
+                    if (Collides(qx, qy)) continue;
+                    // Nada alto entre el despegue y el aterrizaje (una tapia detrás de la valla, una esquina).
+                    if (!World.LineOfSight(s.X, s.Y, qx, qy)) return false;
+                    landX = qx;
+                    landY = qy;
+                    return true;
+                }
+                return false;
+            }
+            return false;
+        }
+
+        /// <summary>Durante un franqueo el cuerpo sigue el arco y no anda. Devuelve si lo ha movido.</summary>
+        private bool CarryVault(Soldier s)
+        {
+            if (!s.Vaulting) return false;
+            if (!Airborne(s))
+            {
+                s.Vaulting = false;
+                return false;
+            }
+            double t = Math.Min(1.0, (Tick - s.JumpTick + 1.0) / JumpTicks);
+            s.X = s.VaultFromX + (s.VaultToX - s.VaultFromX) * t;
+            s.Y = s.VaultFromY + (s.VaultToY - s.VaultFromY) * t;
+            if (t >= 1.0) s.Vaulting = false;
+            return true;
+        }
+    }
+}

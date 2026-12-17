@@ -272,13 +272,13 @@ namespace Frente.Game
                 }
                 else
                 {
-                    Look.Text(new Rect(x, y, w, 40f), "Solo el jefe (★) da órdenes. Despliega como jefe con " + Keys.Name(Act.Deploy) + ".", Look.Tiny, Look.PaperDim);
+                    Look.Text(new Rect(x, y, w, 40f), "Solo el jefe (★) da órdenes. Despliega como jefe desde la pausa (Esc › Cambiar de clase).", Look.Tiny, Look.PaperDim);
                     y += 44f;
                 }
             }
             else
             {
-                Look.Text(new Rect(x, y, w, 40f), side < 0 ? "Observas la batalla: ves a los dos bandos." : "Sin soldado: despliega con " + Keys.Name(Act.Deploy) + ".", Look.Tiny, Look.PaperDim);
+                Look.Text(new Rect(x, y, w, 40f), side < 0 ? "Observas la batalla: ves a los dos bandos." : "Sin soldado: despliega con " + Keys.Name(Act.Jump) + ".", Look.Tiny, Look.PaperDim);
                 y += 44f;
             }
             Look.Fill(new Rect(x, y, w, 1f), Look.PaperDim);

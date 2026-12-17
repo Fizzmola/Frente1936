@@ -1,4 +1,4 @@
-using Frente.Core;
+﻿using Frente.Core;
 using UnityEngine;
 
 namespace Frente.Game
@@ -22,7 +22,10 @@ namespace Frente.Game
             "Abate un blanco a unos 100 m",
             "Abate un blanco a unos 150 m o más",
             "Da una orden a la escuadra",
-            "Cambia de soldado"
+            "Cambia de soldado",
+            "Salta o franquea el parapeto bajo",
+            "Saca la pistola",
+            "Abre el mapa táctico"
         };
 
         private GameSession session;
@@ -94,6 +97,10 @@ namespace Frente.Game
             if (me.Intent.Aim) Mark(4);
             if (me.ReloadUntil > session.Sim.Tick) Mark(6);
             if (session.OrdersGiven != orders) Mark(10);
+            if (session.Sim.Airborne(me)) Mark(12);
+            if (me.Slot == 1) Mark(13);
+            PlayerInput input = GetComponent<PlayerInput>();
+            if (input != null && input.MapOpen) Mark(14);
         }
 
         private void OnGUI()
@@ -129,13 +136,16 @@ namespace Frente.Game
             {
                 case 0: return "Avanza con " + Keys.Name(Act.Forward) + ".";
                 case 1: return "Mantén " + Keys.Name(Act.Run) + " mientras avanzas.";
-                case 2: return "Pulsa " + Keys.Name(Act.Crouch) + " para agacharte.";
+                case 2: return "Pulsa " + Keys.Name(Act.Crouch) + " o mantén " + Keys.Name(Act.CrouchHold) + " para agacharte.";
                 case 3: return "Pulsa " + Keys.Name(Act.Prone) + " para tumbarte.";
                 case 4: return "Mantén el botón derecho para apuntar.";
                 case 5: return "Pulsa el botón izquierdo para disparar.";
                 case 6: return "Pulsa " + Keys.Name(Act.Reload) + " después de disparar.";
                 case 10: return "Con el jefe (★), pulsa " + Keys.Name(Act.OrderFollow) + " para reunir a la escuadra.";
                 case 11: return "Pulsa " + Keys.Name(Act.NextSoldier) + " para tomar otro soldado.";
+                case 12: return "Corre hacia el parapeto bajo y pulsa " + Keys.Name(Act.Jump) + ".";
+                case 13: return "Pulsa " + Keys.Name(Act.Sidearm) + " para la pistola y " + Keys.Name(Act.Primary) + " para volver al arma principal.";
+                case 14: return "Pulsa " + Keys.Name(Act.TacticalMap) + " para el mapa táctico.";
                 default: return "Apunta a una diana de la distancia indicada. Vuelven por tandas.";
             }
         }

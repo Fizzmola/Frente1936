@@ -35,7 +35,7 @@ namespace Frente.Game
             if (building) text = "LEVANTANDO SACOS TERREROS…";
             else if (sim.SandbagsOccupied(near)) text = "Hay alguien en el sitio: no se pueden levantar";
             else if (near.DistanceTo(me.X, me.Y) > Sandbags.Reach) text = "Acércate más para levantar los sacos";
-            else text = "[" + Keys.Name(Act.Bandage) + "] Levantar sacos terreros (quieto, 8 s)";
+            else text = "[" + ToolKey(2) + "] Levantar sacos terreros (quieto, 8 s)";
             Rect box = new Rect(24f, height - 130f, 360f, 34f);
             Look.Fill(box, Look.InkSoft);
             Look.Text(new Rect(box.x + 12f, box.y + 4f, 340f, 22f), text, Look.Small, building ? Look.Gold : Look.Paper);
@@ -55,7 +55,7 @@ namespace Frente.Game
             else if (near.RebuiltBy(me.Side)) text = "Tu bando ya rehízo esta barricada";
             else if (sim.GapOccupied(near)) text = "Hay alguien en el hueco: no se puede rehacer";
             else if (near.DistanceTo(me.X, me.Y) > Barricade.RebuildReach) text = "Acércate más para rehacer la barricada";
-            else text = "[" + Keys.Name(Act.Bandage) + "] Rehacer la barricada (quieto, una vez por bando)";
+            else text = "[" + ToolKey(2) + "] Rehacer la barricada (quieto, una vez por bando)";
             Rect box = new Rect(24f, height - 130f, 360f, 34f);
             Look.Fill(box, Look.InkSoft);
             Look.Text(new Rect(box.x + 12f, box.y + 4f, 340f, 22f), text, Look.Small, building ? Look.Gold : Look.Paper);
@@ -75,6 +75,7 @@ namespace Frente.Game
                 if (Mathf.Abs((float)v.Speed) > 1.5f) text = "Frena para bajar";
                 else if (sim.ExitPoint(me) == null) text = "No hay sitio para bajar";
                 else text = "[" + Keys.Name(Act.Use) + "] Bajar";
+                text += "  ·  [" + Keys.Name(Act.VehicleCamera) + "] cámara";
                 if (me.Seat == 0) text += "  ·  conduces";
                 // Velocímetro: m/s del núcleo a km/h.
                 int kmh = Mathf.RoundToInt(Mathf.Abs((float)v.Speed) * 3.6f);
@@ -260,6 +261,7 @@ namespace Frente.Game
                 if (Prefs.Hud < 2 && !rig.ScopeActive && !rig.BinocularsActive) Markers();
                 if (diagnosis) Thoughts();
                 if (!waiting) Fighter();
+                if (Keys.Held(Act.Scoreboard) && !input.Busy && session.Seat != null) Scoreboard();
                 if (!waiting && !input.Busy) ControlsHelp();
                 if (full && !input.MapOpen) Map();
                 News();
@@ -366,6 +368,64 @@ namespace Frente.Game
                 Look.Frame(r, c, 2f);
                 Look.Text(r, Tag(s), CenterBold(), Color.white);
                 Look.Text(new Rect(r.x - 14f, r.yMax + 1f, chip + 28f, 16f), s.Name, CenterTiny(), Look.Paper);
+            }
+        }
+
+        /// <summary>Marcador (Tab mantenido): cada soldado de los dos bandos con su clase, bajas causadas y caídas.</summary>
+        private void Scoreboard()
+        {
+            Simulation sim = session.Sim;
+            Rect box = new Rect(width / 2f - 460f, 90f, 920f, Mathf.Min(height - 180f, 640f));
+            Look.Panel(box);
+            int mine = session.Seat.SoldierId;
+            for (int side = 0; side < 2; side++)
+            {
+                float x = box.x + 24f + side * 450f;
+                float y = box.y + 16f;
+                Look.Text(new Rect(x, y, 420f, 28f), SideName[side].ToUpper() + " · refuerzos " + sim.Reinforcements[side] + " · sectores " + sim.SectorsOwned(side), Look.Small, Look.Side[side]);
+                y += 30f;
+                Look.Text(new Rect(x, y, 420f, 20f), "ESC.   CLASE                    ABATIDOS   CAÍDAS", Look.Tiny, Look.PaperDim);
+                y += 22f;
+                float row = Mathf.Min(22f, (box.yMax - y - 12f) / 24f);
+                foreach (Soldier s in sim.Soldiers)
+                {
+                    if (s.Side != side || y > box.yMax - row) continue;
+                    Color c = s.Id == mine ? Look.Gold : s.Alive ? Look.Paper : Look.PaperDim;
+                    if (s.Id == mine) Look.Fill(new Rect(x - 4f, y, 424f, row), new Color(1f, 1f, 1f, 0.06f));
+                    Look.Text(new Rect(x, y, 50f, row), (s.SquadIndex + 1).ToString(), Look.Tiny, c);
+                    Look.Text(new Rect(x + 50f, y, 220f, row), ClassName[s.Kind] + (s.Role == Role.Leader ? " ★" : "") + (s.ControllerId == GameSession.PlayerId ? " (tú)" : ""), Look.Tiny, c);
+                    Look.Text(new Rect(x + 280f, y, 60f, row), s.Kills.ToString(), Look.Tiny, c);
+                    Look.Text(new Rect(x + 360f, y, 60f, row), s.Deaths.ToString(), Look.Tiny, c);
+                    y += row;
+                }
+            }
+        }
+
+        /// <summary>Tecla de la ranura de equipo y cómo se usa, para los avisos.</summary>
+        public static string ToolKey(int slot)
+        {
+            return Keys.Name(slot == 1 ? Act.Gadget1 : Act.Gadget2) + " y clic";
+        }
+
+        /// <summary>
+        /// X de impacto centrada en (x, y). Antes se giraba con GUIUtility.RotateAroundPivot, que toma el
+        /// pivote en píxeles de pantalla mientras el HUD dibuja con la matriz escalada a 900 de alto: la X
+        /// solo quedaba centrada a 900 px. Ahora cada brazo se traza en diagonal, sin girar la matriz.
+        /// </summary>
+        public static void HitMark(float x, float y, Color c)
+        {
+            const float inner = 7f, outer = 17f, step = 1.5f;
+            for (int pass = 0; pass < 2; pass++)
+            {
+                float size = pass == 0 ? 4.5f : 2.5f;
+                Color color = pass == 0 ? new Color(0f, 0f, 0f, 0.8f) : c;
+                for (float d = inner; d <= outer; d += step)
+                {
+                    Look.Fill(new Rect(x + d - size / 2f, y + d - size / 2f, size, size), color);
+                    Look.Fill(new Rect(x - d - size / 2f, y + d - size / 2f, size, size), color);
+                    Look.Fill(new Rect(x + d - size / 2f, y - d - size / 2f, size, size), color);
+                    Look.Fill(new Rect(x - d - size / 2f, y - d - size / 2f, size, size), color);
+                }
             }
         }
 
@@ -545,16 +605,16 @@ namespace Frente.Game
                 int duration = reviving ? Simulation.ReviveDuration : me.IsMedic ? Soldier.MedicDuration : Soldier.BandageDuration;
                 Rect bandage = new Rect(24f, height - 130f, 300f, 34f);
                 Look.Fill(bandage, Look.InkSoft);
-                string text = reviving ? (bandaging ? "REANIMANDO…" : "[" + Keys.Name(Act.Bandage) + "] Reanimar (quieto)") : other
-                    ? (bandaging ? "VENDANDO A " + ClassName[patient.Kind].ToUpper() + "…" : "[" + Keys.Name(Act.Bandage) + "] Vendar a " + ClassName[patient.Kind].ToLower() + " (quieto)")
-                    : (bandaging ? "VENDANDO…" : "HERIDO · mantén " + Keys.Name(Act.Bandage) + " sin moverte");
+                string text = reviving ? (bandaging ? "REANIMANDO…" : "[" + ToolKey(1) + "] Reanimar (quieto)") : other
+                    ? (bandaging ? "VENDANDO A " + ClassName[patient.Kind].ToUpper() + "…" : "[" + ToolKey(1) + "] Vendar a " + ClassName[patient.Kind].ToLower() + " (quieto)")
+                    : (bandaging ? "VENDANDO…" : "HERIDO · " + ToolKey(1) + " (mantén) sin moverte");
                 Look.Text(new Rect(bandage.x + 12f, bandage.y + 4f, 275f, 22f), text, Look.Small, bandaging ? Look.Gold : Look.Paper);
                 if (bandaging) Look.Bar(new Rect(bandage.x + 12f, bandage.y + 25f, 276f, 5f),
                     me.BandageProgress / (float)duration, Look.Gold);
             }
             if (mine) TruckPrompt(sim, me, height, width);
             if (mine && sim.CanPlaceAid(me))
-                Look.Text(new Rect(30f, height - 157f, 290f, 22f), "[" + Keys.Name(Act.Grenade) + "] Dejar caja de curas (quieto)", Look.Small, Look.Paper);
+                Look.Text(new Rect(30f, height - 157f, 290f, 22f), "[" + Keys.Name(Act.Gadget2) + " y clic, o " + Keys.Name(Act.Grenade) + "] Dejar caja de curas (quieto)", Look.Small, Look.Paper);
             // F03-021: Apoyo junto a una barricada rota. El núcleo decide; aquí solo se explica por qué sí o no.
             if (mine && onFoot && patient == null && me.Kind == Barricade.BuilderKind) RebuildPrompt(sim, me, height);
             if (mine && onFoot && patient == null && me.Kind == Arsenal.Engineer) SandbagPrompt(sim, me, height);
@@ -568,13 +628,14 @@ namespace Frente.Game
                 Look.Fill(ammo, Look.InkSoft);
                 Look.Text(new Rect(ammo.x, ammo.y + 2f, 150f, 46f), reloading ? "··" : me.Rounds.ToString(), Look.Big, low ? Look.Bad : Look.Paper);
                 Look.Text(new Rect(ammo.x + 156f, ammo.y + 16f, 80f, 24f), "/ " + me.MagazineSize(), Look.Body, Look.PaperDim);
-                string weaponLabel = me.Weapon.PlayerIntervalTicks > 0 ? "DP · AUTOMÁTICO" : me.Weapon.Name.ToUpper();
+                string weaponLabel = me.Weapon.Name.ToUpper() + (me.Weapon.Automatic() ? (input.SemiAuto ? " · TIRO A TIRO" : " · AUTOMÁTICO") : "");
+                if (input.Gadget != 0) weaponLabel = "EN LA MANO: " + PlayerInput.GadgetName(session.Sim, me, input.Gadget).ToUpper();
                 Look.Text(new Rect(ammo.x + 12f, ammo.y + 46f, 220f, 20f), reloading ? "RECARGANDO…" : weaponLabel, Look.Tiny, reloading ? Look.Gold : Look.PaperDim);
                 // F03-033: la otra arma y sus cartuchos, pequeño, debajo.
                 if (me.HasSidearm)
                 {
                     Weapon other = me.Slot == 1 ? me.Primary : me.Secondary;
-                    Look.Text(new Rect(ammo.x + 12f, ammo.y + 62f, 220f, 18f), Keys.Name(Act.SwitchWeapon) + ": " + other.Name + " " + me.OtherRounds, Look.Tiny, Look.PaperDim);
+                    Look.Text(new Rect(ammo.x + 12f, ammo.y + 62f, 220f, 18f), Keys.Name(me.Slot == 1 ? Act.Primary : Act.Sidearm) + ": " + other.Name + " " + me.OtherRounds, Look.Tiny, Look.PaperDim);
                 }
             }
             if (onFoot && (me.Kind == Arsenal.Assault || (me.Kind == Arsenal.Engineer && sim.FieldKits))
@@ -599,18 +660,7 @@ namespace Frente.Game
             bool killed = Time.unscaledTime < killUntil;
             if (mine && !input.Busy && (killed || Time.unscaledTime < hitUntil))
             {
-                Color c = killed ? Look.Bad : Color.white;
-                Matrix4x4 before = GUI.matrix;
-                GUIUtility.RotateAroundPivot(45f, new Vector2(x, y));
-                for (int arm = 0; arm < 4; arm++)
-                {
-                    bool vertical = arm >= 2;
-                    float offset = arm % 2 == 0 ? -25f : 12f;
-                    Rect line = vertical ? new Rect(x - 1.5f, y + offset, 3f, 13f) : new Rect(x + offset, y - 1.5f, 13f, 3f);
-                    Look.Fill(new Rect(line.x - 1f, line.y - 1f, line.width + 2f, line.height + 2f), Color.black);
-                    Look.Fill(line, c);
-                }
-                GUI.matrix = before;
+                HitMark(x, y, killed ? Look.Bad : Color.white);
             }
             if (Time.time < hurtUntil) Hurt(subject, x, y);
             float pain = Mathf.Clamp01((0.45f - health) / 0.45f);
@@ -629,7 +679,7 @@ namespace Frente.Game
             if (session.Sim.Tick < 30 * Simulation.TicksPerSecond)
             {
                 hint = Keys.Name(Act.Forward) + Keys.Name(Act.Left) + Keys.Name(Act.Back) + Keys.Name(Act.Right) + " moverse · botón derecho: apuntar · " + Keys.Name(Act.Run) + ": correr · "
-                     + Keys.Name(Act.Crouch) + ": agacharse · " + Keys.Name(Act.Prone) + ": cuerpo a tierra · " + Keys.Name(Act.Reload) + ": recargar · " + Keys.Name(Act.Deploy) + ": despliegue · Esc: pausa";
+                     + Keys.Name(Act.Crouch) + ": agacharse · " + Keys.Name(Act.Prone) + ": cuerpo a tierra · " + Keys.Name(Act.Jump) + ": saltar · " + Keys.Name(Act.Reload) + ": recargar · " + Keys.Name(Act.TacticalMap) + ": mapa · Esc: pausa";
             }
             else if (me.Role == Role.Leader)
             {
@@ -772,24 +822,24 @@ namespace Frente.Game
                     ? "Conducir " + Keys.Name(Act.Forward) + ": acelerar · " + Keys.Name(Act.Back) + ": frenar y marcha atrás · " + Keys.Name(Act.Left) + "/" + Keys.Name(Act.Right) + ": girar"
                     : "Vas de pasajero")
                     + " · " + Keys.Name(Act.Use) + ": bajar (con el camión casi parado)";
-                if (Prefs.Hud != 1) line2 = Keys.Name(Act.View) + ": primera o tercera persona · " + Keys.Name(Act.NextSoldier) + ": otro soldado · " + Keys.Name(Act.Interface) + ": ocultar o reducir esta ayuda";
+                if (Prefs.Hud != 1) line2 = Keys.Name(Act.VehicleCamera) + ": cámara de cabina o de fuera · " + Keys.Name(Act.NextSoldier) + ": otro soldado · " + Keys.Name(Act.Interface) + ": ocultar o reducir esta ayuda";
             }
             else if (Prefs.Hud == 1)
             {
-                line1 = Keys.Name(Act.Run) + ": correr · " + Keys.Name(Act.Crouch) + ": agacharse · " + Keys.Name(Act.Prone) + ": tumbarse · botón der.: apuntar · "
+                line1 = Keys.Name(Act.Run) + ": correr · " + Keys.Name(Act.Crouch) + ": agacharse · " + Keys.Name(Act.Prone) + ": tumbarse · " + Keys.Name(Act.Jump) + ": saltar · botón der.: apuntar · "
                       + Keys.Name(Act.Interface) + ": interfaz" + (me.Kind == Arsenal.Assault ? " · " + Keys.Name(Act.Grenade) + ": granada" : "");
             }
             else
             {
                 line1 = "Moverse " + Keys.Name(Act.Forward) + Keys.Name(Act.Left) + Keys.Name(Act.Back) + Keys.Name(Act.Right) + " · " + Keys.Name(Act.Run) + ": correr · "
                       + Keys.Name(Act.Crouch) + ": agacharse · " + Keys.Name(Act.Prone) + ": tumbarse · botón der.: apuntar · botón izq.: disparar · "
-                      + Keys.Name(Act.Reload) + ": recargar · " + (me.HasSidearm ? Keys.Name(Act.SwitchWeapon) + ": cambiar de arma · " : "") + Keys.Name(Act.Bandage) + ": vendar";
-                line2 = Keys.Name(Act.NextSoldier) + ": otro soldado · " + Keys.Name(Act.View) + ": primera o tercera persona · " + Keys.Name(Act.Deploy) + ": desplegar · "
-                      + Keys.Name(Act.OrderSector) + "/" + Keys.Name(Act.OrderFollow) + "/" + Keys.Name(Act.OrderPlan) + ": órdenes (sector/conmigo/plan) · "
-                      + Keys.Name(Act.Interface) + ": ocultar o reducir esta ayuda" + grenade
-                      + (me.Kind == Barricade.BuilderKind ? " · " + Keys.Name(Act.Bandage) + " junto a una barricada rota: rehacerla" : "")
-                      + (me.Kind == Arsenal.Engineer ? " · " + Keys.Name(Act.Bandage) + " junto a un anclaje: levantar sacos" : "")
-                      + " · " + Keys.Name(Act.Use) + ": subir al camión (junto a él)";
+                      + Keys.Name(Act.Jump) + ": saltar o franquear · " + Keys.Name(Act.Reload) + ": recargar · " + Keys.Name(Act.Primary) + (me.HasSidearm ? "/" + Keys.Name(Act.Sidearm) : "") + ": armas · "
+                      + Keys.Name(Act.Gadget1) + (PlayerInput.GadgetName(session.Sim, me, 2) != "" ? "/" + Keys.Name(Act.Gadget2) : "") + ": equipo (" + PlayerInput.GadgetName(session.Sim, me, 1).ToLower()
+                      + (PlayerInput.GadgetName(session.Sim, me, 2) != "" ? ", " + PlayerInput.GadgetName(session.Sim, me, 2).ToLower() : "") + ") y clic para usarlo";
+                line2 = Keys.Name(Act.TacticalMap) + ": mapa · " + Keys.Name(Act.Mark) + ": marcar (mantener: órdenes) · " + Keys.Name(Act.Scoreboard) + ": marcador · "
+                      + Keys.Name(Act.FireMode) + ": modo de disparo · " + Keys.Name(Act.View) + ": primera o tercera persona · " + Keys.Name(Act.NextSoldier) + ": otro soldado · "
+                      + Keys.Name(Act.Interface) + ": ayuda" + grenade
+                      + " · " + Keys.Name(Act.Use) + ": usar y subir al camión";
             }
             float w = Mathf.Min(width - 700f, 1100f);
             float x = (width - w) / 2f;
@@ -961,9 +1011,16 @@ namespace Frente.Game
                 int left = Mathf.Max(0, session.Seat.WaitingUntil - sim.Tick + Simulation.TicksPerSecond - 1) / Simulation.TicksPerSecond;
                 Look.Text(new Rect(50f, height - 112f, 800f, 30f), "Has caído. Despliegue automático en " + left + " s con tus preferencias.", Look.Body, Look.Paper);
             }
-            if (Look.Button(new Rect(list.x, height - 66f, list.width, 50f), label2, true, false, Look.Heading)) Join(first, -1);
+            if (Look.Button(new Rect(list.x, height - 66f, list.width, 50f), label2 + "  [" + Keys.Name(Act.Jump) + "]", true, false, Look.Heading)) Join(first, -1);
+            // Como en Battlefield: Espacio despliega desde esta pantalla (también tras caer).
+            Event key = Event.current;
+            if (key.type == EventType.KeyDown && key.keyCode == Prefs.Keys[(int)Act.Jump] && !SettingsPanel.Capturing)
+            {
+                key.Use();
+                Join(first, -1);
+            }
             if (first && Look.Button(new Rect(50f, height - 66f, 260f, 50f), "Volver al menú")) session.EndBattle();
-            if (!first && session.Seat.SoldierId >= 0 && Look.Button(new Rect(50f, height - 66f, 260f, 50f), "Cerrar (" + Keys.Name(Act.Deploy) + ")")) input.OpenDeployment(false);
+            if (!first && session.Seat.SoldierId >= 0 && Look.Button(new Rect(50f, height - 66f, 260f, 50f), "Cerrar (" + "Esc)")) input.OpenDeployment(false);
         }
 
         /// <summary>Resumen de plazas libres por clase, en el orden de la plantilla.</summary>
@@ -1039,6 +1096,12 @@ namespace Frente.Game
             y += 54f;
             if (Look.Button(new Rect(box.x + 30f, y, w, 42f), "Configuración")) settingsOpen = true;
             y += 50f;
+            if (session.Seat != null && Look.Button(new Rect(box.x + 30f, y, w, 42f), "Cambiar de clase o escuadra"))
+            {
+                input.Resume();
+                input.OpenDeployment(true);
+            }
+            if (session.Seat != null) y += 50f;
             if (Look.Button(new Rect(box.x + 30f, y, w, 42f), "Guardar la batalla (F5)")) session.SaveBattle();
             y += 50f;
             if (Look.Button(new Rect(box.x + 30f, y, w, 42f), "Cargar la batalla (F9)", false, !GameSession.HasSave())) session.LoadBattle();

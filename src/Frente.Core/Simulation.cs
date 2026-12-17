@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace Frente.Core
@@ -314,6 +314,7 @@ namespace Frente.Core
             s.Intent.Rebuild = wanted.Rebuild;
             s.Intent.Use = s.Intent.Use || wanted.Use;
             s.Intent.SwitchWeapon = s.Intent.SwitchWeapon || wanted.SwitchWeapon;
+            s.Intent.Jump = s.Intent.Jump || wanted.Jump;
             s.Intent.Drive = wanted.Drive;
             s.Intent.Turn = wanted.Turn;
             // El lanzamiento es una pulsación: se guarda hasta el siguiente paso aunque lleguen más intenciones.
@@ -608,6 +609,11 @@ namespace Frente.Core
                 intent.SwitchWeapon = false;
                 SwitchWeapon(s);
             }
+            if (intent.Jump)
+            {
+                intent.Jump = false;
+                if (s.ControllerId != Soldier.AiController) TryJump(s, intent.MoveX, intent.MoveY);
+            }
             if (s.Riding >= 0)
             {
                 // Montado: viaja. Ni anda, ni dispara, ni venda; el camión le lleva en Drive.
@@ -623,14 +629,18 @@ namespace Frente.Core
             double length = Math.Sqrt(intent.MoveX * intent.MoveX + intent.MoveY * intent.MoveY);
             // Solo un jugador se tumba por ahora; la IA aún no sabe decidir cuándo conviene.
             s.Prone = intent.Prone && s.ControllerId != Soldier.AiController;
-            s.Crouched = intent.Crouch || s.Prone;
+            s.Crouched = (intent.Crouch || s.Prone) && !Airborne(s);
             bool running = intent.Run && !s.Crouched && !s.Winded;
             double limit = s.Prone ? 0.7 : s.Crouched ? 1.5 : running ? 5.2 : 3.0;
             bool aiming = intent.Aim && !running && s.ReloadUntil == 0;
             if (aiming) limit = Math.Min(limit, 1.4);
             double startX = s.X;
             double startY = s.Y;
-            if (length > 0.001)
+            if (CarryVault(s))
+            {
+                // Franqueando: el arco lleva el cuerpo de un lado al otro del obstáculo bajo.
+            }
+            else if (length > 0.001)
             {
                 double step = limit * Math.Min(1.0, length) / TicksPerSecond;
                 double nx = s.X + intent.MoveX / length * step;
