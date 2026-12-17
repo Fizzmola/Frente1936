@@ -84,6 +84,7 @@ namespace Frente.Core
             // Quien ya ha empezado el salto lo termina: pararse a mitad es peor (como en F02-010).
             bool covered = squad.AliveCount <= 2 || Covering(squad, 1 - squad.MovingHalf);
             bool bound = false;
+            bool inStreet = world.IsStreet(world.CellAt(me.X, me.Y));
 
             if (me.Morale < 0.25) mind.Shaken = true;
             if (me.Morale > 0.5 || !squad.ReinforcementsLeft) mind.Shaken = false;
@@ -188,7 +189,7 @@ namespace Frente.Core
             }
             mind.Bounding = bound && best == BotAction.Advance;
             mind.BoundCovered = covered;
-            mind.InStreet = world.IsStreet(world.CellAt(me.X, me.Y));
+            mind.InStreet = inStreet;
             mind.StreetExposed = mind.InStreet && threatened && cover == 0;
             if (best != mind.Action) mind.ActionSince = tick;
             mind.Action = best;
@@ -200,7 +201,8 @@ namespace Frente.Core
 
             if (best == BotAction.Advance)
             {
-                bool run = !threatened || myTurn;
+                // En plena calle no se cruza al paso: se corre hasta la otra fachada.
+                bool run = !threatened || myTurn || inStreet;
                 Travel(me, world, goalX, goalY, run, tick);
                 if (seen >= 0) LookAt(me, know.X[seen], know.Y[seen]);
             }

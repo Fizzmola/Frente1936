@@ -29,6 +29,9 @@ namespace Frente.Core
 
         /// <summary>Celdas desde el origen (excluido) al destino, o un arreglo vacío si no hay camino. El reflejo
         /// (1 o -1) hace que los empates se resuelvan igual para los dos bandos.</summary>
+        /// <summary>Recargo por casilla de calle. El mínimo sigue siendo 1, así que la estimación es válida. Con 1,8 los atacantes de Ofensiva daban demasiado rodeo (de 109-91 a 65-135).</summary>
+        public const double StreetCost = 1.3;
+
         public int[] Find(int start, int goal, int mirror)
         {
             int columns = world.Columns;
@@ -54,7 +57,8 @@ namespace Frente.Core
                         bool diagonal = dx != 0 && dy != 0;
                         // Sin cortar esquinas.
                         if (diagonal && (!world.IsFree(cy * columns + nx) || !world.IsFree(ny * columns + cx))) continue;
-                        double g = cost[current] + (diagonal ? 1.41421356 : 1.0);
+                        // Cruzar calle abierta cuesta más que ir pegado a las fachadas (F02-013).
+                        double g = cost[current] + (diagonal ? 1.41421356 : 1.0) * (world.IsStreet(next) ? StreetCost : 1.0);
                         if (stamp[next] != search || g < cost[next] - 1e-9) Open(next, current, g, goal);
                     }
                 }

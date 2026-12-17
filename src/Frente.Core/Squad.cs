@@ -352,6 +352,8 @@ namespace Frente.Core
                     double ddy = world.CellY(cell) - wantY;
                     double score = -Math.Sqrt(ddx * ddx + ddy * ddy);
                     if (protects[i]) score += bestCover == 1 ? 6.0 : 14.0;
+                    // Mejor una fachada o una esquina que el centro de la calle.
+                    if (world.IsStreet(cell)) score -= 4.0;
                     if (score > bestScore)
                     {
                         bestScore = score;

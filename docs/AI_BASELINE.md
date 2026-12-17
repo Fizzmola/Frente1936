@@ -115,3 +115,39 @@ Bajo amenaza, la mitad de turno solo salta con valor alto si la otra mitad está
 | offensive_32, semillas 61-260 | 95-105 | 109-91 |
 
 En Pueblo, las 400 semillas dan 56 % al bando 0 con F02-012 y 52 % antes. Es una diferencia pequeña, pero hay que vigilarla en F02-013 (combate en calles).
+
+## F02-013: combate en calles (17-12-2026)
+
+**Calle:** casilla libre, a más de 2,6 m de cualquier obstáculo y a menos de 10 m de un edificio. Sale solo de la geometría del mapa (`World.IsStreet`), igual para los dos bandos; la prueba comprueba que es simétrica. **Expuesto en calle:** decisión tomada en calle con una amenaza conocida por percepción y sin nada que cubra de ella. Ningún bot recibe información nueva.
+
+Cambios:
+
+- El camino cuesta 1,3 veces más por casilla de calle, así que sigue las fachadas cuando el rodeo es corto.
+- Los puestos de la escuadra evitan el centro de la calle (−4 en la puntuación).
+- Quien avanza amenazado y está en plena calle corre hasta salir de ella, aunque no sea el turno de su mitad.
+
+Mismas semillas, `src/Frente.Headless`, línea base medida en el develop de F02-012 (8e97400) con la métrica nueva:
+
+| Medida | Antes | F02-013 |
+|---|---|---|
+| village_32, 61-260: expuesto en calle (s por bot y minuto) | 6,00 | **4,48** (−25 %) |
+| village_32, 61-260: en calle | 10,41 | 7,49 |
+| village_32, 61-260: atasco | 3,4 % | 3,4 % |
+| village_32, 61-260: victorias | 116-84 (58 %) | **103-97 (51,5 %)** |
+| village_32, 261-460: expuesto / atasco / victorias | 6,06 / 3,4 % / 108-92 | 4,55 / 3,3 % / 105-95 |
+| village_32, 400 semillas: bando 0 | 56 % | **52 %** |
+| Conquista 32, 1-100: expuesto / atasco / victorias | 5,64 / 3,1 % / 51-49 | 4,68 / 3,0 % / 46-54 |
+| Ofensiva 32, 61-260: expuesto / atasco / victorias | 8,76 / 3,3 % / 109-91 | 6,66 / 3,4 % / 94-106 |
+| Cambios por bot y minuto (village / 32 / ofensiva) | 17,1 / 16,8 / 18,0 | 16,7 / 16,8 / 17,8 |
+| Prueba (village_32, semillas 1-2, 4 min): expuestos por mil decisiones | 89,6 | 71,3 (umbral 80) |
+
+Cumple el criterio: baja el tiempo expuesto, el atasco de village_32 no sube y las victorias quedan en el 45-55 %. En Ofensiva el atasco sube una décima (3,3 → 3,4 %) y el ataque pasa de ganar 109 a 94 de 200: queda más equilibrada, pero conviene vigilarla.
+
+Variantes descartadas (60 semillas, salvo indicación):
+
+| Variante | Resultado |
+|---|---|
+| Coste 1,8, puestos −4, correr, +0,1 a cubrirse en calle (200 semillas) | Expuesto 3,53, pero Ofensiva 65-135, Pueblo 88-112 y atasco 3,8 % |
+| Solo coste 1,8 | Ofensiva de 38-22 a 19-41: el atacante da demasiado rodeo |
+| +0,1 a cubrirse en calle | Sube el atasco (3,5 %): corren a coberturas y se estorban |
+| Sin la penalización de puestos | Pueblo 121-79 (200 semillas) |

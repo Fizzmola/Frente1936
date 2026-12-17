@@ -111,6 +111,20 @@ Que el gestor reconozca una cuota agotada real. Al suceder, conservar el registr
 | Probar Conquista 32 contra 32 desde ambos bandos y alternar FPS/TPS | Posturas, brazos, miras, recarga y cambio de plaza visibles; una partida termina y permite volver al menú |
 | Compilar desde el editor, arrancar el ejecutable offline y ejecutar `BENCHMARK.bat --caso batalla_64_player` | Menú y partida en Windows, con CSV y resumen de tres repeticiones |
 
+### Evidencia de Unity encontrada el 17-12-2026
+
+Revisada en `%LOCALAPPDATA%\Unity\Editor\Editor.log`, que solo guarda la última sesión del editor:
+
+| Qué | Dato |
+|---|---|
+| Editor | Unity 6000.3.23f1 |
+| Proyecto abierto | Una copia en la carpeta de Codex (`...\novedades-de-hoi4-chatgpt-conversation-6aec4c5b\Frente1936\game`), **no** la copia principal `Documents\Frente1936` |
+| Commit de esa copia | `b3c2325` (F03-007), sin cambios locales, 8 commits por detrás de develop |
+| Play | Se entró una vez en modo Play. El registro no muestra excepciones ni errores de compilación |
+| Build de Windows | No hay rastro de ninguna build |
+
+Esto prueba que el editor abrió y ejecutó la candidata, no que se completara la lista de comprobación de arriba: no hay resultado del usuario. **Prueba interactiva, build y rendimiento siguen sin confirmar.** Para la próxima prueba, abrir la copia principal en develop y anotar aquí el commit.
+
 ### Candidata F03-007
 
 - La comprobación de compilación pasa con las firmas mínimas de CI y con los ensamblados instalados de Unity 6000.3.23f1. La segunda conserva un aviso preexistente en `HeldWeapon`.

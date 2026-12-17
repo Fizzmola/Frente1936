@@ -51,6 +51,42 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
+        public void VillageStreetsAreMapGeometryAndSymmetric()
+        {
+            // La calle se deduce solo del mapa: igual para los dos bandos.
+            World w = Load("village_32", 1).CreateWorld();
+            int streets = 0;
+            for (int cell = 0; cell < w.Columns * w.Rows; cell++)
+            {
+                if (!w.IsStreet(cell)) continue;
+                streets++;
+                Assert.True(w.IsFree(cell) && !w.IsCoverCell(cell));
+                Assert.True(w.IsStreet(w.CellAt(w.Width - w.CellX(cell), w.Height - w.CellY(cell))));
+            }
+            Assert.True(streets > 100, "calles: " + streets);
+        }
+
+        [Fact]
+        public void VillageBotsSpendLittleTimeExposedInStreets()
+        {
+            // F02-013: menos decisiones en plena calle, amenazados y sin cobertura.
+            long decisions = 0;
+            long exposed = 0;
+            for (long seed = 1; seed <= 2; seed++)
+            {
+                Simulation sim = Load("village_32", seed).Start();
+                Run(sim, 20 * 60 * 4);
+                decisions += sim.Metrics.Decisions;
+                exposed += sim.Metrics.ExposedStreetDecisions;
+            }
+            Assert.True(decisions > 10000);
+            Assert.True(exposed * 1000 <= decisions * MaximumExposedPerMille, "expuestos en calle: " + exposed + " de " + decisions);
+        }
+
+        /// <summary>Antes de F02-013: 89,6 por mil; con F02-013: 71,3. Ver docs/AI_BASELINE.md.</summary>
+        private const long MaximumExposedPerMille = 80;
+
+        [Fact]
         public void ScenarioSurvivesWritingAndReading()
         {
             string once = Scenario.Write(Load("offensive_32", 3));
