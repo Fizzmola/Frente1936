@@ -14,10 +14,13 @@ namespace Frente.Core
         private readonly int[] place;
         private int size;
         private int search;
+        /// <summary>Rejilla de camiones (F03-026): casillas con más holgura y sin recargo de calle.</summary>
+        private readonly bool truck;
 
-        public Pathfinder(World world)
+        public Pathfinder(World world, bool truck = false)
         {
             this.world = world;
+            this.truck = truck;
             int n = world.Columns * world.Rows;
             cost = new double[n];
             estimate = new double[n];
@@ -53,17 +56,22 @@ namespace Frente.Core
                         int ny = cy + dy * mirror;
                         if (nx < 0 || ny < 0 || nx >= columns || ny >= world.Rows) continue;
                         int next = ny * columns + nx;
-                        if (!world.IsFree(next)) continue;
+                        if (!Free(next)) continue;
                         bool diagonal = dx != 0 && dy != 0;
                         // Sin cortar esquinas.
-                        if (diagonal && (!world.IsFree(cy * columns + nx) || !world.IsFree(ny * columns + cx))) continue;
+                        if (diagonal && (!Free(cy * columns + nx) || !Free(ny * columns + cx))) continue;
                         // Cruzar calle abierta cuesta más que ir pegado a las fachadas (F02-013).
-                        double g = cost[current] + (diagonal ? 1.41421356 : 1.0) * (world.IsStreet(next) ? StreetCost : 1.0);
+                        double g = cost[current] + (diagonal ? 1.41421356 : 1.0) * (!truck && world.IsStreet(next) ? StreetCost : 1.0);
                         if (stamp[next] != search || g < cost[next] - 1e-9) Open(next, current, g, goal);
                     }
                 }
             }
             return new int[0];
+        }
+
+        private bool Free(int cell)
+        {
+            return truck ? world.IsTruckFree(cell) : world.IsFree(cell);
         }
 
         private void Open(int cell, int from, double g, int goal)

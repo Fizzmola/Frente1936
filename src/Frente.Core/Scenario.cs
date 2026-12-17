@@ -149,6 +149,8 @@ namespace Frente.Core
         /// <summary>Camiones sin reflejar: posición, rumbo como las cámaras (0 hacia +y, 90 hacia +x) y bando.</summary>
         public readonly List<double[]> Trucks = new List<double[]>();
         public const int MaxTrucks = 8;
+        /// <summary>Puntos de desembarco sin reflejar: x, y y bando.</summary>
+        public readonly List<double[]> Dropoffs = new List<double[]>();
         public const int MaxCameras = 8;
         public readonly MatchConfig Config = new MatchConfig();
         public double Base0 = 10.0;
@@ -277,6 +279,13 @@ namespace Frente.Core
                 if (!Numbers(w, 1, 4) || (At(w, 4) != 0 && At(w, 4) != 1)) return "se esperaba: truck x y rumbo bando";
                 if (Trucks.Count >= MaxTrucks) return "como mucho " + MaxTrucks + " camiones";
                 Trucks.Add(new double[] { At(w, 1), At(w, 2), At(w, 3), At(w, 4) });
+                return "";
+            }
+            if (order.Equals("dropoff"))
+            {
+                if (!Numbers(w, 1, 3) || (At(w, 3) != 0 && At(w, 3) != 1)) return "se esperaba: dropoff x y bando";
+                if (Dropoffs.Count >= 16) return "como mucho 16 puntos de desembarco";
+                Dropoffs.Add(new double[] { At(w, 1), At(w, 2), At(w, 3) });
                 return "";
             }
             if (order.Equals("barricade"))
@@ -489,6 +498,16 @@ namespace Frente.Core
                     if (va.DistanceTo(vb.X, vb.Y) < Vehicle.Length) return "dos camiones montados uno encima de otro";
                 }
             }
+            Pathfinder roads = new Pathfinder(world, true);
+            foreach (double[] d in world.Dropoffs)
+            {
+                if (!world.IsTruckFree(world.CellAt(d[0], d[1]))) return "el desembarco en " + Plain(d[0]) + " " + Plain(d[1]) + " no deja sitio a un camión";
+                foreach (Vehicle v in world.Vehicles)
+                {
+                    if (v.Side != (int)d[2]) continue;
+                    if (roads.Find(world.CellAt(v.X, v.Y), world.CellAt(d[0], d[1]), v.Side == 0 ? 1 : -1).Length == 0) return "el camión en " + Plain(v.X) + " " + Plain(v.Y) + " no llega al desembarco " + Plain(d[0]) + " " + Plain(d[1]);
+                }
+            }
             Pathfinder finder = new Pathfinder(world);
             foreach (Sector s in world.Sectors)
             {
@@ -564,6 +583,14 @@ namespace Frente.Core
                 if (Mirror) trucks[Trucks.Count + t] = new Vehicle(Trucks.Count + t, 1 - (int)k[3], Width - k[0], Height - k[1], TruckHeading(k[2] + 180.0));
             }
             world.Vehicles = trucks;
+            double[][] drops = new double[Dropoffs.Count * copies][];
+            for (int d = 0; d < Dropoffs.Count; d++)
+            {
+                double[] k = Dropoffs[d];
+                drops[d] = new double[] { k[0], k[1], k[2] };
+                if (Mirror) drops[Dropoffs.Count + d] = new double[] { Width - k[0], Height - k[1], 1 - k[2] };
+            }
+            world.Dropoffs = drops;
             world.BaseX[0] = Base0;
             world.BaseX[1] = Base1;
             return world;
@@ -656,6 +683,10 @@ namespace Frente.Core
             foreach (double[] k in s.Trucks)
             {
                 o.Append("truck ").Append(Plain(k[0])).Append(" ").Append(Plain(k[1])).Append(" ").Append(Plain(k[2])).Append(" ").Append(Plain(k[3])).Append("\n");
+            }
+            foreach (double[] k in s.Dropoffs)
+            {
+                o.Append("dropoff ").Append(Plain(k[0])).Append(" ").Append(Plain(k[1])).Append(" ").Append(Plain(k[2])).Append("\n");
             }
             foreach (Obstacle b in s.Barricades)
             {

@@ -256,6 +256,11 @@ namespace Frente.Core
         public Barricade[] Barricades = new Barricade[0];
         /// <summary>Camiones del escenario (F03-022). Su estado lo mueve y guarda la simulación.</summary>
         public Vehicle[] Vehicles = new Vehicle[0];
+        /// <summary>Puntos de desembarco de camión (F03-026): x, y y bando. Reflejados incluidos.</summary>
+        public double[][] Dropoffs = new double[0][];
+        /// <summary>Holgura de las casillas por las que puede ir un camión: medio ancho y margen para girar.</summary>
+        public const double TruckClearance = 1.7;
+        private readonly bool[] truckFree;
         /// <summary>Solo los que tapan la vista.</summary>
         private readonly Obstacle[] tall;
         /// <summary>Obstáculos cercanos a cada zona del mapa, para no recorrerlos todos.</summary>
@@ -302,6 +307,7 @@ namespace Frente.Core
             blocked = new bool[Columns * Rows];
             nearObstacle = new bool[Columns * Rows];
             street = new bool[Columns * Rows];
+            truckFree = new bool[Columns * Rows];
             Recompute(0, 0, Columns - 1, Rows - 1);
         }
 
@@ -317,12 +323,19 @@ namespace Frente.Core
                     double y = CellY(cell);
                     blocked[cell] = false;
                     nearObstacle[cell] = false;
+                    bool roomy = x >= TruckClearance && y >= TruckClearance && x <= Width - TruckClearance && y <= Height - TruckClearance;
                     foreach (Obstacle o in Obstacles)
                     {
                         if (o.Open) continue;
                         if (Inside(o, x, y, 0.9)) blocked[cell] = true;
                         if (Inside(o, x, y, 2.6)) nearObstacle[cell] = true;
+                        if (Inside(o, x, y, TruckClearance)) roomy = false;
                     }
+                    foreach (Vehicle v in Vehicles)
+                    {
+                        if (v.Parked && v.DistanceTo(x, y) < ParkedMargin) blocked[cell] = true;
+                    }
+                    truckFree[cell] = roomy;
                 }
             }
             for (int row = r0; row <= r1; row++)
@@ -366,6 +379,29 @@ namespace Frente.Core
             LastRecomputed = new int[] { c0, r0, c1, r1 };
         }
 
+        /// <summary>
+        /// Más que el 0,9 de los muros: la caja va girada y, con 0,9, el paso entre dos casillas libres rozaba sus
+        /// esquinas y dejaba a los soldados empujando contra ellas.
+        /// </summary>
+        public const double ParkedMargin = 0.9;
+
+        /// <summary>
+        /// Aparca (parked) o pone en marcha un camión: las casillas bajo su caja dejan de ser paso para los que van
+        /// a pie y se recalculan solo esas. Antes de F03-026 nadie las evitaba y los camiones parados al borde del
+        /// pueblo atascaban a quien pasaba.
+        /// </summary>
+        public void SetParked(Vehicle v, bool parked)
+        {
+            if (v.Parked == parked) return;
+            v.Parked = parked;
+            double reach = Vehicle.Length / 2.0 + ParkedMargin + CellSize;
+            int c0 = Math.Max(0, (int)((v.X - reach) / CellSize));
+            int r0 = Math.Max(0, (int)((v.Y - reach) / CellSize));
+            int c1 = Math.Min(Columns - 1, (int)((v.X + reach) / CellSize));
+            int r1 = Math.Min(Rows - 1, (int)((v.Y + reach) / CellSize));
+            Recompute(c0, r0, c1, r1);
+        }
+
         private static bool Inside(Obstacle o, double x, double y, double margin)
         {
             return x > o.X0 - margin && x < o.X1 + margin && y > o.Y0 - margin && y < o.Y1 + margin;
@@ -391,6 +427,12 @@ namespace Frente.Core
         public bool IsFree(int cell)
         {
             return !blocked[cell];
+        }
+
+        /// <summary>Un camión cabe centrado en esta casilla con holgura para girar.</summary>
+        public bool IsTruckFree(int cell)
+        {
+            return truckFree[cell];
         }
 
         public bool IsCoverCell(int cell)
@@ -494,6 +536,22 @@ namespace Frente.Core
             foreach (Obstacle o in Obstacles)
             {
                 if (!o.Open && o.Enter(ax, ay, bx, by, BodyRadius + 0.1) <= 1.0) return false;
+            }
+            foreach (Vehicle v in Vehicles)
+            {
+                if (!v.Parked) continue;
+                double length = Math.Sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+                int steps = (int)(length / 0.5) + 1;
+                for (int i = 0; i <= steps; i++)
+                {
+                    double t = i / (double)steps;
+                    double px = ax + (bx - ax) * t;
+                    double py = ay + (by - ay) * t;
+                    double d = v.DistanceTo(px, py);
+                    if (d < BodyRadius + 0.1) return false;
+                    // Tampoco por las casillas que tapa: al pisarlas, el soldado se aparta hacia atrás y oscila.
+                    if (d < ParkedMargin + CellSize && i > 0 && !IsFree(CellAt(px, py))) return false;
+                }
             }
             return true;
         }

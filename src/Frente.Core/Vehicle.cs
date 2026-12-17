@@ -42,6 +42,11 @@ namespace Frente.Core
         public double Heading;
         public double Speed;
         public double Steer;
+        /// <summary>
+        /// Parado y sin conductor: el mundo lo trata como un estorbo para los que van a pie (F03-026). Se deduce del
+        /// resto del estado al empezar cada tic, así que no se guarda.
+        /// </summary>
+        public bool Parked;
         /// <summary>Soldado de cada asiento, o -1.</summary>
         public readonly int[] Seats = new int[SeatCount];
 

@@ -28,6 +28,8 @@ namespace Frente.Core
         /// <summary>A: soldado; B: camión. Posición: la del soldado.</summary>
         public const int Mounted = 14;
         public const int Dismounted = 15;
+        /// <summary>A: escuadra; B: 1 si se cortó antes de llegar, 0 si llegó al desembarco. Posición: centro de la escuadra.</summary>
+        public const int TransportEnded = 16;
 
         public readonly int Tick;
         public readonly int Type;
@@ -90,13 +92,22 @@ namespace Frente.Core
         public int Mounts;
         public int Dismounts;
         public double VehicleMeters;
+        /// <summary>F03-026: transportes de escuadra decididos, salidos, llegados al desembarco, cortados antes de llegar
+        /// y anulados antes de salir; soldados que salieron en camión y marchas atrás del conductor.</summary>
+        public int TransportsPlanned;
+        public int TransportsStarted;
+        public int TransportsCompleted;
+        public int TransportsAborted;
+        public int BoardingsCancelled;
+        public int TransportedSoldiers;
+        public int TruckReversals;
         public int GapDecisions;
     }
 
     /// <summary>
     /// Autoridad única de la partida. Avanza a paso fijo y no sabe nada de gráficos.
     /// </summary>
-    public sealed class Simulation
+    public sealed partial class Simulation
     {
         public const int TicksPerSecond = 20;
         private const int DecisionTicks = 4;
@@ -159,6 +170,7 @@ namespace Frente.Core
             // Cada partida abre con flancos distintos.
             foreach (Squad q in Squads) q.Flanking = rng.NextDouble() < 0.5;
             foreach (Rule rule in rules) rule.Begin(this);
+            Park(false);
             replan = true;
         }
 
@@ -372,11 +384,14 @@ namespace Frente.Core
             {
                 // Los camiones salen del escenario: el guardado solo trae su estado, en el mismo orden.
                 int count = c.Whole(World.Vehicles.Length);
+                // Las casillas que tapaba se liberan donde estaba antes de leer su nueva posición.
+                if (!c.Writing()) foreach (Vehicle v in World.Vehicles) World.SetParked(v, false);
                 for (int i = 0; i < count; i++)
                 {
                     Vehicle v = i < World.Vehicles.Length ? World.Vehicles[i] : new Vehicle(i, 0, 0, 0, 0);
                     v.Sync(c);
                 }
+                if (!c.Writing()) Park(false);
             }
             if (c.FormatVersion >= 7)
             {
@@ -416,7 +431,12 @@ namespace Frente.Core
             }
             foreach (Soldier s in Soldiers)
             {
-                if (s.Alive && s.ControllerId == Soldier.AiController && (Tick + s.Phase) % DecisionTicks == 0) Think(s);
+                if (s.Alive && s.ControllerId == Soldier.AiController && (Tick + s.Phase) % DecisionTicks == 0 && !InTransport(s)) Think(s);
+            }
+            if (World.Vehicles.Length > 0)
+            {
+                if (Tick % 20 == 0) PlanTransports();
+                UpdateTransports();
             }
             // El orden se alterna para que nadie actúe siempre primero.
             for (int i = 0; i < Soldiers.Length; i++)
@@ -443,6 +463,7 @@ namespace Frente.Core
                 Events.Add(new GameEvent(Tick, GameEvent.Bandaged, patient.Id, other ? s.Id : -1, patient.X, patient.Y));
             }
             foreach (Soldier s in Soldiers) FinishRebuild(s);
+            Park(true);
             TrackResponses();
             foreach (Rule rule in rules)
             {
@@ -566,6 +587,7 @@ namespace Frente.Core
                 double ny = s.Y + intent.MoveY / length * step;
                 if (!Collides(nx, s.Y)) s.X = nx;
                 if (!Collides(s.X, ny)) s.Y = ny;
+                if (s.X == startX && s.Y == startY) SlideAlongTruck(s, intent.MoveX / length * step, intent.MoveY / length * step);
             }
             double mx = s.X - startX;
             double my = s.Y - startY;
@@ -864,6 +886,19 @@ namespace Frente.Core
                 double x = v.X + fx * t[0] - fy * t[1];
                 double y = v.Y + fy * t[0] + fx * t[1];
                 if (!Collides(x, y)) return new double[] { x, y };
+            }
+            // Pegado a un muro: cualquier sitio libre en dos anillos alrededor de la caja (F03-026).
+            for (int ring = 1; ring <= 2; ring++)
+            {
+                for (int k = 0; k < 16; k++)
+                {
+                    double a = 2.0 * Math.PI * k / 16.0;
+                    double ra = Math.Cos(a) * (Vehicle.Length / 2.0 + 0.6 * ring);
+                    double rs = Math.Sin(a) * (Vehicle.Width / 2.0 + 0.6 * ring);
+                    double x = v.X + fx * ra - fy * rs;
+                    double y = v.Y + fy * ra + fx * rs;
+                    if (!Collides(x, y) && (ring == 2 || World.WalkableLine(s.X, s.Y, x, y))) return new double[] { x, y };
+                }
             }
             return null;
         }

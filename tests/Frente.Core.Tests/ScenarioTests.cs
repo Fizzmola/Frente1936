@@ -491,7 +491,8 @@ namespace Frente.Core.Tests
                     if (!s.Alive) continue;
                     foreach (Barricade b in sim.World.Barricades)
                     {
-                        if (b.DistanceTo(s.X, s.Y) == 0.0) inside++;
+                        // Solo cuenta si estaba entera: los Asaltos bot pueden romperla durante la partida (F03-019).
+                        if (b.DistanceTo(s.X, s.Y) == 0.0 && (broken || !b.Broken)) inside++;
                     }
                 }
             }
@@ -580,6 +581,13 @@ namespace Frente.Core.Tests
             foe.X = 78.7;
             Barricade ob = other.World.Barricades[0];
             ob.Rebuilt = 1;
+            // Sin bando 0 en el campo: que nadie le dispare mientras rehace (solo se prueba la regla).
+            foreach (Soldier s in other.Soldiers)
+            {
+                if (s.Side != 0) continue;
+                s.Alive = false;
+                s.RespawnTick = int.MaxValue;
+            }
             Assert.Equal(0, other.RebuildSite(foe));
             HoldRebuild(other, foe, 2, Barricade.RebuildTicks + 1);
             Assert.False(ob.Broken);

@@ -597,6 +597,13 @@ namespace Frente.Core
             return best >= 0;
         }
 
+        /// <summary>Lo mismo que hace el bot para ir a un sitio, para quien le dirige desde fuera (el transporte).</summary>
+        public void TravelTo(Soldier me, World world, double x, double y, bool run, int tick)
+        {
+            me.Intent.Stop();
+            Travel(me, world, x, y, run, tick);
+        }
+
         private void Travel(Soldier me, World world, double x, double y, bool run, int tick)
         {
             BotMind mind = me.Mind;

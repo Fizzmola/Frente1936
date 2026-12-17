@@ -57,6 +57,22 @@ namespace Frente.Core
         /// <summary>Puestos protegidos del punto de reunión.</summary>
         public readonly double[] RallySlotX;
         public readonly double[] RallySlotY;
+        /// <summary>F03-026: transporte en camión. Fase 0 ninguno, 1 subir, 2 conducir, 3 bajar.</summary>
+        public int TruckPhase;
+        public int TruckId = -1;
+        public int DriverId = -1;
+        public int PhaseTick;
+        public double DropX;
+        public double DropY;
+        /// <summary>Casillas de la ruta del camión y por cuál va.</summary>
+        public int[] TruckPath = new int[0];
+        public int PathIndex;
+        /// <summary>Tics seguidos parado queriendo avanzar, marcha atrás hasta este tic e intentos.</summary>
+        public int Stuck;
+        public int ReverseUntil;
+        public int Retries;
+        /// <summary>Si el transporte en curso se ha cortado: se baja donde esté.</summary>
+        public bool Aborted;
 
         public Squad(int index, int side, Soldier[] members)
         {
@@ -106,6 +122,23 @@ namespace Frente.Core
             c.Reals(SlotY);
             c.Reals(RallySlotX);
             c.Reals(RallySlotY);
+            if (c.FormatVersion >= 10)
+            {
+                TruckPhase = c.Whole(TruckPhase);
+                TruckId = c.Whole(TruckId);
+                DriverId = c.Whole(DriverId);
+                PhaseTick = c.Whole(PhaseTick);
+                DropX = c.Real(DropX);
+                DropY = c.Real(DropY);
+                int length = c.Whole(TruckPath.Length);
+                if (!c.Writing()) TruckPath = new int[Math.Max(0, Math.Min(length, 100000))];
+                for (int i = 0; i < TruckPath.Length; i++) TruckPath[i] = c.Whole(TruckPath[i]);
+                PathIndex = c.Whole(PathIndex);
+                Stuck = c.Whole(Stuck);
+                ReverseUntil = c.Whole(ReverseUntil);
+                Retries = c.Whole(Retries);
+                Aborted = c.Flag(Aborted);
+            }
         }
 
         public void Update(World world, int tick)
@@ -217,7 +250,7 @@ namespace Frente.Core
             return true;
         }
 
-        private bool CloseContact(int tick)
+        public bool CloseContact(int tick)
         {
             foreach (Soldier s in Members)
             {

@@ -11,6 +11,11 @@ namespace Frente.Headless
     /// </summary>
     public static class Program
     {
+        private static string F2(long total, int count)
+        {
+            return (total / (double)Math.Max(1, count)).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         private static int Percent(double part, double total)
         {
             return total <= 0.0 ? 0 : (int)(100.0 * part / total + 0.5);
@@ -49,6 +54,7 @@ namespace Frente.Headless
             long indoor = 0;
             long barricades = 0;
             long rebuilt = 0;
+            long tPlanned = 0, tStarted = 0, tDone = 0, tCut = 0, tCancel = 0, tSoldiers = 0, tReverse = 0;
             long gaps = 0;
             Console.WriteLine("semilla;ganador;segundos;motivo;bajas;disparos;acierto%;atasco%;cubierto%;cambios_min_bot;sectores_perdidos;respuestas;respuesta_s;margen%;lider_mitad_gana%;remontada%;vuelcos;cambios_sector;huella");
             for (int i = 0; i < count; i++)
@@ -119,6 +125,13 @@ namespace Frente.Headless
                 indoor += m.IndoorDecisions;
                 barricades += m.BarricadesBroken;
                 rebuilt += m.BarricadesRebuilt;
+                tPlanned += m.TransportsPlanned;
+                tStarted += m.TransportsStarted;
+                tDone += m.TransportsCompleted;
+                tCut += m.TransportsAborted;
+                tCancel += m.BoardingsCancelled;
+                tSoldiers += m.TransportedSoldiers;
+                tReverse += m.TruckReversals;
                 gaps += m.GapDecisions;
                 double botMinutes = m.Decisions * 4.0 / Simulation.TicksPerSecond / 60.0;
                 Console.WriteLine(seed + ";" + sim.Winner + ";" + sim.Tick / Simulation.TicksPerSecond + ";" + sim.EndReason + ";" + m.Deaths
@@ -144,6 +157,8 @@ namespace Frente.Headless
             Console.WriteLine("barricadas rotas por partida: " + (barricades / (double)Math.Max(1, count)).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
                 + " · rehechas: " + (rebuilt / (double)Math.Max(1, count)).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
                 + " · en el hueco abierto (s por bot y minuto): " + (gaps * perMinute).ToString("0.000", System.Globalization.CultureInfo.InvariantCulture));
+            Console.WriteLine("camión por partida: decididos " + F2(tPlanned, count) + " · salen " + F2(tStarted, count) + " · llegan " + F2(tDone, count)
+                + " · cortados " + F2(tCut, count) + " · anulados al subir " + F2(tCancel, count) + " · soldados llevados " + F2(tSoldiers, count) + " · marchas atrás " + F2(tReverse, count));
             Console.WriteLine("dentro de casas (s por bot y minuto): " + (indoor * perMinute).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
             Console.WriteLine("saltos bajo amenaza cubiertos por la otra mitad: " + Percent(coveredBounds, Math.Max(1, bounds)) + " % de " + bounds);
             Console.WriteLine("vueltas atras (A, B, A): " + Percent(reversals, Math.Max(1, changes)) + " % de los cambios");
