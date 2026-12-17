@@ -4216,8 +4216,51 @@
       },
       "rama": "task/F03-026-los-bots-usan-el-camion-para-llevar-la-e",
       "bloqueos": [],
-      "evidencia": [],
-      "revisiones": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-17T14:36:49+00:00",
+          "intento": 1,
+          "agente": "sesión interactiva (remoto)",
+          "modelo_observado": null,
+          "clase": "TEST_FAILED",
+          "motivo": "hay pruebas fallidas",
+          "resumen": "Los bots llevan a su escuadra en camión: suben en la base, uno conduce hasta un desembarco al borde del pueblo (dropoff), frena, bajan y siguen su orden a pie. Si se atasca, hay contacto o pasan 90 s, para y bajan donde esté. Un camión aparcado tapa sus casillas a los que van a pie y se rodea por su costado. Guardado v10. Pueblo 600 partidas: 317-283 (52,8 %), atasco 3,62 % (antes 3,44), 2,36 transportes completos y 0,46 cortados por partida. Seis escenarios sin camión con la huella idéntica a develop. 7 pruebas nuevas (TransportTests). Pendiente verlo en Unity (STATUS, punto 12).",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            "docs/AI_BASELINE.md",
+            "docs/VALIDATION.md",
+            "game/Assets/StreamingAssets/Scenarios/village_32.scenario",
+            "src/Frente.Core/BotBrain.cs",
+            "src/Frente.Core/Pathfinder.cs",
+            "src/Frente.Core/Scenario.cs",
+            "src/Frente.Core/Simulation.Transport.cs",
+            "src/Frente.Core/Simulation.cs",
+            "src/Frente.Core/Squad.cs",
+            "src/Frente.Core/StateCodec.cs",
+            "src/Frente.Core/Vehicle.cs",
+            "src/Frente.Core/World.cs",
+            "src/Frente.Headless/Program.cs",
+            "tests/Frente.Core.Tests/ScenarioTests.cs",
+            "tests/Frente.Core.Tests/TransportTests.cs"
+          ],
+          "pruebas": [
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 1,
+              "final": "Determining projects to restore...\n  All projects are up-to-date for restore.\n  Frente.Core -> <repo>/artifacts/bin/Frente.Core/debug/Frente.Core.dll\n  Frente.Core.Tests -> <repo>/artifacts/bin/Frente.Core.Tests/debug/Frente.Core.Tests.dll\nTest run for <repo>/artifacts/bin/Frente.Core.Tests/debug/Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\nVSTest version 18.0.2 (x64)\n\nStarting test execution, please wait...\nA total of 1 test files matched the specified pattern.\n  Failed Frente.Core.Tests.ScenarioTests.AssaultBotsBreachTheBarricadeWithoutHurtingTheirOwn [516 ms]\n  Error Message:\n   Assert.Equal() Failure: Values differ\nExpected: 0\nActual:   1\n  Stack Trace:\n     at Frente.Core.Tests.ScenarioTests.AssaultBotsBreachTheBarricadeWithoutHurtingTheirOwn() in <repo>/tests/Frente.Core.Tests/ScenarioTests.cs:line 522\n   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)\n   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)\n\nFailed!  - Failed:     1, Passed:    88, Skipped:     0, Total:    89, Duration: 1 m 44 s - Frente.Core.Tests.dll (net10.0)\nVSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.\n\n[xUnit.net 00:00:04.40]     Frente.Core.Tests.ScenarioTests.AssaultBotsBreachTheBarricadeWithoutHurtingTheirOwn [FAIL]"
+            },
+            {
+              "orden": "dotnet build tests/Unity.CompileCheck",
+              "codigo": 0,
+              "final": "Determining projects to restore...\n  All projects are up-to-date for restore.\n  Frente.Core -> <repo>/artifacts/bin/Frente.Core/debug/Frente.Core.dll\n  Unity.CompileCheck -> <repo>/artifacts/bin/Unity.CompileCheck/debug/Unity.CompileCheck.dll\n\nBuild succeeded.\n    0 Warning(s)\n    0 Error(s)\n\nTime Elapsed 00:00:01.78"
+            }
+          ]
+        }
+      ],
+      "revisiones": [
+        "En Unity, en espectador, ver una escuadra bot llegar en camión."
+      ],
       "notas": "Bloque 3 pedido por el usuario el 2026-12-17: primer sector de Belchite y camión de transporte. Primero subir, conducir y bajar en una partida normal.",
       "entorno": "cualquiera"
     },
