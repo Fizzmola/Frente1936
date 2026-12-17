@@ -4851,15 +4851,58 @@
           "texto": "En Unity, como Apoyo, cambiar a la pistola, disparar, recargar y volver al arma larga en primera y tercera persona."
         }
       ],
-      "estado": "EN CURSO",
+      "estado": "HECHA",
       "intentos": {
         "total": 1,
         "correctivos": 0
       },
       "rama": "task/F03-033-pistola-en-unity-tecla-modelo-mira-recar",
       "bloqueos": [],
-      "evidencia": [],
-      "revisiones": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-17T15:57:49+00:00",
+          "intento": 1,
+          "agente": "sesión interactiva (remoto)",
+          "modelo_observado": null,
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Pistola en Unity: tecla reasignable X y rueda del ratón, modelo procedural genérico en primera y tercera persona con gesto de sacar y guardar, disparo y clic procedurales, HUD con la otra arma. Solo presentación; CompileCheck 0/0 y 100/100 pruebas. Todo lo visual y sonoro pendiente de ver en Unity (punto 17).",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            "docs/VALIDATION.md",
+            "game/Assets/Scripts/BattleAudio.cs",
+            "game/Assets/Scripts/BattlefieldView.cs",
+            "game/Assets/Scripts/CameraRig.cs",
+            "game/Assets/Scripts/Gunsmith.cs",
+            "game/Assets/Scripts/HeldWeapon.cs",
+            "game/Assets/Scripts/Hud.cs",
+            "game/Assets/Scripts/PlayerInput.cs",
+            "game/Assets/Scripts/Prefs.cs",
+            "tests/Unity.CompileCheck/UnityApi.cs"
+          ],
+          "pruebas": [
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 0,
+              "final": "Determining projects to restore...\n  All projects are up-to-date for restore.\n  Frente.Core -> <repo>/artifacts/bin/Frente.Core/debug/Frente.Core.dll\n<repo>/tests/Frente.Core.Tests/FootAiTests.cs(32,28): warning xUnit1013: Public method 'PingPong' on test class 'FootAiTests' should be marked as a Theory. Reduce the visibility of the method, or add a Theory attribute to the method. (https://xunit.net/xunit.analyzers/rules/xUnit1013) [<repo>/tests/Frente.Core.Tests/Frente.Core.Tests.csproj]\n  Frente.Core.Tests -> <repo>/artifacts/bin/Frente.Core.Tests/debug/Frente.Core.Tests.dll\nTest run for <repo>/artifacts/bin/Frente.Core.Tests/debug/Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\nVSTest version 18.0.2 (x64)\n\nStarting test execution, please wait...\nA total of 1 test files matched the specified pattern.\n\nPassed!  - Failed:     0, Passed:   100, Skipped:     0, Total:   100, Duration: 51 s - Frente.Core.Tests.dll (net10.0)\nVSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project."
+            },
+            {
+              "orden": "dotnet build tests/Unity.CompileCheck",
+              "codigo": 0,
+              "final": "Determining projects to restore...\n  All projects are up-to-date for restore.\n  Frente.Core -> <repo>/artifacts/bin/Frente.Core/debug/Frente.Core.dll\n  Unity.CompileCheck -> <repo>/artifacts/bin/Unity.CompileCheck/debug/Unity.CompileCheck.dll\n\nBuild succeeded.\n    0 Warning(s)\n    0 Error(s)\n\nTime Elapsed 00:00:01.70"
+            },
+            {
+              "orden": "{python} -m unittest discover -s tests/benchmarks",
+              "codigo": 0,
+              "final": ".............\n----------------------------------------------------------------------\nRan 13 tests in 3.041s\n\nOK"
+            }
+          ]
+        }
+      ],
+      "revisiones": [
+        "En Unity, como Apoyo, cambiar a la pistola, disparar, recargar y volver al arma larga en primera y tercera persona."
+      ],
       "notas": "Bloque C del usuario.",
       "entorno": "cualquiera"
     },

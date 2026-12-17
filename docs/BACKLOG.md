@@ -69,7 +69,7 @@
 | F03-030 | HECHA | 1 | NORMAL | Repaso de básicos del jugador: movimiento, posturas, apuntado, miras, recarga y sonido | F03-026 | — |
 | F03-031 | HECHA | 2 | COMPLEJO | Mapa grande con planta común, leyenda y órdenes de jefe sobre sectores | F03-029 | — |
 | F03-032 | HECHA | 2 | COMPLEJO | Pistola secundaria en el núcleo para Apoyo y Sanitario | F03-031 | — |
-| F03-033 | EN CURSO | 2 | NORMAL | Pistola en Unity: tecla, modelo, mira, recarga, sonido y HUD | F03-032 | — |
+| F03-033 | HECHA | 2 | NORMAL | Pistola en Unity: tecla, modelo, mira, recarga, sonido y HUD | F03-032 | — |
 | F03-034 | PENDIENTE | 2 | CRITICO | Clase Ingeniero con sacos terreros en puntos marcados | F03-032 | — |
 | F03-035 | PENDIENTE | 2 | NORMAL | Vestimenta y accesorios por clase y bando con referencias | F03-034 | — |
 
@@ -148,19 +148,6 @@ Tras bajar la escuadra, un bot del bando (o el propio conductor, que luego vuelv
 - (revision) En Unity, en espectador, ver el camión volver vacío a la base y salir otra vez.
 
 **Notas:** Límite medido en F03-026: el camión se queda en el desembarco y casi solo hace un viaje.
-
-## F03-033 · Pistola en Unity: tecla, modelo, mira, recarga, sonido y HUD
-
-El jugador cambia entre arma larga y pistola con una tecla reasignable (y la rueda); modelo procedural de pistola en FPS y TPS, mira, recarga, sonido y munición en el HUD.
-
-**Fuera de alcance:** Animaciones nuevas de manos; otras armas.
-
-**Aceptación:**
-
-- (pruebas) Compila contra las firmas de Unity; la intención de cambio llega al núcleo (prueba del núcleo existente).
-- (revision) En Unity, como Apoyo, cambiar a la pistola, disparar, recargar y volver al arma larga en primera y tercera persona.
-
-**Notas:** Bloque C del usuario.
 
 ## F03-034 · Clase Ingeniero con sacos terreros en puntos marcados
 
