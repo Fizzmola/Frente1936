@@ -379,7 +379,7 @@ namespace Frente.Core
             }
             // Aprovecha que no ve a nadie para completar el cargador.
             intent.Reload = seen < 0 && best != BotAction.Suppress && me.Rounds * 2 <= me.MagazineSize();
-            intent.SwitchWeapon = WantsSwitch(me, seen, threatDistance, tick);
+            intent.SwitchWeapon = WantsSwitch(me, seen, threat, threatDistance, tick);
             if (intent.SwitchWeapon) intent.Reload = false;
             Dodge(me, view);
             Separate(me, view.Friends);
@@ -395,10 +395,10 @@ namespace Frente.Core
 
         /// <summary>
         /// F03-032: con el arma larga vacía o a más de un segundo de acabar de recargar y un enemigo visto a menos
-        /// de 15 m, saca la pistola. Vuelve al arma larga cuando no ve a nadie cerca, o si la pistola se vacía y
-        /// el arma larga aún tiene cartuchos.
+        /// de 20 m, saca la pistola. La guarda cuando lleva 3 s sin saber de nadie cerca (perderlo de vista un
+        /// momento no basta: iba y venía cada 2 s), o si la pistola se vacía y el arma larga aún tiene cartuchos.
         /// </summary>
-        private static bool WantsSwitch(Soldier me, int seen, double threatDistance, int tick)
+        private static bool WantsSwitch(Soldier me, int seen, int threat, double threatDistance, int tick)
         {
             if (!me.HasSidearm || me.Riding >= 0 || tick - me.SwitchTick < SwitchGapTicks) return false;
             bool close = seen >= 0 && threatDistance <= SidearmRange;
@@ -407,8 +407,8 @@ namespace Frente.Core
                 bool slow = me.Rounds == 0 || (me.ReloadUntil > 0 && me.ReloadUntil - tick > Simulation.TicksPerSecond);
                 return close && slow && me.OtherRounds > 0;
             }
-            bool calm = seen < 0 || threatDistance > SidearmRange * 1.6;
-            return calm || (me.Rounds == 0 && me.OtherRounds > 0);
+            bool recent = threat >= 0 && tick - me.Knowledge.Tick[threat] < 3 * Simulation.TicksPerSecond && threatDistance <= SidearmRange * 1.6;
+            return !recent || (me.Rounds == 0 && me.OtherRounds > 0);
         }
 
         /// <summary>
