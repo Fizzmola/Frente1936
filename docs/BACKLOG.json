@@ -4448,6 +4448,155 @@
       "revisiones": [],
       "notas": "Límite medido en F03-026: el camión se queda en el desembarco y casi solo hace un viaje.",
       "entorno": "cualquiera"
+    },
+    {
+      "id": "F03-029",
+      "titulo": "IA a pie: corregir casos torpes reproducibles en el Pueblo",
+      "prioridad": 1,
+      "dependencias": [
+        "F03-026"
+      ],
+      "perfil": "CRITICO",
+      "objetivo": "Reproducir con semilla y motivo uno o dos comportamientos torpes visibles de los bots a pie en el Pueblo (amontonarse, dar vueltas ante un paso cerrado, quedarse expuestos o ignorar la orden), corregirlos con las reglas existentes y comparar la misma semilla antes y después.",
+      "fuera_de_alcance": "Nuevas acciones de IA, conocimiento que el bot no haya percibido, cambios de mapa.",
+      "archivos_previstos": [
+        "src/Frente.Core/BotBrain.cs",
+        "src/Frente.Core/Simulation.cs",
+        "tests/Frente.Core.Tests/ScenarioTests.cs",
+        "docs/AI_BASELINE.md"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Cada caso corregido tiene una prueba con su semilla que fallaba antes; el Pueblo mantiene equilibrio entre 45 y 55 % y no empeora atasco ni exposición; escenarios sin el caso conservan resultados razonables."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity, en espectador, seguir al bot del caso con la misma semilla y ver el comportamiento corregido (STATUS)."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Bloque 1 pedido por el usuario el 2026-12-17 (PRODUCT_PRIORITIES, «Qué debe mejorar en los bots»).",
+      "entorno": "cualquiera"
+    },
+    {
+      "id": "F03-030",
+      "titulo": "Repaso de básicos del jugador: movimiento, posturas, apuntado, miras, recarga y sonido",
+      "prioridad": 1,
+      "dependencias": [
+        "F03-026"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "Revisar en el código de Unity y del núcleo el movimiento, las posturas, el apuntado, las miras, la recarga y su sonido; corregir incoherencias comprobables (velocidades, transiciones, avisos, sonido que falta) y dejar un recorrido corto para el editor.",
+      "fuera_de_alcance": "Armas nuevas, animaciones nuevas, cambios de equilibrio de daño.",
+      "archivos_previstos": [
+        "game/Assets/Scripts/PlayerInput.cs",
+        "game/Assets/Scripts/CameraRig.cs",
+        "game/Assets/Scripts/Hud.cs",
+        "game/Assets/Scripts/BattleAudio.cs"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Compila contra las firmas de Unity y las pruebas del núcleo pasan."
+        },
+        {
+          "tipo": "revision",
+          "texto": "Recorrido de básicos en Unity en primera y tercera persona (STATUS)."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Bloque 1 del usuario (2026-12-17).",
+      "entorno": "cualquiera"
+    },
+    {
+      "id": "F03-031",
+      "titulo": "Mapa grande con planta común, leyenda y órdenes de jefe sobre sectores",
+      "prioridad": 2,
+      "dependencias": [
+        "F03-029"
+      ],
+      "perfil": "COMPLEJO",
+      "objetivo": "Mapa grande durante la partida con tecla reasignable distinta de M (despliegue): escuadra propia, sector disputado, orden activa, camiones y pasos abiertos o cerrados; el jefe elige un sector en el mapa y da la orden existente. Minimapa, despliegue y mapa grande comparten planta y leyenda.",
+      "fuera_de_alcance": "Señales nuevas de petición, marcas de enemigos no percibidos, cambios en las órdenes del núcleo.",
+      "archivos_previstos": [
+        "game/Assets/Scripts/Hud.cs",
+        "game/Assets/Scripts/PlayerInput.cs",
+        "game/Assets/Scripts/Prefs.cs"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Compila contra las firmas de Unity; la orden dada desde el mapa usa el mismo contrato que la orden por mirada (prueba del núcleo)."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity abrir el mapa grande, leer escuadra, sector y orden, y dar una orden de sector como jefe."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Bloque 2 del usuario (2026-12-17).",
+      "entorno": "cualquiera"
     }
   ]
 }

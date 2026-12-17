@@ -65,6 +65,9 @@
 | F03-026 | HECHA | 3 | COMPLEJO | Los bots usan el camión para llevar la escuadra al borde del pueblo | F03-022, F03-024 | — |
 | F03-027 | HECHA | 3 | NORMAL | Cal y adoquines CC0 en el Belchite provisional | F03-025 | — |
 | F03-028 | PENDIENTE | 3 | COMPLEJO | El camión vacío vuelve a su base tras el desembarco | F03-026 | — |
+| F03-029 | PENDIENTE | 1 | CRITICO | IA a pie: corregir casos torpes reproducibles en el Pueblo | F03-026 | — |
+| F03-030 | PENDIENTE | 1 | NORMAL | Repaso de básicos del jugador: movimiento, posturas, apuntado, miras, recarga y sonido | F03-026 | — |
+| F03-031 | PENDIENTE | 2 | COMPLEJO | Mapa grande con planta común, leyenda y órdenes de jefe sobre sectores | F03-029 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
@@ -141,3 +144,42 @@ Tras bajar la escuadra, un bot del bando (o el propio conductor, que luego vuelv
 - (revision) En Unity, en espectador, ver el camión volver vacío a la base y salir otra vez.
 
 **Notas:** Límite medido en F03-026: el camión se queda en el desembarco y casi solo hace un viaje.
+
+## F03-029 · IA a pie: corregir casos torpes reproducibles en el Pueblo
+
+Reproducir con semilla y motivo uno o dos comportamientos torpes visibles de los bots a pie en el Pueblo (amontonarse, dar vueltas ante un paso cerrado, quedarse expuestos o ignorar la orden), corregirlos con las reglas existentes y comparar la misma semilla antes y después.
+
+**Fuera de alcance:** Nuevas acciones de IA, conocimiento que el bot no haya percibido, cambios de mapa.
+
+**Aceptación:**
+
+- (pruebas) Cada caso corregido tiene una prueba con su semilla que fallaba antes; el Pueblo mantiene equilibrio entre 45 y 55 % y no empeora atasco ni exposición; escenarios sin el caso conservan resultados razonables.
+- (revision) En Unity, en espectador, seguir al bot del caso con la misma semilla y ver el comportamiento corregido (STATUS).
+
+**Notas:** Bloque 1 pedido por el usuario el 2026-12-17 (PRODUCT_PRIORITIES, «Qué debe mejorar en los bots»).
+
+## F03-030 · Repaso de básicos del jugador: movimiento, posturas, apuntado, miras, recarga y sonido
+
+Revisar en el código de Unity y del núcleo el movimiento, las posturas, el apuntado, las miras, la recarga y su sonido; corregir incoherencias comprobables (velocidades, transiciones, avisos, sonido que falta) y dejar un recorrido corto para el editor.
+
+**Fuera de alcance:** Armas nuevas, animaciones nuevas, cambios de equilibrio de daño.
+
+**Aceptación:**
+
+- (pruebas) Compila contra las firmas de Unity y las pruebas del núcleo pasan.
+- (revision) Recorrido de básicos en Unity en primera y tercera persona (STATUS).
+
+**Notas:** Bloque 1 del usuario (2026-12-17).
+
+## F03-031 · Mapa grande con planta común, leyenda y órdenes de jefe sobre sectores
+
+Mapa grande durante la partida con tecla reasignable distinta de M (despliegue): escuadra propia, sector disputado, orden activa, camiones y pasos abiertos o cerrados; el jefe elige un sector en el mapa y da la orden existente. Minimapa, despliegue y mapa grande comparten planta y leyenda.
+
+**Fuera de alcance:** Señales nuevas de petición, marcas de enemigos no percibidos, cambios en las órdenes del núcleo.
+
+**Aceptación:**
+
+- (pruebas) Compila contra las firmas de Unity; la orden dada desde el mapa usa el mismo contrato que la orden por mirada (prueba del núcleo).
+- (revision) En Unity abrir el mapa grande, leer escuadra, sector y orden, y dar una orden de sector como jefe.
+
+**Notas:** Bloque 2 del usuario (2026-12-17).
