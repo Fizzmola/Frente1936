@@ -473,6 +473,8 @@ namespace Frente.Game
                 if (o.Tall && IsHouseWall(o, houseWalls)) continue;
                 // Las barricadas tienen su propio objeto (BuildBarricades): no son una tapia estática.
                 if (IsBarricadeBody(world, o)) continue;
+                // F03-034: los sacos del Ingeniero también tienen el suyo (BuildSandbags): aparecen al levantarlos.
+                if (IsSandbagBody(world, o)) continue;
                 if (o.Tall && belchite) BelchiteBuilding(o);
                 else if (o.Tall) Building(o);
                 else Cover(o);
@@ -489,6 +491,7 @@ namespace Frente.Game
             if (belchite) BelchitePatio();
             Flush();
             BuildBarricades(world);
+            BuildSandbags(world);
             BuildTrucks(world);
 
             figures = new Figure[session.Sim.Soldiers.Length];
@@ -1697,6 +1700,12 @@ namespace Frente.Game
                 Part(Shapes.Limb, f.Torso, new Vector3(0.18f, 0.62f, 0f), new Vector3(0.11f, 0.11f, 0.78f), Paint(new Color(0.5f, 0.46f, 0.38f))).localRotation = Quaternion.Euler(90f, 0f, -38f);
             }
             if (s.Id % 2 == 0) Part(Shapes.Limb, f.Torso, new Vector3(-0.24f, 0.5f, -0.17f), new Vector3(0.15f, 0.15f, 0.48f), Paint(o.Trousers * 0.85f)).localRotation = Quaternion.Euler(0f, 90f, 0f);
+            // F03-034: el Ingeniero lleva una pala de zapador a la espalda (mango de madera y hoja de hierro).
+            if (s.Kind == Arsenal.Engineer)
+            {
+                Part(Shapes.Cube, f.Torso, new Vector3(0.08f, 0.36f, -0.16f), new Vector3(0.035f, 0.5f, 0.03f), wood).localRotation = Quaternion.Euler(0f, 0f, -12f);
+                Part(Shapes.Cube, f.Torso, new Vector3(0.12f, 0.08f, -0.165f), new Vector3(0.15f, 0.18f, 0.015f), Paint(new Color(0.3f, 0.29f, 0.27f))).localRotation = Quaternion.Euler(0f, 0f, -12f);
+            }
             else Part(Shapes.Cube, f.Torso, new Vector3(0f, 0.3f, -0.17f), new Vector3(0.3f, 0.3f, 0.12f), Paint(o.Pack));
             // Cantimplora y bayoneta o pistolera.
             Part(Shapes.Hex, f.Torso, new Vector3(0.2f, 0.0f, -0.06f), new Vector3(0.1f, 0.16f, 0.1f), Paint(new Color(0.3f, 0.32f, 0.28f)));
@@ -1833,6 +1842,7 @@ namespace Frente.Game
             }
             UpdateRoofs();
             UpdateBarricades();
+            UpdateSandbags();
             DrawGrenades(now);
             for (int i = effects.Count - 1; i >= 0; i--)
             {
@@ -2024,6 +2034,7 @@ namespace Frente.Game
             }
             else if (e.Type == GameEvent.Explosion) Blast(session.ToWorld(e.X, e.Y));
             else if (e.Type == GameEvent.BarricadeHit || e.Type == GameEvent.BarricadeBroken || e.Type == GameEvent.BarricadeRebuilt) BarricadeEvent(e);
+            else if (e.Type == GameEvent.SandbagsBuilt) SandbagEvent(e);
             else if (e.Type == GameEvent.Hit)
             {
                 bool target = IsTrainingTarget(session.Sim.Soldiers[e.A]);
@@ -2366,6 +2377,98 @@ namespace Frente.Game
                 for (int k = 0; k < 5; k++) Puff(c + along * ((k / 4f - 0.5f) * v.Length * 0.8f) + Vector3.up * 0.6f, dust, 0.5f, 1.2f, 2.2f, new Vector3(0f, 0.3f, 0f));
                 Chips(c + Vector3.up * 1.0f, 5, 1.5f, 0.05f, 0.2f, 3f);
             }
+        }
+
+        // ---- F03-034: sacos terreros del Ingeniero ------------------------------------------
+
+        private sealed class SandbagView
+        {
+            public Sandbags Source;
+            public Transform Wall, Marker;
+            public Vector3 Center;
+            public float Length;
+            public bool Shown;
+        }
+
+        private SandbagView[] sandbagViews;
+
+        private static bool IsSandbagBody(World world, Obstacle o)
+        {
+            foreach (Sandbags b in world.Sandbags) if (ReferenceEquals(b.Body, o)) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Cada anclaje tiene dos objetos: el muro de sacos (dos hileras dentro de la caja del núcleo, 0,62 m de alto)
+        /// y una marca tenue en el suelo (estacas y cuerda) mientras siga sin levantar. Solo imagen: el núcleo decide.
+        /// </summary>
+        private void BuildSandbags(World world)
+        {
+            sandbagViews = new SandbagView[world.Sandbags.Length];
+            Material peg = wood;
+            Material rope = Paint(new Color(0.62f, 0.55f, 0.42f));
+            for (int i = 0; i < sandbagViews.Length; i++)
+            {
+                Sandbags b = world.Sandbags[i];
+                float sx = (float)(b.Body.X1 - b.Body.X0);
+                float sz = (float)(b.Body.Y1 - b.Body.Y0);
+                bool along = sx >= sz;
+                float length = Mathf.Max(sx, sz);
+                float width = Mathf.Min(sx, sz);
+                Vector3 c = session.ToWorld((b.Body.X0 + b.Body.X1) / 2.0, (b.Body.Y0 + b.Body.Y1) / 2.0);
+                SandbagView v = new SandbagView { Source = b, Center = new Vector3(c.x, 0f, c.z), Length = length };
+                Transform pivot = Pivot("Sacos " + (i + 1), root.transform, v.Center);
+                pivot.localRotation = Quaternion.Euler(0f, along ? 0f : 90f, 0f);
+                v.Wall = Pivot("Muro", pivot, Vector3.zero);
+                System.Random r = new System.Random(5300 + i);
+                float hx = length / 2f - 0.05f;
+                float depth = Mathf.Max(0.3f, width - 0.1f);
+                int count = Mathf.Max(2, Mathf.RoundToInt(hx * 2f / 0.7f));
+                for (int layer = 0; layer < 2; layer++)
+                {
+                    bool shifted = layer == 1;
+                    int n = shifted ? count - 1 : count;
+                    float len = hx * 2f / count;
+                    float start = -hx + len * (shifted ? 1f : 0.5f);
+                    for (int k = 0; k < n; k++)
+                    {
+                        float h = 0.29f + (float)r.NextDouble() * 0.04f;
+                        Piece(Shapes.Cube, v.Wall, new Vector3(start + k * len, layer * 0.31f + h / 2f, 0f),
+                            new Vector3(0f, (float)r.NextDouble() * 6f - 3f, 0f), new Vector3(len * 0.96f, h, depth), burlap);
+                    }
+                }
+                v.Marker = Pivot("Anclaje", pivot, Vector3.zero);
+                for (int end = -1; end <= 1; end += 2)
+                    Part(Shapes.Cube, v.Marker, new Vector3(end * hx, 0.2f, 0f), new Vector3(0.05f, 0.4f, 0.05f), peg);
+                Part(Shapes.Cube, v.Marker, new Vector3(0f, 0.32f, 0f), new Vector3(hx * 2f, 0.015f, 0.015f), rope);
+                foreach (Renderer rend in v.Marker.GetComponentsInChildren<Renderer>(true)) rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                v.Shown = b.Built;
+                v.Wall.gameObject.SetActive(b.Built);
+                v.Marker.gameObject.SetActive(!b.Built);
+                sandbagViews[i] = v;
+            }
+        }
+
+        /// <summary>Muestra el muro si el núcleo dice que está levantado; vale también tras cargar una partida.</summary>
+        private void UpdateSandbags()
+        {
+            if (sandbagViews == null) return;
+            foreach (SandbagView v in sandbagViews)
+            {
+                bool built = v.Source.Built;
+                if (built == v.Shown) continue;
+                v.Shown = built;
+                v.Wall.gameObject.SetActive(built);
+                v.Marker.gameObject.SetActive(!built);
+            }
+        }
+
+        private void SandbagEvent(GameEvent e)
+        {
+            if (sandbagViews == null || e.B < 0 || e.B >= sandbagViews.Length) return;
+            SandbagView v = sandbagViews[e.B];
+            Color dust = new Color(0.66f, 0.58f, 0.45f);
+            for (int k = 0; k < 4; k++) Puff(v.Center + new Vector3(Rand(-0.4f, 0.4f) * v.Length, 0.4f, Rand(-0.3f, 0.3f)), dust, 0.4f, 1.0f, 2f, new Vector3(0f, 0.3f, 0f));
         }
 
         /// <summary>Astillas y tablas que saltan, giran y quedan en el suelo hasta desaparecer: sin física de restos.</summary>

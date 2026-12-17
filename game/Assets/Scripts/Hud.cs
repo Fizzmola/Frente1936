@@ -18,8 +18,29 @@ namespace Frente.Game
             public float Until;
         }
 
-        public static readonly string[] ClassName = { "Fusilero", "Apoyo", "Asalto", "Sanitario" };
-        private static readonly string[] ClassMark = { "F", "A", "S", "+" };
+        public static readonly string[] ClassName = { "Fusilero", "Apoyo", "Asalto", "Sanitario", "Ingeniero" };
+        private static readonly string[] ClassMark = { "F", "A", "S", "+", "I" };
+
+        /// <summary>F03-034: Ingeniero junto a un anclaje de sacos sin levantar. El núcleo decide; aquí se explica.</summary>
+        private static void SandbagPrompt(Simulation sim, Soldier me, float height)
+        {
+            Sandbags near = null;
+            foreach (Sandbags b in sim.World.Sandbags)
+            {
+                if (!b.Built && b.DistanceTo(me.X, me.Y) <= Sandbags.Reach + 1.5) near = b;
+            }
+            if (near == null) return;
+            bool building = me.RebuildTarget >= Simulation.SandbagTarget && me.RebuildProgress > 0;
+            string text;
+            if (building) text = "LEVANTANDO SACOS TERREROS…";
+            else if (sim.SandbagsOccupied(near)) text = "Hay alguien en el sitio: no se pueden levantar";
+            else if (near.DistanceTo(me.X, me.Y) > Sandbags.Reach) text = "Acércate más para levantar los sacos";
+            else text = "[" + Keys.Name(Act.Bandage) + "] Levantar sacos terreros (quieto, 8 s)";
+            Rect box = new Rect(24f, height - 130f, 360f, 34f);
+            Look.Fill(box, Look.InkSoft);
+            Look.Text(new Rect(box.x + 12f, box.y + 4f, 340f, 22f), text, Look.Small, building ? Look.Gold : Look.Paper);
+            if (building) Look.Bar(new Rect(box.x + 12f, box.y + 25f, 336f, 5f), me.RebuildProgress / (float)Sandbags.BuildTicks, Look.Gold);
+        }
         private static void RebuildPrompt(Simulation sim, Soldier me, float height)
         {
             Barricade near = null;
@@ -486,6 +507,7 @@ namespace Frente.Game
             if (mine) TruckPrompt(sim, me, height, width);
             // F03-021: Apoyo junto a una barricada rota. El núcleo decide; aquí solo se explica por qué sí o no.
             if (mine && patient == null && me.Kind == Barricade.BuilderKind) RebuildPrompt(sim, me, height);
+            if (mine && patient == null && me.Kind == Arsenal.Engineer) SandbagPrompt(sim, me, height);
             // Munición.
             bool reloading = me.ReloadUntil > 0;
             bool low = me.Rounds <= me.MagazineSize() / 4;
@@ -708,6 +730,7 @@ namespace Frente.Game
                       + Keys.Name(Act.OrderSector) + "/" + Keys.Name(Act.OrderFollow) + "/" + Keys.Name(Act.OrderPlan) + ": órdenes (sector/conmigo/plan) · "
                       + Keys.Name(Act.Interface) + ": ocultar o reducir esta ayuda" + grenade
                       + (me.Kind == Barricade.BuilderKind ? " · " + Keys.Name(Act.Bandage) + " junto a una barricada rota: rehacerla" : "")
+                      + (me.Kind == Arsenal.Engineer ? " · " + Keys.Name(Act.Bandage) + " junto a un anclaje: levantar sacos" : "")
                       + " · " + Keys.Name(Act.Use) + ": subir al camión (junto a él)";
             }
             float w = Mathf.Min(width - 700f, 1100f);

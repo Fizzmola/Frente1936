@@ -12,7 +12,7 @@ namespace Frente.Game
     {
         private enum Page { Home, Custom, Training, Profile, Stats, History, Settings, Credits }
 
-        private static readonly string[] ClassNames = { "Cualquiera", "Fusilero", "Apoyo", "Asalto", "Sanitario" };
+        private static readonly string[] ClassNames = { "Cualquiera", "Fusilero", "Apoyo", "Asalto", "Sanitario", "Ingeniero" };
         private static readonly string[] RoleNames = { "Soldado de fila", "Jefe de escuadra" };
         private static readonly string[] DifficultyNames = { "Recluta", "Veterano", "Élite" };
         private static readonly string[] PresetNames = { "Escaramuza", "Batalla", "Gran batalla", "Solo bots" };

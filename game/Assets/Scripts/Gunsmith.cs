@@ -51,8 +51,8 @@ namespace Frente.Game
         {
             if (kind == 1) return side == 0 ? Degtyarev : Zb26;
             if (kind == 2) return side == 0 ? Naranjero : Mp28;
-            // Sanitario: mosquetón, un fusil corto, en ambos bandos.
-            if (kind == Arsenal.Medic) return Mosqueton;
+            // Sanitario e Ingeniero: mosquetón, un fusil corto, en ambos bandos.
+            if (kind == Arsenal.Medic || kind == Arsenal.Engineer) return Mosqueton;
             // Fusileros republicanos: Mauser de los arsenales y Mosin llegados de la URSS.
             return side == 0 && soldierId % 2 == 0 ? Mosin : Mauser;
         }
