@@ -132,6 +132,8 @@ Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), s
 
 **Otros puntos pendientes de verificar en el editor:**
 
+- **Muebles y construcción del Pueblo.** En Conquista, pasa a cámara libre. **F8** entra a la casa oeste y mira a la mesa. Alrededor están los bancos y la alacena. **F7** muestra la Plaza con dos bancos nuevos al pie de las coberturas. **F10** mira al anclaje de sacos de Plaza. La caja desaparece al construirse el muro. Ninguna de estas piezas decorativas añade colisión.
+
 - **DP automática.** Despliega como Apoyo republicano. Mantén el botón izquierdo durante un segundo, suelta y comprueba que cesa el fuego. El jugador tiene una cadencia fija de cinco disparos por segundo. El HUD indica el modo y el disco, la palanca y el sonido tienen un pase nuevo. Siete pruebas dirigidas y compilación contra firmas de Unity superadas. Pendiente el aspecto y el sonido en Play.
 
 - Que el tejado de la casa no se estire.

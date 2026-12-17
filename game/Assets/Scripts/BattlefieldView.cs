@@ -490,7 +490,17 @@ namespace Frente.Game
             flags = new GameObject[world.Sectors.Length][];
             for (int i = 0; i < world.Sectors.Length; i++) Flagpole(i, world.Sectors[i]);
             Material houseExterior = belchite || village ? (belchitePlaster ?? plaster) : plaster;
-            foreach (House hs in world.Houses) BuildHouse(hs, houseExterior);
+            Mesh bench = LoadPropMesh("KenneyBench");
+            Mesh cupboard = LoadPropMesh("KenneyCupboard");
+            Mesh table = village ? LoadPropMesh("KenneyTable") : null;
+            foreach (House hs in world.Houses) BuildHouse(hs, houseExterior, bench, cupboard, table);
+            if (village && bench != null)
+            {
+                Quaternion alongWall = Quaternion.Euler(0f, 90f, 0f);
+                Vector3 benchSize = new Vector3(1.7f, 0.62f, 0.36f);
+                Static(bench, session.ToWorld(111.2, 88.4), alongWall, benchSize, wood);
+                Static(bench, session.ToWorld(128.8, 71.6), alongWall, benchSize, wood);
+            }
             if (belchite) BelchitePatio();
             Flush();
             BuildBarricades(world);
@@ -823,13 +833,18 @@ namespace Frente.Game
             Static(Shapes.Hex, tower + Vector3.up * 9.43f, Quaternion.identity, new Vector3(0.95f, 0.8f, 0.95f), shade);
         }
 
+        private static Mesh LoadPropMesh(string resource)
+        {
+            GameObject model = Resources.Load<GameObject>(resource);
+            MeshFilter filter = model == null ? null : model.GetComponentInChildren<MeshFilter>();
+            return filter == null ? null : filter.sharedMesh;
+        }
+
         private Transform WoodenCrate(Transform parent, Vector3 bottom, Vector3 size)
         {
             if (crateMaterial == null)
             {
-                GameObject model = Resources.Load<GameObject>("Belchite/KenneyBox");
-                MeshFilter filter = model == null ? null : model.GetComponentInChildren<MeshFilter>();
-                crateMesh = filter == null ? null : filter.sharedMesh;
+                crateMesh = LoadPropMesh("Belchite/KenneyBox");
                 if (crateMesh != null)
                 {
                     crateMaterial = ImportedSurface("Caja de madera", "Belchite/KenneySurvivalPalette", new Color(0.78f, 0.70f, 0.59f));
@@ -1012,7 +1027,7 @@ namespace Frente.Game
         /// Casa hueca del núcleo: muros de House.Walls() (exactamente), dintel y marco en cada hueco, ventanas
         /// ciegas, suelo de baldosa, mobiliario pegado a la pared y tejado propio que se oculta al entrar.
         /// </summary>
-        private void BuildHouse(House h, Material exterior)
+        private void BuildHouse(House h, Material exterior, Mesh bench, Mesh cupboard, Mesh table)
         {
             double t = House.WallThickness;
             Material frame = wood;
@@ -1077,12 +1092,19 @@ namespace Frente.Game
                     }
                 }
             }
-            Furnish(h);
+            Furnish(h, bench, cupboard);
+            // Una mesa junto al muro norte de la casa oeste y su reflejo en la otra casa del Pueblo.
+            if (table != null)
+            {
+                double middleX = (h.X0 + h.X1) / 2.0;
+                double backY = middleX < session.Sim.World.Width / 2.0 ? h.Y0 + t + 0.45 : h.Y1 - t - 0.45;
+                Static(table, session.ToWorld(middleX, backY) + Vector3.up * 0.03f, Quaternion.identity, new Vector3(1.9f, 0.83f, 0.8f), wood);
+            }
             MakeRoof(h);
         }
 
         /// <summary>Alacena, banco y cántaros pegados a las paredes (menos de 0,3 m), lejos de las puertas y del centro.</summary>
-        private void Furnish(House h)
+        private void Furnish(House h, Mesh bench, Mesh cupboard)
         {
             double t = House.WallThickness;
             Material pot = Paint(new Color(0.55f, 0.3f, 0.18f));
@@ -1124,7 +1146,14 @@ namespace Frente.Game
                     }
                     else
                     {
-                        Slab(x0, y0, x1, y1, 0.03f, height, wood);
+                        Mesh furniture = kind == 0 ? cupboard : bench;
+                        if (furniture == null) Slab(x0, y0, x1, y1, 0.03f, height, wood);
+                        else
+                        {
+                            Vector3 atFloor = session.ToWorld((x0 + x1) / 2.0, (y0 + y1) / 2.0) + Vector3.up * 0.03f;
+                            float yaw = edge == 0 ? -90f : edge == 1 ? 90f : edge == 2 ? 0f : 180f;
+                            Static(furniture, atFloor, Quaternion.Euler(0f, yaw, 0f), new Vector3((float)(along * 2.0), height, (float)depth), wood);
+                        }
                     }
                 }
             }
@@ -2482,6 +2511,8 @@ namespace Frente.Game
                 for (int end = -1; end <= 1; end += 2)
                     Part(Shapes.Cube, v.Marker, new Vector3(end * hx, 0.2f, 0f), new Vector3(0.05f, 0.4f, 0.05f), peg);
                 Part(Shapes.Cube, v.Marker, new Vector3(0f, 0.32f, 0f), new Vector3(hx * 2f, 0.015f, 0.015f), rope);
+                float suppliesWidth = Mathf.Min(width * 0.75f, 0.45f);
+                WoodenCrate(v.Marker, new Vector3(hx * 0.45f, 0f, 0f), new Vector3(0.45f, 0.28f, suppliesWidth));
                 foreach (Renderer rend in v.Marker.GetComponentsInChildren<Renderer>(true)) rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 v.Shown = b.Built;
                 v.Wall.gameObject.SetActive(b.Built);

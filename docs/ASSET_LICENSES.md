@@ -32,3 +32,10 @@
 - **Archivo:** `game/Assets/Resources/PolyHavenTimber.jpg`. Mapa de color original a 1K, sin edición. SHA-256 `707666b21699215611bb55e8bcc919e607f58c049202f0fd700d334c59e0bddc`. [Descarga original](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_planks/roof_planks_diff_1k.jpg)
 - **Uso:** madera en marcos, muebles, barricadas y caja del camión. Se comparte un material con tinte cálido. En piezas estáticas, la textura se repite cada 1,5 m. Pendiente comprobar el aspecto en Unity.
 - **Pueblo de pruebas:** reutiliza el adoquín de Belchite en la Plaza y la cal de Poly Haven en las fachadas que dan a la calle y en las casas con interior.
+
+## `kenney-furniture-kit` — banco, mesa y alacena
+
+- **Autor:** Kenney. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/), verificada en la [ficha de Kenney](https://kenney.nl/assets/furniture-kit) y en el `License.txt` de Furniture Kit 2.0. [Copia del ZIP comprobada](https://github.com/WaviestSun/atelier-packs/releases/tag/packs-2)
+- **Archivo de origen:** `kenney_furniture-kit.zip`, SHA-256 `e67652d0932cee41683f74711c03d3e192a2af9979ef8e6b237711f5482d46b0`. Se usaron `bench.obj`, `tableCross.obj` y `bookcaseClosedDoors.obj` de la carpeta OBJ.
+- **Archivos importados:** `KenneyBench.obj`, `KenneyTable.obj` y `KenneyCupboard.obj` en `game/Assets/Resources/`. Dimensiones normalizadas con el origen en la base. Se conservan caras y UV, y se ajustan las normales a la nueva escala. Las referencias a materiales se sustituyen por la madera que usa el escenario.
+- **Uso:** bancos en la plaza del Pueblo, mesa en sus dos casas accesibles y bancos y alacenas en los interiores. La caja CC0 de Survival Kit también marca dónde construir sacos y desaparece al terminarlos. Los muebles y la caja son decorativos.
