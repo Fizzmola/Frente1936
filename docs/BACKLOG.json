@@ -4437,15 +4437,59 @@
           "texto": "En Unity, en espectador, ver el camión volver vacío a la base y salir otra vez."
         }
       ],
-      "estado": "EN CURSO",
+      "estado": "HECHA",
       "intentos": {
         "total": 1,
         "correctivos": 0
       },
       "rama": "task/F03-028-el-camion-vacio-vuelve-a-su-base-tras-el",
       "bloqueos": [],
-      "evidencia": [],
-      "revisiones": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-17T17:42:41+01:00",
+          "intento": 1,
+          "agente": "Codex (pc)",
+          "modelo_observado": null,
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "El conductor devuelve el camión vacío a la base, marcha atrás para dejarlo orientado hacia el Pueblo, reaprovechando rutas, dirección, asientos y guardado. Sonido de puerta CC0 de looneybits con procedencia registrada. En 360 partidas del Pueblo, 2,96 viajes completos y 2,80 vueltas por partida, equilibrio 53,3 % y atasco 3,61 %. Los siete escenarios sin camión mantienen las huellas en dos semillas. 8/8 TransportTests. Unity visual y sonido pendientes, punto 20.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            "docs/AI_BASELINE.md",
+            "docs/ASSET_LICENSES.md",
+            "game/Assets/Resources/Audio.meta",
+            "game/Assets/Resources/Audio/TruckDoor.wav",
+            "game/Assets/Resources/Audio/TruckDoor.wav.meta",
+            "game/Assets/Scripts/BattleAudio.cs",
+            "src/Frente.Core/Simulation.Transport.cs",
+            "src/Frente.Core/Simulation.cs",
+            "src/Frente.Core/Vehicle.cs",
+            "src/Frente.Headless/Program.cs",
+            "tests/Frente.Core.Tests/TransportTests.cs"
+          ],
+          "pruebas": [
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Todos los proyectos están actualizados para la restauración.\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n<repo>\\tests\\Frente.Core.Tests\\FootAiTests.cs(32,28): warning xUnit1013: Public method 'PingPong' on test class 'FootAiTests' should be marked as a Theory. Reduce the visibility of the method, or add a Theory attribute to the method. (https://xunit.net/xunit.analyzers/rules/xUnit1013) [<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj]\n  Frente.Core.Tests -> <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll\nSerie de pruebas para <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\n1 archivos de prueba en total coincidieron con el patrón especificado.\n\nCorrectas! - Con error:     0, Superado:   107, Omitido:     0, Total:   107, Duración: 43 s - Frente.Core.Tests.dll (net10.0)"
+            },
+            {
+              "orden": "dotnet build tests/Unity.CompileCheck",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n  Todos los proyectos están actualizados para la restauración.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n  Unity.CompileCheck -> <repo>\\artifacts\\bin\\Unity.CompileCheck\\debug\\Unity.CompileCheck.dll\n\nCompilación correcta.\n    0 Advertencia(s)\n    0 Errores\n\nTiempo transcurrido 00:00:00.68"
+            },
+            {
+              "orden": "{python} -m unittest discover -s tests/benchmarks",
+              "codigo": 0,
+              "final": ".............\n----------------------------------------------------------------------\nRan 13 tests in 3.936s\n\nOK"
+            }
+          ]
+        }
+      ],
+      "revisiones": [
+        "En Unity, en espectador, ver el camión volver vacío a la base y salir otra vez."
+      ],
       "notas": "Límite medido en F03-026: el camión se queda en el desembarco y casi solo hace un viaje.",
       "entorno": "cualquiera"
     },

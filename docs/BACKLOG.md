@@ -64,7 +64,7 @@
 | F03-025 | HECHA | 3 | NORMAL | Belchite en Unity: ruinas, iglesia y puntos de cámara | F03-024, F03-020 | — |
 | F03-026 | HECHA | 3 | COMPLEJO | Los bots usan el camión para llevar la escuadra al borde del pueblo | F03-022, F03-024 | — |
 | F03-027 | HECHA | 3 | NORMAL | Cal y adoquines CC0 en el Belchite provisional | F03-025 | — |
-| F03-028 | EN CURSO | 3 | COMPLEJO | El camión vacío vuelve a su base tras el desembarco | F03-026 | — |
+| F03-028 | HECHA | 3 | COMPLEJO | El camión vacío vuelve a su base tras el desembarco | F03-026 | — |
 | F03-029 | HECHA | 1 | CRITICO | IA a pie: corregir casos torpes reproducibles en el Pueblo | F03-026 | — |
 | F03-030 | HECHA | 1 | NORMAL | Repaso de básicos del jugador: movimiento, posturas, apuntado, miras, recarga y sonido | F03-026 | — |
 | F03-031 | HECHA | 2 | COMPLEJO | Mapa grande con planta común, leyenda y órdenes de jefe sobre sectores | F03-029 | — |
@@ -135,16 +135,3 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
-
-## F03-028 · El camión vacío vuelve a su base tras el desembarco
-
-Tras bajar la escuadra, un bot del bando (o el propio conductor, que luego vuelve a pie) devuelve el camión vacío a la base para otro viaje, sin cruzar el frente ni quedarse atascado.
-
-**Fuera de alcance:** Convoyes, varios camiones por bando, reaparecer dentro del camión, ataque desde el camión.
-
-**Aceptación:**
-
-- (pruebas) En el Pueblo, más transportes completos por partida que en F03-026 (2,36), atasco ≤ 3,8 % y equilibrio entre 45 y 55 %; escenarios sin camión con la misma huella.
-- (revision) En Unity, en espectador, ver el camión volver vacío a la base y salir otra vez.
-
-**Notas:** Límite medido en F03-026: el camión se queda en el desembarco y casi solo hace un viaje.
