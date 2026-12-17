@@ -2,6 +2,8 @@
 
 Dirección marcada por el usuario tras revisar la alfa. El objetivo es que un mapa principal sostenga partidas que apetezca repetir. Las prioridades orientan el trabajo de Codex y Claude desde `develop`. La ejecución sigue la [cola del gestor](BACKLOG.md).
 
+Las [referencias de Battlefield, Hell Let Loose, BattleBit y juegos de la Segunda Guerra Mundial](research/2026-12-17-mapa-minimapa-y-combate.md) detallan las propuestas de mapa táctico, minimapa, escuadras, fortificaciones y un primer tramo jugable del Pueblo.
+
 ## Lo que pide el usuario
 
 | Prioridad | Resultado que se pueda comprobar al jugar |
