@@ -2600,6 +2600,57 @@
         "En Unity, desplegar como jefe sin marcar escuadra, revisar la lista completa y comprobar la reaparición con la preferencia actualizada."
       ],
       "notas": ""
+    },
+    {
+      "id": "F00-A11",
+      "titulo": "Instalar .NET en la nube sin el instalador bloqueado",
+      "prioridad": 1,
+      "dependencias": [
+        "F00-A10"
+      ],
+      "perfil": "LIGERO",
+      "objetivo": "En una sesión real en la nube, el proxy rechaza builds.dotnet.microsoft.com y el hook se queda sin .NET. Si el instalador oficial falla, instalar dotnet-sdk-10.0 desde los repositorios de Ubuntu, que sí están permitidos.",
+      "fuera_de_alcance": "Cambiar la red del entorno, el flujo del PC o las pruebas de C#.",
+      "archivos_previstos": [
+        "tools/sesion_inicio.sh",
+        "docs/VALIDATION.md"
+      ],
+      "pruebas": [
+        [
+          "bash",
+          "-n",
+          "tools/sesion_inicio.sh"
+        ],
+        [
+          "{python}",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/orchestrator"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "El hook es sintácticamente válido y las pruebas del gestor pasan"
+        },
+        {
+          "tipo": "revision",
+          "texto": "Siguiente sesión en la nube: el hook deja dotnet disponible sin intervención"
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Detectado el 2026-12-17 en una sesión remota.",
+      "entorno": "cualquiera"
     }
   ]
 }

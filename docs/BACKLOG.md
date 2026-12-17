@@ -45,6 +45,7 @@
 | F03-008 | HECHA | 2 | NORMAL | Heridas y vendaje | — | — |
 | F03-009 | HECHA | 2 | LIGERO | Documentar la alfa 0.3 | F03-007 | — |
 | F03-010 | HECHA | 2 | NORMAL | Respetar el puesto elegido al desplegar | F03-004, F02-011 | — |
+| F00-A11 | PENDIENTE | 1 | LIGERO | Instalar .NET en la nube sin el instalador bloqueado | F00-A10 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
@@ -108,3 +109,16 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
+
+## F00-A11 · Instalar .NET en la nube sin el instalador bloqueado
+
+En una sesión real en la nube, el proxy rechaza builds.dotnet.microsoft.com y el hook se queda sin .NET. Si el instalador oficial falla, instalar dotnet-sdk-10.0 desde los repositorios de Ubuntu, que sí están permitidos.
+
+**Fuera de alcance:** Cambiar la red del entorno, el flujo del PC o las pruebas de C#.
+
+**Aceptación:**
+
+- (pruebas) El hook es sintácticamente válido y las pruebas del gestor pasan
+- (revision) Siguiente sesión en la nube: el hook deja dotnet disponible sin intervención
+
+**Notas:** Detectado el 2026-12-17 en una sesión remota.
