@@ -92,6 +92,12 @@
     5. En general, durante un par de minutos en la Plaza: los bots bajo amenaza se detienen tras muros y esquinas cerca de su sitio y no van y vienen por la calle.
     6. Para comparar con el comportamiento anterior, la misma semilla en el commit `f77011a` muestra el vaivén.
 
+14. **Básicos del jugador (F03-030).** En el **Pueblo de pruebas**, desplegar como Fusilero.
+   - Disparar y pulsar **R** justo después del tiro; repetirlo con el arma de cerrojo. *Verificar:* la recarga empieza en cuanto el arma puede, sin repetir la tecla; suena el cerrojo y el HUD dice «RECARGANDO…».
+   - Mientras recarga, mirar la mira. *Verificar:* se atenúa y vuelve al terminar.
+   - Mantener correr agachado o sin aliento. *Verificar:* la ayuda no dice «corriendo» si no se corre de verdad.
+   - Andar, agacharse y tumbarse en primera y tercera persona. *Verificar:* la cámara baja con suavidad y los pasos suenan más suaves cuanto más baja la postura.
+
 Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), secciones F03-011 a F03-027. Las medidas de la IA están en [AI_BASELINE.md](AI_BASELINE.md).
 
 **Pendiente de verificar en el editor:** todo lo marcado como *Verificar* arriba. Nada visual ni sonoro está probado. Otros puntos dudosos:

@@ -550,3 +550,17 @@ Unity: **sin cambios aún.** El camión no se dibuja ni se controla hasta F03-02
 - 1000 partidas del Pueblo y 550 de otros cuatro escenarios, con las medidas en AI_BASELINE.
 
 **Pendiente en Unity:** el punto 13 del recorrido de [STATUS.md](STATUS.md). No se ha visto en pantalla.
+
+## F03-030: repaso de básicos del jugador (18-12-2026)
+
+**Qué se revisó** (leyendo código, sin Unity): `Simulation.Apply` y `HandleWeapon` (velocidades 3,0 / 5,2 / 1,5 / 0,7 m/s, apuntado, recarga, fatiga), `PlayerInput`, `CameraRig` (altura de ojos por postura, FOV, balanceo, apuntado), `HeldWeapon`, `Hud` y `BattleAudio`. Coinciden con el núcleo: alturas de cámara por postura en primera y tercera persona, el bloqueo de apuntar corriendo o recargando, el aviso «RECARGANDO…», el sonido de cerrojo al recargar y «SIN ALIENTO».
+
+**Qué se corrigió** (solo Unity; el núcleo y el formato de guardado no cambian):
+- `PlayerInput.cs`: el núcleo ignora la recarga mientras el arma cicla (`Tick < NextShotTick`) y la pulsación se perdía sin aviso, sobre todo con cerrojo. Ahora la pulsación espera hasta que el núcleo puede aceptarla.
+- `Hud.cs`: la ayuda decía «corriendo» con solo mantener la tecla y moverse (también agachado o sin aliento). Ahora exige velocidad real mayor de 3,5 m/s.
+- `Hud.cs`: la mira se atenúa mientras se recarga, porque el núcleo no deja disparar.
+- `BattleAudio.cs`: los pasos propios suenan más bajos agachado (0,18) y tumbado (0,12) que andando (0,30).
+
+**Pruebas reales, en la nube.** `dotnet build tests/Unity.CompileCheck`: 0 errores, 0 avisos. `dotnet test tests/Frente.Core.Tests`: 90/90. No hay prueba nueva del núcleo porque no se tocó.
+
+**Pendiente en Unity:** todo lo visual y sonoro. Nada se ha visto ni oído. Se dejó sin cambiar y por mirar: la sensación de la transición de postura, el sonido de recarga con el arma de cerrojo y si los valores de volumen de los pasos se oyen bien. Punto 14 del recorrido de [STATUS.md](STATUS.md).
