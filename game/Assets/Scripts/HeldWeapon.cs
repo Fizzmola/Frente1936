@@ -28,6 +28,9 @@ namespace Frente.Game
 
         private const float UpperLength = 0.32f;
         private const float LowerLength = 0.3f;
+        // Separación visual mínima del anclaje de la mira respecto al plano de recorte de la cámara.
+        // Es una convención de la representación FPS, no una medida del arma real.
+        private const float SightScreenClearance = 0.18f;
 
         private GameSession session;
         private CameraRig rig;
@@ -199,22 +202,26 @@ namespace Frente.Game
 
             // Con el arma al hombro, el alza queda delante del ojo; de cadera, abajo a la derecha.
             Vector3 hip = new Vector3(0.14f, -0.16f, 0.24f);
-            Vector3 shoulder = new Vector3(-g.Sight.x, -g.Sight.y, 0.13f);
+            // Algunos modelos tienen el anclaje muy atrás: con una posición fija, Unity recorta la mira.
+            float sightDepth = Mathf.Max(0.13f, SightScreenClearance - g.Sight.z);
+            Vector3 shoulder = new Vector3(-g.Sight.x, -g.Sight.y, sightDepth);
             Vector3 sprint = new Vector3(0.1f, -0.22f, 0.2f);
             Vector3 rest = Vector3.Lerp(Vector3.Lerp(hip, shoulder, Ease(aimBlend)), sprint, Ease(runBlend));
             if (reload >= 0f) rest = Vector3.Lerp(rest, new Vector3(0.06f, -0.2f, 0.26f), Ease(Mathf.Min(reload, 1f - reload) * 6f));
-            if (me.Prone) rest += new Vector3(0f, 0.02f, 0f);
+            if (me.Prone) rest += new Vector3(0f, 0.02f * (1f - Ease(aimBlend)), 0f);
             offset = Vector3.Lerp(offset, rest, dt * 14f);
             float step = me.Speed > 0.5 ? 1f : 0f;
             float amount = aiming ? 0.15f : running ? 1.6f : 1f;
             Vector3 bob = new Vector3(Mathf.Sin(sway) * 0.012f, -Mathf.Abs(Mathf.Cos(sway)) * 0.01f, 0f) * amount * step;
             // Respiración: un vaivén muy leve que el apuntado reduce.
             float breath = Mathf.Sin(Time.time * 1.6f) * (aiming ? 0.0012f : 0.004f);
-            holder.localPosition = offset + bob + new Vector3(-lag.x * 0.006f, -lag.y * 0.006f + breath, -kick * (aiming ? 0.045f : 0.07f));
+            // El movimiento de presentación no debe ocultar la mira al acercar el arma a la cámara.
+            float visualLag = 1f - 0.85f * Ease(aimBlend);
+            holder.localPosition = offset + bob + new Vector3(-lag.x * 0.006f * visualLag, -lag.y * 0.006f * visualLag + breath, -kick * (aiming ? 0.045f : 0.07f));
             Vector3 runTurn = new Vector3(14f, -38f, 22f) * Ease(runBlend);
             Vector3 hipTurn = new Vector3(0f, -2.5f, 0f) * (1f - aimBlend);
             turn = Vector3.Lerp(turn, runTurn + hipTurn + tilt, dt * 12f);
-            holder.localRotation = Quaternion.Euler(turn.x - kick * (aiming ? 3f : 6f) + lag.y * 1.5f, turn.y + kickSide * kick * 2f - lag.x * 1.5f, turn.z + lag.x * 2f);
+            holder.localRotation = Quaternion.Euler(turn.x - kick * (aiming ? 3f : 6f) + lag.y * 1.5f * visualLag, turn.y + kickSide * kick * 2f - lag.x * 1.5f * visualLag, turn.z + lag.x * 2f * visualLag);
             gunMount.localPosition = Vector3.zero;
             gunMount.localRotation = Quaternion.identity;
 
