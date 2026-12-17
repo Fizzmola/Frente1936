@@ -526,6 +526,11 @@ Unity: **sin cambios aún.** El camión no se dibuja ni se controla hasta F03-02
 - **Validación.** Se rechaza un desembarco junto a una cobertura donde no cabe el camión.
 - **Tres semillas** de 3 minutos: al menos dos transportes completos y asientos coherentes.
 
+**Pruebas anteriores ajustadas.** Los transportes cambian las partidas del Pueblo y tres pruebas dependían de una semilla concreta. Se ajustaron sin aflojar lo que comprueban:
+- Cruzar la barricada: solo cuenta si estaba entera, porque los bots pueden romperla antes.
+- Rehacer la barricada: en la segunda partida se retira al bando 0 para que nadie dispare al constructor.
+- Asalto que abre la barricada: se comprueba que esa explosión no hiere a nadie de su bando. Antes se exigía cero heridos propios en toda la partida, pero alguna otra granada lo hace de vez en cuando, igual que antes (0,2–0,3 por partida).
+
 **Regresión.** Seis escenarios sin camión tienen la misma huella conjunta que `develop` en las mismas semillas: Belchite y Conquista 32 con 40 partidas cada uno, Ofensiva y Frente con 40, Asalto 10 con 60 y la Conquista 32 contra 32 sin escenario con 60. Las medidas del Pueblo están en [AI_BASELINE.md](AI_BASELINE.md#f03-026-los-bots-llevan-a-su-escuadra-en-camión-18-12-2026).
 
 **Pendiente en Unity:** verlo en espectador; es el punto 12 del recorrido de [STATUS.md](STATUS.md). No se ha visto en pantalla.

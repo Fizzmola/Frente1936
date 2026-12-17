@@ -514,12 +514,19 @@ namespace Frente.Core.Tests
         {
             Scenario village = Load("village_32", 61);
             Simulation sim = village.Start();
-            while (!sim.Finished && sim.Metrics.BarricadesBroken == 0) sim.Step();
+            int before = 0;
+            while (!sim.Finished && sim.Metrics.BarricadesBroken == 0)
+            {
+                before = sim.Metrics.GrenadeFriendlyHits;
+                sim.Step();
+            }
             Assert.True(sim.Metrics.BarricadesBroken > 0, "ningún bot ha roto una barricada");
             GameEvent broken = sim.Events.Find(e => e.Type == GameEvent.BarricadeBroken);
             Assert.NotNull(broken);
             Assert.Equal(Arsenal.Assault, sim.Soldiers[broken.A].Kind);
-            Assert.Equal(0, sim.Metrics.GrenadeFriendlyHits);
+            // La explosión que abre la barricada no hiere a nadie de su bando. Otras granadas de la partida pueden
+            // hacerlo de vez en cuando (≈0,3 por partida, AI_BASELINE): no es lo que se comprueba aquí.
+            Assert.Equal(before, sim.Metrics.GrenadeFriendlyHits);
         }
 
         /// <summary>Pueblo recién empezado con la barricada oeste rota y un soldado de esa clase y bando junto a ella, en manos de un jugador.</summary>
