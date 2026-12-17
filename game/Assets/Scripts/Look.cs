@@ -391,6 +391,26 @@ namespace Frente.Game
             return Clip(label, data);
         }
 
+        /// <summary>
+        /// Motor de cuatro tiempos de los años 30: un segundo en bucle sin cortes (todas las frecuencias son
+        /// ciclos enteros por segundo). Zumbido grave con armónicos y un latido de combustión a 22 Hz; el tono
+        /// se sube con AudioSource.pitch según la velocidad.
+        /// </summary>
+        public static AudioClip Engine(string label)
+        {
+            float[] data = new float[Rate];
+            float twoPi = Mathf.PI * 2f;
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = i / (float)Rate;
+                float tone = Mathf.Sin(twoPi * 44f * t) * 0.5f + Mathf.Sin(twoPi * 88f * t) * 0.28f
+                    + Mathf.Sin(twoPi * 132f * t + 0.8f) * 0.16f + Mathf.Sin(twoPi * 220f * t + 1.9f) * 0.07f;
+                float beat = 0.7f + 0.3f * Mathf.Sin(twoPi * 22f * t);
+                data[i] = tone * beat * 0.55f;
+            }
+            return Clip(label, data);
+        }
+
         public static AudioClip Clip(string label, float[] data)
         {
             AudioClip clip = AudioClip.Create(label, data.Length, 1, Rate, false);

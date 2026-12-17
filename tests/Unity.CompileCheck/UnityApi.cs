@@ -40,6 +40,7 @@ namespace UnityEngine
     public class Transform : Component
     {
         public Vector3 position { get; set; }
+        public Vector3 TransformPoint(Vector3 point) { return point; }
         public Vector3 localPosition { get; set; }
         public Vector3 localScale { get; set; }
         public Vector3 eulerAngles { get; set; }
@@ -145,7 +146,9 @@ namespace UnityEngine
         public float dopplerLevel { get; set; }
         public float pitch { get; set; }
         public float volume { get; set; }
+        public bool isPlaying { get { return false; } }
         public void Play() { }
+        public void Stop() { }
         public void PlayOneShot(AudioClip clip) { }
         public void PlayOneShot(AudioClip clip, float volumeScale) { }
     }
@@ -328,6 +331,7 @@ namespace UnityEngine
         public static float PingPong(float t, float length) { return t; }
         public static float SmoothStep(float from, float to, float t) { return from; }
         public static float DeltaAngle(float a, float b) { return a; }
+        public static float LerpAngle(float a, float b, float t) { return a; }
         public static float Atan2(float y, float x) { return y; }
         public static float Lerp(float a, float b, float t) { return a; }
         public static float InverseLerp(float a, float b, float v) { return a; }

@@ -455,3 +455,36 @@ Comprobado en la nube con pruebas reales (`tests/Frente.Core.Tests/VehicleTests.
 - **Bots y bajas.** Un bot que se queda en el asiento baja en cuanto el camión se para. Al morir se libera el asiento.
 
 Unity: **sin cambios aún.** El camión no se dibuja ni se controla hasta F03-023.
+
+## F03-023: camión en Unity (18-12-2026)
+
+**Qué se hizo.** El camión del núcleo (F03-022) se dibuja, se conduce y se oye en Unity. No se tocó `src/Frente.Core`.
+
+- **Modelo** (`BattlefieldView.Trucks.cs`, procedimental low-poly de los años 30; no hay recurso CC0 de época accesible desde la nube, así que no se importó nada): cabina con parabrisas inclinado, ventanillas, techo y salpicadero, morro con capó, radiador, faros y parachoques, guardabarros, caja de tablas con portón y testero, bancos, lona en los camiones pares y descubierto en los impares, cuatro ruedas con radios (traseras dobles). Huella dentro de la caja de 6 × 2,2 m del núcleo (centro = X, Y) y unos 2,6 m de alto con lona. Pintura distinta por bando (verde oliva apagado y arena parda), sin símbolos. El morro es corto (unos 0,5 m): los asientos del núcleo fijan la cabina y la caja dentro de los 6 m.
+- **Estado y movimiento.** Un objeto por camión, interpolado entre pasos como los soldados. Las ruedas giran con `Speed` y las delanteras giran con `Steer`. Los soldados montados se dibujan sentados en su asiento (muslos horizontales, sin animación de andar) y miran como el camión.
+- **Entrada** (`PlayerInput`, `Prefs`). Nueva acción `Act.Use` («Subir o bajar del camión»), reasignable, tecla por defecto **E**, que envía `Use` en la pulsación (con latch, para no perderla entre dos pasos). Conductor: avanzar → `Drive` +1, retroceder → `Drive` −1, A → `Turn` +1, D → `Turn` −1. Pasajero: no mueve. Montado no envía `Fire`, `Throw`, vendaje ni recarga.
+- **Cámara.** Tercera persona: 9 m detrás y 4 m arriba del camión, mira a 1,5 m sobre él, rumbo suavizado (constante 3 s⁻¹), con `KeepOutOfWalls`. Primera persona: desde el asiento, y la vista gira con el camión en las curvas.
+- **HUD.** «[E] Subir al camión» cuando `MountableBy` no es null; montado «[E] Bajar», «Frena para bajar» (más de 1,5 m/s) o «No hay sitio para bajar» (`ExitPoint` null); velocímetro en km/h con barra y «R» en marcha atrás; ayuda de controles de conducción y de pasajero; camiones propios en el minimapa (todos si se observa).
+- **Sonido** (`BattleAudio`, `Synth.Engine`). Motor sintetizado (bucle de 1 s con armónicos y latido a 22 Hz, tono de 0,8 a 2,1 veces según la velocidad) en 3D sobre cada camión con conductor, con la misma caída con la distancia que los demás sonidos; golpe de puerta al subir o bajar (`Mounted`, `Dismounted`); sin pasos de soldado mientras se va montado.
+
+**Decisiones.**
+
+- **Tecla.** E es también la de «Cámara libre: subir». No chocan en la práctica: la cámara libre solo se usa sin soldado y `Use` solo se lee con soldado. Si el jugador quiere separarlas, ambas se reasignan en Ajustes. Las preferencias guardadas antiguas se guardan por nombre (`tecla_<Act>`) y la acción nueva se añade al final del enum: una preferencia sin `tecla_Use` toma el valor por defecto (E). No se ha ejecutado en Unity; se deduce del código de `Prefs.Load`.
+- **Convención de giro, comprobada leyendo el núcleo** (`Simulation.Drive`): `Turn` positivo da `Steer` positivo y `Heading += velocidad / batalla · tan(Steer) · dt`, es decir, el rumbo aumenta (antihorario en x, y del núcleo = a la izquierda) con el camión avanzando. Por eso A (izquierda) = `Turn` +1. En Unity el rumbo `h` del núcleo es el vector (cos h, 0, −sin h), igual que para los soldados (`LookX`, `−LookY`), y la guiñada es `atan2(cos h, −sin h)`: h = 0 (este) → 90°, h = 90° (norte, −z) → 180°. Las ruedas delanteras giran `−Steer` en y porque una guiñada positiva en Unity es a la derecha. Es una comprobación de código y aritmética, no de pantalla.
+
+**Pruebas reales, ejecutadas en la nube.**
+
+- `dotnet test tests/Frente.Core.Tests`: 82 superadas, 0 fallos.
+- `dotnet build tests/Unity.CompileCheck`: 0 avisos, 0 errores (se añadieron los stubs `Mathf.LerpAngle`, `Transform.TransformPoint`, `AudioSource.isPlaying` y `AudioSource.Stop`).
+- `python3 -m unittest discover -s tests/benchmarks`: 13 superadas.
+
+**No comprobado: nada visual ni sonoro se da por probado.** El modelo, la altura de los pasajeros sentados, la cámara, el velocímetro y el sonido no se han visto ni oído. Tampoco se ha cargado una preferencia antigua en Unity.
+
+**Ruta corta en Unity (pendiente).** Pueblo de pruebas, Conquista 32 contra 32, bando Republicanos:
+
+1. Al desplegar, ve detrás de la base, al oeste (x 4, y 80 del núcleo). Debe verse un camión, y «[E] Subir al camión» al acercarte (a menos de 2,5 m).
+2. **E** para subir: el soldado queda sentado al volante, suena la puerta y arranca el motor al ralentí. Alterna primera y tercera persona (V).
+3. Conduce con W hacia el este por el borde del pueblo (x ≈ 68, y ≈ 67, callejón oeste de la Plaza). A gira a la izquierda y D a la derecha; las ruedas delanteras deben acompañar. El tono del motor sube con la velocidad y el velocímetro llega hasta unos 40 km/h.
+4. Comprueba que no atraviesa muros y que se para ante soldados a pie.
+5. Frena (S). Con más de 1,5 m/s debe decir «Frena para bajar»; parado, **E** baja y suena la puerta.
+6. Repite con un compañero en la caja (un bot con el camión parado): debe viajar sentado en su asiento. Hazlo también desde el bando Nacionales.

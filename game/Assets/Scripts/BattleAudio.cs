@@ -38,6 +38,11 @@ namespace Frente.Game
         private AudioClip woodCollapse;
         private AudioClip woodDrag;
         private AudioClip zb;
+        private AudioClip door;
+        private AudioClip engineLoop;
+        /// <summary>Un motor por camión (F03-023), creado al empezar la batalla.</summary>
+        private AudioSource[] engines;
+        private BattlefieldView view;
         private AudioClip chirp;
         private AudioClip chirp2;
         private float nextChirp;
@@ -78,6 +83,10 @@ namespace Frente.Game
             woodCrack = Synth.Noise("Crujido", 0.08f, 65f, 0.75f, 1300f, 22);
             woodCollapse = Synth.Noise("Derrumbe de madera", 1.1f, 4.5f, 0.2f, 62f, 23);
             woodDrag = Synth.Noise("Arrastre", 0.35f, 7f, 0.1f, 0f, 24);
+            // Puerta del camión: golpe seco de chapa; motor: bucle grave al que se le sube el tono con la velocidad.
+            door = Synth.Noise("Puerta del camión", 0.22f, 26f, 0.3f, 105f, 31);
+            engineLoop = Synth.Engine("Motor");
+            view = GetComponent<BattlefieldView>();
             zb = Synth.Noise("ZB 26", 0.26f, 22f, 0.24f, 105f, 10);
             chirp = Synth.Tone("Pájaro", 0.09f, 3600f, 2700f, 0.12f);
             chirp2 = Synth.Tone("Pájaro 2", 0.06f, 2900f, 4200f, 0.1f);
@@ -152,6 +161,14 @@ namespace Frente.Game
                 OnBarricade(e, scale);
                 return;
             }
+            if (e.Type == GameEvent.Mounted || e.Type == GameEvent.Dismounted)
+            {
+                // Portezuela al subir o bajar: sonido propio si eres tú, 3D en el camión si no.
+                Vector3 truck = session.ToWorld(e.X, e.Y) + Vector3.up;
+                if (e.A == me && !quiet) Own(door, 0.8f);
+                else At(door, truck, 0.7f * scale);
+                return;
+            }
             Soldier who = session.Sim.Soldiers[e.A];
             if (e.Type == GameEvent.GrenadeThrown)
             {
@@ -221,6 +238,57 @@ namespace Frente.Game
             }
         }
 
+        /// <summary>
+        /// Motor de cada camión con conductor: zumbido grave cuyo tono sube con la velocidad (de 0,8 a 2,1 veces),
+        /// en 3D sobre el camión con la misma caída con la distancia que los demás sonidos.
+        /// </summary>
+        private void UpdateEngines()
+        {
+            if (session.Sim == null) return;
+            Vehicle[] fleet = session.Sim.World.Vehicles;
+            if (engines == null || engines.Length != fleet.Length || (engines.Length > 0 && engines[0] == null))
+            {
+                if (engines != null) foreach (AudioSource old in engines) if (old != null) Destroy(old.gameObject);
+                engines = new AudioSource[fleet.Length];
+                for (int i = 0; i < engines.Length; i++)
+                {
+                    GameObject holder = new GameObject("Motor " + i);
+                    holder.transform.SetParent(transform, false);
+                    AudioSource a = holder.AddComponent<AudioSource>();
+                    a.clip = engineLoop;
+                    a.loop = true;
+                    a.playOnAwake = false;
+                    a.spatialBlend = 1f;
+                    a.rolloffMode = AudioRolloffMode.Logarithmic;
+                    a.minDistance = 6f;
+                    a.maxDistance = 400f;
+                    a.dopplerLevel = 0f;
+                    engines[i] = a;
+                }
+            }
+            if (view == null) view = GetComponent<BattlefieldView>();
+            bool silent = session.Paused || session.Sim.Finished;
+            for (int i = 0; i < fleet.Length; i++)
+            {
+                Vehicle v = fleet[i];
+                AudioSource a = engines[i];
+                Vector3 at;
+                float yaw;
+                bool driven = !silent && v.Driver >= 0 && view != null && view.TruckAt(i, out at, out yaw);
+                if (!driven)
+                {
+                    if (a.isPlaying) a.Stop();
+                    continue;
+                }
+                view.TruckAt(i, out at, out yaw);
+                a.transform.position = at + Vector3.up;
+                float speed = Mathf.Clamp01((float)(System.Math.Abs(v.Speed) / Vehicle.MaxSpeed));
+                a.pitch = Mathf.Lerp(0.8f, 2.1f, speed);
+                a.volume = Mathf.Lerp(0.3f, 0.55f, speed) * Prefs.Effects * (session.InMenu ? 0.45f : 1f);
+                if (!a.isPlaying) a.Play();
+            }
+        }
+
         private void Update()
         {
             wind.volume = Prefs.Music * (session.InMenu ? 0.55f : 0.35f);
@@ -246,10 +314,13 @@ namespace Frente.Game
                 int burst = Random.Range(1, 4);
                 for (int i = 0; i < burst; i++) later.Add(new Later { Clip = i % 2 == 0 ? chirp : chirp2, When = Time.time + i * 0.14f, Volume = Prefs.Music * 0.25f, Own = true });
             }
+            UpdateEngines();
             if (session.Sim == null || session.Paused || session.InMenu) return;
             int me = rig.Subject();
             if (me < 0 || rig.Mode == ViewMode.Free) return;
             Soldier s = session.Sim.Soldiers[me];
+            // Montado no hay pasos: suena el motor.
+            if (s.Riding >= 0) return;
             stride += (float)s.Speed * Time.deltaTime;
             if (stride < (s.Prone ? 0.8f : 1.7f)) return;
             stride = 0f;

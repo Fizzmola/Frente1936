@@ -37,6 +37,10 @@ namespace Frente.Game
         private float swaySmooth;
         private float shownDistance = -1f;
         private float orbit;
+        // F03-023: cámara de conducción.
+        private bool chasing;
+        private float chaseYaw;
+        private float lastTruckYaw;
 
         public void Setup(GameSession owner)
         {
@@ -138,9 +142,9 @@ namespace Frente.Game
             bool controlling = session.Seat != null && session.Seat.SoldierId >= 0;
             Soldier me = controlling ? session.Sim.Soldiers[session.Seat.SoldierId] : null;
             // Igual que el núcleo: no se apunta corriendo ni recargando (al acabar la recarga vuelve solo).
-            Aiming = controlling && captured && Input.GetMouseButton(1) && !Keys.Held(Act.Run) && me.ReloadUntil == 0;
+            Aiming = controlling && captured && Input.GetMouseButton(1) && !Keys.Held(Act.Run) && me.ReloadUntil == 0 && me.Riding < 0;
             // Correr abre un poco la vista; apuntar la cierra. Suavizado independiente de los fotogramas.
-            float wanted = Aiming ? Prefs.Fov * 0.6f : me != null && me.Speed > 4.2 ? Prefs.Fov + 5f : Prefs.Fov;
+            float wanted = Aiming ? Prefs.Fov * 0.6f : me != null && me.Riding < 0 && me.Speed > 4.2 ? Prefs.Fov + 5f : Prefs.Fov;
             cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, wanted, 1f - Mathf.Exp(-11f * Time.deltaTime));
             float climb = recoil * Mathf.Min(1f, Time.deltaTime * 14f);
             recoil -= climb;
@@ -333,6 +337,10 @@ namespace Frente.Game
         {
             Soldier s = session.Sim.Soldiers[subject];
             bool own = session.Seat != null && session.Seat.SoldierId == subject;
+            Vector3 seatAt;
+            float truckYaw;
+            if (s.Riding >= 0 && view.RiderPose(subject, out seatAt, out truckYaw)) return FollowRider(subject, s, own, seatAt, truckYaw);
+            chasing = false;
             Quaternion aim = own
                 ? Quaternion.Euler(Pitch, Yaw, 0f)
                 : Quaternion.LookRotation(new Vector3((float)s.LookX, -0.08f, -(float)s.LookY));
@@ -359,6 +367,46 @@ namespace Frente.Game
             cam.transform.position = Vector3.Lerp(cam.transform.position, target, smooth);
             cam.transform.rotation = Quaternion.Slerp(cam.transform.rotation, aim, own ? 1f : smooth);
             return hide;
+        }
+
+        /// <summary>
+        /// Soldado montado en un camión. Tercera persona: cámara de conducción unos 9 m detrás y 4 m por encima,
+        /// que sigue el rumbo del camión con suavizado. Primera persona: desde el asiento, con la vista girando
+        /// junto al camión para que mirar a un lado no se pierda en las curvas.
+        /// </summary>
+        private int FollowRider(int subject, Soldier s, bool own, Vector3 seatAt, float truckYaw)
+        {
+            if (!chasing)
+            {
+                chasing = true;
+                chaseYaw = own ? Yaw : truckYaw;
+                lastTruckYaw = truckYaw;
+            }
+            float turned = Mathf.DeltaAngle(lastTruckYaw, truckYaw);
+            lastTruckYaw = truckYaw;
+            if (Mode == ViewMode.ThirdPerson)
+            {
+                Vector3 truckAt;
+                float yaw;
+                if (!view.TruckAt(s.Riding, out truckAt, out yaw)) truckAt = seatAt;
+                chaseYaw = Mathf.LerpAngle(chaseYaw, truckYaw, 1f - Mathf.Exp(-3f * Time.deltaTime));
+                if (own) Yaw = chaseYaw;
+                Vector3 target = KeepOutOfWalls(truckAt + Vector3.up * 2f, truckAt + Quaternion.Euler(0f, chaseYaw, 0f) * new Vector3(0f, 4f, -9f));
+                cam.transform.position = target;
+                cam.transform.rotation = Quaternion.LookRotation(truckAt + Vector3.up * 1.5f - target);
+                return -1;
+            }
+            Vector3 eye = seatAt + Vector3.up * 1.15f;
+            Quaternion aim;
+            if (own)
+            {
+                Yaw += turned;
+                aim = Quaternion.Euler(Pitch, Yaw, 0f);
+            }
+            else aim = Quaternion.Euler(0f, truckYaw, 0f);
+            cam.transform.position = eye;
+            cam.transform.rotation = aim;
+            return subject;
         }
 
         /// <summary>Plano lento que rodea la batalla: fondo del menú y de la pantalla de despliegue.</summary>

@@ -41,6 +41,38 @@ namespace Frente.Game
             if (building) Look.Bar(new Rect(box.x + 12f, box.y + 25f, 336f, 5f), me.RebuildProgress / (float)Barricade.RebuildTicks, Look.Gold);
         }
 
+        /// <summary>
+        /// F03-023: aviso de subir o bajar del camión y velocímetro. El núcleo decide si se puede; aquí solo se
+        /// explica por qué sí o no. Va por encima del aviso de vendaje o barricada.
+        /// </summary>
+        private void TruckPrompt(Simulation sim, Soldier me, float height, float width)
+        {
+            string text = null;
+            if (me.Riding >= 0)
+            {
+                Vehicle v = sim.World.Vehicles[me.Riding];
+                if (Mathf.Abs((float)v.Speed) > 1.5f) text = "Frena para bajar";
+                else if (sim.ExitPoint(me) == null) text = "No hay sitio para bajar";
+                else text = "[" + Keys.Name(Act.Use) + "] Bajar";
+                if (me.Seat == 0) text += "  ·  conduces";
+                // Velocímetro: m/s del núcleo a km/h.
+                int kmh = Mathf.RoundToInt(Mathf.Abs((float)v.Speed) * 3.6f);
+                Rect meter = new Rect(width / 2f - 70f, height - 150f, 140f, 54f);
+                Look.Fill(meter, Look.InkSoft);
+                Look.Text(new Rect(meter.x, meter.y + 2f, meter.width, 34f), kmh + " km/h" + (v.Speed < -0.1 ? " R" : ""), CenterTiny(), Look.Paper);
+                Look.Bar(new Rect(meter.x + 10f, meter.y + 40f, meter.width - 20f, 6f), Mathf.Clamp01(Mathf.Abs((float)v.Speed) / (float)Vehicle.MaxSpeed), Look.Gold);
+            }
+            else
+            {
+                Vehicle near = sim.MountableBy(me);
+                if (near != null) text = "[" + Keys.Name(Act.Use) + "] Subir al camión";
+            }
+            if (text == null) return;
+            Rect box = new Rect(24f, height - 168f, 300f, 30f);
+            Look.Fill(box, Look.InkSoft);
+            Look.Text(new Rect(box.x + 12f, box.y + 4f, 280f, 22f), text, Look.Small, Look.Paper);
+        }
+
         private static readonly string[] StanceName = { "De pie", "Agachado", "Cuerpo a tierra" };
         private static readonly string[] Compass = { "N", "NE", "E", "SE", "S", "SO", "O", "NO" };
 
@@ -450,6 +482,7 @@ namespace Frente.Game
                 if (bandaging) Look.Bar(new Rect(bandage.x + 12f, bandage.y + 25f, 276f, 5f),
                     me.BandageProgress / (float)duration, Look.Gold);
             }
+            if (mine) TruckPrompt(sim, me, height, width);
             // F03-021: Apoyo junto a una barricada rota. El núcleo decide; aquí solo se explica por qué sí o no.
             if (mine && patient == null && me.Kind == Barricade.BuilderKind) RebuildPrompt(sim, me, height);
             // Munición.
@@ -614,6 +647,12 @@ namespace Frente.Game
                 bool self = s.Id == subject;
                 Dot(left + (float)s.X * k, top + (float)s.Y * k, self ? 7f : 4f, self ? Look.Gold : Look.Side[s.Side]);
             }
+            // Camiones: los propios (o todos si se observa), como cuadrado grande del color del bando.
+            foreach (Vehicle truck in world.Vehicles)
+            {
+                if (!spectator && truck.Side != session.Seat.Side) continue;
+                Dot(left + (float)truck.X * k, top + (float)truck.Y * k, 8f, Look.Side[truck.Side]);
+            }
             if (subject >= 0 && rig.Mode != ViewMode.Free)
             {
                 // Hacia dónde mira el jugador.
@@ -663,13 +702,24 @@ namespace Frente.Game
             Soldier me = session.Sim.Soldiers[session.Seat.SoldierId];
             if (!me.Alive) return;
             string state = StanceName[input.Stance]
-                + (Keys.Held(Act.Run) && me.Speed > 0.5 ? " · corriendo" : "")
+                + (me.Riding < 0 && Keys.Held(Act.Run) && me.Speed > 0.5 ? " · corriendo" : "")
                 + (rig.Aiming ? " · apuntando" : "")
                 + (me.Winded ? " · sin aliento" : "");
             string line1;
             string line2 = null;
+            bool riding = me.Riding >= 0;
             string grenade = me.Kind == Arsenal.Assault ? " · " + Keys.Name(Act.Grenade) + ": granada (mira arriba = más lejos)" : "";
-            if (Prefs.Hud == 1)
+            if (riding)
+            {
+                // Montado: conducir o ir de pasajero. Sin disparar ni correr.
+                bool driver = me.Seat == 0;
+                line1 = (driver
+                    ? "Conducir " + Keys.Name(Act.Forward) + ": acelerar · " + Keys.Name(Act.Back) + ": frenar y marcha atrás · " + Keys.Name(Act.Left) + "/" + Keys.Name(Act.Right) + ": girar"
+                    : "Vas de pasajero")
+                    + " · " + Keys.Name(Act.Use) + ": bajar (con el camión casi parado)";
+                if (Prefs.Hud != 1) line2 = Keys.Name(Act.View) + ": primera o tercera persona · " + Keys.Name(Act.NextSoldier) + ": otro soldado · " + Keys.Name(Act.Interface) + ": ocultar o reducir esta ayuda";
+            }
+            else if (Prefs.Hud == 1)
             {
                 line1 = Keys.Name(Act.Run) + ": correr · " + Keys.Name(Act.Crouch) + ": agacharse · " + Keys.Name(Act.Prone) + ": tumbarse · botón der.: apuntar · "
                       + Keys.Name(Act.Interface) + ": interfaz" + (me.Kind == Arsenal.Assault ? " · " + Keys.Name(Act.Grenade) + ": granada" : "");
@@ -682,7 +732,8 @@ namespace Frente.Game
                 line2 = Keys.Name(Act.NextSoldier) + ": otro soldado · " + Keys.Name(Act.View) + ": primera o tercera persona · " + Keys.Name(Act.Deploy) + ": desplegar · "
                       + Keys.Name(Act.OrderSector) + "/" + Keys.Name(Act.OrderFollow) + "/" + Keys.Name(Act.OrderPlan) + ": órdenes (sector/conmigo/plan) · "
                       + Keys.Name(Act.Interface) + ": ocultar o reducir esta ayuda" + grenade
-                      + (me.Kind == Barricade.BuilderKind ? " · " + Keys.Name(Act.Bandage) + " junto a una barricada rota: rehacerla" : "");
+                      + (me.Kind == Barricade.BuilderKind ? " · " + Keys.Name(Act.Bandage) + " junto a una barricada rota: rehacerla" : "")
+                      + " · " + Keys.Name(Act.Use) + ": subir al camión (junto a él)";
             }
             float w = Mathf.Min(width - 700f, 1100f);
             float x = (width - w) / 2f;

@@ -8,7 +8,7 @@ namespace Frente.Game
     /// Dibuja el estado del núcleo en low-poly. Solo lee: nada de lo que hay aquí cambia la batalla.
     /// La geometría provisional se genera por código y puede incluir atrezo externo acreditado.
     /// </summary>
-    public sealed class BattlefieldView : MonoBehaviour
+    public sealed partial class BattlefieldView : MonoBehaviour
     {
         /// <summary>Colores de bando para marcadores e interfaz.</summary>
         public static Color[] SideColor { get { return Look.Side; } }
@@ -485,6 +485,7 @@ namespace Frente.Game
             if (belchite) BelchitePatio();
             Flush();
             BuildBarricades(world);
+            BuildTrucks(world);
 
             figures = new Figure[session.Sim.Soldiers.Length];
             foreach (Soldier s in session.Sim.Soldiers)
@@ -500,6 +501,7 @@ namespace Frente.Game
             if (root != null) Destroy(root);
             root = null;
             figures = null;
+            trucks = null;
             grenades = null;
             barricades = null;
             effects.Clear();
@@ -1790,11 +1792,22 @@ namespace Frente.Game
             if (figures == null || session.Sim == null) return;
             float dt = Time.deltaTime;
             float now = session.Sim.Tick + session.Blend;
+            UpdateTrucks(dt);
             foreach (Soldier s in session.Sim.Soldiers)
             {
                 Figure f = figures[s.Id];
                 if (f.Root.activeSelf != s.Alive) f.Root.SetActive(s.Alive);
                 if (!s.Alive) continue;
+                // F03-023: montado, el soldado va sentado en su asiento y mira como el camión.
+                Vector3 seatAt;
+                float truckYaw;
+                if (s.Riding >= 0 && RiderPose(s.Id, out seatAt, out truckYaw))
+                {
+                    f.Root.transform.position = seatAt;
+                    f.Root.transform.rotation = Quaternion.Euler(0f, truckYaw, 0f);
+                    if (f.Gun != null) Animate(f, s, dt, now);
+                    continue;
+                }
                 f.Root.transform.position = session.PositionOf(s.Id);
                 if (f.Gun == null) continue;
                 Vector3 look = new Vector3((float)s.LookX, 0f, -(float)s.LookY);
@@ -1859,7 +1872,9 @@ namespace Frente.Game
             float sinceShot = (now - s.LastShotTick) / Simulation.TicksPerSecond;
             bool raised = s.Intent.Aim || sinceShot < 2f;
             f.Raise = Mathf.MoveTowards(f.Raise, raised && reload < 0f ? 1f : 0f, dt * 5f);
-            float speed = (float)s.Speed;
+            // Montado en un camión no anda: su velocidad es la del vehículo.
+            bool seated = s.Riding >= 0;
+            float speed = seated ? 0f : (float)s.Speed;
             bool running = speed > 4f;
             f.Run = Mathf.MoveTowards(f.Run, running ? 1f : 0f, dt * 4f);
             f.Stride += speed * dt * (running ? 2.6f : 3.2f);
@@ -1876,6 +1891,15 @@ namespace Frente.Game
             f.ShinR.localRotation = Quaternion.Euler(bendR + kneel * 100f + flat * 20f, 0f, 0f);
             float bob = Mathf.Abs(Mathf.Cos(f.Stride)) * 0.05f * amount;
             f.Hips.localPosition = new Vector3(0f, 0.95f - kneel * 0.42f + bob, 0f);
+            if (seated)
+            {
+                // Sentado: muslos casi horizontales, piernas colgando y pies en el suelo del camión.
+                f.ThighL.localRotation = Quaternion.Euler(-82f, 0f, -3f);
+                f.ThighR.localRotation = Quaternion.Euler(-82f, 0f, 3f);
+                f.ShinL.localRotation = Quaternion.Euler(84f, 0f, 0f);
+                f.ShinR.localRotation = Quaternion.Euler(84f, 0f, 0f);
+                f.Hips.localPosition = new Vector3(0f, 0.52f, 0f);
+            }
             float lean = Mathf.Lerp(speed * 2f, 16f, f.Run);
             // Al encarar el arma, el tronco gira y adelanta el hombro izquierdo.
             f.Torso.localRotation = Quaternion.Euler(lean * (1f - f.Raise * 0.7f) + kneel * 8f - f.Flinch * 14f, Mathf.Sin(f.Stride) * 6f * amount * (1f - f.Raise) - f.Raise * 14f * (1f - flat), 0f);

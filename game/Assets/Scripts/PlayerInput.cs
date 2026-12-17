@@ -15,6 +15,8 @@ namespace Frente.Game
         private bool fireLatched;
         private bool reloadLatched;
         private bool throwLatched;
+        // F03-023: la pulsación de subir o bajar del camión no debe perderse entre dos pasos de la simulación.
+        private bool useLatched;
         private bool wasControlling;
 
         public void Setup(GameSession owner, CameraRig cameraRig)
@@ -43,6 +45,7 @@ namespace Frente.Game
             fireLatched = false;
             reloadLatched = false;
             throwLatched = false;
+            useLatched = false;
             SetCursor(false);
         }
 
@@ -96,6 +99,7 @@ namespace Frente.Game
             }
             if (Keys.Down(Act.Reload)) reloadLatched = true;
             if (Keys.Down(Act.Grenade)) throwLatched = true;
+            if (Keys.Down(Act.Use)) useLatched = true;
             if (Keys.Down(Act.Crouch))
             {
                 crouched = prone || !crouched;
@@ -180,6 +184,8 @@ namespace Frente.Game
             reloadLatched = false;
             bool throwNow = throwLatched;
             throwLatched = false;
+            bool useNow = useLatched;
+            useLatched = false;
             if (!Controlling()) return;
             bool captured = Cursor.lockState == CursorLockMode.Locked;
             Quaternion heading = Quaternion.Euler(0f, rig.Yaw, 0f);
@@ -207,7 +213,31 @@ namespace Frente.Game
             intent.Bandage = !Deploying && Keys.Held(Act.Bandage);
             // La misma tecla rehace una barricada rota si el soldado es de Apoyo y está a su lado (F03-021).
             intent.Rebuild = intent.Bandage;
-            intent.Fire = !Deploying && (fire || (captured && Input.GetMouseButton(0)));
+            // F03-023: subir o bajar del camión es una pulsación; conducir, un acelerador y un giro continuos.
+            // Giro: positivo = izquierda (convención del núcleo), así que A (izquierda) es +1 y D (derecha), -1.
+            Soldier mine = session.Sim.Soldiers[session.Seat.SoldierId];
+            bool riding = mine.Riding >= 0;
+            intent.Use = useNow && !Deploying;
+            intent.Drive = 0.0;
+            intent.Turn = 0.0;
+            if (riding)
+            {
+                // Montado no se dispara ni se tira nada (el núcleo ya lo impide); solo el conductor maneja.
+                if (mine.Seat == 0 && !Deploying)
+                {
+                    intent.Drive = Keys.Walk();
+                    intent.Turn = Keys.Held(Act.Left) ? (Keys.Held(Act.Right) ? 0.0 : 1.0) : (Keys.Held(Act.Right) ? -1.0 : 0.0);
+                }
+                intent.MoveX = 0.0;
+                intent.MoveY = 0.0;
+                intent.Throw = false;
+                intent.Bandage = false;
+                intent.Rebuild = false;
+                intent.Reload = false;
+                intent.Aim = false;
+                intent.Run = false;
+            }
+            intent.Fire = !Deploying && !riding && (fire || (captured && Input.GetMouseButton(0)));
             session.Sim.Submit(GameSession.PlayerId, session.Seat.SoldierId, intent);
         }
     }
