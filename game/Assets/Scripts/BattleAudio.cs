@@ -21,6 +21,8 @@ namespace Frente.Game
         private AudioClip rifle;
         private AudioClip heavy;
         private AudioClip smg;
+        private AudioClip carbine;
+        private AudioClip wrap;
         private AudioClip bolt;
         private AudioClip confirm;
         private AudioClip pain;
@@ -52,6 +54,8 @@ namespace Frente.Game
             session = owner;
             rig = cameraRig;
             rifle = Synth.Noise("Fusil", 0.6f, 12f, 0.22f, 70f, 1);
+            carbine = Synth.Noise("Mosquetón", 0.4f, 17f, 0.26f, 85f, 11);
+            wrap = Synth.Noise("Venda", 0.35f, 7f, 0.5f, 140f, 12);
             heavy = Synth.Noise("Fusil ametrallador", 0.3f, 20f, 0.28f, 95f, 2);
             smg = Synth.Noise("Subfusil", 0.2f, 26f, 0.32f, 120f, 3);
             bolt = Synth.Noise("Cerrojo", 0.09f, 60f, 0.7f, 900f, 4);
@@ -122,11 +126,11 @@ namespace Frente.Game
             if (e.Type == GameEvent.Shot)
             {
                 int model = Gunsmith.ModelFor(who.Side, who.Kind, who.Id);
-                AudioClip clip = who.Kind == 2 ? smg : model == Gunsmith.Zb26 ? zb : who.Weapon.Automatic() ? heavy : rifle;
+                AudioClip clip = who.Kind == 2 ? smg : model == Gunsmith.Mosqueton ? carbine : model == Gunsmith.Zb26 ? zb : who.Weapon.Automatic() ? heavy : rifle;
                 Vector3 at = session.ToWorld(who.X, who.Y) + Vector3.up;
                 if (e.A == me && !quiet) Own(clip, 0.8f);
                 else At(clip, at, scale);
-                bool boltAction = model == Gunsmith.Mauser || model == Gunsmith.Mosin;
+                bool boltAction = model == Gunsmith.Mauser || model == Gunsmith.Mosin || model == Gunsmith.Mosqueton;
                 if (boltAction) later.Add(new Later { Clip = bolt, At = at, When = Time.time + 0.45f, Volume = 0.3f * scale, Own = e.A == me && !quiet });
                 // Eco en las lomas, más fuerte cuanto más lejos queda el disparo.
                 float distance = me >= 0 ? Vector3.Distance(at, session.PositionOf(me)) : 60f;
@@ -142,6 +146,12 @@ namespace Frente.Game
             {
                 if (e.A == me && !quiet) Own(bolt, 0.7f);
                 else At(bolt, session.ToWorld(who.X, who.Y) + Vector3.up, 0.35f * scale);
+            }
+            else if (e.Type == GameEvent.Bandaged)
+            {
+                // Tela y venda: más suave que un golpe, a la altura del herido.
+                if (e.A == me && !quiet) Own(wrap, 0.6f);
+                else At(wrap, session.ToWorld(who.X, who.Y) + Vector3.up, 0.5f * scale);
             }
             else if (e.Type == GameEvent.Hit && !quiet)
             {

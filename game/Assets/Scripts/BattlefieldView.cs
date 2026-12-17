@@ -1339,6 +1339,13 @@ namespace Frente.Game
             Part(Shapes.Hex, f.Torso, new Vector3(0.2f, 0.0f, -0.06f), new Vector3(0.1f, 0.16f, 0.1f), Paint(new Color(0.3f, 0.32f, 0.28f)));
             if (o.Officer) Part(Shapes.Cube, f.Torso, new Vector3(-0.21f, 0.0f, 0.05f), new Vector3(0.05f, 0.16f, 0.1f), Paint(new Color(0.25f, 0.15f, 0.08f)));
             else Part(Shapes.Cube, f.Torso, new Vector3(-0.21f, -0.06f, -0.04f), new Vector3(0.025f, 0.3f, 0.04f), Paint(new Color(0.15f, 0.14f, 0.12f)));
+            if (s.IsMedic)
+            {
+                // Bolsa de cura en la cadera, delante a la izquierda, con su cruz roja.
+                Part(Shapes.Cube, f.Torso, new Vector3(-0.15f, 0.0f, 0.15f), new Vector3(0.16f, 0.14f, 0.07f), Paint(new Color(0.62f, 0.6f, 0.5f)));
+                Part(Shapes.Cube, f.Torso, new Vector3(-0.15f, 0.0f, 0.188f), new Vector3(0.012f, 0.07f, 0.01f), Paint(new Color(0.75f, 0.1f, 0.08f)));
+                Part(Shapes.Cube, f.Torso, new Vector3(-0.15f, 0.0f, 0.188f), new Vector3(0.07f, 0.012f, 0.01f), Paint(new Color(0.75f, 0.1f, 0.08f)));
+            }
             // Cuello, cabeza, nariz, orejas, pelo y bigote.
             Part(Shapes.Limb, f.Torso, new Vector3(0f, 0.57f, 0.01f), new Vector3(0.11f, 0.11f, 0.1f), skin).localRotation = Quaternion.Euler(-90f, 0f, 0f);
             Transform head = Pivot("Cabeza", f.Torso, new Vector3(0f, 0.75f, 0.015f));
@@ -1364,6 +1371,18 @@ namespace Frente.Game
                 Transform hand = Pivot("Mano", f.Root.transform, Vector3.zero);
                 Part(Shapes.Cube, hand, new Vector3(0f, 0f, 0.03f), new Vector3(0.08f, 0.04f, 0.1f), skin);
                 Part(Shapes.Cube, hand, new Vector3(0.035f * (side == 0 ? -1f : 1f), 0.015f, 0.04f), new Vector3(0.025f, 0.025f, 0.06f), skin);
+                // Sanitario: brazalete blanco con cruz roja en el brazo izquierdo (side 1).
+                if (s.IsMedic && side == 1)
+                {
+                    Material white = Paint(new Color(0.92f, 0.9f, 0.84f));
+                    Material red = Paint(new Color(0.75f, 0.1f, 0.08f));
+                    Part(Shapes.Limb, upper, new Vector3(0f, 0f, ArmUpper * 0.45f), new Vector3(0.125f, 0.125f, 0.09f), white);
+                    for (int face = -1; face <= 1; face += 2)
+                    {
+                        Part(Shapes.Cube, upper, new Vector3(0.062f * face, 0f, ArmUpper * 0.45f + 0.045f), new Vector3(0.01f, 0.05f, 0.016f), red);
+                        Part(Shapes.Cube, upper, new Vector3(0.062f * face, 0f, ArmUpper * 0.45f + 0.045f), new Vector3(0.01f, 0.016f, 0.05f), red);
+                    }
+                }
                 f.Arms[side * 3] = upper;
                 f.Arms[side * 3 + 1] = lower;
                 f.Arms[side * 3 + 2] = hand;
@@ -1456,7 +1475,9 @@ namespace Frente.Game
         /// <summary>Paso, carrera, agacharse, tumbarse, apuntar, recargar y accionar el cerrojo.</summary>
         private void Animate(Figure f, Soldier s, float dt, float now)
         {
-            f.Crouch = Mathf.MoveTowards(f.Crouch, s.Crouched && !s.Prone ? 1f : 0f, dt * 4f);
+            // El sanitario que venda a otro se agacha junto al herido.
+            bool treating = s.IsMedic && s.BandageTarget >= 0 && s.BandageTarget != s.Id && s.BandageProgress > 0;
+            f.Crouch = Mathf.MoveTowards(f.Crouch, (s.Crouched || treating) && !s.Prone ? 1f : 0f, dt * 4f);
             f.Prone = Mathf.MoveTowards(f.Prone, s.Prone ? 1f : 0f, dt * 2.2f);
             f.Flinch = Mathf.MoveTowards(f.Flinch, 0f, dt * 4f);
             float reload = s.ReloadUntil > 0 ? Mathf.Clamp01(1f - (s.ReloadUntil - now) / s.Weapon.ReloadTicks) : -1f;
@@ -1484,7 +1505,7 @@ namespace Frente.Game
             // Al encarar el arma, el tronco gira y adelanta el hombro izquierdo.
             f.Torso.localRotation = Quaternion.Euler(lean * (1f - f.Raise * 0.7f) + kneel * 8f - f.Flinch * 14f, Mathf.Sin(f.Stride) * 6f * amount * (1f - f.Raise) - f.Raise * 14f * (1f - flat), 0f);
             // Tumbado, la cabeza se levanta para mirar al frente.
-            f.Head.localRotation = Quaternion.Euler(-flat * 70f + f.Flinch * 10f, 0f, 0f);
+            f.Head.localRotation = Quaternion.Euler(-flat * 70f + f.Flinch * 10f + (treating ? 25f : 0f), 0f, 0f);
             f.Pose.localRotation = Quaternion.Euler(flat * 84f, 0f, 0f);
             f.Pose.localPosition = new Vector3(0f, flat * 0.15f, -flat * 1.05f);
 

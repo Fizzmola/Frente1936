@@ -19,7 +19,7 @@ namespace Frente.Game
         }
 
         public static readonly string[] ClassName = { "Fusilero", "Apoyo", "Asalto", "Sanitario" };
-        private static readonly string[] ClassMark = { "F", "A", "S" };
+        private static readonly string[] ClassMark = { "F", "A", "S", "+" };
         private static readonly string[] StanceName = { "De pie", "Agachado", "Cuerpo a tierra" };
         private static readonly string[] Compass = { "N", "NE", "E", "SE", "S", "SO", "O", "NO" };
 
@@ -110,9 +110,13 @@ namespace Frente.Game
         {
             if (session.InMenu) return;
             int me = rig.Subject();
-            if (e.Type == GameEvent.Bandaged && e.A == me)
+            if (e.Type == GameEvent.Bandaged && e.B >= 0 && e.B == me)
             {
-                Tell("Vendaje completado", Look.Good);
+                Tell("Has vendado a " + ClassName[session.Sim.Soldiers[e.A].Kind].ToLower(), Look.Good);
+            }
+            else if (e.Type == GameEvent.Bandaged && e.A == me)
+            {
+                Tell(e.B >= 0 ? "Te ha vendado un sanitario" : "Vendaje completado", Look.Good);
             }
             else if (e.Type == GameEvent.Hit)
             {
@@ -357,6 +361,15 @@ namespace Frente.Game
                 Color c = mate ? new Color(0.55f, 0.9f, 0.5f, 0.9f) : new Color(Look.Side[me.Side].r, Look.Side[me.Side].g, Look.Side[me.Side].b, 0.7f);
                 float size = mate ? 9f : 6f;
                 Look.Fill(new Rect(p.x / scale - size / 2f, p.y / scale - size / 2f, size, size), c);
+                if (mate && me.IsMedic && s.Health < 60.0 && distance < 40f)
+                {
+                    // Cruz roja sobre el compañero herido de la escuadra.
+                    float cx = p.x / scale;
+                    float cy = p.y / scale - 40f;
+                    Color cross = new Color(0.9f, 0.15f, 0.12f, 0.95f);
+                    Look.Fill(new Rect(cx - 3f, cy - 9f, 6f, 18f), cross);
+                    Look.Fill(new Rect(cx - 9f, cy - 3f, 18f, 6f), cross);
+                }
                 if (mate && distance < 30f) Look.Text(new Rect(p.x / scale - 50f, p.y / scale - 26f, 100f, 18f), ClassName[s.Kind] + (s.Role == Role.Leader ? " · jefe" : ""), CenterTiny(), c);
             }
         }
@@ -400,15 +413,21 @@ namespace Frente.Game
                 string stance = mine ? StanceName[input.Stance] : me.Prone ? StanceName[2] : me.Crouched ? StanceName[1] : StanceName[0];
                 Look.Text(new Rect(panel.x + 12f, panel.y + 44f, 290f, 22f), stance.ToUpper() + "   ·   " + ClassName[me.Kind] + (me.Role == Role.Leader ? " · jefe de escuadra" : ""), Look.Tiny, Look.Paper);
             }
-            if (mine && me.CanBandage)
+            // Vendaje propio, o de un compañero si el jugador es sanitario (misma barra, su duración).
+            Soldier patient = mine ? sim.Patient(me) : null;
+            if (patient != null)
             {
+                bool other = patient != me;
                 bool bandaging = me.BandageProgress > 0;
+                int duration = me.IsMedic ? Soldier.MedicDuration : Soldier.BandageDuration;
                 Rect bandage = new Rect(24f, height - 130f, 300f, 34f);
                 Look.Fill(bandage, Look.InkSoft);
-                string text = bandaging ? "VENDANDO…" : "HERIDO · mantén " + Keys.Name(Act.Bandage) + " sin moverte";
+                string text = other
+                    ? (bandaging ? "VENDANDO A " + ClassName[patient.Kind].ToUpper() + "…" : "[" + Keys.Name(Act.Bandage) + "] Vendar a " + ClassName[patient.Kind].ToLower() + " (quieto)")
+                    : (bandaging ? "VENDANDO…" : "HERIDO · mantén " + Keys.Name(Act.Bandage) + " sin moverte");
                 Look.Text(new Rect(bandage.x + 12f, bandage.y + 4f, 275f, 22f), text, Look.Small, bandaging ? Look.Gold : Look.Paper);
                 if (bandaging) Look.Bar(new Rect(bandage.x + 12f, bandage.y + 25f, 276f, 5f),
-                    me.BandageProgress / (float)Soldier.BandageDuration, Look.Gold);
+                    me.BandageProgress / (float)duration, Look.Gold);
             }
             // Munición.
             bool reloading = me.ReloadUntil > 0;

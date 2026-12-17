@@ -282,3 +282,20 @@ Pendiente en Unity (F03-014 añade lo jugable: aviso, figura y sonido):
 1. Menú → Pueblo de pruebas → espectador. Activar el diagnóstico de la IA y seguir (Tab) a un soldado marcado «Sanitario».
 2. Tras un tiroteo, comprobar que en algún momento muestra «acude a un herido» y después «atiende a un herido» junto a un compañero, y que este se levanta con la vida casi llena.
 3. En el despliegue, la clase «Sanitario» aparece en el selector, y en el perfil hay una cuarta fila de clase.
+
+## F03-014: Sanitario jugable (17-12-2026)
+
+Qué se hizo (solo presentación Unity; el núcleo no cambia):
+- `Hud.cs`: indicación «[tecla] Vendar a <clase> (quieto)» con la tecla real cuando el jugador sanitario tiene un compañero atendible (`Sim.Patient`); la barra de vendaje usa `MedicDuration` (3 s) si es sanitario y muestra la clase del herido; cruz roja sobre los compañeros de escuadra con vida < 60 a menos de 40 m; avisos «Has vendado a …» y «Te ha vendado un sanitario» (distingue `B >= 0`); `ClassMark` con cuatro clases.
+- `BattlefieldView.cs`: brazalete blanco con cruz roja en el brazo izquierdo y bolsa de cura con cruz en la cadera para los sanitarios de ambos bandos; mientras venda a otro se agacha y baja la cabeza.
+- `Gunsmith.cs`: nuevo modelo `Mosqueton` (variante corta del Mauser: cañón y guardamanos recortados), asignado a la clase sanitario en ambos bandos.
+- `BattleAudio.cs`: disparo de mosquetón (variante más seca y corta) y sonido de venda generado por código al completarse un vendaje.
+
+Pruebas reales (nube):
+- `dotnet build tests/Unity.CompileCheck`: 0 advertencias, 0 errores.
+- `dotnet test tests/Frente.Core.Tests`: 52 superadas, 0 fallos.
+- `python3 -m unittest discover -s tests/benchmarks`: 13 pruebas, OK.
+
+NO probado (requiere Unity): nada visual ni sonoro está verificado; las proporciones del brazalete, la bolsa, el mosquetón y la pose agachada pueden necesitar ajuste. El sanitario no gira hacia el herido, solo se agacha y baja la cabeza.
+
+Ruta corta en Unity: Menú → Pueblo de pruebas → Conquista → elegir clase Sanitario en el despliegue → buscar a un compañero herido (vida < 60 para la cruz; < 85 para poder vendarlo, a ≤ 2 m) → comprobar la cruz roja sobre él, la indicación con la tecla de vendar, la barra de 3 s, el aviso «Has vendado a …» y el sonido de venda; en tercera persona, mirar brazalete, bolsa y mosquetón (más corto que el Mauser).

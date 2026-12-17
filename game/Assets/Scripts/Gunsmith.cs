@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Frente.Core;
 using UnityEngine;
 
 namespace Frente.Game
@@ -35,12 +36,12 @@ namespace Frente.Game
     /// </summary>
     public static class Gunsmith
     {
-        public const int Mauser = 0, Mosin = 1, Degtyarev = 2, Zb26 = 3, Naranjero = 4, Mp28 = 5;
+        public const int Mauser = 0, Mosin = 1, Degtyarev = 2, Zb26 = 3, Naranjero = 4, Mp28 = 5, Mosqueton = 6;
 
         public static readonly string[] Names =
         {
             "Fusil Mauser modelo 1893", "Fusil Mosin-Nagant 1891", "Fusil ametrallador Degtiariov DP",
-            "Fusil ametrallador ZB vz. 26", "Subfusil «Naranjero» (copia del MP 28)", "Subfusil Bergmann MP 28"
+            "Fusil ametrallador ZB vz. 26", "Subfusil «Naranjero» (copia del MP 28)", "Subfusil Bergmann MP 28", "Mosquetón del sanitario (fusil corto)"
         };
 
         private const int Wood = 0, Steel = 1, Dark = 2, Brass = 3;
@@ -50,6 +51,8 @@ namespace Frente.Game
         {
             if (kind == 1) return side == 0 ? Degtyarev : Zb26;
             if (kind == 2) return side == 0 ? Naranjero : Mp28;
+            // Sanitario: mosquetón, un fusil corto, en ambos bandos.
+            if (kind == Arsenal.Medic) return Mosqueton;
             // Fusileros republicanos: Mauser de los arsenales y Mosin llegados de la URSS.
             return side == 0 && soldierId % 2 == 0 ? Mosin : Mauser;
         }
@@ -241,6 +244,7 @@ namespace Frente.Game
             {
                 case Mauser: Rifle(plan, false); break;
                 case Mosin: Rifle(plan, true); break;
+                case Mosqueton: Rifle(plan, false, true); break;
                 case Degtyarev: Dp(plan); break;
                 case Zb26: Zb(plan); break;
                 default: Smg(plan, model == Mp28); break;
@@ -251,12 +255,12 @@ namespace Frente.Game
         }
 
         /// <summary>Fusil de cerrojo: Mauser español de 1893 o Mosin-Nagant de 1891.</summary>
-        private static void Rifle(Blueprint p, bool mosin)
+        private static void Rifle(Blueprint p, bool mosin, bool carbine = false)
         {
             Forge f = p.Body;
             float butt = mosin ? -0.42f : -0.39f;
-            float muzzle = mosin ? 0.88f : 0.845f;
-            float nose = mosin ? 0.64f : 0.68f;
+            float muzzle = mosin ? 0.88f : carbine ? 0.66f : 0.845f;
+            float nose = mosin ? 0.64f : carbine ? 0.5f : 0.68f;
             if (mosin)
             {
                 // Mosin: garganta recta, sin pistolete, y depósito que asoma por debajo.
@@ -271,8 +275,9 @@ namespace Frente.Game
                 Box(f, Steel, new Vector3(0f, -0.056f, 0.035f), new Vector3(0.03f, 0.006f, 0.11f));
                 Tube(f, Steel, new Vector3(0f, 0.012f, -0.07f), new Vector3(0f, 0.012f, 0.13f), 0.015f, 0.015f, 8);
             }
-            // Guardamanos superior.
-            Extrude(f, Wood, -0.014f, 0.014f, 0.2f, 0.012f, 0.55f, 0.012f, 0.55f, 0.022f, 0.53f, 0.03f, 0.22f, 0.03f, 0.2f, 0.022f);
+            // Guardamanos superior (recortado en el mosquetón).
+            float guard = carbine ? nose - 0.1f : 0.55f;
+            Extrude(f, Wood, -0.014f, 0.014f, 0.2f, 0.012f, guard, 0.012f, guard, 0.022f, guard - 0.02f, 0.03f, 0.22f, 0.03f, 0.2f, 0.022f);
             Tube(f, Steel, new Vector3(0f, 0.014f, 0.12f), new Vector3(0f, 0.014f, muzzle), 0.011f, 0.0085f, 8);
             Tube(f, Dark, new Vector3(0f, 0.014f, muzzle - 0.001f), new Vector3(0f, 0.014f, muzzle + 0.0005f), 0.004f, 0.004f, 6);
             // Abrazaderas, cantonera, guardamonte, alza y punto de mira.
@@ -298,7 +303,7 @@ namespace Frente.Game
             g.Muzzle = new Vector3(0f, 0.014f, muzzle);
             g.Sight = new Vector3(0f, 0.039f, 0.18f);
             g.RightHand = new Vector3(0.01f, -0.045f, -0.085f);
-            g.LeftHand = new Vector3(0f, -0.03f, 0.29f);
+            g.LeftHand = new Vector3(0f, -0.03f, carbine ? 0.24f : 0.29f);
             g.BoltHand = new Vector3(0.066f, 0.002f, -0.061f);
             g.MagHand = new Vector3(0f, 0.08f, 0.04f);
         }
