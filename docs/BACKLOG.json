@@ -5043,15 +5043,51 @@
           "texto": "En Unity, distinguir las cinco clases de cada bando a 30 m en movimiento."
         }
       ],
-      "estado": "EN CURSO",
+      "estado": "HECHA",
       "intentos": {
         "total": 1,
         "correctivos": 0
       },
       "rama": "task/F03-035-vestimenta-y-accesorios-por-clase-y-band",
       "bloqueos": [],
-      "evidencia": [],
-      "revisiones": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-17T17:30:23+01:00",
+          "intento": 1,
+          "agente": "Codex (pc)",
+          "modelo_observado": null,
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Pase visual de las cinco clases: macuto con manta, caja CC0 de Kenney para Apoyo, bolsa lateral de Asalto, bolsa sanitaria clara y pala diagonal del Ingeniero. Variantes de paño por bando sobre la figura existente. Referencias y grado de certeza en HISTORICAL_RESEARCH, licencia en ASSET_LICENSES. Sin simulaciones adicionales. Pendiente identificar las clases a 30 m en Play, paso 19.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            "docs/ASSET_LICENSES.md",
+            "docs/HISTORICAL_RESEARCH.md",
+            "game/Assets/Scripts/BattlefieldView.cs"
+          ],
+          "pruebas": [
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Todos los proyectos están actualizados para la restauración.\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n<repo>\\tests\\Frente.Core.Tests\\FootAiTests.cs(32,28): warning xUnit1013: Public method 'PingPong' on test class 'FootAiTests' should be marked as a Theory. Reduce the visibility of the method, or add a Theory attribute to the method. (https://xunit.net/xunit.analyzers/rules/xUnit1013) [<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj]\n  Frente.Core.Tests -> <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll\nSerie de pruebas para <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\n1 archivos de prueba en total coincidieron con el patrón especificado.\n\nCorrectas! - Con error:     0, Superado:   106, Omitido:     0, Total:   106, Duración: 44 s - Frente.Core.Tests.dll (net10.0)"
+            },
+            {
+              "orden": "dotnet build tests/Unity.CompileCheck",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n  Todos los proyectos están actualizados para la restauración.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n  Unity.CompileCheck -> <repo>\\artifacts\\bin\\Unity.CompileCheck\\debug\\Unity.CompileCheck.dll\n\nCompilación correcta.\n    0 Advertencia(s)\n    0 Errores\n\nTiempo transcurrido 00:00:00.33"
+            },
+            {
+              "orden": "{python} -m unittest discover -s tests/benchmarks",
+              "codigo": 0,
+              "final": ".............\n----------------------------------------------------------------------\nRan 13 tests in 3.886s\n\nOK"
+            }
+          ]
+        }
+      ],
+      "revisiones": [
+        "En Unity, distinguir las cinco clases de cada bando a 30 m en movimiento."
+      ],
       "notas": "Bloque C del usuario. No usar recursos sin licencia comprobada.",
       "entorno": "cualquiera"
     }

@@ -71,7 +71,7 @@
 | F03-032 | HECHA | 2 | COMPLEJO | Pistola secundaria en el núcleo para Apoyo y Sanitario | F03-031 | — |
 | F03-033 | HECHA | 2 | NORMAL | Pistola en Unity: tecla, modelo, mira, recarga, sonido y HUD | F03-032 | — |
 | F03-034 | HECHA | 2 | CRITICO | Clase Ingeniero con sacos terreros en puntos marcados | F03-032 | — |
-| F03-035 | EN CURSO | 2 | NORMAL | Vestimenta y accesorios por clase y bando con referencias | F03-034 | — |
+| F03-035 | HECHA | 2 | NORMAL | Vestimenta y accesorios por clase y bando con referencias | F03-034 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
@@ -148,16 +148,3 @@ Tras bajar la escuadra, un bot del bando (o el propio conductor, que luego vuelv
 - (revision) En Unity, en espectador, ver el camión volver vacío a la base y salir otra vez.
 
 **Notas:** Límite medido en F03-026: el camión se queda en el desembarco y casi solo hace un viaje.
-
-## F03-035 · Vestimenta y accesorios por clase y bando con referencias
-
-Siluetas distinguibles a distancia: bolsa sanitaria, herramientas o pala del Ingeniero, equipo de Apoyo y variantes de prenda por bando, procedurales; fuentes y grado de certeza en HISTORICAL_RESEARCH.md.
-
-**Fuera de alcance:** Modelos definitivos, texturas complejas, insignias políticas detalladas.
-
-**Aceptación:**
-
-- (pruebas) Compila contra las firmas de Unity; cada elemento tiene referencia o está marcado como invención jugable.
-- (revision) En Unity, distinguir las cinco clases de cada bando a 30 m en movimiento.
-
-**Notas:** Bloque C del usuario. No usar recursos sin licencia comprobada.
