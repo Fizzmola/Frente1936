@@ -659,3 +659,46 @@ El Ingeniero tiene carabina y pala. Puede construir en anclajes libres con la te
 Las pruebas dirigidas comprueban la colocación, la duración, el guardado, el recálculo local, el paso libre por el eje de la calle y que un bot construye en una partida del Pueblo. La comparación de anclajes y los resultados de las partidas completas están en [AI_BASELINE.md](AI_BASELINE.md#f03-034-ingeniero-y-sacos-terreros-17-12-2026).
 
 **Pendiente en Unity.** En el [punto 18 del recorrido](STATUS.md), comprobar el Ingeniero en despliegue, la pala, las estacas, el aviso de construcción, el polvo, la apariencia de los sacos, la colisión y la recarga de la partida. En espectador, con la semilla 61, seguir un Ingeniero y comprobar que construye cerca de un sector propio.
+
+## Revisión 3 del Pueblo de la Vega (17-12-2026, rama `fix/revision-jugable-pueblo`)
+
+### Qué dice el registro de Unity de la prueba del usuario
+
+`Editor.log` de las 20:37 abre la **copia de Codex** (`Documents\Codex\…\Frente1936\game`), no la principal. El historial de esa copia sitúa las sesiones de Play entre `f52ab87` y `d9d5d9d`.
+
+| Sesión de Play | Commit según el historial | Errores |
+|---|---|---|
+| 1 | anterior a `f52ab87` | 13 548 `NullReferenceException` en `HeldWeapon.LateUpdate` y 29 511 avisos |
+| 2 a 5 | `f52ab87` … `a84d95a` | 162 364 `IndexOutOfRangeException` en `Hud.SquadPanel`. Cortaba el HUD, incluido el hitmarker, en cada fotograma |
+| 6 | `d9d5d9d` | Ninguna excepción. 598 avisos `null texture passed to GUI.DrawTexture` en `Look.cs:151/159` y seis «Component at index 1 could not be loaded» de los OBJ. Sesión corta: no acredita tiros ni hitmarker |
+
+### Causas encontradas sin Unity y corregidas
+
+- **Tiro en tercera persona.** La cámara va 0,55 m a la derecha del soldado y el núcleo traza el disparo desde el soldado. Con la cruz sobre un enemigo a 20 m, la recta del cañón le pasaba a 0,55 m, más que su anchura (0,38 m de pie). El tiro contaba como fallo y no había hitmarker. Ahora el cañón apunta a lo que hay bajo la cruz: el primer enemigo visible o el primer muro (`Simulation.ConvergeAim`).
+- **Ingeniero y Francotirador inalcanzables.** Al elegir plaza, la escuadra pesaba más que la clase. Solo hay un Ingeniero (escuadra 2) y un Francotirador (escuadra 4), así que se perdían frente a cualquier puesto de la escuadra anterior. Elegir clase en el despliegue ya la prioriza (`PlayerSeat.ClassFirst`), y el panel muestra plazas libres y ocupadas por clase.
+- **Avisos de textura nula.** Los degradados de `Look` se recrean si una recarga de scripts los destruye.
+- **«Component at index 1».** El proyecto no incluye el módulo de animación y Unity descartaba el `Animator` de cada OBJ. Los OBJ se importan ahora sin animación.
+- **Tejado que desaparece.** La cámara en tercera persona sube al mirar abajo y podía quedar dentro del alero, que sobresale 0,35 m. Desde dentro, Unity no dibuja las caras del prisma. La cámara se mantiene bajo el alero a menos de 0,6 m de un muro alto.
+
+### Comprobado
+
+- `dotnet test tests/Frente.Core.Tests`: 120 de 120. Seis pruebas nuevas en `ClassAndAimTests` cubren la convergencia de la mira, el Ingeniero, el Francotirador, el Asalto y el Sanitario elegidos desde otra escuadra, y las siete clases del entrenamiento.
+- `dotnet build tests/Unity.CompileCheck` sin errores. `python -m unittest discover -s tests/benchmarks`: OK.
+- Vega, Conquista 32 contra 32, semillas 1–12: 7 a 5 en victorias y 6,67 % de atasco, igual que la muestra anterior (4 a 8, 6,67 %).
+
+### Ruta de cinco minutos en Unity
+
+Abre la **copia principal**, `C:\Users\34659\Documents\Frente1936\game`, con la rama `fix/revision-jugable-pueblo` actualizada. El menú debe decir **«Alfa 0.3.0 · Pueblo de la Vega · revisión 3»**.
+
+1. **Hitmarker.** **Jugar** → Republicanos → desplegar como Fusilero. En tercera persona, pon la cruz sobre un enemigo a 20–40 m y dispara. *Esperado:* X blanca al herirle, roja y aviso «Enemigo abatido» al abatirle, nada al fallar o si el muro tapa. Repite en primera persona. En la consola no debe aparecer ninguna excepción.
+2. **Ingeniero y Francotirador.** Pulsa **M**. Bajo la lista aparece «Plazas libres: Fusilero 17/18 · … · Ingeniero 1/1 · Francotirador 1/1». Cambia la clase a Ingeniero: la línea verde dice «Libre: Ingeniero en la escuadra 2 (plaza única)». En partida, el cambio se guarda para la próxima reaparición. Para probarlo al momento: **Entrenamiento** → **M** → Ingeniero → Desplegar. Mantén la tecla de vendar junto a la caja de obra (x 40, y 44) para levantar sacos. Después elige Francotirador, apunta con el visor a un blanco y dispara: debe salir la X.
+3. **Plaza y accesos.** **Jugar**, **F7** «Plaza». *Esperado:* luz menos amarilla, Plaza adoquinada, Era de paja con anillo de losas al norte y Huerta de surcos al sur. En el marcador superior, las fichas E, P y H llevan el nombre debajo, sin cortes. Pulsa **J**: las placas oscuras rotulan Escuela, Iglesia, Ayuntamiento y Puesto de Socorro.
+4. **Tejado.** En tercera persona, camina pegado a una fachada mirando hacia abajo. *Esperado:* el tejado no desaparece.
+5. **Borde.** Vista libre (**F6**/**F7**), sube y mira al límite del mapa. *Esperado:* contorno irregular de tierra, sin rectángulo.
+
+### Pendiente en Play o sin hacer
+
+- Confirmar en Play el hitmarker, el visor del Francotirador y que no salen avisos de importación ni de textura nula.
+- La carga de demolición del Ingeniero, que sustituiría a la granada provisional, no está hecha.
+- El rediseño completo de la planta, las calles y los interiores está pendiente, igual que la integración de recursos de la investigación de `docs/research/2026-12-17-assets-comunitarios.md`.
+- Las capturas de antes y después: los agentes no ejecutan Unity (ADR 0005). Las capturas «antes» que mencionaba el usuario no llegaron a esta sesión.
