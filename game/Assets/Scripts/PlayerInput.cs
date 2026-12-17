@@ -182,6 +182,12 @@ namespace Frente.Game
             bool reload = reloadLatched;
             fireLatched = false;
             reloadLatched = false;
+            // El núcleo ignora recargar mientras el arma cicla (cadencia): la pulsación no se pierde, espera.
+            if (reload && Controlling())
+            {
+                Soldier gun = session.Sim.Soldiers[session.Seat.SoldierId];
+                reloadLatched = gun.Alive && gun.ReloadUntil == 0 && gun.Rounds < gun.MagazineSize() && session.Sim.Tick < gun.NextShotTick;
+            }
             bool throwNow = throwLatched;
             throwLatched = false;
             bool useNow = useLatched;

@@ -324,7 +324,8 @@ namespace Frente.Game
             stride += (float)s.Speed * Time.deltaTime;
             if (stride < (s.Prone ? 0.8f : 1.7f)) return;
             stride = 0f;
-            Own(step, s.Speed > 4.0 ? 0.45f : 0.3f);
+            // Agachado o tumbado se pisa más suave que andando; corriendo, más fuerte.
+            Own(step, s.Speed > 4.0 ? 0.45f : s.Prone ? 0.12f : s.Crouched ? 0.18f : 0.3f);
         }
     }
 }

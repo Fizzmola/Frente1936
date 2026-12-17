@@ -501,12 +501,13 @@ namespace Frente.Game
 
             if (mine && Prefs.Crosshair < 2 && !(rig.Aiming && rig.Mode == ViewMode.FirstPerson))
             {
-                if (Prefs.Crosshair == 1) Look.Fill(new Rect(x - 2f, y - 2f, 4f, 4f), new Color(1f, 1f, 1f, 0.9f));
+                if (Prefs.Crosshair == 1) Look.Fill(new Rect(x - 2f, y - 2f, 4f, 4f), new Color(1f, 1f, 1f, reloading ? 0.3f : 0.9f));
                 else
                 {
                     // La mira se abre con la dispersión real del arma.
                     float gap = 5f + 26f * (float)(1.0 - me.Steady) + 30f * (float)me.Suppression + (me.Speed > 0.5 ? 12f : 0f);
-                    Color c = new Color(1f, 1f, 1f, 0.85f);
+                    // Recargando no se puede disparar: la mira se atenúa.
+                    Color c = new Color(1f, 1f, 1f, reloading ? 0.3f : 0.85f);
                     Look.Fill(new Rect(x - gap - 10f, y - 1f, 10f, 2f), c);
                     Look.Fill(new Rect(x + gap, y - 1f, 10f, 2f), c);
                     Look.Fill(new Rect(x - 1f, y + gap, 2f, 10f), c);
@@ -702,7 +703,7 @@ namespace Frente.Game
             Soldier me = session.Sim.Soldiers[session.Seat.SoldierId];
             if (!me.Alive) return;
             string state = StanceName[input.Stance]
-                + (me.Riding < 0 && Keys.Held(Act.Run) && me.Speed > 0.5 ? " · corriendo" : "")
+                + (me.Riding < 0 && Keys.Held(Act.Run) && me.Speed > 3.5 ? " · corriendo" : "")
                 + (rig.Aiming ? " · apuntando" : "")
                 + (me.Winded ? " · sin aliento" : "");
             string line1;
