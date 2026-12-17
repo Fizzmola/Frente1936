@@ -25,9 +25,9 @@
 | Rendimiento del juego en el PC | Pendiente. El benchmark de simulación se recoge aparte en [PERFORMANCE.md](PERFORMANCE.md) |
 | Miras FPS del PR #2 | Pendientes de capturas comparadas en Unity. El parche sigue en borrador |
 
-## Recorrido de prueba en Unity: bloques 1 y 2 (17-12-2026)
+## Recorrido de prueba en Unity: bloques 1 y 2 y camión (18-12-2026)
 
-**Commit que hay que probar: `6238710`** (`develop`, F03-021 integrada). Contiene el bloque 1 (F03-011 a F03-016) y el bloque 2 (F03-017 a F03-021). Todo se comprobó en la nube con pruebas, compilación contra las firmas de Unity y partidas autónomas. Ningún efecto visual ni sonoro se ha visto ni oído todavía. Hay que recorrerlo una sola vez, en orden, desde Conquista 32 contra 32.
+**Commit que hay que probar: `fa0e375`** (`develop`, F03-023 integrada). Contiene el bloque 1 (F03-011 a F03-016), el bloque 2 (F03-017 a F03-021), el camión (F03-022 y F03-023) y el Belchite provisional de Codex (F03-024, F03-025 y F03-027). Todo se comprobó en la nube con pruebas, compilación contra las firmas de Unity y partidas autónomas. Ningún efecto visual ni sonoro se ha visto ni oído todavía. Hay que recorrerlo una sola vez, en orden, desde Conquista 32 contra 32.
 
 1. **Arranque.** Abrir `game/` en `6238710` o un commit posterior de `develop` con Unity 6000.3.23f1 → Play → **Pueblo de pruebas** (Conquista 32 contra 32) → bando Republicanos.
 2. **Fotos.** Con la cámara libre o en espectador, pulsar **F6** «Calle» y **F7** «Plaza» y hacer una captura en cada una. *Verificar:* camino de tierra, cal con zócalo, disco de captura, luz, la casa hueca y la barricada naranja en el minimapa.
@@ -59,7 +59,20 @@
 9. **Bots.** En espectador, seguir con **Tab** a un Sanitario, a un Asalto y a un Apoyo.
    - *Verificar* los motivos «atiende a un herido», «lanza una granada», «rompe una barricada», «espera a que estalle la granada», «se aparta de una granada de los suyos» y, más raro (≈0,1 por partida), «rehace la barricada».
 
-Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), secciones F03-011 a F03-021. Las medidas de la IA están en [AI_BASELINE.md](AI_BASELINE.md).
+10. **Camión.** En la misma partida, como Republicano, ir detrás de la base, al oeste: es el punto (4, 80) del núcleo. Pulsar **E** para subir; el primero en subir conduce.
+    - **W/S** aceleran y frenan (con S parado se va marcha atrás). **A/D** giran.
+    - Conducir hacia el este hasta el borde del pueblo, el callejón oeste de la Plaza (≈ 68, 67). Frenar y pulsar **E** para bajar.
+    - *Verificar:*
+      - el modelo y las ruedas, que giran y viran en el sentido correcto;
+      - la cámara de conducción y el velocímetro en km/h;
+      - el motor y la puerta;
+      - que se para ante muros y soldados sin atravesarlos, y que en marcha no deja bajar;
+      - que un compañero que suba viaja sentado;
+      - que **F5/F9** en marcha conservan el camión.
+    - Si **E** choca con «Cámara libre: subir», reasignarla en Ajustes.
+11. **Belchite provisional.** En Partida personalizada, en cámara libre: **F6** (Plaza), **F7** (Patio) y **F8** (Ruinas).
+
+Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), secciones F03-011 a F03-027. Las medidas de la IA están en [AI_BASELINE.md](AI_BASELINE.md).
 
 **Pendiente de verificar en el editor:** todo lo marcado como *Verificar* arriba. Nada visual ni sonoro está probado. Otros puntos dudosos:
 
@@ -67,11 +80,14 @@ Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), s
 - Que la rueda y la puerta de la barricada estén bien orientadas.
 - Que el polvo de la rotura no se recorte en combates muy cargados (tope de efectos).
 - Que el mobiliario de la casa no se solape con los soldados.
+- Que el morro del camión, corto para respetar la caja de 6 m del núcleo, no quede raro.
+- Que el `.meta` escrito a mano para `BattlefieldView.Trucks.cs` se importe bien.
+- Que una preferencia de teclas antigua tome **E** para el camión.
 
 ## Bloques siguientes
 
 - **Bloque 2, interiores y destrucción:** hecho en la nube (F03-017 a F03-021). Falta la revisión visual del recorrido anterior.
-- **Bloque 3, Belchite y primer vehículo:** el sector provisional de Belchite ya tiene campanario, ruinas y cajas comunitarias CC0. En Partida personalizada usa **F6** (Plaza), **F7** (Patio) y **F8** (Ruinas) en cámara libre. Pendiente de ver en Unity. El camión continúa en su [checkpoint `4d5890f`](https://github.com/Fizzmola/Frente1936/commit/4d5890f), con los pendientes en el [relevo del camión](https://github.com/Fizzmola/Frente1936/blob/ef27b92/docs/HANDOFF.md).
+- **Bloque 3, Belchite y primer vehículo:** el sector provisional de Belchite ya tiene campanario, ruinas y cajas comunitarias CC0. En Partida personalizada usa **F6** (Plaza), **F7** (Patio) y **F8** (Ruinas) en cámara libre. Pendiente de ver en Unity. El camión ya funciona en la nube (F03-022 y F03-023): subir, conducir y bajar, con su presentación en Unity. Que los bots lleven a su escuadra en camión es F03-026, pendiente.
 - **Reaparición por sectores:** sigue como propuesta, aplazada a petición del usuario.
 
 ## Siguiente prueba
