@@ -1134,7 +1134,20 @@ class Gestor:
         self.poner_estado(intento=None)
 
 
+def completar_path() -> None:
+    """La app de escritorio puede heredar un PATH anterior a instalar Git o GitHub CLI: se añaden al final."""
+    if os.name != "nt":
+        return
+    rutas = os.environ.get("PATH", "").split(os.pathsep)
+    base = Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
+    for carpeta in (base / "Git" / "cmd", base / "GitHub CLI"):
+        if carpeta.is_dir() and str(carpeta) not in rutas:
+            rutas.append(str(carpeta))
+    os.environ["PATH"] = os.pathsep.join(rutas)
+
+
 def main(argv=None) -> int:
+    completar_path()
     for flujo in (sys.stdout, sys.stderr):
         if hasattr(flujo, "reconfigure"):
             flujo.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
