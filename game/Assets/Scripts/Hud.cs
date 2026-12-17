@@ -663,6 +663,7 @@ namespace Frente.Game
                 if (GUI.Button(marker, "", GUIStyle.none))
                 {
                     session.WantedSquad = chosen ? -1 : q.Index;
+                    session.ApplyDeploymentPreferences();
                     Look.PlayClick();
                 }
             }
@@ -673,23 +674,33 @@ namespace Frente.Game
             Look.Text(new Rect(list.x + 16f, list.y + 10f, list.width, 22f), "Pulsa una escuadra en el mapa o un soldado de la lista", Look.Tiny, Look.PaperDim);
             GUI.BeginGroup(new Rect(list.x + 10f, list.y + 34f, list.width - 20f, list.height - 44f));
             float rowWidth = list.width - 40f;
-            int shown = 0;
-            foreach (Squad q in sim.Squads) if (q.Side == side) shown++;
-            scroll = GUI.BeginScrollView(new Rect(0f, 0f, list.width - 20f, list.height - 44f), scroll, new Rect(0f, 0f, rowWidth, shown * 78f));
+            const float slotWidth = 88f;
+            const float slotHeight = 46f;
+            const float cardHeader = 26f;
+            const float cardGap = 6f;
+            int columns = Mathf.Max(1, Mathf.FloorToInt((rowWidth - 8f) / slotWidth));
+            float contentHeight = 0f;
+            foreach (Squad q in sim.Squads)
+            {
+                if (q.Side == side) contentHeight += cardHeader + ((q.Members.Length + columns - 1) / columns) * slotHeight + cardGap;
+            }
+            scroll = GUI.BeginScrollView(new Rect(0f, 0f, list.width - 20f, list.height - 44f), scroll, new Rect(0f, 0f, rowWidth, contentHeight));
             float y = 0f;
             foreach (Squad q in sim.Squads)
             {
                 if (q.Side != side) continue;
                 bool chosen = session.WantedSquad == q.Index;
-                Look.Fill(new Rect(0f, y, rowWidth, 72f), chosen ? new Color(0.35f, 0.12f, 0.08f, 0.8f) : new Color(1f, 1f, 1f, 0.04f));
+                int rows = (q.Members.Length + columns - 1) / columns;
+                float cardHeight = cardHeader + rows * slotHeight;
+                Look.Fill(new Rect(0f, y, rowWidth, cardHeight), chosen ? new Color(0.35f, 0.12f, 0.08f, 0.8f) : new Color(1f, 1f, 1f, 0.04f));
                 string where = q.SectorIndex < 0 ? "" : " · sector " + sim.World.Sectors[q.SectorIndex].Name;
                 Look.Text(new Rect(8f, y + 4f, rowWidth, 20f), "ESCUADRA " + (q.Index + 1) + where + " · " + q.AliveCount + " en pie", Look.Tiny, chosen ? Look.Gold : Look.Paper);
-                float bx = 8f;
-                foreach (Soldier s in q.Members)
+                for (int i = 0; i < q.Members.Length; i++)
                 {
-                    Rect b = new Rect(bx, y + 26f, 84f, 40f);
-                    bx += 88f;
-                    if (bx > rowWidth) break;
+                    Soldier s = q.Members[i];
+                    float bx = 8f + i % columns * slotWidth;
+                    float bySlot = y + cardHeader + i / columns * slotHeight;
+                    Rect b = new Rect(bx, bySlot, Mathf.Min(84f, rowWidth - 8f), 40f);
                     string label = ClassName[s.Kind] + (s.Role == Role.Leader ? " ★" : "") + "\n" + (s.Alive ? (int)s.Health + " %" : "caído");
                     GUI.enabled = s.Alive && s.ControllerId == Soldier.AiController;
                     if (Look.Button(b, label, false, false, Look.Tiny))
@@ -700,7 +711,7 @@ namespace Frente.Game
                     }
                     GUI.enabled = true;
                 }
-                y += 78f;
+                y += cardHeight + cardGap;
             }
             GUI.EndScrollView();
             GUI.EndGroup();
@@ -711,8 +722,9 @@ namespace Frente.Game
             int kind = session.WantedKind + 1;
             int step = Look.Stepper(new Rect(list.x, by, bw, 40f), "Clase", kind == 0 ? "Cualquiera" : ClassName[kind - 1]);
             if (step != 0) session.WantedKind = (kind + step + 4) % 4 - 1;
-            step = Look.Stepper(new Rect(list.x + bw + 12f, by, bw, 40f), "Función", session.WantLeader ? "Jefe" : "Fila");
-            if (step != 0) session.WantLeader = !session.WantLeader;
+            int roleStep = Look.Stepper(new Rect(list.x + bw + 12f, by, bw, 40f), "Función", session.WantLeader ? "Jefe" : "Fila");
+            if (roleStep != 0) session.WantLeader = !session.WantLeader;
+            if (step != 0 || roleStep != 0) session.ApplyDeploymentPreferences();
             string label2 = "DESPLEGAR" + (session.WantedSquad >= 0 ? " CON LA ESCUADRA " + (session.WantedSquad + 1) : "");
             if (!first && session.Seat.SoldierId < 0)
             {
@@ -726,15 +738,7 @@ namespace Frente.Game
 
         private void Join(bool first, int soldierId)
         {
-            if (first || session.Seat.SoldierId < 0)
-            {
-                session.Deploy(soldierId);
-            }
-            else if (soldierId >= 0)
-            {
-                session.Seat.Take(session.Sim, soldierId);
-                rig.PlayAgain();
-            }
+            if (first || session.Seat.SoldierId < 0 || soldierId >= 0) session.Deploy(soldierId);
             input.OpenDeployment(false);
             input.Resume();
         }

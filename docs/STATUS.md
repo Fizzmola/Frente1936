@@ -11,7 +11,7 @@
 
 ## Alfa 0.3.0
 
-- **Jugabilidad y presentación.** Entrenamiento con dianas 3D, instructor y vendaje. En batalla hay armas con manos y animaciones, soldados articulados, trincheras visuales y adoquines. El perfil recoge medallas y estadísticas por clase.
+- **Jugabilidad y presentación.** Entrenamiento con dianas 3D, instructor y vendaje. El despliegue y la reaparición usan las preferencias de función, escuadra y clase. En batalla hay armas con manos y animaciones, soldados articulados, trincheras visuales y adoquines. El perfil recoge medallas y estadísticas por clase.
 - **IA.** Conquista, Ofensiva y Asalto se ejecutan sin gráficos. F02-010 reduce las dudas, F02-012 coordina los avances y F02-013 reduce la exposición en las calles de Pueblo. Las variantes, los resultados y el efecto del vendaje sobre el equilibrio están en [AI_BASELINE.md](AI_BASELINE.md).
 - **Belchite.** El catálogo histórico y el contraste de fuentes están preparados. El recorte y la fecha jugable siguen por decidir. [Preparación de Belchite](BELCHITE.md) · [Catálogo histórico](HISTORICAL_RESEARCH.md)
 

@@ -576,6 +576,67 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
+        public void SeatCanDeployAsLeaderWithoutChoosingASquad()
+        {
+            MatchConfig config = MatchConfig.Battle32(3);
+            Simulation sim = new Simulation(TestField.Create(), config, config.Conquest());
+            PlayerSeat seat = new PlayerSeat(1, 0) { WantedLeader = true, WantedKind = 1 };
+
+            Assert.True(seat.Enter(sim));
+            Soldier leader = sim.Soldiers[seat.SoldierId];
+            Assert.Equal(Role.Leader, leader.Role);
+            Assert.Equal(0, leader.Side);
+            Assert.Equal("", sim.OrderSquad(1, leader.Id, Simulation.OrderFollow, -1));
+
+            Assert.True(seat.Next(sim));
+            Soldier next = sim.Soldiers[seat.SoldierId];
+            Assert.Equal(leader.SquadIndex, next.SquadIndex);
+            Assert.Equal(1, next.Kind);
+            Assert.NotEqual(Role.Leader, next.Role);
+        }
+
+        [Fact]
+        public void SeatFallsBackWhenAllLeadersAreOccupied()
+        {
+            MatchConfig config = MatchConfig.Battle32(3);
+            Simulation sim = new Simulation(TestField.Create(), config, config.Conquest());
+            foreach (Squad squad in sim.Squads)
+            {
+                if (squad.Side == 0) Assert.True(sim.AssignController(squad.LeaderId, 100 + squad.Index));
+            }
+            PlayerSeat seat = new PlayerSeat(1, 0) { WantedLeader = true, WantedSquad = 1, WantedKind = 1 };
+
+            Assert.True(seat.Enter(sim));
+            Soldier fallback = sim.Soldiers[seat.SoldierId];
+            Assert.NotEqual(Role.Leader, fallback.Role);
+            Assert.Equal(1, fallback.SquadIndex);
+            Assert.Equal(1, fallback.Kind);
+        }
+
+        [Fact]
+        public void SeatRespectsNewRoleOnRespawnAndExplicitChoiceWhenTaking()
+        {
+            MatchConfig config = MatchConfig.Battle32(3);
+            Simulation sim = new Simulation(TestField.Create(), config, config.Conquest());
+            PlayerSeat seat = new PlayerSeat(1, 0) { WantedLeader = false, WantedKind = 0 };
+            int leader = sim.Squads[0].LeaderId;
+            Assert.True(seat.Enter(sim));
+            Assert.NotEqual(Role.Leader, sim.Soldiers[seat.SoldierId].Role);
+
+            // Una selección manual puede ocupar la jefatura aunque la preferencia sea Fila.
+            Assert.True(seat.Take(sim, leader));
+            Assert.Equal(leader, seat.SoldierId);
+            Assert.False(seat.Take(sim, -1));
+
+            // Se cambia la preferencia estando desplegado. Al caer, busca otro jefe disponible.
+            seat.WantedLeader = true;
+            sim.Soldiers[leader].Alive = false;
+            seat.Update(sim);
+            Assert.NotEqual(leader, seat.SoldierId);
+            Assert.Equal(Role.Leader, sim.Soldiers[seat.SoldierId].Role);
+        }
+
+        [Fact]
         public void SquadObeysItsPlayerLeaderAndReturnsToThePlan()
         {
             MatchConfig c = MatchConfig.Battle32(5);

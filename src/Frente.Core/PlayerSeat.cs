@@ -16,6 +16,8 @@ namespace Frente.Core
         /// <summary>Escuadra y clase preferidas; -1 si da igual.</summary>
         public int WantedSquad = -1;
         public int WantedKind = -1;
+        /// <summary>Jefe, fila o indistinto si no se ha indicado.</summary>
+        public bool? WantedLeader;
         /// <summary>Pasos de espera tras caer, para entender qué ha pasado y poder elegir.</summary>
         public int RespawnDelay;
         /// <summary>Paso en que tomará otro soldado; 0 si no está esperando.</summary>
@@ -36,6 +38,7 @@ namespace Frente.Core
 
         public bool Take(Simulation sim, int soldierId)
         {
+            if (soldierId < 0 || soldierId >= sim.Soldiers.Length) return false;
             if (sim.Soldiers[soldierId].Side != Side || !sim.AssignController(soldierId, ControllerId)) return false;
             SoldierId = soldierId;
             WaitingUntil = 0;
@@ -74,19 +77,24 @@ namespace Frente.Core
             int start = current >= 0 ? current : lastId;
             int squad = lastId >= 0 ? sim.Soldiers[lastId].SquadIndex : 0;
             if (WantedSquad >= 0) squad = WantedSquad;
-            // Primero clase y escuadra; después escuadra; después clase; por último, cualquiera.
-            for (int pass = 0; pass < 4; pass++)
+            // La función tiene prioridad al entrar o reaparecer. Tab recorre también la otra función.
+            bool? leader = current < 0 ? WantedLeader : null;
+            int selected = -1;
+            int bestRank = int.MaxValue;
+            for (int i = 1; i <= count; i++)
             {
-                for (int i = 1; i <= count; i++)
-                {
-                    Soldier s = sim.Soldiers[(start + i + count) % count];
-                    if (s.Side != Side || !s.Alive || s.Id == current) continue;
-                    if (pass < 2 && s.SquadIndex != squad) continue;
-                    if (pass % 2 == 0 && WantedKind >= 0 && s.Kind != WantedKind) continue;
-                    if (Take(sim, s.Id)) return true;
-                }
+                Soldier s = sim.Soldiers[(start + i + count) % count];
+                if (s.Side != Side || !s.Alive || s.Id == current) continue;
+                if (s.ControllerId != Soldier.AiController && s.ControllerId != ControllerId) continue;
+                int rank = s.SquadIndex == squad ? 0 : 2;
+                if (WantedKind >= 0 && s.Kind != WantedKind) rank++;
+                if (leader.HasValue && leader.Value != (s.Role == Role.Leader)) rank += 4;
+                if (rank >= bestRank) continue;
+                selected = s.Id;
+                bestRank = rank;
+                if (rank == 0) break;
             }
-            return false;
+            return selected >= 0 && Take(sim, selected);
         }
     }
 }

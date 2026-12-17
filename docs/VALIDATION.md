@@ -184,3 +184,8 @@ El cálculo explica el recorte de las ametralladoras, pero no prueba el aspecto:
 4. Salir de Play y elegir **Frente 1936 → Compilar para Windows**. Abrir `build/windows/Frente1936.exe` y comprobar que el menú y una partida arrancan sin conexión. [Instrucciones de build](BUILD.md)
 5. Cerrar el juego y ejecutar `BENCHMARK.bat --caso batalla_64_player` desde la raíz. Guardar el resumen de `benchmarks/results/` con las tres repeticiones y los ajustes de la prueba. [Protocolo](PERFORMANCE.md)
 6. Ejecutar `py -3 tools/evidencia_unity.py` desde la copia principal. Resume, por separado, lo que muestran los registros del editor, la build y el benchmark, y da el commit vigente cuando Unity escribió su registro, sacado del reflog aunque la copia haya avanzado después. No da la prueba por buena: el resultado lo anota el usuario.
+
+### Candidata F03-010
+
+- En el núcleo, la elección de puesto se aplica al entrar y al reaparecer. Las pruebas incluyen jefe sin escuadra marcada, plaza alternativa cuando los jefes están ocupados, selección directa y relevo con Tab.
+- **Revisión manual pendiente.** En Partida personalizada, elegir **Función → Jefe** y desplegar sin marcar una escuadra. Debe aparecer «jefe de escuadra» en el HUD y poder dar la orden «Conmigo». Reabrir el despliegue, cambiar la preferencia a **Fila** y comprobar que la siguiente reaparición ofrece un soldado de fila cuando haya plaza. Estrechar la vista Game y verificar que se pueden seleccionar todas las plazas de una escuadra al desplazarse por la lista.

@@ -217,8 +217,7 @@ namespace Frente.Game
             if (Seat != null)
             {
                 Seat.RespawnDelay = RespawnDelay;
-                Seat.WantedSquad = WantedSquad;
-                Seat.WantedKind = WantedKind;
+                ApplyDeploymentPreferences();
             }
             rig.BeginBattle(side);
         }
@@ -228,19 +227,19 @@ namespace Frente.Game
         {
             if (Seat == null || Sim == null) return;
             AwaitingDeploy = false;
-            Seat.WantedSquad = WantedSquad;
-            Seat.WantedKind = WantedKind;
-            if (soldierId < 0 && WantLeader && WantedSquad >= 0)
-            {
-                foreach (Squad q in Sim.Squads)
-                {
-                    if (q.Side == Seat.Side && q.Index == WantedSquad && Sim.Soldiers[q.LeaderId].Alive) soldierId = q.LeaderId;
-                }
-            }
+            ApplyDeploymentPreferences();
             // Si el elegido ya no está disponible, Enter busca otro según las preferencias.
             if (soldierId >= 0) Seat.Take(Sim, soldierId);
             Seat.Enter(Sim);
             rig.PlayAgain();
+        }
+
+        public void ApplyDeploymentPreferences()
+        {
+            if (Seat == null) return;
+            Seat.WantedSquad = WantedSquad;
+            Seat.WantedKind = WantedKind;
+            Seat.WantedLeader = WantLeader;
         }
 
         public void Say(string message)
