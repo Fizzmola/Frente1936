@@ -39,6 +39,7 @@
 | F00-A10 | HECHA | 1 | COMPLEJO | Trabajo alterno entre el PC y la nube | F00-A07 | — |
 | F03-005 | HECHA | 1 | NORMAL | Estabilizar el entrenamiento de la alfa 0.3 | F02-010, F03-004, F02-011 | — |
 | F03-006 | EN CURSO | 1 | NORMAL | Comprobar la cartografía de partida para Belchite | F03-005 | — |
+| F03-007 | PENDIENTE | 1 | NORMAL | Hacer verificable la medición de la alfa 0.3 | F03-006 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
@@ -113,3 +114,14 @@ Comprobar la hoja del fotoplano de 1927 y documentar un itinerario cartográfico
 
 - (pruebas) El inventario conserva sus validaciones y registra evidencia y límites de las referencias cartográficas.
 - (archivo) Resultado reproducible de la consulta del catálogo y siguiente fuente concreta para preparar el mapa.
+
+## F03-007 · Hacer verificable la medición de la alfa 0.3
+
+Asegurar que la primera medición de Windows respeta la resolución y el protocolo solicitados y que las ejecuciones incompletas se detectan.
+
+**Fuera de alcance:** Ejecutar Unity o publicar métricas de GPU sin la build manual.
+
+**Aceptación:**
+
+- (pruebas) La orden del ejecutor refleja el protocolo, las repeticiones fallidas no se aceptan como válidas y el juego compila.
+- (revision) Con la build de Windows generada desde Unity, comprobar la resolución, la cámara y tres repeticiones del caso batalla_64_player.

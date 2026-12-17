@@ -2047,6 +2047,59 @@
       "evidencia": [],
       "revisiones": [],
       "notas": ""
+    },
+    {
+      "id": "F03-007",
+      "titulo": "Hacer verificable la medición de la alfa 0.3",
+      "prioridad": 1,
+      "dependencias": [
+        "F03-006"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "Asegurar que la primera medición de Windows respeta la resolución y el protocolo solicitados y que las ejecuciones incompletas se detectan.",
+      "fuera_de_alcance": "Ejecutar Unity o publicar métricas de GPU sin la build manual.",
+      "archivos_previstos": [
+        "game/Assets/Scripts/FrameBenchmark.cs",
+        "game/Assets/Scripts/GameSession.cs",
+        "game/Assets/Scripts/Prefs.cs",
+        "benchmarks/run.py",
+        "docs/PERFORMANCE.md"
+      ],
+      "pruebas": [
+        [
+          "{python}",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/benchmarks"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "La orden del ejecutor refleja el protocolo, las repeticiones fallidas no se aceptan como válidas y el juego compila."
+        },
+        {
+          "tipo": "revision",
+          "texto": "Con la build de Windows generada desde Unity, comprobar la resolución, la cámara y tres repeticiones del caso batalla_64_player."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": ""
     }
   ]
 }
