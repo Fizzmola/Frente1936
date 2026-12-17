@@ -536,3 +536,17 @@ Unity: **sin cambios aún.** El camión no se dibuja ni se controla hasta F03-02
 **Pendiente en Unity:** verlo en espectador; es el punto 12 del recorrido de [STATUS.md](STATUS.md). No se ha visto en pantalla.
 
 **Recursos comunitarios.** No se importó ninguno. Desde la nube no se llega a Kenney, OpenGameArt ni Poly Haven, y el camión ya es procedimental. Si aparece uno de época con licencia CC0 o compatible, se importa desde el PC y se registra en [ASSET_LICENSES.md](ASSET_LICENSES.md).
+
+## F03-029: IA a pie, casos torpes del Pueblo (18-12-2026)
+
+**Qué se hizo** (`BotBrain.cs`, sin cambios en Unity ni en el formato de guardado):
+- Con una amenaza conocida o recordada (20 s), el bot va a la casilla protegida más cercana a su puesto de formación en vez de al puesto descubierto. Así deja de ir y volver entre el puesto y una cobertura.
+- El Apoyo que ya va a rehacer la barricada no da media vuelta por una amenaza que solo recuerda.
+- Detalle y medidas en [AI_BASELINE.md](AI_BASELINE.md#f03-029-ia-a-pie-casos-torpes-del-pueblo-18-12-2026).
+
+**Pruebas reales, en la nube.**
+- `FootAiTests`: en las semillas 61–66, 6 min, las idas y vueltas entre avanzar y cubrirse pasan de 665 a 395 (límite 500) y las del Apoyo al rehacer, de 13 a 0 (límite 3).
+- 90/90 en total y compilación contra las firmas de Unity.
+- 1000 partidas del Pueblo y 550 de otros cuatro escenarios, con las medidas en AI_BASELINE.
+
+**Pendiente en Unity:** el punto 13 del recorrido de [STATUS.md](STATUS.md). No se ha visto en pantalla.

@@ -84,6 +84,14 @@
     4. Si hay contacto con el enemigo durante el viaje, el camión para y bajan donde esté. Es lo esperado.
     5. **F5/F9** con el camión en marcha: al cargar, el viaje sigue igual.
 
+13. **IA a pie (F03-029): se cubren junto a su puesto.** En **Partida personalizada**: Pueblo de pruebas, Conquista 32 contra 32, modo **espectador**, semilla **61** y el resto por defecto.
+    1. Pulsar **F1** para ver el motivo de cada bot cercano.
+    2. Llevar la cámara libre al borde nordeste de la **Plaza**, a unos 6 m al este y 5 m al norte del centro del sector.
+    3. Entre el segundo 45 y el 70, mirar al **Apoyo** republicano que pelea allí.
+    4. *Verificar:* se queda a cubierto («cubre la última posición conocida», «mantiene su puesto», «dispara…») en vez de ir y volver cada 1–2 s entre «avanza…» y «busca una posición protegida».
+    5. En general, durante un par de minutos en la Plaza: los bots bajo amenaza se detienen tras muros y esquinas cerca de su sitio y no van y vienen por la calle.
+    6. Para comparar con el comportamiento anterior, la misma semilla en el commit `f77011a` muestra el vaivén.
+
 Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), secciones F03-011 a F03-027. Las medidas de la IA están en [AI_BASELINE.md](AI_BASELINE.md).
 
 **Pendiente de verificar en el editor:** todo lo marcado como *Verificar* arriba. Nada visual ni sonoro está probado. Otros puntos dudosos:
@@ -100,6 +108,7 @@ Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), s
 
 - **Bloque 2, interiores y destrucción:** hecho en la nube (F03-017 a F03-021). Falta la revisión visual del recorrido anterior.
 - **Bloque 3, Belchite y primer vehículo:** el sector provisional de Belchite ya tiene campanario, ruinas y cajas comunitarias CC0. En Partida personalizada usa **F6** (Plaza), **F7** (Patio) y **F8** (Ruinas) en cámara libre. Pendiente de ver en Unity. El camión ya funciona en la nube (F03-022 y F03-023): subir, conducir y bajar, con su presentación en Unity. Los bots ya llevan a su escuadra en camión hasta el borde del pueblo (F03-026). Se ve en el punto 12 y está pendiente de ver en Unity.
+- **Bloque A del usuario, IA a pie y combate básico** (17-12-2026): F03-029 corrige el ir y venir entre puesto y cobertura y el Apoyo que da media vuelta al rehacer (punto 13). Sigue F03-030, repaso de movimiento, posturas, apuntado, miras, recarga y sonido.
 - **Reaparición por sectores:** sigue como propuesta, aplazada a petición del usuario.
 
 ## Siguiente prueba

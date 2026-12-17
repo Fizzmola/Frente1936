@@ -343,3 +343,60 @@ Transportes por partida, media de los tres lotes:
 - Solo el Pueblo tiene camiones y desembarcos.
 - Un camión hace un viaje por partida o pocos más, porque se queda en el desembarco y solo sale con una escuadra a 35 m. No vuelve a la base: es una propuesta para más adelante.
 - Los conductores no esquivan a otros camiones en marcha: hay uno por bando y no se cruzan.
+
+## F03-029: IA a pie, casos torpes del Pueblo (18-12-2026)
+
+**Cómo se buscaron.** Un detector fuera del repositorio jugó 20 partidas del Pueblo (semillas 61–80, 8 min) y marcó cinco tipos de episodio:
+- dar vueltas sin avanzar;
+- ir y volver dos veces entre los mismos dos destinos (ping-pong);
+- amontonarse quietos;
+- quedarse quieto al descubierto con una amenaza conocida;
+- rezagarse de la escuadra.
+
+El ping-pong era con diferencia lo más frecuente: unas 156 veces por partida. Casi siempre era entre «avanza…» y «busca una posición protegida».
+
+**Caso 1. Ida y vuelta entre el puesto y una cobertura cercana.**
+- *Dónde verlo:* semilla 61. Apoyo republicano (soldado 13, escuadra 2) en el borde nordeste de la Plaza, entre el segundo 50 y el 65.
+- *Qué pasaba:* iba a su puesto de la formación (123, 79), que está al descubierto, y allí se cubría en (127, 73). Desde la cobertura volvía a su puesto, porque le tocaba avanzar, y se repetía cada 1–2 s.
+- *Causa:* las dos reglas se contradicen. El puesto está al descubierto y la cobertura está a más de 1,5 m del puesto.
+- *Corrección:*
+  - Con una amenaza conocida o recordada hasta 20 s, si el puesto queda expuesto a ella o a una de las otras dos amenazas más relevantes que recuerda, su destino pasa a ser la casilla protegida más cercana al puesto (a 8 m como mucho).
+  - Esa casilla favorece la que está cerca del soldado, para no saltar de una a otra.
+  - Se llega hasta 0,7 m y se arranca otra vez a más de 1,2 m.
+  - No guarda estado nuevo y solo usa lo que el soldado sabe.
+- *Resultado:* en la misma semilla se queda en (127, 73) disparando y cubriendo.
+
+**Caso 2. El Apoyo que va a rehacer la barricada da media vuelta.**
+- *Qué pasaba:* hacía 30 m hacia la barricada, recordaba una amenaza, volvía a su puesto y, al olvidarla, salía otra vez. Ocurría unas 0,6 veces por partida.
+- *Corrección:* sigue saliendo solo sin amenaza reciente. Una vez en camino (su destino ya es el sitio de la obra), solo lo para ver a alguien o estar bajo fuego.
+
+**Prueba** (`FootAiTests`, semillas 61–66, 6 min):
+
+| Ida y vuelta | Antes | Después | Límite de la prueba |
+|---|---|---|---|
+| Entre avanzar y cubrirse | 665 | 395 | 500 |
+| Al rehacer la barricada | 13 | 0 | 3 |
+
+**Partidas automáticas, Pueblo** (600 partidas, semillas 61, 261 y 461):
+
+| Medida | Antes (F03-026) | Ahora |
+|---|---|---|
+| Expuesto en calle (s por bot y minuto) | 4,59 | 4,35 |
+| Decisiones a cubierto | 33,7 % | 37,1 % |
+| Atasco | 3,62 % | 3,44 % |
+| Cambios de acción (por bot y minuto) | 16,7 | 16,1 |
+| Barricadas rehechas por partida | 0,11 | 0,33 |
+| Victorias (bando 0 – bando 1) | 317 – 283 | 328 – 272 |
+
+Con 400 semillas más (661–1060), las 1000 partidas dan un 51,9 % antes y un 53,3 % ahora para el bando 0, dentro de la banda del 45–55 %.
+
+**Otros escenarios** (antes con `develop`, ahora con el cambio):
+
+| Escenario | Partidas | Victorias | Cubierto | Expuesto en calle | Atasco |
+|---|---|---|---|---|---|
+| Ofensiva, semillas 61– | 200 | 101-99 → 108-92 | 37,0 → 39,3 % | 6,92 → 6,65 | 3,57 → 3,67 % |
+| Conquista 32 contra 32 | 150 | 78-72 → 79-71 | 35,7 → 40,6 % | 4,68 → 4,58 | 3,17 → 3,23 % |
+| Frente | 100 | 55-45 → 58-42 | 36,2 → 39,4 % | 5,86 → 5,51 | 3,06 → 2,99 % |
+| Belchite | 100 | 49-51 → 56-44 | 9,2 → 9,9 % | 7,76 → 7,93 | 3,32 → 3,28 % |
+
+**Qué no cambia.** La medida general de vueltas atrás (A, B, A) sigue en el 40 % de los cambios. Cuenta también los saltos normales (avanzar, cubrirse, avanzar), así que no sirve para estos casos. Quedan unos 200 vaivenes de más de 3 m por partida: la mayoría son saltos y comprobaciones de la última posición conocida. Se revisaron varios ejemplos y no parecen torpes, pero conviene verlos en espectador.
