@@ -56,7 +56,7 @@
 | F03-017 | HECHA | 2 | CRITICO | Casa con interior y dos accesos en el núcleo | F03-016 | — |
 | F03-018 | HECHA | 2 | NORMAL | Interior de la casa en Unity | F03-017 | — |
 | F03-019 | HECHA | 2 | CRITICO | Barricada rompible en el núcleo | F03-017 | — |
-| F03-020 | EN CURSO | 2 | NORMAL | Barricada en Unity: rotura, polvo y sonido | F03-019, F03-018 | — |
+| F03-020 | HECHA | 2 | NORMAL | Barricada en Unity: rotura, polvo y sonido | F03-019, F03-018 | — |
 | F03-021 | PENDIENTE | 2 | COMPLEJO | Apoyo reconstruye la barricada una vez por partida | F03-020 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
@@ -121,19 +121,6 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
-
-## F03-020 · Barricada en Unity: rotura, polvo y sonido
-
-Barricada procedimental (vigas, sacos, carro, puerta) que se rompe con polvo, sonido y escombros planos que no bloquean, y estado visual coherente con la colisión.
-
-**Fuera de alcance:** Física de restos.
-
-**Aceptación:**
-
-- (pruebas) Compila contra las firmas de Unity y las pruebas del núcleo pasan.
-- (revision) En Unity, ver y oír cómo se rompe y comprobar que no queda nada invisible que bloquee.
-
-**Notas:** Bloque 2 pedido por el usuario el 2026-12-17: interiores y destrucción en el Pueblo.
 
 ## F03-021 · Apoyo reconstruye la barricada una vez por partida
 
