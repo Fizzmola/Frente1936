@@ -102,7 +102,28 @@ namespace Frente.Core
             bool gathering = !squad.RallyReached || squad.Following || late;
             double goalX = gathering ? squad.RallySlotX[me.Member] : squad.SlotX[me.Member];
             double goalY = gathering ? squad.RallySlotY[me.Member] : squad.SlotY[me.Member];
+            // F03-029: con una amenaza conocida, su puesto en la formación pasa a ser el sitio protegido más cercano a
+            // ese puesto. Antes iba al puesto al descubierto, se cubría a unos metros y volvía al puesto: ida y vuelta
+            // cada pocos segundos (≈156 veces por partida en el Pueblo).
+            // Se mantiene mientras recuerde la amenaza (20 s), no solo los 6 s en que se siente amenazado: si no,
+            // al olvidarla volvía al puesto descubierto y se la encontraba otra vez.
+            bool wary = threat >= 0 && threatDistance < Perception.ViewRange && tick - know.Tick[threat] < WaryTicks;
+            bool coveredGoal = false;
+            int dangers = wary ? Dangers(me, threat, tick) : 0;
+            if (wary && !squad.Following && Exposed(world, know, goalX, goalY, dangers) > 0)
+            {
+                int near = CoverNear(me, world, goalX, goalY, dangers);
+                if (near >= 0)
+                {
+                    goalX = world.CellX(near);
+                    goalY = world.CellY(near);
+                    coveredGoal = true;
+                }
+            }
             double goalDistance = Distance(me.X, me.Y, goalX, goalY);
+            // A un sitio protegido se llega del todo: a metro y medio puede seguir al descubierto.
+            // Ya parado, no arranca por el empujón de un compañero: se pone en marcha a más de 1,2 m.
+            double arrival = !coveredGoal ? 1.5 : mind.Action == BotAction.Advance ? 0.7 : 1.2;
             bool myTurn = me.Member % 2 == squad.MovingHalf;
             // Salto cubierto: la otra mitad dispara o suprime ahora mismo. Es lo que el soldado ve hacer a los suyos.
             // Quien ya ha empezado el salto lo termina: pararse a mitad es peor (como en F02-010).
@@ -117,7 +138,7 @@ namespace Frente.Core
             double bestValue = 0.2;
             string reason = "mantiene su puesto";
 
-            if ((squad.SectorIndex >= 0 || squad.Following) && goalDistance > 1.5)
+            if ((squad.SectorIndex >= 0 || squad.Following) && goalDistance > arrival)
             {
                 double value = 0.55;
                 string why = squad.Following ? "se reúne con su jefe" : squad.Regrouping ? "se repliega para reorganizarse" : gathering ? "va al punto de reunión" : "avanza hacia el sector";
@@ -256,15 +277,24 @@ namespace Frente.Core
             }
 
             // F03-021: Apoyo rehace la barricada rota del paso que defiende su escuadra, si nadie le amenaza.
-            if (me.Kind == Barricade.BuilderKind && seen < 0 && !threatened && me.Suppression < 0.25 && me.ReloadUntil == 0)
+            // F03-029: sale solo sin amenaza reciente, pero una vez en camino una amenaza que solo recuerda no lo corta:
+            // antes iba y volvía 30 m cada vez que la olvidaba y la recordaba. Lo detiene ver a alguien o estar bajo
+            // fuego. "En camino" es que su destino ya es el sitio de la obra (dato guardado: vale tras cargar).
+            if (me.Kind == Barricade.BuilderKind && seen < 0 && me.Suppression < 0.25 && me.ReloadUntil == 0)
             {
                 int site = DefendedBreach(me, squad, world);
+                double sx = 0.0;
+                double sy = 0.0;
+                if (site >= 0)
+                {
+                    BuildSpot(world.Barricades[site], world.Sectors[squad.SectorIndex], out sx, out sy);
+                    int spot = world.CellAt(sx, sy);
+                    if (!world.IsFree(spot)) spot = world.NearestFree(sx, sy, me.Side == 0 ? 1 : -1);
+                    if (threatened && mind.GoalCell != spot) site = -1;
+                }
                 if (site >= 0)
                 {
                     Barricade b = world.Barricades[site];
-                    double sx;
-                    double sy;
-                    BuildSpot(b, world.Sectors[squad.SectorIndex], out sx, out sy);
                     mind.Target = -1;
                     if (Distance(me.X, me.Y, sx, sy) <= 0.9 && b.DistanceTo(me.X, me.Y) <= Barricade.RebuildReach)
                     {
@@ -595,6 +625,93 @@ namespace Frente.Core
             mind.CoverCell = best;
             mind.CoverUntil = tick + 60;
             return best >= 0;
+        }
+
+        /// <summary>Hasta dónde se aparta de su puesto para cubrirse junto a él.</summary>
+        public const double SlotCoverReach = 8.0;
+        /// <summary>Cuánto recuerda que hay una amenaza para seguir buscando su puesto a cubierto.</summary>
+        public const int WaryTicks = 400;
+
+        /// <summary>Amenazas que tiene en cuenta para elegir dónde ponerse: la principal y hasta dos más que recuerde.</summary>
+        private readonly int[] danger = new int[3];
+
+        private int Dangers(Soldier me, int threat, int tick)
+        {
+            Knowledge know = me.Knowledge;
+            danger[0] = threat;
+            int count = 1;
+            double s1 = -1e18;
+            double s2 = -1e18;
+            int e1 = -1;
+            int e2 = -1;
+            for (int e = 0; e < know.Tick.Length; e++)
+            {
+                if (e == threat || know.Tick[e] < 0 || tick - know.Tick[e] >= WaryTicks) continue;
+                double d = Distance(me.X, me.Y, know.X[e], know.Y[e]);
+                if (d >= Perception.ViewRange) continue;
+                double score = know.Confidence[e] * 60.0 - d;
+                if (score > s1)
+                {
+                    s2 = s1;
+                    e2 = e1;
+                    s1 = score;
+                    e1 = e;
+                }
+                else if (score > s2)
+                {
+                    s2 = score;
+                    e2 = e;
+                }
+            }
+            if (e1 >= 0) danger[count++] = e1;
+            if (e2 >= 0) danger[count++] = e2;
+            return count;
+        }
+
+        /// <summary>A cuántas de esas amenazas queda expuesto un punto.</summary>
+        private int Exposed(World world, Knowledge know, double x, double y, int dangers)
+        {
+            int open = 0;
+            for (int i = 0; i < dangers; i++)
+            {
+                if (world.CoverAgainst(x, y, know.X[danger[i]], know.Y[danger[i]]) == 0) open++;
+            }
+            return open;
+        }
+
+        /// <summary>
+        /// Casilla a no más de 8 m del puesto protegida de la amenaza principal, la más cercana al puesto y expuesta al
+        /// menor número de las otras. Pesa también lo cerca que está del soldado, para que no cambie de casilla
+        /// cuando la amenaza se mueve un poco. Sin estado: se calcula igual tras cargar una partida.
+        /// </summary>
+        private int CoverNear(Soldier me, World world, double slotX, double slotY, int dangers)
+        {
+            Knowledge know = me.Knowledge;
+            double mirror = me.Side == 0 ? 1.0 : -1.0;
+            int best = -1;
+            double bestScore = -1e18;
+            for (double oy = -SlotCoverReach; oy <= SlotCoverReach; oy += World.CellSize)
+            {
+                for (double ox = -SlotCoverReach; ox <= SlotCoverReach; ox += World.CellSize)
+                {
+                    int cell = world.CellAt(slotX + ox * mirror, slotY + oy * mirror);
+                    if (!world.IsCoverCell(cell)) continue;
+                    double x = world.CellX(cell);
+                    double y = world.CellY(cell);
+                    double fromSlot = Distance(slotX, slotY, x, y);
+                    if (fromSlot > SlotCoverReach) continue;
+                    int kind = world.CoverAgainst(x, y, know.X[danger[0]], know.Y[danger[0]]);
+                    if (kind == 0) continue;
+                    int open = dangers > 1 ? Exposed(world, know, x, y, dangers) : 0;
+                    double score = -fromSlot - 0.5 * Distance(me.X, me.Y, x, y) + (kind == 1 ? 2.0 : 0.0) - 4.0 * open;
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        best = cell;
+                    }
+                }
+            }
+            return best;
         }
 
         /// <summary>Lo mismo que hace el bot para ir a un sitio, para quien le dirige desde fuera (el transporte).</summary>
