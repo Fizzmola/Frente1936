@@ -2691,6 +2691,53 @@
       ],
       "notas": "Detectado el 2026-12-17 en una sesión remota.",
       "entorno": "cualquiera"
+    },
+    {
+      "id": "F00-A12",
+      "titulo": "Exigir el SDK 10 de .NET en el arranque de la nube",
+      "prioridad": 1,
+      "dependencias": [
+        "F00-A11"
+      ],
+      "perfil": "LIGERO",
+      "objetivo": "El hook da por listo el entorno si encuentra cualquier 'dotnet', aunque solo haya runtime o falte el SDK 10, y antepone ~/.dotnet al PATH aunque no tenga ese SDK. Comprobar 'dotnet --list-sdks' y actuar solo según el SDK 10.",
+      "fuera_de_alcance": "Cambiar la red del entorno o el flujo del PC.",
+      "archivos_previstos": [
+        "tools/sesion_inicio.sh",
+        "tests/orchestrator/test_hibrido.py",
+        "docs/VALIDATION.md"
+      ],
+      "pruebas": [
+        [
+          "{python}",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/orchestrator"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Con un dotnet falso sin SDK 10 el hook intenta instalarlo; con SDK 10 no instala nada; ~/.dotnet sin SDK 10 no se antepone al PATH"
+        },
+        {
+          "tipo": "revision",
+          "texto": "Sesión nueva en la nube: SessionStart se ejecuta solo y dotnet --list-sdks muestra un SDK 10"
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Caso señalado por el usuario al revisar F00-A11.",
+      "entorno": "cualquiera"
     }
   ]
 }

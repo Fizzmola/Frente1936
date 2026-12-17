@@ -46,6 +46,7 @@
 | F03-009 | HECHA | 2 | LIGERO | Documentar la alfa 0.3 | F03-007 | — |
 | F03-010 | HECHA | 2 | NORMAL | Respetar el puesto elegido al desplegar | F03-004, F02-011 | — |
 | F00-A11 | HECHA | 1 | LIGERO | Arranque real en sesiones de la nube | F00-A10 | — |
+| F00-A12 | PENDIENTE | 1 | LIGERO | Exigir el SDK 10 de .NET en el arranque de la nube | F00-A11 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
@@ -109,3 +110,16 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
+
+## F00-A12 · Exigir el SDK 10 de .NET en el arranque de la nube
+
+El hook da por listo el entorno si encuentra cualquier 'dotnet', aunque solo haya runtime o falte el SDK 10, y antepone ~/.dotnet al PATH aunque no tenga ese SDK. Comprobar 'dotnet --list-sdks' y actuar solo según el SDK 10.
+
+**Fuera de alcance:** Cambiar la red del entorno o el flujo del PC.
+
+**Aceptación:**
+
+- (pruebas) Con un dotnet falso sin SDK 10 el hook intenta instalarlo; con SDK 10 no instala nada; ~/.dotnet sin SDK 10 no se antepone al PATH
+- (revision) Sesión nueva en la nube: SessionStart se ejecuta solo y dotnet --list-sdks muestra un SDK 10
+
+**Notas:** Caso señalado por el usuario al revisar F00-A11.
