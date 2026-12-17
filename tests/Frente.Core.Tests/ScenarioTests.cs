@@ -318,6 +318,192 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
+        public void BarricadesAreReadWrittenAndValidated()
+        {
+            string head = "version 1\nname Barricadas\nsize 80 60\nsector A 20 30 6\nsector B 60 30 6\nmode conquest\n";
+            ScenarioResult ok = Scenario.Read(head + "barricade 38 10 2 8\n");
+            Assert.Equal("", ok.Error);
+            Assert.Single(ok.Scenario.Barricades);
+            Assert.Equal(Scenario.Write(ok.Scenario), Scenario.Write(Scenario.Read(Scenario.Write(ok.Scenario)).Scenario));
+            Assert.NotEqual("", Scenario.Read(head + "barricade 38 10 2\n").Error);
+            Assert.NotEqual("", Scenario.Read(head + "barricade 38 10 0.1 8\n").Error);
+            Assert.NotEqual("", Scenario.Read(head + "barricade 38 10 2 20\n").Error);
+            Assert.NotEqual("", Scenario.Read(head + "barricade 79 10 2 8\n").Error);
+        }
+
+        private static bool[][] Grid(World w)
+        {
+            int n = w.Columns * w.Rows;
+            bool[][] g = { new bool[n], new bool[n], new bool[n] };
+            for (int c = 0; c < n; c++)
+            {
+                g[0][c] = w.IsFree(c);
+                g[1][c] = w.IsCoverCell(c);
+                g[2][c] = w.IsStreet(c);
+            }
+            return g;
+        }
+
+        [Fact]
+        public void BarricadeBlocksWholeAndOpensOnlyItsZoneWhenBroken()
+        {
+            Scenario village = Load("village_32", 1);
+            World w = village.CreateWorld();
+            Assert.Equal(2, w.Barricades.Length);
+            Barricade b = w.Barricades[0];
+            bool[][] whole = Grid(w);
+            // Entera: es un muro más en el callejón oeste a la Plaza.
+            Assert.True(w.Collides(81.0, 66.0));
+            Assert.False(w.IsFree(w.CellAt(81.0, 66.0)));
+            Assert.False(w.LineOfSight(70.0, 66.0, 92.0, 66.0));
+            Assert.False(w.WalkableLine(70.0, 66.0, 92.0, 66.0));
+            Pathfinder finder = new Pathfinder(w);
+            int around = finder.Find(w.CellAt(70.0, 66.0), w.CellAt(100.0, 66.0), 1).Length;
+
+            // Rota: paso, vista y navegación como si no estuviera, y solo cambia su zona.
+            w.SetOpen(b, true);
+            Assert.False(w.Collides(81.0, 66.0));
+            Assert.True(w.IsFree(w.CellAt(81.0, 66.0)));
+            Assert.True(w.LineOfSight(70.0, 66.0, 92.0, 66.0));
+            Assert.True(w.WalkableLine(70.0, 66.0, 92.0, 66.0));
+            int through = finder.Find(w.CellAt(70.0, 66.0), w.CellAt(100.0, 66.0), 1).Length;
+            Assert.True(through < around, "rota no acorta: " + through + " frente a " + around);
+            int[] r = w.LastRecomputed;
+            int area = (r[2] - r[0] + 1) * (r[3] - r[1] + 1);
+            Assert.True(area * 10 < w.Columns * w.Rows, "rehace demasiadas celdas: " + area);
+
+            // Lo rehecho en su zona coincide con calcular el mapa entero sin esa barricada.
+            w.SetOpen(w.Barricades[1], true);
+            string text = Text("village_32").Replace("barricade 80 62 2 8", "");
+            World clear = Scenario.Read(text).Scenario.CreateWorld();
+            Assert.Empty(clear.Barricades);
+            bool[][] open = Grid(w);
+            bool[][] expected = Grid(clear);
+            for (int k = 0; k < 3; k++) Assert.Equal(expected[k], open[k]);
+
+            // Rehecha, vuelve a ser exactamente el mapa de partida.
+            w.SetOpen(b, false);
+            w.SetOpen(w.Barricades[1], false);
+            bool[][] back = Grid(w);
+            for (int k = 0; k < 3; k++) Assert.Equal(whole[k], back[k]);
+            Assert.True(w.Collides(81.0, 66.0));
+        }
+
+        /// <summary>Un Asalto del bando 0, en manos de un jugador, junto a la barricada mirando hacia ella.</summary>
+        private static Soldier BesideTheBarricade(Simulation sim)
+        {
+            Soldier me = null;
+            foreach (Soldier s in sim.Soldiers)
+            {
+                if (me == null && s.Side == 0 && s.Kind == Arsenal.Assault) me = s;
+            }
+            Assert.NotNull(me);
+            Assert.True(sim.AssignController(me.Id, 1));
+            me.X = 76.0;
+            me.Y = 66.0;
+            return me;
+        }
+
+        [Fact]
+        public void GrenadeBreaksTheBarricadeAndTheBreachSurvivesSaving()
+        {
+            Scenario village = Load("village_32", 5);
+            Simulation sim = village.Start();
+            Soldier me = BesideTheBarricade(sim);
+            Barricade b = sim.World.Barricades[0];
+            Assert.True(sim.Submit(1, me.Id, new Intent { Throw = true, ThrowDistance = 15.0, LookX = 1.0 }));
+            Run(sim, 2);
+            Grenade g = Assert.Single(sim.Grenades);
+            // El muro la detiene y cae delante, al lado de la barricada.
+            Assert.True(g.X < 80.0 && g.X > 77.0, "cae en " + g.X);
+            Run(sim, Grenade.FuseTicks + 20);
+            Assert.True(b.Broken);
+            Assert.Equal(0.0, b.Health);
+            Assert.False(sim.World.Barricades[1].Broken);
+            Assert.Equal(1, sim.Metrics.BarricadesBroken);
+            Assert.Single(sim.Events, e => e.Type == GameEvent.BarricadeBroken && e.A == me.Id && e.B == 0);
+            Assert.False(sim.World.Collides(81.0, 66.0));
+
+            LoadResult loaded = SaveGame.Load(SaveGame.Save(village, sim));
+            Assert.Equal("", loaded.Error);
+            World w = loaded.Sim.World;
+            Assert.True(w.Barricades[0].Broken);
+            Assert.False(w.Barricades[1].Broken);
+            Assert.False(w.Collides(81.0, 66.0));
+            Assert.True(w.IsFree(w.CellAt(81.0, 66.0)));
+            Assert.True(w.Collides(240.0 - 81.0, 160.0 - 66.0));
+            Assert.Equal(sim.Checksum(), loaded.Sim.Checksum());
+            Run(sim, 600);
+            Run(loaded.Sim, 600);
+            Assert.Equal(sim.Checksum(), loaded.Sim.Checksum());
+        }
+
+        [Fact]
+        public void DistantGrenadeOnlyDamagesTheBarricade()
+        {
+            Scenario village = Load("village_32", 5);
+            Simulation sim = village.Start();
+            Soldier me = BesideTheBarricade(sim);
+            me.X = 72.0;
+            // Hacia arriba del callejón: estalla a unos 5 m de la barricada, que aguanta tocada.
+            Assert.True(sim.Submit(1, me.Id, new Intent { Throw = true, ThrowDistance = 5.0, LookY = -1.0 }));
+            Run(sim, Grenade.FuseTicks + 20);
+            Barricade b = sim.World.Barricades[0];
+            Assert.False(b.Broken);
+            Assert.True(b.Health < Barricade.MaxHealth, "no la ha tocado");
+            Assert.Contains(sim.Events, e => e.Type == GameEvent.BarricadeHit && e.B == 0);
+            Assert.True(sim.World.Collides(81.0, 66.0));
+        }
+
+        /// <summary>Partida real con las dos barricadas rotas o enteras; cuenta cuántos pisan su caja.</summary>
+        private static int Crossings(bool broken, out Simulation sim)
+        {
+            Scenario village = Load("village_32", 61);
+            sim = village.Start();
+            if (broken)
+            {
+                foreach (Barricade b in sim.World.Barricades) sim.World.SetOpen(b, true);
+            }
+            int inside = 0;
+            for (int t = 0; t < 4 * 60 * Simulation.TicksPerSecond && !sim.Finished; t++)
+            {
+                sim.Step();
+                foreach (Soldier s in sim.Soldiers)
+                {
+                    if (!s.Alive) continue;
+                    foreach (Barricade b in sim.World.Barricades)
+                    {
+                        if (b.DistanceTo(s.X, s.Y) == 0.0) inside++;
+                    }
+                }
+            }
+            return inside;
+        }
+
+        [Fact]
+        public void BotsUseTheOpenBreachAndNeverWalkThroughAWholeBarricade()
+        {
+            Simulation sim;
+            Assert.Equal(0, Crossings(false, out sim));
+            foreach (Soldier s in sim.Soldiers) Assert.True(!s.Alive || !sim.World.Collides(s.X, s.Y));
+            Assert.True(Crossings(true, out sim) > 0, "nadie cruza el paso abierto");
+            Assert.True(sim.Metrics.GapDecisions > 0);
+        }
+
+        [Fact]
+        public void AssaultBotsBreachTheBarricadeWithoutHurtingTheirOwn()
+        {
+            Scenario village = Load("village_32", 61);
+            Simulation sim = village.Start();
+            while (!sim.Finished && sim.Metrics.BarricadesBroken == 0) sim.Step();
+            Assert.True(sim.Metrics.BarricadesBroken > 0, "ningún bot ha roto una barricada");
+            GameEvent broken = sim.Events.Find(e => e.Type == GameEvent.BarricadeBroken);
+            Assert.NotNull(broken);
+            Assert.Equal(Arsenal.Assault, sim.Soldiers[broken.A].Kind);
+            Assert.Equal(0, sim.Metrics.GrenadeFriendlyHits);
+        }
+
+        [Fact]
         public void SavedScenarioKeepsTheMedicClass()
         {
             Scenario battle = Load("conquest_10", 3);

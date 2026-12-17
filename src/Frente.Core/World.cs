@@ -10,6 +10,8 @@ namespace Frente.Core
         public readonly double Y1;
         /// <summary>Alto: tapa la vista. Bajo: solo protege.</summary>
         public readonly bool Tall;
+        /// <summary>Abierto: una barricada rota. Sigue en la lista, pero no bloquea paso, vista ni metralla.</summary>
+        public bool Open;
 
         public Obstacle(double x0, double y0, double x1, double y1, bool tall)
         {
@@ -90,6 +92,37 @@ namespace Frente.Core
             double dx = x - X;
             double dy = y - Y;
             return dx * dx + dy * dy <= Radius * Radius;
+        }
+    }
+
+    /// <summary>
+    /// Barricada: obstáculo alto con resistencia. Rota, su caja queda abierta y la rejilla de navegación
+    /// se rehace solo alrededor de ella. Apoyo puede rehacerla una vez por bando y partida (F03-021).
+    /// </summary>
+    public sealed class Barricade
+    {
+        public const double MaxHealth = 100.0;
+        public readonly Obstacle Body;
+        public double Health = MaxHealth;
+        /// <summary>Bit 1 bando 0, bit 2 bando 1: quién ya la ha reconstruido.</summary>
+        public int Rebuilt;
+
+        public Barricade(Obstacle body)
+        {
+            Body = body;
+        }
+
+        public bool Broken
+        {
+            get { return Body.Open; }
+        }
+
+        /// <summary>Distancia desde un punto hasta la caja (0 dentro).</summary>
+        public double DistanceTo(double x, double y)
+        {
+            double dx = Math.Max(0.0, Math.Max(Body.X0 - x, x - Body.X1));
+            double dy = Math.Max(0.0, Math.Max(Body.Y0 - y, y - Body.Y1));
+            return Math.Sqrt(dx * dx + dy * dy);
         }
     }
 
@@ -209,6 +242,8 @@ namespace Frente.Core
         public readonly Sector[] Sectors;
         /// <summary>Casas huecas del escenario, reflejadas incluidas. Sus muros ya están en Obstacles.</summary>
         public House[] Houses = new House[0];
+        /// <summary>Barricadas, reflejadas incluidas. Sus cajas también están en Obstacles.</summary>
+        public Barricade[] Barricades = new Barricade[0];
         /// <summary>Solo los que tapan la vista.</summary>
         private readonly Obstacle[] tall;
         /// <summary>Obstáculos cercanos a cada zona del mapa, para no recorrerlos todos.</summary>
@@ -254,31 +289,69 @@ namespace Frente.Core
             for (int z = 0; z < zones.Length; z++) zones[z] = NearZone(z % zoneColumns, z / zoneColumns);
             blocked = new bool[Columns * Rows];
             nearObstacle = new bool[Columns * Rows];
-            for (int cell = 0; cell < blocked.Length; cell++)
-            {
-                double x = CellX(cell);
-                double y = CellY(cell);
-                foreach (Obstacle o in obstacles)
-                {
-                    if (Inside(o, x, y, 0.9)) blocked[cell] = true;
-                    if (Inside(o, x, y, 2.6)) nearObstacle[cell] = true;
-                }
-            }
             street = new bool[Columns * Rows];
-            for (int cell = 0; cell < street.Length; cell++)
+            Recompute(0, 0, Columns - 1, Rows - 1);
+        }
+
+        /// <summary>Rehace paso, cobertura y calle en un rectángulo de celdas (incluido).</summary>
+        private void Recompute(int c0, int r0, int c1, int r1)
+        {
+            for (int row = r0; row <= r1; row++)
             {
-                if (blocked[cell] || nearObstacle[cell]) continue;
-                double x = CellX(cell);
-                double y = CellY(cell);
-                foreach (Obstacle o in tall)
+                for (int column = c0; column <= c1; column++)
                 {
-                    if (Inside(o, x, y, StreetReach))
+                    int cell = row * Columns + column;
+                    double x = CellX(cell);
+                    double y = CellY(cell);
+                    blocked[cell] = false;
+                    nearObstacle[cell] = false;
+                    foreach (Obstacle o in Obstacles)
                     {
-                        street[cell] = true;
-                        break;
+                        if (o.Open) continue;
+                        if (Inside(o, x, y, 0.9)) blocked[cell] = true;
+                        if (Inside(o, x, y, 2.6)) nearObstacle[cell] = true;
                     }
                 }
             }
+            for (int row = r0; row <= r1; row++)
+            {
+                for (int column = c0; column <= c1; column++)
+                {
+                    int cell = row * Columns + column;
+                    street[cell] = false;
+                    if (blocked[cell] || nearObstacle[cell]) continue;
+                    double x = CellX(cell);
+                    double y = CellY(cell);
+                    foreach (Obstacle o in tall)
+                    {
+                        if (!o.Open && Inside(o, x, y, StreetReach))
+                        {
+                            street[cell] = true;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>Celdas que rehizo el último cambio de barricada, para las pruebas: c0, r0, c1, r1.</summary>
+        public int[] LastRecomputed = new int[0];
+
+        /// <summary>
+        /// Rompe (open) o rehace una barricada. Solo se recalculan las celdas a las que su caja llega:
+        /// el paso a 0,9 m, la cobertura a 2,6 m y la calle a 10 m.
+        /// </summary>
+        public void SetOpen(Barricade b, bool open)
+        {
+            if (b.Body.Open == open) return;
+            b.Body.Open = open;
+            double reach = StreetReach + CellSize;
+            int c0 = Math.Max(0, (int)((b.Body.X0 - reach) / CellSize));
+            int r0 = Math.Max(0, (int)((b.Body.Y0 - reach) / CellSize));
+            int c1 = Math.Min(Columns - 1, (int)((b.Body.X1 + reach) / CellSize));
+            int r1 = Math.Min(Rows - 1, (int)((b.Body.Y1 + reach) / CellSize));
+            Recompute(c0, r0, c1, r1);
+            LastRecomputed = new int[] { c0, r0, c1, r1 };
         }
 
         private static bool Inside(Obstacle o, double x, double y, double margin)
@@ -323,7 +396,7 @@ namespace Frente.Core
             if (x < BodyRadius || y < BodyRadius || x > Width - BodyRadius || y > Height - BodyRadius) return true;
             foreach (Obstacle o in Obstacles)
             {
-                if (Inside(o, x, y, BodyRadius)) return true;
+                if (!o.Open && Inside(o, x, y, BodyRadius)) return true;
             }
             return false;
         }
@@ -334,7 +407,7 @@ namespace Frente.Core
             double nearest = 1.0;
             foreach (Obstacle o in Obstacles)
             {
-                if (o.Tall) nearest = Math.Min(nearest, o.Enter(x, y, x + ux * limit, y + uy * limit, 0.0));
+                if (o.Tall && !o.Open) nearest = Math.Min(nearest, o.Enter(x, y, x + ux * limit, y + uy * limit, 0.0));
             }
             return nearest * limit;
         }
@@ -343,7 +416,7 @@ namespace Frente.Core
         {
             foreach (Obstacle o in tall)
             {
-                if (o.Enter(ax, ay, bx, by) <= 1.0) return false;
+                if (!o.Open && o.Enter(ax, ay, bx, by) <= 1.0) return false;
             }
             return true;
         }
@@ -384,7 +457,7 @@ namespace Frente.Core
             int best = 0;
             foreach (Obstacle o in zones[Zone(px, py)])
             {
-                if (o.Enter(px, py, px + dx * reach, py + dy * reach) <= 1.0)
+                if (!o.Open && o.Enter(px, py, px + dx * reach, py + dy * reach) <= 1.0)
                 {
                     best = Math.Max(best, o.Tall ? 2 : 1);
                 }
@@ -397,7 +470,7 @@ namespace Frente.Core
         {
             foreach (Obstacle o in Obstacles)
             {
-                if (o.Enter(ax, ay, bx, by, BodyRadius + 0.1) <= 1.0) return false;
+                if (!o.Open && o.Enter(ax, ay, bx, by, BodyRadius + 0.1) <= 1.0) return false;
             }
             return true;
         }

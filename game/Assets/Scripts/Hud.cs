@@ -565,6 +565,7 @@ namespace Frente.Game
             Look.Frame(frame, new Color(0f, 0f, 0f, 0.6f), 2f);
             foreach (Obstacle o in world.Obstacles)
             {
+                if (o.Open) continue;
                 Look.Fill(new Rect(left + (float)o.X0 * k, top + (float)o.Y0 * k, Mathf.Max(1.5f, (float)(o.X1 - o.X0) * k), Mathf.Max(1.5f, (float)(o.Y1 - o.Y0) * k)), o.Tall ? new Color(0.15f, 0.12f, 0.1f, 0.9f) : new Color(0.25f, 0.21f, 0.15f, 0.7f));
             }
             foreach (Sector s in world.Sectors)
@@ -722,6 +723,7 @@ namespace Frente.Game
             Look.Fill(map, new Color(0.5f, 0.43f, 0.3f, 0.95f));
             foreach (Obstacle o in world.Obstacles)
             {
+                if (o.Open) continue;
                 Look.Fill(new Rect(map.x + (float)o.X0 * k, map.y + (float)o.Y0 * k, Mathf.Max(2f, (float)(o.X1 - o.X0) * k), Mathf.Max(2f, (float)(o.Y1 - o.Y0) * k)), o.Tall ? new Color(0.22f, 0.18f, 0.14f) : new Color(0.36f, 0.3f, 0.21f));
             }
             foreach (Sector s in world.Sectors)

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Frente.Core
 {
@@ -12,6 +13,8 @@ namespace Frente.Core
         public readonly Squad Squad;
         public readonly Soldier[] Friends;
         public int Tick;
+        /// <summary>Granadas en juego. El bot solo mira las de su bando: los suyos avisan al lanzarlas.</summary>
+        public List<Grenade> Grenades = new List<Grenade>();
 
         public BotView(World world, Squad squad, Soldier[] friends)
         {
@@ -253,6 +256,7 @@ namespace Frente.Core
                 bool run = !threatened || myTurn || inStreet;
                 Travel(me, world, goalX, goalY, run, tick);
                 if (seen >= 0) LookAt(me, know.X[seen], know.Y[seen]);
+                else Breach(me, view, goalX, goalY);
             }
             else if (best == BotAction.TakeCover)
             {
@@ -302,6 +306,7 @@ namespace Frente.Core
             }
             // Aprovecha que no ve a nadie para completar el cargador.
             intent.Reload = seen < 0 && best != BotAction.Suppress && me.Rounds * 2 <= me.MagazineSize();
+            Dodge(me, view);
             Separate(me, view.Friends);
         }
 
@@ -358,6 +363,77 @@ namespace Frente.Core
             }
             return true;
         }
+
+        /// <summary>
+        /// F03-019: un Asalto que avanza sin enemigo a la vista y tiene una barricada entera entre él y su
+        /// destino la rompe con una granada, a distancia segura y sin compañeros junto a ella.
+        /// </summary>
+        private static void Breach(Soldier me, BotView view, double goalX, double goalY)
+        {
+            if (me.Kind != Arsenal.Assault) return;
+            bool waiting = view.Tick - me.LastThrowTick < Grenade.FuseTicks + 30;
+            foreach (Barricade b in view.World.Barricades)
+            {
+                if (b.Broken) continue;
+                double d = b.DistanceTo(me.X, me.Y);
+                if (d > BreachMax || b.Body.Enter(me.X, me.Y, goalX, goalY, BreachMargin) > 1.0) continue;
+                // Acaba de lanzar: espera a que estalle en vez de meterse en la explosión.
+                if (waiting)
+                {
+                    me.Intent.MoveX = 0.0;
+                    me.Intent.MoveY = 0.0;
+                    me.Intent.Crouch = true;
+                    me.Mind.Reason = "espera a que estalle la granada";
+                    return;
+                }
+                if (d < BreachMin || me.Grenades <= 0 || me.ReloadUntil > 0) continue;
+                if (view.Tick - me.LastThrowTick < GrenadeGapTicks) return;
+                bool friendNear = false;
+                foreach (Soldier f in view.Friends)
+                {
+                    if (f != me && f.Alive && b.DistanceTo(f.X, f.Y) < BreachClear) friendNear = true;
+                }
+                if (friendNear) continue;
+                double cx = (b.Body.X0 + b.Body.X1) / 2.0;
+                double cy = (b.Body.Y0 + b.Body.Y1) / 2.0;
+                LookAt(me, cx, cy);
+                me.Mind.Reason = "rompe una barricada";
+                if (!Aimed(me, cx, cy)) return;
+                me.Intent.MoveX = 0.0;
+                me.Intent.MoveY = 0.0;
+                me.Intent.Throw = true;
+                me.Intent.ThrowDistance = Distance(me.X, me.Y, cx, cy);
+                return;
+            }
+        }
+
+        /// <summary>F03-019: se aparta del sitio donde va a estallar una granada de su bando.</summary>
+        private static void Dodge(Soldier me, BotView view)
+        {
+            foreach (Grenade g in view.Grenades)
+            {
+                if (g.Side != me.Side) continue;
+                double d = Distance(me.X, me.Y, g.X, g.Y);
+                if (d >= Grenade.Radius + 0.5) continue;
+                double ux = d < 0.01 ? (me.Side == 0 ? -1.0 : 1.0) : (me.X - g.X) / d;
+                double uy = d < 0.01 ? 0.0 : (me.Y - g.Y) / d;
+                me.Intent.MoveX = ux;
+                me.Intent.MoveY = uy;
+                me.Intent.Run = true;
+                me.Intent.Crouch = false;
+                me.Mind.Reason = "se aparta de una granada de los suyos";
+                return;
+            }
+        }
+
+        /// <summary>Ningún compañero a menos de 12 m de la barricada: los que vienen detrás no llegan antes de que estalle.</summary>
+        private const double BreachClear = 12.0;
+
+        /// <summary>La granada cae 1 m antes de la cara: desde 8,5 m queda fuera de su radio de daño.</summary>
+        private const double BreachMin = 8.5;
+        private const double BreachMax = 20.0;
+        /// <summary>Basta con que la línea a su destino pase a menos de 4 m: el paso abierto le acerca.</summary>
+        private const double BreachMargin = 4.0;
 
         private static bool FriendInLine(Soldier me, Soldier[] friends, double x, double y)
         {

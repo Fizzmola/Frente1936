@@ -221,3 +221,37 @@ En las 600 partidas, el bando 0 gana 325 (54,2 %; antes 52,7 %). El primer lote,
 Uso de la casa: 0,18 s dentro por bot y minuto, unos 11 s por hora de bot. Los bots solo la cruzan cuando es su ruta más corta; todavía no la buscan como refugio. Si se quiere más uso, sería una tarea de IA aparte.
 
 **A vigilar:** el bando 0 lleva tres mediciones seguidas en el Pueblo por encima del 52 % (52,7 % y 54,2 %). El mapa es simétrico y el bando 1 tiene la casa reflejada, así que puede ser ruido. Conviene un lote más grande cuando se añada la barricada.
+
+## F03-019: barricada rompible (17-12-2026)
+
+Nueva orden de escenario `barricade x y ancho alto`. Crea un obstáculo alto con 100 de resistencia. Mientras está entera bloquea el paso, la vista y la metralla. Una granada la daña según la misma curva que a los soldados (`Grenade.DamageAt` hasta su caja), así que una que caiga a su lado (≤ 2 m) la rompe y una a 4–6 m solo la daña. Rota, su caja sigue en la lista pero queda abierta: `World.SetOpen` rehace paso, cobertura y calle solo en las celdas a 12 m de ella. Las pruebas comparan el resultado con el mapa calculado entero sin la barricada y coinciden celda a celda. Su estado (resistencia, rota, reconstrucciones) va en el guardado, formato 7; los guardados 3–6 se cargan con todas enteras.
+
+En el Pueblo, `barricade 80 62 2 8` cierra el callejón oeste hacia la Plaza entre dos manzanas. La simetría pone la otra en el callejón este del bando 1.
+
+IA:
+
+- **Romper (`Breach`).** Un Asalto que avanza sin enemigo a la vista, con una barricada entera entre 8,5 y 20 m y su destino al otro lado, la rompe con una granada. La línea a su destino debe pasar a menos de 4 m de la caja, y no puede haber ningún compañero a 12 m de ella. Después espera agachado a que estalle.
+- **Apartarse (`Dodge`).** Cualquier bot se aparta del punto donde va a estallar una granada de su bando, porque los suyos avisan. Antes, 1,6–1,9 de cada 25 heridos por granada eran del propio bando. Ahora son 0,3 por partida.
+
+Mismas semillas, `src/Frente.Headless`. «Antes» es F03-017 (casa):
+
+| Lote | Victorias antes · ahora | Atasco antes · ahora | Expuesto en calle antes · ahora | Heridos propios por granada antes · ahora |
+|---|---|---|---|---|
+| Pueblo, 61–260 | 112–88 · 102–98 | 3,37 % · 3,38 % | 4,60 · 4,62 | 1,6 · 0,3 |
+| Pueblo, 261–460 | 107–93 · 104–96 | 3,33 % · 3,42 % | 4,62 · 4,62 | 1,7 · 0,3 |
+| Pueblo, 461–660 | 106–94 · 97–103 | 3,40 % · 3,39 % | 4,60 · 4,60 | 1,5 · 0,3 |
+| Conquista 32, 1–100 | — · 53–47 | — · 3,18 % | — · 4,62 | — · 0,0 |
+| Ofensiva, 61–260 | 100–100 · 101–99 | 3,60 % · 3,57 % | — · 6,92 | — · 0,0 |
+
+En las 600 partidas del Pueblo, el bando 0 gana 303 (50,5 %; antes 54,2 %): desaparece el sesgo que se vigilaba desde F03-015. Atasco: como mucho +0,09 puntos. En el Pueblo se rompen 1,4 barricadas por partida y los bots pasan 0,06 s por minuto en el hueco abierto. Conquista 32 y Ofensiva no tienen barricadas: solo les afecta `Dodge`.
+
+Variantes descartadas:
+
+| Variante | Resultado |
+|---|---|
+| Sin IA de ruptura | 0,00 rotas por partida: los bots nunca la usaban |
+| Línea exacta a su destino (sin margen) | 0,02 rotas por partida |
+| Margen de 4 m, sin esperar ni apartarse | 1,5 rotas, pero 5,8 heridos propios por partida |
+| Con espera del lanzador, sin `Dodge` | 5,4 heridos propios: los compañeros entran en la explosión |
+
+**Pendiente:** las balas no dañan la barricada, solo las granadas. Decidirlo si en Unity se echa de menos.

@@ -19,6 +19,12 @@ namespace Frente.Core
         public const int GrenadeThrown = 9;
         /// <summary>A: quien la lanzó; posición: donde estalla.</summary>
         public const int Explosion = 10;
+        /// <summary>A: quien la dañó (B = índice de la barricada); posición: centro de la barricada. Sigue en pie.</summary>
+        public const int BarricadeHit = 11;
+        /// <summary>A: quien la rompió (B = índice); posición: centro. Ya no bloquea.</summary>
+        public const int BarricadeBroken = 12;
+        /// <summary>A: quien la rehízo (B = índice); posición: centro. Vuelve a bloquear.</summary>
+        public const int BarricadeRebuilt = 13;
 
         public readonly int Tick;
         public readonly int Type;
@@ -74,6 +80,9 @@ namespace Frente.Core
         /// <summary>F03-013: vendajes completados a otro compañero por un sanitario, y a uno mismo.</summary>
         public int MedicTreatments;
         public int SelfBandages;
+        /// <summary>F03-019: barricadas rotas y decisiones de bots tomadas en el hueco de una rota.</summary>
+        public int BarricadesBroken;
+        public int GapDecisions;
     }
 
     /// <summary>
@@ -169,7 +178,11 @@ namespace Frente.Core
                 own[q] = new Squad(q, side, list);
                 Squads[firstSquad + q] = own[q];
             }
-            for (int q = 0; q < squadCount; q++) views[firstSquad + q] = new BotView(World, own[q], friends);
+            for (int q = 0; q < squadCount; q++)
+            {
+                views[firstSquad + q] = new BotView(World, own[q], friends);
+                views[firstSquad + q].Grenades = Grenades;
+            }
             return new Commander(World, side, own, population);
         }
 
@@ -299,6 +312,7 @@ namespace Frente.Core
                 h = h * 31L + (long)(s.Y * 1000.0);
                 h = h * 31L + (long)(s.Health * 10.0) + s.Kills * 7L + s.Deaths;
             }
+            foreach (Barricade b in World.Barricades) h = h * 31L + (long)(b.Health * 10.0) + (b.Broken ? 1 : 0);
             return h * 31L + rng.State();
         }
 
@@ -338,6 +352,19 @@ namespace Frente.Core
                     for (int i = 0; i < count && i < 4096; i++) Grenades.Add(new Grenade());
                 }
                 foreach (Grenade g in Grenades) g.Sync(c);
+            }
+            if (c.FormatVersion >= 7)
+            {
+                int count = c.Whole(World.Barricades.Length);
+                for (int i = 0; i < count; i++)
+                {
+                    // Un guardado con otro número de barricadas no las mezcla: se leen y se descartan.
+                    Barricade b = i < World.Barricades.Length ? World.Barricades[i] : new Barricade(new Obstacle(0, 0, 0, 0, true));
+                    b.Health = c.Real(b.Health);
+                    b.Rebuilt = c.Whole(b.Rebuilt);
+                    bool open = c.Flag(b.Broken);
+                    if (!c.Writing() && i < World.Barricades.Length) World.SetOpen(b, open);
+                }
             }
         }
 
@@ -431,6 +458,10 @@ namespace Frente.Core
             foreach (House h in World.Houses)
             {
                 if (h.Inside(s.X, s.Y)) Metrics.IndoorDecisions++;
+            }
+            foreach (Barricade b in World.Barricades)
+            {
+                if (b.Broken && b.DistanceTo(s.X, s.Y) < 0.5) Metrics.GapDecisions++;
             }
             if (s.Mind.Bounding)
             {
@@ -633,7 +664,39 @@ namespace Frente.Core
                     if (t.Side == g.Side) Metrics.GrenadeFriendlyHits++;
                     Events.Add(new GameEvent(Tick, GameEvent.Hit, t.Id, g.Owner, t.X, t.Y));
                 }
+                Blast(g);
             }
+        }
+
+        /// <summary>La metralla y la onda dañan las barricadas a su alcance; la que llega a cero se abre.</summary>
+        private void Blast(Grenade g)
+        {
+            for (int i = 0; i < World.Barricades.Length; i++)
+            {
+                Barricade b = World.Barricades[i];
+                if (b.Broken) continue;
+                double damage = Grenade.DamageAt(b.DistanceTo(g.X, g.Y));
+                if (damage <= 0.0) continue;
+                b.Health = Math.Max(0.0, b.Health - damage);
+                double cx = (b.Body.X0 + b.Body.X1) / 2.0;
+                double cy = (b.Body.Y0 + b.Body.Y1) / 2.0;
+                if (b.Health > 0.0)
+                {
+                    Events.Add(new GameEvent(Tick, GameEvent.BarricadeHit, g.Owner, i, cx, cy));
+                    continue;
+                }
+                World.SetOpen(b, true);
+                Metrics.BarricadesBroken++;
+                Events.Add(new GameEvent(Tick, GameEvent.BarricadeBroken, g.Owner, i, cx, cy));
+                MapChanged();
+            }
+        }
+
+        /// <summary>El paso cambió: todos los bots vuelven a buscar camino y los mandos replanean.</summary>
+        private void MapChanged()
+        {
+            foreach (Soldier s in Soldiers) s.Mind.RepathTick = Tick;
+            replan = true;
         }
 
         private static void Turn(Soldier s, double x, double y)

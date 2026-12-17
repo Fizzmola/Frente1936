@@ -143,6 +143,9 @@ namespace Frente.Core
         public readonly List<ScenarioCamera> Cameras = new List<ScenarioCamera>();
         public readonly List<House> Houses = new List<House>();
         public const int MaxHouses = 32;
+        /// <summary>Barricadas rompibles, sin reflejar.</summary>
+        public readonly List<Obstacle> Barricades = new List<Obstacle>();
+        public const int MaxBarricades = 16;
         public const int MaxCameras = 8;
         public readonly MatchConfig Config = new MatchConfig();
         public double Base0 = 10.0;
@@ -266,6 +269,14 @@ namespace Frente.Core
             }
             if (order.Equals("weapon")) return ReadWeapon(w);
             if (order.Equals("house")) return ReadHouse(w);
+            if (order.Equals("barricade"))
+            {
+                if (!Numbers(w, 1, 4)) return "se esperaba: barricade x y ancho alto";
+                if (At(w, 3) < 0.4 || At(w, 4) < 0.4 || Math.Max(At(w, 3), At(w, 4)) > 12.0) return "una barricada mide entre 0,4 y 12 m";
+                if (Barricades.Count >= MaxBarricades) return "como mucho " + MaxBarricades + " barricadas";
+                Barricades.Add(new Obstacle(At(w, 1), At(w, 2), At(w, 1) + At(w, 3), At(w, 2) + At(w, 4), true));
+                return "";
+            }
             if (order.Equals("camera"))
             {
                 if (!Numbers(w, 2, 5) || !double.IsNaN(TextTools.Number(w[1]))) return "se esperaba: camera nombre x y altura rumbo inclinacion";
@@ -450,6 +461,10 @@ namespace Frente.Core
             {
                 if (h.X0 < 0 || h.Y0 < 0 || h.X1 > Width || h.Y1 > Height) return "hay una casa fuera del mapa";
             }
+            foreach (Obstacle b in Barricades)
+            {
+                if (b.X0 < 0 || b.Y0 < 0 || b.X1 > Width || b.Y1 > Height) return "hay una barricada fuera del mapa";
+            }
             World world = CreateWorld();
             Pathfinder finder = new Pathfinder(world);
             foreach (Sector s in world.Sectors)
@@ -488,7 +503,15 @@ namespace Frente.Core
             House[] houses = AllHouses();
             List<Obstacle> walls = new List<Obstacle>();
             foreach (House h in houses) walls.AddRange(h.Walls());
-            Obstacle[] obstacles = new Obstacle[Pieces.Count * (Mirror ? 2 : 1) + walls.Count];
+            int copies = Mirror ? 2 : 1;
+            Barricade[] barricades = new Barricade[Barricades.Count * copies];
+            for (int b = 0; b < Barricades.Count; b++)
+            {
+                Obstacle o = Barricades[b];
+                barricades[b] = new Barricade(new Obstacle(o.X0, o.Y0, o.X1, o.Y1, true));
+                if (Mirror) barricades[Barricades.Count + b] = new Barricade(new Obstacle(Width - o.X1, Height - o.Y1, Width - o.X0, Height - o.Y0, true));
+            }
+            Obstacle[] obstacles = new Obstacle[Pieces.Count * copies + walls.Count + barricades.Length];
             int i = 0;
             foreach (Obstacle o in Pieces)
             {
@@ -497,7 +520,9 @@ namespace Frente.Core
                 i++;
             }
             // Los muros de las casas van al final: las piezas sueltas conservan su orden de siempre.
-            for (int k = 0; k < walls.Count; k++) obstacles[Pieces.Count * (Mirror ? 2 : 1) + k] = walls[k];
+            for (int k = 0; k < walls.Count; k++) obstacles[Pieces.Count * copies + k] = walls[k];
+            // Y las barricadas detrás de todo: la misma caja que rompe la simulación.
+            for (int k = 0; k < barricades.Length; k++) obstacles[Pieces.Count * copies + walls.Count + k] = barricades[k].Body;
             Sector[] sectors = new Sector[Sectors.Count];
             i = 0;
             foreach (Sector s in Sectors)
@@ -507,6 +532,7 @@ namespace Frente.Core
             }
             World world = new World(Width, Height, obstacles, sectors);
             world.Houses = houses;
+            world.Barricades = barricades;
             world.BaseX[0] = Base0;
             world.BaseX[1] = Base1;
             return world;
@@ -586,6 +612,10 @@ namespace Frente.Core
                 o.Append("house ").Append(Plain(h.X0)).Append(" ").Append(Plain(h.Y0)).Append(" ").Append(Plain(h.X1 - h.X0)).Append(" ").Append(Plain(h.Y1 - h.Y0));
                 foreach (Door d in h.Doors) o.Append(" ").Append(House.EdgeNames[d.Edge]).Append("@").Append(Plain(d.Offset));
                 o.Append("\n");
+            }
+            foreach (Obstacle b in s.Barricades)
+            {
+                o.Append("barricade ").Append(Plain(b.X0)).Append(" ").Append(Plain(b.Y0)).Append(" ").Append(Plain(b.X1 - b.X0)).Append(" ").Append(Plain(b.Y1 - b.Y0)).Append("\n");
             }
             foreach (ScenarioCamera cam in s.Cameras)
             {

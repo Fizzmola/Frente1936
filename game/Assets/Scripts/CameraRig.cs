@@ -393,7 +393,7 @@ namespace Frente.Game
             double nearest = 1.0;
             foreach (Obstacle o in world.Obstacles)
             {
-                if (!o.Tall && to.y > 1.2f) continue;
+                if (o.Open || (!o.Tall && to.y > 1.2f)) continue;
                 nearest = System.Math.Min(nearest, o.Enter(from.x, world.Height - from.z, to.x, world.Height - to.z, 0.25));
             }
             Vector3 result = Vector3.Lerp(from, to, Mathf.Max(0.1f, (float)nearest * 0.95f));

@@ -16,6 +16,9 @@ wall  97 14 14 18
 # Casa abierta de la calle principal (F03-017): puerta oeste a la calle lateral y puerta este, desplazada,
 # a la calle principal. Atravesarla acerca a la Plaza a cubierto. La simetría crea la del otro bando.
 house 97 40 14 18 x0@9 x1@13
+# Barricada rompible (F03-019) que cierra el callejón oeste a la Plaza entre dos manzanas. Una granada
+# a su lado la rompe y abre el paso; la simetría pone la otra en el callejón este del otro bando.
+barricade 80 62 2 8
 wall  97 102 14 18
 wall  97 128 14 18
 cover 108 68 3 8

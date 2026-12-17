@@ -364,3 +364,16 @@ Pendiente en Unity: hasta F03-018, los muros de la casa se dibujan como tapias d
 - No verificado: nada de lo visual (compila contra firmas mínimas, no se ejecutó en Unity).
 
 **Ruta corta en Unity (pendiente de comprobar, nada marcado como probado).** Pueblo de pruebas, calle lateral oeste entre Norte y Plaza; entrar por la puerta oeste (x 97, y 49), recorrer el interior en primera y tercera persona, salir por la puerta este a la calle principal. Comprobar: el tejado se oculta al entrar y reaparece al salir; dinteles y viga sobre ambas puertas; baldosa y muros interiores más sucios; mobiliario pegado a la pared sin tapar puertas; no se atraviesan muros visibles ni hay muros invisibles (probar también la casa reflejada); en tercera persona la cámara no atraviesa muros ni dinteles; el tejado (material de tejas en malla sin UV en metros) no se ve estirado; sin parpadeos de z-fighting en suelo y bases de muro.
+
+## F03-019: barricada rompible en el núcleo (17-12-2026)
+
+Comprobado en la nube con pruebas reales (`dotnet test tests/Frente.Core.Tests`, 68/68):
+
+- **Entera bloquea.** Una barricada entera bloquea paso, vista, línea de marcha y navegación. Rota, deja de bloquearlos y acorta la ruta del callejón. Al rehacerla vuelve exactamente al mapa de partida (`BarricadeBlocksWholeAndOpensOnlyItsZoneWhenBroken`).
+- **Solo cambia su zona.** Romperla rehace menos del 10 % de las celdas del mapa. Lo rehecho coincide celda a celda con calcular el mapa entero sin ella.
+- **Rotura con granada.** Una granada lanzada contra ella la rompe, y el suceso `BarricadeBroken` nombra a quien la lanzó. Una a unos 5 m solo la daña (`BarricadeHit`).
+- **Guardado.** El estado roto sobrevive a guardar y cargar, con la misma huella antes y 600 tics después (`GrenadeBreaksTheBarricadeAndTheBreachSurvivesSaving`).
+- **Partida real.** En una partida real de 4 min, nadie pisa la caja de una barricada entera y los bots cruzan el hueco cuando está rota (`BotsUseTheOpenBreachAndNeverWalkThroughAWholeBarricade`). Los Asaltos bot la rompen solos sin herir a los suyos (`AssaultBotsBreachTheBarricadeWithoutHurtingTheirOwn`).
+- **Medidas.** Están en `docs/AI_BASELINE.md`: Pueblo 50,5 % en 600 partidas y 1,4 barricadas rotas por partida.
+
+Unity: el minimapa, el mapa grande y la cámara en tercera persona ignoran una barricada rota. Compila contra las firmas, con 0 avisos. **No probado en el editor.** El dibujo propio de la barricada, que desaparezca al romperse, el polvo y el sonido son F03-020. Hasta entonces se dibuja como una tapia que no desaparece.
