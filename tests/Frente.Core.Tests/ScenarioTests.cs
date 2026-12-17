@@ -251,6 +251,73 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
+        public void HousesAreReadWrittenAndValidated()
+        {
+            string head = "version 1\nname Casas\nsize 80 60\nsector A 20 30 6\nsector B 60 30 6\nmode conquest\n";
+            ScenarioResult ok = Scenario.Read(head + "house 30 20 14 18 x0@9 x1@13 y1@7\n");
+            Assert.Equal("", ok.Error);
+            House h = Assert.Single(ok.Scenario.Houses);
+            Assert.Equal(3, h.Doors.Length);
+            ScenarioResult again = Scenario.Read(Scenario.Write(ok.Scenario));
+            Assert.Equal("", again.Error);
+            Assert.Equal(Scenario.Write(ok.Scenario), Scenario.Write(again.Scenario));
+
+            Assert.NotEqual("", Scenario.Read(head + "house 30 20 14 18 x0@1\n").Error);
+            Assert.NotEqual("", Scenario.Read(head + "house 30 20 14 18 z0@9\n").Error);
+            Assert.NotEqual("", Scenario.Read(head + "house 30 20 14 18 x0@8 x0@10\n").Error);
+            Assert.NotEqual("", Scenario.Read(head + "house 30 20 4 18 x0@9\n").Error);
+            Assert.NotEqual("", Scenario.Read(head + "house 70 20 14 18 x0@9\n").Error);
+        }
+
+        [Fact]
+        public void VillageHouseHasTwoDoorsAndIsAUsefulCoveredRoute()
+        {
+            Scenario village = Load("village_32", 1);
+            World w = village.CreateWorld();
+            Assert.Equal(2, w.Houses.Length);
+            House h = w.Houses[0];
+            // Por dentro se camina; los muros bloquean el paso y la vista; las puertas, no.
+            Assert.False(w.Collides(104.0, 49.0));
+            Assert.True(w.Collides(97.2, 45.0));
+            Assert.False(w.Collides(97.2, 49.0));
+            Assert.False(w.Collides(110.8, 53.0));
+            Assert.True(w.Collides(110.8, 49.0));
+            Assert.False(w.LineOfSight(93.0, 45.0, 104.0, 45.0));
+            Assert.True(w.LineOfSight(93.0, 49.0, 104.0, 49.0));
+            // Las casillas de navegación de ambas puertas y del interior están libres.
+            foreach (double[] p in new double[][] { new double[] { 97, 49 }, new double[] { 111, 53 }, new double[] { 103, 47 } })
+            {
+                Assert.True(w.IsFree(w.CellAt(p[0], p[1])), p[0] + "," + p[1]);
+            }
+            // La reflejada está en su sitio y también se puede cruzar.
+            House m = w.Houses[1];
+            Assert.Equal(240.0 - h.X1, m.X0);
+            Assert.False(w.Collides(240.0 - 97.2, 160.0 - 49.0));
+            Assert.False(w.Collides(240.0 - 110.8, 160.0 - 53.0));
+
+            // De la calle lateral a la calle principal, el camino más corto atraviesa la casa.
+            Pathfinder finder = new Pathfinder(w);
+            int[] path = finder.Find(w.CellAt(93.0, 49.0), w.CellAt(115.0, 53.0), 1);
+            Assert.NotEmpty(path);
+            bool through = false;
+            foreach (int cell in path) through |= h.Inside(w.CellX(cell), w.CellY(cell));
+            Assert.True(through, "la ruta no atraviesa la casa");
+            Assert.True(path.Length < 16, "la ruta da un rodeo: " + path.Length);
+            int[] mirrored = finder.Find(w.CellAt(240.0 - 93.0, 160.0 - 49.0), w.CellAt(240.0 - 115.0, 160.0 - 53.0), -1);
+            Assert.Equal(path.Length, mirrored.Length);
+        }
+
+        [Fact]
+        public void BotsWalkThroughTheHouseInARealBattle()
+        {
+            Scenario village = Load("village_32", 61);
+            Simulation sim = village.Start();
+            Run(sim, 4 * 60 * Simulation.TicksPerSecond);
+            Assert.True(sim.Metrics.IndoorDecisions > 0, "nadie ha entrado en la casa");
+            foreach (Soldier s in sim.Soldiers) Assert.True(!s.Alive || !sim.World.Collides(s.X, s.Y));
+        }
+
+        [Fact]
         public void SavedScenarioKeepsTheMedicClass()
         {
             Scenario battle = Load("conquest_10", 3);

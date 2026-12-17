@@ -64,6 +64,8 @@ namespace Frente.Core
         public int SectorLosses;
         public int SectorResponses;
         public int ResponseTicks;
+        /// <summary>F03-017: decisiones tomadas dentro de una casa hueca.</summary>
+        public int IndoorDecisions;
         /// <summary>F03-015: granadas lanzadas y heridos por su explosión.</summary>
         public int GrenadesThrown;
         public int GrenadeHits;
@@ -426,6 +428,10 @@ namespace Frente.Core
             int oldTick = s.Mind.ProgressTick;
             brain.Decide(s, view);
             Metrics.Decisions++;
+            foreach (House h in World.Houses)
+            {
+                if (h.Inside(s.X, s.Y)) Metrics.IndoorDecisions++;
+            }
             if (s.Mind.Bounding)
             {
                 Metrics.Bounds++;

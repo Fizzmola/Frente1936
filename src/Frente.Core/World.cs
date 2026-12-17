@@ -93,6 +93,110 @@ namespace Frente.Core
         }
     }
 
+    /// <summary>Hueco de puerta en un muro de casa: borde (0 oeste x0, 1 este x1, 2 y0, 3 y1) y centro a lo largo de él.</summary>
+    public sealed class Door
+    {
+        public readonly int Edge;
+        /// <summary>Metros desde la esquina de menor coordenada del borde hasta el centro del hueco.</summary>
+        public readonly double Offset;
+
+        public Door(int edge, double offset)
+        {
+            Edge = edge;
+            Offset = offset;
+        }
+    }
+
+    /// <summary>
+    /// Casa hueca: cuatro muros altos finos con huecos de puerta. El núcleo solo ve sus muros, que son obstáculos
+    /// como los demás; la casa se conserva para la presentación y las pruebas.
+    /// </summary>
+    public sealed class House
+    {
+        public const double WallThickness = 0.4;
+        public const double DoorWidth = 3.0;
+        public static readonly string[] EdgeNames = { "x0", "x1", "y0", "y1" };
+
+        public readonly double X0;
+        public readonly double Y0;
+        public readonly double X1;
+        public readonly double Y1;
+        public readonly Door[] Doors;
+
+        public House(double x0, double y0, double x1, double y1, Door[] doors)
+        {
+            X0 = x0;
+            Y0 = y0;
+            X1 = x1;
+            Y1 = y1;
+            Doors = doors;
+        }
+
+        /// <summary>Largo del borde: los bordes x0 y x1 van a lo largo de y.</summary>
+        public double EdgeLength(int edge)
+        {
+            return edge < 2 ? Y1 - Y0 : X1 - X0;
+        }
+
+        /// <summary>La misma casa girada 180 grados en un mapa de ese tamaño.</summary>
+        public House Mirrored(double width, double height)
+        {
+            Door[] doors = new Door[Doors.Length];
+            for (int i = 0; i < Doors.Length; i++)
+            {
+                Door d = Doors[i];
+                // x0 pasa a ser x1 y viceversa; el recorrido del borde se invierte.
+                int edge = d.Edge ^ 1;
+                doors[i] = new Door(edge, EdgeLength(d.Edge) - d.Offset);
+            }
+            return new House(width - X1, height - Y1, width - X0, height - Y0, doors);
+        }
+
+        /// <summary>Muros altos con los huecos de puerta. Las esquinas pertenecen a los bordes x0 y x1.</summary>
+        public Obstacle[] Walls()
+        {
+            System.Collections.Generic.List<Obstacle> walls = new System.Collections.Generic.List<Obstacle>();
+            double t = WallThickness;
+            for (int edge = 0; edge < 4; edge++)
+            {
+                // Tramo a lo largo del borde, en la coordenada que recorre.
+                double from = edge < 2 ? Y0 : X0 + t;
+                double to = edge < 2 ? Y1 : X1 - t;
+                double start = edge < 2 ? Y0 : X0;
+                System.Collections.Generic.List<double> cuts = new System.Collections.Generic.List<double>();
+                foreach (Door d in Doors)
+                {
+                    if (d.Edge != edge) continue;
+                    cuts.Add(start + d.Offset - DoorWidth / 2.0);
+                    cuts.Add(start + d.Offset + DoorWidth / 2.0);
+                }
+                cuts.Sort();
+                double a = from;
+                for (int i = 0; i <= cuts.Count; i += 2)
+                {
+                    double b = i < cuts.Count ? cuts[i] : to;
+                    if (b - a > 0.05) walls.Add(Piece(edge, a, b));
+                    if (i + 1 < cuts.Count) a = cuts[i + 1];
+                }
+            }
+            return walls.ToArray();
+        }
+
+        private Obstacle Piece(int edge, double a, double b)
+        {
+            double t = WallThickness;
+            if (edge == 0) return new Obstacle(X0, a, X0 + t, b, true);
+            if (edge == 1) return new Obstacle(X1 - t, a, X1, b, true);
+            if (edge == 2) return new Obstacle(a, Y0, b, Y0 + t, true);
+            return new Obstacle(a, Y1 - t, b, Y1, true);
+        }
+
+        public bool Inside(double x, double y)
+        {
+            return x > X0 && x < X1 && y > Y0 && y < Y1;
+        }
+    }
+
     /// <summary>Escenario plano: geometría, sectores y consultas. No conoce a los soldados.</summary>
     public sealed class World
     {
@@ -103,6 +207,8 @@ namespace Frente.Core
         public readonly double Height;
         public readonly Obstacle[] Obstacles;
         public readonly Sector[] Sectors;
+        /// <summary>Casas huecas del escenario, reflejadas incluidas. Sus muros ya están en Obstacles.</summary>
+        public House[] Houses = new House[0];
         /// <summary>Solo los que tapan la vista.</summary>
         private readonly Obstacle[] tall;
         /// <summary>Obstáculos cercanos a cada zona del mapa, para no recorrerlos todos.</summary>

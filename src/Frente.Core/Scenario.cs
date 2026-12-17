@@ -141,6 +141,8 @@ namespace Frente.Core
         public readonly List<Sector> Sectors = new List<Sector>();
         public readonly List<Phase> Phases = new List<Phase>();
         public readonly List<ScenarioCamera> Cameras = new List<ScenarioCamera>();
+        public readonly List<House> Houses = new List<House>();
+        public const int MaxHouses = 32;
         public const int MaxCameras = 8;
         public readonly MatchConfig Config = new MatchConfig();
         public double Base0 = 10.0;
@@ -263,6 +265,7 @@ namespace Frente.Core
                 return "";
             }
             if (order.Equals("weapon")) return ReadWeapon(w);
+            if (order.Equals("house")) return ReadHouse(w);
             if (order.Equals("camera"))
             {
                 if (!Numbers(w, 2, 5) || !double.IsNaN(TextTools.Number(w[1]))) return "se esperaba: camera nombre x y altura rumbo inclinacion";
@@ -339,6 +342,56 @@ namespace Frente.Core
             return "orden desconocida: " + order;
         }
 
+        /// <summary>house x y ancho alto puerta...; cada puerta es borde@centro, por ejemplo x0@9.</summary>
+        private string ReadHouse(string[] w)
+        {
+            const string usage = "se esperaba: house x y ancho alto borde@centro... (bordes x0, x1, y0, y1)";
+            if (w.Length < 5) return usage;
+            for (int i = 1; i <= 4; i++)
+            {
+                if (double.IsNaN(TextTools.Number(w[i]))) return usage;
+            }
+            double sx = At(w, 3);
+            double sy = At(w, 4);
+            if (sx < 6.0 || sy < 6.0) return "una casa necesita al menos 6 por 6 m";
+            if (Houses.Count >= MaxHouses) return "como mucho " + MaxHouses + " casas";
+            Door[] doors = new Door[w.Length - 5];
+            if (doors.Length > 4) return "como mucho 4 puertas por casa";
+            for (int i = 5; i < w.Length; i++)
+            {
+                string[] parts = TextTools.Cut(w[i], "@");
+                int edge = -1;
+                for (int e = 0; e < 4; e++)
+                {
+                    if (parts.Length == 2 && parts[0].Equals(House.EdgeNames[e])) edge = e;
+                }
+                double offset = parts.Length == 2 ? TextTools.Number(parts[1]) : double.NaN;
+                if (edge < 0 || double.IsNaN(offset)) return usage;
+                double length = edge < 2 ? sy : sx;
+                double margin = House.DoorWidth / 2.0 + House.WallThickness + 0.5;
+                if (offset < margin || offset > length - margin) return "la puerta " + w[i] + " no cabe en su muro";
+                foreach (Door d in doors)
+                {
+                    if (d != null && d.Edge == edge && Math.Abs(d.Offset - offset) < House.DoorWidth + 1.0) return "puertas solapadas en " + w[i];
+                }
+                doors[i - 5] = new Door(edge, offset);
+            }
+            Houses.Add(new House(At(w, 1), At(w, 2), At(w, 1) + sx, At(w, 2) + sy, doors));
+            return "";
+        }
+
+        /// <summary>Todas las casas del mapa, con las reflejadas si hay simetría.</summary>
+        public House[] AllHouses()
+        {
+            House[] all = new House[Houses.Count * (Mirror ? 2 : 1)];
+            for (int i = 0; i < Houses.Count; i++)
+            {
+                all[i] = Houses[i];
+                if (Mirror) all[Houses.Count + i] = Houses[i].Mirrored(Width, Height);
+            }
+            return all;
+        }
+
         private static int Kind(string name)
         {
             for (int i = 0; i < Arsenal.Classes.Length; i++)
@@ -393,6 +446,10 @@ namespace Frente.Core
             {
                 if (c.X < 0 || c.Y < 0 || c.X > Width || c.Y > Height) return "la cámara " + c.Name + " está fuera del mapa";
             }
+            foreach (House h in Houses)
+            {
+                if (h.X0 < 0 || h.Y0 < 0 || h.X1 > Width || h.Y1 > Height) return "hay una casa fuera del mapa";
+            }
             World world = CreateWorld();
             Pathfinder finder = new Pathfinder(world);
             foreach (Sector s in world.Sectors)
@@ -428,7 +485,10 @@ namespace Frente.Core
 
         public World CreateWorld()
         {
-            Obstacle[] obstacles = new Obstacle[Pieces.Count * (Mirror ? 2 : 1)];
+            House[] houses = AllHouses();
+            List<Obstacle> walls = new List<Obstacle>();
+            foreach (House h in houses) walls.AddRange(h.Walls());
+            Obstacle[] obstacles = new Obstacle[Pieces.Count * (Mirror ? 2 : 1) + walls.Count];
             int i = 0;
             foreach (Obstacle o in Pieces)
             {
@@ -436,6 +496,8 @@ namespace Frente.Core
                 if (Mirror) obstacles[Pieces.Count + i] = new Obstacle(Width - o.X1, Height - o.Y1, Width - o.X0, Height - o.Y0, o.Tall);
                 i++;
             }
+            // Los muros de las casas van al final: las piezas sueltas conservan su orden de siempre.
+            for (int k = 0; k < walls.Count; k++) obstacles[Pieces.Count * (Mirror ? 2 : 1) + k] = walls[k];
             Sector[] sectors = new Sector[Sectors.Count];
             i = 0;
             foreach (Sector s in Sectors)
@@ -444,6 +506,7 @@ namespace Frente.Core
                 i++;
             }
             World world = new World(Width, Height, obstacles, sectors);
+            world.Houses = houses;
             world.BaseX[0] = Base0;
             world.BaseX[1] = Base1;
             return world;
@@ -516,6 +579,12 @@ namespace Frente.Core
                         i++;
                     }
                 }
+                o.Append("\n");
+            }
+            foreach (House h in s.Houses)
+            {
+                o.Append("house ").Append(Plain(h.X0)).Append(" ").Append(Plain(h.Y0)).Append(" ").Append(Plain(h.X1 - h.X0)).Append(" ").Append(Plain(h.Y1 - h.Y0));
+                foreach (Door d in h.Doors) o.Append(" ").Append(House.EdgeNames[d.Edge]).Append("@").Append(Plain(d.Offset));
                 o.Append("\n");
             }
             foreach (ScenarioCamera cam in s.Cameras)
