@@ -57,7 +57,7 @@
 | F03-018 | HECHA | 2 | NORMAL | Interior de la casa en Unity | F03-017 | — |
 | F03-019 | HECHA | 2 | CRITICO | Barricada rompible en el núcleo | F03-017 | — |
 | F03-020 | HECHA | 2 | NORMAL | Barricada en Unity: rotura, polvo y sonido | F03-019, F03-018 | — |
-| F03-021 | EN CURSO | 2 | COMPLEJO | Apoyo reconstruye la barricada una vez por partida | F03-020 | — |
+| F03-021 | HECHA | 2 | COMPLEJO | Apoyo reconstruye la barricada una vez por partida | F03-020 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
@@ -121,16 +121,3 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
-
-## F03-021 · Apoyo reconstruye la barricada una vez por partida
-
-El soldado de Apoyo, junto a una barricada rota y sin enemigos encima, puede rehacerla una vez por partida con una acción que tarda unos segundos; los bots de Apoyo lo hacen si defienden ese paso.
-
-**Fuera de alcance:** Construcción libre, otras fortificaciones.
-
-**Aceptación:**
-
-- (pruebas) No se reconstruye con alguien dentro del hueco, solo Apoyo, una vez por bando y partida, y sobrevive a guardar y cargar.
-- (revision) En Unity, el ciclo completo: entrar, romper y reconstruir en el mismo paso.
-
-**Notas:** Bloque 2 pedido por el usuario el 2026-12-17: interiores y destrucción en el Pueblo.

@@ -3739,15 +3739,59 @@
           "texto": "En Unity, el ciclo completo: entrar, romper y reconstruir en el mismo paso."
         }
       ],
-      "estado": "EN CURSO",
+      "estado": "HECHA",
       "intentos": {
         "total": 1,
         "correctivos": 0
       },
       "rama": "task/F03-021-apoyo-reconstruye-la-barricada-una-vez-p",
       "bloqueos": [],
-      "evidencia": [],
-      "revisiones": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-17T11:30:38+00:00",
+          "intento": 1,
+          "agente": "sesión interactiva (remoto)",
+          "modelo_observado": null,
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Apoyo rehace una barricada rota (5 s quieto, ≤2,5 m, hueco vacío) una vez por bando y partida; misma regla jugador/IA; bots de Apoyo la rehacen si defienden el paso (0,1 por partida). Guardado v8. Pueblo 302/600 (50,3 %), atasco +0,06. 72/72 núcleo, Unity 0/0, 13/13 benchmark. Visual pendiente en Unity.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            "docs/AI_BASELINE.md",
+            "docs/VALIDATION.md",
+            "game/Assets/Scripts/Hud.cs",
+            "game/Assets/Scripts/PlayerInput.cs",
+            "src/Frente.Core/BotBrain.cs",
+            "src/Frente.Core/Simulation.cs",
+            "src/Frente.Core/Soldier.cs",
+            "src/Frente.Core/StateCodec.cs",
+            "src/Frente.Core/World.cs",
+            "src/Frente.Headless/Program.cs",
+            "tests/Frente.Core.Tests/ScenarioTests.cs"
+          ],
+          "pruebas": [
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 0,
+              "final": "Determining projects to restore...\n  All projects are up-to-date for restore.\n  Frente.Core -> <repo>/artifacts/bin/Frente.Core/debug/Frente.Core.dll\n  Frente.Core.Tests -> <repo>/artifacts/bin/Frente.Core.Tests/debug/Frente.Core.Tests.dll\nTest run for <repo>/artifacts/bin/Frente.Core.Tests/debug/Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\nVSTest version 18.0.2 (x64)\n\nStarting test execution, please wait...\nA total of 1 test files matched the specified pattern.\n\nPassed!  - Failed:     0, Passed:    72, Skipped:     0, Total:    72, Duration: 45 s - Frente.Core.Tests.dll (net10.0)\nVSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project."
+            },
+            {
+              "orden": "dotnet build tests/Unity.CompileCheck",
+              "codigo": 0,
+              "final": "Determining projects to restore...\n  All projects are up-to-date for restore.\n  Frente.Core -> <repo>/artifacts/bin/Frente.Core/debug/Frente.Core.dll\n  Unity.CompileCheck -> <repo>/artifacts/bin/Unity.CompileCheck/debug/Unity.CompileCheck.dll\n\nBuild succeeded.\n    0 Warning(s)\n    0 Error(s)\n\nTime Elapsed 00:00:01.27"
+            },
+            {
+              "orden": "{python} -m unittest discover -s tests/benchmarks",
+              "codigo": 0,
+              "final": ".............\n----------------------------------------------------------------------\nRan 13 tests in 3.089s\n\nOK"
+            }
+          ]
+        }
+      ],
+      "revisiones": [
+        "En Unity, el ciclo completo: entrar, romper y reconstruir en el mismo paso."
+      ],
       "notas": "Bloque 2 pedido por el usuario el 2026-12-17: interiores y destrucción en el Pueblo.",
       "entorno": "cualquiera"
     }
