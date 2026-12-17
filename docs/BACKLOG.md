@@ -49,7 +49,7 @@
 | F00-A12 | HECHA | 1 | LIGERO | Exigir el SDK 10 de .NET en el arranque de la nube | F00-A11 | — |
 | F03-011 | HECHA | 1 | NORMAL | Pueblo legible: calle principal, Plaza y puntos de cámara | F03-010 | — |
 | F03-012 | HECHA | 1 | NORMAL | Sprint, postura y apuntado con ayuda visible | F03-011 | — |
-| F03-013 | EN CURSO | 1 | CRITICO | Clase Sanitario en el núcleo | F03-010 | — |
+| F03-013 | HECHA | 1 | CRITICO | Clase Sanitario en el núcleo | F03-010 | — |
 | F03-014 | PENDIENTE | 1 | NORMAL | Sanitario jugable en Unity | F03-013, F03-012 | — |
 | F03-015 | PENDIENTE | 1 | CRITICO | Granada de mano en el núcleo | F03-013 | — |
 | F03-016 | PENDIENTE | 1 | NORMAL | Granada jugable: modelo, sonido y lanzamiento | F03-015, F03-014 | — |
@@ -116,19 +116,6 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
-
-## F03-013 · Clase Sanitario en el núcleo
-
-Añadir la clase medic: venda a compañeros cercanos y deja a quien atiende con más vida que el vendaje propio. Los bots sanitarios atienden a heridos de su escuadra que conocen. Medir el efecto en las partidas autónomas.
-
-**Fuera de alcance:** Reanimar caídos, camillas, interfaz de Unity.
-
-**Aceptación:**
-
-- (pruebas) Un sanitario venda a un compañero quieto a su lado; no a enemigos ni a lejanos; instantáneas y escenarios con la clase. Victorias entre 45 y 55 % y atasco sin subir más de 0,2 puntos en los lotes de AI_BASELINE.
-- (revision) En Unity, un bot sanitario atiende a un herido cercano.
-
-**Notas:** Bloque 1 pedido por el usuario el 2026-12-17: Pueblo renovado, controles, clases y un arma nueva.
 
 ## F03-014 · Sanitario jugable en Unity
 
