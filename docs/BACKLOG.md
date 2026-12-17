@@ -42,7 +42,7 @@
 | F03-007 | HECHA | 1 | NORMAL | Hacer verificable la medición de la alfa 0.3 | F03-006 | — |
 | F02-012 | HECHA | 2 | CRITICO | Escuadras que se cubren al avanzar | F02-010 | — |
 | F02-013 | HECHA | 2 | COMPLEJO | Combate en calles | F02-010 | — |
-| F03-008 | PENDIENTE | 2 | NORMAL | Heridas y vendaje | — | — |
+| F03-008 | EN CURSO | 2 | NORMAL | Heridas y vendaje | — | — |
 | F03-009 | PENDIENTE | 2 | LIGERO | Documentar la alfa 0.3 | F03-007 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
