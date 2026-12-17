@@ -3378,12 +3378,12 @@
           "texto": "En Unity, entrar por un acceso y salir por el otro hacia la Plaza."
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "EN CURSO",
       "intentos": {
-        "total": 0,
+        "total": 1,
         "correctivos": 0
       },
-      "rama": null,
+      "rama": "task/F03-017-casa-con-interior-y-dos-accesos-en-el-nu",
       "bloqueos": [],
       "evidencia": [],
       "revisiones": [],
