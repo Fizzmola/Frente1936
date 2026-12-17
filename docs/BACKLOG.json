@@ -3000,12 +3000,12 @@
           "texto": "En Unity, un bot sanitario atiende a un herido cercano."
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "EN CURSO",
       "intentos": {
-        "total": 0,
+        "total": 1,
         "correctivos": 0
       },
-      "rama": null,
+      "rama": "task/F03-013-clase-sanitario-en-el-nucleo",
       "bloqueos": [],
       "evidencia": [],
       "revisiones": [],
