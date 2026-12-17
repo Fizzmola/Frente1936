@@ -5,11 +5,18 @@ cd "${CLAUDE_PROJECT_DIR:-$(dirname "$0")/..}" || exit 0
 # Un agente lanzado por el gestor ya recibe su tarea y no debe tocar Git.
 [ -n "${FRENTE_ORQUESTADOR_HIJO:-}" ] && exit 0
 
-# En la nube no suele haber .NET: se instala con el instalador oficial de Microsoft, una vez por máquina.
+# En la nube no suele haber .NET: instalador oficial de Microsoft o, si el proxy lo rechaza, paquete de Ubuntu.
 if [ "${CLAUDE_CODE_REMOTE:-}" = "true" ] && ! command -v dotnet >/dev/null 2>&1 && [ ! -x "$HOME/.dotnet/dotnet" ]; then
   echo "Instalando el SDK de .NET 10 para las pruebas (solo la primera vez en esta máquina)..."
-  if curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh; then
-    bash /tmp/dotnet-install.sh --channel 10.0 --install-dir "$HOME/.dotnet" >/dev/null 2>&1 \
+  # El proxy de la nube puede rechazar builds.dotnet.microsoft.com (comprobado el 2026-12-17):
+  # entonces se usa el paquete de Ubuntu, cuyos repositorios sí están permitidos.
+  if ! { curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh \
+         && bash /tmp/dotnet-install.sh --channel 10.0 --install-dir "$HOME/.dotnet" >/dev/null 2>&1; }; then
+    rm -rf "$HOME/.dotnet"
+    if [ "$(id -u)" = "0" ] && command -v apt-get >/dev/null 2>&1; then
+      { apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq dotnet-sdk-10.0; } >/dev/null 2>&1
+    fi
+    command -v dotnet >/dev/null 2>&1 \
       || echo "No se pudo instalar .NET: las pruebas de C# quedarán para GitHub Actions."
   fi
 fi

@@ -321,17 +321,21 @@ class Repo:
             return False, "sin remoto 'origin'; ejecuta SETUP.bat"
         if not all(self.url_autorizada(u) for u in urls):
             return False, "'origin' no es el repositorio autorizado"
-        p = self.gh("repo", "view", self.repositorio, "--json", "isPrivate,nameWithOwner")
+        # API REST, no 'gh repo view': en la nube GraphQL está vetado y la REST funciona en ambos entornos.
+        p = self.gh("api", f"repos/{self.repositorio}")
         if p is None and en_la_nube() and self.permitir_publico:
             return True, "nube sin GitHub CLI: destino comprobado por URL, visibilidad sin comprobar"
         if p is None or p.returncode:
             return False, "no se pudo comprobar la visibilidad con GitHub CLI (gh auth login)"
-        d = json.loads(p.stdout)
-        if d.get("nameWithOwner", "").lower() != self.repositorio.lower():
+        try:
+            d = json.loads(p.stdout)
+        except ValueError:
+            return False, "GitHub CLI devolvió una respuesta ilegible; no se sube nada"
+        if str(d.get("full_name", "")).lower() != self.repositorio.lower():
             return False, "el remoto no coincide con el autorizado; no se sube nada"
-        if not d.get("isPrivate") and not self.permitir_publico:
+        if d.get("private") is not True and not self.permitir_publico:
             return False, "el remoto es público y la configuración exige que sea privado; no se sube nada"
-        return True, "privado" if d.get("isPrivate") else "público, autorizado por el usuario"
+        return True, "privado" if d.get("private") is True else "público, autorizado por el usuario"
 
     def _con_credencial(self, *args):
         # Credencial de gh solo para esta orden: no cambia la configuración del usuario.

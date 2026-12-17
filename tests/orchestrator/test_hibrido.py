@@ -1,13 +1,14 @@
 """Trabajo alterno entre el PC y la nube: entorno, tareas ocupadas e integración sin pisarse."""
 import json
 import os
+import shutil
 import subprocess
 import time
 import unittest
 from unittest import mock
 
 from base import ConRepo, escribe
-from comun import C, cola, tarea, verificados
+from comun import C, RAIZ, cola, tarea, verificados
 
 import entorno
 import gestor as G
@@ -59,6 +60,16 @@ class Entorno(unittest.TestCase):
             self.assertEqual(entorno.actual(), "pc")
         with mock.patch.dict(os.environ, {"CLAUDE_CODE_REMOTE": "", "FRENTE_ENTORNO": ""}):
             self.assertEqual(entorno.actual(), "pc" if os.name == "nt" else "remoto")
+
+    def test_hook_de_inicio_valido_y_con_alternativa_a_dotnet_install(self):
+        hook = RAIZ / "tools/sesion_inicio.sh"
+        texto = hook.read_text(encoding="utf-8")
+        self.assertIn("apt-get install -y -qq dotnet-sdk-10.0", texto)  # el proxy de la nube veta builds.dotnet
+        bash = shutil.which("bash")
+        if bash is None:
+            self.skipTest("sin bash")
+        r = subprocess.run([bash, "-n", hook.name], cwd=hook.parent, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
 
 
 class DosSesiones(ConRepo):

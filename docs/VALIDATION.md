@@ -63,10 +63,22 @@ La primera medición, hecha con una traducción a Java, se repitió con .NET: la
 | Claude Code 2.1.348 acepta los argumentos del gestor | Correcto, sin sesión iniciada |
 | Visores 2D y 3D | Comprobados en Chromium, móvil y escritorio |
 
+### Primera sesión real en la nube (17-12-2026, F00-A11)
+
+| Comprobación | Resultado |
+|---|---|
+| El hook se ejecuta al abrir la sesión y dice qué tarea toca | Correcto |
+| Instalador oficial de .NET | Falla: el proxy rechaza `builds.dotnet.microsoft.com` |
+| .NET desde los repositorios de Ubuntu, sin .NET previo | Correcto: 10.0.116 en 26 s, desde el hook |
+| `gh repo view` (GraphQL) | Vetado en la nube; el gestor pasa a `gh api repos/...` (REST) |
+| `git push` a `develop` y a `task/F00-A11-…` por el proxy de Git | Correcto |
+| Pruebas del núcleo con .NET 10.0.116 en Linux | 44 de 44 sobre `d726b53` |
+| Pruebas del gestor | 107 de 107 |
+
 ## Sin probar
 
 - **Alfa 0.3:** quedan la prueba interactiva de la candidata, la build de Windows y las mediciones de fotogramas.
-- **Nube:** que el hook se ejecute al abrir una sesión remota, que instale .NET y que `empezar` suba la rama por el proxy de Git de Claude. Las pruebas lo simulan con dos clones y `FRENTE_ENTORNO`.
+- **Nube:** que el hook con el arreglo de F00-A11 deje .NET listo al abrir una sesión nueva sin intervención. Se probó ejecutándolo a mano tras desinstalar .NET.
 
 ## Solo simulado
 

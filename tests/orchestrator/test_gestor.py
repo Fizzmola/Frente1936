@@ -329,8 +329,17 @@ class Remoto(ConRepo):
         for privado, permitir, esperado in ((True, False, True), (False, False, False), (False, True, True)):
             r._remoto_ok, r.permitir_publico = None, permitir
             r.gh = lambda *a, **k: mock.Mock(returncode=0, stdout=json.dumps(
-                {"isPrivate": privado, "nameWithOwner": "Fizzmola/Frente1936"}))
+                {"private": privado, "full_name": "Fizzmola/Frente1936"}))
             self.assertEqual(r.remoto_verificado()[0], esperado)
+        r._remoto_ok, r.permitir_publico = None, True
+        r.gh = lambda *a, **k: mock.Mock(returncode=0, stdout=json.dumps(
+            {"private": False, "full_name": "otro/Frente1936"}))
+        self.assertFalse(r.remoto_verificado()[0])
+        llamadas = []
+        r._remoto_ok = None
+        r.gh = lambda *a, **k: llamadas.append(a) or mock.Mock(returncode=0, stdout="no es json")
+        self.assertFalse(r.remoto_verificado()[0])
+        self.assertEqual(llamadas, [("api", "repos/Fizzmola/Frente1936")])  # REST: GraphQL no existe en la nube
 
     def test_integrar_solo_avanza_main(self):
         self.preparar(tarea(A), guion=[escribe(A)])
