@@ -52,6 +52,11 @@ namespace Frente.Core
 
         public void Decide(Soldier me, BotView view)
         {
+            if (me.Riding >= 0)
+            {
+                Ride(me, view.World);
+                return;
+            }
             BotMind mind = me.Mind;
             Knowledge know = me.Knowledge;
             Squad squad = view.Squad;
@@ -499,6 +504,23 @@ namespace Frente.Core
             {
                 x = cx;
                 y = sector.Y >= cy ? o.Y1 + gap : o.Y0 - gap;
+            }
+        }
+
+        /// <summary>
+        /// F03-022: un bot montado todavía no sabe usar el camión (F03-026). No conduce y, en cuanto el camión
+        /// se para, se baja y vuelve a sus órdenes. Así nadie se queda sentado si el jugador le deja el asiento.
+        /// </summary>
+        private static void Ride(Soldier me, World world)
+        {
+            Vehicle v = world.Vehicles[me.Riding];
+            me.Intent.Stop();
+            me.Intent.Crouch = false;
+            me.Mind.Reason = "viaja en el camión";
+            if (Math.Abs(v.Speed) < 0.5)
+            {
+                me.Intent.Use = true;
+                me.Mind.Reason = "baja del camión";
             }
         }
 

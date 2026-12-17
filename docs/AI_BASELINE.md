@@ -289,3 +289,23 @@ Conquista 32 contra 32, semillas 1–200. Ejecutar `dotnet run -c Release --proj
 | Belchite provisional | 99–101 | 3,32 % | 0,35 |
 
 El primer trazado concentraba obstáculos junto a las entradas y la plaza, con atascos típicos del 6–8 %. Se quitaron piezas bajas, se despejaron los accesos del patio y se retranqueó el volumen reservado para la iglesia. El test de escenario comprueba el cruce del patio a la calle por las dos puertas y detecta decisiones de los bots dentro de las casas en una partida. La presentación y el recorrido desde el editor siguen pendientes.
+
+## F03-022: camión de transporte en el núcleo (18-12-2026)
+
+Nueva orden de escenario `truck x y rumbo bando`. El rumbo va en grados, como las cámaras: 0 hacia +y y 90 hacia +x. La simetría pone el camión reflejado al otro bando. En el Pueblo hay un camión por bando aparcado detrás de su base (4, 80), fuera de los carriles de las escuadras.
+
+Física de juego, sin terceros:
+
+- **Movimiento.** Modelo de bicicleta: 11 m/s como máximo, 3 m/s² de aceleración, frenada de 7 m/s², 3,6 m de batalla y un volante de ±0,6 rad.
+- **Choques.** Tres círculos de 1,15 m cubren la caja de 6 × 2,2 m. Si la nueva pose toca un muro, el borde, otro camión o a alguien a pie, el camión se queda donde estaba y se para: ni atraviesa ni atropella.
+- **A pie.** Los soldados chocan con el camión.
+- **Subir.** Solo se sube a uno del propio bando, a menos de 2,5 m y casi parado (≤ 1,5 m/s). El primero que sube conduce; los demás van en la caja. Ocho asientos, una escuadra.
+- **Bajar.** Se baja casi parado, por el costado del asiento, por detrás, por el otro costado o por delante, al primer sitio libre.
+- **Montado.** Ni anda, ni dispara, ni venda. Al morir, deja libre el asiento.
+- **Guardado.** Formato 9.
+
+IA: un bot que se queda montado, por ejemplo porque el jugador cambia de soldado, se baja en cuanto el camión se para. Usar el camión a propósito es F03-026.
+
+**Regresión.**
+- Escenarios sin camión: Belchite, Ofensiva, Frente, Asalto 10 y Conquista 32, 20 partidas cada uno. La huella conjunta es idéntica a la de `develop`.
+- Pueblo, con los camiones aparcados: las 600 partidas de las semillas 61–660 dan los mismos ganadores, duraciones, bajas y atasco (3,44 %) que en F03-021. Solo cambia la huella, que ahora incluye la posición de los camiones. Los bots no tropiezan con ellos.

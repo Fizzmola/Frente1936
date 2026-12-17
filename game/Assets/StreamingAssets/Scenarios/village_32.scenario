@@ -16,6 +16,9 @@ wall  97 14 14 18
 # Casa abierta de la calle principal (F03-017): puerta oeste a la calle lateral y puerta este, desplazada,
 # a la calle principal. Atravesarla acerca a la Plaza a cubierto. La simetría crea la del otro bando.
 house 97 40 14 18 x0@9 x1@13
+# Camión de transporte (F03-022) aparcado detrás de la base, fuera de los carriles de las escuadras.
+# Rumbo como las cámaras: 0 hacia +y. La simetría pone el del bando 1 detrás de su base.
+truck 4 80 0 0
 # Barricada rompible (F03-019) que cierra el callejón oeste a la Plaza entre dos manzanas. Una granada
 # a su lado la rompe y abre el paso; la simetría pone la otra en el callejón este del otro bando.
 barricade 80 62 2 8

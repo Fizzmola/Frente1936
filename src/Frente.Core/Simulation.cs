@@ -1106,6 +1106,28 @@ namespace Frente.Core
                 s.X = World.CellX(free);
                 s.Y = World.CellY(free);
             }
+            // Un camión aparcado en la base no está en la rejilla: se aparta en anillos hasta un sitio libre.
+            for (int ring = 1; ring <= 8 && Collides(s.X, s.Y); ring++)
+            {
+                double best = 1e18;
+                double bx = s.X;
+                double by = s.Y;
+                for (int k = 0; k < 8 * ring; k++)
+                {
+                    double a = 2.0 * Math.PI * k / (8 * ring);
+                    double px = s.X + Math.Cos(a) * ring;
+                    double py = s.Y + Math.Sin(a) * ring;
+                    double d = Math.Abs(px - (s.Side == 0 ? World.BaseX[0] : World.BaseX[1]));
+                    if (!Collides(px, py) && d < best)
+                    {
+                        best = d;
+                        bx = px;
+                        by = py;
+                    }
+                }
+                s.X = bx;
+                s.Y = by;
+            }
             s.LookX = s.Side == 0 ? 1.0 : -1.0;
             s.LookY = 0.0;
             s.Alive = true;
@@ -1115,6 +1137,7 @@ namespace Frente.Core
             s.BandageTarget = -1;
             s.RebuildProgress = 0;
             s.RebuildTarget = -1;
+            Vacate(s);
             s.Suppression = 0.0;
             s.Fatigue = 0.0;
             s.Winded = false;

@@ -146,6 +146,9 @@ namespace Frente.Core
         /// <summary>Barricadas rompibles, sin reflejar.</summary>
         public readonly List<Obstacle> Barricades = new List<Obstacle>();
         public const int MaxBarricades = 16;
+        /// <summary>Camiones sin reflejar: posición, rumbo como las cámaras (0 hacia +y, 90 hacia +x) y bando.</summary>
+        public readonly List<double[]> Trucks = new List<double[]>();
+        public const int MaxTrucks = 8;
         public const int MaxCameras = 8;
         public readonly MatchConfig Config = new MatchConfig();
         public double Base0 = 10.0;
@@ -269,6 +272,13 @@ namespace Frente.Core
             }
             if (order.Equals("weapon")) return ReadWeapon(w);
             if (order.Equals("house")) return ReadHouse(w);
+            if (order.Equals("truck"))
+            {
+                if (!Numbers(w, 1, 4) || (At(w, 4) != 0 && At(w, 4) != 1)) return "se esperaba: truck x y rumbo bando";
+                if (Trucks.Count >= MaxTrucks) return "como mucho " + MaxTrucks + " camiones";
+                Trucks.Add(new double[] { At(w, 1), At(w, 2), At(w, 3), At(w, 4) });
+                return "";
+            }
             if (order.Equals("barricade"))
             {
                 if (!Numbers(w, 1, 4)) return "se esperaba: barricade x y ancho alto";
@@ -466,6 +476,19 @@ namespace Frente.Core
                 if (b.X0 < 0 || b.Y0 < 0 || b.X1 > Width || b.Y1 > Height) return "hay una barricada fuera del mapa";
             }
             World world = CreateWorld();
+            foreach (Vehicle v in world.Vehicles)
+            {
+                if (Vehicle.Blocked(world, v.X, v.Y, v.Heading)) return "el camión en " + Plain(v.X) + " " + Plain(v.Y) + " toca un muro o se sale del mapa";
+            }
+            for (int a = 0; a < world.Vehicles.Length; a++)
+            {
+                for (int b = a + 1; b < world.Vehicles.Length; b++)
+                {
+                    Vehicle va = world.Vehicles[a];
+                    Vehicle vb = world.Vehicles[b];
+                    if (va.DistanceTo(vb.X, vb.Y) < Vehicle.Length) return "dos camiones montados uno encima de otro";
+                }
+            }
             Pathfinder finder = new Pathfinder(world);
             foreach (Sector s in world.Sectors)
             {
@@ -533,9 +556,26 @@ namespace Frente.Core
             World world = new World(Width, Height, obstacles, sectors);
             world.Houses = houses;
             world.Barricades = barricades;
+            Vehicle[] trucks = new Vehicle[Trucks.Count * copies];
+            for (int t = 0; t < Trucks.Count; t++)
+            {
+                double[] k = Trucks[t];
+                trucks[t] = new Vehicle(t, (int)k[3], k[0], k[1], TruckHeading(k[2]));
+                if (Mirror) trucks[Trucks.Count + t] = new Vehicle(Trucks.Count + t, 1 - (int)k[3], Width - k[0], Height - k[1], TruckHeading(k[2] + 180.0));
+            }
+            world.Vehicles = trucks;
             world.BaseX[0] = Base0;
             world.BaseX[1] = Base1;
             return world;
+        }
+
+        /// <summary>Rumbo en grados del escenario (0 hacia +y, 90 hacia +x) a radianes del núcleo (0 hacia +x).</summary>
+        public static double TruckHeading(double degrees)
+        {
+            double a = Math.PI / 2.0 - degrees * Math.PI / 180.0;
+            while (a <= -Math.PI) a += 2.0 * Math.PI;
+            while (a > Math.PI) a -= 2.0 * Math.PI;
+            return a;
         }
 
         public Rule[] CreateRules()
@@ -612,6 +652,10 @@ namespace Frente.Core
                 o.Append("house ").Append(Plain(h.X0)).Append(" ").Append(Plain(h.Y0)).Append(" ").Append(Plain(h.X1 - h.X0)).Append(" ").Append(Plain(h.Y1 - h.Y0));
                 foreach (Door d in h.Doors) o.Append(" ").Append(House.EdgeNames[d.Edge]).Append("@").Append(Plain(d.Offset));
                 o.Append("\n");
+            }
+            foreach (double[] k in s.Trucks)
+            {
+                o.Append("truck ").Append(Plain(k[0])).Append(" ").Append(Plain(k[1])).Append(" ").Append(Plain(k[2])).Append(" ").Append(Plain(k[3])).Append("\n");
             }
             foreach (Obstacle b in s.Barricades)
             {

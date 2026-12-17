@@ -440,3 +440,18 @@ La iglesia ocupa su huella anterior, con una nave, puerta rematada en arco y cam
 Se importaron dos mapas de color CC0 a 1024 × 1024. Se comprobaron los MD5 del catálogo de Poly Haven y se registraron los SHA-256 en [el inventario](ASSET_LICENSES.md). La cal se aplica al exterior de las casas huecas y a la nave de la iglesia. El adoquín queda dentro de la Plaza, cuyo borde sigue marcando la captura. Ambos usan las UV en metros del render de escenario.
 
 **Pendiente en Unity.** En Belchite, compara el adoquín desde **F6** y en primera persona. Con **F7**, mira la cal de cerca y comprueba que siga distinta del zócalo de color y del material interior al cruzar el umbral. Regresa al Pueblo de pruebas y comprueba sus materiales habituales. Las pruebas automáticas comprueban el núcleo y la compilación contra firmas de Unity.
+
+## F03-022: camión de transporte en el núcleo (18-12-2026)
+
+Comprobado en la nube con pruebas reales (`tests/Frente.Core.Tests/VehicleTests.cs`, 9 pruebas; 82/82 en total):
+
+- **Escenario.** El camión se lee, se refleja, se valida y se escribe. Se rechazan el bando 2, uno encima de un muro, uno fuera del mapa y dos solapados.
+- **Subir, conducir y bajar.** Un jugador sube, acelera por encima de 8 m/s y choca con un muro sin atravesarlo: el morro se queda en x ≤ 60. Después baja en un sitio libre junto al camión.
+- **Quién puede subir.** Solo los de su bando, cerca de él y con el camión casi parado. En marcha nadie sube ni baja.
+- **Pasajeros.** Viajan en su asiento en cada tic y no disparan aunque lo pidan. Bajan por su costado cuando el camión para.
+- **Choques con soldados.** Se para antes de alguien a pie y nadie atraviesa el camión andando.
+- **Recorrido.** Por el Pueblo va de la base (4, 80) al borde del pueblo (68, 67) por la calle abierta del oeste, sin tocar muros ni a nadie.
+- **Guardado.** Guardar en marcha y cargar da la misma huella y la misma posición 200 tics después.
+- **Bots y bajas.** Un bot que se queda en el asiento baja en cuanto el camión se para. Al morir se libera el asiento.
+
+Unity: **sin cambios aún.** El camión no se dibuja ni se controla hasta F03-023.
