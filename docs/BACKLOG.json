@@ -2123,15 +2123,63 @@
           "texto": "Con la build de Windows generada desde Unity, comprobar la resolución, la cámara y tres repeticiones del caso batalla_64_player."
         }
       ],
-      "estado": "EN CURSO",
+      "estado": "HECHA",
       "intentos": {
         "total": 1,
         "correctivos": 0
       },
       "rama": "task/F03-007-hacer-verificable-la-medicion-de-la-alfa",
       "bloqueos": [],
-      "evidencia": [],
-      "revisiones": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-17T01:27:40+01:00",
+          "intento": 1,
+          "agente": "Codex (pc)",
+          "modelo_observado": null,
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "La candidata muestra el número de versión del proyecto (0.3.0). La medición respeta resolución, cámara, calentamiento, duración y semilla; descarta ejecuciones inválidas y conserva su diagnóstico. Pruebas locales: 34/34 del núcleo, 8/8 de datos y benchmark, y compilación con firmas y ensamblados de Unity 6000.3.23f1. Siguiente paso: prueba interactiva según VALIDATION.md y build manual en Unity, después BENCHMARK.bat --caso batalla_64_player. Rendimiento y Play de la candidata pendientes.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            "README.md",
+            "benchmarks/run.py",
+            "docs/BUILD.md",
+            "docs/PERFORMANCE.md",
+            "docs/VALIDATION.md",
+            "game/Assets/Editor/BuildTool.cs",
+            "game/Assets/Scripts/CameraRig.cs",
+            "game/Assets/Scripts/FrameBenchmark.cs",
+            "game/Assets/Scripts/GameSession.cs",
+            "game/Assets/Scripts/Hud.cs",
+            "game/Assets/Scripts/MainMenu.cs",
+            "game/Assets/Scripts/PlayerInput.cs",
+            "game/Assets/Scripts/Prefs.cs",
+            "game/ProjectSettings/ProjectSettings.asset",
+            "tests/benchmarks/test_benchmarks.py"
+          ],
+          "pruebas": [
+            {
+              "orden": "{python} -m unittest discover -s tests/benchmarks",
+              "codigo": 0,
+              "final": "........\n----------------------------------------------------------------------\nRan 8 tests in 0.020s\n\nOK"
+            },
+            {
+              "orden": "dotnet build tests/Unity.CompileCheck",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n  Todos los proyectos están actualizados para la restauración.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n  Unity.CompileCheck -> <repo>\\artifacts\\bin\\Unity.CompileCheck\\debug\\Unity.CompileCheck.dll\n\nCompilación correcta.\n    0 Advertencia(s)\n    0 Errores\n\nTiempo transcurrido 00:00:00.48"
+            },
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Todos los proyectos están actualizados para la restauración.\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n<repo>\\tests\\Frente.Core.Tests\\BattleTests.cs(495,13): warning xUnit2010: Do not use Assert.False() to check for string equality. Use Assert.NotEqual instead. (https://xunit.net/xunit.analyzers/rules/xUnit2010) [<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj]\n  Frente.Core.Tests -> <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll\nSerie de pruebas para <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\n1 archivos de prueba en total coincidieron con el patrón especificado.\n\nCorrectas! - Con error:     0, Superado:    34, Omitido:     0, Total:    34, Duración: 32 s - Frente.Core.Tests.dll (net10.0)"
+            }
+          ]
+        }
+      ],
+      "revisiones": [
+        "Con la build de Windows generada desde Unity, comprobar la resolución, la cámara y tres repeticiones del caso batalla_64_player."
+      ],
       "notas": ""
     }
   ]
