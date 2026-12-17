@@ -25,3 +25,10 @@
 - **Autor:** looneybits. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). [Ficha original](https://opengameart.org/content/cardoorsfx) consultada el 17-12-2026.
 - **Origen:** `door_closing.wav` de [OpenGameArt](https://opengameart.org/sites/default/files/door_closing.wav). SHA-256 `0f5a47631d8705c583999998f75f4384d555fef3089a4ad61e0484800089576c`.
 - **Uso:** `game/Assets/Resources/Audio/TruckDoor.wav`. Convertido a PCM mono de 16 bits a 44,1 kHz, conservando la duración de 0,713 s y bajando el pico a 0,70. Efecto genérico al subir o bajar del camión. Pendiente comprobar la mezcla en Unity.
+
+## `polyhaven-roof-planks` — tablas envejecidas
+
+- **Autor:** Rob Tuytel / Poly Haven. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). [Ficha original](https://polyhaven.com/a/roof_planks)
+- **Archivo:** `game/Assets/Resources/PolyHavenTimber.jpg`. Mapa de color original a 1K, sin edición. SHA-256 `707666b21699215611bb55e8bcc919e607f58c049202f0fd700d334c59e0bddc`. [Descarga original](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_planks/roof_planks_diff_1k.jpg)
+- **Uso:** madera en marcos, muebles, barricadas y caja del camión. Se comparte un material con tinte cálido. En piezas estáticas, la textura se repite cada 1,5 m. Pendiente comprobar el aspecto en Unity.
+- **Pueblo de pruebas:** reutiliza el adoquín de Belchite en la Plaza y la cal de Poly Haven en las fachadas que dan a la calle y en las casas con interior.

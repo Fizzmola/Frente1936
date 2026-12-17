@@ -318,7 +318,8 @@ namespace Frente.Game
             road = Textured("Camino", new Color(0.76f, 0.66f, 0.48f), new Color(0.67f, 0.58f, 0.41f), 4f, 0.15f, 53);
             square = Textured("Plaza apisonada", new Color(0.8f, 0.74f, 0.6f), new Color(0.71f, 0.66f, 0.53f), 5f, 0.2f, 97);
             burlap = Textured("Arpillera", new Color(0.62f, 0.55f, 0.4f), new Color(0.5f, 0.44f, 0.31f), 6f, 0.25f, 61);
-            wood = Textured("Madera", new Color(0.42f, 0.3f, 0.18f), new Color(0.33f, 0.23f, 0.14f), 8f, 0.1f, 71);
+            wood = ImportedSurface("Tablas envejecidas", "PolyHavenTimber", new Color(0.75f, 0.68f, 0.58f))
+                ?? Textured("Madera", new Color(0.42f, 0.3f, 0.18f), new Color(0.33f, 0.23f, 0.14f), 8f, 0.1f, 71);
             leaves = Textured("Hojas de olivo", new Color(0.4f, 0.44f, 0.3f), new Color(0.3f, 0.35f, 0.24f), 6f, 0.2f, 83);
             innerPlaster = Textured("Encalado interior", new Color(0.7f, 0.66f, 0.58f), new Color(0.6f, 0.55f, 0.47f), 3f, 0.06f, 37);
             tileFloor = Textured("Baldosa de barro", new Color(0.58f, 0.37f, 0.25f), new Color(0.5f, 0.31f, 0.21f), 4f, 0.12f, 89);
@@ -407,7 +408,7 @@ namespace Frente.Game
             if (m == stone) return 1.6f;
             if (m == tiles) return 1.2f;
             if (m == burlap) return 0.6f;
-            if (m == wood) return 1f;
+            if (m == wood) return 1.5f;
             if (m == leaves) return 1.5f;
             return 2f;
         }
@@ -450,7 +451,8 @@ namespace Frente.Game
             float w = (float)world.Width;
             float h = (float)world.Height;
             bool belchite = session.Scenario.Name.StartsWith("Belchite - sector provisional", System.StringComparison.Ordinal);
-            if (belchite)
+            bool village = session.Scenario.Name.StartsWith("Pueblo de pruebas", System.StringComparison.Ordinal);
+            if (belchite || village)
             {
                 if (belchitePlaster == null) belchitePlaster = ImportedSurface("Cal envejecida", "Belchite/PolyHavenPlaster", new Color(0.98f, 0.94f, 0.88f));
                 if (belchitePaving == null) belchitePaving = ImportedSurface("Adoquín de la plaza", "Belchite/PolyHavenCobbles", new Color(0.90f, 0.87f, 0.80f));
@@ -465,7 +467,7 @@ namespace Frente.Game
             Static(Shapes.Cube, new Vector3(w / 2f, -0.04f, h / 2f), Quaternion.identity, new Vector3(w + 16f, 0.1f, h + 16f), ground);
 
             Roads(world);
-            CaptureZones(world, belchite ? belchitePaving : null);
+            CaptureZones(world, belchite || village ? belchitePaving : null);
             List<Obstacle> houseWalls = new List<Obstacle>();
             foreach (House hs in world.Houses) houseWalls.AddRange(hs.Walls());
             foreach (Obstacle o in world.Obstacles)
@@ -477,7 +479,7 @@ namespace Frente.Game
                 // F03-034: los sacos del Ingeniero también tienen el suyo (BuildSandbags): aparecen al levantarlos.
                 if (IsSandbagBody(world, o)) continue;
                 if (o.Tall && belchite) BelchiteBuilding(o);
-                else if (o.Tall) Building(o);
+                else if (o.Tall) Building(o, village ? belchitePlaster : null);
                 else Cover(o);
             }
             Countryside(w, h);
@@ -487,7 +489,7 @@ namespace Frente.Game
             Laundry();
             flags = new GameObject[world.Sectors.Length][];
             for (int i = 0; i < world.Sectors.Length; i++) Flagpole(i, world.Sectors[i]);
-            Material houseExterior = belchite ? (belchitePlaster ?? plaster) : plaster;
+            Material houseExterior = belchite || village ? (belchitePlaster ?? plaster) : plaster;
             foreach (House hs in world.Houses) BuildHouse(hs, houseExterior);
             if (belchite) BelchitePatio();
             Flush();
@@ -630,7 +632,9 @@ namespace Frente.Game
                 Vector3 c = session.ToWorld(s.X, s.Y);
                 float r = (float)s.Radius;
                 Material surface = s.Name == "Plaza" && plazaPaving != null ? plazaPaving : square;
-                Static(Shapes.Disc, c + Vector3.up * 0.0225f, Quaternion.identity, new Vector3(r * 2f, 0.045f, r * 2f), surface);
+                // El adoquín queda por encima de las rodadas del camino central.
+                float depth = surface == plazaPaving ? 0.056f : 0.045f;
+                Static(Shapes.Disc, c + Vector3.up * (depth / 2f), Quaternion.identity, new Vector3(r * 2f, depth, r * 2f), surface);
                 int stones = Mathf.Max(16, Mathf.RoundToInt(Mathf.PI * 2f * r / 0.95f));
                 for (int k = 0; k < stones; k++)
                 {
@@ -698,7 +702,7 @@ namespace Frente.Game
         /// Una pieza alta del núcleo: casa encalada con tejado, casa en ruinas o tapia de piedra.
         /// La planta es exactamente la del núcleo; la altura es solo visual.
         /// </summary>
-        private void Building(Obstacle o)
+        private void Building(Obstacle o, Material streetPlaster)
         {
             Vector3 center = session.ToWorld((o.X0 + o.X1) / 2.0, (o.Y0 + o.Y1) / 2.0);
             float sx = (float)(o.X1 - o.X0);
@@ -716,7 +720,8 @@ namespace Frente.Game
             bool ruined = random.NextDouble() < (front ? 0.08 : 0.3);
             int floors = sx * sz > 180f ? 2 : 1;
             float height = floors * 3.1f + 0.5f;
-            Material walls = random.NextDouble() < (front ? 0.04 : 0.25) ? stone : plaster;
+            Material facing = front && streetPlaster != null ? streetPlaster : plaster;
+            Material walls = random.NextDouble() < (front ? 0.04 : 0.25) ? stone : facing;
             if (walls == stone)
             {
                 Static(Shapes.Cube, center + Vector3.up * 0.4f, Quaternion.identity, new Vector3(sx + 0.1f, 0.8f, sz + 0.1f), stone);

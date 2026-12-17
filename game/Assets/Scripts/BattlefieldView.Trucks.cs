@@ -78,7 +78,6 @@ namespace Frente.Game
             t.Root = go.transform;
             Material paint = Paint(TruckPaint[v.Side & 1]);
             Material dark = Paint(new Color(0.09f, 0.09f, 0.08f));
-            Material wood = Paint(new Color(0.42f, 0.3f, 0.18f));
             Material woodDark = Paint(new Color(0.34f, 0.24f, 0.14f));
             Material tire = Paint(new Color(0.07f, 0.07f, 0.07f));
             Material rim = Paint(new Color(0.5f, 0.45f, 0.35f));
