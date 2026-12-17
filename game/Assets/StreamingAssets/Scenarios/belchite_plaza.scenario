@@ -24,8 +24,9 @@ wall 92 44 16 6
 sector Calle 100 28 11
 sector Plaza 100 72 12
 sector Patios 100 116 11
-camera Plaza 100 93 13 180 22
-camera Patio 57 57 1.7 90 0
+camera Plaza 112 90 12 198 14
+camera Patio 51 55.5 1.7 100 0
+camera Ruinas 69 105 2.25 155 0
 mode conquest
 minutes 20
 force 0 32 200

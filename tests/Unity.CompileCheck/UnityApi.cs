@@ -31,9 +31,11 @@ namespace UnityEngine
         public void SetActive(bool value) { }
         public T AddComponent<T>() where T : Component { return null; }
         public T GetComponent<T>() { return default(T); }
+        public T GetComponentInChildren<T>() { return default(T); }
         public T[] GetComponentsInChildren<T>(bool includeInactive) { return null; }
         public static GameObject CreatePrimitive(PrimitiveType type) { return null; }
     }
+    public static class Resources { public static T Load<T>(string path) where T : Object { return null; } }
     public enum PrimitiveType { Sphere, Capsule, Cylinder, Cube, Plane, Quad }
     public class Transform : Component
     {

@@ -12,17 +12,17 @@ El sector provisional sirve para validar una partida antes de fijar el lugar y l
 
 `belchite_plaza.scenario` es un mapa de Conquista de 200 × 144 m para 32 contra 32. Los tres objetivos son Calle, Plaza y Patios. La planta simétrica, los patios, las casas y la posición reservada para la iglesia son de confianza C. Los muros separados de la calle dejan pasos entre las ruinas. En la casa del patio oeste se entra por (64, 57) y se sale por (82, 57) hacia la calle y la plaza.
 
-En Unity, abre **Belchite - sector provisional (no reconstrucción histórica)** en Partida personalizada. En cámara libre, **F6** encuadra la plaza y **F7** el patio oeste, mirando a la puerta. Sigue el paso por la casa y el desvío de la calle en ruinas en primera y tercera persona. La iglesia tiene un volumen provisional. La fachada y las siluetas de las ruinas se afinan en F03-025.
+En Unity, abre **Belchite - sector provisional (no reconstrucción histórica)** en Partida personalizada. En cámara libre, **F6** encuadra la plaza y el campanario, **F7** el patio oeste con sus cajas y **F8** la calle en ruinas. Sigue el paso por la casa y el desvío de la calle en primera y tercera persona. La fachada, la torre y los muros desmochados son provisionales y respetan la planta del escenario.
 
 ### Recursos comunitarios candidatos para la pasada gráfica
 
-Licencias verificadas en la fuente el 17-12-2026. Estos recursos cuestan 0 €, se pueden redistribuir y todavía están pendientes de importación. CC0 no exige atribución. Si usamos alguna pieza, se registrará con su autor y las modificaciones en el inventario de recursos.
+Licencias verificadas en la fuente el 17-12-2026. Los recursos listados cuestan 0 € y se pueden redistribuir. La caja de Kenney ya forma parte del patio. Su procedencia y sus modificaciones están en el [registro de recursos](ASSET_LICENSES.md). El resto queda como candidato.
 
 | Recurso | Autor | Licencia | Dónde probarlo |
 |---|---|---|---|
 | [Plaster Stone Wall 01](https://polyhaven.com/a/plaster_stone_wall_01) | Charlotte Baglioni / Poly Haven | CC0 | Cal envejecida de fachada. Empezar por mapas de color y normal a 1K |
 | [Cobblestone 01](https://polyhaven.com/a/cobblestone_01) | Rob Tuytel / Poly Haven | CC0 | Adoquín localizado en plaza y pasos interiores |
-| [Survival Kit](https://kenney.nl/assets/survival-kit) | Kenney | CC0 | Probar caja, barril o cubo como decoración de patio con la colisión del escenario |
+| [Survival Kit](https://kenney.nl/assets/survival-kit) | Kenney | CC0 | Caja importada para el patio oeste. Barril y cubo como candidatos |
 | [Fantasy Props MegaKit, versión gratuita](https://quaternius.itch.io/fantasy-props-megakit) | Quaternius | CC0 | Evaluar piezas de madera o mobiliario de la edición gratuita que encajen con el estilo |
 
 ## Confianza de cada elemento
