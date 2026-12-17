@@ -4947,15 +4947,63 @@
           "texto": "En espectador, ver a un Ingeniero bot levantar sacos junto a un sector y a los suyos cubrirse tras ellos."
         }
       ],
-      "estado": "EN CURSO",
+      "estado": "HECHA",
       "intentos": {
         "total": 1,
         "correctivos": 0
       },
       "rama": "task/F03-034-clase-ingeniero-con-sacos-terreros-en-pu",
       "bloqueos": [],
-      "evidencia": [],
-      "revisiones": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-17T17:23:20+01:00",
+          "intento": 1,
+          "agente": "Codex (pc)",
+          "modelo_observado": null,
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Retomado el WIP b0c3282 de Claude. El Ingeniero construye sacos en 8 s con guardado, IA y presentación. Anclajes de 3 m junto a los bordes, sin cambiar la medición. Pueblo 600 partidas: 312–288 (52,0 %), atasco 3,53 % (3,62 / 3,48 / 3,48 frente a 3,94 / 3,87 / 4,02), menos de 3,8 % en cada lote. 6/6 pruebas dirigidas, transitable el eje de la calle; CompileCheck 0/0. Pendiente el editor de Unity, recorrido 18. F03-035 vestimenta es el siguiente avance de contenido.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            "docs/AI_BASELINE.md",
+            "docs/VALIDATION.md",
+            "game/Assets/Scripts/BattlefieldView.cs",
+            "game/Assets/Scripts/Gunsmith.cs",
+            "game/Assets/Scripts/Hud.cs",
+            "game/Assets/Scripts/MainMenu.cs",
+            "game/Assets/Scripts/Records.cs",
+            "game/Assets/StreamingAssets/Scenarios/village_32.scenario",
+            "src/Frente.Core/BotBrain.cs",
+            "src/Frente.Core/Scenario.cs",
+            "src/Frente.Core/Simulation.cs",
+            "src/Frente.Core/StateCodec.cs",
+            "src/Frente.Core/Weapon.cs",
+            "src/Frente.Core/World.cs",
+            "tests/Frente.Core.Tests/EngineerTests.cs"
+          ],
+          "pruebas": [
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Todos los proyectos están actualizados para la restauración.\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n<repo>\\tests\\Frente.Core.Tests\\FootAiTests.cs(32,28): warning xUnit1013: Public method 'PingPong' on test class 'FootAiTests' should be marked as a Theory. Reduce the visibility of the method, or add a Theory attribute to the method. (https://xunit.net/xunit.analyzers/rules/xUnit1013) [<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj]\n  Frente.Core.Tests -> <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll\nSerie de pruebas para <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\n1 archivos de prueba en total coincidieron con el patrón especificado.\n\nCorrectas! - Con error:     0, Superado:   106, Omitido:     0, Total:   106, Duración: 44 s - Frente.Core.Tests.dll (net10.0)"
+            },
+            {
+              "orden": "dotnet build tests/Unity.CompileCheck",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n  Todos los proyectos están actualizados para la restauración.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n  Unity.CompileCheck -> <repo>\\artifacts\\bin\\Unity.CompileCheck\\debug\\Unity.CompileCheck.dll\n\nCompilación correcta.\n    0 Advertencia(s)\n    0 Errores\n\nTiempo transcurrido 00:00:01.00"
+            },
+            {
+              "orden": "{python} -m unittest discover -s tests/benchmarks",
+              "codigo": 0,
+              "final": ".............\n----------------------------------------------------------------------\nRan 13 tests in 3.916s\n\nOK"
+            }
+          ]
+        }
+      ],
+      "revisiones": [
+        "En espectador, ver a un Ingeniero bot levantar sacos junto a un sector y a los suyos cubrirse tras ellos."
+      ],
       "notas": "Bloque C del usuario. PRODUCT_PRIORITIES: Ingeniero de campaña.",
       "entorno": "cualquiera"
     },

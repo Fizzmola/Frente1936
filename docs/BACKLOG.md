@@ -70,7 +70,7 @@
 | F03-031 | HECHA | 2 | COMPLEJO | Mapa grande con planta común, leyenda y órdenes de jefe sobre sectores | F03-029 | — |
 | F03-032 | HECHA | 2 | COMPLEJO | Pistola secundaria en el núcleo para Apoyo y Sanitario | F03-031 | — |
 | F03-033 | HECHA | 2 | NORMAL | Pistola en Unity: tecla, modelo, mira, recarga, sonido y HUD | F03-032 | — |
-| F03-034 | EN CURSO | 2 | CRITICO | Clase Ingeniero con sacos terreros en puntos marcados | F03-032 | — |
+| F03-034 | HECHA | 2 | CRITICO | Clase Ingeniero con sacos terreros en puntos marcados | F03-032 | — |
 | F03-035 | PENDIENTE | 2 | NORMAL | Vestimenta y accesorios por clase y bando con referencias | F03-034 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
@@ -148,19 +148,6 @@ Tras bajar la escuadra, un bot del bando (o el propio conductor, que luego vuelv
 - (revision) En Unity, en espectador, ver el camión volver vacío a la base y salir otra vez.
 
 **Notas:** Límite medido en F03-026: el camión se queda en el desembarco y casi solo hace un viaje.
-
-## F03-034 · Clase Ingeniero con sacos terreros en puntos marcados
-
-Quinta clase, Ingeniero: carabina y una pala; puede levantar un parapeto de sacos (obstáculo bajo) en anclajes marcados del escenario, con tiempo quieto y una vez por anclaje; los bots lo usan cerca de su objetivo. Apoyo conserva la reparación de la barricada.
-
-**Fuera de alcance:** Suministros por camión, cierres rompibles y barricadas nuevas (bloque D); presentación Unity (F03-035).
-
-**Aceptación:**
-
-- (pruebas) Pruebas de colocación (anclaje, hueco libre, tiempo, una vez, guardado) y de navegación local tras colocar; en el Pueblo, equilibrio entre 45 y 55 % y atasco ≤ 3,8 %.
-- (revision) En espectador, ver a un Ingeniero bot levantar sacos junto a un sector y a los suyos cubrirse tras ellos.
-
-**Notas:** Bloque C del usuario. PRODUCT_PRIORITIES: Ingeniero de campaña.
 
 ## F03-035 · Vestimenta y accesorios por clase y bando con referencias
 
