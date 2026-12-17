@@ -58,7 +58,7 @@
 | F03-019 | HECHA | 2 | CRITICO | Barricada rompible en el núcleo | F03-017 | — |
 | F03-020 | HECHA | 2 | NORMAL | Barricada en Unity: rotura, polvo y sonido | F03-019, F03-018 | — |
 | F03-021 | HECHA | 2 | COMPLEJO | Apoyo reconstruye la barricada una vez por partida | F03-020 | — |
-| F03-022 | PENDIENTE | 3 | CRITICO | Camión de transporte en el núcleo | F03-021 | — |
+| F03-022 | EN CURSO | 3 | CRITICO | Camión de transporte en el núcleo | F03-021 | — |
 | F03-023 | PENDIENTE | 3 | NORMAL | Camión en Unity: subir, conducir y bajar | F03-022 | — |
 | F03-024 | PENDIENTE | 3 | COMPLEJO | Sector provisional de Belchite: plaza, calle en ruinas y patios | F03-021 | — |
 | F03-025 | PENDIENTE | 3 | NORMAL | Belchite en Unity: ruinas, iglesia y puntos de cámara | F03-024, F03-020 | — |
