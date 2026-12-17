@@ -1,4 +1,4 @@
-using Frente.Core;
+﻿using Frente.Core;
 using UnityEngine;
 
 namespace Frente.Game
@@ -20,6 +20,8 @@ namespace Frente.Game
         /// <summary>El jugador está apuntando.</summary>
         public bool Aiming { get; private set; }
         public bool ScopeActive { get; private set; }
+        /// <summary>Posición de la cámara en el último fotograma, para que la mira converja.</summary>
+        public Vector3 CameraPosition { get { return cam != null ? cam.transform.position : Vector3.zero; } }
         public bool BinocularsActive { get; private set; }
         public Transform CameraTransform { get { return cam.transform; } }
 

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using Frente.Core;
@@ -239,11 +239,22 @@ namespace Frente.Game
             rig.PlayAgain();
         }
 
+        /// <summary>Entrenamiento: suelta el soldado actual y entra con las preferencias.</summary>
+        public void Redeploy()
+        {
+            if (Seat == null || Sim == null) return;
+            ApplyDeploymentPreferences();
+            Seat.Leave(Sim);
+            Seat.Enter(Sim);
+            rig.PlayAgain();
+        }
+
         public void ApplyDeploymentPreferences()
         {
             if (Seat == null) return;
             Seat.WantedSquad = WantedSquad;
             Seat.WantedKind = WantedKind;
+            Seat.ClassFirst = WantedKind >= 0;
             Seat.WantedLeader = WantLeader;
         }
 

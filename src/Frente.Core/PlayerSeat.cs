@@ -1,4 +1,4 @@
-namespace Frente.Core
+﻿namespace Frente.Core
 {
     /// <summary>
     /// La plaza de un jugador: a qué soldado controla y cómo pasa a otro vivo de su bando.
@@ -16,6 +16,10 @@ namespace Frente.Core
         /// <summary>Escuadra y clase preferidas; -1 si da igual.</summary>
         public int WantedSquad = -1;
         public int WantedKind = -1;
+        /// <summary>La clase pedida pesa más que la escuadra y la función. El despliegue lo activa al
+        /// elegir clase: el Ingeniero y el Francotirador son plazas únicas y se perdían frente a
+        /// cualquier puesto de la escuadra anterior.</summary>
+        public bool ClassFirst;
         /// <summary>Jefe, fila o indistinto si no se ha indicado.</summary>
         public bool? WantedLeader;
         /// <summary>Pasos de espera tras caer, para entender qué ha pasado y poder elegir.</summary>
@@ -86,9 +90,19 @@ namespace Frente.Core
                 Soldier s = sim.Soldiers[(start + i + count) % count];
                 if (s.Side != Side || !s.Alive || s.Id == current) continue;
                 if (s.ControllerId != Soldier.AiController && s.ControllerId != ControllerId) continue;
-                int rank = s.SquadIndex == squad ? 0 : 2;
-                if (WantedKind >= 0 && s.Kind != WantedKind) rank++;
-                if (leader.HasValue && leader.Value != (s.Role == Role.Leader)) rank += 4;
+                int rank;
+                if (ClassFirst)
+                {
+                    rank = s.SquadIndex == squad ? 0 : 1;
+                    if (leader.HasValue && leader.Value != (s.Role == Role.Leader)) rank += 2;
+                    if (WantedKind >= 0 && s.Kind != WantedKind) rank += 4;
+                }
+                else
+                {
+                    rank = s.SquadIndex == squad ? 0 : 2;
+                    if (WantedKind >= 0 && s.Kind != WantedKind) rank++;
+                    if (leader.HasValue && leader.Value != (s.Role == Role.Leader)) rank += 4;
+                }
                 if (rank >= bestRank) continue;
                 selected = s.Id;
                 bestRank = rank;

@@ -1,4 +1,4 @@
-using Frente.Core;
+﻿using Frente.Core;
 using UnityEngine;
 
 namespace Frente.Game
@@ -243,6 +243,17 @@ namespace Frente.Game
             Vector3 move = heading * new Vector3(travel.x, 0f, travel.y);
             intent.LookX = look.x;
             intent.LookY = -look.z;
+            // En tercera persona la cámara va al hombro: el cañón apunta a lo que hay bajo la cruz.
+            if (rig.Mode == ViewMode.ThirdPerson && !riding)
+            {
+                Vector3 eye = rig.CameraPosition;
+                double aimX, aimY;
+                if (session.Sim.ConvergeAim(mine, eye.x, session.Sim.World.Height - eye.z, look.x, -look.z, out aimX, out aimY))
+                {
+                    intent.LookX = aimX;
+                    intent.LookY = aimY;
+                }
+            }
             intent.MoveX = move.x;
             intent.MoveY = -move.z;
             intent.Aim = rig.Aiming && !Busy;

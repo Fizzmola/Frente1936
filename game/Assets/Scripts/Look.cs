@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace Frente.Game
 {
@@ -148,6 +148,8 @@ namespace Frente.Game
         {
             Color before = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, alpha * before.a);
+            // Tras recargar los scripts en el editor la textura estática puede haberse destruido.
+            if (fadeRight == null) fadeRight = Ramp(true);
             GUI.DrawTexture(area, fadeRight);
             GUI.color = before;
         }
@@ -156,6 +158,8 @@ namespace Frente.Game
         {
             Color before = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, alpha * before.a);
+            // Tras recargar los scripts en el editor la textura estática puede haberse destruido.
+            if (fadeUp == null) fadeUp = Ramp(false);
             GUI.DrawTexture(area, fadeUp);
             GUI.color = before;
         }

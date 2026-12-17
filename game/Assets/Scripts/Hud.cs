@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Frente.Core;
 using UnityEngine;
 
@@ -870,7 +870,7 @@ namespace Frente.Game
             }
 
             // Lista de escuadras y soldados.
-            Rect list = new Rect(map.xMax + 30f, 130f, width - map.xMax - 80f, height - 260f);
+            Rect list = new Rect(map.xMax + 30f, 130f, width - map.xMax - 80f, height - 290f);
             Look.Panel(list);
             Look.Text(new Rect(list.x + 16f, list.y + 10f, list.width, 22f), "Pulsa una escuadra en el mapa o un soldado de la lista", Look.Tiny, Look.PaperDim);
             GUI.BeginGroup(new Rect(list.x + 10f, list.y + 34f, list.width - 20f, list.height - 44f));
@@ -928,6 +928,10 @@ namespace Frente.Game
             }
             int kindIndex = Mathf.Max(0, classes.IndexOf(session.WantedKind));
             int kind = classes[kindIndex];
+            // Plazas por clase: libres, ocupadas por otro jugador o caídas a la espera de reaparecer.
+            Look.Text(new Rect(list.x, by - 52f, list.width, 20f), SlotSummary(sim, side), Look.Tiny, Look.PaperDim);
+            string slotNote = kind < 0 ? "" : SlotState(sim, side, kind);
+            Look.Text(new Rect(list.x, by - 30f, list.width, 22f), slotNote, Look.Small, slotNote.StartsWith("Libre") ? Look.Good : Look.Gold);
             int step = Look.Stepper(new Rect(list.x, by, bw, 40f), "Clase", kind < 0 ? "Cualquiera" : ClassName[kind]);
             if (step != 0)
             {
@@ -941,6 +945,7 @@ namespace Frente.Game
             if (roleStep != 0) session.WantLeader = !session.WantLeader;
             if (step != 0 || roleStep != 0) session.ApplyDeploymentPreferences();
             string label2 = "DESPLEGAR" + (session.WantedSquad >= 0 ? " CON LA ESCUADRA " + (session.WantedSquad + 1) : "");
+            if (!first && session.Seat.SoldierId >= 0 && !config.Training) label2 = "GUARDAR PARA LA PRÓXIMA REAPARICIÓN";
             if (!first && session.Seat.SoldierId < 0)
             {
                 int left = Mathf.Max(0, session.Seat.WaitingUntil - sim.Tick + Simulation.TicksPerSecond - 1) / Simulation.TicksPerSecond;
@@ -951,9 +956,51 @@ namespace Frente.Game
             if (!first && session.Seat.SoldierId >= 0 && Look.Button(new Rect(50f, height - 66f, 260f, 50f), "Cerrar (" + Keys.Name(Act.Deploy) + ")")) input.OpenDeployment(false);
         }
 
+        /// <summary>Resumen de plazas libres por clase, en el orden de la plantilla.</summary>
+        private static string SlotSummary(Simulation sim, int side)
+        {
+            System.Text.StringBuilder text = new System.Text.StringBuilder("Plazas libres: ");
+            for (int kind = 0; kind < ClassName.Length; kind++)
+            {
+                int total = 0, free = 0;
+                foreach (Soldier s in sim.Soldiers)
+                {
+                    if (s.Side != side || s.Kind != kind) continue;
+                    total++;
+                    if (s.Alive && s.ControllerId == Soldier.AiController) free++;
+                }
+                if (total == 0) continue;
+                if (text.Length > 15) text.Append(" · ");
+                text.Append(ClassName[kind]).Append(' ').Append(free).Append('/').Append(total);
+            }
+            return text.ToString();
+        }
+
+        /// <summary>Qué pasará al pedir esta clase: si hay plaza, en qué escuadra; si no, por qué.</summary>
+        private static string SlotState(Simulation sim, int side, int kind)
+        {
+            int free = 0, fallen = 0, total = 0, squad = -1;
+            foreach (Soldier s in sim.Soldiers)
+            {
+                if (s.Side != side || s.Kind != kind) continue;
+                total++;
+                if (!s.Alive) fallen++;
+                else if (s.ControllerId == Soldier.AiController)
+                {
+                    free++;
+                    if (squad < 0) squad = s.SquadIndex;
+                }
+            }
+            if (free > 0) return "Libre: " + ClassName[kind] + " en la escuadra " + (squad + 1) + (total == 1 ? " (plaza única)" : "");
+            if (fallen > 0) return ClassName[kind] + ": plaza caída, vuelve a estar libre al reaparecer";
+            return ClassName[kind] + ": plaza ocupada por otro jugador; entrarás con otra clase";
+        }
+
         private void Join(bool first, int soldierId)
         {
-            if (first || session.Seat.SoldierId < 0 || soldierId >= 0) session.Deploy(soldierId);
+            // En el entrenamiento se cambia de clase al momento, sin esperar a caer.
+            if (!first && soldierId < 0 && session.Seat.SoldierId >= 0 && session.Scenario.Config.Training) session.Redeploy();
+            else if (first || session.Seat.SoldierId < 0 || soldierId >= 0) session.Deploy(soldierId);
             input.OpenDeployment(false);
             input.Resume();
         }
