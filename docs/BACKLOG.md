@@ -48,7 +48,7 @@
 | F00-A11 | HECHA | 1 | LIGERO | Arranque real en sesiones de la nube | F00-A10 | — |
 | F00-A12 | HECHA | 1 | LIGERO | Exigir el SDK 10 de .NET en el arranque de la nube | F00-A11 | — |
 | F03-011 | HECHA | 1 | NORMAL | Pueblo legible: calle principal, Plaza y puntos de cámara | F03-010 | — |
-| F03-012 | EN CURSO | 1 | NORMAL | Sprint, postura y apuntado con ayuda visible | F03-011 | — |
+| F03-012 | HECHA | 1 | NORMAL | Sprint, postura y apuntado con ayuda visible | F03-011 | — |
 | F03-013 | PENDIENTE | 1 | CRITICO | Clase Sanitario en el núcleo | F03-010 | — |
 | F03-014 | PENDIENTE | 1 | NORMAL | Sanitario jugable en Unity | F03-013, F03-012 | — |
 | F03-015 | PENDIENTE | 1 | CRITICO | Granada de mano en el núcleo | F03-013 | — |
@@ -116,19 +116,6 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
-
-## F03-012 · Sprint, postura y apuntado con ayuda visible
-
-Revisar cómo se sienten el sprint, el cambio de postura y el apuntado en primera y tercera persona y dejar los controles visibles en pantalla, con las teclas asignadas reales.
-
-**Fuera de alcance:** Nuevas acciones, reglas de movimiento del núcleo salvo un error claro.
-
-**Aceptación:**
-
-- (pruebas) El proyecto compila contra las firmas de Unity y las pruebas del núcleo siguen pasando.
-- (revision) En Unity: sprint, agacharse, tumbarse y apuntar se notan y la ayuda muestra las teclas reasignadas.
-
-**Notas:** Bloque 1 pedido por el usuario el 2026-12-17: Pueblo renovado, controles, clases y un arma nueva.
 
 ## F03-013 · Clase Sanitario en el núcleo
 
