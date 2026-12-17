@@ -65,7 +65,7 @@
 | F03-026 | HECHA | 3 | COMPLEJO | Los bots usan el camión para llevar la escuadra al borde del pueblo | F03-022, F03-024 | — |
 | F03-027 | HECHA | 3 | NORMAL | Cal y adoquines CC0 en el Belchite provisional | F03-025 | — |
 | F03-028 | PENDIENTE | 3 | COMPLEJO | El camión vacío vuelve a su base tras el desembarco | F03-026 | — |
-| F03-029 | PENDIENTE | 1 | CRITICO | IA a pie: corregir casos torpes reproducibles en el Pueblo | F03-026 | — |
+| F03-029 | EN CURSO | 1 | CRITICO | IA a pie: corregir casos torpes reproducibles en el Pueblo | F03-026 | — |
 | F03-030 | PENDIENTE | 1 | NORMAL | Repaso de básicos del jugador: movimiento, posturas, apuntado, miras, recarga y sonido | F03-026 | — |
 | F03-031 | PENDIENTE | 2 | COMPLEJO | Mapa grande con planta común, leyenda y órdenes de jefe sobre sectores | F03-029 | — |
 
