@@ -47,6 +47,9 @@ namespace Frente.Core
         /// <summary>Saltos bajo amenaza en el turno propio, y cuántos con la otra mitad cubriendo.</summary>
         public int Bounds;
         public int CoveredBounds;
+        /// <summary>Decisiones tomadas en una calle, y cuántas amenazado y sin cobertura (F02-013).</summary>
+        public int StreetDecisions;
+        public int ExposedStreetDecisions;
         public int TravelDecisions;
         public int StuckDecisions;
         public int ThreatenedDecisions;
@@ -379,6 +382,8 @@ namespace Frente.Core
                 Metrics.Bounds++;
                 if (s.Mind.BoundCovered) Metrics.CoveredBounds++;
             }
+            if (s.Mind.InStreet) Metrics.StreetDecisions++;
+            if (s.Mind.StreetExposed) Metrics.ExposedStreetDecisions++;
             if (s.Mind.Action != before)
             {
                 Metrics.ActionChanges++;

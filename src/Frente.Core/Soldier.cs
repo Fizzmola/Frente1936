@@ -263,6 +263,9 @@ namespace Frente.Core
         /// <summary>Solo para medir: en su última decisión saltó bajo amenaza y si la otra mitad le cubría. No se guarda.</summary>
         public bool Bounding;
         public bool BoundCovered;
+        /// <summary>Solo para medir: decidió en una calle, y si además estaba amenazado sin nada que le cubriera.</summary>
+        public bool InStreet;
+        public bool StreetExposed;
 
         public void Sync(StateCodec c)
         {

@@ -188,6 +188,8 @@ namespace Frente.Core
             }
             mind.Bounding = bound && best == BotAction.Advance;
             mind.BoundCovered = covered;
+            mind.InStreet = world.IsStreet(world.CellAt(me.X, me.Y));
+            mind.StreetExposed = mind.InStreet && threatened && cover == 0;
             if (best != mind.Action) mind.ActionSince = tick;
             mind.Action = best;
             mind.Reason = reason;

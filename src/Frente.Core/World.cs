@@ -116,6 +116,9 @@ namespace Frente.Core
         public readonly int Rows;
         private readonly bool[] blocked;
         private readonly bool[] nearObstacle;
+        /// <summary>Calle: suelo libre entre edificios, sin nada al lado que proteja. Es geometría del mapa, la conoce todo el mundo.</summary>
+        private readonly bool[] street;
+        private const double StreetReach = 10.0;
 
         public World(double width, double height, Obstacle[] obstacles, Sector[] sectors)
         {
@@ -155,6 +158,21 @@ namespace Frente.Core
                     if (Inside(o, x, y, 2.6)) nearObstacle[cell] = true;
                 }
             }
+            street = new bool[Columns * Rows];
+            for (int cell = 0; cell < street.Length; cell++)
+            {
+                if (blocked[cell] || nearObstacle[cell]) continue;
+                double x = CellX(cell);
+                double y = CellY(cell);
+                foreach (Obstacle o in tall)
+                {
+                    if (Inside(o, x, y, StreetReach))
+                    {
+                        street[cell] = true;
+                        break;
+                    }
+                }
+            }
         }
 
         private static bool Inside(Obstacle o, double x, double y, double margin)
@@ -187,6 +205,11 @@ namespace Frente.Core
         public bool IsCoverCell(int cell)
         {
             return !blocked[cell] && nearObstacle[cell];
+        }
+
+        public bool IsStreet(int cell)
+        {
+            return street[cell];
         }
 
         public bool Collides(double x, double y)
