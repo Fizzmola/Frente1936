@@ -43,7 +43,7 @@
 | F02-012 | HECHA | 2 | CRITICO | Escuadras que se cubren al avanzar | F02-010 | — |
 | F02-013 | HECHA | 2 | COMPLEJO | Combate en calles | F02-010 | — |
 | F03-008 | HECHA | 2 | NORMAL | Heridas y vendaje | — | — |
-| F03-009 | EN CURSO | 2 | LIGERO | Documentar la alfa 0.3 | F03-007 | — |
+| F03-009 | HECHA | 2 | LIGERO | Documentar la alfa 0.3 | F03-007 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
@@ -107,15 +107,3 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
-
-## F03-009 · Documentar la alfa 0.3
-
-BACKLOG.md, AI_BASELINE.md y STATUS.md reflejan lo hecho en la alfa 0.3 con las cifras medidas, sin repetir lo que ya digan.
-
-**Fuera de alcance:** Cambiar código.
-
-**Aceptación:**
-
-- (pruebas) Los documentos citan solo cifras que estén en VALIDATION.md o en la evidencia de BACKLOG.json.
-
-**Notas:** Alfa 0.3, añadida desde la sesión interactiva del 17-12-2026.
