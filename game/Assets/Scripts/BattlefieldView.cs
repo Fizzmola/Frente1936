@@ -65,6 +65,17 @@ namespace Frente.Game
         private Material leaves;
         private Material dryGrass;
         private Material skybox;
+        private Material square;
+        /// <summary>Tramos del camino principal en coordenadas de Unity: pares a, b.</summary>
+        private readonly List<Vector3> streets = new List<Vector3>();
+        private sealed class FrontHouse
+        {
+            public Vector3 Center;
+            public float Sx, Sz;
+            /// <summary>Dirección horizontal desde la casa hacia el camino o la plaza más cercanos.</summary>
+            public Vector3 Toward;
+        }
+        private readonly List<FrontHouse> frontHouses = new List<FrontHouse>();
         private Light sun;
         private bool listening;
         private System.Random random;
@@ -286,7 +297,8 @@ namespace Frente.Game
             dryGrass = Textured("Pasto seco", new Color(0.55f, 0.5f, 0.3f), new Color(0.42f, 0.42f, 0.25f), 2.2f, 0.1f, 23);
             plaster = Textured("Encalado", new Color(0.86f, 0.82f, 0.72f), new Color(0.75f, 0.68f, 0.56f), 3f, 0.03f, 31);
             stone = Textured("Mampostería", new Color(0.58f, 0.53f, 0.45f), new Color(0.45f, 0.4f, 0.34f), 5f, 0.2f, 47);
-            road = Textured("Camino", new Color(0.66f, 0.58f, 0.44f), new Color(0.58f, 0.5f, 0.37f), 4f, 0.15f, 53);
+            road = Textured("Camino", new Color(0.76f, 0.66f, 0.48f), new Color(0.67f, 0.58f, 0.41f), 4f, 0.15f, 53);
+            square = Textured("Plaza apisonada", new Color(0.8f, 0.74f, 0.6f), new Color(0.71f, 0.66f, 0.53f), 5f, 0.2f, 97);
             burlap = Textured("Arpillera", new Color(0.62f, 0.55f, 0.4f), new Color(0.5f, 0.44f, 0.31f), 6f, 0.25f, 61);
             wood = Textured("Madera", new Color(0.42f, 0.3f, 0.18f), new Color(0.33f, 0.23f, 0.14f), 8f, 0.1f, 71);
             leaves = Textured("Hojas de olivo", new Color(0.4f, 0.44f, 0.3f), new Color(0.3f, 0.35f, 0.24f), 6f, 0.2f, 83);
@@ -412,6 +424,7 @@ namespace Frente.Game
             Static(Shapes.Cube, new Vector3(w / 2f, -0.04f, h / 2f), Quaternion.identity, new Vector3(w + 16f, 0.1f, h + 16f), ground);
 
             Roads(world);
+            CaptureZones(world);
             foreach (Obstacle o in world.Obstacles)
             {
                 if (o.Tall) Building(o);
@@ -421,6 +434,7 @@ namespace Frente.Game
             Scrub(world);
             Dressing(world);
             Cobbles(world);
+            Laundry();
             flags = new GameObject[world.Sectors.Length][];
             for (int i = 0; i < world.Sectors.Length; i++) Flagpole(i, world.Sectors[i]);
             Flush();
@@ -441,6 +455,8 @@ namespace Frente.Game
             effects.Clear();
             fallen.Clear();
             batches.Clear();
+            streets.Clear();
+            frontHouses.Clear();
         }
 
         /// <summary>Cielo, sol alto de verano y bruma de polvo.</summary>
@@ -448,12 +464,12 @@ namespace Frente.Game
         {
             GameObject light = new GameObject("Sol");
             light.transform.SetParent(root.transform);
-            light.transform.rotation = Quaternion.Euler(38f, -32f, 0f);
+            light.transform.rotation = Quaternion.Euler(31f, -32f, 0f);
             sun = light.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = new Color(1f, 0.93f, 0.8f);
-            sun.intensity = 1.25f;
-            sun.shadowStrength = 0.75f;
+            sun.color = new Color(1f, 0.9f, 0.74f);
+            sun.intensity = 1.12f;
+            sun.shadowStrength = 0.82f;
             RenderSettings.sun = sun;
             if (skybox == null)
             {
@@ -470,9 +486,9 @@ namespace Frente.Game
             }
             RenderSettings.skybox = skybox;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.62f, 0.66f, 0.74f);
-            RenderSettings.ambientEquatorColor = new Color(0.6f, 0.55f, 0.47f);
-            RenderSettings.ambientGroundColor = new Color(0.36f, 0.31f, 0.25f);
+            RenderSettings.ambientSkyColor = new Color(0.55f, 0.59f, 0.68f);
+            RenderSettings.ambientEquatorColor = new Color(0.52f, 0.48f, 0.41f);
+            RenderSettings.ambientGroundColor = new Color(0.31f, 0.27f, 0.22f);
             RenderSettings.fog = true;
             RenderSettings.fogColor = new Color(0.8f, 0.76f, 0.68f);
             RenderSettings.fogMode = FogMode.Linear;
@@ -488,29 +504,132 @@ namespace Frente.Game
 
         public bool HasSky { get { return skybox != null; } }
 
-        /// <summary>Camino de tierra que une los sectores de oeste a este.</summary>
+        /// <summary>
+        /// Camino de tierra que une los sectores por el eje en que más se separan: de oeste a este si se reparten en x
+        /// (mapas abiertos) y de norte a sur si se reparten en y (calle principal del Pueblo). Sale por los bordes del mapa.
+        /// </summary>
         private void Roads(World world)
         {
+            streets.Clear();
             List<Vector3> points = new List<Vector3>();
             foreach (Sector s in world.Sectors) points.Add(session.ToWorld(s.X, s.Y));
             if (points.Count == 0) return;
-            points.Sort((a, b) => a.x.CompareTo(b.x));
-            points.Insert(0, new Vector3(-6f, 0f, points[0].z));
-            points.Add(new Vector3((float)world.Width + 6f, 0f, points[points.Count - 1].z));
-            Material rut = Paint(new Color(0.48f, 0.4f, 0.3f));
+            float minX = points[0].x, maxX = points[0].x, minZ = points[0].z, maxZ = points[0].z;
+            foreach (Vector3 q in points)
+            {
+                minX = Mathf.Min(minX, q.x);
+                maxX = Mathf.Max(maxX, q.x);
+                minZ = Mathf.Min(minZ, q.z);
+                maxZ = Mathf.Max(maxZ, q.z);
+            }
+            bool northSouth = maxZ - minZ > maxX - minX;
+            if (northSouth)
+            {
+                points.Sort((a, b) => a.z.CompareTo(b.z));
+                points.Insert(0, new Vector3(points[0].x, 0f, -6f));
+                points.Add(new Vector3(points[points.Count - 1].x, 0f, (float)world.Height + 6f));
+            }
+            else
+            {
+                points.Sort((a, b) => a.x.CompareTo(b.x));
+                points.Insert(0, new Vector3(-6f, 0f, points[0].z));
+                points.Add(new Vector3((float)world.Width + 6f, 0f, points[points.Count - 1].z));
+            }
+            Material rut = Paint(new Color(0.5f, 0.41f, 0.3f));
+            Material verge = Paint(new Color(0.46f, 0.38f, 0.27f));
             for (int i = 0; i < points.Count - 1; i++)
             {
                 Vector3 a = points[i];
                 Vector3 b = points[i + 1];
+                streets.Add(a);
+                streets.Add(b);
                 Vector3 mid = (a + b) / 2f;
                 mid.y = 0.015f;
                 float length = Vector3.Distance(a, b);
                 Quaternion turn = Quaternion.Euler(0f, Mathf.Atan2(b.x - a.x, b.z - a.z) * Mathf.Rad2Deg, 0f);
-                Static(Shapes.Cube, mid, turn, new Vector3(4.5f, 0.04f, length + 4f), road);
-                // Rodadas de carro, más oscuras.
-                Static(Shapes.Cube, mid + turn * new Vector3(-1.1f, 0.012f, 0f), turn, new Vector3(0.35f, 0.04f, length + 4f), rut);
-                Static(Shapes.Cube, mid + turn * new Vector3(1.1f, 0.012f, 0f), turn, new Vector3(0.35f, 0.04f, length + 4f), rut);
+                Static(Shapes.Cube, mid, turn, new Vector3(6.4f, 0.04f, length + 4f), road);
+                // Orillas pisoteadas y rodadas de carro, más oscuras.
+                Static(Shapes.Cube, mid + turn * new Vector3(-3.05f, 0.006f, 0f), turn, new Vector3(0.5f, 0.04f, length + 4f), verge);
+                Static(Shapes.Cube, mid + turn * new Vector3(3.05f, 0.006f, 0f), turn, new Vector3(0.5f, 0.04f, length + 4f), verge);
+                Static(Shapes.Cube, mid + turn * new Vector3(-1.2f, 0.012f, 0f), turn, new Vector3(0.38f, 0.04f, length + 4f), rut);
+                Static(Shapes.Cube, mid + turn * new Vector3(1.2f, 0.012f, 0f), turn, new Vector3(0.38f, 0.04f, length + 4f), rut);
             }
+        }
+
+        /// <summary>
+        /// Zona de captura de cada sector: disco de tierra apisonada más claro (a ras de suelo, 4,5 cm) del radio del sector
+        /// del núcleo, con un borde de piedras y cal. Es solo visual: no tapa ni protege a nadie.
+        /// </summary>
+        private void CaptureZones(World world)
+        {
+            Material chalk = Paint(new Color(0.92f, 0.9f, 0.83f));
+            Material rim = Paint(new Color(0.5f, 0.47f, 0.41f));
+            foreach (Sector s in world.Sectors)
+            {
+                Vector3 c = session.ToWorld(s.X, s.Y);
+                float r = (float)s.Radius;
+                Static(Shapes.Disc, c + Vector3.up * 0.0225f, Quaternion.identity, new Vector3(r * 2f, 0.045f, r * 2f), square);
+                int stones = Mathf.Max(16, Mathf.RoundToInt(Mathf.PI * 2f * r / 0.95f));
+                for (int k = 0; k < stones; k++)
+                {
+                    float a = k * Mathf.PI * 2f / stones;
+                    double px = s.X + Mathf.Cos(a) * (r - 0.2f);
+                    double py = s.Y + Mathf.Sin(a) * (r - 0.2f);
+                    if (px < 0 || py < 0 || px > world.Width || py > world.Height || world.Collides(px, py)) continue;
+                    float yaw = Mathf.Atan2(-Mathf.Sin(a), -Mathf.Cos(a)) * Mathf.Rad2Deg;
+                    bool white = k % 2 == 0;
+                    Static(Shapes.Cube, session.ToWorld(px, py) + Vector3.up * 0.04f, Quaternion.Euler(0f, yaw, 0f), new Vector3(white ? 0.3f : 0.34f, 0.08f, white ? 0.62f : 0.5f), white ? chalk : rim);
+                }
+            }
+        }
+
+        /// <summary>Distancia horizontal de un rectángulo a los tramos del camino y dirección hacia el punto más cercano.</summary>
+        private float DistanceToStreet(Vector3 center, float sx, float sz, out Vector3 toward)
+        {
+            float best = float.MaxValue;
+            toward = Vector3.zero;
+            for (int i = 0; i + 1 < streets.Count; i += 2)
+            {
+                Vector3 a = streets[i];
+                Vector3 b = streets[i + 1];
+                int steps = Mathf.Max(1, (int)(Vector3.Distance(a, b) / 2f));
+                for (int k = 0; k <= steps; k++)
+                {
+                    Vector3 p = Vector3.Lerp(a, b, k / (float)steps);
+                    float dx = Mathf.Max(0f, Mathf.Max(center.x - sx / 2f - p.x, p.x - center.x - sx / 2f));
+                    float dz = Mathf.Max(0f, Mathf.Max(center.z - sz / 2f - p.z, p.z - center.z - sz / 2f));
+                    float d = Mathf.Sqrt(dx * dx + dz * dz);
+                    if (d >= best) continue;
+                    best = d;
+                    Vector3 v = p - center;
+                    v.y = 0f;
+                    // Hacia el lado en que el camino queda más lejos del centro: la fachada que da a la calle.
+                    toward = Mathf.Abs(v.x) / Mathf.Max(0.01f, sx) >= Mathf.Abs(v.z) / Mathf.Max(0.01f, sz)
+                        ? new Vector3(Mathf.Sign(v.x), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(v.z));
+                }
+            }
+            return best;
+        }
+
+        /// <summary>La casa da al camino principal o a una plaza: a menos de 10,5 m del eje o dentro de un sector más 3 m.</summary>
+        private bool FacesStreet(Vector3 center, float sx, float sz, out Vector3 toward)
+        {
+            bool near = DistanceToStreet(center, sx, sz, out toward) <= 10.5f;
+            foreach (Sector q in session.Sim.World.Sectors)
+            {
+                Vector3 c = session.ToWorld(q.X, q.Y);
+                float dx = Mathf.Max(0f, Mathf.Max(center.x - sx / 2f - c.x, c.x - center.x - sx / 2f));
+                float dz = Mathf.Max(0f, Mathf.Max(center.z - sz / 2f - c.z, c.z - center.z - sz / 2f));
+                if (Mathf.Sqrt(dx * dx + dz * dz) > (float)q.Radius + 3f) continue;
+                if (!near)
+                {
+                    Vector3 v = c - center;
+                    toward = Mathf.Abs(v.x) / Mathf.Max(0.01f, sx) >= Mathf.Abs(v.z) / Mathf.Max(0.01f, sz)
+                        ? new Vector3(Mathf.Sign(v.x), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(v.z));
+                }
+                near = true;
+            }
+            return near;
         }
 
         /// <summary>
@@ -529,11 +648,25 @@ namespace Frente.Game
                 Static(Shapes.Cube, center + Vector3.up * (wall + 0.08f), Quaternion.identity, new Vector3(sx + 0.15f, 0.16f, sz + 0.15f), Paint(new Color(0.5f, 0.45f, 0.38f)));
                 return;
             }
-            bool ruined = random.NextDouble() < 0.3;
+            // Las casas que dan a la calle principal o a la plaza son más encaladas: menos ruinas y menos piedra.
+            Vector3 toward;
+            bool front = FacesStreet(center, sx, sz, out toward);
+            bool ruined = random.NextDouble() < (front ? 0.08 : 0.3);
             int floors = sx * sz > 180f ? 2 : 1;
             float height = floors * 3.1f + 0.5f;
-            Material walls = random.NextDouble() < 0.25 ? stone : plaster;
-            Static(Shapes.Cube, center + Vector3.up * 0.4f, Quaternion.identity, new Vector3(sx + 0.1f, 0.8f, sz + 0.1f), stone);
+            Material walls = random.NextDouble() < (front ? 0.04 : 0.25) ? stone : plaster;
+            if (walls == stone)
+            {
+                Static(Shapes.Cube, center + Vector3.up * 0.4f, Quaternion.identity, new Vector3(sx + 0.1f, 0.8f, sz + 0.1f), stone);
+            }
+            else
+            {
+                // Zócalo pintado de añil u ocre, típico de pueblo, en lugar del basamento de piedra.
+                int hash = (int)(center.x * 7f + center.z * 13f);
+                Color dado = (hash & 1) == 0 ? new Color(0.2f, 0.3f, 0.52f) : new Color(0.72f, 0.5f, 0.2f);
+                Static(Shapes.Cube, center + Vector3.up * 0.45f, Quaternion.identity, new Vector3(sx + 0.06f, 0.9f, sz + 0.06f), Paint(dado));
+            }
+            if (front && !ruined) frontHouses.Add(new FrontHouse { Center = center, Sx = sx, Sz = sz, Toward = toward });
             if (!ruined)
             {
                 Static(Shapes.Cube, center + Vector3.up * height / 2f, Quaternion.identity, new Vector3(sx, height, sz), walls);
@@ -558,12 +691,21 @@ namespace Frente.Game
                 }
                 Static(Shapes.Cube, center + Vector3.up * (height * 0.8f), Quaternion.Euler(0f, 0f, Rand(-8f, 8f)), new Vector3(sx * 0.9f, 0.22f, 0.22f), wood);
             }
-            Openings(center, sx, sz, floors, height, ruined);
+            Openings(center, sx, sz, floors, height, ruined, front ? toward : Vector3.zero);
         }
 
-        /// <summary>Ventanas con contraventanas y una puerta en cada fachada.</summary>
-        private void Openings(Vector3 center, float sx, float sz, int floors, float height, bool ruined)
+        /// <summary>
+        /// Ventanas con contraventanas y una puerta en cada fachada, con marco. En la fachada que da a la calle
+        /// (toward distinto de cero) se añaden alféizares con macetas, farol junto a la puerta y balcón de hierro en
+        /// las casas de dos plantas. Todo queda a menos de 0,3 m de la pared.
+        /// </summary>
+        private void Openings(Vector3 center, float sx, float sz, int floors, float height, bool ruined, Vector3 toward)
         {
+            Material frame = Paint(new Color(0.52f, 0.47f, 0.4f));
+            Material iron = Paint(new Color(0.1f, 0.1f, 0.11f));
+            Material pot = Paint(new Color(0.65f, 0.34f, 0.2f));
+            Material plant = Paint(new Color(0.28f, 0.45f, 0.22f));
+            Material lamp = Glow(new Color(1f, 0.8f, 0.45f));
             Material dark = Paint(new Color(0.12f, 0.1f, 0.09f));
             Material door = Paint(new Color(0.3f, 0.2f, 0.12f));
             Material shutter = Paint(random.NextDouble() < 0.5 ? new Color(0.25f, 0.33f, 0.28f) : new Color(0.38f, 0.26f, 0.16f));
@@ -589,7 +731,45 @@ namespace Frente.Game
                         float tall = isDoor ? 2.2f : 1.15f;
                         Vector3 size = alongX ? new Vector3(wide, tall, 0.08f) : new Vector3(0.08f, tall, wide);
                         Static(Shapes.Cube, at, Quaternion.identity, size, isDoor ? door : dark);
-                        if (isDoor) continue;
+                        bool street = toward != Vector3.zero && Vector3.Dot(normal, toward) > 0.5f;
+                        if (isDoor)
+                        {
+                            // Marco de piedra: dos jambas y dintel de 0,1 m de fondo.
+                            Vector3 jamb = alongX ? new Vector3(0.12f, tall, 0.1f) : new Vector3(0.1f, tall, 0.12f);
+                            Static(Shapes.Cube, at + along * (wide / 2f + 0.06f), Quaternion.identity, jamb, frame);
+                            Static(Shapes.Cube, at - along * (wide / 2f + 0.06f), Quaternion.identity, jamb, frame);
+                            Static(Shapes.Cube, at + Vector3.up * (tall / 2f + 0.06f), Quaternion.identity, alongX ? new Vector3(wide + 0.36f, 0.12f, 0.1f) : new Vector3(0.1f, 0.12f, wide + 0.36f), frame);
+                            if (street)
+                            {
+                                // Farol de pared junto a la puerta: ménsula de hierro y cuerpo luminoso.
+                                Vector3 hang = at + along * (wide / 2f + 0.6f) + Vector3.up * 1.4f;
+                                Static(Shapes.Cube, hang + normal * 0.1f, Quaternion.identity, alongX ? new Vector3(0.05f, 0.05f, 0.22f) : new Vector3(0.22f, 0.05f, 0.05f), iron);
+                                Static(Shapes.Cube, hang + normal * 0.21f - Vector3.up * 0.1f, Quaternion.identity, new Vector3(0.14f, 0.22f, 0.14f), lamp);
+                            }
+                            continue;
+                        }
+                        if (street)
+                        {
+                            // Alféizar con maceta en una de cada tres ventanas.
+                            Vector3 sill = at - Vector3.up * 0.62f + normal * 0.08f;
+                            Static(Shapes.Cube, sill, Quaternion.identity, alongX ? new Vector3(1.05f, 0.07f, 0.2f) : new Vector3(0.2f, 0.07f, 1.05f), frame);
+                            if ((k + f + side) % 3 == 0)
+                            {
+                                Static(Shapes.Cube, sill + Vector3.up * 0.14f, Quaternion.identity, alongX ? new Vector3(0.3f, 0.2f, 0.16f) : new Vector3(0.16f, 0.2f, 0.3f), pot);
+                                Static(Shapes.Ico, sill + Vector3.up * 0.32f, Quaternion.identity, new Vector3(0.3f, 0.2f, 0.18f), plant);
+                            }
+                            // Balcón de hierro en el ventanal central de la planta alta.
+                            if (floors == 2 && f == 1 && k == windows / 2 && !ruined)
+                            {
+                                Vector3 b0 = center + along * offset + normal * (depth + 0.15f) + Vector3.up * (f * 3.1f + 1.32f);
+                                Static(Shapes.Cube, b0, Quaternion.identity, alongX ? new Vector3(1.9f, 0.06f, 0.3f) : new Vector3(0.3f, 0.06f, 1.9f), iron);
+                                Static(Shapes.Cube, b0 + normal * 0.13f + Vector3.up * 0.85f, Quaternion.identity, alongX ? new Vector3(1.9f, 0.04f, 0.04f) : new Vector3(0.04f, 0.04f, 1.9f), iron);
+                                for (int post = -3; post <= 3; post++)
+                                {
+                                    Static(Shapes.Cube, b0 + normal * 0.13f + along * (post * 0.3f) + Vector3.up * 0.43f, Quaternion.identity, new Vector3(0.03f, 0.84f, 0.03f), iron);
+                                }
+                            }
+                        }
                         Vector3 flap = alongX ? new Vector3(0.35f, 1.15f, 0.06f) : new Vector3(0.06f, 1.15f, 0.35f);
                         Static(Shapes.Cube, at + along * 0.62f + normal * 0.03f, Quaternion.identity, flap, shutter);
                         Static(Shapes.Cube, at - along * 0.62f + normal * 0.03f, Quaternion.identity, flap, shutter);
@@ -762,6 +942,55 @@ namespace Frente.Game
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Cuerdas de ropa tendida entre fachadas enfrentadas de la calle principal, a 4 m del suelo: la ropa cuelga
+        /// hasta 3,5 m, por encima de cualquiera. Como mucho seis cuerdas; no ocupan suelo jugable.
+        /// </summary>
+        private void Laundry()
+        {
+            Material cord = Paint(new Color(0.2f, 0.18f, 0.15f));
+            Color[] cloth = { new Color(0.9f, 0.88f, 0.8f), new Color(0.7f, 0.25f, 0.2f), new Color(0.3f, 0.4f, 0.6f), new Color(0.85f, 0.75f, 0.45f) };
+            bool[] used = new bool[frontHouses.Count];
+            int ropes = 0;
+            for (int i = 0; i < frontHouses.Count && ropes < 6; i++)
+            {
+                if (used[i]) continue;
+                FrontHouse a = frontHouses[i];
+                for (int j = i + 1; j < frontHouses.Count; j++)
+                {
+                    FrontHouse b = frontHouses[j];
+                    if (used[j] || Vector3.Dot(a.Toward, b.Toward) > -0.9f) continue;
+                    Vector3 across = a.Toward;
+                    Vector3 lateral = new Vector3(Mathf.Abs(across.z), 0f, Mathf.Abs(across.x));
+                    float offset = Mathf.Abs(Vector3.Dot(b.Center - a.Center, lateral));
+                    float gap = Mathf.Abs(Vector3.Dot(b.Center - a.Center, across)) - Half(a) - Half(b);
+                    if (offset > 3f || gap < 6f || gap > 24f) continue;
+                    used[i] = true;
+                    used[j] = true;
+                    ropes++;
+                    Vector3 p0 = a.Center + a.Toward * (Half(a) + 0.04f) + Vector3.up * 4.2f;
+                    Vector3 p1 = b.Center + b.Toward * (Half(b) + 0.04f) + Vector3.up * 4.2f;
+                    Vector3 mid = (p0 + p1) / 2f - Vector3.up * 0.45f;
+                    Static(Shapes.Cube, (p0 + mid) / 2f, Quaternion.LookRotation(mid - p0), new Vector3(0.025f, 0.025f, Vector3.Distance(p0, mid)), cord);
+                    Static(Shapes.Cube, (mid + p1) / 2f, Quaternion.LookRotation(p1 - mid), new Vector3(0.025f, 0.025f, Vector3.Distance(mid, p1)), cord);
+                    for (int k = 0; k < 4; k++)
+                    {
+                        float t = 0.25f + k * 0.17f;
+                        Vector3 on = Vector3.Lerp(p0, p1, t);
+                        on.y = 4.2f - 0.45f * (1f - Mathf.Pow(2f * t - 1f, 2f)) - 0.35f;
+                        Static(Shapes.Cube, on, Quaternion.LookRotation(Vector3.Cross(Vector3.up, across)), new Vector3(0.5f, 0.7f, 0.02f), Paint(cloth[(i + k) % cloth.Length]));
+                    }
+                    break;
+                }
+            }
+        }
+
+        /// <summary>Medio ancho de la casa en la dirección de su fachada a la calle.</summary>
+        private static float Half(FrontHouse h)
+        {
+            return (Mathf.Abs(h.Toward.x) * h.Sx + Mathf.Abs(h.Toward.z) * h.Sz) / 2f;
         }
 
         /// <summary>Olivos, cipreses y pinos en las lomas, siempre fuera de la zona de juego.</summary>

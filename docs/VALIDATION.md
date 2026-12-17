@@ -210,3 +210,24 @@ El cálculo explica el recorte de las ametralladoras, pero no prueba el aspecto:
 
 - En el núcleo, la elección de puesto se aplica al entrar y al reaparecer. Las pruebas incluyen jefe sin escuadra marcada, plaza alternativa cuando los jefes están ocupados, selección directa y relevo con Tab.
 - **Revisión manual pendiente.** En Partida personalizada, elegir **Función → Jefe** y desplegar sin marcar una escuadra. Debe aparecer «jefe de escuadra» en el HUD y poder dar la orden «Conmigo». Reabrir el despliegue, cambiar la preferencia a **Fila** y comprobar que la siguiente reaparición ofrece un soldado de fila cuando haya plaza. Estrechar la vista Game y verificar que se pueden seleccionar todas las plazas de una escuadra al desplazarse por la lista.
+
+## F03-011: Pueblo legible (17-12-2026)
+
+### Comprobado en la nube (sin Unity)
+
+- Núcleo: nueva orden `camera nombre x y altura rumbo inclinación` en `Scenario` (lista `Cameras`). Se valida (números, dentro del mapa, nombre único, máximo 8, altura 0-200 m, inclinación -90 a 90) y se escribe en `Scenario.Write`. No se refleja con `symmetry` ni entra en el mundo. Convención: x e y en coordenadas del núcleo, rumbo en grados con 0 hacia +y del núcleo y 90 hacia +x, inclinación positiva hacia abajo.
+- Pruebas reales: `CamerasAreReadWrittenAndValidated` (lee, reescribe igual y rechaza fuera de mapa, repetida, incompleta, inclinación imposible y más de 8) y `VillageCamerasDoNotChangeTheBattle` (`village_32` con y sin cámaras da la misma huella tras 600 ticks con la misma semilla; la cámara a ras de suelo no cae dentro de un obstáculo).
+- `village_32.scenario` no cambia muros, coberturas ni sectores; solo añade dos cámaras: «Calle» (120, 152, 1,7 m, rumbo 180, inclinación 0) y «Plaza» (146, 104, 14 m, rumbo 227, inclinación 22).
+- El código de Unity (`BattlefieldView`, `CameraRig`, `Hud`, `Shapes`) compila contra las firmas mínimas (`dotnet build tests/Unity.CompileCheck`). Se añadieron `Mathf.Sign` y los operadores `==`/`!=` de `Vector3` a `UnityApi.cs`.
+- Los resultados de las pruebas del núcleo, de compilación y de benchmarks están en el informe de la tarea; no se ha ejecutado Unity.
+
+### Pendiente en Unity (nada visual está comprobado)
+
+Camino de tierra ancho en el eje norte-sur, discos de captura con borde de piedras y cal, zócalo añil u ocre, marcos de puerta, faroles, macetas, balcones, cuerdas de ropa, luz algo más baja y cálida (afecta a todos los mapas), teclas F6/F7/F8/F10 de cámara y rendimiento (número de piezas nuevas). Las teclas son F6, F7, F8 y F10 y no F5 a F8 porque F5 y F9 ya guardan y cargan la batalla.
+
+### Ruta corta de prueba en Unity
+
+1. Play → Partida personalizada → **Pueblo de pruebas** → Conquista, 32 por bando → entrar como espectador (o desplegar y pulsar la tecla de cámara libre).
+2. En cámara libre pulsar **F6** («Calle», a la altura de los ojos, en la entrada sur mirando a la Plaza). Mirar: el camino de tierra más claro y ancho con rodadas, sin ir de oeste a este; fachadas encaladas con zócalo añil u ocre; marcos de puerta, faroles, macetas y balcones solo en las casas pegadas a la calle; cuerdas de ropa a unos 4 m entre fachadas enfrentadas; sombras legibles y cal sin quemar.
+3. Pulsar **F7** («Plaza», 14 m, en diagonal). Mirar: los tres discos de captura (Norte, Plaza, Sur) más claros que el camino, con borde de piedras y cal; la Plaza es el mayor. Comparar con las casas de las calles laterales, más piedra y más ruinas.
+4. Volver a un soldado y confirmar que las rutas y coberturas siguen como antes y que nada decorativo estorba el paso. Anotar fotogramas por segundo antes y después si se aprecia caída.

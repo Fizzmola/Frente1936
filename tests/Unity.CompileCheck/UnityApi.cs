@@ -224,6 +224,10 @@ namespace UnityEngine
         public static Vector3 operator *(Vector3 a, float d) { return a; }
         public static Vector3 operator *(float d, Vector3 a) { return a; }
         public static Vector3 operator /(Vector3 a, float d) { return a; }
+        public static bool operator ==(Vector3 a, Vector3 b) { return false; }
+        public static bool operator !=(Vector3 a, Vector3 b) { return true; }
+        public override bool Equals(object other) { return false; }
+        public override int GetHashCode() { return 0; }
     }
     public struct Vector2
     {
@@ -310,6 +314,7 @@ namespace UnityEngine
         public static float Cos(float f) { return f; }
         public static float Exp(float f) { return f; }
         public static float Abs(float f) { return f; }
+        public static float Sign(float f) { return f; }
         public static int Abs(int f) { return f; }
         public static float Sqrt(float f) { return f; }
         public static float Pow(float f, float p) { return f; }

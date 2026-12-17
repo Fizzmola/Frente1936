@@ -14,6 +14,7 @@ namespace Frente.Game
         private static Mesh prism;
         private static Mesh hex;
         private static Mesh wedge;
+        private static Mesh disc;
 
         public static Mesh Cube { get { if (cube == null) cube = MakeCube(); return cube; } }
         public static Mesh Ico { get { if (ico == null) ico = MakeIco(); return ico; } }
@@ -21,6 +22,8 @@ namespace Frente.Game
         public static Mesh Prism { get { if (prism == null) prism = MakePrism(); return prism; } }
         /// <summary>Prisma hexagonal: troncos, cañones, postes.</summary>
         public static Mesh Hex { get { if (hex == null) hex = MakeHex(); return hex; } }
+        /// <summary>Disco de 28 lados, diámetro 1 y alto 1: zonas de captura y charcos a ras de suelo.</summary>
+        public static Mesh Disc { get { if (disc == null) disc = MakeRound("Disco", 28); return disc; } }
         /// <summary>Cuña: un lado alto y otro a ras, para terraplenes y escombros.</summary>
         public static Mesh Wedge { get { if (wedge == null) wedge = MakeWedge(); return wedge; } }
 
@@ -126,8 +129,12 @@ namespace Frente.Game
 
         private static Mesh MakeHex()
         {
+            return MakeRound("Hexágono", 6);
+        }
+
+        private static Mesh MakeRound(string name, int sides)
+        {
             List<Vector3> l = new List<Vector3>();
-            const int sides = 6;
             for (int i = 0; i < sides; i++)
             {
                 float a0 = i * Mathf.PI * 2f / sides;
@@ -139,7 +146,7 @@ namespace Frente.Game
                 Tri(l, up, p1 + up, p0 + up);
                 Tri(l, -up, p0 - up, p1 - up);
             }
-            return Faceted("Hexágono", Outward(l, Vector3.zero));
+            return Faceted(name, Outward(l, Vector3.zero));
         }
 
         private static Mesh limb;
