@@ -488,6 +488,130 @@ namespace Frente.Core.Tests
             Assert.False(me.Intent.Bandage);
         }
 
+        /// <summary>Bando 0: un fusilero herido (0) y un sanitario (1) a 1,5 m, en campo abierto. Bando 1: uno inmóvil.</summary>
+        private static Simulation Ward(int medicController)
+        {
+            MatchConfig c = new MatchConfig();
+            c.Size0 = 2;
+            c.Size1 = 1;
+            c.SquadKinds = new int[] { 0, Arsenal.Medic };
+            Simulation sim = new Simulation(TestField.Create(), c, new Rule[0]);
+            sim.AssignController(0, 2);
+            sim.AssignController(1, medicController);
+            sim.AssignController(2, 9);
+            Soldier patient = sim.Soldiers[0];
+            Soldier medic = sim.Soldiers[1];
+            patient.X = 20.0;
+            patient.Y = 80.0;
+            medic.X = 21.5;
+            medic.Y = 80.0;
+            Assert.False(sim.World.Collides(patient.X, patient.Y));
+            Assert.False(sim.World.Collides(medic.X, medic.Y));
+            Assert.True(medic.IsMedic);
+            patient.Health = 40.0;
+            return sim;
+        }
+
+        [Fact]
+        public void MedicBandagesANearbyMateFasterAndToFullHealth()
+        {
+            Simulation sim = Ward(1);
+            Soldier patient = sim.Soldiers[0];
+            Soldier medic = sim.Soldiers[1];
+            Assert.True(sim.Submit(1, medic.Id, new Intent { Bandage = true }));
+            for (int i = 0; i < Soldier.MedicDuration - 1; i++) sim.Step();
+            Assert.Equal(40.0, patient.Health);
+            Assert.Equal(patient.Id, medic.BandageTarget);
+            Assert.True(Soldier.MedicDuration < Soldier.BandageDuration);
+            sim.Step();
+            Assert.Equal(Soldier.MedicRecovery, patient.Health);
+            Assert.Equal(-1, medic.BandageTarget);
+            Assert.Single(sim.Events, e => e.Type == GameEvent.Bandaged && e.A == patient.Id && e.B == medic.Id);
+        }
+
+        [Fact]
+        public void OnlyMedicsBandageOthersAndNeverEnemiesOrDistantMates()
+        {
+            // Un fusilero no puede vendar a otro.
+            Simulation sim = Ward(1);
+            sim.Soldiers[1].Kind = 0;
+            sim.Submit(1, 1, new Intent { Bandage = true });
+            sim.Step();
+            Assert.Equal(0, sim.Soldiers[1].BandageProgress);
+
+            // Compañero lejos y enemigo herido al lado: nada.
+            sim = Ward(1);
+            Soldier medic = sim.Soldiers[1];
+            sim.Soldiers[0].X = medic.X + 6.0;
+            Soldier enemy = sim.Soldiers[2];
+            enemy.X = medic.X;
+            enemy.Y = medic.Y + 1.0;
+            enemy.Health = 30.0;
+            Assert.False(sim.World.Collides(enemy.X, enemy.Y));
+            Assert.Null(sim.Patient(medic));
+            sim.Submit(1, medic.Id, new Intent { Bandage = true });
+            sim.Step();
+            Assert.Equal(0, medic.BandageProgress);
+
+            // El propio sanitario herido se atiende primero a sí mismo, con el vendaje normal.
+            sim = Ward(1);
+            medic = sim.Soldiers[1];
+            medic.Health = 50.0;
+            Assert.Same(medic, sim.Patient(medic));
+        }
+
+        [Fact]
+        public void MovingAwayOrDyingInterruptsTheMedic()
+        {
+            Simulation sim = Ward(1);
+            Soldier patient = sim.Soldiers[0];
+            Soldier medic = sim.Soldiers[1];
+            sim.Submit(1, medic.Id, new Intent { Bandage = true });
+            for (int i = 0; i < 10; i++) sim.Step();
+            Assert.Equal(10, medic.BandageProgress);
+            patient.X -= 3.0;
+            sim.Step();
+            Assert.Equal(0, medic.BandageProgress);
+            patient.X += 3.0;
+            for (int i = 0; i < Soldier.MedicDuration - 1; i++) sim.Step();
+            patient.PendingDamage = 100.0;
+            patient.PendingFrom = 2;
+            sim.Step();
+            Assert.False(patient.Alive);
+            Assert.DoesNotContain(sim.Events, e => e.Type == GameEvent.Bandaged);
+        }
+
+        [Fact]
+        public void BotMedicGoesToAWoundedSquadMateAndTreatsHim()
+        {
+            Simulation sim = Ward(Soldier.AiController);
+            Soldier patient = sim.Soldiers[0];
+            Soldier medic = sim.Soldiers[1];
+            medic.X = patient.X + 10.0;
+            Assert.False(sim.World.Collides(medic.X, medic.Y));
+            sim.Think(medic);
+            Assert.False(medic.Intent.Bandage);
+            Assert.Equal("acude a un herido", medic.Mind.Reason);
+            Assert.True(medic.Intent.MoveX < 0.0);
+
+            medic.X = patient.X + 1.2;
+            sim.Think(medic);
+            Assert.True(medic.Intent.Bandage);
+            Assert.Equal("atiende a un herido", medic.Mind.Reason);
+
+            // Con fuego encima no acude: primero se protege.
+            medic.Suppression = 0.8;
+            sim.Think(medic);
+            Assert.False(medic.Intent.Bandage);
+
+            // Un herido leve no le hace dejar su puesto.
+            medic.Suppression = 0.0;
+            patient.Health = 75.0;
+            sim.Think(medic);
+            Assert.False(medic.Intent.Bandage);
+            Assert.NotEqual("acude a un herido", medic.Mind.Reason);
+        }
+
         [Fact]
         public void MagazineEmptiesAndReloadTakesTime()
         {
@@ -644,7 +768,7 @@ namespace Frente.Core.Tests
             Squad squad = sim.Squads[2];
             int leader = squad.LeaderId;
             int other = squad.Members[3].Id;
-            Assert.False(sim.OrderSquad(1, leader, Simulation.OrderSector, 0).Equals(""));
+            Assert.NotEqual("", sim.OrderSquad(1, leader, Simulation.OrderSector, 0));
             sim.AssignController(other, 1);
             Assert.Equal("solo el jefe puede dar órdenes", sim.OrderSquad(1, other, Simulation.OrderSector, 0));
             sim.AssignController(leader, 1);

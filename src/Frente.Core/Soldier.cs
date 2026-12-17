@@ -113,6 +113,16 @@ namespace Frente.Core
         /// <summary>Pasos consecutivos de vendaje.</summary>
         public int BandageProgress;
         public bool CanBandage { get { return Alive && Health > 0.0 && Health < 60.0; } }
+        /// <summary>El sanitario venda más rápido y deja al compañero que atiende casi intacto.</summary>
+        public const int MedicDuration = 3 * Simulation.TicksPerSecond;
+        public const double MedicRecovery = 100.0;
+        /// <summary>A qué distancia puede vendar el sanitario a otro, en metros.</summary>
+        public const double MedicReach = 2.0;
+        /// <summary>Por debajo de esta vida, un sanitario puede atender a un compañero.</summary>
+        public const double MedicThreshold = 85.0;
+        /// <summary>A quién está vendando: él mismo o el compañero que atiende. -1 si no venda.</summary>
+        public int BandageTarget = -1;
+        public bool IsMedic { get { return Kind == Arsenal.Medic; } }
         public double Suppression;
         /// <summary>De 0 a 1. Correr cansa; sin aliento no se puede correr. Igual para bots y humanos.</summary>
         public double Fatigue;
@@ -150,7 +160,7 @@ namespace Frente.Core
         public int ReloadUntil;
         /// <summary>Estabilidad del arma, de 0 (recién movida) a 1 (bien apuntada).</summary>
         public double Steady;
-        /// <summary>Clase: 0 fusilero, 1 apoyo, 2 asalto. No cambia aunque reciba el mando.</summary>
+        /// <summary>Clase: 0 fusilero, 1 apoyo, 2 asalto, 3 sanitario. No cambia aunque reciba el mando.</summary>
         public int Kind;
         public Weapon Weapon;
 
@@ -175,6 +185,7 @@ namespace Frente.Core
             Speed = c.Real(Speed);
             Health = c.Real(Health);
             if (c.FormatVersion >= 4) BandageProgress = c.Whole(BandageProgress);
+            if (c.FormatVersion >= 5) BandageTarget = c.Whole(BandageTarget);
             Suppression = c.Real(Suppression);
             Fatigue = c.Real(Fatigue);
             Winded = c.Flag(Winded);

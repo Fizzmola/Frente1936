@@ -39,8 +39,9 @@ namespace Frente.Core
     /// <summary>Qué lleva cada clase en cada bando. Un escenario puede cambiarlo sin tocar la lógica.</summary>
     public sealed class Arsenal
     {
-        public static readonly string[] Classes = new string[] { "rifle", "support", "assault" };
-        private readonly Weapon[] weapons = new Weapon[6];
+        public static readonly string[] Classes = new string[] { "rifle", "support", "assault", "medic" };
+        public const int Medic = 3;
+        private readonly Weapon[] weapons = new Weapon[2 * 4];
 
         public Arsenal()
         {
@@ -49,17 +50,19 @@ namespace Frente.Core
                 Set(side, 0, new Weapon("Fusil", 5, 60, 30, 0.012, 40.0, 90.0, 150.0));
                 Set(side, 1, new Weapon("Fusil ametrallador", 20, 80, 8, 0.04, 40.0, 90.0, 150.0));
                 Set(side, 2, new Weapon("Subfusil", 30, 60, 3, 0.055, 22.0, 38.0, 40.0));
+                // El sanitario lleva un mosquetón: fusil corto, algo menos preciso y de menos alcance.
+                Set(side, Medic, new Weapon("Mosquetón", 5, 60, 30, 0.016, 40.0, 90.0, 110.0));
             }
         }
 
         public void Set(int side, int kind, Weapon weapon)
         {
-            weapons[side * 3 + kind] = weapon;
+            weapons[side * Classes.Length + kind] = weapon;
         }
 
         public Weapon Get(int side, int kind)
         {
-            return weapons[side * 3 + kind];
+            return weapons[side * Classes.Length + kind];
         }
     }
 }

@@ -31,6 +31,22 @@ namespace Frente.Core
             pathfinder = new Pathfinder(world);
         }
 
+        /// <summary>Distancia a la que el sanitario acude a un herido de su escuadra.</summary>
+        public const double MedicCallRange = 25.0;
+
+        /// <summary>El compañero de escuadra más grave que necesita vendaje y está a su alcance.</summary>
+        private static Soldier WoundedMate(Soldier me, Squad squad)
+        {
+            Soldier best = null;
+            foreach (Soldier m in squad.Members)
+            {
+                if (m == me || !m.Alive || !m.CanBandage) continue;
+                if (Distance(me.X, me.Y, m.X, m.Y) > MedicCallRange) continue;
+                if (best == null || m.Health < best.Health) best = m;
+            }
+            return best;
+        }
+
         public void Decide(Soldier me, BotView view)
         {
             BotMind mind = me.Mind;
@@ -206,6 +222,29 @@ namespace Frente.Core
                 intent.Bandage = true;
                 mind.Reason = "se venda durante una pausa";
                 return;
+            }
+
+            // El sanitario atiende a los heridos de su escuadra cuando nadie le amenaza. Solo mira a los suyos:
+            // de los compañeros sabe dónde están, como un jugador que los ve en el mapa.
+            if (me.IsMedic && seen < 0 && !threatened && me.Suppression < 0.25 && me.ReloadUntil == 0)
+            {
+                Soldier patient = WoundedMate(me, squad);
+                if (patient != null)
+                {
+                    mind.Target = -1;
+                    if (Distance(me.X, me.Y, patient.X, patient.Y) <= Soldier.MedicReach * 0.8)
+                    {
+                        intent.Crouch = true;
+                        intent.Bandage = true;
+                        mind.Reason = "atiende a un herido";
+                    }
+                    else
+                    {
+                        Travel(me, world, patient.X, patient.Y, true, tick);
+                        mind.Reason = "acude a un herido";
+                    }
+                    return;
+                }
             }
 
             if (best == BotAction.Advance)

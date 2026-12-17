@@ -230,7 +230,7 @@ namespace Frente.Core
         public int Attacker;
         public Arsenal Arsenal = new Arsenal();
         /// <summary>Clase de cada puesto de la escuadra; el primero la manda.</summary>
-        public int[] SquadKinds = new int[] { 0, 1, 0, 2, 0, 0 };
+        public int[] SquadKinds = new int[] { 0, 1, 0, 2, Arsenal.Medic, 0 };
         /// <summary>Solo para mostrar. La lógica usa 0 y 1.</summary>
         public readonly string[] SideNames = new string[] { "Azul", "Rojo" };
         /// <summary>Puntería de los bots enemigos del jugador: 0 recluta, 1 veterano, 2 élite.

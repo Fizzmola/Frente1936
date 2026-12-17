@@ -17,7 +17,7 @@ namespace Frente.Game
         /// <summary>Lo mismo, repartido por la clase del soldado que se llevaba en cada momento.</summary>
         public readonly ClassTally ByClass = new ClassTally();
         /// <summary>Pasos de simulación con cada clase; se pasan a segundos al anotar la batalla.</summary>
-        public readonly int[] ClassTicks = new int[3];
+        public readonly int[] ClassTicks = new int[Arsenal.Classes.Length];
         public bool Recorded;
         public BattleRecord Record;
     }
@@ -375,7 +375,7 @@ namespace Frente.Game
         private int KindOf(int soldier)
         {
             int kind = Sim.Soldiers[soldier].Kind;
-            return kind < 0 || kind > 2 ? 0 : kind;
+            return kind < 0 || kind >= Arsenal.Classes.Length ? 0 : kind;
         }
 
         /// <summary>Al terminar una batalla jugada, la anota en el perfil una sola vez.</summary>
@@ -396,7 +396,7 @@ namespace Frente.Game
                 Hits = Tally.Hits,
                 Seconds = Sim.Tick / Simulation.TicksPerSecond
             };
-            for (int k = 0; k < 3; k++) Tally.ByClass.Seconds[k] = Tally.ClassTicks[k] / Simulation.TicksPerSecond;
+            for (int k = 0; k < Arsenal.Classes.Length; k++) Tally.ByClass.Seconds[k] = Tally.ClassTicks[k] / Simulation.TicksPerSecond;
             Records.Add(r, Tally.ByClass);
             Tally.Record = r;
         }

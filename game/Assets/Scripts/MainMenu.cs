@@ -12,7 +12,7 @@ namespace Frente.Game
     {
         private enum Page { Home, Custom, Training, Profile, Stats, History, Settings, Credits }
 
-        private static readonly string[] ClassNames = { "Cualquiera", "Fusilero", "Apoyo", "Asalto" };
+        private static readonly string[] ClassNames = { "Cualquiera", "Fusilero", "Apoyo", "Asalto", "Sanitario" };
         private static readonly string[] RoleNames = { "Soldado de fila", "Jefe de escuadra" };
         private static readonly string[] DifficultyNames = { "Recluta", "Veterano", "Élite" };
         private static readonly string[] PresetNames = { "Escaramuza", "Batalla", "Gran batalla", "Solo bots" };
@@ -488,7 +488,7 @@ namespace Frente.Game
             float[] cols = { 0f, 150f, 300f, 450f, 560f, 670f };
             for (int i = 0; i < heads.Length; i++) Look.Text(new Rect(r.x + cols[i], y, 150f, 22f), heads[i], Look.Tiny, Look.Gold);
             y += 26f;
-            for (int k = 0; k < 3; k++)
+            for (int k = 0; k < Records.ClassNames.Length; k++)
             {
                 ClassTally c = Records.Classes;
                 float classAccuracy = c.Shots[k] > 0 ? c.Hits[k] * 100f / c.Shots[k] : 0f;

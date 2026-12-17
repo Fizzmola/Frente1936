@@ -189,6 +189,48 @@ namespace Frente.Core.Tests
             Assert.Equal(original.Checksum(), loaded.Sim.Checksum());
         }
 
+        [Fact]
+        public void MedicBandagingSurvivesSavingMidway()
+        {
+            Scenario battle = Load("conquest_10", 7);
+            Simulation original = battle.Start();
+            Soldier medic = null;
+            foreach (Soldier s in original.Soldiers)
+            {
+                if (medic == null && s.Side == 0 && s.IsMedic) medic = s;
+            }
+            Assert.NotNull(medic);
+            Soldier patient = original.Squads[medic.SquadIndex].Members[0];
+            Assert.True(original.AssignController(medic.Id, 1));
+            patient.X = medic.X;
+            patient.Y = medic.Y + 1.0;
+            Assert.False(original.World.Collides(patient.X, patient.Y));
+            patient.Health = 30.0;
+            Assert.True(original.Submit(1, medic.Id, new Intent { Bandage = true }));
+            // El herido es un bot: se le quita la prisa para que no se aleje durante la prueba.
+            patient.ControllerId = 2;
+            Run(original, Soldier.MedicDuration / 2);
+            Assert.Equal(patient.Id, medic.BandageTarget);
+
+            LoadResult loaded = SaveGame.Load(SaveGame.Save(battle, original));
+            Assert.Equal("", loaded.Error);
+            Assert.Equal(patient.Id, loaded.Sim.Soldiers[medic.Id].BandageTarget);
+            Run(original, Soldier.MedicDuration / 2);
+            Run(loaded.Sim, Soldier.MedicDuration / 2);
+            Assert.Equal(Soldier.MedicRecovery, loaded.Sim.Soldiers[patient.Id].Health);
+            Assert.Equal(original.Checksum(), loaded.Sim.Checksum());
+        }
+
+        [Fact]
+        public void SavedScenarioKeepsTheMedicClass()
+        {
+            Scenario battle = Load("conquest_10", 3);
+            Simulation sim = battle.Start();
+            string saved = SaveGame.Save(battle, sim);
+            Assert.Equal("", SaveGame.Load(saved).Error);
+            Assert.Contains("medic", Scenario.Write(battle));
+        }
+
         private static void Rejects(string text, string expected)
         {
             ScenarioResult r = Scenario.Read(text);

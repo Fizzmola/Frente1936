@@ -10,7 +10,7 @@ namespace Frente.Core
     public sealed class StateCodec
     {
         /// <summary>4: intención y progreso del vendaje.</summary>
-        public const int Version = 4;
+        public const int Version = 5;
         public readonly int FormatVersion;
         private readonly StringBuilder output;
         private readonly char[] input;
@@ -164,8 +164,13 @@ namespace Frente.Core
                 result.Error = "no es una batalla guardada o está incompleta";
                 return result;
             }
-            bool legacy = parts[0].Equals(Mark + " 3");
-            if (!legacy && !parts[0].Equals(Mark + " " + StateCodec.Version))
+            // Se cargan las versiones 3 en adelante: cada campo nuevo se lee solo si el guardado lo tiene.
+            int version = -1;
+            for (int v = 3; v <= StateCodec.Version; v++)
+            {
+                if (parts[0].Equals(Mark + " " + v)) version = v;
+            }
+            if (version < 0)
             {
                 result.Error = "la batalla se guardó con otra versión del juego";
                 return result;
@@ -182,7 +187,7 @@ namespace Frente.Core
                 return result;
             }
             Simulation sim = read.Scenario.Start();
-            StateCodec codec = new StateCodec(parts[2], legacy ? 3 : StateCodec.Version);
+            StateCodec codec = new StateCodec(parts[2], version);
             sim.Sync(codec);
             if (codec.Failed()) result.Error = codec.Error;
             if (codec.Failed()) return result;

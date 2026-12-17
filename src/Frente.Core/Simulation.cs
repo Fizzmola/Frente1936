@@ -180,6 +180,7 @@ namespace Frente.Core
                     s.Mind.Reset(Tick);
                     s.Intent.Bandage = false;
                     s.BandageProgress = 0;
+                    s.BandageTarget = -1;
                 }
             }
             else
@@ -189,6 +190,7 @@ namespace Frente.Core
             target.ControllerId = controllerId;
             target.Intent.Stop();
             target.BandageProgress = 0;
+            target.BandageTarget = -1;
             return true;
         }
 
@@ -345,10 +347,15 @@ namespace Frente.Core
             {
                 if (s.PendingDamage > 0.0) Wound(s);
                 // Un impacto en el último paso también interrumpe el vendaje.
-                if (s.BandageProgress < Soldier.BandageDuration) continue;
+                Soldier patient = s.BandageTarget >= 0 ? Soldiers[s.BandageTarget] : s;
+                bool other = patient != s;
+                if (s.BandageProgress < (s.IsMedic ? Soldier.MedicDuration : Soldier.BandageDuration)) continue;
                 s.BandageProgress = 0;
-                s.Health = Soldier.BandageRecovery;
-                Events.Add(new GameEvent(Tick, GameEvent.Bandaged, s.Id, -1, s.X, s.Y));
+                s.BandageTarget = -1;
+                if (!s.Alive || !patient.Alive) continue;
+                // Un sanitario deja casi intacto al compañero; para sí mismo, el vendaje normal.
+                patient.Health = other ? Math.Max(patient.Health, Soldier.MedicRecovery) : Soldier.BandageRecovery;
+                Events.Add(new GameEvent(Tick, GameEvent.Bandaged, patient.Id, other ? s.Id : -1, patient.X, patient.Y));
             }
             TrackResponses();
             foreach (Rule rule in rules)
@@ -458,18 +465,45 @@ namespace Frente.Core
             if (s.Fatigue < 0.5) s.Winded = false;
             double calm = s.Suppression > 0.5 ? -0.002 : 0.0007 + 0.0007 * s.Experience;
             s.Morale = Math.Max(0.0, Math.Min(1.0, s.Morale + calm));
-            bool bandaging = intent.Bandage && s.CanBandage && length <= 0.001 && !intent.Fire && !intent.Reload
-                && s.ReloadUntil == 0;
-            if (bandaging)
+            bool still = length <= 0.001 && !intent.Fire && !intent.Reload && s.ReloadUntil == 0;
+            Soldier patient = intent.Bandage && still ? Patient(s) : null;
+            if (patient != null)
             {
+                // Cambiar de herido empieza de cero.
+                if (s.BandageTarget != patient.Id) s.BandageProgress = 0;
+                s.BandageTarget = patient.Id;
                 s.BandageProgress++;
                 s.Steady = 0.0;
             }
             else
             {
                 s.BandageProgress = 0;
+                s.BandageTarget = -1;
                 HandleWeapon(s, aiming);
             }
+        }
+
+        /// <summary>
+        /// A quién venda quien pide vendar: a sí mismo si lo necesita; si es sanitario, al compañero herido
+        /// más cercano a su alcance. Las mismas reglas para el jugador y para la IA.
+        /// </summary>
+        public Soldier Patient(Soldier s)
+        {
+            if (s.CanBandage) return s;
+            if (!s.IsMedic) return null;
+            Soldier best = null;
+            double nearest = Soldier.MedicReach * Soldier.MedicReach;
+            foreach (Soldier o in Soldiers)
+            {
+                if (o == s || !o.Alive || o.Side != s.Side || o.Health >= Soldier.MedicThreshold) continue;
+                double dx = o.X - s.X;
+                double dy = o.Y - s.Y;
+                double d = dx * dx + dy * dy;
+                if (d > nearest) continue;
+                nearest = d;
+                best = o;
+            }
+            return best;
         }
 
         /// <summary>Mismo manejo del arma para el jugador y para la IA.</summary>
@@ -584,6 +618,7 @@ namespace Frente.Core
         private void Wound(Soldier s)
         {
             s.BandageProgress = 0;
+            s.BandageTarget = -1;
             // Tanto el jugador como la IA necesitan volver a solicitar el vendaje.
             s.Intent.Bandage = false;
             s.Health -= s.PendingDamage;
@@ -636,6 +671,7 @@ namespace Frente.Core
             // Los reclutas empiezan heridos para poder practicar con blancos que no disparan.
             s.Health = dummySide >= 0 && s.Side == 0 && Tick == 0 ? 55.0 : 100.0;
             s.BandageProgress = 0;
+            s.BandageTarget = -1;
             s.Suppression = 0.0;
             s.Fatigue = 0.0;
             s.Winded = false;

@@ -18,7 +18,7 @@ namespace Frente.Game
             public float Until;
         }
 
-        public static readonly string[] ClassName = { "Fusilero", "Apoyo", "Asalto" };
+        public static readonly string[] ClassName = { "Fusilero", "Apoyo", "Asalto", "Sanitario" };
         private static readonly string[] ClassMark = { "F", "A", "S" };
         private static readonly string[] StanceName = { "De pie", "Agachado", "Cuerpo a tierra" };
         private static readonly string[] Compass = { "N", "NE", "E", "SE", "S", "SO", "O", "NO" };
@@ -760,7 +760,8 @@ namespace Frente.Game
             float bw = (list.width - 12f) / 2f;
             int kind = session.WantedKind + 1;
             int step = Look.Stepper(new Rect(list.x, by, bw, 40f), "Clase", kind == 0 ? "Cualquiera" : ClassName[kind - 1]);
-            if (step != 0) session.WantedKind = (kind + step + 4) % 4 - 1;
+            int options = ClassName.Length + 1;
+            if (step != 0) session.WantedKind = (kind + step + options) % options - 1;
             int roleStep = Look.Stepper(new Rect(list.x + bw + 12f, by, bw, 40f), "Función", session.WantLeader ? "Jefe" : "Fila");
             if (roleStep != 0) session.WantLeader = !session.WantLeader;
             if (step != 0 || roleStep != 0) session.ApplyDeploymentPreferences();

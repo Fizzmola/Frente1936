@@ -28,14 +28,14 @@ namespace Frente.Game
         public string Medals = "";
     }
 
-    /// <summary>Lo hecho con cada clase en una batalla: 0 fusilero, 1 apoyo, 2 asalto.</summary>
+    /// <summary>Lo hecho con cada clase en una batalla: 0 fusilero, 1 apoyo, 2 asalto, 3 sanitario.</summary>
     public sealed class ClassTally
     {
-        public readonly int[] Kills = new int[3];
-        public readonly int[] Deaths = new int[3];
-        public readonly int[] Shots = new int[3];
-        public readonly int[] Hits = new int[3];
-        public readonly int[] Seconds = new int[3];
+        public readonly int[] Kills = new int[Frente.Core.Arsenal.Classes.Length];
+        public readonly int[] Deaths = new int[Frente.Core.Arsenal.Classes.Length];
+        public readonly int[] Shots = new int[Frente.Core.Arsenal.Classes.Length];
+        public readonly int[] Hits = new int[Frente.Core.Arsenal.Classes.Length];
+        public readonly int[] Seconds = new int[Frente.Core.Arsenal.Classes.Length];
     }
 
     /// <summary>
@@ -78,7 +78,7 @@ namespace Frente.Game
         public static int Hits;
         public static int Seconds;
         public static readonly List<BattleRecord> History = new List<BattleRecord>();
-        public static readonly string[] ClassNames = { "Fusilero", "Apoyo", "Asalto" };
+        public static readonly string[] ClassNames = { "Fusilero", "Apoyo", "Asalto", "Sanitario" };
         public static readonly ClassTally Classes = new ClassTally();
         /// <summary>Medallas ganadas: identificador y fecha.</summary>
         public static readonly Dictionary<string, string> Earned = new Dictionary<string, string>();
@@ -114,7 +114,7 @@ namespace Frente.Game
         public static int FavouriteClass()
         {
             int best = -1;
-            for (int k = 0; k < 3; k++) if (Classes.Seconds[k] > 0 && (best < 0 || Classes.Seconds[k] > Classes.Seconds[best])) best = k;
+            for (int k = 0; k < Frente.Core.Arsenal.Classes.Length; k++) if (Classes.Seconds[k] > 0 && (best < 0 || Classes.Seconds[k] > Classes.Seconds[best])) best = k;
             return best;
         }
 
@@ -178,7 +178,7 @@ namespace Frente.Game
         public static void Add(BattleRecord r, ClassTally byClass)
         {
             int favourite = -1;
-            for (int k = 0; k < 3; k++)
+            for (int k = 0; k < Frente.Core.Arsenal.Classes.Length; k++)
             {
                 Classes.Kills[k] += byClass.Kills[k];
                 Classes.Deaths[k] += byClass.Deaths[k];
@@ -289,7 +289,7 @@ namespace Frente.Game
                 p.Append("disparos=").Append(Shots).Append('\n');
                 p.Append("impactos=").Append(Hits).Append('\n');
                 p.Append("segundos=").Append(Seconds).Append('\n');
-                for (int k = 0; k < 3; k++)
+                for (int k = 0; k < Frente.Core.Arsenal.Classes.Length; k++)
                 {
                     p.Append("clase").Append(k).Append("_abatidos=").Append(Classes.Kills[k]).Append('\n');
                     p.Append("clase").Append(k).Append("_caidas=").Append(Classes.Deaths[k]).Append('\n');
@@ -318,7 +318,7 @@ namespace Frente.Game
 
         private static void LoadClass(int kind, string field, int number)
         {
-            if (kind < 0 || kind > 2) return;
+            if (kind < 0 || kind >= Frente.Core.Arsenal.Classes.Length) return;
             switch (field)
             {
                 case "abatidos": Classes.Kills[kind] = number; break;
