@@ -52,7 +52,7 @@
 | F03-013 | HECHA | 1 | CRITICO | Clase Sanitario en el núcleo | F03-010 | — |
 | F03-014 | HECHA | 1 | NORMAL | Sanitario jugable en Unity | F03-013, F03-012 | — |
 | F03-015 | HECHA | 1 | CRITICO | Granada de mano en el núcleo | F03-013 | — |
-| F03-016 | PENDIENTE | 1 | NORMAL | Granada jugable: modelo, sonido y lanzamiento | F03-015, F03-014 | — |
+| F03-016 | EN CURSO | 1 | NORMAL | Granada jugable: modelo, sonido y lanzamiento | F03-015, F03-014 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
