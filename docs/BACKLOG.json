@@ -2512,6 +2512,56 @@
       ],
       "revisiones": [],
       "notas": "Alfa 0.3, añadida desde la sesión interactiva del 17-12-2026."
+    },
+    {
+      "id": "F03-010",
+      "titulo": "Respetar el puesto elegido al desplegar",
+      "prioridad": 2,
+      "dependencias": [
+        "F03-004",
+        "F02-011"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "Aplicar las preferencias de función, escuadra y clase al desplegar y reaparecer, con alternativa si el puesto está ocupado. Mostrar las plazas completas de la escuadra en la lista.",
+      "fuera_de_alcance": "Añadir clases, cambiar reglas de batalla o cerrar la prueba manual de Unity.",
+      "archivos_previstos": [
+        "src/Frente.Core/PlayerSeat.cs",
+        "game/Assets/Scripts/GameSession.cs",
+        "game/Assets/Scripts/Hud.cs",
+        "tests/Frente.Core.Tests/BattleTests.cs"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Se distingue Jefe y Fila al entrar y al reaparecer, incluso sin escuadra explícita. Si no hay plaza de la función pedida, se despliega en otra disponible. Elegir un soldado concreto y el relevo con Tab siguen funcionando."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity, desplegar como jefe sin marcar escuadra, revisar la lista completa y comprobar la reaparición con la preferencia actualizada."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": ""
     }
   ]
 }

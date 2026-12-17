@@ -44,6 +44,7 @@
 | F02-013 | HECHA | 2 | COMPLEJO | Combate en calles | F02-010 | — |
 | F03-008 | HECHA | 2 | NORMAL | Heridas y vendaje | — | — |
 | F03-009 | HECHA | 2 | LIGERO | Documentar la alfa 0.3 | F03-007 | — |
+| F03-010 | PENDIENTE | 2 | NORMAL | Respetar el puesto elegido al desplegar | F03-004, F02-011 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
@@ -107,3 +108,14 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
+
+## F03-010 · Respetar el puesto elegido al desplegar
+
+Aplicar las preferencias de función, escuadra y clase al desplegar y reaparecer, con alternativa si el puesto está ocupado. Mostrar las plazas completas de la escuadra en la lista.
+
+**Fuera de alcance:** Añadir clases, cambiar reglas de batalla o cerrar la prueba manual de Unity.
+
+**Aceptación:**
+
+- (pruebas) Se distingue Jefe y Fila al entrar y al reaparecer, incluso sin escuadra explícita. Si no hay plaza de la función pedida, se despliega en otra disponible. Elegir un soldado concreto y el relevo con Tab siguen funcionando.
+- (revision) En Unity, desplegar como jefe sin marcar escuadra, revisar la lista completa y comprobar la reaparición con la preferencia actualizada.
