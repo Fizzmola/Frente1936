@@ -16,6 +16,7 @@ Las [referencias de Battlefield, Hell Let Loose, BattleBit y juegos de la Segund
 | Prioridad | Resultado que se pueda comprobar al jugar |
 |---|---|
 | Mejorar los básicos y las mecánicas | Movimiento, sprint, posturas, apuntado y recarga predecibles en primera y tercera persona. Las miras se leen y el sonido ayuda a reconocer lo que pasa. El jugador entiende cómo desplegar, capturar y cambiar de puesto. |
+| IA de escuadra convincente | El usuario percibe a los bots como poco inteligentes. Dar prioridad a que reaccionen a lo que ven u oyen, aprovechen las rutas y ayuden a su escuadra en la partida principal. |
 | Añadir armamento y clases | Pulir primero la presentación de las armas actuales. Añadir al menos un arma cuyo uso se distinga y ampliar las clases con herramientas que aporten a la escuadra. |
 | Vestimenta de los soldados | Mejorar proporciones, uniformes y equipo visible. Distinguir bandos y funciones por silueta y accesorios. Documentar la referencia histórica de cada apariencia. |
 | Un mapa principal antes de ampliar | Una partida completa en el mapa principal, con bases, objetivos, rutas alternativas e interiores útiles. Añadir escenarios cuando esa partida esté pulida. |
@@ -29,6 +30,17 @@ Las [referencias de Battlefield, Hell Let Loose, BattleBit y juegos de la Segund
 2. **Hacer que se distingan los soldados.** Revisar las miras y las manos de las armas actuales. Mejorar un conjunto de vestimenta y accesorios por función. Después incorporar un arma nueva y una clase que tenga una tarea clara en ese mismo mapa.
 3. **Convertir la destrucción en una decisión de partida.** Partir de la casa y la barricada existentes. Añadir un punto donde romper un cierre conecte dos rutas y otro donde se pueda colocar una defensa nueva durante la partida. Comprobar el cambio con un jugador y con bots de ambos bandos.
 4. **Dar al transporte una función.** Completar el recorrido de escuadra de F03-026, desde subir en base hasta desembarcar y continuar a pie. Elegir el siguiente vehículo según la necesidad que se vea en la partida. Desarrollar Belchite y otros mapas sobre lo aprendido en el principal. El lugar y la fecha de la reconstrucción histórica de Belchite siguen pendientes de decisión.
+
+## Qué debe mejorar en los bots
+
+El primer objetivo es corregir los fallos visibles en **Pueblo de pruebas, Conquista 32 contra 32**. Antes de cambiar el comportamiento, reproducir los peores casos en espectador y guardar semilla, situación y motivo de decisión. Las situaciones concretas de abajo son criterios de prueba, pendientes de contrastar en partida.
+
+- **Moverse con propósito.** Si un paso está bloqueado, buscar otra ruta y mantenerla el tiempo suficiente para avanzar. En los cruces cercanos a un objetivo, evitar quedarse quietos en grupo o alternar entre dos destinos.
+- **Reaccionar y cooperar.** Ante una amenaza percibida, los bots cercanos buscan protección y la escuadra reparte funciones de avance y cobertura. Los sanitarios, Apoyos y Asaltos usan sus herramientas cuando hay una necesidad observable y abandonan la acción si deja de tener sentido.
+- **Leer los cambios del escenario.** Una brecha abre una ruta y una defensa vuelve a cerrarla. Comprobar la respuesta de los bots al romper y reconstruir la barricada, al perder un sector y al recibir una orden diferente durante el trayecto.
+- **Jugar sin información oculta.** Atacar, defender y cambiar de ruta con la percepción y los avisos que ya usa el núcleo. El jugador puede seguir al bot en espectador y ver por qué ha cambiado de plan.
+
+Claude debe reproducir primero uno o dos casos que se noten, corregirlos con las reglas existentes y comparar las mismas semillas. Medir atascos, cambios de destino repetidos y tiempo de reacción cuando sean pertinentes, junto con el equilibrio si el cambio afecta a ambos bandos. La comprobación complementaria es una partida en espectador que permita ver la diferencia. [Mediciones anteriores](AI_BASELINE.md) · [Objetivos de IA](GAME_DESIGN.md#3-inteligencia-artificial)
 
 ## Ideas para evaluar
 
