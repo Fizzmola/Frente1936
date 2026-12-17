@@ -14,6 +14,7 @@ namespace Frente.Game
         // Un clic más corto que un paso de la simulación no debe perderse.
         private bool fireLatched;
         private bool reloadLatched;
+        private bool throwLatched;
         private bool wasControlling;
 
         public void Setup(GameSession owner, CameraRig cameraRig)
@@ -41,6 +42,7 @@ namespace Frente.Game
             prone = false;
             fireLatched = false;
             reloadLatched = false;
+            throwLatched = false;
             SetCursor(false);
         }
 
@@ -93,6 +95,7 @@ namespace Frente.Game
                 else if (GUIUtility.hotControl == 0 && Controlling()) SetCursor(true);
             }
             if (Keys.Down(Act.Reload)) reloadLatched = true;
+            if (Keys.Down(Act.Grenade)) throwLatched = true;
             if (Keys.Down(Act.Crouch))
             {
                 crouched = prone || !crouched;
@@ -152,6 +155,22 @@ namespace Frente.Game
             Cursor.visible = !locked;
         }
 
+        /// <summary>
+        /// Distancia del lanzamiento según la inclinación de la cámara: 8 m mirando al frente; sube linealmente
+        /// hasta 30 m a +35 grados hacia arriba (y más arriba se queda en 30); baja hasta 5 m a 20 grados hacia abajo.
+        /// </summary>
+        public static double GrenadeDistance(float pitch)
+        {
+            float up = -pitch;
+            if (up >= 0f) return 8.0 + 22.0 * Mathf.Min(up, 35f) / 35f;
+            return 8.0 - 3.0 * Mathf.Min(-up, 20f) / 20f;
+        }
+
+        public double GrenadeDistance()
+        {
+            return GrenadeDistance(rig.Pitch);
+        }
+
         /// <summary>Se llama antes de cada paso de la simulación.</summary>
         public void SubmitIntent()
         {
@@ -159,6 +178,8 @@ namespace Frente.Game
             bool reload = reloadLatched;
             fireLatched = false;
             reloadLatched = false;
+            bool throwNow = throwLatched;
+            throwLatched = false;
             if (!Controlling()) return;
             bool captured = Cursor.lockState == CursorLockMode.Locked;
             Quaternion heading = Quaternion.Euler(0f, rig.Yaw, 0f);
@@ -180,6 +201,9 @@ namespace Frente.Game
             intent.Crouch = crouched;
             intent.Prone = prone;
             intent.Reload = reload;
+            // Solo la pulsación, y solo si el núcleo la admitirá (granadas, pausa, no recargando).
+            intent.Throw = throwNow && !Deploying && session.Sim.CanThrow(session.Sim.Soldiers[session.Seat.SoldierId]);
+            intent.ThrowDistance = GrenadeDistance();
             intent.Bandage = !Deploying && Keys.Held(Act.Bandage);
             intent.Fire = !Deploying && (fire || (captured && Input.GetMouseButton(0)));
             session.Sim.Submit(GameSession.PlayerId, session.Seat.SoldierId, intent);

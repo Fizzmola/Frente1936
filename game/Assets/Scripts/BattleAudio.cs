@@ -31,6 +31,8 @@ namespace Frente.Game
         private AudioClip snap;
         private AudioClip rumble;
         private AudioClip echo;
+        private AudioClip blast;
+        private AudioClip pin;
         private AudioClip zb;
         private AudioClip chirp;
         private AudioClip chirp2;
@@ -64,6 +66,9 @@ namespace Frente.Game
             snap = Synth.Noise("Chasquido", 0.05f, 90f, 0.9f, 2500f, 7);
             rumble = Synth.Noise("Cañoneo lejano", 2.5f, 1.6f, 0.01f, 32f, 8);
             echo = Synth.Noise("Eco", 1.4f, 3.2f, 0.03f, 40f, 9);
+            // Explosión: golpe muy grave con ruido que decae despacio. Espoleta: tintineo metálico seco.
+            blast = Synth.Noise("Explosión", 1.6f, 3.2f, 0.18f, 48f, 13);
+            pin = Synth.Noise("Espoleta", 0.12f, 38f, 0.8f, 1800f, 14);
             zb = Synth.Noise("ZB 26", 0.26f, 22f, 0.24f, 105f, 10);
             chirp = Synth.Tone("Pájaro", 0.09f, 3600f, 2700f, 0.12f);
             chirp2 = Synth.Tone("Pájaro 2", 0.06f, 2900f, 4200f, 0.1f);
@@ -121,8 +126,27 @@ namespace Frente.Game
                 if (!quiet) Own(signal, 0.6f);
                 return;
             }
-            Soldier who = session.Sim.Soldiers[e.A];
             float scale = quiet ? 0.45f : 1f;
+            if (e.Type == GameEvent.Explosion)
+            {
+                // Atenuación por distancia igual que los disparos (fuente 3D en el punto de la explosión); a la
+                // vez, un trueno propio amortiguado si está cerca de quien escucha.
+                Vector3 burst = session.ToWorld(e.X, e.Y) + Vector3.up * 0.5f;
+                At(blast, burst, 2.2f * scale);
+                float away = me >= 0 ? Vector3.Distance(burst, session.PositionOf(me)) : 60f;
+                if (!quiet && away < 40f) Own(blast, 0.5f * (1f - away / 40f));
+                if (away > 60f && later.Count < 24) later.Add(new Later { Clip = echo, At = burst, When = Time.time + away / 340f, Volume = Mathf.Clamp01(away / 300f) * 0.4f, Own = true });
+                return;
+            }
+            Soldier who = session.Sim.Soldiers[e.A];
+            if (e.Type == GameEvent.GrenadeThrown)
+            {
+                // La espoleta suelta su palanca al salir de la mano.
+                Vector3 hand = session.ToWorld(who.X, who.Y) + Vector3.up * 1.4f;
+                if (e.A == me && !quiet) Own(pin, 0.7f);
+                else At(pin, hand, 0.5f * scale);
+                return;
+            }
             if (e.Type == GameEvent.Shot)
             {
                 int model = Gunsmith.ModelFor(who.Side, who.Kind, who.Id);

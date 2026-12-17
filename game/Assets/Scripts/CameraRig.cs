@@ -23,6 +23,9 @@ namespace Frente.Game
 
         private ViewMode playMode = ViewMode.FirstPerson;
         private float recoil;
+        /// <summary>Sacudida de la cámara por una explosión cercana: 0 a 1, decae sola.</summary>
+        private float shake;
+        private const float ShakeRange = 45f;
         /// <summary>Cámara automática: busca a quien está combatiendo.</summary>
         public bool Director { get; private set; }
         private float nextCut;
@@ -65,6 +68,7 @@ namespace Frente.Game
             Yaw = side == 1 ? -90f : 90f;
             Pitch = 0f;
             recoil = 0f;
+            shake = 0f;
             Aiming = false;
             lastAction = -1;
             controlled = -1;
@@ -76,6 +80,13 @@ namespace Frente.Game
         private void OnEvent(GameEvent e)
         {
             if (e.Type == GameEvent.Hit) lastAction = e.B;
+            if (e.Type == GameEvent.Explosion && session.Sim != null && !session.InMenu)
+            {
+                // Proporcional a la cercanía y al cuadrado, para que sea suave: a 45 m no se nota.
+                float distance = Vector3.Distance(cam.transform.position, session.ToWorld(e.X, e.Y));
+                float closeness = Mathf.Clamp01(1f - distance / ShakeRange);
+                shake = Mathf.Max(shake, closeness * closeness);
+            }
             if (e.Type != GameEvent.Shot || session.Seat == null || e.A != session.Seat.SoldierId) return;
             // Sube la vista y desvía un poco: el jugador debe corregir. Tumbado, el retroceso es menor.
             Soldier me = session.Sim.Soldiers[e.A];
@@ -293,6 +304,21 @@ namespace Frente.Game
                 hidden = hide;
                 view.HideForFirstPerson(hide);
             }
+            ApplyShake();
+        }
+
+        /// <summary>Temblor corto y amortiguado sobre la rotación final; no toca Yaw ni Pitch, así que no desvía la puntería.</summary>
+        private void ApplyShake()
+        {
+            if (shake <= 0.002f || session.InMenu || session.Paused)
+            {
+                if (session.InMenu) shake = 0f;
+                return;
+            }
+            shake = Mathf.Max(0f, shake - Time.deltaTime * 1.6f);
+            float t = Time.time * 38f;
+            float amount = shake * 1.8f;
+            cam.transform.rotation = cam.transform.rotation * Quaternion.Euler(Mathf.Sin(t) * amount, Mathf.Sin(t * 1.3f + 1f) * amount, Mathf.Sin(t * 0.9f + 2f) * amount * 0.6f);
         }
 
         /// <summary>Primera o tercera persona sobre un soldado. Devuelve el que hay que ocultar.</summary>

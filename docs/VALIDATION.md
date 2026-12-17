@@ -313,3 +313,23 @@ Comprobado en la nube:
 Los guardados pasan a la versión 6 de estado: los de 3, 4 y 5 se siguen leyendo campo a campo, sin probar con archivos reales anteriores.
 
 Pendiente en Unity: F03-016 le da modelo, lanzamiento, explosión y sonido. Hasta entonces, los eventos `GrenadeThrown` y `Explosion` no se dibujan y un bot de asalto puede herir sin que se vea la granada.
+
+## F03-016: granada jugable (17-12-2026)
+
+Qué se hizo (solo presentación Unity; el núcleo no cambia):
+- `Prefs.cs` / `PlayerInput.cs`: nueva acción `Act.Grenade` («Lanzar granada»), al final del enum para no desordenar las teclas guardadas; aparece sola en la lista de teclas de `SettingsPanel`. Tecla por defecto **G**: en modo jugador no la usa ninguna otra acción; en `CameraRig.Spectate` G alterna la cámara automática, pero ese método solo corre sin soldado (`Seat == null`), así que no choca. Se envía `Intent.Throw` solo en el fotograma de pulsación y solo si `Sim.CanThrow(soldado)`.
+- Distancia (`PlayerInput.GrenadeDistance(pitch)`), con «arriba» = −`Pitch`: mirando al frente 8 m; sube linealmente hasta 30 m a +35° hacia arriba (más arriba se queda en 30); baja linealmente hasta 5 m a 20° hacia abajo. El núcleo la limita a 5–30 y la recorta si hay un muro alto.
+- `Hud.cs`: «Granadas: N [G]» sobre la munición (solo clase de asalto); la ayuda de controles añade la tecla solo para Asalto; al apuntar con granadas, marcador cuadrado en el suelo con la distancia (misma fórmula y recorte por muro que el núcleo).
+- `BattlefieldView.cs`: granada procedimental (cuerpo oval, cinturón, cuello, palanca y anilla; sin marcas) en un grupo de 8 objetos reutilizados que se coloca cada fotograma leyendo `Sim.Grenades`; vuela en parábola de From a X/Y (sale a 1,5 m, altura máxima 0,25×distancia) y reposa en el suelo con humo de mecha hasta `ExplodeTick`. Gesto de lanzar de 0,5 s en las figuras (brazo atrás y adelante). Explosión: destello con luz, nube de polvo y tierra que sube y se disipa, 12 escombros con gravedad que reposan en el suelo.
+- `HeldWeapon.cs`: en primera persona el arma y los brazos bajan y vuelven 0,5 s al lanzar.
+- `CameraRig.cs`: sacudida suave al cuadrado de la cercanía (nula a 45 m), solo sobre la rotación final: no desvía la puntería.
+- `BattleAudio.cs`: explosión generada por código (golpe grave + ruido que decae) en 3D con la misma atenuación que los disparos, más un trueno propio atenuado si está a menos de 40 m; tintineo metálico de la espoleta al lanzar.
+
+Pruebas reales (nube):
+- `dotnet build tests/Unity.CompileCheck`: 0 advertencias, 0 errores.
+- `dotnet test tests/Frente.Core.Tests`: 59 de 59.
+- `python3 -m unittest discover -s tests/benchmarks`: 13 pruebas, OK.
+
+NO probado (requiere Unity): nada visual ni sonoro está verificado. Proporciones y tamaño de la granada (1,4 veces la real), altura del arco, color y volumen del polvo, intensidad de la sacudida, el gesto del brazo y el volumen de la explosión pueden necesitar ajuste. La compilación contra los stubs no comprueba el comportamiento real de Unity (p. ej. que `Light` en el destello o el borrado de objetos por tiempo funcionen como se espera).
+
+Ruta corta en Unity: Menú → Pueblo de pruebas → Conquista → elegir clase Asalto en el despliegue → mirar hacia la Plaza y pulsar G a ras de horizonte, y otra vez mirando más arriba. Comprobar: contador «Granadas: 2» → 1 → 0, marcador en el suelo al apuntar (botón derecho), vuelo en arco, reposo con humo, explosión con destello, polvo, escombros y sonido, sacudida si se queda cerca, y que la tercera no sale. Probar también la reasignación de la tecla en Ajustes y una clase distinta (sin contador ni tecla en la ayuda). En espectador (Observar desde el menú o sin soldado): seguir con Tab a un bot de asalto hasta que lance y ver el mismo ciclo.

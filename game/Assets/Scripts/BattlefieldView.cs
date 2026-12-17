@@ -32,6 +32,8 @@ namespace Frente.Game
             public float Raise;
             public float Run;
             public float Flinch;
+            /// <summary>Instante (Time.time) del último lanzamiento de granada, para el gesto del brazo.</summary>
+            public float ThrowAt = -10f;
         }
 
         private sealed class Effect
@@ -42,6 +44,9 @@ namespace Frente.Game
             public float Grow;
             public Vector3 Size;
             public Vector3 Drift;
+            /// <summary>Gravedad (m/s²) de un escombro; con ella el objeto vuela, gira y reposa en el suelo.</summary>
+            public float Fall;
+            public Vector3 Spin;
         }
 
         private const int HatAdrian = 0, HatGorrillo = 1, HatCap = 2, HatTrubia = 3, HatBoina = 4;
@@ -77,6 +82,9 @@ namespace Frente.Game
         }
         private readonly List<FrontHouse> frontHouses = new List<FrontHouse>();
         private Light sun;
+        private Transform[] grenades;
+        private float[] grenadeSmoke;
+        private const int GrenadePool = 8;
         private bool listening;
         private System.Random random;
 
@@ -444,6 +452,7 @@ namespace Frente.Game
             {
                 figures[s.Id] = IsTrainingTarget(s) ? CreateTrainingTarget(s) : CreateFigure(s);
             }
+            BuildGrenadePool();
             ApplyDistance();
         }
 
@@ -452,6 +461,7 @@ namespace Frente.Game
             if (root != null) Destroy(root);
             root = null;
             figures = null;
+            grenades = null;
             effects.Clear();
             fallen.Clear();
             batches.Clear();
@@ -1392,6 +1402,7 @@ namespace Frente.Game
             return f;
         }
 
+        private const float ThrowSeconds = 0.5f;
         private const float ArmUpper = 0.31f;
         private const float ArmLower = 0.3f;
 
@@ -1455,6 +1466,7 @@ namespace Frente.Game
                 float lift = sec.Owner < 0 ? 0f : (1f - Mathf.Abs((float)sec.Control)) * -5f;
                 flags[i][show].transform.localPosition = new Vector3(0f, lift, 0f);
             }
+            DrawGrenades(now);
             for (int i = effects.Count - 1; i >= 0; i--)
             {
                 Effect e = effects[i];
@@ -1462,6 +1474,20 @@ namespace Frente.Game
                 {
                     Destroy(e.Item);
                     effects.RemoveAt(i);
+                    continue;
+                }
+                if (e.Fall > 0f)
+                {
+                    // Escombro: parábola, giro y reposo al tocar el suelo.
+                    e.Drift += Vector3.up * (-e.Fall * dt);
+                    e.Item.transform.position += e.Drift * dt;
+                    e.Item.transform.rotation = e.Item.transform.rotation * Quaternion.Euler(e.Spin.x * dt, e.Spin.y * dt, e.Spin.z * dt);
+                    if (e.Item.transform.position.y < 0.06f)
+                    {
+                        Vector3 p = e.Item.transform.position;
+                        e.Item.transform.position = new Vector3(p.x, 0.06f, p.z);
+                        e.Fall = 0f;
+                    }
                     continue;
                 }
                 if (e.Grow <= 0f) continue;
@@ -1534,7 +1560,18 @@ namespace Frente.Game
             Quaternion gunTurn = f.Weapon.rotation;
             Vector3 down = -f.Torso.up;
             float scale = body.localScale.y;
-            PoseArm(f, 0, f.Torso.position + f.Torso.rotation * new Vector3(0.21f, 0.5f, -0.03f) * scale, gunAt + gunTurn * handR, down + body.right * 0.6f - body.forward * 0.3f);
+            Vector3 rightHand = gunAt + gunTurn * handR;
+            float throwing = (Time.time - f.ThrowAt) / ThrowSeconds;
+            if (throwing >= 0f && throwing < 1f && s.Kind == Arsenal.Assault)
+            {
+                // Brazo derecho atrás hasta el 40 % y, desde ahí, hacia delante soltando la granada.
+                Vector3 back = f.Torso.position + f.Torso.rotation * new Vector3(0.3f, 0.66f, -0.4f) * scale;
+                Vector3 front = f.Torso.position + f.Torso.rotation * new Vector3(0.2f, 0.52f, 0.55f) * scale;
+                rightHand = throwing < 0.4f
+                    ? Vector3.Lerp(rightHand, back, Ease(throwing / 0.4f))
+                    : Vector3.Lerp(back, front, Ease((throwing - 0.4f) / 0.6f));
+            }
+            PoseArm(f, 0, f.Torso.position + f.Torso.rotation * new Vector3(0.21f, 0.5f, -0.03f) * scale, rightHand, down + body.right * 0.6f - body.forward * 0.3f);
             PoseArm(f, 1, f.Torso.position + f.Torso.rotation * new Vector3(-0.21f, 0.5f, 0.06f) * scale, gunAt + gunTurn * handL, down - body.right * 0.8f);
         }
 
@@ -1570,6 +1607,11 @@ namespace Frente.Game
             {
                 if (!IsTrainingTarget(session.Sim.Soldiers[e.A])) ShowFallen(e);
             }
+            else if (e.Type == GameEvent.GrenadeThrown)
+            {
+                if (figures != null) figures[e.A].ThrowAt = Time.time;
+            }
+            else if (e.Type == GameEvent.Explosion) Blast(session.ToWorld(e.X, e.Y));
             else if (e.Type == GameEvent.Hit)
             {
                 bool target = IsTrainingTarget(session.Sim.Soldiers[e.A]);
@@ -1620,11 +1662,138 @@ namespace Frente.Game
 
         private void Puff(Vector3 position, Color color, float size, float seconds, float grow)
         {
-            if (effects.Count > 200) return;
+            Puff(position, color, size, seconds, grow, new Vector3(0.3f, 0.5f, 0.1f));
+        }
+
+        private void Puff(Vector3 position, Color color, float size, float seconds, float grow, Vector3 drift)
+        {
+            if (effects.Count > 260) return;
             Transform t = Part(Shapes.Ico, root.transform, position, Vector3.one * size, Paint(color));
             t.rotation = Quaternion.Euler(Rand(0f, 360f), Rand(0f, 360f), 0f);
             t.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            effects.Add(new Effect { Item = t.gameObject, Born = Time.time, Until = Time.time + seconds, Grow = grow, Size = Vector3.one * size, Drift = new Vector3(0.3f, 0.5f, 0.1f) });
+            effects.Add(new Effect { Item = t.gameObject, Born = Time.time, Until = Time.time + seconds, Grow = grow, Size = Vector3.one * size, Drift = drift });
+        }
+
+        // ---- granadas -----------------------------------------------------------
+
+        private void BuildGrenadePool()
+        {
+            grenades = new Transform[GrenadePool];
+            grenadeSmoke = new float[GrenadePool];
+            for (int i = 0; i < GrenadePool; i++)
+            {
+                grenades[i] = BuildGrenade(root.transform);
+                grenades[i].gameObject.SetActive(false);
+            }
+        }
+
+        /// <summary>
+        /// Granada de mano procedimental: cuerpo ovalado de chapa con un cinturón, cuello de espoleta, palanca y anilla.
+        /// Unos 1,4 veces mayor que la real para que se lea a distancia. Sin marcas.
+        /// </summary>
+        private Transform BuildGrenade(Transform parent)
+        {
+            Transform g = Pivot("Granada", parent, Vector3.zero);
+            Material metal = Paint(new Color(0.27f, 0.3f, 0.2f));
+            Material dark = Paint(new Color(0.14f, 0.14f, 0.13f));
+            Material steel = Paint(new Color(0.55f, 0.55f, 0.52f));
+            Part(Shapes.Ico, g, new Vector3(0f, 0f, 0f), new Vector3(0.1f, 0.14f, 0.1f), metal);
+            Part(Shapes.Hex, g, new Vector3(0f, 0f, 0f), new Vector3(0.104f, 0.018f, 0.104f), dark);
+            Part(Shapes.Hex, g, new Vector3(0f, 0.065f, 0f), new Vector3(0.05f, 0.05f, 0.05f), dark);
+            Part(Shapes.Hex, g, new Vector3(0f, 0.095f, 0f), new Vector3(0.035f, 0.03f, 0.035f), steel);
+            Transform lever = Part(Shapes.Cube, g, new Vector3(0.036f, 0.06f, 0f), new Vector3(0.012f, 0.1f, 0.026f), steel);
+            lever.localRotation = Quaternion.Euler(0f, 0f, -10f);
+            Part(Shapes.Hex, g, new Vector3(-0.03f, 0.1f, 0f), new Vector3(0.03f, 0.008f, 0.03f), steel);
+            foreach (Renderer r in g.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return g;
+        }
+
+        /// <summary>
+        /// Dibuja cada granada del núcleo: antes de LandTick vuela de From a (X, Y) en parábola de altura máxima 0,25 de
+        /// la distancia, saliendo a 1,5 m; después reposa en el suelo con un hilo de humo de mecha hasta estallar.
+        /// </summary>
+        private void DrawGrenades(float now)
+        {
+            if (grenades == null) return;
+            List<Grenade> list = session.Sim.Grenades;
+            for (int i = 0; i < grenades.Length; i++)
+            {
+                if (i >= list.Count)
+                {
+                    if (grenades[i].gameObject.activeSelf) grenades[i].gameObject.SetActive(false);
+                    continue;
+                }
+                Grenade g = list[i];
+                if (!grenades[i].gameObject.activeSelf) grenades[i].gameObject.SetActive(true);
+                Vector3 from = session.ToWorld(g.FromX, g.FromY);
+                Vector3 to = session.ToWorld(g.X, g.Y);
+                float span = Mathf.Max(1f, g.LandTick - g.ThrowTick);
+                float t = Mathf.Clamp01((now - g.ThrowTick) / span);
+                Transform t3 = grenades[i];
+                if (t < 1f)
+                {
+                    float distance = Vector3.Distance(new Vector3(from.x, 0f, from.z), new Vector3(to.x, 0f, to.z));
+                    float height = Mathf.Lerp(1.5f, 0.1f, t) + 4f * 0.25f * distance * t * (1f - t);
+                    Vector3 flat = Vector3.Lerp(from, to, t);
+                    t3.position = new Vector3(flat.x, height, flat.z);
+                    t3.rotation = Quaternion.Euler(Time.time * 540f, Time.time * 90f, Time.time * 260f);
+                    grenadeSmoke[i] = Time.time + 0.2f;
+                }
+                else
+                {
+                    // En el suelo, tumbada de lado.
+                    t3.position = new Vector3(to.x, 0.09f, to.z);
+                    t3.rotation = Quaternion.Euler(80f, g.Owner * 37f % 360f, 0f);
+                    if (Time.time >= grenadeSmoke[i])
+                    {
+                        grenadeSmoke[i] = Time.time + 0.35f;
+                        Puff(t3.position + Vector3.up * 0.12f, new Color(0.7f, 0.7f, 0.68f), 0.07f, 0.9f, 3.5f, new Vector3(0.1f, 0.45f, 0.05f));
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Explosión: destello con luz, bola de polvo y tierra que sube y se disipa, y escombros que caen.
+        /// Solo es imagen; el daño ya lo decidió el núcleo.
+        /// </summary>
+        private void Blast(Vector3 at)
+        {
+            if (root == null) return;
+            Vector3 ground = new Vector3(at.x, 0f, at.z);
+            Transform flash = Part(Shapes.Ico, root.transform, ground + Vector3.up * 0.9f, Vector3.one * 1.6f, Glow(new Color(1f, 0.72f, 0.3f)));
+            flash.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Light light = flash.gameObject.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(1f, 0.7f, 0.35f);
+            light.range = 18f;
+            light.intensity = 6f;
+            effects.Add(new Effect { Item = flash.gameObject, Born = Time.time, Until = Time.time + 0.14f, Grow = 1.2f, Size = Vector3.one * 1.6f });
+            // Nube: tierra parda abajo, polvo claro arriba, algo de humo oscuro en el centro.
+            for (int i = 0; i < 9; i++)
+            {
+                float a = i * 2.4f + Rand(0f, 1f);
+                Vector3 side = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * Rand(0.4f, 1.8f);
+                Color tone = i % 3 == 0 ? new Color(0.36f, 0.31f, 0.25f) : i % 3 == 1 ? new Color(0.62f, 0.55f, 0.43f) : new Color(0.72f, 0.68f, 0.6f);
+                Puff(ground + side + Vector3.up * Rand(0.3f, 1.6f), tone, Rand(1.1f, 2.1f), Rand(1.8f, 2.8f), 2.2f, new Vector3(side.x * 0.5f, Rand(1.4f, 2.6f), side.z * 0.5f));
+            }
+            Puff(ground + Vector3.up * 1.2f, new Color(0.2f, 0.19f, 0.18f), 1.3f, 1.6f, 2.4f, new Vector3(0f, 1.6f, 0f));
+            // Escombros: terrones y piedras que salen en abanico y caen.
+            for (int i = 0; i < 12 && effects.Count < 280; i++)
+            {
+                float a = i * 0.52f + Rand(0f, 0.4f);
+                float speed = Rand(3f, 8f);
+                bool stone = i % 3 == 0;
+                float size = Rand(0.07f, 0.17f);
+                Transform piece = Part(Shapes.Cube, root.transform, ground + Vector3.up * 0.3f, new Vector3(size, size * 0.8f, size * 1.2f), Paint(stone ? new Color(0.55f, 0.52f, 0.47f) : new Color(0.38f, 0.3f, 0.22f)));
+                piece.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                effects.Add(new Effect
+                {
+                    Item = piece.gameObject, Born = Time.time, Until = Time.time + 6f, Fall = 14f,
+                    Drift = new Vector3(Mathf.Cos(a) * speed, Rand(5f, 10f), Mathf.Sin(a) * speed),
+                    Spin = new Vector3(Rand(-500f, 500f), Rand(-500f, 500f), Rand(-500f, 500f))
+                });
+            }
         }
 
         /// <summary>

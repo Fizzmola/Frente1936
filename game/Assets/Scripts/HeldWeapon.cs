@@ -53,6 +53,8 @@ namespace Frente.Game
         private float runBlend;
         private float lastShotSeen = -1f;
         private int shotsSeen;
+        private float throwAt = -10f;
+        private const float ThrowSeconds = 0.5f;
 
         public void Setup(GameSession owner, CameraRig cameraRig)
         {
@@ -127,6 +129,7 @@ namespace Frente.Game
 
         private void OnEvent(GameEvent e)
         {
+            if (e.Type == GameEvent.GrenadeThrown && e.A == rig.Subject()) throwAt = Time.time;
             if (e.Type != GameEvent.Shot || e.A != rig.Subject()) return;
             kick = 1f;
             kickSide = (e.Tick % 5 - 2) * 0.25f;
@@ -204,6 +207,9 @@ namespace Frente.Game
             Vector3 rest = Vector3.Lerp(Vector3.Lerp(hip, shoulder, Ease(aimBlend)), sprint, Ease(runBlend));
             if (reload >= 0f) rest = Vector3.Lerp(rest, new Vector3(0.06f, -0.2f, 0.26f), Ease(Mathf.Min(reload, 1f - reload) * 6f));
             if (me.Prone) rest += new Vector3(0f, 0.02f, 0f);
+            // Al lanzar, el arma y los brazos bajan y suben: baja rápido, queda abajo un instante y vuelve.
+            float throwing = (Time.time - throwAt) / ThrowSeconds;
+            if (throwing >= 0f && throwing < 1f) rest += new Vector3(0.04f, -0.36f * Mathf.Sin(Mathf.Clamp01(throwing) * Mathf.PI), 0.06f * Mathf.Sin(Mathf.Clamp01(throwing) * Mathf.PI));
             offset = Vector3.Lerp(offset, rest, dt * 14f);
             float step = me.Speed > 0.5 ? 1f : 0f;
             float amount = aiming ? 0.15f : running ? 1.6f : 1f;

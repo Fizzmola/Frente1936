@@ -440,6 +440,7 @@ namespace Frente.Game
                 Look.Text(new Rect(ammo.x + 156f, ammo.y + 16f, 80f, 24f), "/ " + me.MagazineSize(), Look.Body, Look.PaperDim);
                 Look.Text(new Rect(ammo.x + 12f, ammo.y + 46f, 220f, 20f), reloading ? "RECARGANDO…" : me.Weapon.Name.ToUpper(), Look.Tiny, reloading ? Look.Gold : Look.PaperDim);
             }
+            if (me.Kind == Arsenal.Assault && (me.Grenades > 0 || !immersive)) Grenades(me, mine, immersive);
             if (Prefs.Hud == 0) SquadPanel(me);
 
             if (mine && Prefs.Crosshair < 2 && !(rig.Aiming && rig.Mode == ViewMode.FirstPerson))
@@ -637,10 +638,11 @@ namespace Frente.Game
                 + (me.Winded ? " · sin aliento" : "");
             string line1;
             string line2 = null;
+            string grenade = me.Kind == Arsenal.Assault ? " · " + Keys.Name(Act.Grenade) + ": granada (mira arriba = más lejos)" : "";
             if (Prefs.Hud == 1)
             {
                 line1 = Keys.Name(Act.Run) + ": correr · " + Keys.Name(Act.Crouch) + ": agacharse · " + Keys.Name(Act.Prone) + ": tumbarse · botón der.: apuntar · "
-                      + Keys.Name(Act.Interface) + ": interfaz";
+                      + Keys.Name(Act.Interface) + ": interfaz" + (me.Kind == Arsenal.Assault ? " · " + Keys.Name(Act.Grenade) + ": granada" : "");
             }
             else
             {
@@ -649,7 +651,7 @@ namespace Frente.Game
                       + Keys.Name(Act.Reload) + ": recargar · " + Keys.Name(Act.Bandage) + ": vendar";
                 line2 = Keys.Name(Act.NextSoldier) + ": otro soldado · " + Keys.Name(Act.View) + ": primera o tercera persona · " + Keys.Name(Act.Deploy) + ": desplegar · "
                       + Keys.Name(Act.OrderSector) + "/" + Keys.Name(Act.OrderFollow) + "/" + Keys.Name(Act.OrderPlan) + ": órdenes (sector/conmigo/plan) · "
-                      + Keys.Name(Act.Interface) + ": ocultar o reducir esta ayuda";
+                      + Keys.Name(Act.Interface) + ": ocultar o reducir esta ayuda" + grenade;
             }
             float w = Mathf.Min(width - 700f, 1100f);
             float x = (width - w) / 2f;
@@ -658,6 +660,27 @@ namespace Frente.Game
             Color c = new Color(1f, 1f, 1f, 0.7f);
             Look.Text(new Rect(x, y + 16f, w, 18f), line1, Look.Tiny, c);
             if (line2 != null) Look.Text(new Rect(x, y + 32f, w, 18f), line2, Look.Tiny, c);
+        }
+
+        /// <summary>Contador de granadas junto a la munición y, apuntando, marca en el suelo de dónde caería la que se lanza.</summary>
+        private void Grenades(Soldier me, bool mine, bool immersive)
+        {
+            bool ready = session.Sim.CanThrow(me);
+            Rect box = new Rect(width - 264f, height - 122f, 240f, 26f);
+            Look.Fill(box, Look.InkSoft);
+            string text = "Granadas: " + me.Grenades + (mine && me.Grenades > 0 ? "  [" + Keys.Name(Act.Grenade) + "]" : "");
+            Look.Text(new Rect(box.x + 12f, box.y + 3f, 220f, 20f), text, Look.Small, me.Grenades == 0 ? Look.Bad : ready ? Look.Paper : Look.PaperDim);
+            if (!mine || !rig.Aiming || me.Grenades <= 0 || rig.Mode == ViewMode.Free) return;
+            // Mismo cálculo que el núcleo: la distancia pedida, recortada por el primer muro alto.
+            double wanted = System.Math.Max(Grenade.MinThrow, System.Math.Min(Grenade.MaxThrow, PlayerInput.GrenadeDistance(rig.Pitch)));
+            double wall = session.Sim.World.Reach(me.X, me.Y, me.LookX, me.LookY, wanted);
+            double d = wall < wanted ? System.Math.Max(0.5, wall - 1.0) : wanted;
+            Vector3 land = session.ToWorld(me.X + me.LookX * d, me.Y + me.LookY * d);
+            Vector3 p = rig.OnScreen(land);
+            if (p.z <= 0f) return;
+            Color c = ready ? new Color(1f, 0.85f, 0.4f, 0.9f) : new Color(1f, 1f, 1f, 0.35f);
+            Look.Frame(new Rect(p.x / scale - 9f, p.y / scale - 9f, 18f, 18f), c, 2f);
+            Look.Text(new Rect(p.x / scale - 40f, p.y / scale + 10f, 80f, 16f), ((int)d) + " m", CenterTiny(), c);
         }
 
         private void SpectatorHelp()
