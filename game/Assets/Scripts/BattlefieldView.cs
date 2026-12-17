@@ -25,6 +25,10 @@ namespace Frente.Game
             /// <summary>Brazo derecho y brazo izquierdo: tramo superior, antebrazo y mano.</summary>
             public Transform[] Arms;
             public GunModel Gun;
+            /// <summary>Pistola (F03-033), creada la primera vez que el soldado la saca; null si no la lleva.</summary>
+            public GunModel Side;
+            /// <summary>Modelo que se ve ahora: el arma larga o la pistola.</summary>
+            public GunModel Showing;
             public bool ArmsVisible = true;
             public float Stride;
             public float Crouch;
@@ -1748,6 +1752,7 @@ namespace Frente.Game
             }
             f.Weapon = Pivot("Arma", f.Torso, new Vector3(0.12f, 0.3f, 0.3f));
             f.Gun = Gunsmith.Build(Gunsmith.ModelFor(s.Side, s.Kind, s.Id), f.Weapon, this, true);
+            f.Showing = f.Gun;
             return f;
         }
 
@@ -1913,16 +1918,49 @@ namespace Frente.Game
             Vector3 shoulder = new Vector3(0.13f, 0.53f, 0.36f);
             Vector3 port = new Vector3(0.02f, 0.4f, 0.24f);
             Vector3 at = Vector3.Lerp(Vector3.Lerp(low, shoulder, Ease(f.Raise)), port, Ease(f.Run) * (1f - f.Raise));
+            // F03-033: arma larga o pistola. El modelo se cambia a mitad del gesto de sacar o guardar.
+            float draw = (now - s.SwitchTick) / Simulation.DrawTicks;
+            bool drawing = draw >= 0f && draw < 1f;
+            bool wantSide = s.Slot == 1 && s.HasSidearm;
+            if (wantSide && f.Side == null)
+            {
+                f.Side = Gunsmith.Build(Gunsmith.Pistol, f.Weapon, this, true);
+                f.Side.Root.SetActive(false);
+                // Si es el soldado que el jugador ve en primera persona, sus renderizadores están ocultos: la pistola también.
+                Renderer shown = f.Gun.Root.GetComponentInChildren<Renderer>(true);
+                if (shown != null && !shown.enabled)
+                {
+                    foreach (Renderer r in f.Side.Root.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
+                }
+            }
+            GunModel wanted = wantSide ? f.Side : f.Gun;
+            if (wanted != f.Showing && (!drawing || draw >= 0.5f))
+            {
+                f.Showing.Root.SetActive(false);
+                f.Showing = wanted;
+                f.Showing.Root.SetActive(true);
+            }
+            bool pistol = f.Showing == f.Side;
             Vector3 work;
             Vector3 handR;
             Vector3 handL;
-            Gunsmith.Work(f.Gun, reload, sinceShot, s.Prone, out handR, out handL, out work);
-            Quaternion lowTurn = Quaternion.Euler(28f, -18f, 0f);
-            Quaternion portTurn = Quaternion.Euler(-35f, -55f, 35f);
+            Gunsmith.Work(f.Showing, reload, sinceShot, s.Prone, out handR, out handL, out work);
+            if (pistol)
+            {
+                // Arma corta: más adelantada y a la altura del pecho; las dos manos la sostienen.
+                low = new Vector3(0.12f, 0.36f, 0.3f);
+                shoulder = new Vector3(0.09f, 0.55f, 0.46f);
+                port = new Vector3(0.06f, 0.42f, 0.3f);
+                at = Vector3.Lerp(Vector3.Lerp(low, shoulder, Ease(f.Raise)), port, Ease(f.Run) * (1f - f.Raise));
+            }
+            Quaternion lowTurn = pistol ? Quaternion.Euler(22f, -10f, 0f) : Quaternion.Euler(28f, -18f, 0f);
+            Quaternion portTurn = pistol ? Quaternion.Euler(-25f, -25f, 10f) : Quaternion.Euler(-35f, -55f, 35f);
             Quaternion turn = Quaternion.Slerp(Quaternion.Slerp(lowTurn, Quaternion.identity, Ease(f.Raise)), portTurn, Ease(f.Run) * (1f - f.Raise));
             if (reload >= 0f) at = Vector3.Lerp(at, new Vector3(0.08f, 0.36f, 0.32f), Ease(Mathf.Min(reload, 1f - reload) * 6f));
             // Tumbado, el tronco mira al frente: el arma se endereza y queda a ras de suelo.
             at = Vector3.Lerp(at, new Vector3(0.1f, 0.62f, 0.13f), flat);
+            // Sacar o guardar: el arma baja a mitad del gesto y vuelve a subir.
+            if (drawing) at += new Vector3(0f, -0.4f * Mathf.Sin(draw * Mathf.PI), 0f);
             turn = Quaternion.Slerp(turn, Quaternion.identity, flat);
             float recoil = sinceShot < 0.15f ? (0.15f - sinceShot) / 0.15f : 0f;
             f.Weapon.localPosition = at + new Vector3(0f, 0f, -recoil * 0.05f);
@@ -1999,7 +2037,7 @@ namespace Frente.Game
         private Vector3 MuzzleOf(Soldier s)
         {
             Figure f = figures == null ? null : figures[s.Id];
-            if (f != null && f.Gun != null && f.Root.activeSelf) return f.Weapon.position + f.Weapon.rotation * f.Gun.Muzzle;
+            if (f != null && f.Gun != null && f.Root.activeSelf) return f.Weapon.position + f.Weapon.rotation * (f.Showing ?? f.Gun).Muzzle;
             float height = s.Prone ? 0.35f : s.Crouched ? 0.95f : 1.45f;
             return session.ToWorld(s.X, s.Y) + Vector3.up * height;
         }

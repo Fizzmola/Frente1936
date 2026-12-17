@@ -32,6 +32,7 @@ namespace UnityEngine
         public T AddComponent<T>() where T : Component { return null; }
         public T GetComponent<T>() { return default(T); }
         public T GetComponentInChildren<T>() { return default(T); }
+        public T GetComponentInChildren<T>(bool includeInactive) { return default(T); }
         public T[] GetComponentsInChildren<T>(bool includeInactive) { return null; }
         public static GameObject CreatePrimitive(PrimitiveType type) { return null; }
     }
@@ -411,6 +412,7 @@ namespace UnityEngine
         public static bool GetKeyUp(KeyCode k) { return false; }
         public static bool GetMouseButton(int b) { return false; }
         public static bool GetMouseButtonDown(int b) { return false; }
+        public static Vector2 mouseScrollDelta { get { return Vector2.zero; } }
         public static float GetAxis(string n) { return 0f; }
         public static float GetAxisRaw(string n) { return 0f; }
         public static Vector3 mousePosition { get { return default(Vector3); } }

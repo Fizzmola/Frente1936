@@ -7,7 +7,7 @@ namespace Frente.Game
     public enum Act
     {
         Forward, Back, Left, Right, Run, Crouch, Prone, Reload, NextSoldier, Deploy, View, Spectate,
-        OrderSector, OrderFollow, OrderPlan, Interface, Up, Down, Bandage, Grenade, Use, TacticalMap
+        OrderSector, OrderFollow, OrderPlan, Interface, Up, Down, Bandage, Grenade, Use, TacticalMap, SwitchWeapon
     }
 
     /// <summary>
@@ -49,14 +49,14 @@ namespace Frente.Game
             "Avanzar", "Retroceder", "Izquierda", "Derecha", "Correr", "Agacharse", "Cuerpo a tierra", "Recargar",
             "Siguiente soldado", "Despliegue", "Primera o tercera persona", "Observar la batalla",
             "Orden: al sector que miras", "Orden: conmigo", "Orden: plan general", "Cambiar la interfaz",
-            "Cámara libre: subir", "Cámara libre: bajar", "Vendarse", "Lanzar granada", "Subir o bajar del camión", "Mapa táctico"
+            "Cámara libre: subir", "Cámara libre: bajar", "Vendarse", "Lanzar granada", "Subir o bajar del camión", "Mapa táctico", "Cambiar de arma"
         };
 
         private static readonly KeyCode[] Defaults =
         {
             KeyCode.W, KeyCode.S, KeyCode.A, KeyCode.D, KeyCode.LeftShift, KeyCode.C, KeyCode.Z, KeyCode.R,
             KeyCode.Tab, KeyCode.M, KeyCode.V, KeyCode.F, KeyCode.T, KeyCode.Y, KeyCode.H, KeyCode.F2,
-            KeyCode.E, KeyCode.Q, KeyCode.N, KeyCode.G, KeyCode.E, KeyCode.J
+            KeyCode.E, KeyCode.Q, KeyCode.N, KeyCode.G, KeyCode.E, KeyCode.J, KeyCode.X
         };
 
         public static readonly KeyCode[] Keys = (KeyCode[])Defaults.Clone();

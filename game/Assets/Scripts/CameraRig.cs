@@ -103,7 +103,8 @@ namespace Frente.Game
             Soldier me = session.Sim.Soldiers[e.A];
             bool support = me.Weapon.Automatic();
             float steady = me.Prone ? 0.5f : me.Crouched ? 0.8f : 1f;
-            recoil += (support ? 0.7f : 2.2f) * steady;
+            // La pistola, tiro a tiro, patea menos que un fusil y más que una ráfaga.
+            recoil += (support ? 0.7f : me.Weapon.Sidearm ? 1.5f : 2.2f) * steady;
             Yaw += (e.Tick % 3 - 1) * (support ? 0.35f : 0.5f) * steady;
         }
 

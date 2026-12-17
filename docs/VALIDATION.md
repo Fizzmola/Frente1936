@@ -626,3 +626,28 @@ Punto 15 del recorrido de [STATUS.md](STATUS.md).
 
 **Pendiente en Unity:** F03-033 añade la tecla, el modelo de la pistola, la mira, el sonido y la recarga. Hasta entonces, el jugador no puede cambiar de arma. Un bot con la pistola en la mano sigue mostrando el arma larga, aunque el HUD de quien se sigue dice «PISTOLA» y 8 cartuchos. Punto 16 de [STATUS.md](STATUS.md).
 
+## F03-033: la pistola en Unity (17-12-2026)
+
+**Qué cambia.** Solo Unity; el núcleo no se toca.
+- Acción reasignable «Cambiar de arma», **X** por defecto, al final de `Act` para no mover las teclas guardadas. La rueda del ratón también cambia (con el ratón capturado). Pulsación latcheada, como granada y uso: no se envía en menús, con el mapa abierto ni montado (`CanSwitch`).
+- Modelo `Pistola` en `Gunsmith.cs`: armazón, cachas, corredera, cargador y alza, hechos con primitivas propias. Es genérico y provisional: la variante histórica se elegirá con fuentes. Ninguna marca ni recurso externo.
+- Primera persona (`HeldWeapon.cs`): todos los modelos se precrean; se muestra el de `Gunsmith.ModelOf`. La mira, la posición de cadera y de carrera tienen valores propios para la pistola.
+- Tercera persona (`BattlefieldView.cs`): cada figura crea la pistola la primera vez que se saca (no cada fotograma) y activa o desactiva modelos. Posturas de arma corta a dos manos.
+- Sacar y guardar: durante los 12 tics de `DrawTicks`, el arma baja, el modelo cambia a mitad del gesto y sube. En primera y tercera persona.
+- Sonido (`BattleAudio.cs`): disparo de pistola procedural, más corto y seco; sin cerrojo ni eco de fusil de cerrojo. Clic procedural al cambiar de arma (el de otros, bajo). La recarga reutiliza el sonido existente.
+- HUD: la otra arma y sus cartuchos bajo la munición; la ayuda de controles menciona la tecla solo si la clase lleva pistola. El retroceso de la vista con pistola es 1,5 (fusil 2,2, ráfaga 0,7).
+- `UnityApi.cs` (CompileCheck): stubs de `Input.mouseScrollDelta` y `GameObject.GetComponentInChildren<T>(bool)`.
+
+**Pruebas reales, en la nube.**
+- `dotnet build tests/Unity.CompileCheck`: 0 errores, 0 avisos.
+- `dotnet test tests/Frente.Core.Tests`: 100/100.
+
+**Pendiente en Unity (nada de esto se ha visto ni oído).** Punto 17 de [STATUS.md](STATUS.md).
+- Que el modelo de la pistola se vea bien: proporciones, orientación de las caras y materiales.
+- Que el alza quede delante del ojo al apuntar y que las manos agarren la empuñadura sin atravesarla, en primera y tercera persona.
+- Que el gesto de sacar y guardar se lea bien y el cambio de modelo no parpadee.
+- Que el disparo de pistola suene distinto al del fusil y el clic sea audible.
+- Que la corredera, el cargador y las manos de la recarga se muevan de forma creíble.
+- Que la rueda del ratón no cambie de arma sin querer.
+- Que el HUD de munición con la segunda línea no se solape con otros elementos.
+- Que el soldado propio no vea su pistola de tercera persona al estar en primera persona.

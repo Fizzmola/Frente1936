@@ -491,11 +491,18 @@ namespace Frente.Game
             bool low = me.Rounds <= me.MagazineSize() / 4;
             if (!immersive || reloading || low)
             {
-                Rect ammo = new Rect(width - 264f, height - 92f, 240f, 70f);
+                float extra = me.HasSidearm ? 18f : 0f;
+                Rect ammo = new Rect(width - 264f, height - 92f - extra, 240f, 70f + extra);
                 Look.Fill(ammo, Look.InkSoft);
                 Look.Text(new Rect(ammo.x, ammo.y + 2f, 150f, 46f), reloading ? "··" : me.Rounds.ToString(), Look.Big, low ? Look.Bad : Look.Paper);
                 Look.Text(new Rect(ammo.x + 156f, ammo.y + 16f, 80f, 24f), "/ " + me.MagazineSize(), Look.Body, Look.PaperDim);
                 Look.Text(new Rect(ammo.x + 12f, ammo.y + 46f, 220f, 20f), reloading ? "RECARGANDO…" : me.Weapon.Name.ToUpper(), Look.Tiny, reloading ? Look.Gold : Look.PaperDim);
+                // F03-033: la otra arma y sus cartuchos, pequeño, debajo.
+                if (me.HasSidearm)
+                {
+                    Weapon other = me.Slot == 1 ? me.Primary : me.Secondary;
+                    Look.Text(new Rect(ammo.x + 12f, ammo.y + 62f, 220f, 18f), Keys.Name(Act.SwitchWeapon) + ": " + other.Name + " " + me.OtherRounds, Look.Tiny, Look.PaperDim);
+                }
             }
             if (me.Kind == Arsenal.Assault && (me.Grenades > 0 || !immersive)) Grenades(me, mine, immersive);
             if (Prefs.Hud == 0) SquadPanel(me);
@@ -696,7 +703,7 @@ namespace Frente.Game
             {
                 line1 = "Moverse " + Keys.Name(Act.Forward) + Keys.Name(Act.Left) + Keys.Name(Act.Back) + Keys.Name(Act.Right) + " · " + Keys.Name(Act.Run) + ": correr · "
                       + Keys.Name(Act.Crouch) + ": agacharse · " + Keys.Name(Act.Prone) + ": tumbarse · botón der.: apuntar · botón izq.: disparar · "
-                      + Keys.Name(Act.Reload) + ": recargar · " + Keys.Name(Act.Bandage) + ": vendar";
+                      + Keys.Name(Act.Reload) + ": recargar · " + (me.HasSidearm ? Keys.Name(Act.SwitchWeapon) + ": cambiar de arma · " : "") + Keys.Name(Act.Bandage) + ": vendar";
                 line2 = Keys.Name(Act.NextSoldier) + ": otro soldado · " + Keys.Name(Act.View) + ": primera o tercera persona · " + Keys.Name(Act.Deploy) + ": desplegar · "
                       + Keys.Name(Act.OrderSector) + "/" + Keys.Name(Act.OrderFollow) + "/" + Keys.Name(Act.OrderPlan) + ": órdenes (sector/conmigo/plan) · "
                       + Keys.Name(Act.Interface) + ": ocultar o reducir esta ayuda" + grenade

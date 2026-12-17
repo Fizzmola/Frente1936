@@ -17,6 +17,7 @@ namespace Frente.Game
         private bool throwLatched;
         // F03-023: la pulsación de subir o bajar del camión no debe perderse entre dos pasos de la simulación.
         private bool useLatched;
+        private bool switchLatched;
         private bool wasControlling;
 
         public void Setup(GameSession owner, CameraRig cameraRig)
@@ -69,6 +70,7 @@ namespace Frente.Game
             reloadLatched = false;
             throwLatched = false;
             useLatched = false;
+            switchLatched = false;
             SetCursor(false);
         }
 
@@ -127,6 +129,8 @@ namespace Frente.Game
             if (Keys.Down(Act.Reload)) reloadLatched = true;
             if (Keys.Down(Act.Grenade)) throwLatched = true;
             if (Keys.Down(Act.Use)) useLatched = true;
+            // F03-033: la tecla o la rueda del ratón (con el ratón capturado) cambian a la otra arma.
+            if (Keys.Down(Act.SwitchWeapon) || (captured && Input.mouseScrollDelta.y != 0f)) switchLatched = true;
             if (Keys.Down(Act.Crouch))
             {
                 crouched = prone || !crouched;
@@ -219,6 +223,8 @@ namespace Frente.Game
             throwLatched = false;
             bool useNow = useLatched;
             useLatched = false;
+            bool switchNow = switchLatched;
+            switchLatched = false;
             if (!Controlling()) return;
             bool captured = Cursor.lockState == CursorLockMode.Locked;
             Quaternion heading = Quaternion.Euler(0f, rig.Yaw, 0f);
@@ -251,6 +257,7 @@ namespace Frente.Game
             Soldier mine = session.Sim.Soldiers[session.Seat.SoldierId];
             bool riding = mine.Riding >= 0;
             intent.Use = useNow && !Busy;
+            intent.SwitchWeapon = switchNow && !Busy && session.Sim.CanSwitch(session.Sim.Soldiers[session.Seat.SoldierId]);
             intent.Drive = 0.0;
             intent.Turn = 0.0;
             if (riding)

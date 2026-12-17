@@ -105,9 +105,17 @@
    - En Opciones → Controles, cambiar «Mapa táctico» a otra tecla. *Verificar:* la nueva abre el mapa.
 16. **Pistola de los bots (F03-032), en espectador.** Partida personalizada: Pueblo de pruebas, Conquista 32 contra 32, modo **espectador**, semilla **61**.
    - Hacia el segundo **247**, seguir a los Nacionales junto al sector **Sur** (cámara libre o **Tab** hasta un Apoyo de la escuadra 2). *Verificar:* con **F1**, el Apoyo dispara desde cobertura con la pistola; si se le sigue, el HUD dice «PISTOLA» y cuenta 8 cartuchos. Hacia el segundo 250 vuelve al fusil ametrallador.
-   - El modelo sigue siendo el del arma larga hasta F03-033: es lo esperado.
+   - Desde F03-033 el bot se ve con la pistola en la mano (punto 17), no con el arma larga.
+17. **Pistola del jugador (F03-033).** Partida personalizada: Pueblo de pruebas, Conquista, desplegar como **Apoyo** (o Sanitario).
+   - Pulsar **X** (o la rueda del ratón). *Verificar:* el arma larga baja, se ve la pistola y sube; suena un clic; el HUD pone «PISTOLA» y debajo, en pequeño, «X: <arma larga> <cartuchos>». Durante medio segundo no se dispara.
+   - Disparar la pistola, tiro a tiro. *Verificar:* el sonido es más seco y corto que el del fusil ametrallador, y el retroceso de la vista, menor. Con el botón derecho se apunta por su alza.
+   - Gastar el cargador y recargar con **R**. *Verificar:* sale el cargador por abajo, entra otro y la corredera se monta. Pulsar **X** a mitad de la recarga la cancela.
+   - Volver al arma larga con **X**. Repetir en tercera persona (**V**): la pistola va a dos manos, más adelantada.
+   - Con un Fusilero o Asalto, **X** no hace nada y la ayuda de controles no lo menciona.
+   - Seguir a un bot que saque la pistola (punto 16). *Verificar:* se ve con la pistola, no con el arma larga.
+   - En Opciones → Controles, cambiar «Cambiar de arma» a otra tecla. *Verificar:* la nueva la cambia.
 
-Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), secciones F03-011 a F03-032. Las medidas de la IA están en [AI_BASELINE.md](AI_BASELINE.md).
+Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), secciones F03-011 a F03-033. Las medidas de la IA están en [AI_BASELINE.md](AI_BASELINE.md).
 
 **Pendiente de verificar en el editor:** todo lo marcado como *Verificar* arriba. Nada visual ni sonoro está probado. Otros puntos dudosos:
 

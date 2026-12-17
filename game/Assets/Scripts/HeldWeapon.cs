@@ -158,8 +158,11 @@ namespace Frente.Game
             UpdateCasings();
             if (!show) return;
             Soldier me = session.Sim.Soldiers[subject];
-            int model = Gunsmith.ModelFor(me.Side, me.Kind, me.Id);
-            if (model != shown)
+            // F03-033: al cambiar de arma, la vieja baja, se cambia el modelo a mitad del gesto y la nueva sube.
+            int model = Gunsmith.ModelOf(me);
+            float draw = (session.Sim.Tick + session.Blend - me.SwitchTick) / Simulation.DrawTicks;
+            bool drawing = draw >= 0f && draw < 1f;
+            if (model != shown && (shown < 0 || !drawing || draw >= 0.5f))
             {
                 if (shown >= 0) guns[shown].Root.SetActive(false);
                 shown = model;
@@ -202,14 +205,19 @@ namespace Frente.Game
 
             // Con el arma al hombro, el alza queda delante del ojo; de cadera, abajo a la derecha.
             Vector3 hip = new Vector3(0.14f, -0.16f, 0.24f);
-            Vector3 shoulder = new Vector3(-g.Sight.x, -g.Sight.y, 0.13f);
-            Vector3 sprint = new Vector3(0.1f, -0.22f, 0.2f);
+            // La pistola es corta y se sostiene con los brazos más adelantados.
+            bool pistol = g.Model == Gunsmith.Pistol;
+            if (pistol) hip = new Vector3(0.16f, -0.2f, 0.34f);
+            Vector3 shoulder = new Vector3(-g.Sight.x, -g.Sight.y, pistol ? 0.4f : 0.13f);
+            Vector3 sprint = pistol ? new Vector3(0.12f, -0.25f, 0.3f) : new Vector3(0.1f, -0.22f, 0.2f);
             Vector3 rest = Vector3.Lerp(Vector3.Lerp(hip, shoulder, Ease(aimBlend)), sprint, Ease(runBlend));
             if (reload >= 0f) rest = Vector3.Lerp(rest, new Vector3(0.06f, -0.2f, 0.26f), Ease(Mathf.Min(reload, 1f - reload) * 6f));
             if (me.Prone) rest += new Vector3(0f, 0.02f, 0f);
             // Al lanzar, el arma y los brazos bajan y suben: baja rápido, queda abajo un instante y vuelve.
             float throwing = (Time.time - throwAt) / ThrowSeconds;
             if (throwing >= 0f && throwing < 1f) rest += new Vector3(0.04f, -0.36f * Mathf.Sin(Mathf.Clamp01(throwing) * Mathf.PI), 0.06f * Mathf.Sin(Mathf.Clamp01(throwing) * Mathf.PI));
+            // Sacar o guardar: baja del todo a mitad del gesto y vuelve a subir con el arma nueva.
+            if (drawing) rest += new Vector3(0.03f, -0.42f * Mathf.Sin(draw * Mathf.PI), 0.03f * Mathf.Sin(draw * Mathf.PI));
             offset = Vector3.Lerp(offset, rest, dt * 14f);
             float step = me.Speed > 0.5 ? 1f : 0f;
             float amount = aiming ? 0.15f : running ? 1.6f : 1f;

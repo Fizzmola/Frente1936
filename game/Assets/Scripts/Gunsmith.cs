@@ -36,12 +36,12 @@ namespace Frente.Game
     /// </summary>
     public static class Gunsmith
     {
-        public const int Mauser = 0, Mosin = 1, Degtyarev = 2, Zb26 = 3, Naranjero = 4, Mp28 = 5, Mosqueton = 6;
+        public const int Mauser = 0, Mosin = 1, Degtyarev = 2, Zb26 = 3, Naranjero = 4, Mp28 = 5, Mosqueton = 6, Pistol = 7;
 
         public static readonly string[] Names =
         {
             "Fusil Mauser modelo 1893", "Fusil Mosin-Nagant 1891", "Fusil ametrallador Degtiariov DP",
-            "Fusil ametrallador ZB vz. 26", "Subfusil «Naranjero» (copia del MP 28)", "Subfusil Bergmann MP 28", "Mosquetón del sanitario (fusil corto)"
+            "Fusil ametrallador ZB vz. 26", "Subfusil «Naranjero» (copia del MP 28)", "Subfusil Bergmann MP 28", "Mosquetón del sanitario (fusil corto)", "Pistola"
         };
 
         private const int Wood = 0, Steel = 1, Dark = 2, Brass = 3;
@@ -55,6 +55,16 @@ namespace Frente.Game
             if (kind == Arsenal.Medic) return Mosqueton;
             // Fusileros republicanos: Mauser de los arsenales y Mosin llegados de la URSS.
             return side == 0 && soldierId % 2 == 0 ? Mosin : Mauser;
+        }
+
+        /// <summary>
+        /// Modelo del arma que el soldado lleva en la mano ahora (F03-033): la pistola si la tiene sacada;
+        /// si no, su arma larga. El modelo de la pistola es genérico y PROVISIONAL: la variante histórica
+        /// se elegirá con fuentes (data/history/catalogo.tsv).
+        /// </summary>
+        public static int ModelOf(Soldier s)
+        {
+            return s.Slot == 1 && s.HasSidearm ? Pistol : ModelFor(s.Side, s.Kind, s.Id);
         }
 
         // ---- montaje --------------------------------------------------------
@@ -247,6 +257,7 @@ namespace Frente.Game
                 case Mosqueton: Rifle(plan, false, true); break;
                 case Degtyarev: Dp(plan); break;
                 case Zb26: Zb(plan); break;
+                case Pistol: Handgun(plan); break;
                 default: Smg(plan, model == Mp28); break;
             }
             plan.Points.Model = model;
@@ -413,6 +424,41 @@ namespace Frente.Game
             g.MagHand = new Vector3(-0.15f, 0.012f, 0.095f);
         }
 
+        /// <summary>
+        /// Pistola semiautomática genérica de corredera, de unos 20 cm. Sin marca ni modelo real:
+        /// proporciones aproximadas y siluetas propias. Origen en el gatillo, como las demás armas.
+        /// </summary>
+        private static void Handgun(Blueprint p)
+        {
+            Forge f = p.Body;
+            // Armazón con la empuñadura inclinada hacia atrás y el guardamonte.
+            Extrude(f, Dark, -0.012f, 0.012f, -0.07f, -0.005f, 0.1f, -0.005f, 0.1f, -0.03f, 0.045f, -0.03f, 0.04f, -0.055f, -0.005f, -0.055f, -0.01f, -0.03f, -0.025f, -0.03f, -0.045f, -0.14f, -0.09f, -0.14f);
+            // Cachas de madera a ambos lados de la empuñadura.
+            Extrude(f, Wood, -0.0135f, 0.0135f, -0.03f, -0.045f, -0.043f, -0.133f, -0.083f, -0.133f, -0.074f, -0.02f);
+            Tube(f, Steel, new Vector3(0f, 0.012f, 0.1f), new Vector3(0f, 0.012f, 0.112f), 0.007f, 0.006f, 6);
+            Tube(f, Dark, new Vector3(0f, 0.012f, 0.111f), new Vector3(0f, 0.012f, 0.1125f), 0.003f, 0.003f, 5);
+            Box(f, Steel, new Vector3(0f, -0.03f, 0.016f), new Vector3(0.006f, 0.02f, 0.008f), Quaternion.Euler(-12f, 0f, 0f));
+            Box(f, Dark, new Vector3(0f, 0.006f, -0.082f), new Vector3(0.008f, 0.014f, 0.012f));
+            // Corredera: retrocede al montar el arma.
+            Vector3 slide = new Vector3(0f, 0.017f, 0.015f);
+            p.Bolt = new Forge(slide);
+            Box(p.Bolt, Steel, slide, new Vector3(0.026f, 0.03f, 0.18f));
+            Box(p.Bolt, Dark, new Vector3(0f, 0.036f, -0.068f), new Vector3(0.012f, 0.008f, 0.008f));
+            Box(p.Bolt, Dark, new Vector3(0f, 0.036f, 0.098f), new Vector3(0.004f, 0.009f, 0.008f));
+            for (int i = 0; i < 4; i++) Box(p.Bolt, Dark, new Vector3(0.0135f, 0.017f, -0.05f + i * 0.012f), new Vector3(0.002f, 0.022f, 0.005f));
+            // Cargador: sale hacia abajo por la empuñadura.
+            Vector3 magAt = new Vector3(0f, -0.14f, -0.066f);
+            p.Mag = new Forge(magAt);
+            Box(p.Mag, Dark, magAt, new Vector3(0.022f, 0.012f, 0.045f));
+            GunModel g = p.Points;
+            g.Muzzle = new Vector3(0f, 0.012f, 0.112f);
+            g.Sight = new Vector3(0f, 0.04f, -0.068f);
+            g.RightHand = new Vector3(0.004f, -0.065f, -0.052f);
+            g.LeftHand = new Vector3(-0.026f, -0.092f, -0.05f);
+            g.BoltHand = new Vector3(0.02f, 0.0f, -0.075f);
+            g.MagHand = magAt;
+        }
+
         /// <summary>Bípode plegado hacia delante bajo el cañón; se despliega al tumbarse.</summary>
         private static Forge Bipod(Vector3 hinge, float length)
         {
@@ -539,8 +585,9 @@ namespace Frente.Game
                 }
                 else
                 {
-                    g.Bolt.localPosition = g.BoltHome + new Vector3(0f, 0f, -open * 0.07f);
-                    if (open > 0f) right = g.BoltHand + new Vector3(0f, 0f, -open * 0.07f);
+                    float travel = g.Model == Pistol ? 0.035f : 0.07f;
+                    g.Bolt.localPosition = g.BoltHome + new Vector3(0f, 0f, -open * travel);
+                    if (open > 0f) right = g.BoltHand + new Vector3(0f, 0f, -open * travel);
                 }
             }
             if (g.Mag != null)
@@ -558,6 +605,7 @@ namespace Frente.Game
         private static Vector3 MagAway(GunModel g)
         {
             if (g.Model == Naranjero || g.Model == Mp28) return new Vector3(-0.12f, 0f, 0f);
+            if (g.Model == Pistol) return new Vector3(0f, -0.1f, 0f);
             return new Vector3(0.05f, 0.14f, 0f);
         }
 
