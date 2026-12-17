@@ -38,7 +38,7 @@
 | F02-011 | HECHA | 2 | CRITICO | Órdenes del jugador a su escuadra | F03-004 | — |
 | F00-A10 | HECHA | 1 | COMPLEJO | Trabajo alterno entre el PC y la nube | F00-A07 | — |
 | F03-005 | HECHA | 1 | NORMAL | Estabilizar el entrenamiento de la alfa 0.3 | F02-010, F03-004, F02-011 | — |
-| F03-006 | EN CURSO | 1 | NORMAL | Comprobar la cartografía de partida para Belchite | F03-005 | — |
+| F03-006 | HECHA | 1 | NORMAL | Comprobar la cartografía de partida para Belchite | F03-005 | — |
 | F03-007 | PENDIENTE | 1 | NORMAL | Hacer verificable la medición de la alfa 0.3 | F03-006 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
@@ -103,17 +103,6 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
-
-## F03-006 · Comprobar la cartografía de partida para Belchite
-
-Comprobar la hoja del fotoplano de 1927 y documentar un itinerario cartográfico verificable para la geometría provisional posterior a F03.
-
-**Fuera de alcance:** Fijar fecha o recorte definitivo, publicar archivos históricos, certificar derechos de materiales no comprobados.
-
-**Aceptación:**
-
-- (pruebas) El inventario conserva sus validaciones y registra evidencia y límites de las referencias cartográficas.
-- (archivo) Resultado reproducible de la consulta del catálogo y siguiente fuente concreta para preparar el mapa.
 
 ## F03-007 · Hacer verificable la medición de la alfa 0.3
 

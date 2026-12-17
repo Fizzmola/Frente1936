@@ -1,12 +1,12 @@
 # Estado
 
 <!-- AUTO -->
-- Actualizado: 2026-12-17T01:16:31+01:00
+- Actualizado: 2026-12-17T01:18:08+01:00
 - Rama de trabajo: `task/F03-006-comprobar-la-cartografia-de-partida-para`
-- Tarea: F03-006 · EN CURSO
-- Hechas: F00-001, F00-A01, F00-A02, F00-A03, F00-A04, F00-A05, F00-A06, F00-A07, F00-A08, F00-005, F01-004, F02-001, F02-002, F02-003, F02-004, F00-002, F00-004, F00-003, F02-005, F02-006, F04-001, F02-007, F02-008, F02-009, F03-004, F02-010, F02-011, F00-A10, F03-005
+- Tarea: F03-006 · HECHA
+- Hechas: F00-001, F00-A01, F00-A02, F00-A03, F00-A04, F00-A05, F00-A06, F00-A07, F00-A08, F00-005, F01-004, F02-001, F02-002, F02-003, F02-004, F00-002, F00-004, F00-003, F02-005, F02-006, F04-001, F02-007, F02-008, F02-009, F03-004, F02-010, F02-011, F00-A10, F03-005, F03-006
 - Bloqueadas: F01-001
-- Última sincronización conocida: pendiente
+- Última sincronización conocida: pendiente (no comprobado)
 <!-- /AUTO -->
 
 ## Realidad del proyecto
