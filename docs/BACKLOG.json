@@ -3936,15 +3936,54 @@
           "texto": "En Unity, recorrer la plaza, la calle en ruinas y la ruta por patios."
         }
       ],
-      "estado": "EN CURSO",
+      "estado": "HECHA",
       "intentos": {
         "total": 1,
         "correctivos": 0
       },
       "rama": "task/F03-024-sector-provisional-de-belchite-plaza-cal",
       "bloqueos": [],
-      "evidencia": [],
-      "revisiones": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-17T12:45:53+01:00",
+          "intento": 1,
+          "agente": "Codex (pc)",
+          "modelo_observado": null,
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Belchite provisional de confianza C, Conquista 32 contra 32, plaza, calle en ruinas y paso por patio e interior. 73/73 núcleo y CompileCheck sin avisos. Headless semillas 1–200: Belchite 99–101 y 3,32 % de atasco; Pueblo 104–96 y 3,46 %. Pase visual pendiente, con cámaras F6/F7. Candidatos CC0 revisados en BELCHITE.md, pendientes de importación. Camión preservado en 4d5890f y relevo original enlazado desde STATUS.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            "docs/AI_BASELINE.md",
+            "docs/BELCHITE.md",
+            "docs/SCENARIOS.md",
+            "game/Assets/StreamingAssets/Scenarios/belchite_plaza.scenario",
+            "game/Assets/StreamingAssets/Scenarios/belchite_plaza.scenario.meta",
+            "tests/Frente.Core.Tests/ScenarioTests.cs"
+          ],
+          "pruebas": [
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Todos los proyectos están actualizados para la restauración.\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n  Frente.Core.Tests -> <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll\nSerie de pruebas para <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\n1 archivos de prueba en total coincidieron con el patrón especificado.\n\nCorrectas! - Con error:     0, Superado:    73, Omitido:     0, Total:    73, Duración: 32 s - Frente.Core.Tests.dll (net10.0)"
+            },
+            {
+              "orden": "dotnet build tests/Unity.CompileCheck",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n  Todos los proyectos están actualizados para la restauración.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n  Unity.CompileCheck -> <repo>\\artifacts\\bin\\Unity.CompileCheck\\debug\\Unity.CompileCheck.dll\n\nCompilación correcta.\n    0 Advertencia(s)\n    0 Errores\n\nTiempo transcurrido 00:00:00.90"
+            },
+            {
+              "orden": "{python} -m unittest discover -s tests/benchmarks",
+              "codigo": 0,
+              "final": ".............\n----------------------------------------------------------------------\nRan 13 tests in 3.929s\n\nOK"
+            }
+          ]
+        }
+      ],
+      "revisiones": [
+        "En Unity, recorrer la plaza, la calle en ruinas y la ruta por patios."
+      ],
       "notas": "Bloque 3 pedido por el usuario el 2026-12-17: primer sector de Belchite y camión de transporte. Primero subir, conducir y bajar en una partida normal.",
       "entorno": "cualquiera"
     },
