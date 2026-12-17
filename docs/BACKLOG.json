@@ -4947,12 +4947,12 @@
           "texto": "En espectador, ver a un Ingeniero bot levantar sacos junto a un sector y a los suyos cubrirse tras ellos."
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "EN CURSO",
       "intentos": {
-        "total": 0,
+        "total": 1,
         "correctivos": 0
       },
-      "rama": null,
+      "rama": "task/F03-034-clase-ingeniero-con-sacos-terreros-en-pu",
       "bloqueos": [],
       "evidencia": [],
       "revisiones": [],

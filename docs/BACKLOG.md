@@ -70,7 +70,7 @@
 | F03-031 | HECHA | 2 | COMPLEJO | Mapa grande con planta común, leyenda y órdenes de jefe sobre sectores | F03-029 | — |
 | F03-032 | HECHA | 2 | COMPLEJO | Pistola secundaria en el núcleo para Apoyo y Sanitario | F03-031 | — |
 | F03-033 | HECHA | 2 | NORMAL | Pistola en Unity: tecla, modelo, mira, recarga, sonido y HUD | F03-032 | — |
-| F03-034 | PENDIENTE | 2 | CRITICO | Clase Ingeniero con sacos terreros en puntos marcados | F03-032 | — |
+| F03-034 | EN CURSO | 2 | CRITICO | Clase Ingeniero con sacos terreros en puntos marcados | F03-032 | — |
 | F03-035 | PENDIENTE | 2 | NORMAL | Vestimenta y accesorios por clase y bando con referencias | F03-034 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
