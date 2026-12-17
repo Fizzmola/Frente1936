@@ -42,7 +42,7 @@
 | F03-007 | HECHA | 1 | NORMAL | Hacer verificable la medición de la alfa 0.3 | F03-006 | — |
 | F02-012 | HECHA | 2 | CRITICO | Escuadras que se cubren al avanzar | F02-010 | — |
 | F02-013 | HECHA | 2 | COMPLEJO | Combate en calles | F02-010 | — |
-| F03-008 | EN CURSO | 2 | NORMAL | Heridas y vendaje | — | — |
+| F03-008 | HECHA | 2 | NORMAL | Heridas y vendaje | — | — |
 | F03-009 | PENDIENTE | 2 | LIGERO | Documentar la alfa 0.3 | F03-007 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
@@ -107,19 +107,6 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
-
-## F03-008 · Heridas y vendaje
-
-Un herido por debajo del 60 % puede vendarse (tecla configurable, 4 s inmóvil, recupera hasta el 70 %), igual para jugador y bots; el HUD muestra la herida y el progreso.
-
-**Fuera de alcance:** Médicos, desangrado o curación instantánea.
-
-**Aceptación:**
-
-- (pruebas) Pruebas del núcleo del vendaje (duración, tope, interrupción al moverse o recibir un impacto) y el juego compila.
-- (revision) En Unity, vendarse en el campo de entrenamiento y ver el progreso en el HUD.
-
-**Notas:** Alfa 0.3, añadida desde la sesión interactiva del 17-12-2026.
 
 ## F03-009 · Documentar la alfa 0.3
 

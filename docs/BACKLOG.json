@@ -2378,15 +2378,64 @@
           "texto": "En Unity, vendarse en el campo de entrenamiento y ver el progreso en el HUD."
         }
       ],
-      "estado": "EN CURSO",
+      "estado": "HECHA",
       "intentos": {
         "total": 1,
         "correctivos": 0
       },
       "rama": "task/F03-008-heridas-y-vendaje",
       "bloqueos": [],
-      "evidencia": [],
-      "revisiones": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-17T09:34:30+01:00",
+          "intento": 1,
+          "agente": "Codex (pc)",
+          "modelo_observado": null,
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Vendaje con N reasignable, 4 s inmóvil por debajo del 60 por ciento, recuperación hasta 70 y cancelación al moverse o recibir un impacto. IA usa pausas seguras y entrenamiento empieza al 55. Pasaron 41 pruebas del núcleo, 8 de datos, compilación .NET contra ensamblados Unity y lectura real de guardado v3. En 400 partidas de Pueblo, bando 0 pasa de 52 a 54 por ciento, primer lote 55,5 y segundo con más atasco. Ofensiva 98-102, atasco 3,5. Revisión Unity pendiente: desplegar en entrenamiento y mantener N. Continúan pendientes la build, el benchmark y las capturas del PR #2. Propuestas de clases y entorno guardadas en docs/research.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            "README.md",
+            "docs/AI_BASELINE.md",
+            "docs/TECHNICAL_DESIGN.md",
+            "docs/VALIDATION.md",
+            "docs/research/2026-12-17-clases-y-escuadras.md",
+            "docs/research/2026-12-17-entorno-jugable.md",
+            "game/Assets/Scripts/Hud.cs",
+            "game/Assets/Scripts/MainMenu.cs",
+            "game/Assets/Scripts/PlayerInput.cs",
+            "game/Assets/Scripts/Prefs.cs",
+            "src/Frente.Core/BotBrain.cs",
+            "src/Frente.Core/Simulation.cs",
+            "src/Frente.Core/Soldier.cs",
+            "src/Frente.Core/StateCodec.cs",
+            "tests/Frente.Core.Tests/BattleTests.cs",
+            "tests/Frente.Core.Tests/ScenarioTests.cs"
+          ],
+          "pruebas": [
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Todos los proyectos están actualizados para la restauración.\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n<repo>\\tests\\Frente.Core.Tests\\BattleTests.cs(586,13): warning xUnit2010: Do not use Assert.False() to check for string equality. Use Assert.NotEqual instead. (https://xunit.net/xunit.analyzers/rules/xUnit2010) [<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj]\n  Frente.Core.Tests -> <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll\nSerie de pruebas para <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\n1 archivos de prueba en total coincidieron con el patrón especificado.\n\nCorrectas! - Con error:     0, Superado:    41, Omitido:     0, Total:    41, Duración: 29 s - Frente.Core.Tests.dll (net10.0)"
+            },
+            {
+              "orden": "dotnet build tests/Unity.CompileCheck",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n  Todos los proyectos están actualizados para la restauración.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n  Unity.CompileCheck -> <repo>\\artifacts\\bin\\Unity.CompileCheck\\debug\\Unity.CompileCheck.dll\n\nCompilación correcta.\n    0 Advertencia(s)\n    0 Errores\n\nTiempo transcurrido 00:00:00.20"
+            },
+            {
+              "orden": "{python} -m unittest discover -s tests/benchmarks",
+              "codigo": 0,
+              "final": "........\n----------------------------------------------------------------------\nRan 8 tests in 0.017s\n\nOK"
+            }
+          ]
+        }
+      ],
+      "revisiones": [
+        "En Unity, vendarse en el campo de entrenamiento y ver el progreso en el HUD."
+      ],
       "notas": "Alfa 0.3, añadida desde la sesión interactiva del 17-12-2026."
     },
     {
