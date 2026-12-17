@@ -68,6 +68,10 @@
 | F03-029 | HECHA | 1 | CRITICO | IA a pie: corregir casos torpes reproducibles en el Pueblo | F03-026 | — |
 | F03-030 | HECHA | 1 | NORMAL | Repaso de básicos del jugador: movimiento, posturas, apuntado, miras, recarga y sonido | F03-026 | — |
 | F03-031 | HECHA | 2 | COMPLEJO | Mapa grande con planta común, leyenda y órdenes de jefe sobre sectores | F03-029 | — |
+| F03-032 | PENDIENTE | 2 | COMPLEJO | Pistola secundaria en el núcleo para Apoyo y Sanitario | F03-031 | — |
+| F03-033 | PENDIENTE | 2 | NORMAL | Pistola en Unity: tecla, modelo, mira, recarga, sonido y HUD | F03-032 | — |
+| F03-034 | PENDIENTE | 2 | CRITICO | Clase Ingeniero con sacos terreros en puntos marcados | F03-032 | — |
+| F03-035 | PENDIENTE | 2 | NORMAL | Vestimenta y accesorios por clase y bando con referencias | F03-034 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
@@ -144,3 +148,55 @@ Tras bajar la escuadra, un bot del bando (o el propio conductor, que luego vuelv
 - (revision) En Unity, en espectador, ver el camión volver vacío a la base y salir otra vez.
 
 **Notas:** Límite medido en F03-026: el camión se queda en el desembarco y casi solo hace un viaje.
+
+## F03-032 · Pistola secundaria en el núcleo para Apoyo y Sanitario
+
+Apoyo y Sanitario llevan una pistola provisional además del arma larga: cambio de arma por intención, munición y recarga propias, guardado, y bots que la sacan a corta distancia cuando el arma larga está vacía o recargando.
+
+**Fuera de alcance:** Modelo 3D, sonido y HUD (F03-033); pistolas en otras clases; elección histórica definitiva.
+
+**Aceptación:**
+
+- (pruebas) Pruebas del cambio de arma (tiempo, munición separada, recarga, guardado y carga); en el Pueblo, equilibrio entre 45 y 55 % y atasco ≤ 3,8 %; escenarios sin estas clases con la misma huella si no usan la pistola.
+- (revision) En espectador, ver a un Apoyo sacar la pistola a corta distancia mientras recarga el fusil ametrallador.
+
+**Notas:** Bloque C del usuario (2026-12-17). PRODUCT_PRIORITIES: probar si cambiar a ella al vaciar el arma larga aporta una decisión que se note.
+
+## F03-033 · Pistola en Unity: tecla, modelo, mira, recarga, sonido y HUD
+
+El jugador cambia entre arma larga y pistola con una tecla reasignable (y la rueda); modelo procedural de pistola en FPS y TPS, mira, recarga, sonido y munición en el HUD.
+
+**Fuera de alcance:** Animaciones nuevas de manos; otras armas.
+
+**Aceptación:**
+
+- (pruebas) Compila contra las firmas de Unity; la intención de cambio llega al núcleo (prueba del núcleo existente).
+- (revision) En Unity, como Apoyo, cambiar a la pistola, disparar, recargar y volver al arma larga en primera y tercera persona.
+
+**Notas:** Bloque C del usuario.
+
+## F03-034 · Clase Ingeniero con sacos terreros en puntos marcados
+
+Quinta clase, Ingeniero: carabina y una pala; puede levantar un parapeto de sacos (obstáculo bajo) en anclajes marcados del escenario, con tiempo quieto y una vez por anclaje; los bots lo usan cerca de su objetivo. Apoyo conserva la reparación de la barricada.
+
+**Fuera de alcance:** Suministros por camión, cierres rompibles y barricadas nuevas (bloque D); presentación Unity (F03-035).
+
+**Aceptación:**
+
+- (pruebas) Pruebas de colocación (anclaje, hueco libre, tiempo, una vez, guardado) y de navegación local tras colocar; en el Pueblo, equilibrio entre 45 y 55 % y atasco ≤ 3,8 %.
+- (revision) En espectador, ver a un Ingeniero bot levantar sacos junto a un sector y a los suyos cubrirse tras ellos.
+
+**Notas:** Bloque C del usuario. PRODUCT_PRIORITIES: Ingeniero de campaña.
+
+## F03-035 · Vestimenta y accesorios por clase y bando con referencias
+
+Siluetas distinguibles a distancia: bolsa sanitaria, herramientas o pala del Ingeniero, equipo de Apoyo y variantes de prenda por bando, procedurales; fuentes y grado de certeza en HISTORICAL_RESEARCH.md.
+
+**Fuera de alcance:** Modelos definitivos, texturas complejas, insignias políticas detalladas.
+
+**Aceptación:**
+
+- (pruebas) Compila contra las firmas de Unity; cada elemento tiene referencia o está marcado como invención jugable.
+- (revision) En Unity, distinguir las cinco clases de cada bando a 30 m en movimiento.
+
+**Notas:** Bloque C del usuario. No usar recursos sin licencia comprobada.
