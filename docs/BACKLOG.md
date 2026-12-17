@@ -58,7 +58,7 @@
 | F03-019 | HECHA | 2 | CRITICO | Barricada rompible en el núcleo | F03-017 | — |
 | F03-020 | HECHA | 2 | NORMAL | Barricada en Unity: rotura, polvo y sonido | F03-019, F03-018 | — |
 | F03-021 | HECHA | 2 | COMPLEJO | Apoyo reconstruye la barricada una vez por partida | F03-020 | — |
-| F03-022 | EN CURSO | 3 | CRITICO | Camión de transporte en el núcleo | F03-021 | — |
+| F03-022 | HECHA | 3 | CRITICO | Camión de transporte en el núcleo | F03-021 | — |
 | F03-023 | PENDIENTE | 3 | NORMAL | Camión en Unity: subir, conducir y bajar | F03-022 | — |
 | F03-024 | HECHA | 3 | COMPLEJO | Sector provisional de Belchite: plaza, calle en ruinas y patios | F03-021 | — |
 | F03-025 | HECHA | 3 | NORMAL | Belchite en Unity: ruinas, iglesia y puntos de cámara | F03-024, F03-020 | — |
@@ -127,19 +127,6 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
-
-## F03-022 · Camión de transporte en el núcleo
-
-Vehículo con estado autoritativo: posición, rumbo, velocidad, asientos (conductor y pasajeros). Subir y bajar junto a él, conducir con acelerador y giro, choque con obstáculos y soldados sin atravesarlos, pasajeros que viajan con él. Orden de escenario 'truck'. Guardado. Misma regla para jugador e IA.
-
-**Fuera de alcance:** Daños, combustible, otros vehículos, física de terceros.
-
-**Aceptación:**
-
-- (pruebas) Un jugador sube, conduce por el Pueblo sin atravesar muros y baja en un sitio libre; los pasajeros viajan con él; sobrevive a guardar y cargar; las batallas sin camión no cambian.
-- (revision) En Unity, subir, conducir y bajar (F03-023).
-
-**Notas:** Bloque 3 pedido por el usuario el 2026-12-17: primer sector de Belchite y camión de transporte. Primero subir, conducir y bajar en una partida normal.
 
 ## F03-023 · Camión en Unity: subir, conducir y bajar
 
