@@ -1893,6 +1893,50 @@
         "Primera sesión real en la nube: el hook muestra la tarea y 'empezar' sube la rama a través del proxy de Git"
       ],
       "notas": ""
+    },
+    {
+      "id": "F03-005",
+      "titulo": "Estabilizar el entrenamiento de la alfa 0.3",
+      "prioridad": 1,
+      "dependencias": [
+        "F02-010",
+        "F03-004",
+        "F02-011"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "Corregir los avisos de fuentes registrados en Unity y convertir el campo de tiro en un recorrido claro con dianas 3D y ejercicios fiables.",
+      "fuera_de_alcance": "Cambiar el balance, introducir material externo o reconstruir Belchite.",
+      "archivos_previstos": [
+        "game/Assets/Scripts/",
+        "docs/VALIDATION.md"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "La presentación compila y el núcleo y los escenarios conservan sus regresiones en verde."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity 6000.3.23f1, recorrer menú y entrenamiento, revisar fuentes y dianas, y comprobar el reinicio."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": ""
     }
   ]
 }

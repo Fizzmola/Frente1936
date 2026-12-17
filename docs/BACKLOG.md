@@ -37,6 +37,7 @@
 | F02-010 | EN CURSO | 2 | CRITICO | Menos dudas con el mando adaptable | F02-007 | — |
 | F02-011 | HECHA | 2 | CRITICO | Órdenes del jugador a su escuadra | F03-004 | — |
 | F00-A10 | HECHA | 1 | COMPLEJO | Trabajo alterno entre el PC y la nube | F00-A07 | — |
+| F03-005 | PENDIENTE | 1 | NORMAL | Estabilizar el entrenamiento de la alfa 0.3 | F02-010, F03-004, F02-011 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
@@ -110,3 +111,14 @@ Los cambios de acción subieron de 16,8 a 19,8 por bot y minuto en 32 contra 32.
 **Aceptación:**
 
 - (pruebas) Por debajo de 17,5 con líder a mitad de partida por debajo del 88 %
+
+## F03-005 · Estabilizar el entrenamiento de la alfa 0.3
+
+Corregir los avisos de fuentes registrados en Unity y convertir el campo de tiro en un recorrido claro con dianas 3D y ejercicios fiables.
+
+**Fuera de alcance:** Cambiar el balance, introducir material externo o reconstruir Belchite.
+
+**Aceptación:**
+
+- (pruebas) La presentación compila y el núcleo y los escenarios conservan sus regresiones en verde.
+- (revision) En Unity 6000.3.23f1, recorrer menú y entrenamiento, revisar fuentes y dianas, y comprobar el reinicio.
