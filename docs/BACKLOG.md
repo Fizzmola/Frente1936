@@ -54,7 +54,7 @@
 | F03-015 | HECHA | 1 | CRITICO | Granada de mano en el núcleo | F03-013 | — |
 | F03-016 | HECHA | 1 | NORMAL | Granada jugable: modelo, sonido y lanzamiento | F03-015, F03-014 | — |
 | F03-017 | HECHA | 2 | CRITICO | Casa con interior y dos accesos en el núcleo | F03-016 | — |
-| F03-018 | EN CURSO | 2 | NORMAL | Interior de la casa en Unity | F03-017 | — |
+| F03-018 | HECHA | 2 | NORMAL | Interior de la casa en Unity | F03-017 | — |
 | F03-019 | PENDIENTE | 2 | CRITICO | Barricada rompible en el núcleo | F03-017 | — |
 | F03-020 | PENDIENTE | 2 | NORMAL | Barricada en Unity: rotura, polvo y sonido | F03-019, F03-018 | — |
 | F03-021 | PENDIENTE | 2 | COMPLEJO | Apoyo reconstruye la barricada una vez por partida | F03-020 | — |
@@ -121,19 +121,6 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
-
-## F03-018 · Interior de la casa en Unity
-
-Dibujar la casa hueca: muros con grosor, suelo, vanos de puerta, techo que no tape la cámara en tercera persona y luz interior más tenue. Que lo que se ve coincida con la colisión del núcleo.
-
-**Fuera de alcance:** Mobiliario detallado, plantas superiores.
-
-**Aceptación:**
-
-- (pruebas) Compila contra las firmas de Unity y las pruebas del núcleo pasan.
-- (revision) En Unity, recorrer la casa en primera y tercera persona sin atravesar muros visibles ni chocar con muros invisibles.
-
-**Notas:** Bloque 2 pedido por el usuario el 2026-12-17: interiores y destrucción en el Pueblo.
 
 ## F03-019 · Barricada rompible en el núcleo
 

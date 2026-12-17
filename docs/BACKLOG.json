@@ -3467,15 +3467,51 @@
           "texto": "En Unity, recorrer la casa en primera y tercera persona sin atravesar muros visibles ni chocar con muros invisibles."
         }
       ],
-      "estado": "EN CURSO",
+      "estado": "HECHA",
       "intentos": {
         "total": 1,
         "correctivos": 0
       },
       "rama": "task/F03-018-interior-de-la-casa-en-unity",
       "bloqueos": [],
-      "evidencia": [],
-      "revisiones": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-17T10:58:39+00:00",
+          "intento": 1,
+          "agente": "sesión interactiva (remoto)",
+          "modelo_observado": null,
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Casa hueca dibujada desde House.Walls() (planta exacta de la colisión), muros encalados 3,6 m con zócalo, dinteles y jambas, suelo de barro, mobiliario pegado a las paredes, tejado propio por casa que se oculta con la cámara o el jugador dentro; cámara limitada a 2,6 m dentro. Compilación Unity 0/0, 62/62 núcleo, 13/13 benchmark. Visual pendiente en Unity.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            "docs/VALIDATION.md",
+            "game/Assets/Scripts/BattlefieldView.cs",
+            "game/Assets/Scripts/CameraRig.cs"
+          ],
+          "pruebas": [
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 0,
+              "final": "Determining projects to restore...\n  All projects are up-to-date for restore.\n  Frente.Core -> <repo>/artifacts/bin/Frente.Core/debug/Frente.Core.dll\n  Frente.Core.Tests -> <repo>/artifacts/bin/Frente.Core.Tests/debug/Frente.Core.Tests.dll\nTest run for <repo>/artifacts/bin/Frente.Core.Tests/debug/Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\nVSTest version 18.0.2 (x64)\n\nStarting test execution, please wait...\nA total of 1 test files matched the specified pattern.\n\nPassed!  - Failed:     0, Passed:    62, Skipped:     0, Total:    62, Duration: 34 s - Frente.Core.Tests.dll (net10.0)\nVSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project."
+            },
+            {
+              "orden": "dotnet build tests/Unity.CompileCheck",
+              "codigo": 0,
+              "final": "Determining projects to restore...\n  All projects are up-to-date for restore.\n  Frente.Core -> <repo>/artifacts/bin/Frente.Core/debug/Frente.Core.dll\n  Unity.CompileCheck -> <repo>/artifacts/bin/Unity.CompileCheck/debug/Unity.CompileCheck.dll\n\nBuild succeeded.\n    0 Warning(s)\n    0 Error(s)\n\nTime Elapsed 00:00:01.81"
+            },
+            {
+              "orden": "{python} -m unittest discover -s tests/benchmarks",
+              "codigo": 0,
+              "final": ".............\n----------------------------------------------------------------------\nRan 13 tests in 3.031s\n\nOK"
+            }
+          ]
+        }
+      ],
+      "revisiones": [
+        "En Unity, recorrer la casa en primera y tercera persona sin atravesar muros visibles ni chocar con muros invisibles."
+      ],
       "notas": "Bloque 2 pedido por el usuario el 2026-12-17: interiores y destrucción en el Pueblo.",
       "entorno": "cualquiera"
     },
