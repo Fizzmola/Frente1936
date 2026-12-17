@@ -347,7 +347,8 @@ namespace Frente.Core
                 aboard++;
                 s.Intent.Stop();
                 if (s.Seat == 0) s.Intent.Drive = v.Speed > 0.3 ? -1.0 : v.Speed < -0.3 ? 1.0 : 0.0;
-                if (Math.Abs(v.Speed) <= 1.0)
+                // Los de atrás saltan casi parado; el conductor, con el camión ya quieto.
+                if (Math.Abs(v.Speed) <= (s.Seat == 0 ? 0.05 : 1.0))
                 {
                     s.Intent.Use = true;
                     s.Mind.Reason = "baja del camión";
