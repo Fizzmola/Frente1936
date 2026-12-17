@@ -132,6 +132,8 @@ Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), s
 
 **Otros puntos pendientes de verificar en el editor:**
 
+- **DP automática.** Despliega como Apoyo republicano. Mantén el botón izquierdo durante un segundo, suelta y comprueba que cesa el fuego. El jugador tiene una cadencia fija de cinco disparos por segundo. El HUD indica el modo y el disco, la palanca y el sonido tienen un pase nuevo. Siete pruebas dirigidas y compilación contra firmas de Unity superadas. Pendiente el aspecto y el sonido en Play.
+
 - Que el tejado de la casa no se estire.
 - Que la rueda y la puerta de la barricada estén bien orientadas.
 - Que el polvo de la rotura no se recorte en combates muy cargados (tope de efectos).

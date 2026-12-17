@@ -518,7 +518,8 @@ namespace Frente.Game
                 Look.Fill(ammo, Look.InkSoft);
                 Look.Text(new Rect(ammo.x, ammo.y + 2f, 150f, 46f), reloading ? "··" : me.Rounds.ToString(), Look.Big, low ? Look.Bad : Look.Paper);
                 Look.Text(new Rect(ammo.x + 156f, ammo.y + 16f, 80f, 24f), "/ " + me.MagazineSize(), Look.Body, Look.PaperDim);
-                Look.Text(new Rect(ammo.x + 12f, ammo.y + 46f, 220f, 20f), reloading ? "RECARGANDO…" : me.Weapon.Name.ToUpper(), Look.Tiny, reloading ? Look.Gold : Look.PaperDim);
+                string weaponLabel = me.Weapon.PlayerIntervalTicks > 0 ? "DP · AUTOMÁTICO" : me.Weapon.Name.ToUpper();
+                Look.Text(new Rect(ammo.x + 12f, ammo.y + 46f, 220f, 20f), reloading ? "RECARGANDO…" : weaponLabel, Look.Tiny, reloading ? Look.Gold : Look.PaperDim);
                 // F03-033: la otra arma y sus cartuchos, pequeño, debajo.
                 if (me.HasSidearm)
                 {

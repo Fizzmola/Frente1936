@@ -88,6 +88,26 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
+        public void RepublicanSupportKeepsFiringAtFixedCadenceUntilReleased()
+        {
+            MatchConfig c = MatchConfig.Battle32(4);
+            Simulation sim = new Simulation(TestField.Create(), c, c.Conquest());
+            Soldier me = OfKind(sim, 0, 1);
+            Assert.True(sim.AssignController(me.Id, 1));
+            int loaded = me.Rounds;
+            Intent held = new Intent { Fire = true, LookX = 1.0 };
+            for (int tick = 0; tick < 13; tick++)
+            {
+                Press(sim, me, held);
+                Assert.Equal(loaded - 1 - tick / 4, me.Rounds);
+            }
+
+            Intent released = new Intent { LookX = 1.0 };
+            for (int tick = 0; tick < 8; tick++) Press(sim, me, released);
+            Assert.Equal(loaded - 4, me.Rounds);
+        }
+
+        [Fact]
         public void EmptyPistolReloadsToEight()
         {
             MatchConfig c = MatchConfig.Battle32(4);

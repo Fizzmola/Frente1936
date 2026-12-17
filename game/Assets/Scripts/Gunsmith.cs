@@ -341,8 +341,10 @@ namespace Frente.Game
             Box(f, Steel, new Vector3(0.012f, 0.052f, 0.6f), new Vector3(0.003f, 0.044f, 0.012f));
             OpenRearSight(f, -0.11f, 0.025f, 0.083f);
             p.Mag = new Forge(new Vector3(0f, 0.045f, 0.03f));
-            Tube(p.Mag, Dark, new Vector3(0f, 0.028f, 0.03f), new Vector3(0f, 0.052f, 0.03f), 0.13f, 0.13f, 14);
-            Tube(p.Mag, Steel, new Vector3(0f, 0.052f, 0.03f), new Vector3(0f, 0.066f, 0.03f), 0.06f, 0.05f, 10);
+            Tube(p.Mag, Dark, new Vector3(0f, 0.028f, 0.03f), new Vector3(0f, 0.048f, 0.03f), 0.122f, 0.13f, 20);
+            Tube(p.Mag, Steel, new Vector3(0f, 0.048f, 0.03f), new Vector3(0f, 0.055f, 0.03f), 0.13f, 0.122f, 20);
+            Tube(p.Mag, Dark, new Vector3(0f, 0.055f, 0.03f), new Vector3(0f, 0.06f, 0.03f), 0.12f, 0.11f, 20);
+            Tube(p.Mag, Steel, new Vector3(0f, 0.06f, 0.03f), new Vector3(0f, 0.066f, 0.03f), 0.045f, 0.034f, 12);
             p.Bolt = new Forge(new Vector3(0.03f, -0.005f, 0.06f));
             Box(p.Bolt, Steel, new Vector3(0.038f, -0.005f, 0.06f), new Vector3(0.032f, 0.012f, 0.014f));
             p.Bipod = Bipod(new Vector3(0f, -0.032f, 0.55f), 0.3f);
@@ -595,7 +597,9 @@ namespace Frente.Game
                 else
                 {
                     float travel = g.Model == Pistol ? 0.035f : 0.07f;
-                    g.Bolt.localPosition = g.BoltHome + new Vector3(0f, 0f, -open * travel);
+                    float cycle = g.Model == Degtyarev && reload < 0f && sinceShot >= 0f && sinceShot < 0.1f
+                        ? Mathf.Sin(sinceShot * 10f * Mathf.PI) : open;
+                    g.Bolt.localPosition = g.BoltHome + new Vector3(0f, 0f, -cycle * travel);
                     if (open > 0f) right = g.BoltHand + new Vector3(0f, 0f, -open * travel);
                 }
             }

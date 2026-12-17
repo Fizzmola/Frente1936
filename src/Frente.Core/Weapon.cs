@@ -10,6 +10,8 @@ namespace Frente.Core
         public int Rounds;
         public int ReloadTicks;
         public int IntervalTicks;
+        /// <summary>Cadencia fija del jugador cuando es distinta de la cadencia con pausas de la IA.</summary>
+        public int PlayerIntervalTicks;
         /// <summary>Dispersión con el arma bien apuntada, en radianes.</summary>
         public double Spread;
         public double DamageMin;
@@ -115,7 +117,9 @@ namespace Frente.Core
             for (int side = 0; side < 2; side++)
             {
                 Set(side, 0, new Weapon("Fusil", 5, 60, 30, 0.012, 40.0, 90.0, 150.0));
-                Set(side, 1, new Weapon("Fusil ametrallador", 20, 80, 8, 0.04, 40.0, 90.0, 150.0));
+                Weapon support = new Weapon("Fusil ametrallador", 20, 80, 8, 0.04, 40.0, 90.0, 150.0);
+                if (side == 0) support.PlayerIntervalTicks = 4;
+                Set(side, 1, support);
                 Set(side, 2, new Weapon("Subfusil", 30, 60, 3, 0.055, 22.0, 38.0, 40.0));
                 // El sanitario lleva un mosquetón: fusil corto, algo menos preciso y de menos alcance.
                 Set(side, Medic, new Weapon("Mosquetón", 5, 60, 30, 0.016, 40.0, 90.0, 110.0));

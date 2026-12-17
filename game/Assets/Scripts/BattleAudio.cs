@@ -69,7 +69,7 @@ namespace Frente.Game
             rifle = Synth.Noise("Fusil", 0.6f, 12f, 0.22f, 70f, 1);
             carbine = Synth.Noise("Mosquetón", 0.4f, 17f, 0.26f, 85f, 11);
             wrap = Synth.Noise("Venda", 0.35f, 7f, 0.5f, 140f, 12);
-            heavy = Synth.Noise("Fusil ametrallador", 0.3f, 20f, 0.28f, 95f, 2);
+            heavy = Synth.Noise("Fusil ametrallador DP", 0.23f, 25f, 0.34f, 82f, 2);
             // Pistola: disparo más seco y corto que el fusil; cambio de arma: roce y clic cortos.
             pistolShot = Synth.Noise("Pistola", 0.16f, 34f, 0.4f, 150f, 41);
             holster = Synth.Noise("Cambio de arma", 0.07f, 70f, 0.6f, 600f, 42);

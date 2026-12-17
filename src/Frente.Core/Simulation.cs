@@ -1151,7 +1151,9 @@ namespace Frente.Core
         private void Shoot(Soldier shooter)
         {
             Weapon weapon = shooter.Weapon;
-            shooter.NextShotTick = Tick + weapon.IntervalTicks + (int)(rng.NextDouble() * Math.Min(8, weapon.IntervalTicks));
+            int interval = weapon.IntervalTicks + (int)(rng.NextDouble() * Math.Min(8, weapon.IntervalTicks));
+            if (shooter.ControllerId != Soldier.AiController && weapon.PlayerIntervalTicks > 0) interval = weapon.PlayerIntervalTicks;
+            shooter.NextShotTick = Tick + interval;
             shooter.LastShotTick = Tick;
             Metrics.Shots++;
             if (weapon.Sidearm) Metrics.SidearmShots++;
