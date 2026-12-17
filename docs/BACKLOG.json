@@ -4024,15 +4024,60 @@
           "texto": "En Unity, fotos F6/F7 de la plaza y de la calle en ruinas."
         }
       ],
-      "estado": "EN CURSO",
+      "estado": "HECHA",
       "intentos": {
         "total": 1,
         "correctivos": 0
       },
       "rama": "task/F03-025-belchite-en-unity-ruinas-iglesia-y-punto",
       "bloqueos": [],
-      "evidencia": [],
-      "revisiones": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-17T12:55:47+01:00",
+          "intento": 1,
+          "agente": "Codex (pc)",
+          "modelo_observado": null,
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Belchite provisional: iglesia con campanario en su huella, calle de muros desmochados, escombros bajos y dos cajas CC0 de Kenney con la paleta original. Cámaras F6 Plaza, F7 Patio y F8 Ruinas. Verificada licencia del ZIP y geometría/UV/normales/caras/paleta. 12 partidas conservan huellas y métricas de 56a169e. CompileCheck 0/0. Pendiente comprobar importación y presentación en Play de Unity. Camión sigue en 4d5890f y relevo original enlazado desde STATUS.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            "docs/ASSET_LICENSES.md",
+            "docs/BELCHITE.md",
+            "docs/VALIDATION.md",
+            "game/Assets/Resources.meta",
+            "game/Assets/Resources/Belchite.meta",
+            "game/Assets/Resources/Belchite/KenneyBox.obj",
+            "game/Assets/Resources/Belchite/KenneyBox.obj.meta",
+            "game/Assets/Resources/Belchite/KenneySurvivalPalette.png",
+            "game/Assets/Resources/Belchite/KenneySurvivalPalette.png.meta",
+            "game/Assets/Scripts/BattlefieldView.cs",
+            "game/Assets/StreamingAssets/Scenarios/belchite_plaza.scenario",
+            "tests/Unity.CompileCheck/UnityApi.cs"
+          ],
+          "pruebas": [
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Todos los proyectos están actualizados para la restauración.\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n  Frente.Core.Tests -> <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll\nSerie de pruebas para <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\n1 archivos de prueba en total coincidieron con el patrón especificado.\n\nCorrectas! - Con error:     0, Superado:    73, Omitido:     0, Total:    73, Duración: 32 s - Frente.Core.Tests.dll (net10.0)"
+            },
+            {
+              "orden": "dotnet build tests/Unity.CompileCheck",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n  Todos los proyectos están actualizados para la restauración.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n  Unity.CompileCheck -> <repo>\\artifacts\\bin\\Unity.CompileCheck\\debug\\Unity.CompileCheck.dll\n\nCompilación correcta.\n    0 Advertencia(s)\n    0 Errores\n\nTiempo transcurrido 00:00:00.34"
+            },
+            {
+              "orden": "{python} -m unittest discover -s tests/benchmarks",
+              "codigo": 0,
+              "final": ".............\n----------------------------------------------------------------------\nRan 13 tests in 3.880s\n\nOK"
+            }
+          ]
+        }
+      ],
+      "revisiones": [
+        "En Unity, fotos F6/F7 de la plaza y de la calle en ruinas."
+      ],
       "notas": "Bloque 3 pedido por el usuario el 2026-12-17: primer sector de Belchite y camión de transporte. Primero subir, conducir y bajar en una partida normal.",
       "entorno": "cualquiera"
     },

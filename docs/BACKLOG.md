@@ -61,7 +61,7 @@
 | F03-022 | PENDIENTE | 3 | CRITICO | Camión de transporte en el núcleo | F03-021 | — |
 | F03-023 | PENDIENTE | 3 | NORMAL | Camión en Unity: subir, conducir y bajar | F03-022 | — |
 | F03-024 | HECHA | 3 | COMPLEJO | Sector provisional de Belchite: plaza, calle en ruinas y patios | F03-021 | — |
-| F03-025 | EN CURSO | 3 | NORMAL | Belchite en Unity: ruinas, iglesia y puntos de cámara | F03-024, F03-020 | — |
+| F03-025 | HECHA | 3 | NORMAL | Belchite en Unity: ruinas, iglesia y puntos de cámara | F03-024, F03-020 | — |
 | F03-026 | PENDIENTE | 3 | COMPLEJO | Los bots usan el camión para llevar la escuadra al borde del pueblo | F03-022, F03-024 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
@@ -150,19 +150,6 @@ Camión low-poly procedimental de la época, ruedas que giran, cámara de conduc
 
 - (pruebas) Compila contra las firmas de Unity y las pruebas del núcleo pasan.
 - (revision) En Unity, en una partida normal del Pueblo: subir al camión, conducir de la base al borde del pueblo y bajar.
-
-**Notas:** Bloque 3 pedido por el usuario el 2026-12-17: primer sector de Belchite y camión de transporte. Primero subir, conducir y bajar en una partida normal.
-
-## F03-025 · Belchite en Unity: ruinas, iglesia y puntos de cámara
-
-Aspecto de ruina para el escenario provisional: muros con remate roto, escombros, iglesia con torre, sin tejados en lo derruido, cámaras F6/F7.
-
-**Fuera de alcance:** Modelos definitivos, texturas fotográficas.
-
-**Aceptación:**
-
-- (pruebas) Compila contra las firmas de Unity y las pruebas del núcleo pasan.
-- (revision) En Unity, fotos F6/F7 de la plaza y de la calle en ruinas.
 
 **Notas:** Bloque 3 pedido por el usuario el 2026-12-17: primer sector de Belchite y camión de transporte. Primero subir, conducir y bajar en una partida normal.
 
