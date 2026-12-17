@@ -203,3 +203,21 @@ Medido en la nube con `src/Frente.Headless` (Release), mismas semillas. «Antes�
 Granadas por partida: 16,8 en el Pueblo, unas 9 en Conquista 32 y 2,5 en Ofensiva. En el Pueblo hieren a 25 por partida, y 1,9 de ellos son del propio bando: los compañeros se mueven después del lanzamiento.
 
 Las victorias del bando 0 en el Pueblo, sumando los tres lotes, son 316 de 600 (52,7 %; antes 51,3 %). El segundo lote solo, con un 56,5 %, supera el 55 %; el tercero lo compensa. Atasco a la baja en todos los lotes y la ventaja de quien va por delante en el Pueblo, algo menor. Cumple el criterio de la tarea.
+
+## F03-017: casa con interior en el Pueblo (17-12-2026)
+
+Nueva orden de escenario `house x y ancho alto borde@centro…`. Crea cuatro muros altos de 0,4 m con huecos de puerta de 3 m, que el núcleo trata como cualquier otro muro. En el Pueblo, el bloque `97 40 14 18` pasa a ser una casa hueca con una puerta oeste, a la calle lateral, y otra este, desplazada, a la calle principal. La simetría crea la del otro bando. De la calle lateral a la principal, la ruta más corta la atraviesa.
+
+Mismas semillas, `src/Frente.Headless`. «Antes» es el develop de F03-016 (con granada):
+
+| Lote | Victorias antes · ahora | Atasco antes · ahora | Líder a mitad antes · ahora |
+|---|---|---|---|
+| Pueblo, 61–260 | 105–95 · 112–88 | 3,38 % · 3,37 % | 83 % · 82 % |
+| Pueblo, 261–460 | 113–87 · 107–93 | 3,35 % · 3,33 % | 83,5 % · 85,5 % |
+| Pueblo, 461–660 | 98–102 · 106–94 | 3,32 % · 3,40 % | 85 % · 82,5 % |
+
+En las 600 partidas, el bando 0 gana 325 (54,2 %; antes 52,7 %). El primer lote, con un 56 %, supera el 55 %. Atasco: como mucho +0,08 puntos.
+
+Uso de la casa: 0,18 s dentro por bot y minuto, unos 11 s por hora de bot. Los bots solo la cruzan cuando es su ruta más corta; todavía no la buscan como refugio. Si se quiere más uso, sería una tarea de IA aparte.
+
+**A vigilar:** el bando 0 lleva tres mediciones seguidas en el Pueblo por encima del 52 % (52,7 % y 54,2 %). El mapa es simétrico y el bando 1 tiene la casa reflejada, así que puede ser ruido. Conviene un lote más grande cuando se añada la barricada.

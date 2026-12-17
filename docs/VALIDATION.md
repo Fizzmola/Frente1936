@@ -333,3 +333,15 @@ Pruebas reales (nube):
 NO probado (requiere Unity): nada visual ni sonoro está verificado. Proporciones y tamaño de la granada (1,4 veces la real), altura del arco, color y volumen del polvo, intensidad de la sacudida, el gesto del brazo y el volumen de la explosión pueden necesitar ajuste. La compilación contra los stubs no comprueba el comportamiento real de Unity (p. ej. que `Light` en el destello o el borrado de objetos por tiempo funcionen como se espera).
 
 Ruta corta en Unity: Menú → Pueblo de pruebas → Conquista → elegir clase Asalto en el despliegue → mirar hacia la Plaza y pulsar G a ras de horizonte, y otra vez mirando más arriba. Comprobar: contador «Granadas: 2» → 1 → 0, marcador en el suelo al apuntar (botón derecho), vuelo en arco, reposo con humo, explosión con destello, polvo, escombros y sonido, sacudida si se queda cerca, y que la tercera no sale. Probar también la reasignación de la tecla en Ajustes y una clase distinta (sin contador ni tecla en la ayuda). En espectador (Observar desde el menú o sin soldado): seguir con Tab a un bot de asalto hasta que lance y ver el mismo ciclo.
+
+## F03-017: casa con interior en el núcleo (17-12-2026)
+
+Comprobado en la nube:
+
+| Prueba | Resultado |
+|---|---|
+| `dotnet test tests/Frente.Core.Tests` | 62 de 62. La orden `house` se lee, se valida y se reescribe; se recorre de puerta a puerta; los muros tapan paso y vista y las puertas no; la reflejada coincide; la ruta de la calle lateral a la principal la atraviesa; y en una batalla real los bots entran sin quedar dentro de un muro |
+| `dotnet build tests/Unity.CompileCheck` | 0 errores, 0 avisos |
+| Partidas autónomas | Ver [AI_BASELINE.md](AI_BASELINE.md#f03-017-casa-con-interior-en-el-pueblo-17-12-2026) |
+
+Pendiente en Unity: hasta F03-018, los muros de la casa se dibujan como tapias de piedra de 2,4 m sin tejado. Lo que se ve coincide con la colisión, pero aún no parece una casa. Prueba: en el Pueblo, ir a la calle lateral oeste, a la altura de la casa entre Norte y Plaza (puerta en x 97, y 49), entrar y salir por la puerta este a la calle principal. La del otro bando es la reflejada.
