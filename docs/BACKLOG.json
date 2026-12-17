@@ -3794,6 +3794,260 @@
       ],
       "notas": "Bloque 2 pedido por el usuario el 2026-12-17: interiores y destrucción en el Pueblo.",
       "entorno": "cualquiera"
+    },
+    {
+      "id": "F03-022",
+      "titulo": "Camión de transporte en el núcleo",
+      "prioridad": 3,
+      "dependencias": [
+        "F03-021"
+      ],
+      "perfil": "CRITICO",
+      "objetivo": "Vehículo con estado autoritativo: posición, rumbo, velocidad, asientos (conductor y pasajeros). Subir y bajar junto a él, conducir con acelerador y giro, choque con obstáculos y soldados sin atravesarlos, pasajeros que viajan con él. Orden de escenario 'truck'. Guardado. Misma regla para jugador e IA.",
+      "fuera_de_alcance": "Daños, combustible, otros vehículos, física de terceros.",
+      "archivos_previstos": [
+        "src/Frente.Core/Vehicle.cs",
+        "src/Frente.Core/Simulation.cs",
+        "src/Frente.Core/Soldier.cs",
+        "src/Frente.Core/Scenario.cs",
+        "src/Frente.Core/StateCodec.cs",
+        "tests/Frente.Core.Tests/VehicleTests.cs"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Un jugador sube, conduce por el Pueblo sin atravesar muros y baja en un sitio libre; los pasajeros viajan con él; sobrevive a guardar y cargar; las batallas sin camión no cambian."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity, subir, conducir y bajar (F03-023)."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Bloque 3 pedido por el usuario el 2026-12-17: primer sector de Belchite y camión de transporte. Primero subir, conducir y bajar en una partida normal.",
+      "entorno": "cualquiera"
+    },
+    {
+      "id": "F03-023",
+      "titulo": "Camión en Unity: subir, conducir y bajar",
+      "prioridad": 3,
+      "dependencias": [
+        "F03-022"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "Camión low-poly procedimental de la época, ruedas que giran, cámara de conducción en tercera persona, teclas de subir/bajar y de conducción, avisos en el HUD, motor por código.",
+      "fuera_de_alcance": "Interior detallado, daños visuales.",
+      "archivos_previstos": [
+        "game/Assets/Scripts/BattlefieldView.cs",
+        "game/Assets/Scripts/PlayerInput.cs",
+        "game/Assets/Scripts/CameraRig.cs",
+        "game/Assets/Scripts/Hud.cs",
+        "game/Assets/Scripts/BattleAudio.cs"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Compila contra las firmas de Unity y las pruebas del núcleo pasan."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity, en una partida normal del Pueblo: subir al camión, conducir de la base al borde del pueblo y bajar."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Bloque 3 pedido por el usuario el 2026-12-17: primer sector de Belchite y camión de transporte. Primero subir, conducir y bajar en una partida normal.",
+      "entorno": "cualquiera"
+    },
+    {
+      "id": "F03-024",
+      "titulo": "Sector provisional de Belchite: plaza, calle en ruinas y patios",
+      "prioridad": 3,
+      "dependencias": [
+        "F03-021"
+      ],
+      "perfil": "COMPLEJO",
+      "objetivo": "Escenario jugable de Conquista con una plaza reconocible presidida por una iglesia, una calle en ruinas (muros rotos y escombros) y una ruta por patios e interiores (casas huecas). Geometría provisional, nivel de confianza C, marcada como no reconstrucción; el recorte y la fecha siguen siendo decisión del usuario.",
+      "fuera_de_alcance": "Reconstrucción histórica, varias plantas, edificios girados.",
+      "archivos_previstos": [
+        "game/Assets/StreamingAssets/Scenarios/belchite_plaza.scenario",
+        "tests/Frente.Core.Tests/ScenarioTests.cs",
+        "docs/BELCHITE.md",
+        "docs/AI_BASELINE.md"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Válido y justo (pruebas de escenario), victorias entre 45 y 55 %, atasco comparable al Pueblo, los bots cruzan patios e interiores."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity, recorrer la plaza, la calle en ruinas y la ruta por patios."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Bloque 3 pedido por el usuario el 2026-12-17: primer sector de Belchite y camión de transporte. Primero subir, conducir y bajar en una partida normal.",
+      "entorno": "cualquiera"
+    },
+    {
+      "id": "F03-025",
+      "titulo": "Belchite en Unity: ruinas, iglesia y puntos de cámara",
+      "prioridad": 3,
+      "dependencias": [
+        "F03-024",
+        "F03-020"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "Aspecto de ruina para el escenario provisional: muros con remate roto, escombros, iglesia con torre, sin tejados en lo derruido, cámaras F6/F7.",
+      "fuera_de_alcance": "Modelos definitivos, texturas fotográficas.",
+      "archivos_previstos": [
+        "game/Assets/Scripts/BattlefieldView.cs",
+        "game/Assets/StreamingAssets/Scenarios/belchite_plaza.scenario"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Compila contra las firmas de Unity y las pruebas del núcleo pasan."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity, fotos F6/F7 de la plaza y de la calle en ruinas."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Bloque 3 pedido por el usuario el 2026-12-17: primer sector de Belchite y camión de transporte. Primero subir, conducir y bajar en una partida normal.",
+      "entorno": "cualquiera"
+    },
+    {
+      "id": "F03-026",
+      "titulo": "Los bots usan el camión para llevar la escuadra al borde del pueblo",
+      "prioridad": 3,
+      "dependencias": [
+        "F03-022",
+        "F03-024"
+      ],
+      "perfil": "COMPLEJO",
+      "objetivo": "Una escuadra sube al camión en su base, un bot conduce hasta un punto de desembarco al borde del pueblo y todos bajan y siguen con su orden. El camión vuelve o se queda.",
+      "fuera_de_alcance": "Convoyes, varios vehículos por bando, ataque desde el camión.",
+      "archivos_previstos": [
+        "src/Frente.Core/BotBrain.cs",
+        "src/Frente.Core/Squad.cs",
+        "src/Frente.Core/Commander.cs",
+        "tests/Frente.Core.Tests/VehicleTests.cs",
+        "docs/AI_BASELINE.md"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "En partidas autónomas el camión transporta escuadras sin atascarse y el equilibrio queda entre 45 y 55 %."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity, en espectador, ver una escuadra bot llegar en camión."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Bloque 3 pedido por el usuario el 2026-12-17: primer sector de Belchite y camión de transporte. Primero subir, conducir y bajar en una partida normal.",
+      "entorno": "cualquiera"
     }
   ]
 }

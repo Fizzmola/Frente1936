@@ -25,25 +25,55 @@
 | Rendimiento del juego en el PC | Pendiente. El benchmark de simulación se recoge aparte en [PERFORMANCE.md](PERFORMANCE.md) |
 | Miras FPS del PR #2 | Pendientes de capturas comparadas en Unity. El parche sigue en borrador |
 
-## Prueba del bloque 1 en Unity (17-12-2026)
+## Recorrido de prueba en Unity: bloques 1 y 2 (17-12-2026)
 
-Pueblo renovado, controles, Sanitario y granada: F03-011 a F03-016. Todo se comprobó en la nube (pruebas, compilación contra las firmas de Unity y partidas autónomas). Nada visual ni sonoro se ha visto todavía.
+**Commit que hay que probar: `6238710`** (`develop`, F03-021 integrada). Contiene el bloque 1 (F03-011 a F03-016) y el bloque 2 (F03-017 a F03-021). Todo se comprobó en la nube con pruebas, compilación contra las firmas de Unity y partidas autónomas. Ningún efecto visual ni sonoro se ha visto ni oído todavía. Hay que recorrerlo una sola vez, en orden, desde Conquista 32 contra 32.
 
-1. Abrir `game/` desde `develop` en Unity 6000.3.23f1 → Play → **Pueblo de pruebas** (Conquista 32 contra 32).
-2. **Puntos de cámara:** cámara libre o espectador, **F6** «Calle» y **F7** «Plaza». Mirar el camino de tierra, la cal con zócalo, el disco de captura y la luz. Sirven para comparar versiones.
-3. **Controles:** desplegar como Fusilero. Correr por la calle principal, agacharse, tumbarse y apuntar. Abajo debe verse la ayuda con las teclas reales; F2 la reduce u oculta.
-4. **Sanitario:** cambiar la clase en el despliegue. Buscar a un compañero herido (cruz roja), mantener la tecla de vendar 3 s y comprobar el aviso, el sonido, el brazalete y el mosquetón.
-5. **Granada:** desplegar como Asalto. Pulsar **G** mirando hacia la Plaza a dos distancias y comprobar el arco, el reposo con humo, la explosión, el polvo, la sacudida y el contador; la tercera no sale.
-6. **Bots:** en espectador, seguir con Tab a un sanitario y a un soldado de asalto hasta ver «atiende a un herido» y «lanza una granada».
+1. **Arranque.** Abrir `game/` en `6238710` o un commit posterior de `develop` con Unity 6000.3.23f1 → Play → **Pueblo de pruebas** (Conquista 32 contra 32) → bando Republicanos.
+2. **Fotos.** Con la cámara libre o en espectador, pulsar **F6** «Calle» y **F7** «Plaza» y hacer una captura en cada una. *Verificar:* camino de tierra, cal con zócalo, disco de captura, luz, la casa hueca y la barricada naranja en el minimapa.
+3. **Controles.** Desplegar como Fusilero.
+   - Correr por la calle principal, agacharse, tumbarse y apuntar.
+   - *Verificar:* la ayuda inferior muestra las teclas reales, y F2 la reduce u oculta.
+4. **Sanitario.** Cambiar a Sanitario en el despliegue y buscar a un compañero herido (cruz roja).
+   - Mantener la tecla de vendar 3 s.
+   - *Verificar:* el aviso, la barra, el sonido, el brazalete y el mosquetón.
+5. **Granada.** Desplegar como Asalto y pulsar **G** mirando hacia la Plaza a dos distancias.
+   - *Verificar:* el arco, el reposo con humo, la explosión, el polvo, la sacudida y el contador. La tercera granada no sale.
+6. **Casa con dos accesos.** Desde la calle lateral oeste, entre Norte y Plaza, entrar por la **puerta oeste** (x 97, y 49). Recorrer el interior en primera y en tercera persona y salir por la **puerta este** a la calle principal.
+   - *Verificar:*
+     - El tejado se oculta dentro.
+     - Los dinteles y las jambas se ven.
+     - No se atraviesan muros visibles ni hay muros invisibles.
+     - La cámara no sube por encima de 2,6 m dentro.
+7. **Barricada.** Ir con el Asalto al **callejón oeste de la Plaza**, entre las dos manzanas al oeste de ella (x 80, y 62–70). Lanzar una granada a unos 10 m.
+   - *Verificar:*
+     - El impacto y la rotura, con polvo grande, astillas, escombros planos y el sonido de madera.
+     - El modelo cabe en su caja.
+     - Se cruza el hueco sin tropezar con nada invisible.
+     - **F5/F9** guardar y cargar con la barricada rota.
+8. **Rehacerla.** Desplegar como **Apoyo**, ir junto a la barricada rota y mantener la tecla de vendar 5 s, quieto.
+   - *Verificar:*
+     - La barra, los golpes de martillo y el polvo; el modelo vuelve y el paso se cierra.
+     - El aviso «Tu bando ya rehízo esta barricada» al intentarlo otra vez.
+     - Con alguien en el hueco no deja.
+9. **Bots.** En espectador, seguir con **Tab** a un Sanitario, a un Asalto y a un Apoyo.
+   - *Verificar* los motivos «atiende a un herido», «lanza una granada», «rompe una barricada», «espera a que estalle la granada», «se aparta de una granada de los suyos» y, más raro (≈0,1 por partida), «rehace la barricada».
 
-Detalle y resultados esperados: [VALIDATION.md](VALIDATION.md), secciones F03-011 a F03-016.
+Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), secciones F03-011 a F03-021. Las medidas de la IA están en [AI_BASELINE.md](AI_BASELINE.md).
+
+**Pendiente de verificar en el editor:** todo lo marcado como *Verificar* arriba. Nada visual ni sonoro está probado. Otros puntos dudosos:
+
+- Que el tejado de la casa no se estire.
+- Que la rueda y la puerta de la barricada estén bien orientadas.
+- Que el polvo de la rotura no se recorte en combates muy cargados (tope de efectos).
+- Que el mobiliario de la casa no se solape con los soldados.
 
 ## Bloques siguientes
 
-- **Bloque 2, interiores y destrucción en el Pueblo:** F03-017 a F03-021 en la cola. Incluye una casa con dos accesos, una barricada rompible y que Apoyo la reconstruya una vez por partida.
-- **Bloque 3, Belchite y primer vehículo:** se dividirá al acabar el bloque 2. Abarca un sector con plaza, calle en ruinas y patios, y un camión de transporte de la base al borde del pueblo.
+- **Bloque 2, interiores y destrucción:** hecho en la nube (F03-017 a F03-021). Falta la revisión visual del recorrido anterior.
+- **Bloque 3, Belchite y primer vehículo:** en curso. Las tareas están en la cola a partir de F03-022.
 - **Reaparición por sectores:** sigue como propuesta, aplazada a petición del usuario.
 
 ## Siguiente prueba
 
-En Unity 6000.3.23f1, abrir `game/` desde una copia actualizada de `develop` y completar [el recorrido de prueba](VALIDATION.md#recorrido-de-prueba-en-unity). Si funciona, generar el ejecutable desde **Frente 1936 → Compilar para Windows** y ejecutar `BENCHMARK.bat --caso batalla_64_player`. Registrar el commit, la build y el resultado para cerrar F01-001 y retomar F03-001.
+En Unity 6000.3.23f1, completar el recorrido de los bloques 1 y 2 de arriba (commit `6238710`) y [el recorrido general](VALIDATION.md#recorrido-de-prueba-en-unity). Si funciona, generar el ejecutable desde **Frente 1936 → Compilar para Windows** y ejecutar `BENCHMARK.bat --caso batalla_64_player`. Registrar el commit, la build y el resultado para cerrar F01-001 y retomar F03-001. **F01-001 sigue abierta hasta que se registren el resultado de la prueba, la build y el benchmark.**

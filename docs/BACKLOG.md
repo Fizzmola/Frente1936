@@ -58,6 +58,11 @@
 | F03-019 | HECHA | 2 | CRITICO | Barricada rompible en el núcleo | F03-017 | — |
 | F03-020 | HECHA | 2 | NORMAL | Barricada en Unity: rotura, polvo y sonido | F03-019, F03-018 | — |
 | F03-021 | HECHA | 2 | COMPLEJO | Apoyo reconstruye la barricada una vez por partida | F03-020 | — |
+| F03-022 | PENDIENTE | 3 | CRITICO | Camión de transporte en el núcleo | F03-021 | — |
+| F03-023 | PENDIENTE | 3 | NORMAL | Camión en Unity: subir, conducir y bajar | F03-022 | — |
+| F03-024 | PENDIENTE | 3 | COMPLEJO | Sector provisional de Belchite: plaza, calle en ruinas y patios | F03-021 | — |
+| F03-025 | PENDIENTE | 3 | NORMAL | Belchite en Unity: ruinas, iglesia y puntos de cámara | F03-024, F03-020 | — |
+| F03-026 | PENDIENTE | 3 | COMPLEJO | Los bots usan el camión para llevar la escuadra al borde del pueblo | F03-022, F03-024 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
@@ -121,3 +126,68 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
+
+## F03-022 · Camión de transporte en el núcleo
+
+Vehículo con estado autoritativo: posición, rumbo, velocidad, asientos (conductor y pasajeros). Subir y bajar junto a él, conducir con acelerador y giro, choque con obstáculos y soldados sin atravesarlos, pasajeros que viajan con él. Orden de escenario 'truck'. Guardado. Misma regla para jugador e IA.
+
+**Fuera de alcance:** Daños, combustible, otros vehículos, física de terceros.
+
+**Aceptación:**
+
+- (pruebas) Un jugador sube, conduce por el Pueblo sin atravesar muros y baja en un sitio libre; los pasajeros viajan con él; sobrevive a guardar y cargar; las batallas sin camión no cambian.
+- (revision) En Unity, subir, conducir y bajar (F03-023).
+
+**Notas:** Bloque 3 pedido por el usuario el 2026-12-17: primer sector de Belchite y camión de transporte. Primero subir, conducir y bajar en una partida normal.
+
+## F03-023 · Camión en Unity: subir, conducir y bajar
+
+Camión low-poly procedimental de la época, ruedas que giran, cámara de conducción en tercera persona, teclas de subir/bajar y de conducción, avisos en el HUD, motor por código.
+
+**Fuera de alcance:** Interior detallado, daños visuales.
+
+**Aceptación:**
+
+- (pruebas) Compila contra las firmas de Unity y las pruebas del núcleo pasan.
+- (revision) En Unity, en una partida normal del Pueblo: subir al camión, conducir de la base al borde del pueblo y bajar.
+
+**Notas:** Bloque 3 pedido por el usuario el 2026-12-17: primer sector de Belchite y camión de transporte. Primero subir, conducir y bajar en una partida normal.
+
+## F03-024 · Sector provisional de Belchite: plaza, calle en ruinas y patios
+
+Escenario jugable de Conquista con una plaza reconocible presidida por una iglesia, una calle en ruinas (muros rotos y escombros) y una ruta por patios e interiores (casas huecas). Geometría provisional, nivel de confianza C, marcada como no reconstrucción; el recorte y la fecha siguen siendo decisión del usuario.
+
+**Fuera de alcance:** Reconstrucción histórica, varias plantas, edificios girados.
+
+**Aceptación:**
+
+- (pruebas) Válido y justo (pruebas de escenario), victorias entre 45 y 55 %, atasco comparable al Pueblo, los bots cruzan patios e interiores.
+- (revision) En Unity, recorrer la plaza, la calle en ruinas y la ruta por patios.
+
+**Notas:** Bloque 3 pedido por el usuario el 2026-12-17: primer sector de Belchite y camión de transporte. Primero subir, conducir y bajar en una partida normal.
+
+## F03-025 · Belchite en Unity: ruinas, iglesia y puntos de cámara
+
+Aspecto de ruina para el escenario provisional: muros con remate roto, escombros, iglesia con torre, sin tejados en lo derruido, cámaras F6/F7.
+
+**Fuera de alcance:** Modelos definitivos, texturas fotográficas.
+
+**Aceptación:**
+
+- (pruebas) Compila contra las firmas de Unity y las pruebas del núcleo pasan.
+- (revision) En Unity, fotos F6/F7 de la plaza y de la calle en ruinas.
+
+**Notas:** Bloque 3 pedido por el usuario el 2026-12-17: primer sector de Belchite y camión de transporte. Primero subir, conducir y bajar en una partida normal.
+
+## F03-026 · Los bots usan el camión para llevar la escuadra al borde del pueblo
+
+Una escuadra sube al camión en su base, un bot conduce hasta un punto de desembarco al borde del pueblo y todos bajan y siguen con su orden. El camión vuelve o se queda.
+
+**Fuera de alcance:** Convoyes, varios vehículos por bando, ataque desde el camión.
+
+**Aceptación:**
+
+- (pruebas) En partidas autónomas el camión transporta escuadras sin atascarse y el equilibrio queda entre 45 y 55 %.
+- (revision) En Unity, en espectador, ver una escuadra bot llegar en camión.
+
+**Notas:** Bloque 3 pedido por el usuario el 2026-12-17: primer sector de Belchite y camión de transporte. Primero subir, conducir y bajar en una partida normal.
