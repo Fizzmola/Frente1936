@@ -564,3 +564,36 @@ Unity: **sin cambios aún.** El camión no se dibuja ni se controla hasta F03-02
 **Pruebas reales, en la nube.** `dotnet build tests/Unity.CompileCheck`: 0 errores, 0 avisos. `dotnet test tests/Frente.Core.Tests`: 90/90. No hay prueba nueva del núcleo porque no se tocó.
 
 **Pendiente en Unity:** todo lo visual y sonoro. Nada se ha visto ni oído. Se dejó sin cambiar y por mirar: la sensación de la transición de postura, el sonido de recarga con el arma de cerrojo y si los valores de volumen de los pasos se oyen bien. Punto 14 del recorrido de [STATUS.md](STATUS.md).
+
+## F03-031: mapa táctico, planta común y órdenes desde el mapa (18-12-2026)
+
+**Qué cambia.**
+- Núcleo: `TacticalPicture.cs` lee el estado del mapa sin cambiar la simulación: de quién es un sector y hacia quién se inclina; si está disputado (los dos bandos dentro, o el control a medias); si un paso está abierto o cerrado; qué sector hay bajo un punto; y el texto de la orden activa. El formato de guardado no cambia.
+- Unity: `Hud.Plan.cs` dibuja la misma planta y la misma leyenda en el minimapa, el despliegue y el nuevo mapa táctico. La planta muestra:
+  - tu escuadra con borde claro y tú en dorado;
+  - los camiones;
+  - los sectores, con marco parpadeante si se disputan;
+  - los pasos cerrados (naranja) y abiertos (marco verde);
+  - la orden de tu escuadra (línea dorada);
+  - del enemigo, solo lo que tu soldado sabe.
+- Nueva acción reasignable «Mapa táctico», **J** por defecto, añadida al final de las teclas guardadas. Con el mapa abierto:
+  - el soldado se queda quieto, sin disparar ni girar;
+  - el jefe envía la escuadra pulsando un sector, con la misma llamada `OrderSquad` que la orden por mirada;
+  - las teclas de orden **Y** y **H** y los botones Conmigo y Plan siguen valiendo.
+- Corregido: la barra de captura y las fichas de sector del marcador usaban el color del bando contrario. En el núcleo, el control negativo es del bando 0.
+
+**Pruebas reales, en la nube.**
+- `dotnet build tests/Unity.CompileCheck`: 0 errores, 0 avisos.
+- `dotnet test tests/Frente.Core.Tests`: 94/94.
+- `TacticalPictureTests`, 4 pruebas nuevas:
+  - el control negativo es del bando 0;
+  - el clic solo elige sectores activos;
+  - una orden dada desde el mapa y otra dada mirando el sector llevan, tras 200 tics, a la misma suma de comprobación. Rechazan lo mismo y con el mismo motivo. El texto de la orden y la vuelta al plan son correctos;
+  - pasos abiertos y cerrados, y sectores disputados.
+
+**Pendiente en Unity:** nada se ha visto. Hay que revisar:
+- que la leyenda bajo el minimapa no tape otros elementos a 1080p y 1440p;
+- que el clic en el mapa no se cuele como disparo al cerrarlo;
+- que el `.meta` escrito a mano de `Hud.Plan.cs` y los de `TacticalPicture.cs`, `Vehicle.cs` y `Simulation.Transport.cs` se importen bien.
+
+Punto 15 del recorrido de [STATUS.md](STATUS.md).

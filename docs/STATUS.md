@@ -97,8 +97,14 @@
    - Mientras recarga, mirar la mira. *Verificar:* se atenúa y vuelve al terminar.
    - Mantener correr agachado o sin aliento. *Verificar:* la ayuda no dice «corriendo» si no se corre de verdad.
    - Andar, agacharse y tumbarse en primera y tercera persona. *Verificar:* la cámara baja con suavidad y los pasos suenan más suaves cuanto más baja la postura.
+15. **Mapa táctico y órdenes desde el mapa (F03-031).** En el **Pueblo de pruebas**, desplegar como **jefe** (★) de una escuadra.
+   - Pulsar **J**. *Verificar:* se abre el mapa grande, el soldado se queda quieto, el ratón queda libre y la batalla sigue. Se ven tu escuadra con borde claro, tú en dorado, los camiones, los sectores (disputados con marco que parpadea), los pasos cerrados en naranja y los abiertos con marco verde. En el panel, la orden activa y la leyenda.
+   - Pulsar un sector activo. *Verificar:* aviso «Escuadra, al sector X»; el panel dice «Orden: sector X (90 s)» y una línea dorada de puntos va de la escuadra al sector. Probar los botones **Conmigo** y **Plan**.
+   - Cerrar con **J** o **Esc**. *Verificar:* el minimapa usa los mismos colores y tiene la misma leyenda debajo; el despliegue (**M**) también. Al capturar, la barra de captura tiene el color de tu bando, no el del enemigo.
+   - Desplegar sin ser jefe y pulsar un sector. *Verificar:* «solo el jefe puede dar órdenes». En espectador, **J** muestra los dos bandos y el objetivo de cada escuadra.
+   - En Opciones → Controles, cambiar «Mapa táctico» a otra tecla. *Verificar:* la nueva abre el mapa.
 
-Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), secciones F03-011 a F03-027. Las medidas de la IA están en [AI_BASELINE.md](AI_BASELINE.md).
+Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), secciones F03-011 a F03-031. Las medidas de la IA están en [AI_BASELINE.md](AI_BASELINE.md).
 
 **Pendiente de verificar en el editor:** todo lo marcado como *Verificar* arriba. Nada visual ni sonoro está probado. Otros puntos dudosos:
 
@@ -115,6 +121,7 @@ Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), s
 - **Bloque 2, interiores y destrucción:** hecho en la nube (F03-017 a F03-021). Falta la revisión visual del recorrido anterior.
 - **Bloque 3, Belchite y primer vehículo:** el sector provisional de Belchite ya tiene campanario, ruinas y cajas comunitarias CC0. En Partida personalizada usa **F6** (Plaza), **F7** (Patio) y **F8** (Ruinas) en cámara libre. Pendiente de ver en Unity. El camión ya funciona en la nube (F03-022 y F03-023): subir, conducir y bajar, con su presentación en Unity. Los bots ya llevan a su escuadra en camión hasta el borde del pueblo (F03-026). Se ve en el punto 12 y está pendiente de ver en Unity.
 - **Bloque A del usuario, IA a pie y combate básico** (17-12-2026): F03-029 corrige el ir y venir entre puesto y cobertura y el Apoyo que da media vuelta al rehacer (punto 13). Sigue F03-030, repaso de movimiento, posturas, apuntado, miras, recarga y sonido.
+- **Bloque B del usuario, mapa, minimapa y órdenes** (17-12-2026): F03-031 añade el mapa táctico (**J**) con la planta y la leyenda comunes y las órdenes desde el mapa (punto 15). Sigue el bloque C: armas, clases y vestimenta.
 - **Reaparición por sectores:** sigue como propuesta, aplazada a petición del usuario.
 
 ## Siguiente prueba

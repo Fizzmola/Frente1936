@@ -149,7 +149,9 @@ namespace Frente.Game
             float climb = recoil * Mathf.Min(1f, Time.deltaTime * 14f);
             recoil -= climb;
             Pitch -= climb;
-            bool turning = captured || Input.GetMouseButton(1);
+            // Con el mapa táctico o el despliegue abiertos, el botón derecho no gira la cámara.
+            PlayerInput panel = GetComponent<PlayerInput>();
+            bool turning = captured || (Input.GetMouseButton(1) && (panel == null || !panel.Busy));
             if (turning && !session.Paused)
             {
                 // Al apuntar se gira menos, en proporción al aumento y a la sensibilidad de apuntado.

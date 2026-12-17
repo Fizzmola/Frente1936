@@ -1,0 +1,285 @@
+using Frente.Core;
+using UnityEngine;
+
+namespace Frente.Game
+{
+    /// <summary>
+    /// F03-031: planta y leyenda comunes al minimapa, al despliegue y al mapa táctico. Las tres vistas dibujan
+    /// el mismo plano con los mismos colores; solo cambian el tamaño y cuánto detalle cabe.
+    /// Lo que se ve lo decide <see cref="TacticalPicture"/> en el núcleo: del enemigo, solo lo que sabe el soldado.
+    /// </summary>
+    public sealed partial class Hud
+    {
+        // Colores de la planta, iguales en las tres vistas.
+        private static readonly Color PlanGround = new Color(0.5f, 0.43f, 0.3f, 0.95f);
+        private static readonly Color PlanTall = new Color(0.2f, 0.17f, 0.13f, 0.95f);
+        private static readonly Color PlanLow = new Color(0.34f, 0.29f, 0.2f, 0.85f);
+        private static readonly Color PlanClosed = new Color(0.9f, 0.5f, 0.15f, 0.95f);
+        private static readonly Color PlanOpen = new Color(0.55f, 0.95f, 0.55f, 0.95f);
+        private static readonly Color PlanInactive = new Color(0.4f, 0.4f, 0.4f, 0.28f);
+        private static readonly Color PlanOrder = Look.Gold;
+        private static readonly Color PlanPlan = new Color(0.92f, 0.87f, 0.74f, 0.55f);
+
+        /// <summary>Qué y cómo dibuja la planta.</summary>
+        private struct PlanView
+        {
+            /// <summary>Esquina superior izquierda del plano y píxeles por metro.</summary>
+            public Rect Area;
+            public float K;
+            /// <summary>Despliegue y mapa táctico: más grande, con sectores inactivos, marcas de escuadra y rótulos.</summary>
+            public bool Large;
+            /// <summary>Bando de quien mira; -1 si observa la batalla (ve los dos).</summary>
+            public int Side;
+            /// <summary>Soldado que se sigue (dorado) o -1.</summary>
+            public int Subject;
+            /// <summary>Sector bajo el ratón, resaltado; -1 ninguno.</summary>
+            public int Hover;
+
+            public float X(double x) { return Area.x + (float)x * K; }
+            public float Y(double y) { return Area.y + (float)y * K; }
+        }
+
+        /// <summary>Color de un sector según de quién es (Control &lt; 0 es del bando 0).</summary>
+        private static Color SectorColor(Sector s, float alpha)
+        {
+            if (!s.Active) return PlanInactive;
+            Color c = s.Owner < 0 ? Look.Neutral : Look.Side[s.Owner];
+            c.a = alpha;
+            return c;
+        }
+
+        /// <summary>Color del bando hacia el que se inclina el control, o el neutral.</summary>
+        private static Color LeaningColor(Sector s)
+        {
+            int side = TacticalPicture.Leaning(s);
+            return side < 0 ? Look.Neutral : Look.Side[side];
+        }
+
+        private void Plan(PlanView v)
+        {
+            Simulation sim = session.Sim;
+            World world = sim.World;
+            float minimum = v.Large ? 2f : 1.5f;
+            if (v.Large) Look.Fill(new Rect(v.Area.x, v.Area.y, (float)world.Width * v.K, (float)world.Height * v.K), PlanGround);
+            foreach (Obstacle o in world.Obstacles)
+            {
+                if (o.Open) continue;
+                Look.Fill(new Rect(v.X(o.X0), v.Y(o.Y0), Mathf.Max(minimum, (float)(o.X1 - o.X0) * v.K), Mathf.Max(minimum, (float)(o.Y1 - o.Y0) * v.K)), o.Tall ? PlanTall : PlanLow);
+            }
+            // Pasos: barricada en pie = cerrado (naranja macizo); rota = abierto (marco verde).
+            foreach (Barricade bar in world.Barricades)
+            {
+                Rect r = new Rect(v.X(bar.Body.X0), v.Y(bar.Body.Y0), Mathf.Max(minimum + 1f, (float)(bar.Body.X1 - bar.Body.X0) * v.K), Mathf.Max(minimum + 1f, (float)(bar.Body.Y1 - bar.Body.Y0) * v.K));
+                if (TacticalPicture.Passage(bar) == PassageView.Closed) Look.Fill(r, PlanClosed);
+                else Look.Frame(new Rect(r.x - 1f, r.y - 1f, r.width + 2f, r.height + 2f), PlanOpen, v.Large ? 2f : 1f);
+            }
+            float blink = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f);
+            for (int i = 0; i < world.Sectors.Length; i++)
+            {
+                Sector s = world.Sectors[i];
+                if (!s.Active && !v.Large) continue;
+                float r = (float)s.Radius * v.K;
+                Rect box = new Rect(v.X(s.X) - r, v.Y(s.Y) - r, r * 2f, r * 2f);
+                Look.Fill(box, SectorColor(s, v.Large ? 0.38f : 0.3f));
+                if (s.Active && TacticalPicture.Contested(sim, s))
+                {
+                    // Disputado: marco que parpadea con el color de quien va ganando.
+                    Color c = LeaningColor(s);
+                    c.a = 0.35f + 0.6f * blink;
+                    Look.Frame(box, c, v.Large ? 3f : 2f);
+                }
+                if (i == v.Hover) Look.Frame(new Rect(box.x - 3f, box.y - 3f, box.width + 6f, box.height + 6f), Look.Gold, 2f);
+                if (v.Large)
+                {
+                    Look.Text(new Rect(v.X(s.X) - 20f, v.Y(s.Y) - 16f, 40f, 28f), s.Name, CenterHeading(), Color.white);
+                    // Cuánto control tiene quien va ganando.
+                    if (s.Active) Look.Bar(new Rect(v.X(s.X) - 18f, v.Y(s.Y) + 12f, 36f, 4f), Mathf.Abs((float)s.Control), LeaningColor(s));
+                }
+                else Look.Text(new Rect(v.X(s.X) - 10f, v.Y(s.Y) - 10f, 20f, 20f), s.Name, CenterTiny(), Color.white);
+            }
+            bool spectator = v.Side < 0;
+            Soldier subject = v.Subject >= 0 ? sim.Soldiers[v.Subject] : null;
+            // Órdenes: línea de puntos de cada escuadra propia a su sector; dorada si es la tuya.
+            foreach (Squad q in sim.Squads)
+            {
+                if (q.AliveCount == 0 || (!spectator && q.Side != v.Side)) continue;
+                bool mine = subject != null && q.Side == subject.Side && q.Index == subject.SquadIndex;
+                if (!mine && !v.Large) continue;
+                if (q.Following || q.SectorIndex < 0 || q.SectorIndex >= world.Sectors.Length) continue;
+                Sector target = world.Sectors[q.SectorIndex];
+                Color c = mine ? PlanOrder : PlanPlan;
+                if (!mine && spectator) c = new Color(Look.Side[q.Side].r, Look.Side[q.Side].g, Look.Side[q.Side].b, 0.55f);
+                DottedLine(v.X(q.CenterX), v.Y(q.CenterY), v.X(target.X), v.Y(target.Y), v.Large ? 7f : 5f, mine ? (v.Large ? 4f : 3f) : 2f, c);
+            }
+            // Soldados propios (o todos al observar). Los de tu escuadra, con borde; tú, en dorado.
+            foreach (Soldier s in sim.Soldiers)
+            {
+                if (!s.Alive || s.Riding >= 0 || (!spectator && s.Side != v.Side)) continue;
+                bool self = s.Id == v.Subject;
+                bool squad = subject != null && !self && s.Side == subject.Side && s.SquadIndex == subject.SquadIndex;
+                float size = (self ? 7f : squad ? 5f : 4f) * (v.Large ? 1.4f : 1f);
+                if (squad) Dot(v.X(s.X), v.Y(s.Y), size + 2f, Look.Paper);
+                Dot(v.X(s.X), v.Y(s.Y), size, self ? Look.Gold : Look.Side[s.Side]);
+            }
+            // Camiones: cuadrado grande del color del bando con borde oscuro.
+            foreach (Vehicle truck in world.Vehicles)
+            {
+                if (!spectator && truck.Side != v.Side) continue;
+                float size = v.Large ? 12f : 8f;
+                Dot(v.X(truck.X), v.Y(truck.Y), size + 2f, Look.Ink);
+                Dot(v.X(truck.X), v.Y(truck.Y), size, Look.Side[truck.Side]);
+            }
+            if (spectator || subject == null) return;
+            // Del adversario, solo lo que tu soldado ha visto u oído, y cada vez con menos certeza.
+            Knowledge know = subject.Knowledge;
+            foreach (Soldier s in sim.Soldiers)
+            {
+                if (s.Side == v.Side || know.Tick[s.Id] < 0 || know.Confidence[s.Id] < 0.2) continue;
+                Color c = Look.Side[s.Side];
+                c.a = (float)know.Confidence[s.Id];
+                float size = v.Large ? 7f : 5f;
+                Look.Frame(new Rect(v.X(know.X[s.Id]) - size / 2f, v.Y(know.Y[s.Id]) - size / 2f, size, size), c, 2f);
+            }
+        }
+
+        private static void DottedLine(float x0, float y0, float x1, float y1, float step, float size, Color color)
+        {
+            float length = Mathf.Sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
+            int n = Mathf.Max(1, Mathf.FloorToInt(length / step));
+            for (int i = 1; i < n; i++)
+            {
+                float t = i / (float)n;
+                Dot(Mathf.Lerp(x0, x1, t), Mathf.Lerp(y0, y1, t), size, color);
+            }
+        }
+
+        /// <summary>
+        /// Leyenda común. Al observar, los dos bandos por su nombre; si no, «tuyos» y «enemigo».
+        /// columns: 1 en los mapas grandes, 2 bajo el minimapa. Devuelve la altura usada; con draw falso solo la mide.
+        /// </summary>
+        private float Legend(Rect area, int side, int columns, bool draw = true)
+        {
+            bool spectator = side < 0;
+            int other = spectator ? 1 : 1 - side;
+            int own = spectator ? 0 : side;
+            string ownName = spectator ? SideName[0] : "Tuyos";
+            string otherName = spectator ? SideName[1] : "Enemigo visto u oído";
+            float row = columns == 1 ? 20f : 16f;
+            float colWidth = area.width / columns;
+            int index = 0;
+            System.Action<string, System.Action<Rect>> entry = (label, swatch) =>
+            {
+                if (!draw)
+                {
+                    index++;
+                    return;
+                }
+                float x = area.x + (index % columns) * colWidth;
+                float y = area.y + (index / columns) * row;
+                swatch(new Rect(x + 2f, y + row / 2f - 5f, 10f, 10f));
+                Look.Text(new Rect(x + 18f, y, colWidth - 18f, row), label, Look.Tiny, Look.Paper);
+                index++;
+            };
+            entry(spectator ? "Soldado que sigues" : "Tú", r => Look.Fill(r, Look.Gold));
+            if (!spectator) entry("Tu escuadra", r => { Look.Fill(r, Look.Paper); Look.Fill(new Rect(r.x + 2f, r.y + 2f, 6f, 6f), Look.Side[own]); });
+            entry(ownName, r => Look.Fill(new Rect(r.x + 2f, r.y + 2f, 6f, 6f), Look.Side[own]));
+            if (spectator) entry(otherName, r => Look.Fill(new Rect(r.x + 2f, r.y + 2f, 6f, 6f), Look.Side[other]));
+            else entry(otherName, r => Look.Frame(r, Look.Side[other], 2f));
+            entry("Camión", r => { Look.Fill(r, Look.Ink); Look.Fill(new Rect(r.x + 1f, r.y + 1f, 8f, 8f), Look.Side[own]); });
+            entry("Sector neutral", r => Look.Fill(r, new Color(Look.Neutral.r, Look.Neutral.g, Look.Neutral.b, 0.5f)));
+            entry(spectator ? "Sector de " + SideName[0] : "Sector propio", r => Look.Fill(r, new Color(Look.Side[own].r, Look.Side[own].g, Look.Side[own].b, 0.5f)));
+            entry(spectator ? "Sector de " + SideName[1] : "Sector enemigo", r => Look.Fill(r, new Color(Look.Side[other].r, Look.Side[other].g, Look.Side[other].b, 0.5f)));
+            entry("Sector disputado", r => Look.Frame(r, Look.Neutral, 2f));
+            entry("Paso cerrado", r => Look.Fill(new Rect(r.x, r.y + 3f, 10f, 4f), PlanClosed));
+            entry("Paso abierto", r => Look.Frame(new Rect(r.x, r.y + 2f, 10f, 6f), PlanOpen, 1f));
+            entry(spectator ? "Objetivo de cada escuadra" : "Orden de tu escuadra", r => { for (int i = 0; i < 3; i++) Dot(r.x + 1f + i * 4f, r.y + 5f, 3f, PlanOrder); });
+            return ((index + columns - 1) / columns) * row;
+        }
+
+        // ---- mapa táctico ---------------------------------------------------
+
+        /// <summary>
+        /// Mapa grande durante la partida (tecla reasignable, J por defecto). Muestra la planta común con la
+        /// leyenda y la orden de tu escuadra. Si eres el jefe, pulsar un sector envía la escuadra allí con
+        /// la misma orden que la tecla de orden al mirar el sector.
+        /// </summary>
+        private void TacticalMap()
+        {
+            Simulation sim = session.Sim;
+            World world = sim.World;
+            int subject = rig.Subject();
+            bool controlling = input.Controlling();
+            Soldier me = controlling ? sim.Soldiers[session.Seat.SoldierId] : null;
+            int side = session.Seat == null ? -1 : session.Seat.Side;
+            Look.Fill(new Rect(0f, 0f, width, height), new Color(0.05f, 0.045f, 0.04f, 0.6f));
+            Look.Fill(new Rect(50f, 30f, 6f, 46f), Look.Accent);
+            Look.Text(new Rect(70f, 24f, 900f, 40f), "MAPA TÁCTICO", Look.Title, Look.Paper);
+            Look.Text(new Rect(72f, 66f, 1100f, 22f), GameSession.MapName(session.Scenario) + (side < 0 ? " · observando la batalla" : " · " + SideName[side]), Look.Small, Look.Gold);
+
+            const float panelWidth = 320f;
+            float k = Mathf.Min((width - panelWidth - 140f) / (float)world.Width, (height - 150f) / (float)world.Height);
+            Rect map = new Rect(50f, 104f, (float)world.Width * k, (float)world.Height * k);
+            Look.Fill(new Rect(map.x - 6f, map.y - 6f, map.width + 12f, map.height + 12f), Look.Ink);
+
+            // Sector bajo el ratón: solo los que se disputan ahora se pueden elegir.
+            Vector2 mouse = Event.current.mousePosition;
+            int hover = map.Contains(mouse) ? TacticalPicture.SectorAt(world, (mouse.x - map.x) / k, (mouse.y - map.y) / k) : -1;
+            Plan(new PlanView { Area = map, K = k, Large = true, Side = side, Subject = subject, Hover = hover });
+
+            // Panel lateral: tu escuadra, su orden, cómo dar otra y la leyenda.
+            Rect panel = new Rect(map.xMax + 30f, map.y, Mathf.Min(panelWidth, width - map.xMax - 60f), map.height);
+            Look.Panel(panel);
+            float x = panel.x + 16f;
+            float w = panel.width - 32f;
+            float y = panel.y + 12f;
+            bool leader = me != null && me.Alive && me.Role == Role.Leader;
+            Squad squad = me != null ? SquadOf(me) : null;
+            if (squad != null)
+            {
+                Look.Text(new Rect(x, y, w, 22f), "ESCUADRA " + (squad.Index + 1) + " · " + squad.AliveCount + " en pie", Look.Small, Look.Paper);
+                y += 24f;
+                bool ordered = TacticalPicture.PlayerOrder(sim, squad);
+                Look.Text(new Rect(x, y, w, 22f), TacticalPicture.OrderText(sim, squad), Look.Small, ordered ? Look.Gold : Look.PaperDim);
+                y += 30f;
+                if (leader)
+                {
+                    Look.Text(new Rect(x, y, w, 40f), "Eres el jefe: pulsa un sector en el mapa para enviar allí a tu escuadra.", Look.Tiny, Look.Paper);
+                    y += 40f;
+                    float bw = (w - 8f) / 2f;
+                    if (Look.Button(new Rect(x, y, bw, 34f), "Conmigo (" + Keys.Name(Act.OrderFollow) + ")", false, false, Look.Tiny)) input.OrderFromMap(Simulation.OrderFollow, -1);
+                    if (Look.Button(new Rect(x + bw + 8f, y, bw, 34f), "Plan (" + Keys.Name(Act.OrderPlan) + ")", false, false, Look.Tiny)) input.OrderFromMap(Simulation.OrderCancel, -1);
+                    y += 44f;
+                }
+                else
+                {
+                    Look.Text(new Rect(x, y, w, 40f), "Solo el jefe (★) da órdenes. Despliega como jefe con " + Keys.Name(Act.Deploy) + ".", Look.Tiny, Look.PaperDim);
+                    y += 44f;
+                }
+            }
+            else
+            {
+                Look.Text(new Rect(x, y, w, 40f), side < 0 ? "Observas la batalla: ves a los dos bandos." : "Sin soldado: despliega con " + Keys.Name(Act.Deploy) + ".", Look.Tiny, Look.PaperDim);
+                y += 44f;
+            }
+            Look.Fill(new Rect(x, y, w, 1f), Look.PaperDim);
+            y += 10f;
+            Look.Text(new Rect(x, y, w, 20f), "LEYENDA", Look.Tiny, Look.Gold);
+            y += 22f;
+            Legend(new Rect(x, y, w, panel.yMax - y), side, 1);
+            if (Look.Button(new Rect(50f, height - 40f, 220f, 32f), "Cerrar (" + Keys.Name(Act.TacticalMap) + ")", false, false, Look.Tiny)) input.OpenMap(false);
+
+            // Clic en un sector: la misma orden que la tecla de orden mirando el sector.
+            Event e = Event.current;
+            if (e.type == EventType.MouseDown && e.button == 0 && map.Contains(e.mousePosition))
+            {
+                if (hover >= 0 && leader)
+                {
+                    input.OrderFromMap(Simulation.OrderSector, hover);
+                    Look.PlayClick();
+                }
+                else if (hover >= 0 && me != null) session.Say("No puede ser: solo el jefe puede dar órdenes");
+                e.Use();
+            }
+        }
+    }
+}

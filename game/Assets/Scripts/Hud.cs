@@ -9,7 +9,7 @@ namespace Frente.Game
     /// despliegue, pausa y resultados. Tres niveles: completa, reducida e inmersiva.
     /// Solo muestra lo que el soldado del jugador sabe: del enemigo, lo visto u oído.
     /// </summary>
-    public sealed class Hud : MonoBehaviour
+    public sealed partial class Hud : MonoBehaviour
     {
         private sealed class Notice
         {
@@ -242,13 +242,14 @@ namespace Frente.Game
                 if (Prefs.Hud < 2) Markers();
                 if (diagnosis) Thoughts();
                 if (!waiting) Fighter();
-                if (!waiting && !input.Deploying) ControlsHelp();
-                if (full) Map();
+                if (!waiting && !input.Busy) ControlsHelp();
+                if (full && !input.MapOpen) Map();
                 News();
                 Capture();
                 if (session.Sim.Finished) Results();
                 else if (session.Paused) Pause();
                 else if (waiting || (input.Deploying && session.Seat != null)) Deployment(false);
+                else if (input.MapOpen) TacticalMap();
                 else if (session.Seat == null) SpectatorHelp();
             }
             if (Time.unscaledTime < messageUntil && !string.IsNullOrEmpty(shownMessage))
@@ -304,7 +305,7 @@ namespace Frente.Game
                 Color c = !s.Active ? new Color(0.35f, 0.35f, 0.35f, 0.7f) : s.Owner < 0 ? new Color(0.85f, 0.85f, 0.8f, 0.85f) : Look.Side[s.Owner];
                 Look.Fill(r, new Color(0f, 0f, 0f, 0.55f));
                 float k = Mathf.Abs((float)s.Control);
-                Color fillColor = s.Control > 0 ? Look.Side[0] : s.Control < 0 ? Look.Side[1] : c;
+                Color fillColor = TacticalPicture.Leaning(s) < 0 ? c : Look.Side[TacticalPicture.Leaning(s)];
                 Look.Fill(new Rect(r.x + 2f, r.yMax - 2f - (chip - 4f) * k, chip - 4f, (chip - 4f) * k), new Color(fillColor.r, fillColor.g, fillColor.b, s.Active ? 0.75f : 0.3f));
                 Look.Frame(r, c, 2f);
                 Look.Text(r, s.Name, CenterBold(), Color.white);
@@ -598,12 +599,12 @@ namespace Frente.Game
             {
                 if (!s.Active || !s.Contains(me.X, me.Y)) continue;
                 float control = (float)s.Control;
-                bool ours = me.Side == 0 ? control > 0 : control < 0;
+                bool ours = TacticalPicture.Leaning(s) == me.Side;
                 string state = s.Owner == me.Side && Mathf.Abs(control) > 0.99f ? "Defendiendo" : ours || s.Owner < 0 ? "Capturando" : "Neutralizando";
                 Rect r = new Rect(width / 2f - 160f, height * 0.7f, 320f, 46f);
                 Look.Fill(r, Look.InkSoft);
                 Look.Text(new Rect(r.x, r.y + 2f, r.width, 22f), state.ToUpper() + " SECTOR " + s.Name, CenterTiny(), Look.Paper);
-                Look.Bar(new Rect(r.x + 14f, r.y + 28f, r.width - 28f, 10f), Mathf.Abs(control), control > 0 ? Look.Side[0] : control < 0 ? Look.Side[1] : Look.Neutral);
+                Look.Bar(new Rect(r.x + 14f, r.y + 28f, r.width - 28f, 10f), Mathf.Abs(control), LeaningColor(s));
                 return;
             }
         }
@@ -620,56 +621,22 @@ namespace Frente.Game
             Rect frame = new Rect(left - 4f, top - 4f, size + 8f, (float)world.Height * k + 8f);
             Look.Fill(frame, new Color(0.35f, 0.3f, 0.22f, 0.75f));
             Look.Frame(frame, new Color(0f, 0f, 0f, 0.6f), 2f);
-            foreach (Obstacle o in world.Obstacles)
-            {
-                if (o.Open) continue;
-                Look.Fill(new Rect(left + (float)o.X0 * k, top + (float)o.Y0 * k, Mathf.Max(1.5f, (float)(o.X1 - o.X0) * k), Mathf.Max(1.5f, (float)(o.Y1 - o.Y0) * k)), o.Tall ? new Color(0.15f, 0.12f, 0.1f, 0.9f) : new Color(0.25f, 0.21f, 0.15f, 0.7f));
-            }
-            // Barricadas en pie: naranja, para distinguirlas de los muros; rotas no se dibujan (Open).
-            foreach (Barricade bar in world.Barricades)
-            {
-                if (bar.Broken) continue;
-                Look.Fill(new Rect(left + (float)bar.Body.X0 * k, top + (float)bar.Body.Y0 * k, Mathf.Max(2f, (float)(bar.Body.X1 - bar.Body.X0) * k), Mathf.Max(2f, (float)(bar.Body.Y1 - bar.Body.Y0) * k)), new Color(0.85f, 0.5f, 0.15f, 0.95f));
-            }
-            foreach (Sector s in world.Sectors)
-            {
-                if (!s.Active) continue;
-                float r = (float)s.Radius * k;
-                Color c = s.Owner < 0 ? Color.white : Look.Side[s.Owner];
-                c.a = 0.3f;
-                Look.Fill(new Rect(left + (float)s.X * k - r, top + (float)s.Y * k - r, r * 2f, r * 2f), c);
-                Look.Text(new Rect(left + (float)s.X * k - 10f, top + (float)s.Y * k - 10f, 20f, 20f), s.Name, CenterTiny(), Color.white);
-            }
             int subject = rig.Subject();
-            bool spectator = session.Seat == null;
-            foreach (Soldier s in session.Sim.Soldiers)
-            {
-                if (!s.Alive || (!spectator && s.Side != session.Seat.Side)) continue;
-                bool self = s.Id == subject;
-                Dot(left + (float)s.X * k, top + (float)s.Y * k, self ? 7f : 4f, self ? Look.Gold : Look.Side[s.Side]);
-            }
-            // Camiones: los propios (o todos si se observa), como cuadrado grande del color del bando.
-            foreach (Vehicle truck in world.Vehicles)
-            {
-                if (!spectator && truck.Side != session.Seat.Side) continue;
-                Dot(left + (float)truck.X * k, top + (float)truck.Y * k, 8f, Look.Side[truck.Side]);
-            }
+            int side = session.Seat == null ? -1 : session.Seat.Side;
+            Plan(new PlanView { Area = new Rect(left, top, size, (float)world.Height * k), K = k, Large = false, Side = side, Subject = subject, Hover = -1 });
             if (subject >= 0 && rig.Mode != ViewMode.Free)
             {
                 // Hacia dónde mira el jugador.
                 Soldier me = session.Sim.Soldiers[subject];
                 for (int i = 1; i <= 4; i++) Dot(left + (float)(me.X + me.LookX * i * 3.0) * k, top + (float)(me.Y + me.LookY * i * 3.0) * k, 2f, Look.Gold);
             }
-            if (spectator || subject < 0) return;
-            // Del adversario, solo lo que tu soldado ha visto u oído, y cada vez con menos certeza.
-            Knowledge know = session.Sim.Soldiers[subject].Knowledge;
-            foreach (Soldier s in session.Sim.Soldiers)
-            {
-                if (s.Side == session.Seat.Side || know.Tick[s.Id] < 0 || know.Confidence[s.Id] < 0.2) continue;
-                Color c = Look.Side[s.Side];
-                c.a = (float)know.Confidence[s.Id];
-                Dot(left + (float)know.X[s.Id] * k, top + (float)know.Y[s.Id] * k, 5f, c);
-            }
+            // Leyenda común, compacta, y cómo abrir el mapa grande.
+            float below = frame.yMax + 6f;
+            Look.Fill(new Rect(frame.x, below, frame.width, 20f), Look.InkSoft);
+            Look.Text(new Rect(frame.x + 6f, below + 1f, frame.width - 12f, 18f), Keys.Name(Act.TacticalMap) + ": mapa táctico" + (session.Seat != null ? " y órdenes" : ""), Look.Tiny, Look.Gold);
+            Rect legend = new Rect(frame.x + 6f, below + 26f, frame.width - 12f, 200f);
+            Look.Fill(new Rect(frame.x, below + 22f, frame.width, Legend(legend, side, 2, false) + 8f), Look.InkSoft);
+            Legend(legend, side, 2, true);
         }
 
         private static void Dot(float x, float y, float size, Color color)
@@ -802,24 +769,10 @@ namespace Frente.Game
             float k = mapWidth / (float)world.Width;
             Rect map = new Rect(50f, 130f, mapWidth, (float)world.Height * k);
             Look.Fill(new Rect(map.x - 6f, map.y - 6f, map.width + 12f, map.height + 12f), Look.Ink);
-            Look.Fill(map, new Color(0.5f, 0.43f, 0.3f, 0.95f));
-            foreach (Obstacle o in world.Obstacles)
-            {
-                if (o.Open) continue;
-                Look.Fill(new Rect(map.x + (float)o.X0 * k, map.y + (float)o.Y0 * k, Mathf.Max(2f, (float)(o.X1 - o.X0) * k), Mathf.Max(2f, (float)(o.Y1 - o.Y0) * k)), o.Tall ? new Color(0.22f, 0.18f, 0.14f) : new Color(0.36f, 0.3f, 0.21f));
-            }
-            foreach (Barricade bar in world.Barricades)
-            {
-                if (bar.Broken) continue;
-                Look.Fill(new Rect(map.x + (float)bar.Body.X0 * k, map.y + (float)bar.Body.Y0 * k, Mathf.Max(3f, (float)(bar.Body.X1 - bar.Body.X0) * k), Mathf.Max(3f, (float)(bar.Body.Y1 - bar.Body.Y0) * k)), new Color(0.85f, 0.5f, 0.15f));
-            }
-            foreach (Sector s in world.Sectors)
-            {
-                float r = (float)s.Radius * k;
-                Color c = !s.Active ? new Color(0.4f, 0.4f, 0.4f, 0.3f) : s.Owner < 0 ? new Color(1f, 1f, 1f, 0.3f) : new Color(Look.Side[s.Owner].r, Look.Side[s.Owner].g, Look.Side[s.Owner].b, 0.4f);
-                Look.Fill(new Rect(map.x + (float)s.X * k - r, map.y + (float)s.Y * k - r, r * 2f, r * 2f), c);
-                Look.Text(new Rect(map.x + (float)s.X * k - 20f, map.y + (float)s.Y * k - 14f, 40f, 28f), s.Name, CenterHeading(), Color.white);
-            }
+            // F03-031: la misma planta que el minimapa y el mapa táctico.
+            Plan(new PlanView { Area = map, K = k, Large = true, Side = side, Subject = session.Seat.SoldierId, Hover = -1 });
+            float legendHeight = Legend(new Rect(map.x, map.yMax + 14f, map.width, 200f), side, 4, false);
+            if (map.yMax + 14f + legendHeight < height - 74f) Legend(new Rect(map.x, map.yMax + 14f, map.width, legendHeight), side, 4);
             foreach (Squad q in sim.Squads)
             {
                 if (q.Side != side || q.AliveCount == 0) continue;
@@ -863,7 +816,7 @@ namespace Frente.Game
                 int rows = (q.Members.Length + columns - 1) / columns;
                 float cardHeight = cardHeader + rows * slotHeight;
                 Look.Fill(new Rect(0f, y, rowWidth, cardHeight), chosen ? new Color(0.35f, 0.12f, 0.08f, 0.8f) : new Color(1f, 1f, 1f, 0.04f));
-                string where = q.SectorIndex < 0 ? "" : " · sector " + sim.World.Sectors[q.SectorIndex].Name;
+                string where = " · " + TacticalPicture.OrderText(sim, q).ToLower();
                 Look.Text(new Rect(8f, y + 4f, rowWidth, 20f), "ESCUADRA " + (q.Index + 1) + where + " · " + q.AliveCount + " en pie", Look.Tiny, chosen ? Look.Gold : Look.Paper);
                 for (int i = 0; i < q.Members.Length; i++)
                 {

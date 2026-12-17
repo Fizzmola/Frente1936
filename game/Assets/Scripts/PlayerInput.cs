@@ -31,15 +31,38 @@ namespace Frente.Game
         /// <summary>Postura que pide el jugador: 0 de pie, 1 agachado, 2 tumbado.</summary>
         public int Stance { get { return prone ? 2 : crouched ? 1 : 0; } }
 
+        /// <summary>F03-031: mapa táctico abierto. Como el despliegue: ratón libre, el soldado se queda quieto y la batalla sigue.</summary>
+        public bool MapOpen { get; private set; }
+        /// <summary>Despliegue o mapa abiertos: el soldado no se mueve, ni dispara ni gira.</summary>
+        public bool Busy { get { return Deploying || MapOpen; } }
+
         public void OpenDeployment(bool open)
         {
             Deploying = open;
+            if (open) MapOpen = false;
             SetCursor(!open && Controlling());
+        }
+
+        public void OpenMap(bool open)
+        {
+            MapOpen = open;
+            if (open) Deploying = false;
+            SetCursor(!open && Controlling());
+        }
+
+        /// <summary>
+        /// Orden dada desde el mapa táctico. Mismo contrato que la tecla de orden: OrderSquad decide si se acepta.
+        /// </summary>
+        public void OrderFromMap(int order, int sector)
+        {
+            if (!Controlling()) return;
+            Order(order, sector);
         }
 
         private void Forget()
         {
             Deploying = false;
+            MapOpen = false;
             crouched = false;
             prone = false;
             fireLatched = false;
@@ -72,6 +95,7 @@ namespace Frente.Game
             if (Input.GetKeyDown(KeyCode.Escape) && !session.Sim.Finished && !SettingsPanel.Capturing)
             {
                 if (Deploying) OpenDeployment(false);
+                else if (MapOpen) OpenMap(false);
                 else
                 {
                     session.Paused = !session.Paused;
@@ -86,10 +110,13 @@ namespace Frente.Game
             }
             // Al tomar un soldado (desplegar o reaparecer) el ratón vuelve a la cámara.
             bool now = Controlling();
-            if (now && !wasControlling && !Deploying) SetCursor(true);
+            if (now && !wasControlling && !Busy) SetCursor(true);
             wasControlling = now;
             if (session.Seat != null && Keys.Down(Act.Deploy)) OpenDeployment(!Deploying);
-            if (Deploying) return;
+            // El mapa táctico también sirve al observar la batalla; mientras está abierto, las teclas de orden siguen valiendo.
+            if (Keys.Down(Act.TacticalMap)) OpenMap(!MapOpen);
+            if (MapOpen && Controlling()) GiveOrders();
+            if (Busy) return;
             bool captured = Cursor.lockState == CursorLockMode.Locked;
             if (Input.GetMouseButtonDown(0))
             {
@@ -118,17 +145,17 @@ namespace Frente.Game
 
         private void GiveOrders()
         {
-            if (Keys.Down(Act.OrderSector))
-            {
-                int sector = LookedSector();
-                Report(Simulation.OrderSector, sector, sector < 0 ? "" : "Escuadra, al sector " + session.Sim.World.Sectors[sector].Name);
-            }
-            if (Keys.Down(Act.OrderFollow)) Report(Simulation.OrderFollow, -1, "Escuadra, conmigo");
-            if (Keys.Down(Act.OrderPlan)) Report(Simulation.OrderCancel, -1, "Escuadra, seguid el plan general");
+            // Con el mapa abierto no hay mirada: el sector se elige con el ratón.
+            if (Keys.Down(Act.OrderSector) && !MapOpen) Order(Simulation.OrderSector, LookedSector());
+            if (Keys.Down(Act.OrderFollow)) Order(Simulation.OrderFollow, -1);
+            if (Keys.Down(Act.OrderPlan)) Order(Simulation.OrderCancel, -1);
         }
 
-        private void Report(int order, int sector, string done)
+        private void Order(int order, int sector)
         {
+            string done = order == Simulation.OrderFollow ? "Escuadra, conmigo"
+                : order == Simulation.OrderCancel ? "Escuadra, seguid el plan general"
+                : sector < 0 ? "" : "Escuadra, al sector " + session.Sim.World.Sectors[sector].Name;
             string problem = session.Sim.OrderSquad(GameSession.PlayerId, session.Seat.SoldierId, order, sector);
             if (problem == "") session.OrdersGiven++;
             session.Say(problem == "" ? done : "No puede ser: " + problem);
@@ -197,12 +224,12 @@ namespace Frente.Game
             Quaternion heading = Quaternion.Euler(0f, rig.Yaw, 0f);
             Vector3 look = heading * Vector3.forward;
             Vector3 move = heading * new Vector3(Keys.Strafe(), 0f, Keys.Walk());
-            if (Deploying) move = Vector3.zero;
+            if (Busy) move = Vector3.zero;
             intent.LookX = look.x;
             intent.LookY = -look.z;
             intent.MoveX = move.x;
             intent.MoveY = -move.z;
-            intent.Aim = rig.Aiming && !Deploying;
+            intent.Aim = rig.Aiming && !Busy;
             intent.Run = Keys.Held(Act.Run) && !intent.Aim;
             if (intent.Run && move.sqrMagnitude > 0.1f)
             {
@@ -214,22 +241,22 @@ namespace Frente.Game
             intent.Prone = prone;
             intent.Reload = reload;
             // Solo la pulsación, y solo si el núcleo la admitirá (granadas, pausa, no recargando).
-            intent.Throw = throwNow && !Deploying && session.Sim.CanThrow(session.Sim.Soldiers[session.Seat.SoldierId]);
+            intent.Throw = throwNow && !Busy && session.Sim.CanThrow(session.Sim.Soldiers[session.Seat.SoldierId]);
             intent.ThrowDistance = GrenadeDistance();
-            intent.Bandage = !Deploying && Keys.Held(Act.Bandage);
+            intent.Bandage = !Busy && Keys.Held(Act.Bandage);
             // La misma tecla rehace una barricada rota si el soldado es de Apoyo y está a su lado (F03-021).
             intent.Rebuild = intent.Bandage;
             // F03-023: subir o bajar del camión es una pulsación; conducir, un acelerador y un giro continuos.
             // Giro: positivo = izquierda (convención del núcleo), así que A (izquierda) es +1 y D (derecha), -1.
             Soldier mine = session.Sim.Soldiers[session.Seat.SoldierId];
             bool riding = mine.Riding >= 0;
-            intent.Use = useNow && !Deploying;
+            intent.Use = useNow && !Busy;
             intent.Drive = 0.0;
             intent.Turn = 0.0;
             if (riding)
             {
                 // Montado no se dispara ni se tira nada (el núcleo ya lo impide); solo el conductor maneja.
-                if (mine.Seat == 0 && !Deploying)
+                if (mine.Seat == 0 && !Busy)
                 {
                     intent.Drive = Keys.Walk();
                     intent.Turn = Keys.Held(Act.Left) ? (Keys.Held(Act.Right) ? 0.0 : 1.0) : (Keys.Held(Act.Right) ? -1.0 : 0.0);
@@ -243,7 +270,7 @@ namespace Frente.Game
                 intent.Aim = false;
                 intent.Run = false;
             }
-            intent.Fire = !Deploying && !riding && (fire || (captured && Input.GetMouseButton(0)));
+            intent.Fire = !Busy && !riding && (fire || (captured && Input.GetMouseButton(0)));
             session.Sim.Submit(GameSession.PlayerId, session.Seat.SoldierId, intent);
         }
     }
