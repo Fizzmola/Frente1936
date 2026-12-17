@@ -231,3 +231,36 @@ Camino de tierra ancho en el eje norte-sur, discos de captura con borde de piedr
 2. En cámara libre pulsar **F6** («Calle», a la altura de los ojos, en la entrada sur mirando a la Plaza). Mirar: el camino de tierra más claro y ancho con rodadas, sin ir de oeste a este; fachadas encaladas con zócalo añil u ocre; marcos de puerta, faroles, macetas y balcones solo en las casas pegadas a la calle; cuerdas de ropa a unos 4 m entre fachadas enfrentadas; sombras legibles y cal sin quemar.
 3. Pulsar **F7** («Plaza», 14 m, en diagonal). Mirar: los tres discos de captura (Norte, Plaza, Sur) más claros que el camino, con borde de piedras y cal; la Plaza es el mayor. Comparar con las casas de las calles laterales, más piedra y más ruinas.
 4. Volver a un soldado y confirmar que las rutas y coberturas siguen como antes y que nada decorativo estorba el paso. Anotar fotogramas por segundo antes y después si se aprecia caída.
+
+## F03-012: sprint, postura y apuntado (17-12-2026)
+
+### Hallazgos de la auditoría (lectura de código, sin Unity)
+
+- Alturas de ojos 1,62 / 1,08 / 0,42 m (de pie / agachado / tumbado) con `Lerp(…, dt * 8)`, FOV con `Lerp(…, dt * 11)` y seguimiento de espectador con `dt * 9`: suavizado que depende de los fotogramas (a 30 fps se siente más lento que a 144).
+- El balanceo se aplicaba también tumbado (0,7 m/s superaba el umbral de 0,5), era igual al andar que al correr y entraba de golpe; además movía la cabeza en tercera persona.
+- Incoherencia con el núcleo: la cámara hacía zoom de apuntado mientras se recargaba, pero `Simulation.Apply` ignora `Aim` con `ReloadUntil > 0`. La mira y el arma (`HeldWeapon`) ya contaban con la recarga; la cámara no.
+- Correr cancela apuntar (cámara e intención) y al soltar vuelve solo: coherente. Apuntar tumbado y agachado funciona (el núcleo limita a 1,4 m/s o menos).
+- Sin aliento (`Winded`) ya tenía barra y texto en el HUD, pero ninguna señal en la vista.
+- Los controles no estaban visibles durante el control de un soldado (solo la ayuda de espectador).
+
+### Cambios
+
+- `CameraRig.cs`: altura de ojos, FOV y seguimiento de espectador con `1 - Mathf.Exp(-k * dt)`; `Aiming` falso durante la recarga (como el núcleo); balanceo solo en primera persona, 0 tumbado, 0,012 agachado, 0,025 andando, 0,04 corriendo, 0,004 apuntando, con transición suave; jadeo leve (±0,008 m, 9 rad/s) con `Winded`. No se tocan velocidades ni reglas.
+- `Hud.cs` (`ControlsHelp`): bloque inferior central con la postura actual (+ corriendo / apuntando / sin aliento) y las teclas reales leídas con `Keys.Name`. Interfaz **Completa**: dos líneas (moverse, correr, agacharse, tumbarse, apuntar, disparar, recargar, vendar, otro soldado, vista, desplegar, órdenes); **Reducida**: una línea corta; **Inmersiva**: nada. La tecla «Cambiar la interfaz» (F2 por defecto) ya recorre los tres modos y sirve para ocultarla. Se oculta al abrir el despliegue.
+- Sin cambios en el núcleo ni en `UnityApi.cs` (solo `Mathf.Exp` y `Mathf.Sin`, que ya existían).
+
+### Pruebas reales ejecutadas en la nube
+
+- `dotnet test tests/Frente.Core.Tests`: Passed 46, Failed 0.
+- `dotnet build tests/Unity.CompileCheck`: correcto, 0 advertencias, 0 errores.
+- `python3 -m unittest discover -s tests/benchmarks`: 13 tests, OK.
+- No se ha ejecutado Unity: nada de lo siguiente está comprobado visualmente.
+
+### Ruta corta de prueba en Unity (pendiente)
+
+1. Menú → Partida personalizada → **Pueblo de pruebas** → Conquista → desplegar en un soldado (primera persona).
+2. Debajo del centro de la pantalla debe verse la ayuda de dos líneas con las teclas, y encima el texto «DE PIE». Mirar que no tape salud ni munición.
+3. Correr (Mayús izq.) por la calle principal: el FOV se abre un poco, hay balanceo algo mayor y aparece «· corriendo». Seguir corriendo hasta quedarse «sin aliento»: jadeo ligero y aviso en la ayuda.
+4. Agacharse (C) y tumbarse (Z): la vista baja con suavidad, sin saltos; tumbado no hay balanceo. Probar con el límite de fotogramas en 30 y en 144 y comparar que la bajada dura lo mismo.
+5. Apuntar con el botón derecho (de pie, agachado y tumbado): zoom suave, balanceo casi nulo, «· apuntando». Mantenerlo y pulsar R: el zoom se quita durante la recarga y vuelve al acabar.
+6. Pulsar F2 dos veces: Reducida (una línea) e Inmersiva (sin ayuda). Reasignar «Correr» y «Agacharse» en Ajustes y comprobar que la ayuda muestra las teclas nuevas. Cambiar a tercera persona (V): sin balanceo de cabeza.

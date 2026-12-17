@@ -31,6 +31,7 @@ namespace Frente.Game
         private float eyeHeight = 1.62f;
         private int hidden = -1;
         private float bob;
+        private float swaySmooth;
         private float shownDistance = -1f;
         private float orbit;
 
@@ -117,10 +118,12 @@ namespace Frente.Game
             FollowNewSoldier();
             bool captured = Cursor.lockState == CursorLockMode.Locked;
             bool controlling = session.Seat != null && session.Seat.SoldierId >= 0;
-            Aiming = controlling && captured && Input.GetMouseButton(1) && !Keys.Held(Act.Run);
             Soldier me = controlling ? session.Sim.Soldiers[session.Seat.SoldierId] : null;
+            // Igual que el núcleo: no se apunta corriendo ni recargando (al acabar la recarga vuelve solo).
+            Aiming = controlling && captured && Input.GetMouseButton(1) && !Keys.Held(Act.Run) && me.ReloadUntil == 0;
+            // Correr abre un poco la vista; apuntar la cierra. Suavizado independiente de los fotogramas.
             float wanted = Aiming ? Prefs.Fov * 0.6f : me != null && me.Speed > 4.2 ? Prefs.Fov + 5f : Prefs.Fov;
-            cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, wanted, Time.deltaTime * 11f);
+            cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, wanted, 1f - Mathf.Exp(-11f * Time.deltaTime));
             float climb = recoil * Mathf.Min(1f, Time.deltaTime * 14f);
             recoil -= climb;
             Pitch -= climb;
@@ -301,17 +304,25 @@ namespace Frente.Game
                 ? Quaternion.Euler(Pitch, Yaw, 0f)
                 : Quaternion.LookRotation(new Vector3((float)s.LookX, -0.08f, -(float)s.LookY));
             float eyes = s.Prone ? 0.42f : s.Crouched ? 1.08f : 1.62f;
-            eyeHeight = Mathf.Lerp(eyeHeight, eyes, Time.deltaTime * 8f);
-            // Balanceo leve al andar; casi nada al apuntar.
+            // Agacharse y tumbarse bajan la vista con suavidad, sea cual sea la tasa de fotogramas.
+            eyeHeight = Mathf.Lerp(eyeHeight, eyes, 1f - Mathf.Exp(-8f * Time.deltaTime));
+            // Balanceo leve al andar, mayor al correr, casi nulo al apuntar y ninguno tumbado.
+            // Sin aliento, un jadeo lento y pequeño.
             bob += (float)s.Speed * Time.deltaTime * 2.2f;
-            float sway = s.Speed > 0.5 ? (Aiming ? 0.004f : 0.025f) : 0f;
-            Vector3 head = session.PositionOf(subject) + Vector3.up * (eyeHeight + Mathf.Abs(Mathf.Sin(bob)) * sway);
+            float swayWanted = s.Prone || s.Speed <= 0.5 ? 0f
+                : Aiming ? 0.004f
+                : s.Speed > 4.2 ? 0.04f
+                : s.Crouched ? 0.012f : 0.025f;
+            swaySmooth = Mathf.Lerp(swaySmooth, swayWanted, 1f - Mathf.Exp(-6f * Time.deltaTime));
+            float pant = s.Winded ? Mathf.Sin(Time.time * 9f) * 0.008f : 0f;
+            float lift = Mode == ViewMode.FirstPerson ? Mathf.Abs(Mathf.Sin(bob)) * swaySmooth + pant : 0f;
+            Vector3 head = session.PositionOf(subject) + Vector3.up * (eyeHeight + lift);
             Vector3 target = head;
             int hide = -1;
             if (Mode == ViewMode.ThirdPerson) target = KeepOutOfWalls(head, head + aim * new Vector3(0.55f, 0.35f, Aiming ? -1.6f : -3.2f));
             else hide = subject;
             bool near = Vector3.Distance(cam.transform.position, target) < 12f;
-            float smooth = own || !near ? 1f : Time.deltaTime * 9f;
+            float smooth = own || !near ? 1f : 1f - Mathf.Exp(-9f * Time.deltaTime);
             cam.transform.position = Vector3.Lerp(cam.transform.position, target, smooth);
             cam.transform.rotation = Quaternion.Slerp(cam.transform.rotation, aim, own ? 1f : smooth);
             return hide;

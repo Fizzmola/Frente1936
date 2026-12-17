@@ -185,6 +185,7 @@ namespace Frente.Game
                 if (Prefs.Hud < 2) Markers();
                 if (diagnosis) Thoughts();
                 if (!waiting) Fighter();
+                if (!waiting && !input.Deploying) ControlsHelp();
                 if (full) Map();
                 News();
                 Capture();
@@ -600,6 +601,44 @@ namespace Frente.Game
                 Look.Fill(new Rect(24f, top + i * 26f, 6f, 20f), new Color(c.r, c.g, c.b, fade));
                 Look.Text(new Rect(38f, top + i * 26f, 460f, 24f), notices[i].Text, Look.Small, new Color(c.r, c.g, c.b, fade));
             }
+        }
+
+        /// <summary>
+        /// Ayuda de controles con las teclas reales (reasignables). Completa: dos líneas; Reducida: una corta;
+        /// Inmersiva: nada. La tecla de interfaz cambia entre los tres modos.
+        /// </summary>
+        private void ControlsHelp()
+        {
+            if (Prefs.Hud >= 2 || session.Seat == null || session.Seat.SoldierId < 0 || rig.Mode == ViewMode.Free) return;
+            Soldier me = session.Sim.Soldiers[session.Seat.SoldierId];
+            if (!me.Alive) return;
+            string state = StanceName[input.Stance]
+                + (Keys.Held(Act.Run) && me.Speed > 0.5 ? " · corriendo" : "")
+                + (rig.Aiming ? " · apuntando" : "")
+                + (me.Winded ? " · sin aliento" : "");
+            string line1;
+            string line2 = null;
+            if (Prefs.Hud == 1)
+            {
+                line1 = Keys.Name(Act.Run) + ": correr · " + Keys.Name(Act.Crouch) + ": agacharse · " + Keys.Name(Act.Prone) + ": tumbarse · botón der.: apuntar · "
+                      + Keys.Name(Act.Interface) + ": interfaz";
+            }
+            else
+            {
+                line1 = "Moverse " + Keys.Name(Act.Forward) + Keys.Name(Act.Left) + Keys.Name(Act.Back) + Keys.Name(Act.Right) + " · " + Keys.Name(Act.Run) + ": correr · "
+                      + Keys.Name(Act.Crouch) + ": agacharse · " + Keys.Name(Act.Prone) + ": tumbarse · botón der.: apuntar · botón izq.: disparar · "
+                      + Keys.Name(Act.Reload) + ": recargar · " + Keys.Name(Act.Bandage) + ": vendar";
+                line2 = Keys.Name(Act.NextSoldier) + ": otro soldado · " + Keys.Name(Act.View) + ": primera o tercera persona · " + Keys.Name(Act.Deploy) + ": desplegar · "
+                      + Keys.Name(Act.OrderSector) + "/" + Keys.Name(Act.OrderFollow) + "/" + Keys.Name(Act.OrderPlan) + ": órdenes (sector/conmigo/plan) · "
+                      + Keys.Name(Act.Interface) + ": ocultar o reducir esta ayuda";
+            }
+            float w = Mathf.Min(width - 700f, 1100f);
+            float x = (width - w) / 2f;
+            float y = height - (line2 == null ? 58f : 78f);
+            Look.Text(new Rect(x, y, w, 18f), state.ToUpper(), Look.Tiny, new Color(Look.Gold.r, Look.Gold.g, Look.Gold.b, 0.9f));
+            Color c = new Color(1f, 1f, 1f, 0.7f);
+            Look.Text(new Rect(x, y + 16f, w, 18f), line1, Look.Tiny, c);
+            if (line2 != null) Look.Text(new Rect(x, y + 32f, w, 18f), line2, Look.Tiny, c);
         }
 
         private void SpectatorHelp()
