@@ -50,7 +50,7 @@
 | F03-011 | HECHA | 1 | NORMAL | Pueblo legible: calle principal, Plaza y puntos de cámara | F03-010 | — |
 | F03-012 | HECHA | 1 | NORMAL | Sprint, postura y apuntado con ayuda visible | F03-011 | — |
 | F03-013 | HECHA | 1 | CRITICO | Clase Sanitario en el núcleo | F03-010 | — |
-| F03-014 | EN CURSO | 1 | NORMAL | Sanitario jugable en Unity | F03-013, F03-012 | — |
+| F03-014 | HECHA | 1 | NORMAL | Sanitario jugable en Unity | F03-013, F03-012 | — |
 | F03-015 | PENDIENTE | 1 | CRITICO | Granada de mano en el núcleo | F03-013 | — |
 | F03-016 | PENDIENTE | 1 | NORMAL | Granada jugable: modelo, sonido y lanzamiento | F03-015, F03-014 | — |
 
@@ -116,19 +116,6 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
-
-## F03-014 · Sanitario jugable en Unity
-
-Elegir Sanitario al desplegar, vendar a un compañero con la tecla de vendaje y verlo en la figura, el HUD y el sonido.
-
-**Fuera de alcance:** Reglas nuevas del núcleo.
-
-**Aceptación:**
-
-- (pruebas) Compila contra las firmas de Unity y las pruebas del núcleo pasan.
-- (revision) En Unity: desplegar como Sanitario, vendar a un compañero y ver el brazalete y el aviso.
-
-**Notas:** Bloque 1 pedido por el usuario el 2026-12-17: Pueblo renovado, controles, clases y un arma nueva.
 
 ## F03-015 · Granada de mano en el núcleo
 
