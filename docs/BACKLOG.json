@@ -2288,14 +2288,55 @@
           "texto": "Prueba nueva; en village_32 con 200 semillas baja el tiempo expuesto en calle y no sube el atasco ni se rompe el equilibrio (45-55 %)."
         }
       ],
-      "estado": "EN CURSO",
+      "estado": "HECHA",
       "intentos": {
         "total": 1,
         "correctivos": 0
       },
       "rama": "task/F02-013-combate-en-calles",
       "bloqueos": [],
-      "evidencia": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-17T09:24:14+01:00",
+          "intento": 1,
+          "agente": "Claude Opus (sesión interactiva) (pc)",
+          "modelo_observado": null,
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Expuesto en calle en village_32 (200 semillas) 6,00 -> 4,48 s por bot y minuto (-25 %); atasco 3,4 -> 3,4 %; victorias 116-84 -> 103-97 (400 semillas: 56 -> 52 %). Conquista 51-49 -> 46-54, atasco 3,1 -> 3,0 %. Ofensiva 109-91 -> 94-106, atasco 3,3 -> 3,4 %: vigilar. Pruebas 37/37. Unity: Editor.log muestra Play en una copia de Codex en b3c2325, sin errores y sin build; prueba interactiva, build y rendimiento sin confirmar.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            "docs/AI_BASELINE.md",
+            "docs/VALIDATION.md",
+            "src/Frente.Core/BotBrain.cs",
+            "src/Frente.Core/Pathfinder.cs",
+            "src/Frente.Core/Simulation.cs",
+            "src/Frente.Core/Soldier.cs",
+            "src/Frente.Core/Squad.cs",
+            "src/Frente.Core/World.cs",
+            "src/Frente.Headless/Program.cs",
+            "tests/Frente.Core.Tests/ScenarioTests.cs"
+          ],
+          "pruebas": [
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n  Todos los proyectos están actualizados para la restauración.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n<repo>\\tests\\Frente.Core.Tests\\BattleTests.cs(515,13): warning xUnit2010: Do not use Assert.False() to check for string equality. Use Assert.NotEqual instead. (https://xunit.net/xunit.analyzers/rules/xUnit2010) [<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj]\n  Frente.Core.Tests -> <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll\nSerie de pruebas para <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\n1 archivos de prueba en total coincidieron con el patrón especificado.\n\nCorrectas! - Con error:     0, Superado:    37, Omitido:     0, Total:    37, Duración: 28 s - Frente.Core.Tests.dll (net10.0)"
+            },
+            {
+              "orden": "{python} -m unittest discover -s tests/benchmarks",
+              "codigo": 0,
+              "final": "........\n----------------------------------------------------------------------\nRan 8 tests in 0.015s\n\nOK"
+            },
+            {
+              "orden": "dotnet build tests/Unity.CompileCheck",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n  Todos los proyectos están actualizados para la restauración.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n  Unity.CompileCheck -> <repo>\\artifacts\\bin\\Unity.CompileCheck\\debug\\Unity.CompileCheck.dll\n\nCompilación correcta.\n    0 Advertencia(s)\n    0 Errores\n\nTiempo transcurrido 00:00:00.22"
+            }
+          ]
+        }
+      ],
       "revisiones": [],
       "notas": "Alfa 0.3, añadida desde la sesión interactiva del 17-12-2026."
     },
