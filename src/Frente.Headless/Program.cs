@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using Frente.Core;
@@ -57,6 +57,7 @@ namespace Frente.Headless
             long tPlanned = 0, tStarted = 0, tDone = 0, tCut = 0, tCancel = 0, tSoldiers = 0, tReverse = 0;
             long tHome = 0;
             long gaps = 0;
+            long ammoBoxes = 0, resupplies = 0, loots = 0, dry = 0;
             Console.WriteLine("semilla;ganador;segundos;motivo;bajas;disparos;acierto%;atasco%;cubierto%;cambios_min_bot;sectores_perdidos;respuestas;respuesta_s;margen%;lider_mitad_gana%;remontada%;vuelcos;cambios_sector;huella");
             for (int i = 0; i < count; i++)
             {
@@ -135,6 +136,10 @@ namespace Frente.Headless
                 tReverse += m.TruckReversals;
                 tHome += m.TruckReturns;
                 gaps += m.GapDecisions;
+                ammoBoxes += m.AmmoBoxes;
+                resupplies += m.Resupplies;
+                loots += m.Loots;
+                dry += m.DryReloads;
                 double botMinutes = m.Decisions * 4.0 / Simulation.TicksPerSecond / 60.0;
                 Console.WriteLine(seed + ";" + sim.Winner + ";" + sim.Tick / Simulation.TicksPerSecond + ";" + sim.EndReason + ";" + m.Deaths
                     + ";" + m.Shots + ";" + Percent(m.Hits, m.Shots) + ";" + Percent(m.StuckDecisions, m.TravelDecisions)
@@ -145,6 +150,7 @@ namespace Frente.Headless
                     + ";" + (halfLeader == sim.Winner ? 100 : 0)
                     + ";" + (winnerWorst <= -0.1 ? 100 : 0) + ";" + leadChanges + ";" + m.SectorChanges + ";" + sim.Checksum());
             }
+            Console.WriteLine("munición: cajas " + ammoBoxes + " · cargadores de caja " + resupplies + " · recogidos de caídos " + loots + " · intentos sin reserva " + dry);
             Console.WriteLine("victorias bando 0: " + wins[1] + " · bando 1: " + wins[2] + " · empates: " + wins[0]);
             // Qué acciones alternan más: para atacar las dudas donde están.
             // F02-013: segundos por bot y minuto en calle, y en calle amenazado sin cobertura.

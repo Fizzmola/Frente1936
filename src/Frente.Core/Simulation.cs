@@ -35,6 +35,9 @@ namespace Frente.Core
         /// <summary>F03-034. A: Ingeniero; B: anclaje de sacos. Posición: centro de los sacos.</summary>
         public const int SandbagsBuilt = 18;
         public const int Revived = 19;
+        /// <summary>Revisión 5: un Apoyo deja una caja de munición (A el Apoyo) o reparte un cargador (A quien lo recibe, B el Apoyo).</summary>
+        public const int AmmoBoxPlaced = 20;
+        public const int Resupplied = 21;
 
         public readonly int Tick;
         public readonly int Type;
@@ -114,6 +117,11 @@ namespace Frente.Core
         /// <summary>F03-034: sacos levantados y decisiones de bots tomadas a menos de 1,5 m de unos sacos levantados.</summary>
         public int SandbagsBuilt;
         public int SandbagDecisions;
+        /// <summary>Revisión 5: cajas de munición dejadas, cargadores repartidos y recargas imposibles por falta de reserva.</summary>
+        public int AmmoBoxes;
+        public int Resupplies;
+        public int DryReloads;
+        public int Loots;
     }
 
     /// <summary>
@@ -315,6 +323,7 @@ namespace Frente.Core
             s.Intent.Use = s.Intent.Use || wanted.Use;
             s.Intent.SwitchWeapon = s.Intent.SwitchWeapon || wanted.SwitchWeapon;
             s.Intent.Jump = s.Intent.Jump || wanted.Jump;
+            s.Intent.Supply = s.Intent.Supply || wanted.Supply;
             s.Intent.Drive = wanted.Drive;
             s.Intent.Turn = wanted.Turn;
             // El lanzamiento es una pulsación: se guarda hasta el siguiente paso aunque lleguen más intenciones.
@@ -497,6 +506,11 @@ namespace Frente.Core
             }
             foreach (Soldier s in Soldiers) FinishRebuild(s);
             if (FieldKits && Tick % TicksPerSecond == 0) SupplyFirstAid();
+            if (Tick % TicksPerSecond == 0)
+            {
+                SupplyAmmo();
+                LootBodies();
+            }
             Park(true);
             TrackResponses();
             foreach (Rule rule in rules)
@@ -608,6 +622,11 @@ namespace Frente.Core
             {
                 intent.SwitchWeapon = false;
                 SwitchWeapon(s);
+            }
+            if (intent.Supply)
+            {
+                intent.Supply = false;
+                if (s.Riding < 0) PlaceAmmo(s);
             }
             if (intent.Jump)
             {
@@ -730,7 +749,7 @@ namespace Frente.Core
             {
                 if (Tick < s.ReloadUntil) return;
                 s.ReloadUntil = 0;
-                s.Rounds = s.MagazineSize();
+                FinishReload(s);
             }
             if (s.Intent.Throw && CanThrow(s))
             {
@@ -738,7 +757,16 @@ namespace Frente.Core
                 return;
             }
             if (Tick < s.NextShotTick) return;
-            if (s.Rounds <= 0 || (s.Intent.Reload && s.Rounds < s.MagazineSize()))
+            if ((s.Rounds <= 0 || (s.Intent.Reload && s.Rounds < s.MagazineSize())) && !CanReload(s))
+            {
+                // Sin reserva para el arma larga: no hay recarga. Con el cargador vacío tampoco se dispara.
+                if (s.Rounds <= 0)
+                {
+                    if (s.Intent.Fire || s.Intent.Reload) Metrics.DryReloads++;
+                    return;
+                }
+            }
+            else if (s.Rounds <= 0 || (s.Intent.Reload && s.Rounds < s.MagazineSize()))
             {
                 s.ReloadUntil = Tick + s.Weapon.ReloadTicks;
                 Events.Add(new GameEvent(Tick, GameEvent.Reload, s.Id, -1, s.X, s.Y));
@@ -1358,6 +1386,7 @@ namespace Frente.Core
             s.Slot = 0;
             s.Rounds = s.MagazineSize();
             s.OtherRounds = s.HasSidearm ? s.Secondary.Rounds : 0;
+            FillReserve(s);
             s.SwitchTick = -1000;
             s.Grenades = s.Kind == Arsenal.Assault ? Grenade.PerLife : FieldKits && s.Kind == Arsenal.Engineer ? 1 : 0;
             s.DownedAt = -1;

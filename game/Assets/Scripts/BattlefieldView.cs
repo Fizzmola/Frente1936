@@ -60,6 +60,8 @@ namespace Frente.Game
         private readonly List<Effect> effects = new List<Effect>();
         private readonly List<(int SoldierId, GameObject Model)> fallen = new List<(int SoldierId, GameObject Model)>();
         private Transform[] aidCrates;
+        /// <summary>Revisión 5: caja de munición del Apoyo, una por soldado como la de curas.</summary>
+        private Transform[] ammoCrates;
         private readonly Dictionary<Material, List<CombineInstance>> batches = new Dictionary<Material, List<CombineInstance>>();
         private GameSession session;
         private GameObject root;
@@ -556,6 +558,7 @@ namespace Frente.Game
 
             figures = new Figure[session.Sim.Soldiers.Length];
             aidCrates = session.Sim.FieldKits ? new Transform[figures.Length] : null;
+            ammoCrates = new Transform[figures.Length];
             foreach (Soldier s in session.Sim.Soldiers)
             {
                 figures[s.Id] = IsTrainingTarget(s) ? CreateTrainingTarget(s) : CreateFigure(s);
@@ -570,6 +573,7 @@ namespace Frente.Game
             root = null;
             figures = null;
             aidCrates = null;
+            ammoCrates = null;
             trucks = null;
             grenades = null;
             barricades = null;
@@ -2137,6 +2141,7 @@ namespace Frente.Game
             UpdateBarricades();
             UpdateSandbags();
             ShowAidCrates();
+            ShowAmmoCrates();
             DrawGrenades(now);
             for (int i = effects.Count - 1; i >= 0; i--)
             {
@@ -3052,6 +3057,31 @@ namespace Frente.Game
                 if (crate.gameObject.activeSelf != active) crate.gameObject.SetActive(active);
             }
         }
+        /// <summary>Caja de munición: madera oscura con franja verde oliva y dos cargadores encima, visible a los dos bandos.</summary>
+        private void ShowAmmoCrates()
+        {
+            if (ammoCrates == null) return;
+            foreach (Soldier s in session.Sim.Soldiers)
+            {
+                bool active = session.Sim.AmmoBoxActive(s);
+                Transform crate = ammoCrates[s.Id];
+                if (active && crate == null)
+                {
+                    crate = Pivot("Caja de munición", root.transform, Vector3.zero);
+                    WoodenCrate(crate, Vector3.zero, new Vector3(0.62f, 0.32f, 0.42f));
+                    Material band = Paint(new Color(0.36f, 0.4f, 0.25f));
+                    Material steel = Paint(new Color(0.22f, 0.22f, 0.2f));
+                    Part(Shapes.Cube, crate, new Vector3(0f, 0.18f, 0f), new Vector3(0.64f, 0.07f, 0.44f), band);
+                    Part(Shapes.Cube, crate, new Vector3(-0.1f, 0.34f, 0.05f), new Vector3(0.05f, 0.03f, 0.2f), steel);
+                    Part(Shapes.Cube, crate, new Vector3(0.08f, 0.34f, -0.04f), new Vector3(0.05f, 0.03f, 0.2f), steel).localRotation = Quaternion.Euler(0f, 25f, 0f);
+                    ammoCrates[s.Id] = crate;
+                }
+                if (crate == null) continue;
+                if (active) crate.localPosition = session.ToWorld(s.AmmoX, s.AmmoY);
+                if (crate.gameObject.activeSelf != active) crate.gameObject.SetActive(active);
+            }
+        }
+
         public void HideForFirstPerson(int soldierId)
         {
             if (figures == null) return;

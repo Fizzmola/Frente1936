@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace Frente.Core
@@ -46,6 +46,38 @@ namespace Frente.Core
                 if (m == me || !m.Alive || !m.CanBandage) continue;
                 if (Distance(me.X, me.Y, m.X, m.Y) > MedicCallRange) continue;
                 if (best == null || m.Health < best.Health) best = m;
+            }
+            return best;
+        }
+
+        /// <summary>Revisión 5: distancia a la que un compañero oye pedir munición, y a la que se va a por una caja.</summary>
+        public const double AmmoCallRange = 15.0;
+        public const double AmmoWalk = 45.0;
+
+        /// <summary>Peticiones de munición que oye el Apoyo: compañeros de escuadra cercanos con poca reserva. Uno sin nada cuenta doble.</summary>
+        private static int AmmoCalls(Soldier me, Squad squad)
+        {
+            int calls = 0;
+            foreach (Soldier m in squad.Members)
+            {
+                if (m == me || !m.Alive || m.Riding >= 0 || Distance(me.X, me.Y, m.X, m.Y) > AmmoCallRange) continue;
+                if (m.PrimaryDry) calls += 2;
+                else if (m.Reserve * 2 < m.MaxReserve) calls++;
+            }
+            return calls >= 2 ? calls : 0;
+        }
+
+        private static Soldier AmmoBoxFor(Soldier me, Soldier[] friends, int tick)
+        {
+            Soldier best = null;
+            double bestD = AmmoWalk;
+            foreach (Soldier o in friends)
+            {
+                if (o.AmmoCharges <= 0 || tick >= o.AmmoUntil) continue;
+                double d = Distance(me.X, me.Y, o.AmmoX, o.AmmoY);
+                if (d >= bestD) continue;
+                bestD = d;
+                best = o;
             }
             return best;
         }
@@ -272,6 +304,36 @@ namespace Frente.Core
                     {
                         Travel(me, world, patient.X, patient.Y, true, tick);
                         mind.Reason = "acude a un herido";
+                    }
+                    return;
+                }
+            }
+
+            // Revisión 5: el Apoyo deja su caja de munición cuando sus compañeros cercanos la piden a voces
+            // (reserva por debajo de la mitad). Solo sabe de los suyos que tiene a menos de AmmoCallRange.
+            if (me.Kind == Barricade.BuilderKind && tick >= me.AmmoReadyTick && me.Suppression < 0.6 && AmmoCalls(me, squad) > 0)
+            {
+                intent.Supply = true;
+                mind.Reason = "deja una caja de munición";
+            }
+
+            // Revisión 5: sin munición para el arma larga, va a la caja de su bando más cercana si la hay y nadie le
+            // ve. Las cajas de los suyos son visibles en el mapa, como para un jugador.
+            if (me.Reserve == 0 && (me.Slot == 1 ? me.OtherRounds : me.Rounds) * 2 <= me.Primary.Rounds && seen < 0 && me.Suppression < 0.5)
+            {
+                Soldier box = AmmoBoxFor(me, view.Friends, tick);
+                if (box != null)
+                {
+                    mind.Target = -1;
+                    if (Distance(me.X, me.Y, box.AmmoX, box.AmmoY) <= 1.5)
+                    {
+                        intent.Crouch = true;
+                        mind.Reason = "recoge munición";
+                    }
+                    else
+                    {
+                        Travel(me, world, box.AmmoX, box.AmmoY, true, tick);
+                        mind.Reason = "va a por munición";
                     }
                     return;
                 }
@@ -507,8 +569,11 @@ namespace Frente.Core
             if (me.Slot == 0)
             {
                 bool slow = me.Rounds == 0 || (me.ReloadUntil > 0 && me.ReloadUntil - tick > Simulation.TicksPerSecond);
-                return close && slow && me.OtherRounds > 0;
+                // Revisión 5: con el arma larga vacía y sin reserva, la pistola es lo único que queda.
+                return (me.PrimaryDry || (close && slow)) && me.OtherRounds > 0;
             }
+            // No se vuelve a un arma larga sin cartuchos ni reserva.
+            if (me.PrimaryDry) return false;
             bool recent = threat >= 0 && tick - me.Knowledge.Tick[threat] < 3 * Simulation.TicksPerSecond && threatDistance <= SidearmRange * 1.6;
             return !recent || (me.Rounds == 0 && me.OtherRounds > 0);
         }

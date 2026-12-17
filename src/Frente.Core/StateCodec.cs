@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Text;
 
 namespace Frente.Core
@@ -10,7 +10,7 @@ namespace Frente.Core
     public sealed class StateCodec
     {
         /// <summary>4: intención y progreso del vendaje.</summary>
-        public const int Version = 13;
+        public const int Version = 14;
         public readonly int FormatVersion;
         private readonly StringBuilder output;
         private readonly char[] input;

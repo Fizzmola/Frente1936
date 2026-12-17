@@ -53,7 +53,7 @@ namespace Frente.Game
             if (slot == 1) return s.IsMedic ? "Vendas y reanimación" : "Vendas";
             if (slot != 2) return "";
             if (s.IsMedic) return sim.FieldKits ? "Caja de curas" : "";
-            if (s.Kind == Barricade.BuilderKind) return "Herramientas (rehacer barricadas)";
+            if (s.Kind == Barricade.BuilderKind) return "Caja de munición y herramientas";
             if (s.Kind == Arsenal.Engineer) return "Pala y martillo (sacos terreros)";
             if (s.Kind == Arsenal.Officer || s.Kind == Arsenal.Sniper) return "Prismáticos";
             return "";
@@ -405,6 +405,8 @@ namespace Frente.Game
             intent.Bandage = legacy || (using_ && Gadget == 1);
             // F03-021: la tecla antigua de vendar también rehace; con las ranuras, la herramienta es la 4.
             intent.Rebuild = legacy || (using_ && Gadget == 2 && !mine.IsMedic);
+            // Revisión 5: el Apoyo deja su caja de munición con la ranura 4 y un clic.
+            intent.Supply = placeNow && Gadget == 2 && mine.Kind == Barricade.BuilderKind && !Busy && session.Sim.CanPlaceAmmo(mine);
             // F03-023: subir o bajar del camión es una pulsación; conducir, un acelerador y un giro continuos.
             // Con y invertida al pasar a Unity, un giro positivo del núcleo lleva el morro hacia la derecha.
             intent.Use = useNow && !Busy;

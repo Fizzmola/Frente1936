@@ -197,6 +197,14 @@ namespace Frente.Game
             {
                 Tell(e.B >= 0 ? "Te ha vendado un sanitario" : "Vendaje completado", Look.Good);
             }
+            else if (e.Type == GameEvent.Resupplied && e.A == me)
+            {
+                Tell(e.B >= 0 ? "Munición de la caja del Apoyo" : "Recoges un cargador del caído", Look.Good);
+            }
+            else if (e.Type == GameEvent.AmmoBoxPlaced && e.A == me)
+            {
+                Tell("Caja de munición en el suelo: tus compañeros recargan a 3 m", Look.Good);
+            }
             else if (e.Type == GameEvent.Hit)
             {
                 if (enemyHit) hitUntil = Time.unscaledTime + 0.32f;
@@ -617,6 +625,15 @@ namespace Frente.Game
                 Look.Text(new Rect(30f, height - 157f, 290f, 22f), "[" + Keys.Name(Act.Gadget2) + " y clic, o " + Keys.Name(Act.Grenade) + "] Dejar caja de curas (quieto)", Look.Small, Look.Paper);
             // F03-021: Apoyo junto a una barricada rota. El núcleo decide; aquí solo se explica por qué sí o no.
             if (mine && onFoot && patient == null && me.Kind == Barricade.BuilderKind) RebuildPrompt(sim, me, height);
+            if (mine && onFoot && me.PrimaryDry)
+                Look.Text(new Rect(width / 2f - 300f, height / 2f + 60f, 600f, 22f),
+                    "SIN MUNICIÓN · " + (me.HasSidearm ? Keys.Name(Act.Sidearm) + ": pistola · " : "") + "busca una caja del Apoyo o recoge de un caído",
+                    CenterTiny(), Look.Bad);
+            else if (mine && onFoot && me.Kind == Barricade.BuilderKind && input.Gadget == 2)
+                Look.Text(new Rect(30f, height - 157f, 360f, 22f), sim.CanPlaceAmmo(me)
+                    ? "[clic] Dejar caja de munición · mantén junto a una barricada rota para rehacerla"
+                    : "Caja de munición en camino: otra en " + Mathf.CeilToInt((me.AmmoReadyTick - sim.Tick) / (float)Simulation.TicksPerSecond) + " s",
+                    Look.Small, Look.Paper);
             if (mine && onFoot && patient == null && me.Kind == Arsenal.Engineer) SandbagPrompt(sim, me, height);
             // Munición.
             bool reloading = me.ReloadUntil > 0;
@@ -627,7 +644,9 @@ namespace Frente.Game
                 Rect ammo = new Rect(width - 264f, height - 92f - extra, 240f, 70f + extra);
                 Look.Fill(ammo, Look.InkSoft);
                 Look.Text(new Rect(ammo.x, ammo.y + 2f, 150f, 46f), reloading ? "··" : me.Rounds.ToString(), Look.Big, low ? Look.Bad : Look.Paper);
-                Look.Text(new Rect(ammo.x + 156f, ammo.y + 16f, 80f, 24f), "/ " + me.MagazineSize(), Look.Body, Look.PaperDim);
+                // Revisión 5: a la derecha, la reserva del arma larga. La pistola no gasta reserva.
+                string reserve = me.Slot == 1 ? "/ —" : "/ " + me.Reserve;
+                Look.Text(new Rect(ammo.x + 156f, ammo.y + 16f, 80f, 24f), reserve, Look.Body, me.Slot == 0 && me.Reserve == 0 ? Look.Bad : Look.PaperDim);
                 string weaponLabel = me.Weapon.Name.ToUpper() + (me.Weapon.Automatic() ? (input.SemiAuto ? " · TIRO A TIRO" : " · AUTOMÁTICO") : "");
                 if (input.Gadget != 0) weaponLabel = "EN LA MANO: " + PlayerInput.GadgetName(session.Sim, me, input.Gadget).ToUpper();
                 Look.Text(new Rect(ammo.x + 12f, ammo.y + 46f, 220f, 20f), reloading ? "RECARGANDO…" : weaponLabel, Look.Tiny, reloading ? Look.Gold : Look.PaperDim);

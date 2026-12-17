@@ -65,6 +65,8 @@ namespace Frente.Core
         public bool SwitchWeapon;
         /// <summary>Saltar, o franquear el obstáculo bajo que hay delante. Es una pulsación y no se guarda.</summary>
         public bool Jump;
+        /// <summary>Revisión 5: el Apoyo deja su caja de munición aquí. Es una pulsación.</summary>
+        public bool Supply;
 
         public void Sync(StateCodec c)
         {
@@ -92,6 +94,7 @@ namespace Frente.Core
                 Turn = c.Real(Turn);
             }
             if (c.FormatVersion >= 11) SwitchWeapon = c.Flag(SwitchWeapon);
+            if (c.FormatVersion >= 14) Supply = c.Flag(Supply);
         }
 
         public void Stop()
@@ -155,6 +158,18 @@ namespace Frente.Core
         public bool UsedRevival;
         public int AidUntil;
         public int AidCharges;
+        /// <summary>Revisión 5: cartuchos de reserva del arma larga, su máximo y la caja de munición del Apoyo.</summary>
+        public int Reserve;
+        public int MaxReserve;
+        public int AmmoUntil;
+        public int AmmoCharges;
+        public int AmmoReadyTick;
+        /// <summary>Ya le han recogido la munición a este caído (vuelve a false al reaparecer).</summary>
+        public bool Looted;
+        public double AmmoX;
+        public double AmmoY;
+        /// <summary>Arma larga vacía y sin reserva.</summary>
+        public bool PrimaryDry { get { return (Slot == 0 ? Rounds : OtherRounds) == 0 && Reserve == 0; } }
         public double AidX;
         public double AidY;
         public bool CanBandage { get { return Alive && Health > 0.0 && Health < 60.0; } }
@@ -307,6 +322,17 @@ namespace Frente.Core
                 AidCharges = c.Whole(AidCharges);
                 AidX = c.Real(AidX);
                 AidY = c.Real(AidY);
+            }
+            if (c.FormatVersion >= 14)
+            {
+                Reserve = c.Whole(Reserve);
+                MaxReserve = c.Whole(MaxReserve);
+                AmmoUntil = c.Whole(AmmoUntil);
+                AmmoCharges = c.Whole(AmmoCharges);
+                AmmoReadyTick = c.Whole(AmmoReadyTick);
+                AmmoX = c.Real(AmmoX);
+                AmmoY = c.Real(AmmoY);
+                Looted = c.Flag(Looted);
             }
         }
     }
