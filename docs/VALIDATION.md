@@ -125,6 +125,22 @@ Revisada en `%LOCALAPPDATA%\Unity\Editor\Editor.log`, que solo guarda la última
 
 Esto prueba que el editor abrió y ejecutó la candidata, no que se completara la lista de comprobación de arriba: no hay resultado del usuario. **Prueba interactiva, build y rendimiento siguen sin confirmar.** Para la próxima prueba, abrir la copia principal en develop y anotar aquí el commit.
 
+### Nueva búsqueda de evidencia sobre `cf1de52` (17-12-2026, después de F03-009)
+
+No hay prueba manual de la candidata actual:
+
+| Qué se buscó | Encontrado |
+|---|---|
+| `Editor.log` y `Editor-prev.log` | Sin cambios desde el 17-12 a la 01:47. Es la misma sesión de arriba: copia de Codex en `b3c2325` |
+| `Library` de la copia principal | Última escritura el 17-12 a la 01:41, antes de F02-012, F02-013 y F03-008 |
+| `build/windows/Frente1936.exe` en las dos copias | No existe |
+| `Player.log` del ejecutable | No existe |
+| `benchmarks/results/` | No existe: el benchmark no se ha ejecutado |
+
+`tools/evidencia_unity.py` (nuevo) da lo mismo y confirma por el reflog que el registro corresponde a `b3c2325`, aunque esa copia esté ahora en `cf1de52`.
+
+**F01-001 sigue BLOQUEADA**, y F03-001, F03-002, F03-003 y F01-002 dependen de ella. El gestor no ofrece ninguna tarea en este entorno hasta que se haga el recorrido de abajo.
+
 ### Candidata F03-007
 
 - La comprobación de compilación pasa con las firmas mínimas de CI y con los ensamblados instalados de Unity 6000.3.23f1. La segunda conserva un aviso preexistente en `HeldWeapon`.
@@ -167,3 +183,4 @@ El cálculo explica el recorte de las ametralladoras, pero no prueba el aspecto:
 3. En **Partida personalizada**, elegir **Conquista**, **Pueblo de pruebas** y **32 por bando**. Comprobar el cambio entre FPS y TPS y observar cómo las escuadras se mueven entre calles y fachadas. Anotar el mapa, el bando, la semilla y los pasos si aparece un fallo.
 4. Salir de Play y elegir **Frente 1936 → Compilar para Windows**. Abrir `build/windows/Frente1936.exe` y comprobar que el menú y una partida arrancan sin conexión. [Instrucciones de build](BUILD.md)
 5. Cerrar el juego y ejecutar `BENCHMARK.bat --caso batalla_64_player` desde la raíz. Guardar el resumen de `benchmarks/results/` con las tres repeticiones y los ajustes de la prueba. [Protocolo](PERFORMANCE.md)
+6. Ejecutar `py -3 tools/evidencia_unity.py` desde la copia principal. Resume, por separado, lo que muestran los registros del editor, la build y el benchmark, y da el commit vigente cuando Unity escribió su registro, sacado del reflog aunque la copia haya avanzado después. No da la prueba por buena: el resultado lo anota el usuario.
