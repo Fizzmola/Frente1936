@@ -2727,15 +2727,56 @@
           "texto": "Sesión nueva en la nube: SessionStart se ejecuta solo y dotnet --list-sdks muestra un SDK 10"
         }
       ],
-      "estado": "EN CURSO",
+      "estado": "HECHA",
       "intentos": {
         "total": 1,
         "correctivos": 0
       },
       "rama": "task/F00-A12-exigir-el-sdk-10-de-net-en-el-arranque-d",
       "bloqueos": [],
-      "evidencia": [],
-      "revisiones": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-17T09:37:51+00:00",
+          "intento": 1,
+          "agente": "sesión interactiva (remoto)",
+          "modelo_observado": null,
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "El hook comprueba dotnet --list-sdks y solo da por listo el entorno con un SDK 10; ~/.dotnet solo se antepone al PATH si lo tiene. Prueba con órdenes falsas para runtime solo, otro SDK, SDK 10 y ~/.dotnet incompleto; falla con el script anterior. 108/108 del gestor. Sesión reanudada (no nueva): SessionStart se ejecutó, list-sdks muestra 10.0.116 y empezar consultó GitHub por REST. Queda ver una sesión nueva.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            "docs/VALIDATION.md",
+            "tests/orchestrator/test_hibrido.py",
+            "tools/sesion_inicio.sh"
+          ],
+          "pruebas": [
+            {
+              "orden": "{python} -m unittest discover -s tests/orchestrator",
+              "codigo": 0,
+              "final": "Delegando (LIGERO) en claude:haiku (esfuerzo low)...\nSin cuota en claude; probando otro modelo verificado.\nDelegando (LIGERO) en codex:gpt-6.1-terra (esfuerzo low)...\n{\n \"estado\": \"DONE\",\n \"agente\": \"codex:gpt-6.1-terra (esfuerzo low)\",\n \"observado\": null,\n \"mensaje\": \"hecho\",\n \"datos\": {\n  \"estado\": \"DONE\",\n  \"resumen\": \"hecho\",\n  \"pendiente\": \"\",\n  \"limitaciones\": \"\",\n  \"bloqueo\": \"\",\n  \"tareas_nuevas\": []\n },\n \"gasto_extra\": false\n}\nDelegando (CRITICO) en claude:opus (esfuerzo high)...\n{\n \"estado\": \"DONE\",\n \"agente\": \"claude:opus (esfuerzo high)\",\n \"observado\": \"opus-observado\",\n \"mensaje\": \"hecho\",\n \"datos\": {\n  \"estado\": \"DONE\",\n  \"resumen\": \"hecho\",\n  \"pendiente\": \"\",\n  \"limitaciones\": \"\",\n  \"bloqueo\": \"\",\n  \"tareas_nuevas\": []\n },\n \"gasto_extra\": false\n}\nUn agente hijo no puede delegar.\n\n............................................................................................................\n----------------------------------------------------------------------\nRan 108 tests in 29.707s\n\nOK"
+            },
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 0,
+              "final": "Determining projects to restore...\n  All projects are up-to-date for restore.\n  Frente.Core -> <repo>/artifacts/bin/Frente.Core/debug/Frente.Core.dll\n<repo>/tests/Frente.Core.Tests/BattleTests.cs(647,13): warning xUnit2010: Do not use Assert.False() to check for string equality. Use Assert.NotEqual instead. (https://xunit.net/xunit.analyzers/rules/xUnit2010) [<repo>/tests/Frente.Core.Tests/Frente.Core.Tests.csproj]\n  Frente.Core.Tests -> <repo>/artifacts/bin/Frente.Core.Tests/debug/Frente.Core.Tests.dll\nTest run for <repo>/artifacts/bin/Frente.Core.Tests/debug/Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\nVSTest version 18.0.2 (x64)\n\nStarting test execution, please wait...\nA total of 1 test files matched the specified pattern.\n\nPassed!  - Failed:     0, Passed:    44, Skipped:     0, Total:    44, Duration: 35 s - Frente.Core.Tests.dll (net10.0)\nVSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project."
+            },
+            {
+              "orden": "{python} -m unittest discover -s tests/benchmarks",
+              "codigo": 0,
+              "final": ".............\n----------------------------------------------------------------------\nRan 13 tests in 2.989s\n\nOK"
+            },
+            {
+              "orden": "dotnet build tests/Unity.CompileCheck",
+              "codigo": 0,
+              "final": "Determining projects to restore...\n  All projects are up-to-date for restore.\n  Frente.Core -> <repo>/artifacts/bin/Frente.Core/debug/Frente.Core.dll\n  Unity.CompileCheck -> <repo>/artifacts/bin/Unity.CompileCheck/debug/Unity.CompileCheck.dll\n\nBuild succeeded.\n    0 Warning(s)\n    0 Error(s)\n\nTime Elapsed 00:00:01.55"
+            }
+          ]
+        }
+      ],
+      "revisiones": [
+        "Sesión nueva en la nube: SessionStart se ejecuta solo y dotnet --list-sdks muestra un SDK 10"
+      ],
       "notas": "Caso señalado por el usuario al revisar F00-A11.",
       "entorno": "cualquiera"
     }
