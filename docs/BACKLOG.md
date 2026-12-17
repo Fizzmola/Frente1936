@@ -47,7 +47,7 @@
 | F03-010 | HECHA | 2 | NORMAL | Respetar el puesto elegido al desplegar | F03-004, F02-011 | — |
 | F00-A11 | HECHA | 1 | LIGERO | Arranque real en sesiones de la nube | F00-A10 | — |
 | F00-A12 | HECHA | 1 | LIGERO | Exigir el SDK 10 de .NET en el arranque de la nube | F00-A11 | — |
-| F03-011 | EN CURSO | 1 | NORMAL | Pueblo legible: calle principal, Plaza y puntos de cámara | F03-010 | — |
+| F03-011 | HECHA | 1 | NORMAL | Pueblo legible: calle principal, Plaza y puntos de cámara | F03-010 | — |
 | F03-012 | PENDIENTE | 1 | NORMAL | Sprint, postura y apuntado con ayuda visible | F03-011 | — |
 | F03-013 | PENDIENTE | 1 | CRITICO | Clase Sanitario en el núcleo | F03-010 | — |
 | F03-014 | PENDIENTE | 1 | NORMAL | Sanitario jugable en Unity | F03-013, F03-012 | — |
@@ -116,19 +116,6 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
-
-## F03-011 · Pueblo legible: calle principal, Plaza y puntos de cámara
-
-Que al entrar en village_32 se distingan el camino de tierra de la calle principal, las paredes encaladas y la zona de captura de la Plaza. Mejorar fachadas, suelo, luz y decoración sin cambiar rutas ni coberturas. Añadir puntos de cámara al escenario (orden 'camera') y dos en el Pueblo para comparar versiones.
-
-**Fuera de alcance:** Interiores, destrucción, nuevas coberturas o muros, Belchite.
-
-**Aceptación:**
-
-- (pruebas) La orden camera se lee, se valida, se escribe y no cambia la simulación (misma huella). village_32 conserva obstáculos y sectores.
-- (revision) En Unity, Pueblo de pruebas: los dos puntos de cámara muestran calle principal y Plaza con camino, cal y zona de captura distinguibles.
-
-**Notas:** Bloque 1 pedido por el usuario el 2026-12-17: Pueblo renovado, controles, clases y un arma nueva.
 
 ## F03-012 · Sprint, postura y apuntado con ayuda visible
 

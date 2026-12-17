@@ -2820,15 +2820,56 @@
           "texto": "En Unity, Pueblo de pruebas: los dos puntos de cámara muestran calle principal y Plaza con camino, cal y zona de captura distinguibles."
         }
       ],
-      "estado": "EN CURSO",
+      "estado": "HECHA",
       "intentos": {
         "total": 1,
         "correctivos": 0
       },
       "rama": "task/F03-011-pueblo-legible-calle-principal-plaza-y-p",
       "bloqueos": [],
-      "evidencia": [],
-      "revisiones": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-17T09:59:56+00:00",
+          "intento": 1,
+          "agente": "sesión interactiva (remoto)",
+          "modelo_observado": null,
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Orden camera en escenarios (solo presentación, misma huella) y dos puntos en el Pueblo: F6 Calle y F7 Plaza (F5/F9 ya guardan y cargan). Camino por el eje de los sectores (norte-sur en el Pueblo), disco de captura con borde de piedra y cal, casas de la calle y la Plaza encaladas con zócalo, marcos, balcones, faroles, macetas y ropa tendida pegados a fachadas o en alto; sol más bajo y cálido. Sin cambios en muros, coberturas ni sectores. 46/46 del núcleo, compilación contra firmas de Unity, 13/13 de datos. Implementado por el subagente normal (Sonnet) y revisado. Todo lo visual queda pendiente en Unity: ruta en VALIDATION.md.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            "docs/VALIDATION.md",
+            "game/Assets/Scripts/BattlefieldView.cs",
+            "game/Assets/Scripts/CameraRig.cs",
+            "game/Assets/Scripts/Shapes.cs",
+            "game/Assets/StreamingAssets/Scenarios/village_32.scenario",
+            "src/Frente.Core/Scenario.cs",
+            "tests/Frente.Core.Tests/ScenarioTests.cs",
+            "tests/Unity.CompileCheck/UnityApi.cs"
+          ],
+          "pruebas": [
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 0,
+              "final": "Determining projects to restore...\n  All projects are up-to-date for restore.\n  Frente.Core -> <repo>/artifacts/bin/Frente.Core/debug/Frente.Core.dll\n<repo>/tests/Frente.Core.Tests/BattleTests.cs(647,13): warning xUnit2010: Do not use Assert.False() to check for string equality. Use Assert.NotEqual instead. (https://xunit.net/xunit.analyzers/rules/xUnit2010) [<repo>/tests/Frente.Core.Tests/Frente.Core.Tests.csproj]\n  Frente.Core.Tests -> <repo>/artifacts/bin/Frente.Core.Tests/debug/Frente.Core.Tests.dll\nTest run for <repo>/artifacts/bin/Frente.Core.Tests/debug/Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\nVSTest version 18.0.2 (x64)\n\nStarting test execution, please wait...\nA total of 1 test files matched the specified pattern.\n\nPassed!  - Failed:     0, Passed:    46, Skipped:     0, Total:    46, Duration: 33 s - Frente.Core.Tests.dll (net10.0)\nVSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project."
+            },
+            {
+              "orden": "dotnet build tests/Unity.CompileCheck",
+              "codigo": 0,
+              "final": "Determining projects to restore...\n  All projects are up-to-date for restore.\n  Frente.Core -> <repo>/artifacts/bin/Frente.Core/debug/Frente.Core.dll\n  Unity.CompileCheck -> <repo>/artifacts/bin/Unity.CompileCheck/debug/Unity.CompileCheck.dll\n\nBuild succeeded.\n    0 Warning(s)\n    0 Error(s)\n\nTime Elapsed 00:00:01.55"
+            },
+            {
+              "orden": "{python} -m unittest discover -s tests/benchmarks",
+              "codigo": 0,
+              "final": ".............\n----------------------------------------------------------------------\nRan 13 tests in 3.006s\n\nOK"
+            }
+          ]
+        }
+      ],
+      "revisiones": [
+        "En Unity, Pueblo de pruebas: los dos puntos de cámara muestran calle principal y Plaza con camino, cal y zona de captura distinguibles."
+      ],
       "notas": "Bloque 1 pedido por el usuario el 2026-12-17: Pueblo renovado, controles, clases y un arma nueva.",
       "entorno": "cualquiera"
     },
