@@ -19,3 +19,9 @@
 - **Autor:** Rob Tuytel / Poly Haven. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). Atribución voluntaria, registrada aquí. [Ficha y licencia](https://polyhaven.com/a/cobblestone_01)
 - **Archivo:** `game/Assets/Resources/Belchite/PolyHavenCobbles.jpg`. Mapa original de color a 1024 × 1024, sin edición. SHA-256 `aab330227974aadbc477b2022351112f5696fa7048d99dc776c2e6f23f4e0d2a`. [Descarga original](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_01/cobblestone_01_diff_1k.jpg)
 - **Uso y revisión:** material de tono ligeramente más cálido, con repetición cada 2,4 m en el disco de la Plaza. Licencia y archivo verificados el 17-12-2026. Presentación pendiente en Unity.
+
+## `looneybits-truck-door` — golpe de puerta del camión
+
+- **Autor:** looneybits. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). [Ficha original](https://opengameart.org/content/cardoorsfx) consultada el 17-12-2026.
+- **Origen:** `door_closing.wav` de [OpenGameArt](https://opengameart.org/sites/default/files/door_closing.wav). SHA-256 `0f5a47631d8705c583999998f75f4384d555fef3089a4ad61e0484800089576c`.
+- **Uso:** `game/Assets/Resources/Audio/TruckDoor.wav`. Convertido a PCM mono de 16 bits a 44,1 kHz, conservando la duración de 0,713 s y bajando el pico a 0,70. Efecto genérico al subir o bajar del camión. Pendiente comprobar la mezcla en Unity.

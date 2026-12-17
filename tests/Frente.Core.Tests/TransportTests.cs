@@ -88,17 +88,19 @@ namespace Frente.Core.Tests
             Assert.True(drove && unloaded, "no pasó por conducir y bajar");
             Assert.Equal(0, ended.B);
             Assert.True(sim.Metrics.TransportsCompleted >= 1);
-            // El camión quedó parado junto al desembarco y vacío.
+            // La escuadra baja con el camión parado. Solo queda el conductor para volver a la base.
             Assert.True(Math.Abs(truck.Speed) < 0.5, "el camión sigue en marcha: " + truck.Speed);
             Assert.True(Math.Sqrt((truck.X - q.DropX) * (truck.X - q.DropX) + (truck.Y - q.DropY) * (truck.Y - q.DropY)) < 6.0);
-            for (int seat = 0; seat < Vehicle.SeatCount; seat++) Assert.Equal(-1, truck.Seats[seat]);
+            Assert.Equal(q.DriverId, truck.Driver);
+            Assert.Equal(Vehicle.SeatCount - 1, truck.FreeSeats());
             foreach (Soldier s in q.Members)
             {
+                if (s.Id == q.DriverId) continue;
                 Assert.True(s.Riding < 0);
                 if (!s.Alive) continue;
                 Assert.False(sim.Collides(s.X, s.Y), s.Id + " bajó dentro de algo");
             }
-            Assert.Equal(Simulation.NoTransport, q.TruckPhase);
+            Assert.Equal(Simulation.Returning, q.TruckPhase);
             // A pie: conservan la orden, vuelven a decidir ellos y se alejan del camión.
             Assert.Equal(sector, q.SectorIndex);
             double[] x0 = new double[q.Members.Length];
@@ -114,7 +116,7 @@ namespace Frente.Core.Tests
             for (int i = 0; i < q.Members.Length; i++)
             {
                 Soldier s = q.Members[i];
-                if (!s.Alive) continue;
+                if (!s.Alive || s.Id == q.DriverId) continue;
                 alive++;
                 Assert.False(sim.InTransport(s));
                 Assert.True(s.Riding < 0, s.Id + " volvió a subir");
@@ -122,6 +124,35 @@ namespace Frente.Core.Tests
                 if (Math.Sqrt((s.X - x0[i]) * (s.X - x0[i]) + (s.Y - y0[i]) * (s.Y - y0[i])) > 3.0) walked++;
             }
             Assert.True(alive > 0 && walked * 2 >= alive, "se quedaron junto al camión: " + walked + " de " + alive);
+        }
+
+        [Fact]
+        public void EmptyTruckReturnsAndResumesFromASave()
+        {
+            Scenario scenario = Village(3);
+            Simulation sim = scenario.Start();
+            int index = UntilBoarding(sim, 1200);
+            Assert.True(index >= 0);
+            Squad q = sim.Squads[index];
+            Vehicle truck = sim.World.Vehicles[q.TruckId];
+            while (q.TruckPhase != Simulation.Returning && sim.Tick < 6000) sim.Step();
+            Assert.Equal(Simulation.Returning, q.TruckPhase);
+            for (int t = 0; t < 30; t++) sim.Step();
+            LoadResult loaded = SaveGame.Load(SaveGame.Save(scenario, sim));
+            Assert.Equal("", loaded.Error);
+            Assert.Equal(Simulation.Returning, loaded.Sim.Squads[index].TruckPhase);
+            while (q.TruckPhase != Simulation.NoTransport && sim.Tick < 8500)
+            {
+                sim.Step();
+                loaded.Sim.Step();
+                Assert.Equal(sim.Checksum(), loaded.Sim.Checksum());
+                int occupied = Vehicle.SeatCount - truck.FreeSeats();
+                Assert.InRange(occupied, 0, 1);
+                Assert.True(truck.Side == 0 ? truck.X < sim.World.Width / 2.0 : truck.X > sim.World.Width / 2.0);
+            }
+            Assert.Equal(Simulation.NoTransport, q.TruckPhase);
+            Assert.True(truck.Parked && truck.FreeSeats() == Vehicle.SeatCount);
+            Assert.InRange(Math.Abs(truck.X - truck.HomeX) + Math.Abs(truck.Y - truck.HomeY), 0.0, 8.0);
         }
 
         private static double ToGoal(Simulation sim, Squad q)
@@ -134,41 +165,25 @@ namespace Frente.Core.Tests
         [Fact]
         public void BlockedRoadEndsTheTripAndTheSquadGetsOffWhereItCan()
         {
-            Simulation sim = Village(3).Start();
+            Simulation sim = Village(3, text => text + "\nwall 14 67 3 26\n").Start();
+            Obstacle west = Array.Find(sim.World.Obstacles, o => o.X0 == 14 && o.Y0 == 67);
+            Obstacle east = Array.Find(sim.World.Obstacles, o => o.X1 == sim.World.Width - 14 && o.Y1 == sim.World.Height - 67);
+            Assert.NotNull(west);
+            Assert.NotNull(east);
+            sim.World.SetOpen(west, true);
+            sim.World.SetOpen(east, true);
             int index = UntilBoarding(sim, 1200);
             Assert.True(index >= 0);
             Squad q = sim.Squads[index];
             Vehicle truck = sim.World.Vehicles[q.TruckId];
             while (q.TruckPhase == Simulation.Boarding) sim.Step();
             Assert.Equal(Simulation.Driving, q.TruckPhase);
-            // Una fila de soldados quietos (controlados por "jugadores") corta el camino delante del camión.
-            int controller = 1;
-            int placed = 0;
-            int cell = q.TruckPath[Math.Min(q.TruckPath.Length - 1, 5)];
-            double cx = sim.World.CellX(cell);
-            double cy = sim.World.CellY(cell);
-            foreach (Soldier s in sim.Soldiers)
-            {
-                if (placed >= 5 || !s.Alive || s.Side != q.Side || s.SquadIndex == index) continue;
-                Assert.True(sim.AssignController(s.Id, controller));
-                s.X = cx;
-                s.Y = cy - 4.0 + placed * 2.0;
-                s.RespawnTick = int.MaxValue;
-                placed++;
-                controller++;
-            }
-            Assert.Equal(5, placed);
+            // Cerrar la salida una vez que ya se ha calculado la ruta.
+            sim.World.SetOpen(q.Side == 0 ? west : east, false);
             int events = sim.Events.Count;
             GameEvent ended = null;
             while (ended == null && sim.Tick < 6000)
             {
-                for (int c = 1; c < controller; c++)
-                {
-                    foreach (Soldier s in sim.Soldiers)
-                    {
-                        if (s.ControllerId == c) sim.Submit(c, s.Id, new Intent());
-                    }
-                }
                 sim.Step();
                 SeatsAgree(sim);
                 for (; events < sim.Events.Count; events++)
@@ -190,17 +205,7 @@ namespace Frente.Core.Tests
             for (int seat = 0; seat < Vehicle.SeatCount; seat++) Assert.Equal(-1, truck.Seats[seat]);
             // Y siguen a pie hacia su orden.
             double before = ToGoal(sim, q);
-            for (int t = 0; t < 300; t++)
-            {
-                for (int c = 1; c < controller; c++)
-                {
-                    foreach (Soldier s in sim.Soldiers)
-                    {
-                        if (s.ControllerId == c) sim.Submit(c, s.Id, new Intent());
-                    }
-                }
-                sim.Step();
-            }
+            for (int t = 0; t < 300; t++) sim.Step();
             Assert.True(ToGoal(sim, q) < before || q.RallyReached, "no siguieron a pie");
         }
 

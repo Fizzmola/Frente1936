@@ -14,12 +14,14 @@ namespace Frente.Core
         public const int Boarding = 1;
         public const int Driving = 2;
         public const int Unloading = 3;
+        public const int Returning = 4;
+        public const int Parking = 5;
         /// <summary>Plazos: subir 25 s, conducir 90 s, bajar 10 s.</summary>
         public const int BoardingTicks = 25 * TicksPerSecond;
         public const int DrivingTicks = 90 * TicksPerSecond;
         public const int UnloadingTicks = 10 * TicksPerSecond;
-        /// <summary>Solo compensa si el desembarco le deja al menos 50 m más cerca de su objetivo.</summary>
-        public const double TransportGain = 50.0;
+        /// <summary>Solo compensa si el desembarco le deja al menos 36 m más cerca de su objetivo.</summary>
+        public const double TransportGain = 36.0;
         /// <summary>La escuadra tiene que estar junto al camión: en su base.</summary>
         public const double BoardingRange = 35.0;
 
@@ -202,6 +204,8 @@ namespace Frente.Core
                 if (q.TruckPhase == Boarding) Board(q, v, driver);
                 else if (q.TruckPhase == Driving) Steer(q, v, driver);
                 if (q.TruckPhase == Unloading) Unload(q, v);
+                else if (q.TruckPhase == Returning) ReturnHome(q, v, driver);
+                else if (q.TruckPhase == Parking) ParkAtHome(q, v, driver);
             }
         }
 
@@ -290,20 +294,26 @@ namespace Frente.Core
                 Begin_Unload(q, !arrived);
                 return;
             }
+            DriveRoute(q, v, driver, q.DropX, q.DropY, toDrop, "conduce el camión");
+        }
+
+        private void DriveRoute(Squad q, Vehicle v, Soldier driver, double goalX, double goalY, double distance, string reason, bool backing = false)
+        {
             int[] path = q.TruckPath;
             while (q.PathIndex < path.Length - 1 && Distance(v.X, v.Y, World.CellX(path[q.PathIndex]), World.CellY(path[q.PathIndex])) < 4.5) q.PathIndex++;
             // Mira una casilla más allá para cortar menos las curvas.
             int aim = Math.Min(path.Length - 1, q.PathIndex + 1);
-            double tx = aim == path.Length - 1 ? q.DropX : World.CellX(path[aim]);
-            double ty = aim == path.Length - 1 ? q.DropY : World.CellY(path[aim]);
-            double diff = Math.Atan2(ty - v.Y, tx - v.X) - v.Heading;
+            double tx = aim == path.Length - 1 ? goalX : World.CellX(path[aim]);
+            double ty = aim == path.Length - 1 ? goalY : World.CellY(path[aim]);
+            double diff = Math.Atan2(ty - v.Y, tx - v.X) - v.Heading - (backing ? Math.PI : 0.0);
             while (diff > Math.PI) diff -= 2.0 * Math.PI;
             while (diff < -Math.PI) diff += 2.0 * Math.PI;
             double turn = Math.Max(-1.0, Math.Min(1.0, diff * 2.5));
-            double remaining = (path.Length - 1 - q.PathIndex) * World.CellSize + toDrop;
-            double wanted = Math.Min(Vehicle.MaxSpeed * 0.7, 1.5 + remaining * 0.45);
+            double remaining = (path.Length - 1 - q.PathIndex) * World.CellSize + distance;
+            double wanted = Math.Min(backing ? Vehicle.MaxReverse * 0.9 : Vehicle.MaxSpeed * 0.7, 1.5 + remaining * 0.45);
             if (Math.Abs(diff) > 0.6) wanted = Math.Min(wanted, 3.0);
-            double drive = v.Speed < wanted - 0.5 ? 1.0 : v.Speed > wanted + 1.0 ? -1.0 : 0.15;
+            double speed = backing ? -v.Speed : v.Speed;
+            double drive = speed < wanted - 0.5 ? 1.0 : speed > wanted + 1.0 ? -1.0 : 0.15;
             if (Tick < q.ReverseUntil)
             {
                 drive = -1.0;
@@ -325,9 +335,9 @@ namespace Frente.Core
                 q.Stuck = 0;
             }
             driver.Intent.Stop();
-            driver.Intent.Drive = drive;
-            driver.Intent.Turn = turn;
-            driver.Mind.Reason = Tick < q.ReverseUntil ? "maniobra con el camión" : "conduce el camión";
+            driver.Intent.Drive = backing ? -drive : drive;
+            driver.Intent.Turn = backing ? -turn : turn;
+            driver.Mind.Reason = Tick < q.ReverseUntil ? "maniobra con el camión" : reason;
         }
 
         private void Begin_Unload(Squad q, bool aborted)
@@ -340,6 +350,8 @@ namespace Frente.Core
         /// <summary>Frena sin meter marcha atrás y, parado, bajan todos por el sitio libre que haya.</summary>
         private void Unload(Squad q, Vehicle v)
         {
+            Soldier driver = Soldiers[q.DriverId];
+            bool keepDriver = !q.Aborted && IsReturnDriver(driver, v);
             int aboard = 0;
             foreach (Soldier s in q.Members)
             {
@@ -347,6 +359,11 @@ namespace Frente.Core
                 aboard++;
                 s.Intent.Stop();
                 if (s.Seat == 0) s.Intent.Drive = v.Speed > 0.3 ? -1.0 : v.Speed < -0.3 ? 1.0 : 0.0;
+                if (keepDriver && s == driver)
+                {
+                    s.Mind.Reason = "espera el desembarco para volver";
+                    continue;
+                }
                 // Los de atrás saltan casi parado; el conductor, con el camión ya quieto.
                 if (Math.Abs(v.Speed) <= (s.Seat == 0 ? 0.05 : 1.0))
                 {
@@ -358,19 +375,83 @@ namespace Frente.Core
                     s.Mind.Reason = "frena para bajar";
                 }
             }
+            if (keepDriver && aboard == 1 && v.FreeSeats() == Vehicle.SeatCount - 1 && Math.Abs(v.Speed) <= 0.05)
+            {
+                BeginReturn(q, v);
+                return;
+            }
             if (aboard > 0 && Tick - q.PhaseTick <= UnloadingTicks) return;
             Stop(q, q.Aborted);
+        }
+
+        private static bool IsReturnDriver(Soldier driver, Vehicle v)
+        {
+            return driver.Alive && driver.ControllerId == Soldier.AiController && driver.Riding == v.Id && v.Driver == driver.Id;
+        }
+
+        private void BeginReturn(Squad q, Vehicle v)
+        {
+            int[] path = Roads.Find(World.CellAt(v.X, v.Y), World.CellAt(v.HomeX, v.HomeY), v.Side == 0 ? 1 : -1);
+            double middle = World.Width / 2.0;
+            bool safe = path.Length > 0 && (v.Side == 0 ? v.X < middle : v.X > middle);
+            foreach (int cell in path)
+            {
+                if (v.Side == 0 ? World.CellX(cell) >= middle : World.CellX(cell) <= middle) safe = false;
+            }
+            Stop(q, false);
+            if (!safe) return;
+            q.TruckPhase = Returning;
+            q.PhaseTick = Tick;
+            q.TruckPath = path;
+            q.Stuck = 0;
+            q.ReverseUntil = 0;
+            q.Retries = 0;
+        }
+
+        private void ReturnHome(Squad q, Vehicle v, Soldier driver)
+        {
+            if (!IsReturnDriver(driver, v))
+            {
+                Stop(q, true);
+                return;
+            }
+            double distance = Distance(v.X, v.Y, v.HomeX, v.HomeY);
+            if (distance < 4.0 || Tick - q.PhaseTick > DrivingTicks || q.Retries > 3 || v.FreeSeats() != Vehicle.SeatCount - 1)
+            {
+                q.TruckPhase = Parking;
+                q.PhaseTick = Tick;
+                q.Aborted = distance >= 4.0;
+                ParkAtHome(q, v, driver);
+                return;
+            }
+            DriveRoute(q, v, driver, v.HomeX, v.HomeY, distance, "devuelve el camión a la base", backing: true);
+        }
+
+        private void ParkAtHome(Squad q, Vehicle v, Soldier driver)
+        {
+            if (!IsReturnDriver(driver, v) || Tick - q.PhaseTick > UnloadingTicks)
+            {
+                if (!q.Aborted && driver.Alive && driver.ControllerId == Soldier.AiController && v.Driver < 0
+                    && Distance(v.X, v.Y, v.HomeX, v.HomeY) < 6.0) Metrics.TruckReturns++;
+                Stop(q, true);
+                return;
+            }
+            driver.Intent.Stop();
+            driver.Intent.Drive = v.Speed > 0.3 ? -1.0 : v.Speed < -0.3 ? 1.0 : 0.0;
+            driver.Intent.Use = Math.Abs(v.Speed) <= 0.05;
+            driver.Mind.Reason = "aparca el camión";
         }
 
         /// <summary>Fin del transporte: la escuadra sigue su orden a pie. Quien siga montado baja en cuanto pare.</summary>
         private void Stop(Squad q, bool aborted)
         {
-            if (q.TruckPhase >= Driving)
+            int phase = q.TruckPhase;
+            if (phase == Driving || phase == Unloading)
             {
                 if (aborted) Metrics.TransportsAborted++;
                 else Metrics.TransportsCompleted++;
             }
-            else
+            else if (phase == Boarding)
             {
                 Metrics.BoardingsCancelled++;
             }
@@ -382,7 +463,7 @@ namespace Frente.Core
                 s.Mind.RepathTick = Tick;
                 if (s.Riding < 0) s.Intent.Use = false;
             }
-            Events.Add(new GameEvent(Tick, GameEvent.TransportEnded, q.Index, aborted ? 1 : 0, q.CenterX, q.CenterY));
+            if (phase <= Unloading) Events.Add(new GameEvent(Tick, GameEvent.TransportEnded, q.Index, aborted ? 1 : 0, q.CenterX, q.CenterY));
         }
     }
 }

@@ -37,6 +37,8 @@ namespace Frente.Core
         public readonly int Id;
         /// <summary>Bando dueño: solo los suyos pueden subir.</summary>
         public readonly int Side;
+        public readonly double HomeX;
+        public readonly double HomeY;
         public double X;
         public double Y;
         public double Heading;
@@ -54,8 +56,8 @@ namespace Frente.Core
         {
             Id = id;
             Side = side;
-            X = x;
-            Y = y;
+            HomeX = X = x;
+            HomeY = Y = y;
             Heading = heading;
             for (int i = 0; i < SeatCount; i++) Seats[i] = -1;
         }

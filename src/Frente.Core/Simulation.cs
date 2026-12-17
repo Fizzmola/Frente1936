@@ -105,6 +105,7 @@ namespace Frente.Core
         public int BoardingsCancelled;
         public int TransportedSoldiers;
         public int TruckReversals;
+        public int TruckReturns;
         public int GapDecisions;
         /// <summary>F03-032: cambios de arma y disparos hechos con la pistola.</summary>
         public int WeaponSwitches;

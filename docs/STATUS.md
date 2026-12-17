@@ -27,7 +27,7 @@
 
 ## Recorrido de prueba en Unity: bloques 1 y 2 y camión (18-12-2026)
 
-**Versión que hay que probar: `develop` con F03-035 integrada.** Incluye el Pueblo renovado, interiores, barricadas, transporte en camión, Belchite provisional, IA a pie, mapa táctico, pistola, Ingeniero y equipo visible por clase. Se han ejecutado pruebas del núcleo, compilación contra las firmas de Unity y partidas autónomas. La revisión visual y sonora sigue pendiente en el editor. Empieza en Conquista 32 contra 32 y sigue el recorrido en orden.
+**Versión que hay que probar: `develop` con F03-028 y F03-035 integradas.** Incluye el Pueblo renovado, interiores, barricadas, transporte en camión con regreso a base, Belchite provisional, IA a pie, mapa táctico, pistola, Ingeniero y equipo visible por clase. Se han ejecutado pruebas del núcleo, compilación contra las firmas de Unity y partidas autónomas. La revisión visual y sonora sigue pendiente en el editor. Empieza en Conquista 32 contra 32 y sigue el recorrido en orden.
 
 1. **Arranque.** Abrir `game/` desde el `develop` actualizado con Unity 6000.3.23f1 → Play → **Pueblo de pruebas** (Conquista 32 contra 32) → bando Republicanos.
 2. **Fotos.** Con la cámara libre o en espectador, pulsar **F6** «Calle» y **F7** «Plaza» y hacer una captura en cada una. *Verificar:* camino de tierra, cal con zócalo, disco de captura, luz, la casa hueca y la barricada naranja en el minimapa.
@@ -80,7 +80,7 @@
        - el camión rodea casas y coberturas por la calle abierta del oeste hasta el borde del pueblo, frente a Norte (63, 47), Plaza (63, 67) o Sur (63, 97);
        - frena («frena para bajar»), los de la caja bajan con el golpe de puerta («baja del camión») y el conductor baja el último, con el camión quieto;
        - la escuadra sigue a pie hacia su sector sin volver a subir;
-       - el camión vacío se queda allí y los que pasan lo rodean sin quedarse pegados.
+     - tras completar el desembarco, el conductor vuelve con el camión vacío (punto 20). Si el viaje se corta, baja con la escuadra y el camión queda como un obstáculo que los demás rodean.
     4. Si hay contacto con el enemigo durante el viaje, el camión para y bajan donde esté. Es lo esperado.
     5. **F5/F9** con el camión en marcha: al cargar, el viaje sigue igual.
 
@@ -121,6 +121,8 @@
    - En una nueva partida, despliega como **Ingeniero**. Acércate a un anclaje libre y mantén la **tecla de vendar** durante 8 s, quieto. Comprueba el aviso, el progreso, la pala, los sacos y que el mismo punto no se pueda construir otra vez. Con **F5/F9**, guarda y carga cuando esté construido.
 
 19. **Vestimenta y equipo (F03-035).** En espectador, observa las cinco clases de cada bando a unos **30 m** de espaldas y de perfil mientras se mueven. Identifica al Fusilero por el macuto con manta, al Apoyo por la caja, a Asalto por la bolsa baja a la derecha, al Sanitario por la bolsa clara y al Ingeniero por la pala. Acércate y comprueba que las piezas siguen al torso al agacharse y tumbarse. Las referencias están en [HISTORICAL_RESEARCH.md](HISTORICAL_RESEARCH.md#vestimenta-y-equipo-visibles-en-el-pueblo-f03-035).
+
+20. **Vuelta del camión (F03-028).** En espectador, Pueblo de pruebas, semilla **3**, repite el paso 12. Tras un desembarco completo, activa los motivos de IA con **F1** y sigue al conductor con **Tab**. Los pasajeros siguen a pie. El conductor vuelve hacia su base con la caja vacía, aparca, baja y deja el camión disponible para otra escuadra. Comprueba el sonido de la puerta al bajar y que al guardar durante el regreso y cargar, el viaje continúa.
 
 Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), secciones F03-011 a F03-034. Las medidas de la IA están en [AI_BASELINE.md](AI_BASELINE.md).
 

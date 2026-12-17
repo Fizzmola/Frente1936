@@ -456,3 +456,18 @@ La variante elegida cumple el límite de 3,8 % en cada lote, deja un corredor co
 
 Para reproducir el resultado, ejecutar `Frente.Headless` con `village_32.scenario` y semillas iniciales 61, 261 y 461, 200 partidas por lote, y pasar los CSV a `tools/battery_summary.py`. `atasco%` se redondea por partida antes de promediar.
 
+## F03-028: vuelta del camión a la base (17-12-2026)
+
+Tras un desembarco completo, el conductor vuelve con la caja vacía. Reutiliza el buscador y el control del viaje de ida. Sigue hacia atrás el recorrido dentro de su mitad del mapa para dejar el vehículo orientado hacia el Pueblo al aparcar. Si no hay ruta, sube otro pasajero o se agota el tiempo, se detiene y el conductor baja. El estado se conserva con los campos de transporte ya guardados.
+
+Con el umbral anterior de 50 m de ahorro, las vueltas eran frecuentes pero pocos grupos aprovechaban un segundo viaje. El umbral final de 36 m mantiene una ganancia mínima y permite recoger unidades más cerca de la salida de su base. Mediciones de la candidata, 120 partidas por lote:
+
+| Semillas | Victorias bando 0–1 | Atasco | Viajes completos por partida | Vueltas a base por partida |
+|---|---:|---:|---:|---:|
+| 61–180 | 73–47 | 3,62 % | 2,96 | 2,83 |
+| 261–380 | 62–58 | 3,70 % | 3,03 | 2,82 |
+| 461–580 | 57–63 | 3,52 % | 2,88 | 2,76 |
+| **Total** | **192–168 (53,3 % bando 0)** | **3,61 %** | **2,96** | **2,80** |
+
+Se supera la referencia de 2,36 transportes completos por partida de F03-026, con la media dentro del margen de equilibrio y los tres lotes por debajo de 3,8 % de atasco. El primer lote favoreció al bando 0, por lo que conviene vigilar esa diferencia en futuras mediciones. En los siete escenarios sin el camión del Pueblo, las huellas y todas las columnas por partida coinciden con `7a22287` en las semillas 61 y 62. La observación del recorrido y la mezcla de la puerta siguen pendientes en Unity.
+

@@ -88,8 +88,8 @@ namespace Frente.Game
             woodCrack = Synth.Noise("Crujido", 0.08f, 65f, 0.75f, 1300f, 22);
             woodCollapse = Synth.Noise("Derrumbe de madera", 1.1f, 4.5f, 0.2f, 62f, 23);
             woodDrag = Synth.Noise("Arrastre", 0.35f, 7f, 0.1f, 0f, 24);
-            // Puerta del camión: golpe seco de chapa; motor: bucle grave al que se le sube el tono con la velocidad.
-            door = Synth.Noise("Puerta del camión", 0.22f, 26f, 0.3f, 105f, 31);
+            // Grabación comunitaria de la puerta, con el golpe generado como reserva.
+            door = Resources.Load<AudioClip>("Audio/TruckDoor") ?? Synth.Noise("Puerta del camión", 0.22f, 26f, 0.3f, 105f, 31);
             engineLoop = Synth.Engine("Motor");
             view = GetComponent<BattlefieldView>();
             zb = Synth.Noise("ZB 26", 0.26f, 22f, 0.24f, 105f, 10);
