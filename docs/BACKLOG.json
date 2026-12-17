@@ -2552,15 +2552,53 @@
           "texto": "En Unity, desplegar como jefe sin marcar escuadra, revisar la lista completa y comprobar la reaparición con la preferencia actualizada."
         }
       ],
-      "estado": "EN CURSO",
+      "estado": "HECHA",
       "intentos": {
         "total": 1,
         "correctivos": 0
       },
       "rama": "task/F03-010-respetar-el-puesto-elegido-al-desplegar",
       "bloqueos": [],
-      "evidencia": [],
-      "revisiones": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-17T10:16:09+01:00",
+          "intento": 1,
+          "agente": "Codex (pc)",
+          "modelo_observado": null,
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Despliegue inicial y reaparición respetan primero función, luego escuadra y clase, con alternativa si el puesto está ocupado. La selección manual y Tab conservan el relevo. La lista divide las plazas en filas al reducir el ancho. 44/44 del núcleo, 13/13 de datos, compilación contra firmas y ensamblados de Unity 6000.3.23f1. La revisión manual en Unity sigue pendiente junto a F01-001, la build y las capturas del PR #2. Véase VALIDATION.md.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            "docs/VALIDATION.md",
+            "game/Assets/Scripts/GameSession.cs",
+            "game/Assets/Scripts/Hud.cs",
+            "src/Frente.Core/PlayerSeat.cs",
+            "tests/Frente.Core.Tests/BattleTests.cs"
+          ],
+          "pruebas": [
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Todos los proyectos están actualizados para la restauración.\n<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj : warning NU1900: Error al obtener los datos de vulnerabilidad del paquete: No se puede cargar el índice de servicio para el origen https://api.nuget.org/v3/index.json.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n<repo>\\tests\\Frente.Core.Tests\\BattleTests.cs(647,13): warning xUnit2010: Do not use Assert.False() to check for string equality. Use Assert.NotEqual instead. (https://xunit.net/xunit.analyzers/rules/xUnit2010) [<repo>\\tests\\Frente.Core.Tests\\Frente.Core.Tests.csproj]\n  Frente.Core.Tests -> <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll\nSerie de pruebas para <repo>\\artifacts\\bin\\Frente.Core.Tests\\debug\\Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\n1 archivos de prueba en total coincidieron con el patrón especificado.\n\nCorrectas! - Con error:     0, Superado:    44, Omitido:     0, Total:    44, Duración: 30 s - Frente.Core.Tests.dll (net10.0)"
+            },
+            {
+              "orden": "dotnet build tests/Unity.CompileCheck",
+              "codigo": 0,
+              "final": "Determinando los proyectos que se van a restaurar...\n  Todos los proyectos están actualizados para la restauración.\n  Frente.Core -> <repo>\\artifacts\\bin\\Frente.Core\\debug\\Frente.Core.dll\n  Unity.CompileCheck -> <repo>\\artifacts\\bin\\Unity.CompileCheck\\debug\\Unity.CompileCheck.dll\n\nCompilación correcta.\n    0 Advertencia(s)\n    0 Errores\n\nTiempo transcurrido 00:00:00.81"
+            },
+            {
+              "orden": "{python} -m unittest discover -s tests/benchmarks",
+              "codigo": 0,
+              "final": ".............\n----------------------------------------------------------------------\nRan 13 tests in 3.869s\n\nOK"
+            }
+          ]
+        }
+      ],
+      "revisiones": [
+        "En Unity, desplegar como jefe sin marcar escuadra, revisar la lista completa y comprobar la reaparición con la preferencia actualizada."
+      ],
       "notas": ""
     }
   ]
