@@ -2,12 +2,12 @@
 
 > Lo actualiza el gestor. Si difiere de Git, prevalece Git.
 
-- **Tarea / estado:** F00-A12 Exigir el SDK 10 de .NET en el arranque de la nube · HECHA
-- **Último agente:** sesión interactiva (remoto)
-- **Rama:** `task/F00-A12-exigir-el-sdk-10-de-net-en-el-arranque-d` · checkpoint anterior `9c929bb97272`
-- **Última sincronización conocida:** pendiente (no comprobado)
-- **Objetivo:** El hook da por listo el entorno si encuentra cualquier 'dotnet', aunque solo haya runtime o falte el SDK 10, y antepone ~/.dotnet al PATH aunque no tenga ese SDK. Comprobar 'dotnet --list-sdks' y actuar solo según el SDK 10.
-- **Resumen:** El hook comprueba dotnet --list-sdks y solo da por listo el entorno con un SDK 10; ~/.dotnet solo se antepone al PATH si lo tiene. Prueba con órdenes falsas para runtime solo, otro SDK, SDK 10 y ~/.dotnet incompleto; falla con el script anterior. 108/108 del gestor. Sesión reanudada (no nueva): SessionStart se ejecutó, list-sdks muestra 10.0.116 y empezar consultó GitHub por REST. Queda ver una sesión nueva.
+- **Tarea / estado:** F03-011 Pueblo legible: calle principal, Plaza y puntos de cámara · EN CURSO
+- **Último agente:** ninguno
+- **Rama:** `task/F03-011-pueblo-legible-calle-principal-plaza-y-p` · checkpoint anterior `d7cea95b4744`
+- **Última sincronización conocida:** pendiente
+- **Objetivo:** Que al entrar en village_32 se distingan el camino de tierra de la calle principal, las paredes encaladas y la zona de captura de la Plaza. Mejorar fachadas, suelo, luz y decoración sin cambiar rutas ni coberturas. Añadir puntos de cámara al escenario (orden 'camera') y dos en el Pueblo para comparar versiones.
+- **Resumen:** intento iniciado, sin resultado todavía
 - **Motivo del resultado:** —
 - **Pendiente:** —
 - **Limitaciones:** —
@@ -15,19 +15,14 @@
 
 ## Archivos modificados
 
-- `docs/VALIDATION.md`
-- `tests/orchestrator/test_hibrido.py`
-- `tools/sesion_inicio.sh`
+- ninguno
 
 ## Comprobaciones reales
 
-- `{python} -m unittest discover -s tests/orchestrator` → 0
-- `dotnet test tests/Frente.Core.Tests` → 0
-- `{python} -m unittest discover -s tests/benchmarks` → 0
-- `dotnet build tests/Unity.CompileCheck` → 0
+- ninguna en este intento
 
 ## Siguiente acción
 
-Continuar con la siguiente tarea desbloqueada.
+sesión interactiva (remoto) trabaja en F03-011. Checkpoints en task/F03-011-pueblo-legible-calle-principal-plaza-y-p.
 
-Siguiente tarea seleccionable: ninguna; revisar bloqueos
+Siguiente tarea seleccionable: F03-011 · perfil NORMAL

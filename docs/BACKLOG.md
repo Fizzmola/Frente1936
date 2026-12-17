@@ -47,7 +47,7 @@
 | F03-010 | HECHA | 2 | NORMAL | Respetar el puesto elegido al desplegar | F03-004, F02-011 | — |
 | F00-A11 | HECHA | 1 | LIGERO | Arranque real en sesiones de la nube | F00-A10 | — |
 | F00-A12 | HECHA | 1 | LIGERO | Exigir el SDK 10 de .NET en el arranque de la nube | F00-A11 | — |
-| F03-011 | PENDIENTE | 1 | NORMAL | Pueblo legible: calle principal, Plaza y puntos de cámara | F03-010 | — |
+| F03-011 | EN CURSO | 1 | NORMAL | Pueblo legible: calle principal, Plaza y puntos de cámara | F03-010 | — |
 | F03-012 | PENDIENTE | 1 | NORMAL | Sprint, postura y apuntado con ayuda visible | F03-011 | — |
 | F03-013 | PENDIENTE | 1 | CRITICO | Clase Sanitario en el núcleo | F03-010 | — |
 | F03-014 | PENDIENTE | 1 | NORMAL | Sanitario jugable en Unity | F03-013, F03-012 | — |
