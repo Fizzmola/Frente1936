@@ -20,7 +20,6 @@ namespace Frente.Game
 
         public static readonly string[] ClassName = Records.ClassNames;
         private Texture2D scopeMask;
-        private static readonly string[] ClassMark = { "F", "A", "S", "+", "I" };
 
         /// <summary>F03-034: Ingeniero junto a un anclaje de sacos sin levantar. El núcleo decide; aquí se explica.</summary>
         private static void SandbagPrompt(Simulation sim, Soldier me, float height)
@@ -104,7 +103,7 @@ namespace Frente.Game
         private readonly List<Notice> notices = new List<Notice>();
         private bool diagnosis;
         private float hitUntil;
-        private bool hitKilled;
+        private float killUntil;
         private float hurtUntil;
         private Vector3 hurtFrom;
         private string shownMessage = "";
@@ -128,6 +127,7 @@ namespace Frente.Game
             session.BattleStarted += () =>
             {
                 notices.Clear();
+                hitUntil = killUntil = 0f;
                 settingsOpen = false;
                 lastOrder = -2;
                 lastSquad = -1;
@@ -185,6 +185,9 @@ namespace Frente.Game
         {
             if (session.InMenu) return;
             int me = rig.Subject();
+            bool enemyHit = (e.Type == GameEvent.Hit || e.Type == GameEvent.Death)
+                && me >= 0 && e.B == me && session.Sim.Soldiers[me].ControllerId == GameSession.PlayerId
+                && session.Sim.Soldiers[e.A].Side != session.Sim.Soldiers[me].Side;
             if (e.Type == GameEvent.Bandaged && e.B >= 0 && e.B == me)
             {
                 Tell("Has vendado a " + ClassName[session.Sim.Soldiers[e.A].Kind].ToLower(), Look.Good);
@@ -195,11 +198,7 @@ namespace Frente.Game
             }
             else if (e.Type == GameEvent.Hit)
             {
-                if (e.B == me)
-                {
-                    hitUntil = Time.time + 0.2f;
-                    hitKilled = false;
-                }
+                if (enemyHit) hitUntil = Time.unscaledTime + 0.32f;
                 if (e.A == me)
                 {
                     Soldier shooter = session.Sim.Soldiers[e.B];
@@ -210,13 +209,9 @@ namespace Frente.Game
             else if (e.Type == GameEvent.Death)
             {
                 Soldier dead = session.Sim.Soldiers[e.A];
-                if (e.B == me)
-                {
-                    hitUntil = Time.time + 0.5f;
-                    hitKilled = true;
-                }
+                if (enemyHit) killUntil = Time.unscaledTime + 0.55f;
                 // Solo se anuncia lo propio y lo de la escuadra: el resto no se sabe.
-                if (e.B == me) Tell("Enemigo abatido", Color.white);
+                if (enemyHit) Tell("Enemigo abatido", Color.white);
                 else if (e.A == me) Tell("Has caído", Look.Bad);
                 else if (me >= 0 && dead.SquadIndex == session.Sim.Soldiers[me].SquadIndex && dead.Side == session.Sim.Soldiers[me].Side) Tell("Ha caído un compañero de tu escuadra", new Color(1f, 0.75f, 0.5f));
             }
@@ -591,15 +586,21 @@ namespace Frente.Game
                     Look.Fill(new Rect(x - 1f, y - 1f, 2f, 2f), c);
                 }
             }
-            if (Time.time < hitUntil)
+            bool killed = Time.unscaledTime < killUntil;
+            if (mine && !input.Busy && (killed || Time.unscaledTime < hitUntil))
             {
-                Color c = hitKilled ? Look.Bad : Color.white;
-                for (int i = 0; i < 4; i++)
+                Color c = killed ? Look.Bad : Color.white;
+                Matrix4x4 before = GUI.matrix;
+                GUIUtility.RotateAroundPivot(45f, new Vector2(x, y));
+                for (int arm = 0; arm < 4; arm++)
                 {
-                    float dx = i % 2 == 0 ? -1f : 1f;
-                    float dy = i < 2 ? -1f : 1f;
-                    Look.Fill(new Rect(x + dx * 9f - 3f, y + dy * 9f - 3f, 6f, 6f), c);
+                    bool vertical = arm >= 2;
+                    float offset = arm % 2 == 0 ? -25f : 12f;
+                    Rect line = vertical ? new Rect(x - 1.5f, y + offset, 3f, 13f) : new Rect(x + offset, y - 1.5f, 13f, 3f);
+                    Look.Fill(new Rect(line.x - 1f, line.y - 1f, line.width + 2f, line.height + 2f), Color.black);
+                    Look.Fill(line, c);
                 }
+                GUI.matrix = before;
             }
             if (Time.time < hurtUntil) Hurt(subject, x, y);
             float pain = Mathf.Clamp01((0.45f - health) / 0.45f);
@@ -645,8 +646,8 @@ namespace Frente.Game
                 float y = panel.y + 26f + i * 22f;
                 bool self = s.Id == me.Id;
                 Color c = !s.Alive ? Look.Pending : self ? Look.Gold : Look.Paper;
-                Look.Text(new Rect(panel.x + 12f, y, 20f, 20f), ClassMark[s.Kind], Look.Small, c);
-                Look.Text(new Rect(panel.x + 34f, y, 150f, 20f), (self ? "Tú" : ClassName[s.Kind]) + (s.Role == Role.Leader ? " ★" : ""), Look.Small, c);
+                string label = (self ? "Tú · " : "") + ClassName[s.Kind] + (s.Role == Role.Leader ? " ★" : "");
+                Look.Text(new Rect(panel.x + 12f, y, 174f, 20f), label, Look.Small, c);
                 if (s.Alive) Look.Bar(new Rect(panel.x + 190f, y + 6f, 96f, 8f), (float)s.Health / 100f, s.Health > 35 ? Look.Good : Look.Bad);
                 else Look.Text(new Rect(panel.x + 190f, y, 96f, 20f), "caído", Look.Tiny, Look.Pending);
             }

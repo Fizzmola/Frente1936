@@ -1015,7 +1015,7 @@ namespace Frente.Game
         {
             if (crateMaterial == null)
             {
-                crateMesh = LoadPropMesh("Belchite/KenneyBox");
+                crateMesh = Resources.Load<Mesh>("Belchite/KenneyBox");
                 if (crateMesh != null)
                 {
                     crateMaterial = ImportedSurface("Caja de madera", "Belchite/KenneySurvivalPalette", new Color(0.78f, 0.70f, 0.59f));

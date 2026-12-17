@@ -484,6 +484,7 @@ namespace UnityEngine
     {
         public static int hotControl { get; set; }
         public static int keyboardControl { get; set; }
+        public static void RotateAroundPivot(float angle, Vector2 pivotPoint) { }
     }
     public enum ScaleMode { StretchToFill, ScaleAndCrop, ScaleToFit }
     public static class GUI
