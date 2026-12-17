@@ -18,7 +18,8 @@ namespace Frente.Game
             public float Until;
         }
 
-        public static readonly string[] ClassName = { "Fusilero", "Apoyo", "Asalto", "Sanitario", "Ingeniero" };
+        public static readonly string[] ClassName = Records.ClassNames;
+        private Texture2D scopeMask;
         private static readonly string[] ClassMark = { "F", "A", "S", "+", "I" };
 
         /// <summary>F03-034: Ingeniero junto a un anclaje de sacos sin levantar. El núcleo decide; aquí se explica.</summary>
@@ -258,9 +259,10 @@ namespace Frente.Game
                 bool full = Prefs.Hud == 0;
                 bool reduced = Prefs.Hud == 1;
                 bool peek = Prefs.Hud == 2 && Keys.Held(Act.Interface);
+                if (rig.ScopeActive && !input.Busy) DrawScope();
                 if (full || reduced || peek) Score();
                 if (full || reduced) CompassStrip();
-                if (Prefs.Hud < 2) Markers();
+                if (Prefs.Hud < 2 && !rig.ScopeActive) Markers();
                 if (diagnosis) Thoughts();
                 if (!waiting) Fighter();
                 if (!waiting && !input.Busy) ControlsHelp();
@@ -278,6 +280,39 @@ namespace Frente.Game
                 Look.Text(new Rect(width / 2f - 400f, height - 150f, 800f, 30f), shownMessage, Look.Center, Look.Gold);
             }
             Look.EndFrame();
+        }
+
+        private void DrawScope()
+        {
+            if (scopeMask == null)
+            {
+                const int size = 128;
+                scopeMask = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                Color[] pixels = new Color[size * size];
+                for (int row = 0; row < size; row++)
+                {
+                    for (int col = 0; col < size; col++)
+                    {
+                        float dx = (col + 0.5f) * 2f / size - 1f;
+                        float dy = (row + 0.5f) * 2f / size - 1f;
+                        float edge = Mathf.Clamp01((Mathf.Sqrt(dx * dx + dy * dy) - 0.92f) * 24f);
+                        pixels[row * size + col] = new Color(0.015f, 0.015f, 0.012f, edge);
+                    }
+                }
+                scopeMask.SetPixels(pixels);
+                scopeMask.Apply();
+            }
+            float x = width / 2f, y = height / 2f;
+            float side = Mathf.Min(width, height) * 0.94f;
+            Rect lens = new Rect(x - side / 2f, y - side / 2f, side, side);
+            Color rim = new Color(0.015f, 0.015f, 0.012f);
+            Look.Fill(new Rect(0f, 0f, width, lens.y), rim);
+            Look.Fill(new Rect(0f, lens.yMax, width, height - lens.yMax), rim);
+            Look.Fill(new Rect(0f, lens.y, lens.x, lens.height), rim);
+            Look.Fill(new Rect(lens.xMax, lens.y, width - lens.xMax, lens.height), rim);
+            GUI.DrawTexture(lens, scopeMask);
+            Look.Fill(new Rect(x - side * 0.37f, y, side * 0.74f, 1f), rim);
+            Look.Fill(new Rect(x, y - side * 0.37f, 1f, side * 0.74f), rim);
         }
 
         // ---- marcador y objetivos -----------------------------------------
@@ -863,6 +898,7 @@ namespace Frente.Game
                     {
                         session.WantedSquad = q.Index;
                         session.WantedKind = s.Kind;
+                        session.WantLeader = s.Role == Role.Leader;
                         Join(first, s.Id);
                     }
                     GUI.enabled = true;
@@ -875,11 +911,23 @@ namespace Frente.Game
             // Preferencias y botón principal.
             float by = height - 116f;
             float bw = (list.width - 12f) / 2f;
-            int kind = session.WantedKind + 1;
-            int step = Look.Stepper(new Rect(list.x, by, bw, 40f), "Clase", kind == 0 ? "Cualquiera" : ClassName[kind - 1]);
-            int options = ClassName.Length + 1;
-            if (step != 0) session.WantedKind = (kind + step + options) % options - 1;
+            List<int> classes = new List<int> { -1 };
+            foreach (Soldier slot in sim.Soldiers)
+            {
+                if (slot.Side == side && !classes.Contains(slot.Kind)) classes.Add(slot.Kind);
+            }
+            int kindIndex = Mathf.Max(0, classes.IndexOf(session.WantedKind));
+            int kind = classes[kindIndex];
+            int step = Look.Stepper(new Rect(list.x, by, bw, 40f), "Clase", kind < 0 ? "Cualquiera" : ClassName[kind]);
+            if (step != 0)
+            {
+                int options = classes.Count;
+                session.WantedKind = classes[(kindIndex + step + options) % options];
+                if (session.WantedKind > 0) session.WantLeader = false;
+            }
+            GUI.enabled = session.WantedKind <= 0;
             int roleStep = Look.Stepper(new Rect(list.x + bw + 12f, by, bw, 40f), "Función", session.WantLeader ? "Jefe" : "Fila");
+            GUI.enabled = true;
             if (roleStep != 0) session.WantLeader = !session.WantLeader;
             if (step != 0 || roleStep != 0) session.ApplyDeploymentPreferences();
             string label2 = "DESPLEGAR" + (session.WantedSquad >= 0 ? " CON LA ESCUADRA " + (session.WantedSquad + 1) : "");

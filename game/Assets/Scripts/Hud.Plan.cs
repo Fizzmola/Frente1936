@@ -66,6 +66,13 @@ namespace Frente.Game
                 if (o.Open) continue;
                 Look.Fill(new Rect(v.X(o.X0), v.Y(o.Y0), Mathf.Max(minimum, (float)(o.X1 - o.X0) * v.K), Mathf.Max(minimum, (float)(o.Y1 - o.Y0) * v.K)), o.Tall ? PlanTall : PlanLow);
             }
+            if (v.Large && world.Houses.Length == 6 && session.Scenario.Name.StartsWith("Pueblo de pruebas", System.StringComparison.Ordinal))
+            {
+                PlanLandmark(v, 82, 80, "Iglesia");
+                PlanLandmark(v, 104, 20, "Escuela");
+                PlanLandmark(v, 104, 108, "Ayuntamiento");
+                PlanLandmark(v, 136, 140, "Puesto de Socorro");
+            }
             // Pasos: barricada en pie = cerrado (naranja macizo); rota = abierto (marco verde).
             foreach (Barricade bar in world.Barricades)
             {
@@ -140,6 +147,12 @@ namespace Frente.Game
                 float size = v.Large ? 7f : 5f;
                 Look.Frame(new Rect(v.X(know.X[s.Id]) - size / 2f, v.Y(know.Y[s.Id]) - size / 2f, size, size), c, 2f);
             }
+        }
+
+        private void PlanLandmark(PlanView v, double x, double y, string name)
+        {
+            Rect label = new Rect(v.X(x) - 62f, v.Y(y) - 8f, 124f, 17f);
+            Look.Text(label, name, CenterTiny(), Look.Paper);
         }
 
         private static void DottedLine(float x0, float y0, float x1, float y1, float step, float size, Color color)

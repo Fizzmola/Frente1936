@@ -12,7 +12,6 @@ namespace Frente.Game
     {
         private enum Page { Home, Custom, Training, Profile, Stats, History, Settings, Credits }
 
-        private static readonly string[] ClassNames = { "Cualquiera", "Fusilero", "Apoyo", "Asalto", "Sanitario", "Ingeniero" };
         private static readonly string[] ClassBriefs =
         {
             "Despliega en un puesto disponible.",
@@ -20,7 +19,8 @@ namespace Frente.Game
             "Ametralladora para dar cobertura. Puede reconstruir barricadas.",
             "Subfusil y granadas para abrir paso a corta distancia.",
             "Mosquetón y vendajes para atender a compañeros.",
-            "Mosquetón. Levanta sacos donde haya un punto de obra."
+            "Mosquetón. Levanta sacos donde haya un punto de obra.",
+            "Fusil de cerrojo con visor. Busca una posición con buena vista."
         };
         private static readonly string[] RoleNames = { "Soldado de fila", "Jefe de escuadra" };
         private static readonly string[] DifficultyNames = { "Recluta", "Veterano", "Élite" };
@@ -283,11 +283,24 @@ namespace Frente.Game
             step = Look.Stepper(new Rect(x, y, col, h), "Bando", config.SideNames[side] + Duty(config, side));
             if (step != 0) side = 1 - side;
             y += h + gap;
-            step = Look.Stepper(new Rect(x, y, col, h), "Clase", ClassNames[kind]);
-            if (step != 0) kind = Wrap(kind + step, ClassNames.Length);
+            List<int> classes = new List<int> { 0 };
+            foreach (int candidate in config.SquadKinds)
+            {
+                if (!classes.Contains(candidate + 1)) classes.Add(candidate + 1);
+            }
+            int currentClass = classes.IndexOf(kind);
+            if (currentClass < 0) { currentClass = 0; kind = 0; }
+            step = Look.Stepper(new Rect(x, y, col, h), "Clase", kind == 0 ? "Cualquiera" : Records.ClassNames[kind - 1]);
+            if (step != 0)
+            {
+                kind = classes[Wrap(currentClass + step, classes.Count)];
+                if (kind > 1) role = 0;
+            }
             y += h + gap;
+            GUI.enabled = !spectator && kind <= 1;
             step = Look.Stepper(new Rect(x, y, col, h), "Función", RoleNames[role]);
             if (step != 0) role = 1 - role;
+            GUI.enabled = !spectator;
             y += h + gap;
             step = Look.Stepper(new Rect(x, y, col, h), "Dificultad de la IA", DifficultyNames[difficulty]);
             if (step != 0) difficulty = Mathf.Clamp(difficulty + step, 0, 2);

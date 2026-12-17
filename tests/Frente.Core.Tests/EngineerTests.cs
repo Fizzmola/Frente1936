@@ -7,6 +7,24 @@ namespace Frente.Core.Tests
     /// <summary>F03-034: el Ingeniero levanta sacos terreros en anclajes fijos del escenario.</summary>
     public sealed class EngineerTests
     {
+        [Fact]
+        public void VillageOffersEngineerInEverySquadAndSniperInFullSquads()
+        {
+            ScenarioResult result = Scenario.Read(System.IO.File.ReadAllText("Scenarios/village_32.scenario"));
+            Assert.Equal("", result.Error);
+            Simulation sim = result.Scenario.Start();
+            int[] snipers = new int[2];
+            foreach (Squad squad in sim.Squads)
+            {
+                Assert.Single(squad.Members, s => s.Kind == Arsenal.Engineer);
+                int count = System.Array.FindAll(squad.Members, s => s.Kind == Arsenal.Sniper).Length;
+                Assert.Equal(squad.Members.Length == 6 ? 1 : 0, count);
+                snipers[squad.Side] += count;
+            }
+            Assert.True(snipers[0] > 0);
+            Assert.Equal(snipers[0], snipers[1]);
+        }
+
         private static string Text()
         {
             return File.ReadAllText("Scenarios/village_32.scenario");

@@ -19,6 +19,7 @@ namespace Frente.Game
         private Camera cam;
         /// <summary>El jugador está apuntando.</summary>
         public bool Aiming { get; private set; }
+        public bool ScopeActive { get; private set; }
         public Transform CameraTransform { get { return cam.transform; } }
 
         private ViewMode playMode = ViewMode.FirstPerson;
@@ -74,6 +75,7 @@ namespace Frente.Game
             recoil = 0f;
             shake = 0f;
             Aiming = false;
+            ScopeActive = false;
             lastAction = -1;
             controlled = -1;
             rider = -1;
@@ -145,8 +147,10 @@ namespace Frente.Game
             Soldier me = controlling ? session.Sim.Soldiers[session.Seat.SoldierId] : null;
             // Igual que el núcleo: no se apunta corriendo ni recargando (al acabar la recarga vuelve solo).
             Aiming = controlling && captured && Input.GetMouseButton(1) && !Keys.Held(Act.Run) && me.ReloadUntil == 0 && me.Riding < 0;
+            ScopeActive = Aiming && free && Mode == ViewMode.FirstPerson && me.Kind == Arsenal.Sniper;
             // Correr abre un poco la vista; apuntar la cierra. Suavizado independiente de los fotogramas.
-            float wanted = Aiming ? Prefs.Fov * 0.6f : me != null && me.Riding < 0 && me.Speed > 4.2 ? Prefs.Fov + 5f : Prefs.Fov;
+            float wanted = ScopeActive ? Prefs.Fov * 0.36f
+                : Aiming ? Prefs.Fov * 0.6f : me != null && me.Riding < 0 && me.Speed > 4.2 ? Prefs.Fov + 5f : Prefs.Fov;
             cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, wanted, 1f - Mathf.Exp(-11f * Time.deltaTime));
             float climb = recoil * Mathf.Min(1f, Time.deltaTime * 14f);
             recoil -= climb;
@@ -466,7 +470,7 @@ namespace Frente.Game
                 nearest = System.Math.Min(nearest, o.Enter(from.x, world.Height - from.z, to.x, world.Height - to.z, 0.25));
             }
             Vector3 result = Vector3.Lerp(from, to, Mathf.Max(0.1f, (float)nearest * 0.95f));
-            // Dentro de una casa la cámara no sube por encima de los dinteles ni del hueco del tejado oculto.
+            // Dentro de una casa la cámara no sube por encima de los dinteles ni atraviesa el tejado.
             double ry = world.Height - result.z;
             foreach (House h in world.Houses)
             {

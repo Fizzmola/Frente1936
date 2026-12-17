@@ -292,8 +292,9 @@ namespace Frente.Core.Tests
         {
             Scenario village = Load("village_32", 1);
             World w = village.CreateWorld();
-            Assert.Equal(2, w.Houses.Length);
-            House h = w.Houses[0];
+            Assert.Equal(6, w.Houses.Length);
+            House h = System.Array.Find(w.Houses, house => house.X0 == 97 && house.Y0 == 40);
+            Assert.NotNull(h);
             // Por dentro se camina; los muros bloquean el paso y la vista; las puertas, no.
             Assert.False(w.Collides(104.0, 49.0));
             Assert.True(w.Collides(97.2, 45.0));
@@ -308,7 +309,8 @@ namespace Frente.Core.Tests
                 Assert.True(w.IsFree(w.CellAt(p[0], p[1])), p[0] + "," + p[1]);
             }
             // La reflejada está en su sitio y también se puede cruzar.
-            House m = w.Houses[1];
+            House m = System.Array.Find(w.Houses, house => house.X0 == 240.0 - h.X1 && house.Y0 == 160.0 - h.Y1);
+            Assert.NotNull(m);
             Assert.Equal(240.0 - h.X1, m.X0);
             Assert.False(w.Collides(240.0 - 97.2, 160.0 - 49.0));
             Assert.False(w.Collides(240.0 - 110.8, 160.0 - 53.0));
@@ -514,8 +516,27 @@ namespace Frente.Core.Tests
         {
             Scenario village = Load("village_32", 61);
             Simulation sim = village.Start();
+            // Una orden de seguimiento obliga a cruzar este callejón. El resto de la
+            // batalla puede usar los nuevos recorridos y ya no garantiza este encuentro.
+            Squad squad = sim.Squads[0];
+            Soldier leader = System.Array.Find(squad.Members, s => s.Role == Role.Leader);
+            Soldier assault = System.Array.Find(squad.Members, s => s.Kind == Arsenal.Assault);
+            foreach (Soldier s in sim.Soldiers)
+            {
+                if (s == leader || s == assault) continue;
+                s.Alive = false;
+                s.RespawnTick = int.MaxValue;
+            }
+            leader.X = 98;
+            leader.Y = 66;
+            assault.X = 68;
+            assault.Y = 66;
+            assault.LookX = 1;
+            assault.LookY = 0;
+            Assert.True(sim.AssignController(leader.Id, 1));
+            Assert.Equal("", sim.OrderSquad(1, leader.Id, Simulation.OrderFollow, -1));
             int before = 0;
-            while (!sim.Finished && sim.Metrics.BarricadesBroken == 0)
+            while (sim.Tick < 30 * Simulation.TicksPerSecond && !sim.Finished && sim.Metrics.BarricadesBroken == 0)
             {
                 before = sim.Metrics.GrenadeFriendlyHits;
                 sim.Step();

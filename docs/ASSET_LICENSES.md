@@ -52,3 +52,9 @@ Autor: KernelCAD. Licencia declarada en cada ficha [CC0 1.0 Universal](https://c
 | [Water trough](https://kernelcad.com/catalog/props/water-trough/) | `0b0d5b176fe8d14a15adc41496fba7e9a71b5db99ed34473e52710cfad2b4c4f` | `WaterTrough.obj` | Dos abrevaderos junto a las coberturas de la Plaza. |
 
 Archivos en `game/Assets/Resources/` junto a `FieldPropsPalette.png`. Coste 0 €. Falta revisión visual en Unity.
+
+## `polyhaven-fine-grained-wood` — culatas y guardamanos
+
+- **Autor:** Rob Tuytel / Poly Haven. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). [Ficha original](https://polyhaven.com/a/fine_grained_wood)
+- **Archivo:** `game/Assets/Resources/PolyHavenGunstock.jpg`, mapa de color a 1K. SHA-256 `d171f45ef01bc6e239b00dfaa4961bcd27f7d8e93e3962da3bd3d0ce703d802c`. [Descarga original](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/fine_grained_wood/fine_grained_wood_col_1k.jpg)
+- **Uso:** la veta recorre longitudinalmente las superficies de madera de las armas. Cada modelo conserva su tono.

@@ -82,6 +82,8 @@ namespace Frente.Game
         private Material belchitePlaster;
         private Material belchitePaving;
         private Material fieldPropsMaterial;
+        private readonly Dictionary<string, Material> civicSigns = new Dictionary<string, Material>();
+        private Mesh civicSignMesh;
         /// <summary>Tramos del camino principal en coordenadas de Unity: pares a, b.</summary>
         private readonly List<Vector3> streets = new List<Vector3>();
         private sealed class FrontHouse
@@ -144,7 +146,10 @@ namespace Frente.Game
             {
                 case 0:
                     Color[] woods = { new Color(0.42f, 0.25f, 0.13f), new Color(0.5f, 0.33f, 0.17f), new Color(0.38f, 0.24f, 0.14f), new Color(0.46f, 0.29f, 0.15f), new Color(0.55f, 0.36f, 0.2f), new Color(0.33f, 0.2f, 0.11f) };
-                    m.color = woods[model % woods.Length];
+                    Texture2D grain = Resources.Load<Texture2D>("PolyHavenGunstock");
+                    m.mainTexture = grain;
+                    Color tint = woods[model % woods.Length];
+                    m.color = grain == null ? tint : Color.Lerp(tint, Color.white, 0.72f);
                     m.SetFloat("_Glossiness", 0.32f);
                     break;
                 case 1:
@@ -479,7 +484,9 @@ namespace Frente.Game
                 if (IsBarricadeBody(world, o)) continue;
                 // F03-034: los sacos del Ingeniero también tienen el suyo (BuildSandbags): aparecen al levantarlos.
                 if (IsSandbagBody(world, o)) continue;
-                if (o.Tall && belchite) BelchiteBuilding(o);
+                if (o.Tall && village && o.X0 == 74 && o.Y0 == 70 && o.X1 == 90 && o.Y1 == 90)
+                    Church(session.ToWorld(82, 80), 16f, 20f);
+                else if (o.Tall && belchite) BelchiteBuilding(o);
                 else if (o.Tall) Building(o, village ? belchitePlaster : null);
                 else Cover(o);
             }
@@ -495,7 +502,11 @@ namespace Frente.Game
             Mesh cupboard = LoadPropMesh("KenneyCupboard");
             Mesh table = village ? LoadPropMesh("KenneyTable") : null;
             foreach (House hs in world.Houses) BuildHouse(hs, houseExterior, bench, cupboard, table);
-            if (village) PlaceVillageProps(world, table != null);
+            if (village)
+            {
+                PlaceVillageProps(world, table != null);
+                PlaceCivicInteriors(world, bench, table);
+            }
             if (village && bench != null)
             {
                 Quaternion alongWall = Quaternion.Euler(0f, 90f, 0f);
@@ -531,7 +542,6 @@ namespace Frente.Game
             batches.Clear();
             streets.Clear();
             frontHouses.Clear();
-            roofs.Clear();
         }
 
         /// <summary>Cielo, sol alto de verano y bruma de polvo.</summary>
@@ -781,7 +791,7 @@ namespace Frente.Game
             // Es la huella reservada en belchite_plaza.scenario. La pieza simétrica recibe el acabado de ruina.
             if (wall.X0 == 92 && wall.Y0 == 44 && sx == 16f && sz == 6f)
             {
-                BelchiteChurch(center, sx, sz);
+                Church(center, sx, sz);
                 return;
             }
 
@@ -807,7 +817,7 @@ namespace Frente.Game
             }
         }
 
-        private void BelchiteChurch(Vector3 center, float width, float depth)
+        private void Church(Vector3 center, float width, float depth)
         {
             const float naveHeight = 5.2f;
             Material trim = Paint(new Color(0.70f, 0.60f, 0.46f));
@@ -819,7 +829,7 @@ namespace Frente.Game
             Static(Shapes.Disc, facade + Vector3.up * 2.24f, Quaternion.Euler(90f, 0f, 0f), new Vector3(1.75f, 0.021f, 1.75f), shade);
             Static(Shapes.Cube, facade + Vector3.up * 3.9f, Quaternion.identity, new Vector3(width - 0.2f, 0.28f, 0.021f), trim);
 
-            Vector3 tower = center - Vector3.right * (width / 2f - 2.3f);
+            Vector3 tower = center - Vector3.right * (width / 2f - 2.35f);
             Static(Shapes.Cube, tower + Vector3.up * 4.1f, Quaternion.identity, new Vector3(4.4f, 8.2f, 4.4f), stone);
             Static(Shapes.Cube, tower + Vector3.up * 8.15f, Quaternion.identity, new Vector3(4.6f, 0.28f, 4.6f), trim);
             for (int x = -1; x <= 1; x += 2)
@@ -873,6 +883,80 @@ namespace Frente.Game
                 Vector3 size = new Vector3(1.7f, 0.62f, 0.6f);
                 Part(trough, root.transform, session.ToWorld(109.5, 76.45), size, material);
                 Part(trough, root.transform, session.ToWorld(130.5, 83.55), size, material).localRotation = Quaternion.Euler(0f, 180f, 0f);
+            }
+        }
+
+        private void PlaceCivicInteriors(World world, Mesh bench, Mesh table)
+        {
+            Material paleLinen = Paint(new Color(0.82f, 0.79f, 0.68f));
+            Material slate = Paint(new Color(0.14f, 0.2f, 0.17f));
+            foreach (House h in world.Houses)
+            {
+                double cx = (h.X0 + h.X1) / 2.0;
+                bool west = cx < world.Width / 2.0;
+                if (west && h.Y0 == 14)
+                {
+                    CivicSign(h, "SchoolSign", true);
+                    Static(Shapes.Cube, session.ToWorld(cx, h.Y0 + 0.49) + Vector3.up * 1.65f,
+                        Quaternion.identity, new Vector3(3.2f, 1.05f, 0.06f), slate);
+                    for (int row = 0; row < 2; row++)
+                    {
+                        double y = h.Y0 + 2.7 + row * 2.2;
+                        if (table != null)
+                            Static(table, session.ToWorld(cx, y) + Vector3.up * 0.03f, Quaternion.identity, new Vector3(2.6f, 0.72f, 0.72f), wood);
+                        if (bench != null)
+                            Static(bench, session.ToWorld(cx, y + 0.7) + Vector3.up * 0.03f,
+                                Quaternion.Euler(0f, 180f, 0f), new Vector3(2f, 0.65f, 0.38f), wood);
+                    }
+                }
+                else if (!west && h.Y1 == world.Height - 14)
+                {
+                    CivicSign(h, "ClinicSign", false);
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        Vector3 bed = session.ToWorld(cx + side * 2f, h.Y1 - 2f);
+                        if (table != null)
+                            Static(table, bed + Vector3.up * 0.03f, Quaternion.identity, new Vector3(2.05f, 0.60f, 0.72f), wood);
+                        Static(Shapes.Cube, bed + Vector3.up * 0.67f, Quaternion.identity, new Vector3(2.05f, 0.08f, 0.72f), paleLinen);
+                        Static(Shapes.Cube, bed + new Vector3(-0.74f, 0.74f, 0f), Quaternion.identity, new Vector3(0.38f, 0.08f, 0.58f), paleLinen);
+                    }
+                }
+                else if (west && h.Y0 == 102)
+                {
+                    CivicSign(h, "TownHallSign", true);
+                    Vector3 counter = session.ToWorld(cx, h.Y0 + 3f);
+                    Static(Shapes.Cube, counter + Vector3.up * 0.58f, Quaternion.identity, new Vector3(4.2f, 1.1f, 0.7f), wood);
+                    Static(Shapes.Cube, counter + Vector3.up * 1.15f, Quaternion.identity, new Vector3(4.45f, 0.14f, 0.88f), wood);
+                }
+            }
+        }
+
+        private void CivicSign(House h, string resource, bool west)
+        {
+            int edge = west ? 1 : 0;
+            foreach (Door door in h.Doors)
+            {
+                if (door.Edge != edge) continue;
+                if (!civicSigns.TryGetValue(resource, out Material sign))
+                {
+                    sign = ImportedSurface(resource, resource, Color.white);
+                    if (sign == null) return;
+                    civicSigns.Add(resource, sign);
+                }
+                if (civicSignMesh == null)
+                {
+                    civicSignMesh = new Mesh { name = "Placa" };
+                    civicSignMesh.vertices = new[] { new Vector3(-0.5f, -0.5f, 0f), new Vector3(0.5f, -0.5f, 0f),
+                        new Vector3(0.5f, 0.5f, 0f), new Vector3(-0.5f, 0.5f, 0f) };
+                    civicSignMesh.uv = new[] { new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, 1f), new Vector2(1f, 1f) };
+                    civicSignMesh.triangles = new[] { 0, 3, 2, 0, 2, 1 };
+                    civicSignMesh.RecalculateNormals();
+                    civicSignMesh.RecalculateBounds();
+                }
+                Vector3 center = session.ToWorld(west ? h.X1 + 0.02 : h.X0 - 0.02, h.Y0 + door.Offset);
+                Transform plaque = Part(civicSignMesh, root.transform, center + Vector3.up * 2.79f, new Vector3(3.3f, 0.825f, 1f), sign);
+                plaque.localRotation = Quaternion.Euler(0f, west ? -90f : 90f, 0f);
+                return;
             }
         }
 
@@ -997,13 +1081,6 @@ namespace Frente.Game
 
         // ---- casas huecas (F03-018) ------------------------------------------------
 
-        private sealed class HouseRoof
-        {
-            public House Source;
-            public GameObject Roof;
-        }
-
-        private readonly List<HouseRoof> roofs = new List<HouseRoof>();
         private const float HouseWallHeight = 3.6f;
         private const float DoorClear = 2.2f;
 
@@ -1195,7 +1272,7 @@ namespace Frente.Game
             }
         }
 
-        /// <summary>Tejado y chimenea de la casa en un objeto propio (fuera de los lotes) para poder ocultarlo.</summary>
+        /// <summary>Tejado fijo. La cámara de seguimiento permanece por debajo del techo dentro de la casa.</summary>
         private void MakeRoof(House h)
         {
             Vector3 center = session.ToWorld((h.X0 + h.X1) / 2.0, (h.Y0 + h.Y1) / 2.0);
@@ -1206,33 +1283,10 @@ namespace Frente.Game
             float length = (alongX ? sx : sz) + 0.7f;
             float rise = span * 0.32f;
             Quaternion turn = Quaternion.Euler(0f, alongX ? 90f : 0f, 0f);
-            GameObject roof = new GameObject("Tejado de casa");
-            roof.transform.SetParent(root.transform, false);
-            roof.transform.position = center + Vector3.up * HouseWallHeight;
-            Transform prism = Part(Shapes.Prism, roof.transform, Vector3.zero, new Vector3(span, rise, length), tiles);
-            prism.localRotation = turn;
-            Part(Shapes.Cube, roof.transform, turn * new Vector3(span * 0.18f, rise * 0.55f, length * 0.25f), new Vector3(0.6f, rise * 0.9f + 0.6f, 0.6f), plaster);
-            roofs.Add(new HouseRoof { Source = h, Roof = roof });
-        }
-
-        /// <summary>Oculta el tejado de la casa donde está la cámara (a baja altura) o el soldado del jugador.</summary>
-        private void UpdateRoofs()
-        {
-            if (roofs.Count == 0) return;
-            World world = session.Sim.World;
-            Camera cam = Camera.main;
-            bool haveCam = cam != null;
-            Vector3 cp = haveCam ? cam.transform.position : Vector3.zero;
-            double cx = cp.x;
-            double cy = world.Height - cp.z;
-            bool haveMe = session.Seat != null && session.Seat.SoldierId >= 0 && session.Sim.Soldiers[session.Seat.SoldierId].Alive;
-            Soldier me = haveMe ? session.Sim.Soldiers[session.Seat.SoldierId] : null;
-            foreach (HouseRoof r in roofs)
-            {
-                bool inside = (haveCam && cp.y < HouseWallHeight + 1.4f && r.Source.Inside(cx, cy))
-                    || (haveMe && r.Source.Inside(me.X, me.Y));
-                if (r.Roof.activeSelf == inside) r.Roof.SetActive(!inside);
-            }
+            Vector3 top = center + Vector3.up * HouseWallHeight;
+            Static(Shapes.Prism, top, turn, new Vector3(span, rise, length), tiles);
+            Static(Shapes.Cube, top + turn * new Vector3(span * 0.18f, rise * 0.55f, length * 0.25f),
+                Quaternion.identity, new Vector3(0.6f, rise * 0.9f + 0.6f, 0.6f), plaster);
         }
 
         /// <summary>Una pieza baja del núcleo: parapeto de sacos, muro de piedra seca, carro o escombros.</summary>
@@ -1946,7 +2000,6 @@ namespace Frente.Game
                 float lift = sec.Owner < 0 ? 0f : (1f - Mathf.Abs((float)sec.Control)) * -5f;
                 flags[i][show].transform.localPosition = new Vector3(0f, lift, 0f);
             }
-            UpdateRoofs();
             UpdateBarricades();
             UpdateSandbags();
             DrawGrenades(now);

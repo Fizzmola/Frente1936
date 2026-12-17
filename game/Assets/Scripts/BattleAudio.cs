@@ -197,7 +197,7 @@ namespace Frente.Game
                 Vector3 at = session.ToWorld(who.X, who.Y) + Vector3.up;
                 if (e.A == me && !quiet) Own(clip, 0.8f);
                 else At(clip, at, scale);
-                bool boltAction = !who.Weapon.Sidearm && (model == Gunsmith.Mauser || model == Gunsmith.Mosin || model == Gunsmith.Mosqueton);
+                bool boltAction = !who.Weapon.Sidearm && (model == Gunsmith.Mauser || model == Gunsmith.Mosin || model == Gunsmith.Mosqueton || model == Gunsmith.ScopedRifle);
                 if (boltAction) later.Add(new Later { Clip = bolt, At = at, When = Time.time + 0.45f, Volume = 0.3f * scale, Own = e.A == me && !quiet });
                 // Eco en las lomas, más fuerte cuanto más lejos queda el disparo.
                 float distance = me >= 0 ? Vector3.Distance(at, session.PositionOf(me)) : 60f;

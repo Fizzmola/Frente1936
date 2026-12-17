@@ -78,7 +78,7 @@ namespace Frente.Game
         public static int Hits;
         public static int Seconds;
         public static readonly List<BattleRecord> History = new List<BattleRecord>();
-        public static readonly string[] ClassNames = { "Fusilero", "Apoyo", "Asalto", "Sanitario", "Ingeniero" };
+        public static readonly string[] ClassNames = { "Fusilero", "Apoyo", "Asalto", "Sanitario", "Ingeniero", "Francotirador" };
         public static readonly ClassTally Classes = new ClassTally();
         /// <summary>Medallas ganadas: identificador y fecha.</summary>
         public static readonly Dictionary<string, string> Earned = new Dictionary<string, string>();

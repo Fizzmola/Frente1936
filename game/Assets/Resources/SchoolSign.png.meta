@@ -1,0 +1,11 @@
+fileFormatVersion: 2
+guid: d6005e7be3c3407e95314ba0971f301e
+TextureImporter:
+  mipmaps:
+    enableMipMap: 1
+    sRGBTexture: 1
+  textureSettings:
+    filterMode: 2
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1

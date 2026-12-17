@@ -37,11 +37,13 @@ namespace Frente.Game
     public static class Gunsmith
     {
         public const int Mauser = 0, Mosin = 1, Degtyarev = 2, Zb26 = 3, Naranjero = 4, Mp28 = 5, Mosqueton = 6, Pistol = 7;
+        public const int ScopedRifle = 8;
 
         public static readonly string[] Names =
         {
             "Fusil Mauser modelo 1893", "Fusil Mosin-Nagant 1891", "Fusil ametrallador Degtiariov DP",
-            "Fusil ametrallador ZB vz. 26", "Subfusil «Naranjero» (copia del MP 28)", "Subfusil Bergmann MP 28", "Mosquetón del sanitario (fusil corto)", "Pistola"
+            "Fusil ametrallador ZB vz. 26", "Subfusil «Naranjero» (copia del MP 28)", "Subfusil Bergmann MP 28", "Mosquetón del sanitario (fusil corto)", "Pistola",
+            "Fusil de cerrojo con visor (provisional)"
         };
 
         private const int Wood = 0, Steel = 1, Dark = 2, Brass = 3;
@@ -51,6 +53,7 @@ namespace Frente.Game
         {
             if (kind == 1) return side == 0 ? Degtyarev : Zb26;
             if (kind == 2) return side == 0 ? Naranjero : Mp28;
+            if (kind == Arsenal.Sniper) return ScopedRifle;
             // Sanitario e Ingeniero: mosquetón, un fusil corto, en ambos bandos.
             if (kind == Arsenal.Medic || kind == Arsenal.Engineer) return Mosqueton;
             // Fusileros republicanos: Mauser de los arsenales y Mosin llegados de la URSS.
@@ -100,6 +103,22 @@ namespace Frente.Game
                 for (int i = 0; i < 4; i++)
                 {
                     if (Lists[i].Count > 0) Meshes[i] = Shapes.Faceted(name + " " + i, Lists[i]);
+                }
+                if (Meshes[Wood] != null)
+                {
+                    List<Vector3> boards = Lists[Wood];
+                    Vector2[] grain = new Vector2[boards.Count];
+                    for (int i = 0; i < boards.Count; i += 3)
+                    {
+                        Vector3 normal = Vector3.Cross(boards[i + 1] - boards[i], boards[i + 2] - boards[i]);
+                        bool side = Mathf.Abs(normal.x) >= Mathf.Abs(normal.y);
+                        for (int j = i; j < i + 3; j++)
+                        {
+                            Vector3 point = boards[j] + Pivot;
+                            grain[j] = new Vector2((side ? point.y : point.x) * 2.5f, point.z * 1.65f);
+                        }
+                    }
+                    Meshes[Wood].uv = grain;
                 }
                 return Meshes;
             }
@@ -258,11 +277,24 @@ namespace Frente.Game
                 case Degtyarev: Dp(plan); break;
                 case Zb26: Zb(plan); break;
                 case Pistol: Handgun(plan); break;
+                case ScopedRifle:
+                    Rifle(plan, true);
+                    Scope(plan.Body);
+                    break;
                 default: Smg(plan, model == Mp28); break;
             }
             plan.Points.Model = model;
             plans[model] = plan;
             return plan;
+        }
+
+        private static void Scope(Forge f)
+        {
+            Box(f, Steel, new Vector3(0f, 0.051f, -0.035f), new Vector3(0.026f, 0.056f, 0.024f));
+            Box(f, Steel, new Vector3(0f, 0.051f, 0.115f), new Vector3(0.026f, 0.056f, 0.024f));
+            Tube(f, Dark, new Vector3(0f, 0.092f, -0.13f), new Vector3(0f, 0.092f, 0.20f), 0.018f, 0.018f, 14);
+            Tube(f, Steel, new Vector3(0f, 0.092f, -0.16f), new Vector3(0f, 0.092f, -0.12f), 0.027f, 0.021f, 14);
+            Tube(f, Steel, new Vector3(0f, 0.092f, 0.18f), new Vector3(0f, 0.092f, 0.24f), 0.021f, 0.028f, 14);
         }
 
         /// <summary>Fusil de cerrojo: Mauser español de 1893 o Mosin-Nagant de 1891.</summary>
@@ -554,7 +586,7 @@ namespace Frente.Game
                 {
                     // Abrir el cerrojo, peine por arriba, empujar los cartuchos y cerrar.
                     open = reload < 0.15f ? reload / 0.15f : reload < 0.8f ? 1f : Mathf.Max(0f, 1f - (reload - 0.8f) / 0.1f);
-                    clip = reload > 0.25f && reload < 0.78f;
+                    clip = g.Model != ScopedRifle && reload > 0.25f && reload < 0.78f;
                     if (reload < 0.2f || reload > 0.75f) right = g.BoltHand;
                     if (clip)
                     {
