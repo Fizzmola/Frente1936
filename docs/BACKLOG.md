@@ -51,7 +51,7 @@
 | F03-012 | HECHA | 1 | NORMAL | Sprint, postura y apuntado con ayuda visible | F03-011 | — |
 | F03-013 | HECHA | 1 | CRITICO | Clase Sanitario en el núcleo | F03-010 | — |
 | F03-014 | HECHA | 1 | NORMAL | Sanitario jugable en Unity | F03-013, F03-012 | — |
-| F03-015 | EN CURSO | 1 | CRITICO | Granada de mano en el núcleo | F03-013 | — |
+| F03-015 | HECHA | 1 | CRITICO | Granada de mano en el núcleo | F03-013 | — |
 | F03-016 | PENDIENTE | 1 | NORMAL | Granada jugable: modelo, sonido y lanzamiento | F03-015, F03-014 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
@@ -116,19 +116,6 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
-
-## F03-015 · Granada de mano en el núcleo
-
-La clase de asalto lleva dos granadas por vida: se lanzan en arco, estallan tras una mecha y dañan en un radio que los muros tapan. Los bots las usan contra enemigos conocidos a cubierto. Medir el efecto en las partidas autónomas.
-
-**Fuera de alcance:** Otras clases o explosivos, destrucción de muros.
-
-**Aceptación:**
-
-- (pruebas) El daño respeta radio y muros, no se lanza sin granadas, la instantánea la conserva y ningún bot apunta a enemigos que no conoce. Victorias entre 45 y 55 % y atasco sin subir más de 0,2 puntos.
-- (revision) En Unity, un bot de asalto lanza una granada contra un parapeto.
-
-**Notas:** Bloque 1 pedido por el usuario el 2026-12-17: Pueblo renovado, controles, clases y un arma nueva.
 
 ## F03-016 · Granada jugable: modelo, sonido y lanzamiento
 

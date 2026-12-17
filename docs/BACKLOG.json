@@ -3189,15 +3189,58 @@
           "texto": "En Unity, un bot de asalto lanza una granada contra un parapeto."
         }
       ],
-      "estado": "EN CURSO",
+      "estado": "HECHA",
       "intentos": {
         "total": 1,
         "correctivos": 0
       },
       "rama": "task/F03-015-granada-de-mano-en-el-nucleo",
       "bloqueos": [],
-      "evidencia": [],
-      "revisiones": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-17T10:27:46+00:00",
+          "intento": 1,
+          "agente": "sesión interactiva (remoto)",
+          "modelo_observado": null,
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Granada de mano para Asalto: dos por vida, lanzamiento de 5 a 30 m detenido por muros altos, mecha de 4 s, daño 110 hasta 2 m que cae a 0 a 7 m, muros altos que tapan y 35 % tras cobertura baja agachado; supresión a 12 m. Bots: solo contra enemigos conocidos y parapetados a 9-26 m, sin compañeros cerca, cada 12 s. Estado v6. Medido: Pueblo 600 partidas 52,7 % (antes 51,3), Conquista 32 201-199, Ofensiva 100-100, atasco a la baja; 1,9 de 25 heridos por granada son propios. 59/59 del núcleo, compilación Unity, 13/13 de datos. Perfil CRITICO (Opus, sesión principal). Pendiente: se ve y se oye en F03-016.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            "docs/AI_BASELINE.md",
+            "docs/VALIDATION.md",
+            "src/Frente.Core/BotBrain.cs",
+            "src/Frente.Core/Simulation.cs",
+            "src/Frente.Core/Soldier.cs",
+            "src/Frente.Core/StateCodec.cs",
+            "src/Frente.Core/Weapon.cs",
+            "src/Frente.Headless/Program.cs",
+            "tests/Frente.Core.Tests/BattleTests.cs",
+            "tests/Frente.Core.Tests/ScenarioTests.cs"
+          ],
+          "pruebas": [
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 0,
+              "final": "Determining projects to restore...\n  All projects are up-to-date for restore.\n  Frente.Core -> <repo>/artifacts/bin/Frente.Core/debug/Frente.Core.dll\n  Frente.Core.Tests -> <repo>/artifacts/bin/Frente.Core.Tests/debug/Frente.Core.Tests.dll\nTest run for <repo>/artifacts/bin/Frente.Core.Tests/debug/Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\nVSTest version 18.0.2 (x64)\n\nStarting test execution, please wait...\nA total of 1 test files matched the specified pattern.\n\nPassed!  - Failed:     0, Passed:    59, Skipped:     0, Total:    59, Duration: 39 s - Frente.Core.Tests.dll (net10.0)\nVSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project."
+            },
+            {
+              "orden": "dotnet build tests/Unity.CompileCheck",
+              "codigo": 0,
+              "final": "Determining projects to restore...\n  All projects are up-to-date for restore.\n  Frente.Core -> <repo>/artifacts/bin/Frente.Core/debug/Frente.Core.dll\n  Unity.CompileCheck -> <repo>/artifacts/bin/Unity.CompileCheck/debug/Unity.CompileCheck.dll\n\nBuild succeeded.\n    0 Warning(s)\n    0 Error(s)\n\nTime Elapsed 00:00:01.95"
+            },
+            {
+              "orden": "{python} -m unittest discover -s tests/benchmarks",
+              "codigo": 0,
+              "final": ".............\n----------------------------------------------------------------------\nRan 13 tests in 3.098s\n\nOK"
+            }
+          ]
+        }
+      ],
+      "revisiones": [
+        "En Unity, un bot de asalto lanza una granada contra un parapeto."
+      ],
       "notas": "Bloque 1 pedido por el usuario el 2026-12-17: Pueblo renovado, controles, clases y un arma nueva.",
       "entorno": "cualquiera"
     },
