@@ -2181,6 +2181,177 @@
         "Con la build de Windows generada desde Unity, comprobar la resolución, la cámara y tres repeticiones del caso batalla_64_player."
       ],
       "notas": ""
+    },
+    {
+      "id": "F02-012",
+      "titulo": "Escuadras que se cubren al avanzar",
+      "prioridad": 2,
+      "dependencias": [
+        "F02-010"
+      ],
+      "perfil": "CRITICO",
+      "objetivo": "Que la mitad de la escuadra que avanza solo se levante mientras la otra mitad tiene un enemigo conocido al que suprimir, y que las órdenes del jugador (al sector, conmigo) se cumplan antes que el plan general.",
+      "fuera_de_alcance": "Información que los bots no tengan por su percepción; cambiar armas o daños.",
+      "archivos_previstos": [
+        "src/Frente.Core/Squad.cs",
+        "src/Frente.Core/BotBrain.cs",
+        "tests/Frente.Core.Tests/BattleTests.cs",
+        "docs/AI_BASELINE.md"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Prueba nueva de cobertura mutua; con src/Frente.Headless, 32 contra 32 y semillas 1-100, sin empeorar cambios de acción por bot y minuto (17,1) ni atasco (3,3 %), y equilibrio en village_32 y offensive_32 con 200 semillas entre 45 y 55 %."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": "",
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Alfa 0.3, añadida desde la sesión interactiva del 17-12-2026."
+    },
+    {
+      "id": "F02-013",
+      "titulo": "Combate en calles",
+      "prioridad": 2,
+      "dependencias": [
+        "F02-010"
+      ],
+      "perfil": "COMPLEJO",
+      "objetivo": "En village_32 los bots prefieren esquinas y fachadas a cruzar calles abiertas, y cruzan corriendo cuando no hay más remedio.",
+      "fuera_de_alcance": "Entrar en edificios: el núcleo es plano.",
+      "archivos_previstos": [
+        "src/Frente.Core/BotBrain.cs",
+        "src/Frente.Core/Pathfinder.cs",
+        "tests/Frente.Core.Tests/BattleTests.cs",
+        "docs/AI_BASELINE.md"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Prueba nueva; en village_32 con 200 semillas baja el tiempo expuesto en calle y no sube el atasco ni se rompe el equilibrio (45-55 %)."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": "",
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Alfa 0.3, añadida desde la sesión interactiva del 17-12-2026."
+    },
+    {
+      "id": "F03-008",
+      "titulo": "Heridas y vendaje",
+      "prioridad": 2,
+      "dependencias": [],
+      "perfil": "NORMAL",
+      "objetivo": "Un herido por debajo del 60 % puede vendarse (tecla configurable, 4 s inmóvil, recupera hasta el 70 %), igual para jugador y bots; el HUD muestra la herida y el progreso.",
+      "fuera_de_alcance": "Médicos, desangrado o curación instantánea.",
+      "archivos_previstos": [
+        "src/Frente.Core/Simulation.cs",
+        "src/Frente.Core/Soldier.cs",
+        "src/Frente.Core/BotBrain.cs",
+        "game/Assets/Scripts/Hud.cs",
+        "game/Assets/Scripts/PlayerInput.cs",
+        "tests/Frente.Core.Tests/BattleTests.cs"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Pruebas del núcleo del vendaje (duración, tope, interrupción al moverse o recibir un impacto) y el juego compila."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity, vendarse en el campo de entrenamiento y ver el progreso en el HUD."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": "",
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Alfa 0.3, añadida desde la sesión interactiva del 17-12-2026."
+    },
+    {
+      "id": "F03-009",
+      "titulo": "Documentar la alfa 0.3",
+      "prioridad": 2,
+      "dependencias": [
+        "F03-007"
+      ],
+      "perfil": "LIGERO",
+      "objetivo": "BACKLOG.md, AI_BASELINE.md y STATUS.md reflejan lo hecho en la alfa 0.3 con las cifras medidas, sin repetir lo que ya digan.",
+      "fuera_de_alcance": "Cambiar código.",
+      "archivos_previstos": [
+        "docs/BACKLOG.md",
+        "docs/AI_BASELINE.md",
+        "docs/STATUS.md"
+      ],
+      "pruebas": [
+        [
+          "{python}",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/benchmarks"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Los documentos citan solo cifras que estén en VALIDATION.md o en la evidencia de BACKLOG.json."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": "",
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Alfa 0.3, añadida desde la sesión interactiva del 17-12-2026."
     }
   ]
 }
