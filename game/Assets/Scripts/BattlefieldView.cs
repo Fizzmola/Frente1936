@@ -518,6 +518,8 @@ namespace Frente.Game
                 if (IsBarricadeBody(world, o)) continue;
                 // F03-034: los sacos del Ingeniero también tienen el suyo (BuildSandbags): aparecen al levantarlos.
                 if (IsSandbagBody(world, o)) continue;
+                // Revisión 5: muros y vallas destructibles, con sus variantes por estado (BuildBreakables).
+                if (IsBreakableBody(world, o)) continue;
                 double cx = (o.X0 + o.X1) / 2.0, cy = (o.Y0 + o.Y1) / 2.0;
                 if (o.Tall && ((vega && LandmarkAt(cx, cy) == "Iglesia")
                     || (village && o.X0 == 74 && o.Y0 == 70 && o.X1 == 90 && o.Y1 == 90)))
@@ -554,6 +556,7 @@ namespace Frente.Game
             Flush();
             BuildBarricades(world);
             BuildSandbags(world);
+            BuildBreakables(world);
             BuildTrucks(world);
 
             figures = new Figure[session.Sim.Soldiers.Length];
@@ -1538,7 +1541,7 @@ namespace Frente.Game
             Material cobbleA = Paint(new Color(0.46f, 0.44f, 0.4f));
             Material cobbleB = Paint(new Color(0.38f, 0.36f, 0.33f));
             List<Obstacle> houses = new List<Obstacle>();
-            foreach (Obstacle o in world.Obstacles) if (o.Tall && !IsBarricadeBody(world, o)) houses.Add(o);
+            foreach (Obstacle o in world.Obstacles) if (o.Tall && !IsBarricadeBody(world, o) && !IsBreakableBody(world, o)) houses.Add(o);
             HashSet<long> used = new HashSet<long>();
             int count = 0;
             for (int i = 0; i < houses.Count && count < maxTiles; i++)
@@ -2140,6 +2143,7 @@ namespace Frente.Game
             }
             UpdateBarricades();
             UpdateSandbags();
+            UpdateBreakables();
             ShowAidCrates();
             ShowAmmoCrates();
             DrawGrenades(now);
@@ -2346,6 +2350,7 @@ namespace Frente.Game
             else if (e.Type == GameEvent.Explosion) Blast(session.ToWorld(e.X, e.Y));
             else if (e.Type == GameEvent.BarricadeHit || e.Type == GameEvent.BarricadeBroken || e.Type == GameEvent.BarricadeRebuilt) BarricadeEvent(e);
             else if (e.Type == GameEvent.SandbagsBuilt) SandbagEvent(e);
+            else if (e.Type == GameEvent.StructureChanged || e.Type == GameEvent.StructureRepaired) BreakableEvent(e);
             else if (e.Type == GameEvent.Hit)
             {
                 bool target = IsTrainingTarget(session.Sim.Soldiers[e.A]);

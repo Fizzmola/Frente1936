@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -150,6 +150,9 @@ namespace Frente.Core
         /// <summary>F03-034: anclajes de sacos terreros (con el espejo, el doble).</summary>
         public readonly List<Obstacle> Sandbags = new List<Obstacle>();
         public const int MaxSandbags = 16;
+        /// <summary>Revisión 5: muros (alto) y vallas (bajo) destructibles, sin reflejar.</summary>
+        public readonly List<Obstacle> Breakables = new List<Obstacle>();
+        public const int MaxBreakables = 48;
         /// <summary>Camiones sin reflejar: posición, rumbo como las cámaras (0 hacia +y, 90 hacia +x) y bando.</summary>
         public readonly List<double[]> Trucks = new List<double[]>();
         public const int MaxTrucks = 8;
@@ -322,6 +325,14 @@ namespace Frente.Core
                 if (At(w, 3) < 0.4 || At(w, 4) < 0.4 || Math.Max(At(w, 3), At(w, 4)) > 12.0) return "una barricada mide entre 0,4 y 12 m";
                 if (Barricades.Count >= MaxBarricades) return "como mucho " + MaxBarricades + " barricadas";
                 Barricades.Add(new Obstacle(At(w, 1), At(w, 2), At(w, 1) + At(w, 3), At(w, 2) + At(w, 4), true));
+                return "";
+            }
+            if (order.Equals("breakable"))
+            {
+                if (w.Length != 6 || !Numbers(new[] { w[0], w[1], w[2], w[3], w[4] }, 1, 4) || !(w[5].Equals("wall") || w[5].Equals("fence"))) return "se esperaba: breakable x y ancho alto wall|fence";
+                if (At(w, 3) < 0.2 || At(w, 4) < 0.2 || Math.Max(At(w, 3), At(w, 4)) > 12.0) return "un muro destructible mide entre 0,2 y 12 m";
+                if (Breakables.Count >= MaxBreakables) return "como mucho " + MaxBreakables + " muros destructibles";
+                Breakables.Add(new Obstacle(At(w, 1), At(w, 2), At(w, 1) + At(w, 3), At(w, 2) + At(w, 4), w[5].Equals("wall")));
                 return "";
             }
             if (order.Equals("sandbags"))
@@ -558,6 +569,10 @@ namespace Frente.Core
             {
                 if (b.X0 < 0 || b.Y0 < 0 || b.X1 > Width || b.Y1 > Height) return "hay unos sacos fuera del mapa";
             }
+            foreach (Obstacle b in Breakables)
+            {
+                if (b.X0 < 0 || b.Y0 < 0 || b.X1 > Width || b.Y1 > Height) return "hay un muro destructible fuera del mapa";
+            }
             World world = CreateWorld();
             foreach (Vehicle v in world.Vehicles)
             {
@@ -634,7 +649,14 @@ namespace Frente.Core
                 sandbags[b] = new Sandbags(new Obstacle(o.X0, o.Y0, o.X1, o.Y1, false));
                 if (Mirror) sandbags[Sandbags.Count + b] = new Sandbags(new Obstacle(Width - o.X1, Height - o.Y1, Width - o.X0, Height - o.Y0, false));
             }
-            Obstacle[] obstacles = new Obstacle[Pieces.Count * copies + walls.Count + barricades.Length + sandbags.Length];
+            Breakable[] breakables = new Breakable[Breakables.Count * copies];
+            for (int b = 0; b < Breakables.Count; b++)
+            {
+                Obstacle o = Breakables[b];
+                breakables[b] = new Breakable(new Obstacle(o.X0, o.Y0, o.X1, o.Y1, o.Tall), o.Tall);
+                if (Mirror) breakables[Breakables.Count + b] = new Breakable(new Obstacle(Width - o.X1, Height - o.Y1, Width - o.X0, Height - o.Y0, o.Tall), o.Tall);
+            }
+            Obstacle[] obstacles = new Obstacle[Pieces.Count * copies + walls.Count + barricades.Length + sandbags.Length + breakables.Length];
             int i = 0;
             foreach (Obstacle o in Pieces)
             {
@@ -648,6 +670,8 @@ namespace Frente.Core
             for (int k = 0; k < barricades.Length; k++) obstacles[Pieces.Count * copies + walls.Count + k] = barricades[k].Body;
             // F03-034: los sacos al final de todo, abiertos (sin levantar) hasta que un Ingeniero los construya.
             for (int k = 0; k < sandbags.Length; k++) obstacles[Pieces.Count * copies + walls.Count + barricades.Length + k] = sandbags[k].Body;
+            // Revisión 5: y los muros destructibles detrás de los sacos.
+            for (int k = 0; k < breakables.Length; k++) obstacles[Pieces.Count * copies + walls.Count + barricades.Length + sandbags.Length + k] = breakables[k].Body;
             Sector[] sectors = new Sector[Sectors.Count];
             i = 0;
             foreach (Sector s in Sectors)
@@ -659,6 +683,7 @@ namespace Frente.Core
             world.Houses = houses;
             world.Barricades = barricades;
             world.Sandbags = sandbags;
+            world.Breakables = breakables;
             Vehicle[] trucks = new Vehicle[Trucks.Count * copies];
             for (int t = 0; t < Trucks.Count; t++)
             {
@@ -780,6 +805,10 @@ namespace Frente.Core
             foreach (Obstacle b in s.Barricades)
             {
                 o.Append("barricade ").Append(Plain(b.X0)).Append(" ").Append(Plain(b.Y0)).Append(" ").Append(Plain(b.X1 - b.X0)).Append(" ").Append(Plain(b.Y1 - b.Y0)).Append("\n");
+            }
+            foreach (Obstacle b in s.Breakables)
+            {
+                o.Append("breakable ").Append(Plain(b.X0)).Append(" ").Append(Plain(b.Y0)).Append(" ").Append(Plain(b.X1 - b.X0)).Append(" ").Append(Plain(b.Y1 - b.Y0)).Append(b.Tall ? " wall\n" : " fence\n");
             }
             foreach (Obstacle b in s.Sandbags)
             {

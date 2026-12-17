@@ -8,8 +8,11 @@ namespace Frente.Core
         public readonly double Y0;
         public readonly double X1;
         public readonly double Y1;
-        /// <summary>Alto: tapa la vista. Bajo: solo protege.</summary>
-        public readonly bool Tall;
+        /// <summary>Alto: tapa la vista. Bajo: solo protege. Un muro medio derruido (Lowered) pasa a ser bajo.</summary>
+        public bool Tall { get { return built && !Lowered; } }
+        private readonly bool built;
+        /// <summary>Revisión 5: muro destruido en parte. Queda como cobertura baja: deja ver y se salta.</summary>
+        public bool Lowered;
         /// <summary>Abierto: una barricada rota. Sigue en la lista, pero no bloquea paso, vista ni metralla.</summary>
         public bool Open;
 
@@ -19,7 +22,7 @@ namespace Frente.Core
             Y0 = y0;
             X1 = x1;
             Y1 = y1;
-            Tall = tall;
+            built = tall;
         }
 
         /// <summary>Fracción del segmento en la que entra en la caja, o 2 si no la toca.</summary>
@@ -128,6 +131,58 @@ namespace Frente.Core
         }
 
         /// <summary>Distancia desde un punto hasta la caja (0 dentro).</summary>
+        public double DistanceTo(double x, double y)
+        {
+            double dx = Math.Max(0.0, Math.Max(Body.X0 - x, x - Body.X1));
+            double dy = Math.Max(0.0, Math.Max(Body.Y0 - y, y - Body.Y1));
+            return Math.Sqrt(dx * dx + dy * dy);
+        }
+    }
+
+    /// <summary>
+    /// Revisión 5: muro de piedra o valla destructible, con cuatro estados como en Battlefield: entero, dañado,
+    /// medio derruido y destruido. Un muro medio derruido queda como cobertura baja (deja ver y se salta); destruido
+    /// abre el paso y deja escombros. La valla pasa de dañada a destruida. El Ingeniero puede rehacer cada pieza una
+    /// vez por bando, gastando material.
+    /// </summary>
+    public sealed class Breakable
+    {
+        public const double WallHealth = 300.0;
+        public const double FenceHealth = 100.0;
+        public const int Intact = 0, Damaged = 1, Partial = 2, Destroyed = 3;
+        public const int RepairTicks = 6 * Simulation.TicksPerSecond;
+        public const double RepairReach = 2.5;
+        public readonly Obstacle Body;
+        /// <summary>Muro de piedra (alto) o valla (baja).</summary>
+        public readonly bool Wall;
+        public double Health;
+        /// <summary>Bit 1 bando 0, bit 2 bando 1: quién ya la ha rehecho.</summary>
+        public int Rebuilt;
+
+        public Breakable(Obstacle body, bool wall)
+        {
+            Body = body;
+            Wall = wall;
+            Health = MaxHealth;
+        }
+
+        public double MaxHealth { get { return Wall ? WallHealth : FenceHealth; } }
+
+        public int State
+        {
+            get
+            {
+                if (Body.Open) return Destroyed;
+                if (Body.Lowered) return Partial;
+                return Health > MaxHealth * 2.0 / 3.0 ? Intact : Damaged;
+            }
+        }
+
+        public bool RebuiltBy(int side)
+        {
+            return (Rebuilt & (1 << side)) != 0;
+        }
+
         public double DistanceTo(double x, double y)
         {
             double dx = Math.Max(0.0, Math.Max(Body.X0 - x, x - Body.X1));
@@ -290,6 +345,8 @@ namespace Frente.Core
         public Barricade[] Barricades = new Barricade[0];
         /// <summary>F03-034: anclajes de sacos terreros.</summary>
         public Sandbags[] Sandbags = new Sandbags[0];
+        /// <summary>Revisión 5: muros y vallas que las explosiones degradan por estados.</summary>
+        public Breakable[] Breakables = new Breakable[0];
         /// <summary>Camiones del escenario (F03-022). Su estado lo mueve y guarda la simulación.</summary>
         public Vehicle[] Vehicles = new Vehicle[0];
         /// <summary>Puntos de desembarco de camión (F03-026): x, y y bando. Reflejados incluidos.</summary>
@@ -385,7 +442,7 @@ namespace Frente.Core
                     double y = CellY(cell);
                     foreach (Obstacle o in tall)
                     {
-                        if (!o.Open && Inside(o, x, y, StreetReach))
+                        if (!o.Open && !o.Lowered && Inside(o, x, y, StreetReach))
                         {
                             street[cell] = true;
                             break;
@@ -405,6 +462,20 @@ namespace Frente.Core
         public void SetOpen(Barricade b, bool open)
         {
             SetOpen(b.Body, open);
+        }
+
+        /// <summary>Revisión 5: un muro pasa a medio derruir (bajo) o vuelve a estar entero.</summary>
+        public void SetLowered(Obstacle body, bool lowered)
+        {
+            if (body.Lowered == lowered) return;
+            body.Lowered = lowered;
+            double reach = StreetReach + CellSize;
+            int c0 = Math.Max(0, (int)((body.X0 - reach) / CellSize));
+            int r0 = Math.Max(0, (int)((body.Y0 - reach) / CellSize));
+            int c1 = Math.Min(Columns - 1, (int)((body.X1 + reach) / CellSize));
+            int r1 = Math.Min(Rows - 1, (int)((body.Y1 + reach) / CellSize));
+            Recompute(c0, r0, c1, r1);
+            LastRecomputed = new int[] { c0, r0, c1, r1 };
         }
 
         /// <summary>F03-034: lo mismo para cualquier caja que se abre o se cierra en la partida (sacos terreros).</summary>
@@ -533,7 +604,7 @@ namespace Frente.Core
         {
             foreach (Obstacle o in tall)
             {
-                if (!o.Open && o.Enter(ax, ay, bx, by) <= 1.0) return false;
+                if (!o.Open && !o.Lowered && o.Enter(ax, ay, bx, by) <= 1.0) return false;
             }
             return true;
         }

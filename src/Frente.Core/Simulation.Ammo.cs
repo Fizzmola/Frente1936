@@ -37,6 +37,7 @@ namespace Frente.Core
             s.AmmoCharges = 0;
             s.AmmoReadyTick = 0;
             s.Looted = false;
+            s.Supplies = s.Kind == Arsenal.Engineer ? EngineerSupplies : 0;
         }
 
         /// <summary>Se puede recargar el arma en la mano: la pistola siempre; el arma larga, si queda reserva.</summary>
@@ -83,7 +84,8 @@ namespace Frente.Core
         /// <summary>Lo que le falta a un soldado y una caja puede darle: cargadores o, al Asalto, granadas.</summary>
         public static bool WantsSupplies(Soldier s)
         {
-            return s.Reserve < s.MaxReserve || (s.Kind == Arsenal.Assault && s.Grenades < Grenade.PerLife);
+            return s.Reserve < s.MaxReserve || (s.Kind == Arsenal.Assault && s.Grenades < Grenade.PerLife)
+                || (s.Kind == Arsenal.Engineer && s.Supplies < EngineerSupplies);
         }
 
         /// <summary>Una vez por segundo: cada caja da un cargador a cada compañero que está a su lado y lo necesita.</summary>
@@ -99,6 +101,7 @@ namespace Frente.Core
                         || DistanceSquared(s.X, s.Y, owner.AmmoX, owner.AmmoY) > AmmoBoxRadius * AmmoBoxRadius
                         || !World.LineOfSight(s.X, s.Y, owner.AmmoX, owner.AmmoY)) continue;
                     if (s.Reserve < s.MaxReserve) s.Reserve = Math.Min(s.MaxReserve, s.Reserve + s.Primary.Rounds);
+                    else if (s.Kind == Arsenal.Engineer && s.Supplies < EngineerSupplies) s.Supplies++;
                     else s.Grenades++;
                     owner.AmmoCharges--;
                     Metrics.Resupplies++;

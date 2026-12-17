@@ -166,6 +166,8 @@ namespace Frente.Core
         public int AmmoReadyTick;
         /// <summary>Ya le han recogido la munición a este caído (vuelve a false al reaparecer).</summary>
         public bool Looted;
+        /// <summary>Revisión 5: material del Ingeniero para rehacer muros y vallas.</summary>
+        public int Supplies;
         public double AmmoX;
         public double AmmoY;
         /// <summary>Arma larga vacía y sin reserva.</summary>
@@ -334,6 +336,7 @@ namespace Frente.Core
                 AmmoY = c.Real(AmmoY);
                 Looted = c.Flag(Looted);
             }
+            if (c.FormatVersion >= 15) Supplies = c.Whole(Supplies);
         }
     }
 

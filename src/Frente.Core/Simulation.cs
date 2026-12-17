@@ -40,6 +40,9 @@ namespace Frente.Core
         public const int Resupplied = 21;
         /// <summary>Revisión 5: A el enemigo marcado, B quien lo marca.</summary>
         public const int Spotted = 22;
+        /// <summary>Revisión 5: un muro o valla cambia de estado (A quien lo causó, B índice) o un Ingeniero lo rehace (A él, B índice).</summary>
+        public const int StructureChanged = 23;
+        public const int StructureRepaired = 24;
 
         public readonly int Tick;
         public readonly int Type;
@@ -125,6 +128,9 @@ namespace Frente.Core
         public int DryReloads;
         public int Loots;
         public int Spots;
+        /// <summary>Revisión 5: cambios de estado de muros y vallas y piezas rehechas por el Ingeniero.</summary>
+        public int StructureChanges;
+        public int StructureRepairs;
     }
 
     /// <summary>
@@ -369,6 +375,7 @@ namespace Frente.Core
             }
             foreach (Barricade b in World.Barricades) h = h * 31L + (long)(b.Health * 10.0) + (b.Broken ? 1 : 0);
             foreach (Sandbags b in World.Sandbags) h = h * 31L + b.BuiltBy + 2;
+            foreach (Breakable b in World.Breakables) h = h * 31L + (long)(b.Health * 10.0) + b.Rebuilt;
             foreach (Vehicle v in World.Vehicles) h = h * 31L + (long)(v.X * 1000.0) + (long)(v.Y * 1000.0) * 7L + (long)(v.Heading * 1000.0);
             return h * 31L + rng.State();
         }
@@ -446,6 +453,7 @@ namespace Frente.Core
                     if (!c.Writing() && i < World.Sandbags.Length) World.SetOpen(b.Body, b.BuiltBy < 0);
                 }
             }
+            if (c.FormatVersion >= 15) SyncBreakables(c);
         }
 
         // ---- avance --------------------------------------------------------
@@ -897,6 +905,7 @@ namespace Frente.Core
                 Events.Add(new GameEvent(Tick, GameEvent.BarricadeBroken, g.Owner, i, cx, cy));
                 MapChanged();
             }
+            DamageBreakables(g);
         }
 
         /// <summary>
@@ -908,7 +917,9 @@ namespace Frente.Core
             if (s.Alive && s.Kind == Arsenal.Engineer)
             {
                 int bags = SandbagSite(s);
-                return bags < 0 ? -1 : SandbagTarget + bags;
+                if (bags >= 0) return SandbagTarget + bags;
+                int repair = RepairSite(s);
+                return repair < 0 ? -1 : BreakTarget + repair;
             }
             if (!s.Alive || s.Kind != Barricade.BuilderKind) return -1;
             for (int i = 0; i < World.Barricades.Length; i++)
@@ -972,6 +983,11 @@ namespace Frente.Core
 
         private void FinishRebuild(Soldier s)
         {
+            if (s.RebuildTarget >= BreakTarget)
+            {
+                FinishRepair(s);
+                return;
+            }
             if (s.RebuildTarget >= SandbagTarget)
             {
                 FinishSandbags(s);

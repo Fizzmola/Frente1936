@@ -1,4 +1,4 @@
-using Frente.Core;
+﻿using Frente.Core;
 using UnityEngine;
 
 namespace Frente.Game
@@ -164,6 +164,12 @@ namespace Frente.Game
             if (e.Type == GameEvent.BarricadeHit || e.Type == GameEvent.BarricadeBroken || e.Type == GameEvent.BarricadeRebuilt)
             {
                 OnBarricade(e, scale);
+                return;
+            }
+            if (e.Type == GameEvent.StructureChanged || e.Type == GameEvent.StructureRepaired)
+            {
+                // Revisión 5: el mismo derrumbe que la barricada para muros y vallas; reparar suena a obra.
+                OnBarricade(new GameEvent(e.Tick, e.Type == GameEvent.StructureRepaired ? GameEvent.BarricadeRebuilt : GameEvent.BarricadeBroken, e.A, e.B, e.X, e.Y), scale);
                 return;
             }
             if (e.Type == GameEvent.Mounted || e.Type == GameEvent.Dismounted)

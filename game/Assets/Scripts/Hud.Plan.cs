@@ -82,6 +82,14 @@ namespace Frente.Game
                 if (TacticalPicture.Passage(bar) == PassageView.Closed) Look.Fill(r, PlanClosed);
                 else Look.Frame(new Rect(r.x - 1f, r.y - 1f, r.width + 2f, r.height + 2f), PlanOpen, v.Large ? 2f : 1f);
             }
+            // Revisión 5: muros y vallas destructibles; el minimapa sigue su estado (abierto en verde).
+            foreach (Breakable brk in world.Breakables)
+            {
+                Rect r = new Rect(v.X(brk.Body.X0), v.Y(brk.Body.Y0), Mathf.Max(minimum, (float)(brk.Body.X1 - brk.Body.X0) * v.K), Mathf.Max(minimum, (float)(brk.Body.Y1 - brk.Body.Y0) * v.K));
+                int st = brk.State;
+                if (st == Breakable.Destroyed) Look.Frame(new Rect(r.x - 1f, r.y - 1f, r.width + 2f, r.height + 2f), PlanOpen, 1f);
+                else Look.Fill(r, st == Breakable.Partial || !brk.Wall ? new Color(0.55f, 0.5f, 0.42f, 0.7f) : new Color(0.35f, 0.32f, 0.28f, 0.95f));
+            }
             float blink = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f);
             for (int i = 0; i < world.Sectors.Length; i++)
             {

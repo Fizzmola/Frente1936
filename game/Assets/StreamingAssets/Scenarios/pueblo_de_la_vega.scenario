@@ -21,9 +21,10 @@ fieldkits
 wall 68 23 10 14
 wall 82 34 8 11
 house 89 18 12 16 x0@9 x1@9
-cover 94 9 10 1
-cover 102 37 4 1
-cover 77 17 1 11
+# Revisión 5: las cercas bajas de piedra y madera son destructibles (granadas; el Ingeniero las rehace).
+breakable 94 9 10 1 fence
+breakable 102 37 4 1 fence
+breakable 77 17 1 11 fence
 
 # Manzanas con patios a distintos fondos. Se conserva el acceso a la plaza por ambos lados.
 wall 68 49 12 12
@@ -33,12 +34,12 @@ wall 66 83 11 13
 house 89 91 12 14 x0@8 x1@8
 house 78 111 11 14 x0@8 x1@8
 wall 94 113 8 12
-cover 82 87 5 1
-cover 99 84 1 5
-cover 105 53 5 1
-cover 110 68 1 4
-cover 64 70 1 6
-cover 58 112 6 1
+breakable 82 87 5 1 fence
+breakable 99 84 1 5 fence
+breakable 105 53 5 1 fence
+breakable 110 68 1 4 fence
+breakable 64 70 1 6 fence
+breakable 58 112 6 1 fence
 
 # La barricada cierra el paso corto. Al norte queda una ruta por el patio y al sur una por la huerta.
 barricade 78 64 2 7

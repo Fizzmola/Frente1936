@@ -41,6 +41,31 @@ namespace Frente.Game
             Look.Text(new Rect(box.x + 12f, box.y + 4f, 340f, 22f), text, Look.Small, building ? Look.Gold : Look.Paper);
             if (building) Look.Bar(new Rect(box.x + 12f, box.y + 25f, 336f, 5f), me.RebuildProgress / (float)Sandbags.BuildTicks, Look.Gold);
         }
+        /// <summary>Revisión 5: Ingeniero junto a un muro o valla derruido que puede rehacer.</summary>
+        private static bool RepairPrompt(Simulation sim, Soldier me, float height)
+        {
+            Breakable near = null;
+            foreach (Breakable b in sim.World.Breakables)
+            {
+                if (b.State >= Breakable.Partial && b.DistanceTo(me.X, me.Y) <= Breakable.RepairReach + 1.5) near = b;
+            }
+            if (near == null) return false;
+            bool building = me.RebuildTarget >= Simulation.BreakTarget && me.RebuildProgress > 0;
+            string what = near.Wall ? "el muro" : "la valla";
+            string text;
+            if (building) text = "REHACIENDO " + what.ToUpper() + "…";
+            else if (near.RebuiltBy(me.Side)) text = "Tu bando ya rehízo " + what;
+            else if (me.Supplies <= 0) text = "Sin material: pide una caja de munición al Apoyo";
+            else if (sim.BreakableOccupied(near)) text = "Hay alguien en medio: no se puede rehacer";
+            else if (near.DistanceTo(me.X, me.Y) > Breakable.RepairReach) text = "Acércate más para rehacer " + what;
+            else text = "[" + ToolKey(2) + "] Rehacer " + what + " (quieto, 6 s · material " + me.Supplies + ")";
+            Rect box = new Rect(24f, height - 130f, 360f, 34f);
+            Look.Fill(box, Look.InkSoft);
+            Look.Text(new Rect(box.x + 12f, box.y + 4f, 340f, 22f), text, Look.Small, building ? Look.Gold : Look.Paper);
+            if (building) Look.Bar(new Rect(box.x + 12f, box.y + 25f, 336f, 5f), me.RebuildProgress / (float)Breakable.RepairTicks, Look.Gold);
+            return true;
+        }
+
         private static void RebuildPrompt(Simulation sim, Soldier me, float height)
         {
             Barricade near = null;
@@ -656,7 +681,7 @@ namespace Frente.Game
                     ? "[clic] Dejar caja de munición · mantén junto a una barricada rota para rehacerla"
                     : "Caja de munición en camino: otra en " + Mathf.CeilToInt((me.AmmoReadyTick - sim.Tick) / (float)Simulation.TicksPerSecond) + " s",
                     Look.Small, Look.Paper);
-            if (mine && onFoot && patient == null && me.Kind == Arsenal.Engineer) SandbagPrompt(sim, me, height);
+            if (mine && onFoot && patient == null && me.Kind == Arsenal.Engineer && !RepairPrompt(sim, me, height)) SandbagPrompt(sim, me, height);
             // Munición.
             bool reloading = me.ReloadUntil > 0;
             bool low = me.Rounds <= me.MagazineSize() / 4;

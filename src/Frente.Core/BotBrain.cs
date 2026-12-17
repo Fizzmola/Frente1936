@@ -385,6 +385,24 @@ namespace Frente.Core
                 }
             }
 
+            // Revisión 5: el Ingeniero rehace el muro o la valla derruidos que tiene al alcance, sin amenazas a la vista
+            // y con material. No sale a buscarlos: solo aprovecha lo que encuentra donde ya está.
+            if (me.Kind == Arsenal.Engineer && seen < 0 && me.Suppression < 0.25 && me.ReloadUntil == 0 && me.Riding < 0 && me.Supplies > 0)
+            {
+                foreach (Breakable b in world.Breakables)
+                {
+                    if (b.State < Breakable.Partial || b.RebuiltBy(me.Side) || b.DistanceTo(me.X, me.Y) > Breakable.RepairReach - 0.2) continue;
+                    if (b.DistanceTo(me.X, me.Y) < World.BodyRadius + 0.1) continue;
+                    intent.MoveX = 0.0;
+                    intent.MoveY = 0.0;
+                    intent.Crouch = true;
+                    intent.Rebuild = true;
+                    mind.Target = -1;
+                    mind.Reason = b.Wall ? "rehace el muro" : "rehace la valla";
+                    return;
+                }
+            }
+
             // F03-034: el Ingeniero levanta sacos en el anclaje libre más cercano al sector de su escuadra, con la misma
             // cautela que el Apoyo: sale solo sin amenazas recordadas en 20 s; ya en camino, lo para ver a alguien o el fuego.
             if (me.Kind == Arsenal.Engineer && seen < 0 && me.Suppression < 0.25 && me.ReloadUntil == 0 && me.Riding < 0)
