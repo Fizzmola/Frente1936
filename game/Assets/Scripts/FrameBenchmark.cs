@@ -16,24 +16,30 @@ namespace Frente.Game
     /// </summary>
     public sealed class FrameBenchmark : MonoBehaviour
     {
-        private const float WarmUp = 15f;
         private GameSession session;
+        private CameraRig rig;
         private readonly List<float> frames = new List<float>(60000);
         private string scenarioName;
         private string output;
+        private float warmUp = 15f;
         private float seconds = 60f;
-        private float elapsed;
+        private double warmed;
+        private double measured;
+        private long seed = 7;
         private int perSide;
         private bool running;
         private bool follow;
+        private bool validSeed = true;
 
         /// <summary>Se pidió una medida por la línea de órdenes: no hay menú ni batalla de fondo.</summary>
-        public bool Requested { get { return !string.IsNullOrEmpty(scenarioName); } }
+        public bool Requested { get; private set; }
 
         public void Setup(GameSession owner)
         {
             session = owner;
             string[] args = Environment.GetCommandLineArgs();
+            Requested = Array.IndexOf(args, "-benchmark") >= 0;
+            if (!Requested) return;
             for (int i = 0; i < args.Length - 1; i++)
             {
                 if (args[i] == "-benchmark") scenarioName = args[i + 1];
@@ -41,12 +47,21 @@ namespace Frente.Game
                 if (args[i] == "-view") follow = args[i + 1] == "player";
                 if (args[i] == "-output") output = args[i + 1];
                 if (args[i] == "-seconds") float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out seconds);
+                if (args[i] == "-warmup" && !float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out warmUp)) warmUp = -1f;
+                if (args[i] == "-seed") validSeed = long.TryParse(args[i + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out seed);
             }
         }
 
         private void Start()
         {
-            if (string.IsNullOrEmpty(scenarioName)) return;
+            if (!Requested) return;
+            if (string.IsNullOrEmpty(scenarioName) || !validSeed || !(seconds > 0f) || !(warmUp >= 0f) ||
+                float.IsInfinity(seconds) || float.IsInfinity(warmUp) || perSide < 0 || perSide > int.MaxValue / 20)
+            {
+                Debug.LogError("Medida cancelada. Revisa el escenario, la semilla, la duración, el calentamiento y el tamaño.");
+                Application.Quit(1);
+                return;
+            }
             string file = Path.Combine(Application.streamingAssetsPath, "Scenarios", scenarioName + ".scenario");
             ScenarioResult read = File.Exists(file) ? Scenario.Read(File.ReadAllText(file)) : null;
             if (read == null || read.Scenario == null)
@@ -58,7 +73,7 @@ namespace Frente.Game
             // Sin límite de fotogramas: con sincronización vertical se mediría el monitor.
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
-            read.Scenario.Config.Seed = 7;
+            read.Scenario.Config.Seed = seed;
             if (perSide > 0)
             {
                 MatchConfig c = read.Scenario.Config;
@@ -69,16 +84,31 @@ namespace Frente.Game
                 c.Reinforcements1 = perSide * 20;
             }
             session.StartBattle(read.Scenario, -1);
-            if (follow) GetComponent<CameraRig>().WatchNext();
+            rig = GetComponent<CameraRig>();
+            if (follow) rig.WatchNext();
             running = true;
         }
 
         private void Update()
         {
             if (!running) return;
-            elapsed += Time.unscaledDeltaTime;
-            if (elapsed > WarmUp) frames.Add(Time.unscaledDeltaTime * 1000f);
-            if (elapsed < WarmUp + seconds && !session.Sim.Finished) return;
+            if (session.Sim.Finished)
+            {
+                running = false;
+                Debug.LogError("Medida cancelada. La partida terminó antes de completar la captura.");
+                Application.Quit(1);
+                return;
+            }
+            if (follow && (rig.Watched < 0 || !session.Sim.Soldiers[rig.Watched].Alive)) rig.WatchNext();
+            float delta = Time.unscaledDeltaTime;
+            if (warmed < warmUp)
+            {
+                warmed += delta;
+                return;
+            }
+            frames.Add(delta * 1000f);
+            measured += delta;
+            if (measured < seconds) return;
             running = false;
             Write();
             Application.Quit(0);
@@ -94,8 +124,12 @@ namespace Frente.Game
             StringBuilder o = new StringBuilder();
             CultureInfo c = CultureInfo.InvariantCulture;
             o.Append("# escenario;").Append(scenarioName).Append(";combatientes;").Append(session.Sim.Soldiers.Length).Append('\n');
-            o.Append("# motor;").Append(Application.unityVersion).Append(";grafica;").Append(SystemInfo.graphicsDeviceName);
+            o.Append("# version;").Append(Application.version).Append(";motor;").Append(Application.unityVersion).Append(";grafica;").Append(SystemInfo.graphicsDeviceName);
             o.Append(";procesador;").Append(SystemInfo.processorType).Append(";resolucion;").Append(Screen.width).Append('x').Append(Screen.height).Append('\n');
+            o.Append("# semilla;").Append(seed).Append(";vista;").Append(follow ? "player" : "free");
+            o.Append(";calentamiento_s;").Append(warmUp.ToString("R", c)).Append(";duracion_s;").Append(seconds.ToString("R", c)).Append('\n');
+            o.Append("# modo_pantalla;").Append(Screen.fullScreenMode).Append(";calidad;").Append(Prefs.Quality).Append(";sombras;").Append(Prefs.Shadows);
+            o.Append(";distancia;").Append(Prefs.DrawDistance.ToString("R", c)).Append(";fov;").Append(Prefs.Fov.ToString("R", c)).Append('\n');
             if (sorted.Length > 0)
             {
                 o.Append("# fotogramas;").Append(sorted.Length).Append(";media_ms;").Append((total / sorted.Length).ToString("F3", c));

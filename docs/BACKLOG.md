@@ -34,9 +34,12 @@
 | F02-008 | HECHA | 2 | CRITICO | Frenar la bola de nieve en 32 contra 32 | F02-006 | — |
 | F02-009 | HECHA | 2 | CRITICO | Armas, clases y bandos en datos | F02-002 | — |
 | F03-004 | HECHA | 2 | CRITICO | Despliegue, configuración de partida y espectador | F01-004 | — |
-| F02-010 | PENDIENTE | 2 | CRITICO | Menos dudas con el mando adaptable | F02-007 | — |
+| F02-010 | HECHA | 2 | CRITICO | Menos dudas con el mando adaptable | F02-007 | — |
 | F02-011 | HECHA | 2 | CRITICO | Órdenes del jugador a su escuadra | F03-004 | — |
 | F00-A10 | HECHA | 1 | COMPLEJO | Trabajo alterno entre el PC y la nube | F00-A07 | — |
+| F03-005 | HECHA | 1 | NORMAL | Estabilizar el entrenamiento de la alfa 0.3 | F02-010, F03-004, F02-011 | — |
+| F03-006 | HECHA | 1 | NORMAL | Comprobar la cartografía de partida para Belchite | F03-005 | — |
+| F03-007 | HECHA | 1 | NORMAL | Hacer verificable la medición de la alfa 0.3 | F03-006 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
@@ -100,13 +103,3 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
-
-## F02-010 · Menos dudas con el mando adaptable
-
-Los cambios de acción subieron de 16,8 a 19,8 por bot y minuto en 32 contra 32. Localizar qué acciones alternan y reducirlo sin perder remontadas.
-
-**Fuera de alcance:** Cambiar reglas o mapas.
-
-**Aceptación:**
-
-- (pruebas) Por debajo de 17,5 con líder a mitad de partida por debajo del 88 %

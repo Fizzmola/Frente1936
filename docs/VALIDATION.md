@@ -65,8 +65,7 @@ La primera medición, hecha con una traducción a Java, se repitió con .NET: la
 
 ## Sin probar
 
-- **Unity:** la versión 0.1 se abrió y jugó en el editor (comprobado por el usuario). La alfa 0.2 compila contra las firmas de `tests/Unity.CompileCheck` (0 errores, 0 avisos) y el núcleo pasa 33/33 pruebas; el compilador real de Unity aceptó una versión intermedia, cuyo primer Play lanzó `ArgumentException` en `Look.Prepare` (GUI.skin fuera de `OnGUI`), ya corregido y **sin volver a probar**. No hay build de Windows ni medida de rendimiento en la RTX 4080.
-- **PC del usuario:** SETUP.bat, Claude y Codex con sus suscripciones, y rendimiento en la RTX 4080.
+- **Alfa 0.3:** quedan la prueba interactiva de la candidata, la build de Windows y las mediciones de fotogramas.
 - **Nube:** que el hook se ejecute al abrir una sesión remota, que instale .NET y que `empezar` suba la rama por el proxy de Git de Claude. Las pruebas lo simulan con dos clones y `FRENTE_ENTORNO`.
 
 ## Solo simulado
@@ -97,3 +96,22 @@ Que el gestor reconozca una cuota agotada real. Al suceder, conservar el registr
 | F02-010, 32 contra 32, semillas 1-100 | cambios por bot y minuto: de 20,1 a 17,1; líder a mitad: 84 % |
 | Regresión, 200 semillas | Pueblo 100-100, Ofensiva 95-105 |
 | Unity, build de Windows, rendimiento | NO PROBADO |
+
+### Candidata F03-005
+
+- El registro local del editor muestra avisos recurrentes de IMGUI al cargar `Bahnschrift SemiBold Condensed` en el menú, incluido el acceso al campo de entrenamiento. La candidata usa la fuente de la propia interfaz de Unity.
+- En Windows, `dotnet build tests/Unity.CompileCheck -c Release` dio 0 errores y 0 avisos. Una compilación local con .NET y los ensamblados instalados de Unity 6000.3.23f1 dio 0 errores y un aviso preexistente por un campo sin uso en `HeldWeapon`. Ambas comprobaron la compilación, con la ejecución en el editor pendiente.
+- `dotnet test tests/Frente.Core.Tests -c Release` pasó 34/34 en la base recuperada, incluida la prueba de blancos quietos, sin disparos y con reaparición. El gestor repite las regresiones al integrar.
+
+| Prueba manual en Unity 6000.3.23f1 | Resultado esperado |
+|---|---|
+| Pulsar Play y abrir Campo de entrenamiento, Perfil y Configuración | Textos legibles y sin avisos de carga de Bahnschrift en la consola |
+| Entrar al campo y desplegar como jefe (★) | Dianas 3D sin armas. Al abatirlas, desaparecen y regresan en la siguiente tanda para la que sean elegibles |
+| Completar ejercicios con las teclas asignadas, cambiar de soldado y reiniciar | El cambio cuenta después del despliegue. Una sesión nueva empieza con 0 de 12 |
+| Probar Conquista 32 contra 32 desde ambos bandos y alternar FPS/TPS | Posturas, brazos, miras, recarga y cambio de plaza visibles; una partida termina y permite volver al menú |
+| Compilar desde el editor, arrancar el ejecutable offline y ejecutar `BENCHMARK.bat --caso batalla_64_player` | Menú y partida en Windows, con CSV y resumen de tres repeticiones |
+
+### Candidata F03-007
+
+- La comprobación de compilación pasa con las firmas mínimas de CI y con los ensamblados instalados de Unity 6000.3.23f1. La segunda conserva un aviso preexistente en `HeldWeapon`.
+- Las pruebas de Python comprueban los argumentos del protocolo y el rechazo de capturas cortas o con resolución distinta. La verificación con un ejecutable de Windows sigue pendiente.

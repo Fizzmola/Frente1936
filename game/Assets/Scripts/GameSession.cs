@@ -36,6 +36,7 @@ namespace Frente.Game
         public Scenario Scenario { get; private set; }
         public bool Paused;
         public float TimeScale = 1f;
+        public bool Benchmarking { get; private set; }
         /// <summary>Fracción entre el paso anterior y el actual.</summary>
         public float Blend { get; private set; }
         public Vector3[] Previous { get; private set; }
@@ -71,11 +72,14 @@ namespace Frente.Game
         private static void Boot()
         {
             Prefs.Load();
-            Prefs.Apply();
             Records.Load();
             GameObject root = new GameObject("Frente 1936");
-            Look.Prepare(root);
             GameSession session = root.AddComponent<GameSession>();
+            FrameBenchmark benchmark = root.AddComponent<FrameBenchmark>();
+            benchmark.Setup(session);
+            session.Benchmarking = benchmark.Requested;
+            Prefs.Apply(applyDisplay: !session.Benchmarking);
+            Look.Prepare(root);
             session.Message = "";
             session.Tally = new Tally();
             session.view = root.AddComponent<BattlefieldView>();
@@ -88,8 +92,6 @@ namespace Frente.Game
             root.AddComponent<Hud>().Setup(session, session.rig);
             root.AddComponent<TrainingCoach>().Setup(session);
             root.AddComponent<MainMenu>().Setup(session, session.rig);
-            FrameBenchmark benchmark = root.AddComponent<FrameBenchmark>();
-            benchmark.Setup(session);
             if (!benchmark.Requested) session.StartBackground();
         }
 
@@ -403,8 +405,8 @@ namespace Frente.Game
         private void Update()
         {
             if (Sim == null) return;
-            if (!InMenu && Input.GetKeyDown(KeyCode.F5)) SaveBattle();
-            if (!InMenu && Input.GetKeyDown(KeyCode.F9)) LoadBattle();
+            if (!Benchmarking && !InMenu && Input.GetKeyDown(KeyCode.F5)) SaveBattle();
+            if (!Benchmarking && !InMenu && Input.GetKeyDown(KeyCode.F9)) LoadBattle();
             if (InMenu && Sim.Finished)
             {
                 // El fondo del menú vuelve a empezar al poco de terminar.

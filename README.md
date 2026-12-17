@@ -2,7 +2,7 @@
 
 FPS/TPS independiente ambientado en la Guerra Civil española, con IA local. Primero, una batalla de 32 contra 32 divertida y con bots convincentes; la escala crece después. La guía está en [CLAUDE.md](CLAUDE.md) y el diseño en [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md).
 
-**Estado:** la simulación juega sola Conquista, Ofensiva y Asalto, guarda y carga batallas y lee escenarios desde archivos, con pruebas en .NET. El juego en Unity está escrito y **pendiente de abrirse en el editor**. Aún no hay medidas de rendimiento del juego. Lo comprobado de verdad está en [docs/VALIDATION.md](docs/VALIDATION.md).
+**Estado de la alfa 0.3:** la simulación juega sola Conquista, Ofensiva y Asalto, guarda y carga batallas y lee escenarios desde archivos, con pruebas en .NET. La candidata incorpora entrenamiento guiado y prepara la build 0.3.0. Quedan la prueba interactiva en Unity, la build de Windows y la medición de 32 contra 32. [Estado y pruebas](docs/VALIDATION.md)
 
 ## Primera vez en Windows
 

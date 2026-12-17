@@ -7,12 +7,14 @@ Meta: 60 FPS (16,67 ms) a 1440p en el PC del usuario, primero con 32 contra 32 y
 **NO MEDIDO.** Hace falta la build de Windows y la RTX 4080.
 
 1. Compila con **Frente 1936 → Compilar para Windows**.
-2. Ejecuta `BENCHMARK.bat`. Hace tres repeticiones por caso, con 15 s de calentamiento y 60 s de medida, a pantalla completa y sin sincronización vertical. Son unos 45 minutos.
+2. Ejecuta `BENCHMARK.bat`. El protocolo pide tres repeticiones por caso, 15 s de calentamiento y 60 s de captura a 2560 × 1440, en pantalla completa exclusiva y sin sincronización vertical.
 3. El resumen queda en `benchmarks/results/`.
 
-`BENCHMARK.bat --caso batalla_64_player` mide solo 32 contra 32 en primera persona, en unos 4 minutos. `--exploratorios` añade 500 combatientes. Los casos están en `benchmarks/spec.json`.
+`BENCHMARK.bat --caso batalla_64_player` mide solo 32 contra 32 en primera persona, en unos 4 minutos. La cámara observa a un soldado controlado por la IA y pasa al siguiente vivo si cae. `--exploratorios` añade el caso de 500 combatientes. Los casos y la semilla están en `benchmarks/spec.json`.
 
-Un caso cumple si el 95 % de los fotogramas baja de 16,67 ms. Si las repeticiones difieren más de un 10 %, se avisa.
+El jugador de Unity toma la resolución de la línea de comandos. El CSV registra la configuración efectiva, incluidos resolución, modo de pantalla, versión, distancia de dibujado, calidad, sombras y campo de visión. El lanzador devuelve un error si una repetición falla o el CSV discrepa del caso. Los archivos descartados quedan como `.csv.invalid` y el resumen explica el motivo. [Argumentos del jugador en Unity 6000.3](https://docs.unity.com/en-us/engine/6000.3/manual/unity-editor/command-line-arguments/player)
+
+La meta se evalúa con la mediana del p95 de las tres repeticiones válidas, con un límite de 16,67 ms. Con menos repeticiones, el resultado queda provisional. Si el FPS medio de las repeticiones difiere más de un 10 %, se avisa.
 
 Pendiente de añadir a la medida: tiempos separados de CPU y GPU, y memoria.
 

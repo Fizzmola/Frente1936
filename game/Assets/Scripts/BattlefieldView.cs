@@ -425,7 +425,10 @@ namespace Frente.Game
             Flush();
 
             figures = new Figure[session.Sim.Soldiers.Length];
-            foreach (Soldier s in session.Sim.Soldiers) figures[s.Id] = CreateFigure(s);
+            foreach (Soldier s in session.Sim.Soldiers)
+            {
+                figures[s.Id] = IsTrainingTarget(s) ? CreateTrainingTarget(s) : CreateFigure(s);
+            }
             ApplyDistance();
         }
 
@@ -937,6 +940,30 @@ namespace Frente.Game
         }
 
         /// <summary>Figura humana de unos 1,75 m: tronco, cuello, cabeza, piernas con rodilla y brazos con codo.</summary>
+        private bool IsTrainingTarget(Soldier s)
+        {
+            return session.Scenario.Config.Training && s.Side == 1;
+        }
+
+        private Figure CreateTrainingTarget(Soldier s)
+        {
+            Transform target = Pivot("Diana " + (s.SquadIndex + 1), root.transform, session.PositionOf(s.Id));
+            target.rotation = Quaternion.LookRotation(new Vector3((float)s.LookX, 0f, -(float)s.LookY));
+            Material woodGrain = Paint(new Color(0.33f, 0.21f, 0.12f));
+            Material canvas = Paint(new Color(0.89f, 0.8f, 0.59f));
+            Material ring = Paint(new Color(0.22f, 0.18f, 0.15f));
+            Material center = Paint(new Color(0.67f, 0.23f, 0.14f));
+            Part(Shapes.Cube, target, new Vector3(0f, 0.04f, 0f), new Vector3(0.72f, 0.08f, 0.48f), woodGrain);
+            Part(Shapes.Cube, target, new Vector3(0f, 0.63f, 0f), new Vector3(0.1f, 1.26f, 0.12f), woodGrain);
+            Part(Shapes.Cube, target, new Vector3(0f, 1.17f, 0.02f), new Vector3(0.65f, 0.72f, 0.10f), woodGrain);
+            Part(Shapes.Cube, target, new Vector3(0f, 1.17f, 0.075f), new Vector3(0.58f, 0.65f, 0.014f), canvas);
+            Part(Shapes.Hex, target, new Vector3(0f, 1.17f, 0.087f), new Vector3(0.48f, 0.014f, 0.48f), ring).localRotation = Quaternion.Euler(90f, 0f, 0f);
+            Part(Shapes.Hex, target, new Vector3(0f, 1.17f, 0.099f), new Vector3(0.32f, 0.014f, 0.32f), canvas).localRotation = Quaternion.Euler(90f, 0f, 0f);
+            Part(Shapes.Hex, target, new Vector3(0f, 1.17f, 0.111f), new Vector3(0.15f, 0.014f, 0.15f), center).localRotation = Quaternion.Euler(90f, 0f, 0f);
+            target.gameObject.SetActive(s.Alive);
+            return new Figure { Root = target.gameObject };
+        }
+
         private Figure CreateFigure(Soldier s)
         {
             Outfit o = Dress(s);
@@ -1070,6 +1097,7 @@ namespace Frente.Game
                 if (f.Root.activeSelf != s.Alive) f.Root.SetActive(s.Alive);
                 if (!s.Alive) continue;
                 f.Root.transform.position = session.PositionOf(s.Id);
+                if (f.Gun == null) continue;
                 Vector3 look = new Vector3((float)s.LookX, 0f, -(float)s.LookY);
                 if (look.sqrMagnitude > 0.001f) f.Root.transform.rotation = Quaternion.Slerp(f.Root.transform.rotation, Quaternion.LookRotation(look), dt * 12f);
                 Animate(f, s, dt, now);
@@ -1195,11 +1223,16 @@ namespace Frente.Game
         {
             if (root == null || session.Sim == null) return;
             if (e.Type == GameEvent.Shot) ShowShot(e);
-            else if (e.Type == GameEvent.Death) ShowFallen(e);
+            else if (e.Type == GameEvent.Death)
+            {
+                if (!IsTrainingTarget(session.Sim.Soldiers[e.A])) ShowFallen(e);
+            }
             else if (e.Type == GameEvent.Hit)
             {
-                Puff(session.ToWorld(e.X, e.Y) + Vector3.up * 1.1f, new Color(0.45f, 0.12f, 0.1f), 0.1f, 0.25f, 2f);
-                if (figures != null) figures[e.A].Flinch = 1f;
+                bool target = IsTrainingTarget(session.Sim.Soldiers[e.A]);
+                Color impact = target ? new Color(0.8f, 0.65f, 0.43f) : new Color(0.45f, 0.12f, 0.1f);
+                Puff(session.ToWorld(e.X, e.Y) + Vector3.up * 1.1f, impact, 0.1f, 0.25f, 2f);
+                if (!target && figures != null) figures[e.A].Flinch = 1f;
             }
         }
 
@@ -1207,7 +1240,7 @@ namespace Frente.Game
         private Vector3 MuzzleOf(Soldier s)
         {
             Figure f = figures == null ? null : figures[s.Id];
-            if (f != null && f.Root.activeSelf) return f.Weapon.position + f.Weapon.rotation * f.Gun.Muzzle;
+            if (f != null && f.Gun != null && f.Root.activeSelf) return f.Weapon.position + f.Weapon.rotation * f.Gun.Muzzle;
             float height = s.Prone ? 0.35f : s.Crouched ? 0.95f : 1.45f;
             return session.ToWorld(s.X, s.Y) + Vector3.up * height;
         }

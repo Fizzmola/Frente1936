@@ -97,7 +97,9 @@ namespace Frente.Game
                 case Page.Credits: Credits(content); break;
             }
             GUI.color = before;
-            Look.Text(new Rect(40f, height - 34f, 900f, 24f), "Alfa 0.2 · contenido provisional · Unity Personal · " + session.Message, Look.Tiny, Look.Pending);
+            string footer = "Alfa " + Application.version;
+            if (!string.IsNullOrEmpty(session.Message)) footer += " · " + session.Message;
+            Look.Text(new Rect(40f, height - 34f, 900f, 24f), footer, Look.Tiny, Look.Pending);
             Look.EndFrame();
         }
 
@@ -389,13 +391,17 @@ namespace Frente.Game
             Rect r = Inset(area, 24f);
             Look.Text(new Rect(r.x, r.y, r.width, 34f), "CAMPO DE ENTRENAMIENTO", Look.Heading, Look.Paper);
             Look.Text(new Rect(r.x, r.y + 50f, r.width, 200f),
-                "Un campo de tiro con tu escuadra y blancos a 50, 100, 150 y 200 metros. Los blancos no se mueven ni disparan, y reaparecen cada 12 segundos. Aciertos y bajas siguen las mismas reglas que en batalla.\n\nUn instructor te pide doce ejercicios: andar, correr, agacharte, tumbarte, apuntar, disparar, recargar, abatir blancos a cada distancia, dar una orden y cambiar de soldado.\n\nNada de lo que hagas aquí cuenta para el historial, las medallas ni la experiencia.",
+                "Practica con tu escuadra entre dianas a 50, 100, 150 y 200 metros. Las dianas abatidas reaparecen por tandas.\n\nCompleta doce ejercicios de movimiento, puntería y mando con la ayuda del instructor. El campo de tiro queda fuera del historial, las medallas y la experiencia.",
                 Look.Body, Look.Paper);
             if (Look.Button(new Rect(r.x, r.y + 260f, 380f, 48f), "Entrar al campo de tiro", true))
             {
                 Scenario drill = session.TrainingScenario();
                 if (drill != null)
                 {
+                    session.WantedSquad = 0;
+                    session.WantedKind = -1;
+                    session.WantLeader = true;
+                    session.TimeScale = 1f;
                     page = Page.Home;
                     session.StartBattle(drill, 0);
                 }

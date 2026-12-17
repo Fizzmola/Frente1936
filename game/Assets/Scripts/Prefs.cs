@@ -149,10 +149,10 @@ namespace Frente.Game
         }
 
         /// <summary>Aplica pantalla, calidad, fotogramas y volumen. La cámara y las luces leen el resto.</summary>
-        public static void Apply()
+        public static void Apply(bool applyDisplay = true)
         {
             Clamp();
-            if (!Application.isEditor)
+            if (applyDisplay && !Application.isEditor)
             {
                 FullScreenMode mode = Window == 0 ? FullScreenMode.FullScreenWindow : Window == 1 ? FullScreenMode.ExclusiveFullScreen : FullScreenMode.Windowed;
                 int w = Width > 0 ? Width : Screen.currentResolution.width;
