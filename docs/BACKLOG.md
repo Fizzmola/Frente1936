@@ -63,6 +63,7 @@
 | F03-024 | HECHA | 3 | COMPLEJO | Sector provisional de Belchite: plaza, calle en ruinas y patios | F03-021 | — |
 | F03-025 | HECHA | 3 | NORMAL | Belchite en Unity: ruinas, iglesia y puntos de cámara | F03-024, F03-020 | — |
 | F03-026 | PENDIENTE | 3 | COMPLEJO | Los bots usan el camión para llevar la escuadra al borde del pueblo | F03-022, F03-024 | — |
+| F03-027 | PENDIENTE | 3 | NORMAL | Cal y adoquines CC0 en el Belchite provisional | F03-025 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
@@ -165,3 +166,16 @@ Una escuadra sube al camión en su base, un bot conduce hasta un punto de desemb
 - (revision) En Unity, en espectador, ver una escuadra bot llegar en camión.
 
 **Notas:** Bloque 3 pedido por el usuario el 2026-12-17: primer sector de Belchite y camión de transporte. Primero subir, conducir y bajar en una partida normal.
+
+## F03-027 · Cal y adoquines CC0 en el Belchite provisional
+
+Importar dos texturas de color de Poly Haven a 1K verificadas y usarlas en la Plaza, la iglesia y las fachadas de las casas abiertas del Belchite provisional. Reusar las mallas estáticas y sus UV en metros. Registrar licencias y rutas de prueba.
+
+**Fuera de alcance:** Rediseñar escenarios, cambiar navegación, alterar otros mapas o añadir paquetes de renderizado.
+
+**Aceptación:**
+
+- (pruebas) Texturas y procedencia verificadas, compilación contra las firmas de Unity y pruebas del núcleo correctas.
+- (revision) En Unity, F6 muestra adoquín en la Plaza y F7 muestra cal con piedra vista en la fachada. Comparar distancias a pie de calle.
+
+**Notas:** El usuario autorizó reutilizar recursos comunitarios compatibles. Coste adicional 0 €.

@@ -4132,6 +4132,56 @@
       "revisiones": [],
       "notas": "Bloque 3 pedido por el usuario el 2026-12-17: primer sector de Belchite y camión de transporte. Primero subir, conducir y bajar en una partida normal.",
       "entorno": "cualquiera"
+    },
+    {
+      "id": "F03-027",
+      "titulo": "Cal y adoquines CC0 en el Belchite provisional",
+      "prioridad": 3,
+      "dependencias": [
+        "F03-025"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "Importar dos texturas de color de Poly Haven a 1K verificadas y usarlas en la Plaza, la iglesia y las fachadas de las casas abiertas del Belchite provisional. Reusar las mallas estáticas y sus UV en metros. Registrar licencias y rutas de prueba.",
+      "fuera_de_alcance": "Rediseñar escenarios, cambiar navegación, alterar otros mapas o añadir paquetes de renderizado.",
+      "archivos_previstos": [
+        "game/Assets/Scripts/BattlefieldView.cs",
+        "game/Assets/Resources/Belchite",
+        "docs/ASSET_LICENSES.md",
+        "docs/VALIDATION.md"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Texturas y procedencia verificadas, compilación contra las firmas de Unity y pruebas del núcleo correctas."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity, F6 muestra adoquín en la Plaza y F7 muestra cal con piedra vista en la fachada. Comparar distancias a pie de calle."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "El usuario autorizó reutilizar recursos comunitarios compatibles. Coste adicional 0 €.",
+      "entorno": "cualquiera"
     }
   ]
 }
