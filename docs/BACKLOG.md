@@ -67,7 +67,7 @@
 | F03-028 | PENDIENTE | 3 | COMPLEJO | El camión vacío vuelve a su base tras el desembarco | F03-026 | — |
 | F03-029 | HECHA | 1 | CRITICO | IA a pie: corregir casos torpes reproducibles en el Pueblo | F03-026 | — |
 | F03-030 | HECHA | 1 | NORMAL | Repaso de básicos del jugador: movimiento, posturas, apuntado, miras, recarga y sonido | F03-026 | — |
-| F03-031 | PENDIENTE | 2 | COMPLEJO | Mapa grande con planta común, leyenda y órdenes de jefe sobre sectores | F03-029 | — |
+| F03-031 | EN CURSO | 2 | COMPLEJO | Mapa grande con planta común, leyenda y órdenes de jefe sobre sectores | F03-029 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
