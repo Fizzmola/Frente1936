@@ -2779,6 +2779,317 @@
       ],
       "notas": "Caso señalado por el usuario al revisar F00-A11.",
       "entorno": "cualquiera"
+    },
+    {
+      "id": "F03-011",
+      "titulo": "Pueblo legible: calle principal, Plaza y puntos de cámara",
+      "prioridad": 1,
+      "dependencias": [
+        "F03-010"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "Que al entrar en village_32 se distingan el camino de tierra de la calle principal, las paredes encaladas y la zona de captura de la Plaza. Mejorar fachadas, suelo, luz y decoración sin cambiar rutas ni coberturas. Añadir puntos de cámara al escenario (orden 'camera') y dos en el Pueblo para comparar versiones.",
+      "fuera_de_alcance": "Interiores, destrucción, nuevas coberturas o muros, Belchite.",
+      "archivos_previstos": [
+        "src/Frente.Core/Scenario.cs",
+        "game/Assets/StreamingAssets/Scenarios/village_32.scenario",
+        "game/Assets/Scripts/BattlefieldView.cs",
+        "game/Assets/Scripts/CameraRig.cs",
+        "tests/Frente.Core.Tests/ScenarioTests.cs",
+        "docs/VALIDATION.md"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "La orden camera se lee, se valida, se escribe y no cambia la simulación (misma huella). village_32 conserva obstáculos y sectores."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity, Pueblo de pruebas: los dos puntos de cámara muestran calle principal y Plaza con camino, cal y zona de captura distinguibles."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Bloque 1 pedido por el usuario el 2026-12-17: Pueblo renovado, controles, clases y un arma nueva.",
+      "entorno": "cualquiera"
+    },
+    {
+      "id": "F03-012",
+      "titulo": "Sprint, postura y apuntado con ayuda visible",
+      "prioridad": 1,
+      "dependencias": [
+        "F03-011"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "Revisar cómo se sienten el sprint, el cambio de postura y el apuntado en primera y tercera persona y dejar los controles visibles en pantalla, con las teclas asignadas reales.",
+      "fuera_de_alcance": "Nuevas acciones, reglas de movimiento del núcleo salvo un error claro.",
+      "archivos_previstos": [
+        "game/Assets/Scripts/CameraRig.cs",
+        "game/Assets/Scripts/PlayerInput.cs",
+        "game/Assets/Scripts/Hud.cs",
+        "game/Assets/Scripts/BattlefieldView.cs"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "El proyecto compila contra las firmas de Unity y las pruebas del núcleo siguen pasando."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity: sprint, agacharse, tumbarse y apuntar se notan y la ayuda muestra las teclas reasignadas."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Bloque 1 pedido por el usuario el 2026-12-17: Pueblo renovado, controles, clases y un arma nueva.",
+      "entorno": "cualquiera"
+    },
+    {
+      "id": "F03-013",
+      "titulo": "Clase Sanitario en el núcleo",
+      "prioridad": 1,
+      "dependencias": [
+        "F03-010"
+      ],
+      "perfil": "CRITICO",
+      "objetivo": "Añadir la clase medic: venda a compañeros cercanos y deja a quien atiende con más vida que el vendaje propio. Los bots sanitarios atienden a heridos de su escuadra que conocen. Medir el efecto en las partidas autónomas.",
+      "fuera_de_alcance": "Reanimar caídos, camillas, interfaz de Unity.",
+      "archivos_previstos": [
+        "src/Frente.Core/Weapon.cs",
+        "src/Frente.Core/Soldier.cs",
+        "src/Frente.Core/Simulation.cs",
+        "src/Frente.Core/BotBrain.cs",
+        "src/Frente.Core/Scenario.cs",
+        "tests/Frente.Core.Tests/BattleTests.cs",
+        "docs/AI_BASELINE.md"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Un sanitario venda a un compañero quieto a su lado; no a enemigos ni a lejanos; instantáneas y escenarios con la clase. Victorias entre 45 y 55 % y atasco sin subir más de 0,2 puntos en los lotes de AI_BASELINE."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity, un bot sanitario atiende a un herido cercano."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Bloque 1 pedido por el usuario el 2026-12-17: Pueblo renovado, controles, clases y un arma nueva.",
+      "entorno": "cualquiera"
+    },
+    {
+      "id": "F03-014",
+      "titulo": "Sanitario jugable en Unity",
+      "prioridad": 1,
+      "dependencias": [
+        "F03-013",
+        "F03-012"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "Elegir Sanitario al desplegar, vendar a un compañero con la tecla de vendaje y verlo en la figura, el HUD y el sonido.",
+      "fuera_de_alcance": "Reglas nuevas del núcleo.",
+      "archivos_previstos": [
+        "game/Assets/Scripts/Hud.cs",
+        "game/Assets/Scripts/PlayerInput.cs",
+        "game/Assets/Scripts/BattlefieldView.cs",
+        "game/Assets/Scripts/BattleAudio.cs"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Compila contra las firmas de Unity y las pruebas del núcleo pasan."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity: desplegar como Sanitario, vendar a un compañero y ver el brazalete y el aviso."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Bloque 1 pedido por el usuario el 2026-12-17: Pueblo renovado, controles, clases y un arma nueva.",
+      "entorno": "cualquiera"
+    },
+    {
+      "id": "F03-015",
+      "titulo": "Granada de mano en el núcleo",
+      "prioridad": 1,
+      "dependencias": [
+        "F03-013"
+      ],
+      "perfil": "CRITICO",
+      "objetivo": "La clase de asalto lleva dos granadas por vida: se lanzan en arco, estallan tras una mecha y dañan en un radio que los muros tapan. Los bots las usan contra enemigos conocidos a cubierto. Medir el efecto en las partidas autónomas.",
+      "fuera_de_alcance": "Otras clases o explosivos, destrucción de muros.",
+      "archivos_previstos": [
+        "src/Frente.Core/Soldier.cs",
+        "src/Frente.Core/Simulation.cs",
+        "src/Frente.Core/BotBrain.cs",
+        "src/Frente.Core/StateCodec.cs",
+        "tests/Frente.Core.Tests/BattleTests.cs",
+        "docs/AI_BASELINE.md"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "El daño respeta radio y muros, no se lanza sin granadas, la instantánea la conserva y ningún bot apunta a enemigos que no conoce. Victorias entre 45 y 55 % y atasco sin subir más de 0,2 puntos."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity, un bot de asalto lanza una granada contra un parapeto."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Bloque 1 pedido por el usuario el 2026-12-17: Pueblo renovado, controles, clases y un arma nueva.",
+      "entorno": "cualquiera"
+    },
+    {
+      "id": "F03-016",
+      "titulo": "Granada jugable: modelo, sonido y lanzamiento",
+      "prioridad": 1,
+      "dependencias": [
+        "F03-015",
+        "F03-014"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "Modelo procedimental de granada en la mano y en vuelo, animación de lanzamiento, mecha, explosión con polvo y sonido generado, y tecla propia.",
+      "fuera_de_alcance": "Recursos externos de pago o sin licencia clara.",
+      "archivos_previstos": [
+        "game/Assets/Scripts/Gunsmith.cs",
+        "game/Assets/Scripts/HeldWeapon.cs",
+        "game/Assets/Scripts/BattlefieldView.cs",
+        "game/Assets/Scripts/BattleAudio.cs",
+        "game/Assets/Scripts/PlayerInput.cs",
+        "game/Assets/Scripts/Hud.cs"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Compila contra las firmas de Unity y las pruebas del núcleo pasan."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity: lanzar una granada como Asalto, verla volar y estallar, y oírla."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Bloque 1 pedido por el usuario el 2026-12-17: Pueblo renovado, controles, clases y un arma nueva.",
+      "entorno": "cualquiera"
     }
   ]
 }

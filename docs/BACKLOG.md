@@ -47,6 +47,12 @@
 | F03-010 | HECHA | 2 | NORMAL | Respetar el puesto elegido al desplegar | F03-004, F02-011 | — |
 | F00-A11 | HECHA | 1 | LIGERO | Arranque real en sesiones de la nube | F00-A10 | — |
 | F00-A12 | HECHA | 1 | LIGERO | Exigir el SDK 10 de .NET en el arranque de la nube | F00-A11 | — |
+| F03-011 | PENDIENTE | 1 | NORMAL | Pueblo legible: calle principal, Plaza y puntos de cámara | F03-010 | — |
+| F03-012 | PENDIENTE | 1 | NORMAL | Sprint, postura y apuntado con ayuda visible | F03-011 | — |
+| F03-013 | PENDIENTE | 1 | CRITICO | Clase Sanitario en el núcleo | F03-010 | — |
+| F03-014 | PENDIENTE | 1 | NORMAL | Sanitario jugable en Unity | F03-013, F03-012 | — |
+| F03-015 | PENDIENTE | 1 | CRITICO | Granada de mano en el núcleo | F03-013 | — |
+| F03-016 | PENDIENTE | 1 | NORMAL | Granada jugable: modelo, sonido y lanzamiento | F03-015, F03-014 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
@@ -110,3 +116,81 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
+
+## F03-011 · Pueblo legible: calle principal, Plaza y puntos de cámara
+
+Que al entrar en village_32 se distingan el camino de tierra de la calle principal, las paredes encaladas y la zona de captura de la Plaza. Mejorar fachadas, suelo, luz y decoración sin cambiar rutas ni coberturas. Añadir puntos de cámara al escenario (orden 'camera') y dos en el Pueblo para comparar versiones.
+
+**Fuera de alcance:** Interiores, destrucción, nuevas coberturas o muros, Belchite.
+
+**Aceptación:**
+
+- (pruebas) La orden camera se lee, se valida, se escribe y no cambia la simulación (misma huella). village_32 conserva obstáculos y sectores.
+- (revision) En Unity, Pueblo de pruebas: los dos puntos de cámara muestran calle principal y Plaza con camino, cal y zona de captura distinguibles.
+
+**Notas:** Bloque 1 pedido por el usuario el 2026-12-17: Pueblo renovado, controles, clases y un arma nueva.
+
+## F03-012 · Sprint, postura y apuntado con ayuda visible
+
+Revisar cómo se sienten el sprint, el cambio de postura y el apuntado en primera y tercera persona y dejar los controles visibles en pantalla, con las teclas asignadas reales.
+
+**Fuera de alcance:** Nuevas acciones, reglas de movimiento del núcleo salvo un error claro.
+
+**Aceptación:**
+
+- (pruebas) El proyecto compila contra las firmas de Unity y las pruebas del núcleo siguen pasando.
+- (revision) En Unity: sprint, agacharse, tumbarse y apuntar se notan y la ayuda muestra las teclas reasignadas.
+
+**Notas:** Bloque 1 pedido por el usuario el 2026-12-17: Pueblo renovado, controles, clases y un arma nueva.
+
+## F03-013 · Clase Sanitario en el núcleo
+
+Añadir la clase medic: venda a compañeros cercanos y deja a quien atiende con más vida que el vendaje propio. Los bots sanitarios atienden a heridos de su escuadra que conocen. Medir el efecto en las partidas autónomas.
+
+**Fuera de alcance:** Reanimar caídos, camillas, interfaz de Unity.
+
+**Aceptación:**
+
+- (pruebas) Un sanitario venda a un compañero quieto a su lado; no a enemigos ni a lejanos; instantáneas y escenarios con la clase. Victorias entre 45 y 55 % y atasco sin subir más de 0,2 puntos en los lotes de AI_BASELINE.
+- (revision) En Unity, un bot sanitario atiende a un herido cercano.
+
+**Notas:** Bloque 1 pedido por el usuario el 2026-12-17: Pueblo renovado, controles, clases y un arma nueva.
+
+## F03-014 · Sanitario jugable en Unity
+
+Elegir Sanitario al desplegar, vendar a un compañero con la tecla de vendaje y verlo en la figura, el HUD y el sonido.
+
+**Fuera de alcance:** Reglas nuevas del núcleo.
+
+**Aceptación:**
+
+- (pruebas) Compila contra las firmas de Unity y las pruebas del núcleo pasan.
+- (revision) En Unity: desplegar como Sanitario, vendar a un compañero y ver el brazalete y el aviso.
+
+**Notas:** Bloque 1 pedido por el usuario el 2026-12-17: Pueblo renovado, controles, clases y un arma nueva.
+
+## F03-015 · Granada de mano en el núcleo
+
+La clase de asalto lleva dos granadas por vida: se lanzan en arco, estallan tras una mecha y dañan en un radio que los muros tapan. Los bots las usan contra enemigos conocidos a cubierto. Medir el efecto en las partidas autónomas.
+
+**Fuera de alcance:** Otras clases o explosivos, destrucción de muros.
+
+**Aceptación:**
+
+- (pruebas) El daño respeta radio y muros, no se lanza sin granadas, la instantánea la conserva y ningún bot apunta a enemigos que no conoce. Victorias entre 45 y 55 % y atasco sin subir más de 0,2 puntos.
+- (revision) En Unity, un bot de asalto lanza una granada contra un parapeto.
+
+**Notas:** Bloque 1 pedido por el usuario el 2026-12-17: Pueblo renovado, controles, clases y un arma nueva.
+
+## F03-016 · Granada jugable: modelo, sonido y lanzamiento
+
+Modelo procedimental de granada en la mano y en vuelo, animación de lanzamiento, mecha, explosión con polvo y sonido generado, y tecla propia.
+
+**Fuera de alcance:** Recursos externos de pago o sin licencia clara.
+
+**Aceptación:**
+
+- (pruebas) Compila contra las firmas de Unity y las pruebas del núcleo pasan.
+- (revision) En Unity: lanzar una granada como Asalto, verla volar y estallar, y oírla.
+
+**Notas:** Bloque 1 pedido por el usuario el 2026-12-17: Pueblo renovado, controles, clases y un arma nueva.
