@@ -4487,15 +4487,52 @@
           "texto": "En Unity, en espectador, seguir al bot del caso con la misma semilla y ver el comportamiento corregido (STATUS)."
         }
       ],
-      "estado": "EN CURSO",
+      "estado": "HECHA",
       "intentos": {
         "total": 1,
         "correctivos": 0
       },
       "rama": "task/F03-029-ia-a-pie-corregir-casos-torpes-reproduci",
       "bloqueos": [],
-      "evidencia": [],
-      "revisiones": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-17T15:10:44+00:00",
+          "intento": 1,
+          "agente": "sesión interactiva (remoto)",
+          "modelo_observado": null,
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "IA a pie: con una amenaza conocida o recordada (20 s), el bot va a la casilla protegida más cercana a su puesto en vez de al puesto descubierto, y el Apoyo que va a rehacer la barricada no da media vuelta por una amenaza solo recordada. Semillas 61-66: idas y vueltas avanzar/cubrirse 665 -> 395, al rehacer 13 -> 0 (FootAiTests). Pueblo 600 partidas: expuesto 4,59 -> 4,35 s, a cubierto 33,7 -> 37,1 %, atasco 3,62 -> 3,44 %, rehechas 0,11 -> 0,33; 1000 partidas 53,3 % bando 0. Otros cuatro escenarios con más cobertura. Ver STATUS punto 13 (semilla 61, Plaza).",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            "docs/AI_BASELINE.md",
+            "docs/VALIDATION.md",
+            "src/Frente.Core/BotBrain.cs",
+            "tests/Frente.Core.Tests/FootAiTests.cs"
+          ],
+          "pruebas": [
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 0,
+              "final": "Determining projects to restore...\n  All projects are up-to-date for restore.\n  Frente.Core -> <repo>/artifacts/bin/Frente.Core/debug/Frente.Core.dll\n<repo>/tests/Frente.Core.Tests/FootAiTests.cs(32,28): warning xUnit1013: Public method 'PingPong' on test class 'FootAiTests' should be marked as a Theory. Reduce the visibility of the method, or add a Theory attribute to the method. (https://xunit.net/xunit.analyzers/rules/xUnit1013) [<repo>/tests/Frente.Core.Tests/Frente.Core.Tests.csproj]\n  Frente.Core.Tests -> <repo>/artifacts/bin/Frente.Core.Tests/debug/Frente.Core.Tests.dll\nTest run for <repo>/artifacts/bin/Frente.Core.Tests/debug/Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\nVSTest version 18.0.2 (x64)\n\nStarting test execution, please wait...\nA total of 1 test files matched the specified pattern.\n\nPassed!  - Failed:     0, Passed:    90, Skipped:     0, Total:    90, Duration: 52 s - Frente.Core.Tests.dll (net10.0)\nVSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project."
+            },
+            {
+              "orden": "dotnet build tests/Unity.CompileCheck",
+              "codigo": 0,
+              "final": "Determining projects to restore...\n  All projects are up-to-date for restore.\n  Frente.Core -> <repo>/artifacts/bin/Frente.Core/debug/Frente.Core.dll\n  Unity.CompileCheck -> <repo>/artifacts/bin/Unity.CompileCheck/debug/Unity.CompileCheck.dll\n\nBuild succeeded.\n    0 Warning(s)\n    0 Error(s)\n\nTime Elapsed 00:00:01.58"
+            },
+            {
+              "orden": "{python} -m unittest discover -s tests/benchmarks",
+              "codigo": 0,
+              "final": ".............\n----------------------------------------------------------------------\nRan 13 tests in 3.128s\n\nOK"
+            }
+          ]
+        }
+      ],
+      "revisiones": [
+        "En Unity, en espectador, seguir al bot del caso con la misma semilla y ver el comportamiento corregido (STATUS)."
+      ],
       "notas": "Bloque 1 pedido por el usuario el 2026-12-17 (PRODUCT_PRIORITIES, «Qué debe mejorar en los bots»).",
       "entorno": "cualquiera"
     },

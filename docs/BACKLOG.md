@@ -65,7 +65,7 @@
 | F03-026 | HECHA | 3 | COMPLEJO | Los bots usan el camión para llevar la escuadra al borde del pueblo | F03-022, F03-024 | — |
 | F03-027 | HECHA | 3 | NORMAL | Cal y adoquines CC0 en el Belchite provisional | F03-025 | — |
 | F03-028 | PENDIENTE | 3 | COMPLEJO | El camión vacío vuelve a su base tras el desembarco | F03-026 | — |
-| F03-029 | EN CURSO | 1 | CRITICO | IA a pie: corregir casos torpes reproducibles en el Pueblo | F03-026 | — |
+| F03-029 | HECHA | 1 | CRITICO | IA a pie: corregir casos torpes reproducibles en el Pueblo | F03-026 | — |
 | F03-030 | PENDIENTE | 1 | NORMAL | Repaso de básicos del jugador: movimiento, posturas, apuntado, miras, recarga y sonido | F03-026 | — |
 | F03-031 | PENDIENTE | 2 | COMPLEJO | Mapa grande con planta común, leyenda y órdenes de jefe sobre sectores | F03-029 | — |
 
@@ -144,19 +144,6 @@ Tras bajar la escuadra, un bot del bando (o el propio conductor, que luego vuelv
 - (revision) En Unity, en espectador, ver el camión volver vacío a la base y salir otra vez.
 
 **Notas:** Límite medido en F03-026: el camión se queda en el desembarco y casi solo hace un viaje.
-
-## F03-029 · IA a pie: corregir casos torpes reproducibles en el Pueblo
-
-Reproducir con semilla y motivo uno o dos comportamientos torpes visibles de los bots a pie en el Pueblo (amontonarse, dar vueltas ante un paso cerrado, quedarse expuestos o ignorar la orden), corregirlos con las reglas existentes y comparar la misma semilla antes y después.
-
-**Fuera de alcance:** Nuevas acciones de IA, conocimiento que el bot no haya percibido, cambios de mapa.
-
-**Aceptación:**
-
-- (pruebas) Cada caso corregido tiene una prueba con su semilla que fallaba antes; el Pueblo mantiene equilibrio entre 45 y 55 % y no empeora atasco ni exposición; escenarios sin el caso conservan resultados razonables.
-- (revision) En Unity, en espectador, seguir al bot del caso con la misma semilla y ver el comportamiento corregido (STATUS).
-
-**Notas:** Bloque 1 pedido por el usuario el 2026-12-17 (PRODUCT_PRIORITIES, «Qué debe mejorar en los bots»).
 
 ## F03-030 · Repaso de básicos del jugador: movimiento, posturas, apuntado, miras, recarga y sonido
 
