@@ -44,7 +44,7 @@
 | F02-013 | HECHA | 2 | COMPLEJO | Combate en calles | F02-010 | — |
 | F03-008 | HECHA | 2 | NORMAL | Heridas y vendaje | — | — |
 | F03-009 | HECHA | 2 | LIGERO | Documentar la alfa 0.3 | F03-007 | — |
-| F03-010 | PENDIENTE | 2 | NORMAL | Respetar el puesto elegido al desplegar | F03-004, F02-011 | — |
+| F03-010 | EN CURSO | 2 | NORMAL | Respetar el puesto elegido al desplegar | F03-004, F02-011 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
