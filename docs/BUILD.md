@@ -12,7 +12,7 @@
 1. Abrir `game/` con Unity 6000.3.23f1 (Unity Hub → Projects → Add → Add project from disk).
 2. Esperar a que termine la importación. La consola no debe mostrar errores.
 3. Menú **Frente 1936 → Compilar para Windows**.
-4. Resultado: `build/windows/Frente1936.exe` en la raíz del repositorio. La carpeta `build/` no se versiona.
+4. El ejecutable `build/windows/Frente1936.exe` se genera en la raíz del repositorio. El menú muestra la versión del proyecto, 0.3.0 para esta candidata. La carpeta `build/` queda fuera de Git.
 
 `BuildTool.BuildWindows` crea `Assets/Scenes/Main.unity` vacía si no existe: el juego se monta solo al cargar cualquier escena (`GameSession`, `RuntimeInitializeOnLoadMethod`). Usa Mono; IL2CPP se comparará cuando haya medidas.
 

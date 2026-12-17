@@ -76,7 +76,6 @@ namespace Frente.Editor
             KeepRuntimeShaders();
             PlayerSettings.companyName = "Frente 1936";
             PlayerSettings.productName = "Frente 1936";
-            PlayerSettings.bundleVersion = "0.2.0";
             PlayerSettings.runInBackground = true;
             // Mono no necesita módulos adicionales en Windows. IL2CPP se comparará cuando haya medidas.
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);

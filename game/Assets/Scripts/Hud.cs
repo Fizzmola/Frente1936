@@ -61,7 +61,7 @@ namespace Frente.Game
 
         private void Update()
         {
-            if (session.Sim == null || session.InMenu) return;
+            if (session.Sim == null || session.InMenu || session.Benchmarking) return;
             if (Input.GetKeyDown(KeyCode.F1)) diagnosis = !diagnosis;
             if (Keys.Down(Act.Interface))
             {

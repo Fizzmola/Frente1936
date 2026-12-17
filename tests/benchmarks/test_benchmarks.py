@@ -3,6 +3,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 RAIZ = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RAIZ / "benchmarks"))
@@ -26,9 +27,38 @@ class Pruebas(unittest.TestCase):
 
     def test_la_orden_lleva_los_argumentos_que_lee_el_juego(self):
         codigo = (RAIZ / "game/Assets/Scripts/FrameBenchmark.cs").read_text(encoding="utf-8")
-        for a in ("-benchmark", "-side", "-view", "-seconds", "-output"):
-            self.assertIn(a, run.orden("x", SPEC, SPEC["casos"][0], "y"))
+        argumentos = run.orden("x", SPEC, SPEC["casos"][0], "y")
+        for a in ("-benchmark", "-side", "-view", "-seed", "-warmup", "-seconds", "-output"):
+            self.assertIn(a, argumentos)
             self.assertIn('"' + a + '"', codigo)
+        for clave, valor in {
+            "-seed": SPEC["semilla"], "-warmup": SPEC["calentamiento_s"],
+            "-seconds": SPEC["medicion_s"], "-window-mode": "exclusive",
+        }.items():
+            self.assertEqual(argumentos[argumentos.index(clave) + 1], str(valor))
+
+    def test_descarta_una_medicion_de_otra_resolucion_o_incompleta(self):
+        caso = SPEC["casos"][0]
+        spec = dict(SPEC, medicion_s=1, resolucion=[2560, 1440])
+        cabecera = (
+            "# resolucion;2560x1440;modo_pantalla;ExclusiveFullScreen\n"
+            "# escenario;conquest_32;combatientes;20\n"
+            "# semilla;7;vista;free;calentamiento_s;15;duracion_s;1\nms\n"
+        )
+        with tempfile.TemporaryDirectory() as d:
+            ruta = Path(d) / f"{caso['id']}.1.csv"
+            ruta.write_text(cabecera + "10\n" * 100, encoding="utf-8")
+            run.validar_repeticion(ruta, spec, caso)
+            ruta.write_text(cabecera + "9\n" * 100, encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "duración"):
+                run.validar_repeticion(ruta, spec, caso)
+            ruta.write_text(cabecera.replace("2560x1440", "1920x1080") + "10\n" * 100, encoding="utf-8")
+            with patch.object(run.subprocess, "run") as lanzar:
+                aviso = run.medir_repeticion("juego.exe", spec, caso, ruta)
+                self.assertTrue(lanzar.call_args.kwargs["check"])
+            self.assertIn("1920x1080", aviso)
+            self.assertFalse(ruta.exists())
+            self.assertTrue(ruta.with_suffix(".csv.invalid").exists())
 
     def test_percentiles_y_fps_reales(self):
         r = analyze.resumir([10.0] * 98 + [50.0, 100.0])

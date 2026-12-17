@@ -108,7 +108,7 @@ namespace Frente.Game
                 cam.farClipPlane = Prefs.DrawDistance + 150f;
                 view.ApplyDistance();
             }
-            if (session.Sim == null || session.InMenu) return;
+            if (session.Sim == null || session.InMenu || session.Benchmarking) return;
             bool free = !session.Paused && !session.AwaitingDeploy;
             if (free && Keys.Down(Act.View)) ToggleView();
             if (free && Keys.Down(Act.Spectate)) ToggleFree();
@@ -254,7 +254,7 @@ namespace Frente.Game
             }
             else if (Mode == ViewMode.Free || subject < 0 || !session.Sim.Soldiers[subject].Alive)
             {
-                Fly();
+                if (!session.Benchmarking) Fly();
             }
             else
             {

@@ -28,10 +28,12 @@
 
 ## Siguiente
 
-Comprobar el campo de tiro y Conquista 32 contra 32 en Unity, compilar el ejecutable y medirlo. Preparar las referencias cartográficas de Belchite mientras se completa esa validación.
+Comprobar el campo de tiro y Conquista 32 contra 32 en Unity 6000.3.23f1, compilar el ejecutable desde el menú y ejecutar `BENCHMARK.bat --caso batalla_64_player`. Registrar el resultado antes de cerrar F01-001 y retomar F03-001.
 
 ## Alfa 0.3 (17-12-2026, en curso)
 
 - Hecho: armas con manos y animaciones, soldados articulados, escenario con más detalle y sonidos, medallas y estadísticas por clase, y catálogo histórico (`data/history`, [HISTORICAL_RESEARCH.md](HISTORICAL_RESEARCH.md)).
 - F02-010 ya estaba implementada en `7f31672`. La repetición de 100 partidas confirmó 17,11 cambios por bot y minuto y un 84 % de acierto del líder a mitad de partida. La cola refleja el cierre.
 - F03-005 usa la tipografía de la interfaz de Unity y añade dianas 3D originales, órdenes de práctica desde el despliegue y un instructor que reinicia los ejercicios al cargar o iniciar otra sesión. Revisión interactiva pendiente.
+- F03-006 comprobó la hoja 0440 y dejó un plan de contraste de fuentes para Belchite. El recorte y la fecha jugable siguen por decidir. [Preparación de Belchite](BELCHITE.md)
+- F03-007 prepara la build como 0.3.0 y comprueba que las mediciones de Windows coincidan con el protocolo solicitado. El proceso de build y la primera medición de GPU siguen pendientes. [Protocolo de rendimiento](PERFORMANCE.md)

@@ -97,7 +97,9 @@ namespace Frente.Game
                 case Page.Credits: Credits(content); break;
             }
             GUI.color = before;
-            Look.Text(new Rect(40f, height - 34f, 900f, 24f), "Alfa 0.2 · contenido provisional · Unity Personal · " + session.Message, Look.Tiny, Look.Pending);
+            string footer = "Alfa " + Application.version;
+            if (!string.IsNullOrEmpty(session.Message)) footer += " · " + session.Message;
+            Look.Text(new Rect(40f, height - 34f, 900f, 24f), footer, Look.Tiny, Look.Pending);
             Look.EndFrame();
         }
 
