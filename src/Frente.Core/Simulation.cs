@@ -67,6 +67,8 @@ namespace Frente.Core
         /// <summary>F03-015: granadas lanzadas y heridos por su explosión.</summary>
         public int GrenadesThrown;
         public int GrenadeHits;
+        /// <summary>De esos heridos, los del bando de quien la lanzó.</summary>
+        public int GrenadeFriendlyHits;
         /// <summary>F03-013: vendajes completados a otro compañero por un sanitario, y a uno mismo.</summary>
         public int MedicTreatments;
         public int SelfBandages;
@@ -622,6 +624,7 @@ namespace Frente.Core
                     t.PendingDamage += damage;
                     t.PendingFrom = g.Owner;
                     Metrics.GrenadeHits++;
+                    if (t.Side == g.Side) Metrics.GrenadeFriendlyHits++;
                     Events.Add(new GameEvent(Tick, GameEvent.Hit, t.Id, g.Owner, t.X, t.Y));
                 }
             }

@@ -299,3 +299,17 @@ Pruebas reales (nube):
 NO probado (requiere Unity): nada visual ni sonoro está verificado; las proporciones del brazalete, la bolsa, el mosquetón y la pose agachada pueden necesitar ajuste. El sanitario no gira hacia el herido, solo se agacha y baja la cabeza.
 
 Ruta corta en Unity: Menú → Pueblo de pruebas → Conquista → elegir clase Sanitario en el despliegue → buscar a un compañero herido (vida < 60 para la cruz; < 85 para poder vendarlo, a ≤ 2 m) → comprobar la cruz roja sobre él, la indicación con la tecla de vendar, la barra de 3 s, el aviso «Has vendado a …» y el sonido de venda; en tercera persona, mirar brazalete, bolsa y mosquetón (más corto que el Mauser).
+
+## F03-015: granada de mano en el núcleo (17-12-2026)
+
+Comprobado en la nube:
+
+| Prueba | Resultado |
+|---|---|
+| `dotnet test tests/Frente.Core.Tests` | 59 de 59. Vuelo y caída donde se apunta, mecha de 4 s, daño según la distancia, muro alto que detiene el lanzamiento y tapa la onda, dos por vida con pausa entre lanzamientos, solo la clase de asalto las lleva, una baja propia no cuenta y la granada en el aire sobrevive a guardar y cargar. El bot solo lanza contra un enemigo que conoce, parapetado, y nunca con compañeros cerca del punto de caída |
+| `dotnet build tests/Unity.CompileCheck` | 0 errores, 0 avisos |
+| Partidas autónomas | Ver [AI_BASELINE.md](AI_BASELINE.md#f03-015-granada-de-mano-17-12-2026) |
+
+Los guardados pasan a la versión 6 de estado: los de 3, 4 y 5 se siguen leyendo campo a campo, sin probar con archivos reales anteriores.
+
+Pendiente en Unity: F03-016 le da modelo, lanzamiento, explosión y sonido. Hasta entonces, los eventos `GrenadeThrown` y `Explosion` no se dibujan y un bot de asalto puede herir sin que se vea la granada.

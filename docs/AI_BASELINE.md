@@ -185,3 +185,21 @@ Vendajes por partida: unos 11 de sanitario a compañero y 61–67 propios (Conqu
 Cumple el criterio de la tarea: victorias entre 45 y 55 % y atasco sin subir más de 0,2 puntos. En Ofensiva el atasco sube justo 0,20 puntos: está en el límite.
 
 **A vigilar:** en el Pueblo, quien va por delante a mitad de partida gana más a menudo (del 79,5 % a 84–86 %): curar ayuda algo más a quien ya domina. En Conquista 32 no se aprecia. Conviene repetir esta medida al añadir la granada (F03-015).
+
+## F03-015: granada de mano (17-12-2026)
+
+La clase de asalto lleva dos granadas por vida. Se lanzan hacia donde se mira, de 5 a 30 m; un muro alto las detiene y caen delante. Estallan a los 4 s del lanzamiento: daño pleno (110) hasta 2 m, que baja hasta 0 a 7 m. Los muros altos tapan la onda; agachado o tumbado tras una cobertura baja se recibe el 35 %. Todos a 12 m o menos con línea libre reciben supresión. Hieren también a los propios, pero esa baja no cuenta para quien la lanzó. El bot de asalto lanza solo contra un enemigo que conoce, a 9-26 m, parapetado y sin muros altos en medio. No lo hace si algún compañero está a menos de 9 m de donde caerá, y deja 12 s entre una granada y la siguiente.
+
+Medido en la nube con `src/Frente.Headless` (Release), mismas semillas. «Antes» es el develop de F03-014 (ya con Sanitario).
+
+| Lote | Victorias antes · ahora | Atasco antes · ahora | Líder a mitad antes · ahora |
+|---|---|---|---|
+| Pueblo, 61–260 | 100–100 · 105–95 | 3,42 % · 3,38 % | 84 % · 83 % |
+| Pueblo, 261–460 | 102–98 · 113–87 | 3,42 % · 3,35 % | 86 % · 83,5 % |
+| Pueblo, 461–660 | 106–94 · 98–102 | 3,40 % · 3,32 % | 84,5 % · 85 % |
+| Conquista 32, 1–400 | 192–208 · 201–199 | 3,19 % · 3,14 % | 86 % · 86 % |
+| Ofensiva, 61–260 | 109–91 · 100–100 | 3,68 % · 3,60 % | — |
+
+Granadas por partida: 16,8 en el Pueblo, unas 9 en Conquista 32 y 2,5 en Ofensiva. En el Pueblo hieren a 25 por partida, y 1,9 de ellos son del propio bando: los compañeros se mueven después del lanzamiento.
+
+Las victorias del bando 0 en el Pueblo, sumando los tres lotes, son 316 de 600 (52,7 %; antes 51,3 %). El segundo lote solo, con un 56,5 %, supera el 55 %; el tercero lo compensa. Atasco a la baja en todos los lotes y la ventaja de quien va por delante en el Pueblo, algo menor. Cumple el criterio de la tarea.
