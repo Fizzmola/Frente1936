@@ -113,6 +113,7 @@ namespace Frente.Game
             if (free && Keys.Down(Act.View)) ToggleView();
             if (free && Keys.Down(Act.Spectate)) ToggleFree();
             if (session.Seat == null) Spectate();
+            if (free && Mode == ViewMode.Free) JumpToScenarioCamera();
             FollowNewSoldier();
             bool captured = Cursor.lockState == CursorLockMode.Locked;
             bool controlling = session.Seat != null && session.Seat.SoldierId >= 0;
@@ -168,6 +169,30 @@ namespace Frente.Game
             if (Input.GetKeyDown(KeyCode.Alpha2)) session.TimeScale = 2f;
             if (Input.GetKeyDown(KeyCode.Alpha3)) session.TimeScale = 4f;
             DirectorCut();
+        }
+
+        /// <summary>Teclas de los puntos de cámara del escenario 1 a 4. F5 y F9 ya guardan y cargan la batalla.</summary>
+        private static readonly KeyCode[] CameraKeys = { KeyCode.F6, KeyCode.F7, KeyCode.F8, KeyCode.F10 };
+
+        /// <summary>
+        /// Cámara libre: salta a un punto de cámara del escenario. Las coordenadas del núcleo pasan a Unity con
+        /// z = alto - y; el rumbo del núcleo (0 = +y, 90 = +x) es yaw = 180 - rumbo.
+        /// </summary>
+        private void JumpToScenarioCamera()
+        {
+            if (session.Scenario == null) return;
+            for (int i = 0; i < CameraKeys.Length && i < session.Scenario.Cameras.Count; i++)
+            {
+                if (!Input.GetKeyDown(CameraKeys[i])) continue;
+                ScenarioCamera point = session.Scenario.Cameras[i];
+                Director = false;
+                Watched = -1;
+                Yaw = 180f - (float)point.Heading;
+                Pitch = (float)point.Pitch;
+                cam.transform.position = new Vector3((float)point.X, (float)point.Height, (float)(session.Sim.World.Height - point.Y));
+                cam.transform.rotation = Quaternion.Euler(Pitch, Yaw, 0f);
+                session.Say("Cámara " + (i + 1) + ": " + point.Name);
+            }
         }
 
         /// <summary>La cámara automática salta a quien acaba de acertar, si el actual lleva rato quieto.</summary>
