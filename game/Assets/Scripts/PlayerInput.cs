@@ -245,7 +245,10 @@ namespace Frente.Game
             }
         }
 
-        /// <summary>Q o botón central: pulsar marca el sector que se mira (orden a la escuadra); mantener abre el mapa de órdenes.</summary>
+        /// <summary>
+        /// Q o botón central. Pulsar: cualquier soldado marca al enemigo que tiene delante (lo sabe su escuadra cercana);
+        /// sin enemigo delante, el jefe ordena ir al sector que mira. Mantener: el jefe abre el mapa de órdenes.
+        /// </summary>
         private void Mark()
         {
             bool down = Keys.Down(Act.Mark) || Input.GetMouseButtonDown(2);
@@ -257,17 +260,25 @@ namespace Frente.Game
             }
             if (down && !Busy) markSince = Time.unscaledTime;
             if (markSince < 0f) return;
+            Soldier me = session.Sim.Soldiers[session.Seat.SoldierId];
+            bool leader = me.Role == Role.Leader;
             if (held && Time.unscaledTime - markSince > 0.35f)
             {
                 markSince = -1f;
-                OpenMap(true);
+                if (leader) OpenMap(true);
+                else session.Say("Solo el jefe de escuadra (★) da órdenes; tú puedes marcar enemigos");
             }
             else if (!held)
             {
                 markSince = -1f;
-                int sector = LookedSector();
-                if (sector < 0) session.Say("No miras hacia ningún sector en disputa");
-                else Order(Simulation.OrderSector, sector);
+                if (session.Sim.Spot(GameSession.PlayerId, me.Id) >= 0)
+                {
+                    session.Say("¡Enemigo marcado! Lo sabe tu escuadra cercana");
+                    return;
+                }
+                int sector = leader ? LookedSector() : -1;
+                if (sector >= 0) Order(Simulation.OrderSector, sector);
+                else session.Say(leader ? "No miras a ningún enemigo ni a un sector en disputa" : "No ves a ningún enemigo delante");
             }
         }
 

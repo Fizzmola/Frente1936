@@ -38,6 +38,8 @@ namespace Frente.Core
         /// <summary>Revisión 5: un Apoyo deja una caja de munición (A el Apoyo) o reparte un cargador (A quien lo recibe, B el Apoyo).</summary>
         public const int AmmoBoxPlaced = 20;
         public const int Resupplied = 21;
+        /// <summary>Revisión 5: A el enemigo marcado, B quien lo marca.</summary>
+        public const int Spotted = 22;
 
         public readonly int Tick;
         public readonly int Type;
@@ -122,6 +124,7 @@ namespace Frente.Core
         public int Resupplies;
         public int DryReloads;
         public int Loots;
+        public int Spots;
     }
 
     /// <summary>
@@ -460,6 +463,7 @@ namespace Frente.Core
                 if (phase % 20 == 0) perception.Share(Squads[i], Tick);
                 if (phase % 10 == 0) Squads[i].Update(World, Tick);
             }
+            SniperCallouts();
             if (replan || Tick % 100 == 0)
             {
                 replan = false;

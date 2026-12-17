@@ -182,6 +182,8 @@ namespace Frente.Game
             return null;
         }
 
+        private float spotToldAt = -100f;
+
         private void OnEvent(GameEvent e)
         {
             if (session.InMenu) return;
@@ -196,6 +198,12 @@ namespace Frente.Game
             else if (e.Type == GameEvent.Bandaged && e.A == me)
             {
                 Tell(e.B >= 0 ? "Te ha vendado un sanitario" : "Vendaje completado", Look.Good);
+            }
+            else if (e.Type == GameEvent.Spotted && me >= 0 && e.B != me && session.Sim.Soldiers[e.B].Side == session.Sim.Soldiers[me].Side
+                && session.Sim.Soldiers[e.B].SquadIndex == session.Sim.Soldiers[me].SquadIndex && Time.unscaledTime - spotToldAt > 6f)
+            {
+                spotToldAt = Time.unscaledTime;
+                Tell(ClassName[session.Sim.Soldiers[e.B].Kind] + ": ¡enemigo a la vista!", Look.Gold);
             }
             else if (e.Type == GameEvent.Resupplied && e.A == me)
             {
@@ -537,6 +545,20 @@ namespace Frente.Game
             }
             if (subject < 0 || session.Seat == null) return;
             Soldier me = session.Sim.Soldiers[subject];
+            // Revisión 5: enemigos marcados por tu bando (por ti, tu escuadra o un francotirador).
+            foreach (SpotMark k in session.Sim.Spots)
+            {
+                if (k.Side != me.Side) continue;
+                Soldier e = session.Sim.Soldiers[k.Target];
+                if (!e.Alive) continue;
+                Vector3 p = rig.OnScreen(session.PositionOf(e.Id) + Vector3.up * (e.Prone ? 0.9f : 2.3f));
+                if (p.z < 0f) continue;
+                float sx = p.x / scale, sy = p.y / scale;
+                Rect d = new Rect(sx - 8f, sy - 8f, 16f, 16f);
+                Look.Fill(d, new Color(0f, 0f, 0f, 0.45f));
+                Look.Frame(d, Look.Bad, 2f);
+                Look.Text(new Rect(sx - 60f, sy - 26f, 120f, 18f), ClassName[e.Kind] + " · " + (int)Vector3.Distance(eye, session.PositionOf(e.Id)) + " m", CenterTiny(), Look.Bad);
+            }
             foreach (Soldier s in session.Sim.Soldiers)
             {
                 if (!s.Alive || s.Id == subject || s.Side != me.Side) continue;
@@ -949,7 +971,7 @@ namespace Frente.Game
             }
 
             // Lista de escuadras y soldados.
-            Rect list = new Rect(map.xMax + 30f, 130f, width - map.xMax - 80f, height - 290f);
+            Rect list = new Rect(map.xMax + 30f, 130f, width - map.xMax - 80f, height - 400f);
             Look.Panel(list);
             Look.Text(new Rect(list.x + 16f, list.y + 10f, list.width, 22f), "Pulsa una escuadra en el mapa o un soldado de la lista", Look.Tiny, Look.PaperDim);
             GUI.BeginGroup(new Rect(list.x + 10f, list.y + 34f, list.width - 20f, list.height - 44f));
@@ -1008,6 +1030,7 @@ namespace Frente.Game
             int kindIndex = Mathf.Max(0, classes.IndexOf(session.WantedKind));
             int kind = classes[kindIndex];
             // Plazas por clase: libres, ocupadas por otro jugador o caídas a la espera de reaparecer.
+            ClassCard(sim, side, kind, new Rect(list.x, list.yMax + 8f, list.width, by - 60f - list.yMax - 8f));
             Look.Text(new Rect(list.x, by - 52f, list.width, 20f), SlotSummary(sim, side), Look.Tiny, Look.PaperDim);
             string slotNote = kind < 0 ? "" : SlotState(sim, side, kind);
             Look.Text(new Rect(list.x, by - 30f, list.width, 22f), slotNote, Look.Small, slotNote.StartsWith("Libre") ? Look.Good : Look.Gold);
@@ -1040,6 +1063,55 @@ namespace Frente.Game
             }
             if (first && Look.Button(new Rect(50f, height - 66f, 260f, 50f), "Volver al menú")) session.EndBattle();
             if (!first && session.Seat.SoldierId >= 0 && Look.Button(new Rect(50f, height - 66f, 260f, 50f), "Cerrar (" + "Esc)")) input.OpenDeployment(false);
+        }
+
+        /// <summary>Función de cada clase en una línea, en el orden de Arsenal.</summary>
+        private static readonly string[] ClassRole =
+        {
+            "Combatiente principal: ocupa y sostiene el terreno",
+            "Fuego de cobertura con ametralladora y munición para la escuadra",
+            "Combate cercano: entra en patios y casas",
+            "Cura, reanima y mantiene en pie a la escuadra",
+            "Fortifica: levanta sacos terreros en los anclajes",
+            "Precisión a distancia y aviso de amenazas",
+            "Manda la escuadra: órdenes y objetivos",
+        };
+
+        private static readonly string[] ClassSpecial =
+        {
+            "Más cargadores de reserva que nadie",
+            "Caja de munición (ranura 4) que reparte cargadores y granadas; rehace barricadas",
+            "Granadas; el subfusil manda a menos de 40 m",
+            "Caja de curas (ranura 4) y una reanimación por vida",
+            "Sacos terreros y una granada de mano",
+            "Visor y prismáticos; marca a su escuadra lo que ve",
+            "Órdenes con Q mantenida o el mapa (M); prismáticos",
+        };
+
+        /// <summary>Ficha breve de la clase elegida: armas, equipo, función, habilidad y plazas.</summary>
+        private void ClassCard(Simulation sim, int side, int kind, Rect r)
+        {
+            if (r.height < 40f) return;
+            Look.Fill(r, new Color(1f, 1f, 1f, 0.05f));
+            float x = r.x + 10f, w = r.width - 20f, y = r.y + 6f;
+            if (kind < 0)
+            {
+                Look.Text(new Rect(x, y, w, 20f), "CUALQUIER CLASE", Look.Small, Look.Gold);
+                Look.Text(new Rect(x, y + 22f, w, 40f), "Entras donde haya plaza, con la escuadra elegida. Elige una clase con «Clase» para ver su equipo.", Look.Tiny, Look.PaperDim);
+                return;
+            }
+            Soldier sample = null;
+            foreach (Soldier s in sim.Soldiers)
+            {
+                if (s.Side == side && s.Kind == kind) { sample = s; break; }
+            }
+            if (sample == null) return;
+            string second = sample.HasSidearm ? sample.Secondary.Name : "—";
+            string tool2 = PlayerInput.GadgetName(sim, sample, 2);
+            Look.Text(new Rect(x, y, w, 20f), ClassName[kind].ToUpper() + " · " + ClassRole[kind], Look.Small, Look.Gold);
+            Look.Text(new Rect(x, y + 20f, w, 18f), "1 " + sample.Primary.Name + " (" + Simulation.SpareMagazines(kind) + " cargadores de reserva) · 2 " + second, Look.Tiny, Look.Paper);
+            Look.Text(new Rect(x, y + 36f, w, 18f), "3 " + PlayerInput.GadgetName(sim, sample, 1) + (tool2 != "" ? " · 4 " + tool2 : "") + (sample.Grenades > 0 ? " · G granadas (" + sample.Grenades + ")" : ""), Look.Tiny, Look.Paper);
+            if (r.height > 70f) Look.Text(new Rect(x, y + 52f, w, 18f), "Especial: " + ClassSpecial[kind], Look.Tiny, Look.PaperDim);
         }
 
         /// <summary>Resumen de plazas libres por clase, en el orden de la plantilla.</summary>
