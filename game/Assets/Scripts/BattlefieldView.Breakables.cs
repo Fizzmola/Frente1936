@@ -17,9 +17,57 @@ namespace Frente.Game
             public Vector3 Center;
             public float Length;
             public int Shown = -1;
+            /// <summary>Con el kit, la variante dañada es una fila completa y sustituye a la entera.</summary>
+            public bool CracksAlone;
         }
 
         private BreakableView[] breakableViews;
+        private Material townMaterial;
+
+        /// <summary>Paleta del Fantasy Town Kit de Kenney (CC0), sin filtrar: cada pieza toma colores planos.</summary>
+        private Material TownMaterial()
+        {
+            if (townMaterial == null)
+            {
+                townMaterial = ImportedSurface("Pueblo (Kenney)", "KenneyTown/KenneyTownPalette", Color.white);
+                if (townMaterial != null && townMaterial.mainTexture != null) townMaterial.mainTexture.filterMode = FilterMode.Point;
+            }
+            return townMaterial;
+        }
+
+        private static Mesh TownMesh(string name)
+        {
+            return LoadPropMesh("KenneyTown/" + name);
+        }
+
+        /// <summary>Repite una pieza de 1 m a lo largo del eje x local, estirada a tramos iguales.</summary>
+        private void Row(Transform parent, Mesh mesh, Mesh every3, float length, float height, float depth, Material material)
+        {
+            int n = Mathf.Max(1, Mathf.RoundToInt(length / 1.5f));
+            float tile = length / n;
+            for (int k = 0; k < n; k++)
+            {
+                Mesh m = every3 != null && k % 3 == 1 ? every3 : mesh;
+                Part(m, parent, new Vector3(-length / 2f + tile * (k + 0.5f), 0f, 0f), new Vector3(tile, height, depth), material);
+            }
+        }
+
+        /// <summary>Piedras del kit (o icosaedros si falta) esparcidas por la caja.</summary>
+        private void Stones(Transform parent, System.Random r, float length, float depth, int count, float size, Mesh rock, Material material)
+        {
+            if (rock == null || material == null)
+            {
+                Scatter(parent, r, length, depth, count, size);
+                return;
+            }
+            for (int k = 0; k < count; k++)
+            {
+                float s = size * (0.5f + (float)r.NextDouble() * 0.6f);
+                Vector3 at = new Vector3(((float)r.NextDouble() - 0.5f) * length, 0f, ((float)r.NextDouble() - 0.5f) * (depth + 1.4f));
+                Transform t = Part(rock, parent, at, new Vector3(s * 1.3f, s * 0.6f, s), material);
+                t.localRotation = Quaternion.Euler(0f, (float)r.NextDouble() * 360f, 0f);
+            }
+        }
 
         private static bool IsBreakableBody(World world, Obstacle o)
         {
@@ -31,6 +79,11 @@ namespace Frente.Game
         {
             breakableViews = new BreakableView[world.Breakables.Length];
             Material dark = Paint(new Color(0.3f, 0.27f, 0.23f));
+            Material town = TownMaterial();
+            Mesh wall = TownMesh("TownWall"), wallBroken = TownMesh("TownWallBroken"), wallHalf = TownMesh("TownWallHalf");
+            Mesh block = TownMesh("TownStoneBlockHalf"), fence = TownMesh("TownFence"), fenceBroken = TownMesh("TownFenceBroken");
+            Mesh rockWide = TownMesh("TownRockWide"), rockSmall = TownMesh("TownRockSmall");
+            bool kit = town != null && wall != null && wallBroken != null && wallHalf != null && block != null && fence != null && fenceBroken != null;
             for (int i = 0; i < breakableViews.Length; i++)
             {
                 Breakable b = world.Breakables[i];
@@ -49,7 +102,35 @@ namespace Frente.Game
                 v.Cracks = Pivot("Dañado", pivot, Vector3.zero);
                 v.Partial = Pivot("Medio derruido", pivot, Vector3.zero);
                 v.Rubble = Pivot("Escombros", pivot, Vector3.zero);
-                if (b.Wall)
+                if (kit && b.Wall)
+                {
+                    // Fantasy Town Kit (Kenney, CC0): tapia de 2,4 m; dañada con tramos rotos; medio derruida a 0,9 m.
+                    Row(v.Whole, wall, null, length, 2.4f, depth, town);
+                    Row(v.Cracks, wall, wallBroken, length, 2.4f, depth, town);
+                    v.CracksAlone = true;
+                    Row(v.Partial, wallHalf, wallBroken, length, 0.9f, depth, town);
+                    Stones(v.Partial, r, length, depth, 5, 0.5f, rockSmall, town);
+                    Stones(v.Rubble, r, length, depth, 10, 0.75f, rockWide, town);
+                }
+                else if (kit && depth >= 0.6f)
+                {
+                    // Cerca de piedra seca con bloques del kit.
+                    Row(v.Whole, block, null, length, 0.9f, depth * 0.9f, town);
+                    // Dañada: uno de cada tres tramos caído en un montón de piedras.
+                    Row(v.Cracks, block, rockWide ?? block, length, 0.9f, depth * 0.9f, town);
+                    Stones(v.Cracks, r, length, depth, 4, 0.4f, rockSmall, town);
+                    v.CracksAlone = true;
+                    Stones(v.Rubble, r, length, depth, 8, 0.6f, rockWide, town);
+                }
+                else if (kit)
+                {
+                    // Valla de madera del kit, 1,1 m; dañada con un tramo roto.
+                    Row(v.Whole, fence, null, length, 1.1f, Mathf.Max(0.12f, depth), town);
+                    Row(v.Cracks, fence, fenceBroken, length, 1.1f, Mathf.Max(0.12f, depth), town);
+                    v.CracksAlone = true;
+                    Row(v.Rubble, fenceBroken, null, length, 0.5f, Mathf.Max(0.4f, depth * 3f), town);
+                }
+                else if (b.Wall)
                 {
                     // Tapia de mampostería de 2,4 m con albardilla.
                     Part(Shapes.Cube, v.Whole, new Vector3(0f, 1.2f, 0f), new Vector3(length, 2.4f, depth), stone);
@@ -116,7 +197,7 @@ namespace Frente.Game
             int state = v.Source.State;
             if (state == v.Shown) return;
             v.Shown = state;
-            v.Whole.gameObject.SetActive(state <= Breakable.Damaged);
+            v.Whole.gameObject.SetActive(state == Breakable.Intact || (state == Breakable.Damaged && !v.CracksAlone));
             v.Cracks.gameObject.SetActive(state == Breakable.Damaged);
             v.Partial.gameObject.SetActive(state == Breakable.Partial);
             v.Rubble.gameObject.SetActive(state == Breakable.Destroyed);

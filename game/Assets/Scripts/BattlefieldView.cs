@@ -544,6 +544,7 @@ namespace Frente.Game
             {
                 PlaceVillageProps(world, table != null, vega);
                 PlaceCivicInteriors(world, bench, table, vega);
+                if (vega) TownDressing(world, VegaProps, session.Scenario.Mirror);
             }
             if (village && bench != null)
             {

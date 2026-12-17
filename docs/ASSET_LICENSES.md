@@ -70,3 +70,15 @@ Archivos en `game/Assets/Resources/` junto a `FieldPropsPalette.png`. Coste 0 �
 - **Autor:** Kenney. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) según la ficha y `License.txt`. [Ficha original](https://opengameart.org/content/particle-pack-80-sprites)
 - **Origen:** `kenney_particlePack.zip` SHA-256 `163b839ba7f62f8a420da93a62beaa80013588d5d6b1eb30841e1a553635ad70`. [Descarga original](https://opengameart.org/sites/default/files/kenney_particlePack.zip)
 - **Adaptación:** `fire_02.png` y `smoke_03.png` se convierten de intensidad a canal alfa para las capas `KenneyBlastFlame.png` y `KenneyBlastSmoke.png`. Se añaden a los efectos del juego cuando el núcleo produce una explosión.
+
+## `kenney-fantasy-town-kit` — tapias, cercas, vallas, mercado, carros y piedras
+
+- **Autor:** Kenney. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). Se verificó en la [ficha de Kenney](https://kenney.nl/assets/fantasy-town-kit) y en el `License.txt` del ZIP: «Fantasy Town Kit (2.0)», 03-08-2025. Se conserva una copia en `game/Assets/Resources/KenneyTown/License.txt`.
+- **Descarga (17-12-2026):** enlace firmado de `https://kenney.nl/download-link/6173736574732f66616e746173792d746f776e2d6b6974`, con el método descrito en `docs/research/2026-12-17-assets-comunitarios.md`. Archivo `kenney_fantasy-town-kit.zip` de 3 854 691 bytes, SHA-256 `1a7530c09f4d2fa2cdee259876f089334f8b1f27fa86a0c4f54ef86cdd8676ef`. El ZIP no se sube al repositorio.
+- **Conversión reproducible:** `python -I tools/importar_kenney_town.py <zip> game/Assets/Resources/KenneyTown`. Comprueba el SHA-256 y toma 16 OBJ de `Models/OBJ format/`: `wall`, `wall-broken`, `wall-half`, `wall-block-half`, `fence`, `fence-broken`, `cart`, `cart-high`, `stall`, `stall-bench`, `lantern`, `tree-crooked`, `tree-high-round`, `rock-large`, `rock-wide` y `rock-small`.
+  - Cada pieza se gira 90° sobre el eje vertical, se centra, se apoya en el suelo y se normaliza a 1 × 1 × 1 m, con las normales ajustadas a esa escala.
+  - Se quitan los colores de vértice y el `mtllib`. La paleta `Textures/colormap.png` se copia como `KenneyTownPalette.png`, sin mipmaps y con filtro de punto.
+- **Uso:**
+  - Muros y vallas destructibles (bloque C): tapia entera, con tramos rotos y medio derruida; cerca de piedra seca; valla de madera entera y rota; escombros con las rocas del kit.
+  - Atrezo de la Vega: dos puestos de mercado, un banco y dos faroles en la plaza, dos carros en las eras, una roca y dos árboles en el campo. Cada pieza va por duplicado por la simetría y solo se coloca si no toca un obstáculo.
+  - Las piezas son decorativas: la colisión y la vista las decide el núcleo.
