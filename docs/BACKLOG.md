@@ -45,7 +45,7 @@
 | F03-008 | HECHA | 2 | NORMAL | Heridas y vendaje | — | — |
 | F03-009 | HECHA | 2 | LIGERO | Documentar la alfa 0.3 | F03-007 | — |
 | F03-010 | HECHA | 2 | NORMAL | Respetar el puesto elegido al desplegar | F03-004, F02-011 | — |
-| F00-A11 | PENDIENTE | 1 | LIGERO | Arranque real en sesiones de la nube | F00-A10 | — |
+| F00-A11 | EN CURSO | 1 | LIGERO | Arranque real en sesiones de la nube | F00-A10 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
