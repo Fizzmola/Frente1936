@@ -1,4 +1,4 @@
-# Estado
+﻿# Estado
 
 <!-- AUTO -->
 - Actualizado: 2026-12-17T17:42:41+01:00
@@ -176,6 +176,21 @@ Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), s
 - **Bloque B del usuario, mapa, minimapa y órdenes** (17-12-2026): F03-031 añade el mapa táctico (**J**) con la planta y la leyenda comunes y las órdenes desde el mapa (punto 15).
 - **Bloque C del usuario, armas, clases y vestimenta:** pistola de Apoyo y Sanitario (puntos 16 y 17), Ingeniero con sacos terreros (punto 18) y equipo visible de las cinco clases (punto 19).
 - **Reaparición por sectores:** sigue como propuesta, aplazada a petición del usuario.
+
+- **Revisión 5, desarrollo integral** (17-12-2026, rama `fix/revision-jugable-pueblo`).
+  - Hecho:
+    - munición limitada con caja del Apoyo y recogida de caídos;
+    - marcas con Q para todos y órdenes solo para el jefe;
+    - ficha de clase en el despliegue;
+    - muros y vallas destructibles por estados, con reparación del Ingeniero;
+    - Fantasy Town Kit de Kenney (CC0) en muros, vallas y plaza.
+  - Pendiente:
+    - rehacer la planta de la Vega como pueblo orgánico;
+    - Sanitario IA que no rescate bajo fuego directo;
+    - Asalto que entre en edificios;
+    - más kits CC0 (Nature, Castle, Survival);
+    - acabado del bloque D.
+  - Recorrido de prueba: [VALIDATION.md](VALIDATION.md#revisión-5-cooperación-marcas-destrucción-y-kenney-town-17-12-2026-rama-fixrevision-jugable-pueblo).
 
 ## Siguiente prueba
 

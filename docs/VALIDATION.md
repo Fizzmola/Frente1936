@@ -737,3 +737,52 @@ Estado: **compilado y probado fuera de Unity**. Nada de esta sección se ha obse
 7. Como Francotirador, mira por el visor y comprueba que el disparo va al centro. Pulsa 4 y mantén el clic para los prismáticos.
 
 Qué anotar si algo falla: la resolución, la vista (primera, tercera o visor) y la línea de `Editor.log`.
+
+## Revisión 5: cooperación, marcas, destrucción y Kenney Town (17-12-2026, rama `fix/revision-jugable-pueblo`)
+
+Commits: `2f022ae` (munición y caja del Apoyo), `6f67f6b` (marcas con Q y ficha de clase), `f531d20` (muros y vallas destructibles), `a0a18d0` (Fantasy Town Kit de Kenney).
+
+**Comprobado sin Unity (real):**
+- `dotnet test tests/Frente.Core.Tests`: 136 de 136. Nuevas: `AmmoTests` (6), `SpotTests` (2) y `BreakableTests` (5).
+- `dotnet build tests/Unity.CompileCheck`: sin errores.
+- `python -m unittest discover -s tests/benchmarks`: OK.
+- Sin interfaz, Vega 32v32, semillas 1 a 12: 6-6 y atasco del 6,75 % (revisión 4: 7-5 y 6,50 %).
+- En esas 12 partidas, 46 cambios de estado de muros y vallas y 8 reparaciones hechas por Ingenieros IA.
+- En la Vega, 10 semillas antes de las marcas: 46 cajas de munición, 275 cargadores repartidos y 893 recogidos de caídos.
+- `VillageBotsSpendLittleTimeExposedInStreets` y `VillageBotsDoNotShuttleBetweenTheirSlotAndNearbyCover` siguen dentro del límite. Por eso los avisos del francotirador IA llegan solo a 35 m y con poca certeza.
+
+**Sin probar en Unity.** Nada de lo visual de esta revisión se ha visto aún: modelos del kit, variantes de destrucción, ficha de clase, marcas en pantalla y sonidos.
+
+**Recorrido en Unity 6000.3.23f1** (Pueblo de la Vega, Conquista 32v32):
+1. **Menú.** El pie dice «revisión 5».
+2. **Despliegue.** Cambia «Clase». Debajo de la lista aparece una ficha con:
+   - el nombre de la clase y su función;
+   - el arma principal y sus cargadores de reserva, y la secundaria;
+   - el equipo de las ranuras 3 y 4, y las granadas;
+   - la habilidad especial.
+
+   Con «Cualquiera», un texto breve sustituye a la ficha. Comprueba que no tapa el botón DESPLEGAR a 1280×720 ni a 1920×1080.
+3. **Munición.** Dispara hasta vaciar.
+   - El panel muestra «/ reserva» y, sin nada, «SIN MUNICIÓN» en rojo. La pistola muestra «/ —».
+   - Pasa junto a un caído: recoges un cargador una sola vez.
+4. **Apoyo.** Juega de Apoyo, elige la ranura 4 y pulsa el botón izquierdo del ratón.
+   - Aparece una caja de madera. Los compañeros cercanos reciben cargadores (el Asalto, granadas; el Ingeniero, material).
+   - La caja se repone en 60 s.
+5. **Marcas.** Mira a un enemigo a menos de 150 m y pulsa Q.
+   - Sale «¡Enemigo marcado!» y un recuadro rojo sobre él durante 8 s.
+   - Si eres jefe y no miras a nadie, Q da la orden de sector. Mantener Q abre las órdenes solo si eres jefe. Si no lo eres, sale el aviso de que solo el jefe da órdenes.
+6. **Muros y vallas.** En la Vega, las cercas bajas son destructibles.
+   - Lanza granadas a una: pasa de entera a dañada (tramos rotos o piedras caídas) y a destruida (escombros).
+   - Debe levantarse polvo y sonar a derrumbe. En el minimapa, la pieza destruida queda con borde verde.
+   - Comprueba que se puede pasar por el hueco y que antes no.
+7. **Ingeniero.** Junto a una cerca destruida aparece «[ranura 4] Rehacer la valla (quieto, 6 s · material 2)».
+   - Al terminar vuelve entera y el material baja a 1.
+   - Rota otra vez, sale «Tu bando ya rehízo la valla».
+   - Sin material, pide la caja al Apoyo.
+8. **Kenney Town.** Revisa las cercas, los dos puestos y faroles de la plaza, los carros, la roca y los árboles:
+   - la escala y la orientación son correctas;
+   - nada flota ni se hunde;
+   - nada atraviesa paredes;
+   - los colores planos de la paleta se ven bien con el filtro de punto.
+
+   Haz capturas de lo que no encaje.
