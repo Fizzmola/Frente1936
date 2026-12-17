@@ -2,12 +2,12 @@
 
 > Lo actualiza el gestor. Si difiere de Git, prevalece Git.
 
-- **Tarea / estado:** F03-023 Camión en Unity: subir, conducir y bajar · HECHA
-- **Último agente:** sesión interactiva (remoto)
-- **Rama:** `task/F03-023-camion-en-unity-subir-conducir-y-bajar` · checkpoint anterior `e25d66698ea7`
-- **Última sincronización conocida:** pendiente (no comprobado)
-- **Objetivo:** Camión low-poly procedimental de la época, ruedas que giran, cámara de conducción en tercera persona, teclas de subir/bajar y de conducción, avisos en el HUD, motor por código.
-- **Resumen:** Camión procedimental de los años 30 (cabina, caja con o sin lona, ruedas que giran y viran, pintura por bando sin símbolos), pasajeros sentados; Act.Use reasignable (E) para subir/bajar; W/S acelerar/frenar, A/D girar (convención del núcleo comprobada); cámara de conducción 9 m detrás y 4 m arriba; avisos, velocímetro y ayuda en el HUD; camión propio en el minimapa; motor sintetizado y puerta. 82/82, Unity 0/0, 13/13. Visual, sonido y entrada pendientes en Unity.
+- **Tarea / estado:** F03-026 Los bots usan el camión para llevar la escuadra al borde del pueblo · EN CURSO
+- **Último agente:** ninguno
+- **Rama:** `task/F03-026-los-bots-usan-el-camion-para-llevar-la-e` · checkpoint anterior `076af7b35fab`
+- **Última sincronización conocida:** pendiente
+- **Objetivo:** Una escuadra sube al camión en su base, un bot conduce hasta un punto de desembarco al borde del pueblo y todos bajan y siguen con su orden. El camión vuelve o se queda.
+- **Resumen:** intento iniciado, sin resultado todavía
 - **Motivo del resultado:** —
 - **Pendiente:** —
 - **Limitaciones:** —
@@ -15,26 +15,14 @@
 
 ## Archivos modificados
 
-- `docs/VALIDATION.md`
-- `game/Assets/Scripts/BattleAudio.cs`
-- `game/Assets/Scripts/BattlefieldView.Trucks.cs`
-- `game/Assets/Scripts/BattlefieldView.Trucks.cs.meta`
-- `game/Assets/Scripts/BattlefieldView.cs`
-- `game/Assets/Scripts/CameraRig.cs`
-- `game/Assets/Scripts/Hud.cs`
-- `game/Assets/Scripts/Look.cs`
-- `game/Assets/Scripts/PlayerInput.cs`
-- `game/Assets/Scripts/Prefs.cs`
-- `tests/Unity.CompileCheck/UnityApi.cs`
+- ninguno
 
 ## Comprobaciones reales
 
-- `dotnet test tests/Frente.Core.Tests` → 0
-- `dotnet build tests/Unity.CompileCheck` → 0
-- `{python} -m unittest discover -s tests/benchmarks` → 0
+- ninguna en este intento
 
 ## Siguiente acción
 
-Continuar con la siguiente tarea desbloqueada.
+sesión interactiva (remoto) trabaja en F03-026. Checkpoints en task/F03-026-los-bots-usan-el-camion-para-llevar-la-e.
 
 Siguiente tarea seleccionable: F03-026 · perfil COMPLEJO
