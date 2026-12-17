@@ -114,9 +114,21 @@ def ejecutar(argv, cwd, entrada="", limite_s=60, entorno=None):
         raise
 
 
+def instalado_con_winget(nombre: str):
+    """WinGet deja la CLI fuera del PATH de algunos procesos (la app de escritorio, por ejemplo)."""
+    base = os.environ.get("LOCALAPPDATA")
+    if os.name != "nt" or not base:
+        return None
+    winget = Path(base) / "Microsoft" / "WinGet"
+    for candidato in [winget / "Links" / f"{nombre}.exe", *sorted((winget / "Packages").glob(f"*/{nombre}.exe"))]:
+        if candidato.is_file():
+            return str(candidato)
+    return None
+
+
 def resolver(nombre: str, buscar=shutil.which):
     """Localiza la CLI. En Windows evita pasar argumentos por un .cmd de npm."""
-    ruta = buscar(nombre)
+    ruta = buscar(nombre) or (instalado_con_winget(nombre) if buscar is shutil.which else None)
     if not ruta:
         return None, f"{nombre} no está instalado o no está en el PATH"
     ruta = Path(ruta)

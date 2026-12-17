@@ -629,6 +629,56 @@ class Gestor:
             return "parar", "Rechazo de seguridad: no se reintenta en ningún proveedor. Revisar la tarea."
         return "parar", f"Revisar el bloqueo y ejecutar RESUME.bat {t['id']}"
 
+    # ---- delegación desde una sesión interactiva --------------------------
+    def delegar(self, perfil, encargo, proveedor=None, solo_lectura=False) -> int:
+        """Encarga una pieza a otro modelo con la tabla y los modelos verificados del gestor.
+
+        No toca la cola, las ramas ni los commits: el agente edita el árbol de trabajo y la sesión
+        que delega revisa el diff, prueba y confirma. Si un proveedor se queda sin cuota, sigue con
+        el siguiente verificado (Claude → Codex), igual que el gestor automático.
+        """
+        if os.environ.get(P.MARCA_HIJO):
+            print("Un agente hijo no puede delegar.")
+            return NECESITA_USUARIO
+        if perfil not in C.PERFILES:
+            print(f"Perfil desconocido: {perfil}. Usa {', '.join(C.PERFILES)}.")
+            return NECESITA_USUARIO
+        proveedores = (proveedor,) if proveedor else tuple(self.cfg["proveedores"])
+        self.preparar_proveedores()
+        registro = self.local / "logs" / "delegado"
+        for _ in range(8):
+            e = M.elegir(perfil, self.modelos(), self.equipo().get("modelos_verificados", {}),
+                         self.vigentes(), proveedores)
+            if e is None:
+                print(json.dumps({"estado": "SIN_MODELO", "perfil": perfil,
+                                  "motivo": "ningún modelo verificado con cuota; repite SETUP.bat o espera al reinicio"},
+                                 ensure_ascii=False))
+                return NECESITA_USUARIO
+            print(f"Delegando ({perfil}) en {e}...", flush=True)
+            prompt = ("Trabajas para una sesión interactiva de Frente 1936 que revisará tu resultado. "
+                      "Sigue CLAUDE.md. No hagas commits, no cambies de rama y no toques la cola. "
+                      "Escribe en español.\n\n" + encargo)
+            r = P.invocar(e, self.exes[e.proveedor], prompt, self.raiz, self.cfg,
+                          self.lim["minutos_por_intento"] * 60, solo_lectura=solo_lectura,
+                          registro=registro / f"{datetime.now():%Y%m%d-%H%M%S}-{e.proveedor}.log")
+            self.diario("delegado", perfil=perfil, agente=str(e), clase=r.clase, observado=r.modelo_observado)
+            if r.clase == "QUOTA_EXHAUSTED":
+                self.excluidos[(e.proveedor, r.ambito)] = r.reinicio
+                print(f"Sin cuota en {e.proveedor}; probando otro modelo verificado.", flush=True)
+                continue
+            if r.clase == "MODEL_UNAVAILABLE":
+                self.excluidos[(e.proveedor, e.modelo)] = None
+                continue
+            if r.clase == "TRANSIENT_ERROR":
+                self.dormir(20)
+                continue
+            print(json.dumps({"estado": r.clase, "agente": str(e), "observado": r.modelo_observado,
+                              "mensaje": r.mensaje, "datos": r.datos, "gasto_extra": r.gasto_extra},
+                             ensure_ascii=False, indent=1))
+            return 0 if r.clase in ("DONE", "PARTIAL") else 1
+        print("Demasiados reintentos; revisa .orchestrator/logs/delegado.")
+        return 1
+
     # ---- bucle ----------------------------------------------------------
     def ejecutar(self, reabrir=None) -> int:
         if os.environ.get(P.MARCA_HIJO):
@@ -1106,6 +1156,11 @@ def main(argv=None) -> int:
     c.add_argument("tarea")
     c.add_argument("--resumen", required=True)
     c.add_argument("--agente", default="sesión interactiva")
+    d = sub.add_parser("delegar", help="encarga una pieza a otro modelo según el perfil, sin tocar la cola")
+    d.add_argument("perfil", choices=C.PERFILES)
+    d.add_argument("encargo", help="texto del encargo, o @ruta para leerlo de un archivo")
+    d.add_argument("--proveedor", choices=("claude", "codex"))
+    d.add_argument("--solo-lectura", action="store_true")
     a = ap.parse_args(argv)
     g = Gestor()
     try:
@@ -1113,6 +1168,9 @@ def main(argv=None) -> int:
             return g.siguiente()
         if a.orden == "empezar":
             return g.empezar(a.tarea, a.agente)
+        if a.orden == "delegar":
+            texto = Path(a.encargo[1:]).read_text(encoding="utf-8") if a.encargo.startswith("@") else a.encargo
+            return g.delegar(a.perfil, texto, a.proveedor, a.solo_lectura)
         if a.orden == "cerrar":
             return g.cerrar(a.tarea, a.resumen, a.agente)
         if getattr(a, "dry_run", False):

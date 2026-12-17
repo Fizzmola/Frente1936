@@ -536,5 +536,30 @@ class Integracion(ConRepo):
         self.limpio()
 
 
+class Delegar(ConRepo):
+    """Delegación desde una sesión interactiva: misma tabla de modelos y mismo relevo, sin tocar la cola."""
+
+    def test_elige_por_perfil_y_pasa_a_codex_sin_cuota(self):
+        self.preparar(guion=[{"error": CUOTA}, escribe(A, "hecho por el relevo")])
+        g = self.gestor()
+        g.dormir = lambda s: None
+        self.assertEqual(g.delegar("LIGERO", "Encargo de prueba"), 0)
+        self.assertEqual([(x["cli"], x["modelo"]) for x in self.llamadas()], [("claude", "haiku"), ("codex", "gpt-6.1-terra")])
+        # No confirma nada: lo revisa y lo sube la sesión que delega.
+        self.assertTrue((self.raiz / "src/F00-001.txt").is_file())
+        self.assertIn("src/", self.g("status", "--porcelain"))
+        self.assertEqual(self.g("log", "--oneline").count("\n"), 0)
+
+    def test_respeta_el_perfil_critico(self):
+        self.preparar(guion=[escribe(A)])
+        self.assertEqual(self.gestor().delegar("CRITICO", "Encargo"), 0)
+        self.assertEqual([(x["cli"], x["modelo"]) for x in self.llamadas()], [("claude", "opus")])
+
+    def test_un_hijo_no_delega(self):
+        self.preparar()
+        with mock.patch.dict(os.environ, {P.MARCA_HIJO: "1"}):
+            self.assertEqual(self.gestor().delegar("NORMAL", "x"), G.NECESITA_USUARIO)
+        self.assertEqual(self.llamadas(), [])
+
 if __name__ == "__main__":
     unittest.main()
