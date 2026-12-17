@@ -436,7 +436,7 @@ Es una decisión poco frecuente, de cruce cercano.
 | Pueblo, semillas 61, 261 y 461 | 600 | 328-272 → 320-280 (53,3 %) | 3,44 → 3,43 % | 37,1 → 37,2 % | 16,09 → 16,06 | 22,1 → 22,0 % |
 | Conquista 32 contra 32 | 150 | 79-71 → 78-72 | 3,23 → 3,11 % | 40,6 → 39,9 % | 15,7 → 15,9 | 17,3 → 17,3 % |
 
-**Huella.** Cambia en todos los escenarios: los dos ajustes de IA afectan a cualquier partida, y Apoyo y Sanitario están en todas. Quitando la pistola desde el escenario (`sidearm both support none` y `sidearm both medic none`), el núcleo vuelve exactamente a lo de antes en la prueba de dificultad, antes de esos dos ajustes.
+**Huella.** Cambia en todos los escenarios: los dos ajustes de IA afectan a cualquier partida, y Apoyo y Sanitario están en todas. Antes de esos dos ajustes, quitar la pistola desde el escenario (`sidearm both support none` y `sidearm both medic none`) daba lo mismo que `develop` en la prueba de dificultad (58 y 69 bajas): sin pistola, el código nuevo no cambiaba nada.
 
 **Prueba de dificultad.** `DifficultyOnlyChangesTheEnemyBotsAim` pasa de 6 a 12 semillas. Con 6, el ruido invertía la comparación con la pistola: 65 bajas en fácil y 64 en difícil. Con 40 semillas son 458 y 537, y con 12 son 137 y 150.
 
