@@ -2,6 +2,8 @@
 
 Estado: aprobado por el usuario el 2026-12-16, salvo lo marcado como pendiente. Las ideas pendientes están en [PROPOSALS.md](PROPOSALS.md).
 
+Las [prioridades vigentes de producto](PRODUCT_PRIORITIES.md) orientan la siguiente etapa de la batalla jugable y recogen las ideas aún por evaluar.
+
 Orden aprobado: motor → simulación autónoma → escuadras → control del jugador → Conquista → Asalto → batalla jugable → Belchite.
 
 ## 1. Primera batalla jugable
