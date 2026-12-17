@@ -4,6 +4,13 @@ Dirección marcada por el usuario tras revisar la alfa. El objetivo es que un ma
 
 Las [referencias de Battlefield, Hell Let Loose, BattleBit y juegos de la Segunda Guerra Mundial](research/2026-12-17-mapa-minimapa-y-combate.md) detallan las propuestas de mapa táctico, minimapa, escuadras, fortificaciones y un primer tramo jugable del Pueblo.
 
+## Criterio de trabajo para Claude y Codex
+
+- **Battlefield como referencia principal de jugabilidad.** Usar patrones conocidos de Conquista, órdenes de escuadra, mapa grande, minimapa, clases y fortificaciones cuando resuelvan la necesidad. Adaptarlos a la escala del Pueblo, los bots y la época, con mapas, interfaz y arte propios.
+- **Reutilización primero.** Buscar en el código actual y en bibliotecas públicas antes de crear un recurso. Si un modelo, sonido, animación o componente ya encaja, incorporar solo la pieza necesaria. Comprobar la licencia de redistribución, registrar origen y modificaciones y mantener el presupuesto adicional de **0 €**. El inventario ya tiene precedentes con Kenney y Poly Haven.
+- **Pruebas proporcionales al cambio.** Claude ejecuta una comprobación corta y pertinente durante el trabajo. Para presentación, compilar y dejar un recorrido visual concreto. Para reglas, usar pruebas dirigidas y unas pocas semillas si hace falta. Reservar las simulaciones largas para cambios que afecten a IA, navegación, equilibrio o rendimiento y necesiten esa medida. Ejecutar las regresiones obligatorias del gestor al integrar el bloque.
+- **Agrupar por resultado visible.** Un solo recorrido por bloque de juego, checkpoints recuperables en GitHub y registro breve de qué se probó. Mantener el desarrollo híbrido, la selección automática de modelos y el uso de perfiles de la cola.
+
 ## Lo que pide el usuario
 
 | Prioridad | Resultado que se pueda comprobar al jugar |
