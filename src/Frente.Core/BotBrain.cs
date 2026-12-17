@@ -80,6 +80,10 @@ namespace Frente.Core
             double goalY = gathering ? squad.RallySlotY[me.Member] : squad.SlotY[me.Member];
             double goalDistance = Distance(me.X, me.Y, goalX, goalY);
             bool myTurn = me.Member % 2 == squad.MovingHalf;
+            // Salto cubierto: la otra mitad dispara o suprime ahora mismo. Es lo que el soldado ve hacer a los suyos.
+            // Quien ya ha empezado el salto lo termina: pararse a mitad es peor (como en F02-010).
+            bool covered = squad.AliveCount <= 2 || Covering(squad, 1 - squad.MovingHalf);
+            bool bound = false;
 
             if (me.Morale < 0.25) mind.Shaken = true;
             if (me.Morale > 0.5 || !squad.ReinforcementsLeft) mind.Shaken = false;
@@ -101,10 +105,12 @@ namespace Frente.Core
                 else if (threatened)
                 {
                     // A cubierto y sin ser su turno, cubre a los demás en vez de seguir moviéndose.
-                    value = squad.Regrouping ? 0.74 : myTurn ? 0.78 : cover > 0 ? 0.15 : 0.4;
+                    // Sin nadie que le cubra, el salto vale menos que cubrirse o disparar.
+                    value = squad.Regrouping ? 0.74 : myTurn ? (covered || mind.Action == BotAction.Advance ? 0.78 : 0.5) : cover > 0 ? 0.15 : 0.4;
+                    bound = myTurn && !squad.Regrouping;
                     // En un asalto general los que cubren se quedan atrás solo mientras ven a quién disparar.
                     if (squad.Committed && !myTurn && seen < 0) value = 0.7;
-                    why = myTurn ? "avanza mientras le cubren" : "avanza bajo amenaza";
+                    why = myTurn ? (covered ? "avanza mientras le cubren" : "avanza sin cobertura de los suyos") : "avanza bajo amenaza";
                     if (!squad.Regrouping && !gathering && myTurn && world.Sectors[squad.SectorIndex].Owner != me.Side)
                     {
                         // Cuanto más se alarga un ataque sin conseguir el sector, más empuja quien tiene el turno.
@@ -152,7 +158,7 @@ namespace Frente.Core
                 bool fresh = age < 70 && know.Confidence[remembered] > 0.6;
                 if (fresh && inRange && (me.Kind == 1 || !myTurn))
                 {
-                    double value = me.Kind == 1 ? 0.6 : 0.45;
+                    double value = me.Kind == 1 || !myTurn ? 0.6 : 0.45;
                     bool clear = world.LineOfSight(me.X, me.Y, know.X[remembered], know.Y[remembered]);
                     if (clear && value + Keep(mind, BotAction.Suppress, tick) > bestValue)
                     {
@@ -180,6 +186,8 @@ namespace Frente.Core
                 best = clear ? BotAction.Hold : BotAction.Withdraw;
                 reason = clear ? "recupera el ánimo" : "se retira a recuperar el ánimo";
             }
+            mind.Bounding = bound && best == BotAction.Advance;
+            mind.BoundCovered = covered;
             if (best != mind.Action) mind.ActionSince = tick;
             mind.Action = best;
             mind.Reason = reason;
@@ -415,6 +423,16 @@ namespace Frente.Core
             }
             me.Intent.MoveX += px;
             me.Intent.MoveY += py;
+        }
+
+        /// <summary>Algún vivo de esa mitad de la escuadra está disparando o suprimiendo.</summary>
+        private static bool Covering(Squad squad, int half)
+        {
+            foreach (Soldier s in squad.Members)
+            {
+                if (s.Alive && s.Member % 2 == half && (s.Mind.Action == BotAction.Engage || s.Mind.Action == BotAction.Suppress)) return true;
+            }
+            return false;
         }
     }
 }

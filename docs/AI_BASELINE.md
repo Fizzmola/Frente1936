@@ -99,3 +99,19 @@ La auditoría de omnisciencia sigue en verde.
 - Se cubren algo menos, en parte porque ahora se mueven más.
 
 Parte de la mejora viene del mapa y de las reglas, no solo de la IA: los cambios se midieron juntos.
+
+## F02-012: escuadras que se cubren al avanzar (17-12-2026)
+
+Bajo amenaza, la mitad de turno solo salta con valor alto si la otra mitad está disparando o suprimiendo. Quien ya ha empezado el salto lo termina. Medido con `src/Frente.Headless`:
+
+| Medida | Antes (F02-010) | F02-012 |
+|---|---|---|
+| Saltos bajo amenaza cubiertos (prueba, 3 semillas) | 61 % | 67 % |
+| 32 contra 32, semillas 1-100: cambios por bot y minuto | 17,1 | 16,8 |
+| Atasco | 3,3 % | 3,1 % |
+| Victorias 32 contra 32 | 54-46 | 51-49 |
+| village_32, semillas 61-260 | 100-100 | 116-84 |
+| village_32, semillas 261-460 | 107-93 | 108-92 |
+| offensive_32, semillas 61-260 | 95-105 | 109-91 |
+
+En Pueblo, las 400 semillas dan 56 % al bando 0 con F02-012 y 52 % antes. Es una diferencia pequeña, pero hay que vigilarla en F02-013 (combate en calles).

@@ -44,6 +44,9 @@ namespace Frente.Core
         public readonly int[,] Transitions = new int[7, 7];
         /// <summary>Vuelta a la acción de hace dos decisiones: A, B, A. Es la duda que se quiere quitar.</summary>
         public int Reversals;
+        /// <summary>Saltos bajo amenaza en el turno propio, y cuántos con la otra mitad cubriendo.</summary>
+        public int Bounds;
+        public int CoveredBounds;
         public int TravelDecisions;
         public int StuckDecisions;
         public int ThreatenedDecisions;
@@ -371,6 +374,11 @@ namespace Frente.Core
             int oldTick = s.Mind.ProgressTick;
             brain.Decide(s, view);
             Metrics.Decisions++;
+            if (s.Mind.Bounding)
+            {
+                Metrics.Bounds++;
+                if (s.Mind.BoundCovered) Metrics.CoveredBounds++;
+            }
             if (s.Mind.Action != before)
             {
                 Metrics.ActionChanges++;

@@ -38,6 +38,26 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
+        public void SquadsBoundUnderFireMostlyWhileTheOtherHalfCovers()
+        {
+            // F02-012: bajo amenaza, la mitad que avanza espera a que la otra dispare o suprima.
+            long bounds = 0;
+            long covered = 0;
+            for (int seed = 1; seed <= 3; seed++)
+            {
+                Simulation sim = Create(MatchConfig.Battle32(seed));
+                Run(sim, 20 * 60 * 5);
+                bounds += sim.Metrics.Bounds;
+                covered += sim.Metrics.CoveredBounds;
+            }
+            Assert.True(bounds > 50, "pocos saltos bajo amenaza para medir: " + bounds);
+            Assert.True(covered * 100 >= bounds * MinimumCoveredPercent, "saltos cubiertos: " + covered + " de " + bounds);
+        }
+
+        /// <summary>Antes de F02-012: 61 %; con F02-012: 67 % en estas semillas. Ver docs/AI_BASELINE.md.</summary>
+        private const long MinimumCoveredPercent = 64;
+
+        [Fact]
         public void TenAgainstTenAlwaysFinishesWithoutPlayer()
         {
             int wins0 = 0;

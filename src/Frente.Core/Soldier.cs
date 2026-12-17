@@ -260,6 +260,9 @@ namespace Frente.Core
         public int ActionSince;
         /// <summary>Perdió la moral y se retira hasta recuperarla.</summary>
         public bool Shaken;
+        /// <summary>Solo para medir: en su última decisión saltó bajo amenaza y si la otra mitad le cubría. No se guarda.</summary>
+        public bool Bounding;
+        public bool BoundCovered;
 
         public void Sync(StateCodec c)
         {
