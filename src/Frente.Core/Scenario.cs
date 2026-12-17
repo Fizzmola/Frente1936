@@ -94,6 +94,31 @@ namespace Frente.Core
         public double Base1;
     }
 
+    /// <summary>
+    /// Punto de cámara del escenario para comparar el mapa. Solo es presentación: no entra en el mundo,
+    /// no se refleja con symmetry y no afecta a la simulación. Rumbo en grados: 0 mira hacia +y del núcleo,
+    /// 90 hacia +x. Inclinación en grados, positiva hacia abajo.
+    /// </summary>
+    public sealed class ScenarioCamera
+    {
+        public readonly string Name;
+        public readonly double X;
+        public readonly double Y;
+        public readonly double Height;
+        public readonly double Heading;
+        public readonly double Pitch;
+
+        public ScenarioCamera(string name, double x, double y, double height, double heading, double pitch)
+        {
+            Name = name;
+            X = x;
+            Y = y;
+            Height = height;
+            Heading = heading;
+            Pitch = pitch;
+        }
+    }
+
     public sealed class ScenarioResult
     {
         public Scenario Scenario;
@@ -115,6 +140,8 @@ namespace Frente.Core
         public readonly List<Obstacle> Pieces = new List<Obstacle>();
         public readonly List<Sector> Sectors = new List<Sector>();
         public readonly List<Phase> Phases = new List<Phase>();
+        public readonly List<ScenarioCamera> Cameras = new List<ScenarioCamera>();
+        public const int MaxCameras = 8;
         public readonly MatchConfig Config = new MatchConfig();
         public double Base0 = 10.0;
         public double Base1;
@@ -236,6 +263,18 @@ namespace Frente.Core
                 return "";
             }
             if (order.Equals("weapon")) return ReadWeapon(w);
+            if (order.Equals("camera"))
+            {
+                if (!Numbers(w, 2, 5) || !double.IsNaN(TextTools.Number(w[1]))) return "se esperaba: camera nombre x y altura rumbo inclinacion";
+                foreach (ScenarioCamera c in Cameras)
+                {
+                    if (c.Name.Equals(w[1])) return "cámara repetida: " + w[1];
+                }
+                if (Cameras.Count >= MaxCameras) return "como mucho " + MaxCameras + " cámaras";
+                if (At(w, 4) < 0.0 || At(w, 4) > 200.0 || At(w, 6) < -90.0 || At(w, 6) > 90.0) return "altura o inclinación imposibles en la cámara " + w[1];
+                Cameras.Add(new ScenarioCamera(w[1], At(w, 2), At(w, 3), At(w, 4), At(w, 5), At(w, 6)));
+                return "";
+            }
             if (order.Equals("force"))
             {
                 if (!Numbers(w, 1, 3) || (At(w, 1) != 0 && At(w, 1) != 1)) return "se esperaba: force bando soldados refuerzos";
@@ -350,6 +389,10 @@ namespace Frente.Core
             if (Config.MaxMinutes < 1 || Config.MaxMinutes > 240) return "la duración debe estar entre 1 y 240 minutos";
             if (Config.Offensive && Phases.Count == 0) return "una ofensiva necesita al menos una fase";
             if (!Config.Offensive && Phases.Count > 0) return "las fases solo se usan en modo ofensiva";
+            foreach (ScenarioCamera c in Cameras)
+            {
+                if (c.X < 0 || c.Y < 0 || c.X > Width || c.Y > Height) return "la cámara " + c.Name + " está fuera del mapa";
+            }
             World world = CreateWorld();
             Pathfinder finder = new Pathfinder(world);
             foreach (Sector s in world.Sectors)
@@ -474,6 +517,11 @@ namespace Frente.Core
                     }
                 }
                 o.Append("\n");
+            }
+            foreach (ScenarioCamera cam in s.Cameras)
+            {
+                o.Append("camera ").Append(cam.Name).Append(" ").Append(Plain(cam.X)).Append(" ").Append(Plain(cam.Y)).Append(" ").Append(Plain(cam.Height));
+                o.Append(" ").Append(Plain(cam.Heading)).Append(" ").Append(Plain(cam.Pitch)).Append("\n");
             }
             return o.ToString();
         }

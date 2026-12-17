@@ -44,6 +44,10 @@ sector Norte 120 24 12
 sector Plaza 120 80 13
 sector Sur 120 136 12
 
+# Puntos de cámara (solo presentación): x y altura rumbo inclinación. Rumbo 0 = hacia +y, 90 = hacia +x.
+camera Calle 120 152 1.7 180 0
+camera Plaza 146 104 14 227 22
+
 mode conquest
 minutes 20
 force 0 32 200

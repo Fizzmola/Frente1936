@@ -96,6 +96,47 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
+        public void CamerasAreReadWrittenAndValidated()
+        {
+            string ok = "version 1\nname X\nsize 100 80\nsector A 50 40 10\nforce 0 5 5\nforce 1 5 5\n";
+            Scenario s = Scenario.Read(ok + "camera Alta 10 20 1.7 90 -5.5\ncamera Baja 30 40 12 180 20\n").Scenario;
+            Assert.Equal(2, s.Cameras.Count);
+            Assert.Equal("Baja", s.Cameras[1].Name);
+            Assert.Equal(-5.5, s.Cameras[0].Pitch);
+            string once = Scenario.Write(s);
+            Assert.True(once.Contains("camera Alta 10 20 1.700 90 -5.500\n"), once);
+            Assert.Equal(once, Scenario.Write(Scenario.Read(once).Scenario));
+            Rejects(ok + "camera Fuera 150 20 2 0 0\n", "fuera del mapa");
+            Rejects(ok + "camera A 10 20 2 0 0\ncamera A 11 20 2 0 0\n", "repetida");
+            Rejects(ok + "camera A 10 20 2 0\n", "se esperaba: camera");
+            Rejects(ok + "camera A 10 20 2 0 120\n", "inclinación");
+            string many = ok;
+            for (int i = 0; i < 9; i++) many += "camera C" + i + " 10 20 2 0 0\n";
+            Rejects(many, "como mucho 8");
+        }
+
+        [Fact]
+        public void VillageCamerasDoNotChangeTheBattle()
+        {
+            Scenario with = Load("village_32", 5);
+            Assert.True(with.Cameras.Count >= 2);
+            Scenario without = Scenario.Read(Text("village_32")).Scenario;
+            without.Config.Seed = 5;
+            without.Cameras.Clear();
+            Simulation a = with.Start();
+            Simulation b = without.Start();
+            Run(a, 600);
+            Run(b, 600);
+            Assert.Equal(b.Checksum(), a.Checksum());
+            // La cámara a ras de suelo no queda dentro de un obstáculo.
+            World w = with.CreateWorld();
+            foreach (ScenarioCamera c in with.Cameras)
+            {
+                if (c.Height < 3) Assert.True(w.IsFree(w.CellAt(c.X, c.Y)), c.Name);
+            }
+        }
+
+        [Fact]
         public void TrainingTargetsStayStillHoldFireAndComeBack()
         {
             Scenario drill = Load("training", 5);
