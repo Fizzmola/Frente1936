@@ -52,7 +52,7 @@
 | F03-013 | HECHA | 1 | CRITICO | Clase Sanitario en el núcleo | F03-010 | — |
 | F03-014 | HECHA | 1 | NORMAL | Sanitario jugable en Unity | F03-013, F03-012 | — |
 | F03-015 | HECHA | 1 | CRITICO | Granada de mano en el núcleo | F03-013 | — |
-| F03-016 | EN CURSO | 1 | NORMAL | Granada jugable: modelo, sonido y lanzamiento | F03-015, F03-014 | — |
+| F03-016 | HECHA | 1 | NORMAL | Granada jugable: modelo, sonido y lanzamiento | F03-015, F03-014 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
@@ -116,16 +116,3 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
-
-## F03-016 · Granada jugable: modelo, sonido y lanzamiento
-
-Modelo procedimental de granada en la mano y en vuelo, animación de lanzamiento, mecha, explosión con polvo y sonido generado, y tecla propia.
-
-**Fuera de alcance:** Recursos externos de pago o sin licencia clara.
-
-**Aceptación:**
-
-- (pruebas) Compila contra las firmas de Unity y las pruebas del núcleo pasan.
-- (revision) En Unity: lanzar una granada como Asalto, verla volar y estallar, y oírla.
-
-**Notas:** Bloque 1 pedido por el usuario el 2026-12-17: Pueblo renovado, controles, clases y un arma nueva.

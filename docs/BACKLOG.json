@@ -3285,15 +3285,56 @@
           "texto": "En Unity: lanzar una granada como Asalto, verla volar y estallar, y oírla."
         }
       ],
-      "estado": "EN CURSO",
+      "estado": "HECHA",
       "intentos": {
         "total": 1,
         "correctivos": 0
       },
       "rama": "task/F03-016-granada-jugable-modelo-sonido-y-lanzamie",
       "bloqueos": [],
-      "evidencia": [],
-      "revisiones": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-17T10:32:42+00:00",
+          "intento": 1,
+          "agente": "sesión interactiva (remoto)",
+          "modelo_observado": null,
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Granada jugable: tecla G (reasignable), distancia por inclinación de cámara (8 m al frente, 30 m a +35°, 5 m mirando abajo), marcador de caída con recorte por muro, contador y ayuda solo para Asalto; modelo procedimental, arco parabólico y reposo con humo de mecha; gesto de lanzar en tercera y primera persona; destello, polvo, escombros y sacudida de cámara; explosión y espoleta generadas por código. 59/59 del núcleo, compilación Unity, 13/13 de datos. Implementado por el subagente normal (Sonnet) y revisado. Todo lo visual y sonoro, pendiente en Unity: ruta en VALIDATION.md.",
+          "pendiente": "",
+          "limitaciones": "",
+          "archivos": [
+            "docs/VALIDATION.md",
+            "game/Assets/Scripts/BattleAudio.cs",
+            "game/Assets/Scripts/BattlefieldView.cs",
+            "game/Assets/Scripts/CameraRig.cs",
+            "game/Assets/Scripts/HeldWeapon.cs",
+            "game/Assets/Scripts/Hud.cs",
+            "game/Assets/Scripts/PlayerInput.cs",
+            "game/Assets/Scripts/Prefs.cs"
+          ],
+          "pruebas": [
+            {
+              "orden": "dotnet test tests/Frente.Core.Tests",
+              "codigo": 0,
+              "final": "Determining projects to restore...\n  All projects are up-to-date for restore.\n  Frente.Core -> <repo>/artifacts/bin/Frente.Core/debug/Frente.Core.dll\n  Frente.Core.Tests -> <repo>/artifacts/bin/Frente.Core.Tests/debug/Frente.Core.Tests.dll\nTest run for <repo>/artifacts/bin/Frente.Core.Tests/debug/Frente.Core.Tests.dll (.NETCoreApp,Version=v10.0)\nVSTest version 18.0.2 (x64)\n\nStarting test execution, please wait...\nA total of 1 test files matched the specified pattern.\n\nPassed!  - Failed:     0, Passed:    59, Skipped:     0, Total:    59, Duration: 34 s - Frente.Core.Tests.dll (net10.0)\nVSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project."
+            },
+            {
+              "orden": "dotnet build tests/Unity.CompileCheck",
+              "codigo": 0,
+              "final": "Determining projects to restore...\n  All projects are up-to-date for restore.\n  Frente.Core -> <repo>/artifacts/bin/Frente.Core/debug/Frente.Core.dll\n  Unity.CompileCheck -> <repo>/artifacts/bin/Unity.CompileCheck/debug/Unity.CompileCheck.dll\n\nBuild succeeded.\n    0 Warning(s)\n    0 Error(s)\n\nTime Elapsed 00:00:01.77"
+            },
+            {
+              "orden": "{python} -m unittest discover -s tests/benchmarks",
+              "codigo": 0,
+              "final": ".............\n----------------------------------------------------------------------\nRan 13 tests in 2.989s\n\nOK"
+            }
+          ]
+        }
+      ],
+      "revisiones": [
+        "En Unity: lanzar una granada como Asalto, verla volar y estallar, y oírla."
+      ],
       "notas": "Bloque 1 pedido por el usuario el 2026-12-17: Pueblo renovado, controles, clases y un arma nueva.",
       "entorno": "cualquiera"
     }
