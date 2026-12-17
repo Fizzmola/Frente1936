@@ -10,7 +10,7 @@ namespace Frente.Core
     public sealed class StateCodec
     {
         /// <summary>4: intención y progreso del vendaje.</summary>
-        public const int Version = 5;
+        public const int Version = 6;
         public readonly int FormatVersion;
         private readonly StringBuilder output;
         private readonly char[] input;

@@ -222,6 +222,35 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
+        public void GrenadeInTheAirSurvivesSaving()
+        {
+            Scenario battle = Load("conquest_10", 11);
+            Simulation original = battle.Start();
+            Soldier thrower = null;
+            foreach (Soldier s in original.Soldiers)
+            {
+                if (thrower == null && s.Side == 0 && s.Kind == Arsenal.Assault) thrower = s;
+            }
+            Assert.NotNull(thrower);
+            Assert.True(original.AssignController(thrower.Id, 1));
+            Assert.True(original.Submit(1, thrower.Id, new Intent { Throw = true, ThrowDistance = 15.0, LookX = 1.0 }));
+            Run(original, 10);
+            Assert.Single(original.Grenades);
+            Assert.Equal(Grenade.PerLife - 1, thrower.Grenades);
+
+            LoadResult loaded = SaveGame.Load(SaveGame.Save(battle, original));
+            Assert.Equal("", loaded.Error);
+            Grenade copy = Assert.Single(loaded.Sim.Grenades);
+            Assert.Equal(original.Grenades[0].ExplodeTick, copy.ExplodeTick);
+            Assert.Equal(original.Grenades[0].X, copy.X);
+            Assert.Equal(Grenade.PerLife - 1, loaded.Sim.Soldiers[thrower.Id].Grenades);
+            Run(original, Grenade.FuseTicks);
+            Run(loaded.Sim, Grenade.FuseTicks);
+            Assert.Empty(loaded.Sim.Grenades);
+            Assert.Equal(original.Checksum(), loaded.Sim.Checksum());
+        }
+
+        [Fact]
         public void SavedScenarioKeepsTheMedicClass()
         {
             Scenario battle = Load("conquest_10", 3);

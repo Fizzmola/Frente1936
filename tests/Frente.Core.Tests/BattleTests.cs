@@ -612,6 +612,218 @@ namespace Frente.Core.Tests
             Assert.NotEqual("acude a un herido", medic.Mind.Reason);
         }
 
+        /// <summary>Uno de asalto (bando 0, controlado) contra uno quieto (bando 1). Ambos lejos de todo.</summary>
+        private static Simulation Bomber()
+        {
+            MatchConfig c = new MatchConfig();
+            c.Size0 = 1;
+            c.Size1 = 1;
+            c.SquadKinds = new int[] { Arsenal.Assault };
+            Simulation sim = new Simulation(TestField.Create(), c, new Rule[0]);
+            sim.AssignController(0, 1);
+            sim.AssignController(1, 9);
+            Soldier me = sim.Soldiers[0];
+            Soldier foe = sim.Soldiers[1];
+            me.X = 20.0;
+            me.Y = 80.0;
+            me.LookX = 1.0;
+            me.LookY = 0.0;
+            foe.X = 32.0;
+            foe.Y = 80.0;
+            Assert.False(sim.World.Collides(me.X, me.Y));
+            Assert.False(sim.World.Collides(foe.X, foe.Y));
+            Assert.True(sim.World.LineOfSight(me.X, me.Y, foe.X, foe.Y));
+            return sim;
+        }
+
+        private static Intent Throw(double distance)
+        {
+            return new Intent { Throw = true, ThrowDistance = distance, LookX = 1.0, LookY = 0.0 };
+        }
+
+        [Fact]
+        public void GrenadeFliesLandsAndExplodesAfterTheFuse()
+        {
+            Simulation sim = Bomber();
+            Soldier me = sim.Soldiers[0];
+            Soldier foe = sim.Soldiers[1];
+            Assert.Equal(Grenade.PerLife, me.Grenades);
+            Assert.True(sim.Submit(1, me.Id, Throw(12.0)));
+            sim.Step();
+            Grenade g = Assert.Single(sim.Grenades);
+            Assert.Equal(32.0, g.X, 6);
+            Assert.Equal(80.0, g.Y, 6);
+            Assert.Equal(Grenade.PerLife - 1, me.Grenades);
+            Assert.Single(sim.Events, e => e.Type == GameEvent.GrenadeThrown && e.A == me.Id);
+            Assert.True(g.LandTick < g.ExplodeTick);
+
+            sim.Submit(1, me.Id, new Intent { LookX = 1.0 });
+            while (sim.Grenades.Count > 0) sim.Step();
+            Assert.Equal(g.ExplodeTick + 1, sim.Tick);
+            Assert.Single(sim.Events, e => e.Type == GameEvent.Explosion && e.A == me.Id);
+            Assert.False(foe.Alive);
+            Assert.Equal(1, me.Kills);
+            // El que la lanzó está a 12 m: fuera del radio.
+            Assert.Equal(100.0, me.Health);
+        }
+
+        [Fact]
+        public void GrenadeDamageFallsWithDistanceAndOnlyAssaultCarriesThem()
+        {
+            Assert.Equal(Grenade.MaxDamage, Grenade.DamageAt(1.0));
+            Assert.True(Grenade.DamageAt(4.0) < Grenade.MaxDamage);
+            Assert.True(Grenade.DamageAt(4.0) > Grenade.DamageAt(6.0));
+            Assert.Equal(0.0, Grenade.DamageAt(Grenade.Radius));
+
+            Simulation sim = Bomber();
+            Soldier me = sim.Soldiers[0];
+            Soldier foe = sim.Soldiers[1];
+            foe.X = 36.5;
+            Assert.False(sim.World.Collides(foe.X, foe.Y));
+            sim.Submit(1, me.Id, Throw(12.0));
+            sim.Step();
+            sim.Submit(1, me.Id, new Intent { LookX = 1.0 });
+            while (sim.Grenades.Count > 0) sim.Step();
+            Assert.True(foe.Alive);
+            Assert.Equal(100.0 - Grenade.DamageAt(4.5), foe.Health, 6);
+
+            // Ni fusileros ni sanitarios llevan granadas.
+            MatchConfig c = new MatchConfig();
+            c.Size0 = 2;
+            c.Size1 = 1;
+            c.SquadKinds = new int[] { 0, Arsenal.Medic };
+            Simulation other = new Simulation(TestField.Create(), c, new Rule[0]);
+            Assert.Equal(0, other.Soldiers[0].Grenades);
+            Assert.Equal(0, other.Soldiers[1].Grenades);
+            other.AssignController(0, 1);
+            other.Submit(1, 0, Throw(10.0));
+            other.Step();
+            Assert.Empty(other.Grenades);
+        }
+
+        [Fact]
+        public void TwoGrenadesPerLifeWithAPauseBetweenThrows()
+        {
+            Simulation sim = Bomber();
+            Soldier me = sim.Soldiers[0];
+            sim.Submit(1, me.Id, Throw(20.0));
+            sim.Step();
+            sim.Submit(1, me.Id, Throw(20.0));
+            sim.Step();
+            Assert.Single(sim.Grenades);
+            for (int i = 0; i < Grenade.CooldownTicks; i++)
+            {
+                sim.Submit(1, me.Id, Throw(25.0));
+                sim.Step();
+            }
+            Assert.Equal(0, me.Grenades);
+            Assert.Equal(2, sim.Metrics.GrenadesThrown);
+            sim.Submit(1, me.Id, Throw(25.0));
+            for (int i = 0; i < Grenade.CooldownTicks + 1; i++) sim.Step();
+            Assert.Equal(2, sim.Metrics.GrenadesThrown);
+        }
+
+        [Fact]
+        public void TallWallsStopTheThrowAndShieldTheBlast()
+        {
+            // El muro alto del campo de pruebas en x 36-38, y 60-72.
+            Simulation sim = Bomber();
+            Soldier me = sim.Soldiers[0];
+            Soldier foe = sim.Soldiers[1];
+            Assert.True(sim.World.Collides(37.0, 66.0));
+            me.X = 30.0;
+            me.Y = 66.0;
+            foe.X = 40.0;
+            foe.Y = 66.0;
+            Assert.False(sim.World.Collides(foe.X, foe.Y));
+            sim.Submit(1, me.Id, Throw(10.0));
+            sim.Step();
+            Grenade g = Assert.Single(sim.Grenades);
+            Assert.True(g.X < 36.0, "la granada atraviesa el muro");
+            // Me aparto de donde cae; el enemigo está al otro lado del muro.
+            me.X = 20.0;
+            sim.Submit(1, me.Id, new Intent { LookX = 1.0 });
+            while (sim.Grenades.Count > 0) sim.Step();
+            Assert.Equal(100.0, foe.Health);
+            Assert.True(foe.Suppression == 0.0);
+        }
+
+        [Fact]
+        public void OwnGrenadeHurtsButNeverCountsAsAKill()
+        {
+            MatchConfig c = new MatchConfig();
+            c.Size0 = 2;
+            c.Size1 = 1;
+            c.SquadKinds = new int[] { Arsenal.Assault, 0 };
+            Simulation sim = new Simulation(TestField.Create(), c, new Rule[0]);
+            sim.AssignController(0, 1);
+            sim.AssignController(1, 2);
+            sim.AssignController(2, 9);
+            Soldier me = sim.Soldiers[0];
+            Soldier mate = sim.Soldiers[1];
+            me.X = 20.0;
+            me.Y = 80.0;
+            mate.X = 28.0;
+            mate.Y = 80.0;
+            sim.Submit(1, me.Id, Throw(8.0));
+            sim.Step();
+            sim.Submit(1, me.Id, new Intent { LookX = 1.0 });
+            while (sim.Grenades.Count > 0) sim.Step();
+            Assert.False(mate.Alive);
+            Assert.Equal(0, me.Kills);
+        }
+
+        [Fact]
+        public void BotThrowsOnlyAtAKnownEnemyInCoverAndNeverNearFriends()
+        {
+            MatchConfig c = new MatchConfig();
+            c.Size0 = 2;
+            c.Size1 = 1;
+            c.SquadKinds = new int[] { Arsenal.Assault, 0 };
+            Simulation sim = new Simulation(TestField.Create(), c, new Rule[0]);
+            sim.AssignController(1, 2);
+            sim.AssignController(2, 9);
+            Soldier me = sim.Soldiers[0];
+            Soldier mate = sim.Soldiers[1];
+            Soldier foe = sim.Soldiers[2];
+            // Parapeto bajo del campo de pruebas en x 34-42, y 24-26: el enemigo, detrás.
+            foe.X = 38.0;
+            foe.Y = 27.0;
+            foe.Crouched = true;
+            me.X = 38.0;
+            me.Y = 10.0;
+            mate.X = 20.0;
+            mate.Y = 10.0;
+            Assert.False(sim.World.Collides(foe.X, foe.Y));
+            Assert.False(sim.World.Collides(me.X, me.Y));
+            Assert.True(sim.World.CoverAgainst(foe.X, foe.Y, me.X, me.Y) > 0);
+            Assert.True(sim.World.LineOfSight(me.X, me.Y, foe.X, foe.Y));
+            me.LookX = 0.0;
+            me.LookY = 1.0;
+
+            // Sin saber nada del enemigo, no lanza.
+            sim.Think(me);
+            Assert.False(me.Intent.Throw);
+
+            // Lo vio asomarse hace un momento: sabe dónde está y lanza allí.
+            int tick = sim.Tick;
+            me.Knowledge.X[0] = foe.X;
+            me.Knowledge.Y[0] = foe.Y;
+            me.Knowledge.Tick[0] = tick;
+            me.Knowledge.Confidence[0] = 1.0;
+            me.Knowledge.Visible[0] = true;
+            me.Knowledge.SeenSince[0] = tick - 100;
+            sim.Think(me);
+            Assert.True(me.Intent.Throw, me.Mind.Reason);
+            Assert.Equal("lanza una granada", me.Mind.Reason);
+
+            // Con un compañero junto al enemigo, no.
+            mate.X = 34.0;
+            mate.Y = 22.0;
+            sim.Think(me);
+            Assert.False(me.Intent.Throw);
+        }
+
         [Fact]
         public void MagazineEmptiesAndReloadTakesTime()
         {

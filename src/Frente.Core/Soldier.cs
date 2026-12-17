@@ -51,6 +51,9 @@ namespace Frente.Core
         public bool Bandage;
         /// <summary>Cuerpo a tierra: casi no se avanza, pero se ofrece menos blanco y se apunta mejor.</summary>
         public bool Prone;
+        /// <summary>Lanzar una granada hacia donde mira, a esta distancia en metros (se limita entre 5 y 30).</summary>
+        public bool Throw;
+        public double ThrowDistance;
 
         public void Sync(StateCodec c)
         {
@@ -65,6 +68,11 @@ namespace Frente.Core
             Aim = c.Flag(Aim);
             Reload = c.Flag(Reload);
             if (c.FormatVersion >= 4) Bandage = c.Flag(Bandage);
+            if (c.FormatVersion >= 6)
+            {
+                Throw = c.Flag(Throw);
+                ThrowDistance = c.Real(ThrowDistance);
+            }
         }
 
         public void Stop()
@@ -77,6 +85,7 @@ namespace Frente.Core
             Reload = false;
             Bandage = false;
             Prone = false;
+            Throw = false;
         }
     }
 
@@ -123,6 +132,9 @@ namespace Frente.Core
         /// <summary>A quién está vendando: él mismo o el compañero que atiende. -1 si no venda.</summary>
         public int BandageTarget = -1;
         public bool IsMedic { get { return Kind == Arsenal.Medic; } }
+        /// <summary>Granadas que le quedan. La clase de asalto lleva dos por vida.</summary>
+        public int Grenades;
+        public int LastThrowTick = -1000;
         public double Suppression;
         /// <summary>De 0 a 1. Correr cansa; sin aliento no se puede correr. Igual para bots y humanos.</summary>
         public double Fatigue;
@@ -186,6 +198,11 @@ namespace Frente.Core
             Health = c.Real(Health);
             if (c.FormatVersion >= 4) BandageProgress = c.Whole(BandageProgress);
             if (c.FormatVersion >= 5) BandageTarget = c.Whole(BandageTarget);
+            if (c.FormatVersion >= 6)
+            {
+                Grenades = c.Whole(Grenades);
+                LastThrowTick = c.Whole(LastThrowTick);
+            }
             Suppression = c.Real(Suppression);
             Fatigue = c.Real(Fatigue);
             Winded = c.Flag(Winded);

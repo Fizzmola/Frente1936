@@ -36,10 +36,63 @@ namespace Frente.Core
         }
     }
 
+    /// <summary>
+    /// Granada de mano: se lanza en arco, estalla tras la mecha y daña en un radio. Los muros altos la detienen
+    /// y tapan la onda; tras una cobertura baja, agachado o tumbado, se recibe mucho menos daño.
+    /// </summary>
+    public sealed class Grenade
+    {
+        public const int PerLife = 2;
+        public const double MinThrow = 5.0;
+        public const double MaxThrow = 30.0;
+        /// <summary>Metros por segundo en horizontal: de ahí sale cuánto tarda en caer.</summary>
+        public const double FlightSpeed = 14.0;
+        public const int FuseTicks = 4 * Simulation.TicksPerSecond;
+        /// <summary>Tiempo mínimo entre dos lanzamientos del mismo soldado.</summary>
+        public const int CooldownTicks = 2 * Simulation.TicksPerSecond;
+        public const double LethalRadius = 2.0;
+        public const double Radius = 7.0;
+        public const double MaxDamage = 110.0;
+        public const double SuppressRadius = 12.0;
+
+        public int Owner;
+        public int Side;
+        public double FromX;
+        public double FromY;
+        /// <summary>Donde cae y estalla.</summary>
+        public double X;
+        public double Y;
+        public int ThrowTick;
+        public int LandTick;
+
+        public int ExplodeTick { get { return ThrowTick + FuseTicks; } }
+
+        /// <summary>Daño a esa distancia, sin protección: pleno hasta el radio letal y cae hasta cero en el borde.</summary>
+        public static double DamageAt(double distance)
+        {
+            if (distance >= Radius) return 0.0;
+            if (distance <= LethalRadius) return MaxDamage;
+            return MaxDamage * (Radius - distance) / (Radius - LethalRadius);
+        }
+
+        public void Sync(StateCodec c)
+        {
+            Owner = c.Whole(Owner);
+            Side = c.Whole(Side);
+            FromX = c.Real(FromX);
+            FromY = c.Real(FromY);
+            X = c.Real(X);
+            Y = c.Real(Y);
+            ThrowTick = c.Whole(ThrowTick);
+            LandTick = c.Whole(LandTick);
+        }
+    }
+
     /// <summary>Qué lleva cada clase en cada bando. Un escenario puede cambiarlo sin tocar la lógica.</summary>
     public sealed class Arsenal
     {
         public static readonly string[] Classes = new string[] { "rifle", "support", "assault", "medic" };
+        public const int Assault = 2;
         public const int Medic = 3;
         private readonly Weapon[] weapons = new Weapon[2 * 4];
 

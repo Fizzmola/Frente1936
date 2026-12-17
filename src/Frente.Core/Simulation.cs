@@ -13,8 +13,12 @@ namespace Frente.Core
         public const int Hit = 5;
         public const int Reload = 6;
         public const int Secured = 7;
-        /// <summary>A: soldado que completó su vendaje.</summary>
+        /// <summary>A: soldado vendado; B: sanitario que lo vendó, o -1 si se vendó él.</summary>
         public const int Bandaged = 8;
+        /// <summary>A: quien lanza; posición: donde caerá la granada.</summary>
+        public const int GrenadeThrown = 9;
+        /// <summary>A: quien la lanzó; posición: donde estalla.</summary>
+        public const int Explosion = 10;
 
         public readonly int Tick;
         public readonly int Type;
@@ -60,6 +64,9 @@ namespace Frente.Core
         public int SectorLosses;
         public int SectorResponses;
         public int ResponseTicks;
+        /// <summary>F03-015: granadas lanzadas y heridos por su explosión.</summary>
+        public int GrenadesThrown;
+        public int GrenadeHits;
         /// <summary>F03-013: vendajes completados a otro compañero por un sanitario, y a uno mismo.</summary>
         public int MedicTreatments;
         public int SelfBandages;
@@ -80,6 +87,8 @@ namespace Frente.Core
         public readonly int[] Reinforcements;
         public readonly List<GameEvent> Events = new List<GameEvent>();
         public readonly Metrics Metrics = new Metrics();
+        /// <summary>Granadas en vuelo o en el suelo, por orden de lanzamiento.</summary>
+        public readonly List<Grenade> Grenades = new List<Grenade>();
 
         public int Tick;
         public bool Finished;
@@ -248,6 +257,9 @@ namespace Frente.Core
             s.Intent.Aim = wanted.Aim;
             s.Intent.Reload = wanted.Reload;
             s.Intent.Bandage = wanted.Bandage;
+            // El lanzamiento es una pulsación: se guarda hasta el siguiente paso aunque lleguen más intenciones.
+            s.Intent.Throw = s.Intent.Throw || wanted.Throw;
+            if (wanted.Throw) s.Intent.ThrowDistance = wanted.ThrowDistance;
             return true;
         }
 
@@ -313,6 +325,16 @@ namespace Frente.Core
             foreach (Squad q in Squads) q.Sync(c);
             foreach (Commander m in commanders) m.Sync(c);
             foreach (Rule r in rules) r.Sync(c);
+            if (c.FormatVersion >= 6)
+            {
+                int count = c.Whole(Grenades.Count);
+                if (!c.Writing())
+                {
+                    Grenades.Clear();
+                    for (int i = 0; i < count && i < 4096; i++) Grenades.Add(new Grenade());
+                }
+                foreach (Grenade g in Grenades) g.Sync(c);
+            }
         }
 
         // ---- avance --------------------------------------------------------
@@ -346,6 +368,7 @@ namespace Frente.Core
                 Soldier s = Soldiers[Tick % 2 == 0 ? i : Soldiers.Length - 1 - i];
                 if (s.Alive) Apply(s);
             }
+            Detonate();
             foreach (Soldier s in Soldiers)
             {
                 if (s.PendingDamage > 0.0) Wound(s);
@@ -523,6 +546,11 @@ namespace Frente.Core
                 s.ReloadUntil = 0;
                 s.Rounds = s.MagazineSize();
             }
+            if (s.Intent.Throw && CanThrow(s))
+            {
+                ThrowGrenade(s);
+                return;
+            }
             if (Tick < s.NextShotTick) return;
             if (s.Rounds <= 0 || (s.Intent.Reload && s.Rounds < s.MagazineSize()))
             {
@@ -531,6 +559,72 @@ namespace Frente.Core
                 return;
             }
             if (s.Intent.Fire) Shoot(s);
+        }
+
+        public bool CanThrow(Soldier s)
+        {
+            return s.Alive && s.Grenades > 0 && s.ReloadUntil == 0 && Tick - s.LastThrowTick >= Grenade.CooldownTicks;
+        }
+
+        /// <summary>
+        /// Lanza hacia donde mira. Vuela por encima de lo bajo; un muro alto la detiene y cae delante de él.
+        /// Sin azar: la misma mano y la misma distancia dan el mismo sitio, para el jugador y para la IA.
+        /// </summary>
+        private void ThrowGrenade(Soldier s)
+        {
+            double wanted = Math.Max(Grenade.MinThrow, Math.Min(Grenade.MaxThrow, s.Intent.ThrowDistance));
+            double ux = s.LookX;
+            double uy = s.LookY;
+            double wall = World.Reach(s.X, s.Y, ux, uy, wanted);
+            double distance = wall < wanted ? Math.Max(0.5, wall - 1.0) : wanted;
+            double x = Math.Max(0.5, Math.Min(World.Width - 0.5, s.X + ux * distance));
+            double y = Math.Max(0.5, Math.Min(World.Height - 0.5, s.Y + uy * distance));
+            Grenade g = new Grenade();
+            g.Owner = s.Id;
+            g.Side = s.Side;
+            g.FromX = s.X;
+            g.FromY = s.Y;
+            g.X = x;
+            g.Y = y;
+            g.ThrowTick = Tick;
+            g.LandTick = Tick + Math.Max(1, (int)Math.Ceiling(distance / Grenade.FlightSpeed * TicksPerSecond));
+            Grenades.Add(g);
+            s.Grenades--;
+            s.LastThrowTick = Tick;
+            s.Steady = 0.0;
+            s.Intent.Throw = false;
+            Metrics.GrenadesThrown++;
+            Events.Add(new GameEvent(Tick, GameEvent.GrenadeThrown, s.Id, -1, x, y));
+        }
+
+        /// <summary>Las granadas cuya mecha termina estallan: daño, supresión y nada más.</summary>
+        private void Detonate()
+        {
+            for (int i = 0; i < Grenades.Count; i++)
+            {
+                Grenade g = Grenades[i];
+                if (Tick < g.ExplodeTick) continue;
+                Grenades.RemoveAt(i);
+                i--;
+                Events.Add(new GameEvent(Tick, GameEvent.Explosion, g.Owner, -1, g.X, g.Y));
+                foreach (Soldier t in Soldiers)
+                {
+                    if (!t.Alive) continue;
+                    double dx = t.X - g.X;
+                    double dy = t.Y - g.Y;
+                    double d = Math.Sqrt(dx * dx + dy * dy);
+                    if (d > Grenade.SuppressRadius || !World.LineOfSight(g.X, g.Y, t.X, t.Y)) continue;
+                    t.Suppression = Math.Min(1.0, t.Suppression + 0.6);
+                    double damage = Grenade.DamageAt(d);
+                    if (damage <= 0.0) continue;
+                    // Pegado al suelo tras un parapeto, la metralla pasa por encima.
+                    if ((t.Crouched || t.Prone) && d > Grenade.LethalRadius && World.CoverAgainst(t.X, t.Y, g.X, g.Y) > 0) damage *= 0.35;
+                    t.PendingDamage += damage;
+                    t.PendingFrom = g.Owner;
+                    Metrics.GrenadeHits++;
+                    Events.Add(new GameEvent(Tick, GameEvent.Hit, t.Id, g.Owner, t.X, t.Y));
+                }
+            }
         }
 
         private static void Turn(Soldier s, double x, double y)
@@ -638,7 +732,9 @@ namespace Frente.Core
             victim.RespawnTick = Tick + 100;
             victim.ControllerId = Soldier.AiController;
             victim.Speed = 0.0;
-            shooter.Kills++;
+            // Una baja propia (granada) no cuenta como baja enemiga.
+            bool enemy = shooter.Side != victim.Side;
+            if (enemy) shooter.Kills++;
             foreach (Soldier friend in Soldiers)
             {
                 if (friend.Side != victim.Side || !friend.Alive) continue;
@@ -646,7 +742,7 @@ namespace Frente.Core
                 double dy = friend.Y - victim.Y;
                 if (dx * dx + dy * dy < 18.0 * 18.0) friend.Morale = Math.Max(0.0, friend.Morale - (victim.Role == Role.Leader ? 0.3 : 0.2));
             }
-            shooter.Morale = Math.Min(1.0, shooter.Morale + 0.1);
+            if (enemy) shooter.Morale = Math.Min(1.0, shooter.Morale + 0.1);
             Metrics.Deaths++;
             Squads[ViewIndex(victim)].LossesSinceOrder++;
             Events.Add(new GameEvent(Tick, GameEvent.Death, victim.Id, shooter.Id, victim.X, victim.Y));
@@ -686,6 +782,8 @@ namespace Frente.Core
             s.NextShotTick = Tick;
             s.LastShotTick = -1000;
             s.Rounds = s.MagazineSize();
+            s.Grenades = s.Kind == Arsenal.Assault ? Grenade.PerLife : 0;
+            s.LastThrowTick = -1000;
             s.ReloadUntil = 0;
             s.Steady = 0.0;
             s.Knowledge.Clear();

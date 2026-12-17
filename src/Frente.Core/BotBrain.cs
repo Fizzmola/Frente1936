@@ -280,6 +280,13 @@ namespace Frente.Core
                 bool ready = best == BotAction.Suppress || tick - know.SeenSince[target] >= reaction;
                 intent.Aim = true;
                 intent.Fire = ready && Aimed(me, know.X[target], know.Y[target]) && !FriendInLine(me, view.Friends, know.X[target], know.Y[target]);
+                if (ready && WantsGrenade(me, view, know.X[target], know.Y[target]))
+                {
+                    intent.Fire = false;
+                    intent.Throw = true;
+                    intent.ThrowDistance = Distance(me.X, me.Y, know.X[target], know.Y[target]);
+                    mind.Reason = "lanza una granada";
+                }
             }
             else
             {
@@ -328,6 +335,28 @@ namespace Frente.Core
             double d = Distance(me.X, me.Y, x, y);
             if (d < 0.5) return true;
             return ((x - me.X) * me.LookX + (y - me.Y) * me.LookY) / d > 0.999;
+        }
+
+        /// <summary>Segundos mínimos entre dos granadas del mismo bot: no las gasta de golpe.</summary>
+        public const int GrenadeGapTicks = 12 * Simulation.TicksPerSecond;
+
+        /// <summary>
+        /// Un bot de asalto lanza contra un enemigo que conoce, a tiro de granada, parapetado y con el camino libre
+        /// de muros altos, si ningún compañero está cerca de donde caerá. Solo usa lo que sabe.
+        /// </summary>
+        private static bool WantsGrenade(Soldier me, BotView view, double x, double y)
+        {
+            if (me.Kind != Arsenal.Assault || me.Grenades <= 0 || me.ReloadUntil > 0) return false;
+            if (view.Tick - me.LastThrowTick < GrenadeGapTicks) return false;
+            double d = Distance(me.X, me.Y, x, y);
+            if (d < 9.0 || d > 26.0 || !Aimed(me, x, y)) return false;
+            World world = view.World;
+            if (world.CoverAgainst(x, y, me.X, me.Y) == 0 || !world.LineOfSight(me.X, me.Y, x, y)) return false;
+            foreach (Soldier f in view.Friends)
+            {
+                if (f.Alive && Distance(f.X, f.Y, x, y) < Grenade.Radius + 2.0) return false;
+            }
+            return true;
         }
 
         private static bool FriendInLine(Soldier me, Soldier[] friends, double x, double y)
