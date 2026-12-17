@@ -53,6 +53,11 @@
 | F03-014 | HECHA | 1 | NORMAL | Sanitario jugable en Unity | F03-013, F03-012 | — |
 | F03-015 | HECHA | 1 | CRITICO | Granada de mano en el núcleo | F03-013 | — |
 | F03-016 | HECHA | 1 | NORMAL | Granada jugable: modelo, sonido y lanzamiento | F03-015, F03-014 | — |
+| F03-017 | PENDIENTE | 2 | CRITICO | Casa con interior y dos accesos en el núcleo | F03-016 | — |
+| F03-018 | PENDIENTE | 2 | NORMAL | Interior de la casa en Unity | F03-017 | — |
+| F03-019 | PENDIENTE | 2 | CRITICO | Barricada rompible en el núcleo | F03-017 | — |
+| F03-020 | PENDIENTE | 2 | NORMAL | Barricada en Unity: rotura, polvo y sonido | F03-019, F03-018 | — |
+| F03-021 | PENDIENTE | 2 | COMPLEJO | Apoyo reconstruye la barricada una vez por partida | F03-020 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
@@ -116,3 +121,68 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
+
+## F03-017 · Casa con interior y dos accesos en el núcleo
+
+Una orden de escenario para casas huecas: muros finos con huecos de puerta que el núcleo convierte en obstáculos, y una casa de la calle principal del Pueblo abierta con dos accesos y una ruta útil hacia la Plaza. Navegación, visión y cobertura coherentes dentro y fuera.
+
+**Fuera de alcance:** Plantas superiores, escaleras, destrucción.
+
+**Aceptación:**
+
+- (pruebas) La casa se recorre de un acceso al otro, los muros tapan la vista, el escenario sigue siendo justo y simétrico, y los bots la usan. Victorias del Pueblo entre 45 y 55 % y atasco sin subir más de 0,2 puntos.
+- (revision) En Unity, entrar por un acceso y salir por el otro hacia la Plaza.
+
+**Notas:** Bloque 2 pedido por el usuario el 2026-12-17: interiores y destrucción en el Pueblo.
+
+## F03-018 · Interior de la casa en Unity
+
+Dibujar la casa hueca: muros con grosor, suelo, vanos de puerta, techo que no tape la cámara en tercera persona y luz interior más tenue. Que lo que se ve coincida con la colisión del núcleo.
+
+**Fuera de alcance:** Mobiliario detallado, plantas superiores.
+
+**Aceptación:**
+
+- (pruebas) Compila contra las firmas de Unity y las pruebas del núcleo pasan.
+- (revision) En Unity, recorrer la casa en primera y tercera persona sin atravesar muros visibles ni chocar con muros invisibles.
+
+**Notas:** Bloque 2 pedido por el usuario el 2026-12-17: interiores y destrucción en el Pueblo.
+
+## F03-019 · Barricada rompible en el núcleo
+
+Obstáculo con resistencia que las granadas (y el fuego sostenido, si se decide) rompen y que al romperse deja de bloquear: colisión, visión y navegación se actualizan solo en su zona. Una barricada en un paso del Pueblo que, rota, abre una ruta a la Plaza. Los bots usan el paso abierto.
+
+**Fuera de alcance:** Destrucción de casas, terreno modificable.
+
+**Aceptación:**
+
+- (pruebas) Rota, deja de bloquear paso y vista y los bots la cruzan; entera, bloquea. Sobrevive a guardar y cargar. Solo se recalcula la navegación de su zona. Victorias del Pueblo entre 45 y 55 %.
+- (revision) En Unity, romper la barricada con una granada y cruzar el paso.
+
+**Notas:** Bloque 2 pedido por el usuario el 2026-12-17: interiores y destrucción en el Pueblo.
+
+## F03-020 · Barricada en Unity: rotura, polvo y sonido
+
+Barricada procedimental (vigas, sacos, carro, puerta) que se rompe con polvo, sonido y escombros planos que no bloquean, y estado visual coherente con la colisión.
+
+**Fuera de alcance:** Física de restos.
+
+**Aceptación:**
+
+- (pruebas) Compila contra las firmas de Unity y las pruebas del núcleo pasan.
+- (revision) En Unity, ver y oír cómo se rompe y comprobar que no queda nada invisible que bloquee.
+
+**Notas:** Bloque 2 pedido por el usuario el 2026-12-17: interiores y destrucción en el Pueblo.
+
+## F03-021 · Apoyo reconstruye la barricada una vez por partida
+
+El soldado de Apoyo, junto a una barricada rota y sin enemigos encima, puede rehacerla una vez por partida con una acción que tarda unos segundos; los bots de Apoyo lo hacen si defienden ese paso.
+
+**Fuera de alcance:** Construcción libre, otras fortificaciones.
+
+**Aceptación:**
+
+- (pruebas) No se reconstruye con alguien dentro del hueco, solo Apoyo, una vez por bando y partida, y sobrevive a guardar y cargar.
+- (revision) En Unity, el ciclo completo: entrar, romper y reconstruir en el mismo paso.
+
+**Notas:** Bloque 2 pedido por el usuario el 2026-12-17: interiores y destrucción en el Pueblo.

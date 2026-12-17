@@ -3337,6 +3337,259 @@
       ],
       "notas": "Bloque 1 pedido por el usuario el 2026-12-17: Pueblo renovado, controles, clases y un arma nueva.",
       "entorno": "cualquiera"
+    },
+    {
+      "id": "F03-017",
+      "titulo": "Casa con interior y dos accesos en el núcleo",
+      "prioridad": 2,
+      "dependencias": [
+        "F03-016"
+      ],
+      "perfil": "CRITICO",
+      "objetivo": "Una orden de escenario para casas huecas: muros finos con huecos de puerta que el núcleo convierte en obstáculos, y una casa de la calle principal del Pueblo abierta con dos accesos y una ruta útil hacia la Plaza. Navegación, visión y cobertura coherentes dentro y fuera.",
+      "fuera_de_alcance": "Plantas superiores, escaleras, destrucción.",
+      "archivos_previstos": [
+        "src/Frente.Core/Scenario.cs",
+        "src/Frente.Core/World.cs",
+        "src/Frente.Core/Pathfinder.cs",
+        "game/Assets/StreamingAssets/Scenarios/village_32.scenario",
+        "tests/Frente.Core.Tests/ScenarioTests.cs",
+        "docs/AI_BASELINE.md"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "La casa se recorre de un acceso al otro, los muros tapan la vista, el escenario sigue siendo justo y simétrico, y los bots la usan. Victorias del Pueblo entre 45 y 55 % y atasco sin subir más de 0,2 puntos."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity, entrar por un acceso y salir por el otro hacia la Plaza."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Bloque 2 pedido por el usuario el 2026-12-17: interiores y destrucción en el Pueblo.",
+      "entorno": "cualquiera"
+    },
+    {
+      "id": "F03-018",
+      "titulo": "Interior de la casa en Unity",
+      "prioridad": 2,
+      "dependencias": [
+        "F03-017"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "Dibujar la casa hueca: muros con grosor, suelo, vanos de puerta, techo que no tape la cámara en tercera persona y luz interior más tenue. Que lo que se ve coincida con la colisión del núcleo.",
+      "fuera_de_alcance": "Mobiliario detallado, plantas superiores.",
+      "archivos_previstos": [
+        "game/Assets/Scripts/BattlefieldView.cs",
+        "game/Assets/Scripts/CameraRig.cs"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Compila contra las firmas de Unity y las pruebas del núcleo pasan."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity, recorrer la casa en primera y tercera persona sin atravesar muros visibles ni chocar con muros invisibles."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Bloque 2 pedido por el usuario el 2026-12-17: interiores y destrucción en el Pueblo.",
+      "entorno": "cualquiera"
+    },
+    {
+      "id": "F03-019",
+      "titulo": "Barricada rompible en el núcleo",
+      "prioridad": 2,
+      "dependencias": [
+        "F03-017"
+      ],
+      "perfil": "CRITICO",
+      "objetivo": "Obstáculo con resistencia que las granadas (y el fuego sostenido, si se decide) rompen y que al romperse deja de bloquear: colisión, visión y navegación se actualizan solo en su zona. Una barricada en un paso del Pueblo que, rota, abre una ruta a la Plaza. Los bots usan el paso abierto.",
+      "fuera_de_alcance": "Destrucción de casas, terreno modificable.",
+      "archivos_previstos": [
+        "src/Frente.Core/World.cs",
+        "src/Frente.Core/Pathfinder.cs",
+        "src/Frente.Core/Simulation.cs",
+        "src/Frente.Core/Scenario.cs",
+        "src/Frente.Core/StateCodec.cs",
+        "tests/Frente.Core.Tests/BattleTests.cs",
+        "docs/AI_BASELINE.md"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Rota, deja de bloquear paso y vista y los bots la cruzan; entera, bloquea. Sobrevive a guardar y cargar. Solo se recalcula la navegación de su zona. Victorias del Pueblo entre 45 y 55 %."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity, romper la barricada con una granada y cruzar el paso."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Bloque 2 pedido por el usuario el 2026-12-17: interiores y destrucción en el Pueblo.",
+      "entorno": "cualquiera"
+    },
+    {
+      "id": "F03-020",
+      "titulo": "Barricada en Unity: rotura, polvo y sonido",
+      "prioridad": 2,
+      "dependencias": [
+        "F03-019",
+        "F03-018"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "Barricada procedimental (vigas, sacos, carro, puerta) que se rompe con polvo, sonido y escombros planos que no bloquean, y estado visual coherente con la colisión.",
+      "fuera_de_alcance": "Física de restos.",
+      "archivos_previstos": [
+        "game/Assets/Scripts/BattlefieldView.cs",
+        "game/Assets/Scripts/BattleAudio.cs"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Compila contra las firmas de Unity y las pruebas del núcleo pasan."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity, ver y oír cómo se rompe y comprobar que no queda nada invisible que bloquee."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Bloque 2 pedido por el usuario el 2026-12-17: interiores y destrucción en el Pueblo.",
+      "entorno": "cualquiera"
+    },
+    {
+      "id": "F03-021",
+      "titulo": "Apoyo reconstruye la barricada una vez por partida",
+      "prioridad": 2,
+      "dependencias": [
+        "F03-020"
+      ],
+      "perfil": "COMPLEJO",
+      "objetivo": "El soldado de Apoyo, junto a una barricada rota y sin enemigos encima, puede rehacerla una vez por partida con una acción que tarda unos segundos; los bots de Apoyo lo hacen si defienden ese paso.",
+      "fuera_de_alcance": "Construcción libre, otras fortificaciones.",
+      "archivos_previstos": [
+        "src/Frente.Core/Simulation.cs",
+        "src/Frente.Core/BotBrain.cs",
+        "game/Assets/Scripts/PlayerInput.cs",
+        "game/Assets/Scripts/Hud.cs",
+        "tests/Frente.Core.Tests/BattleTests.cs"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "No se reconstruye con alguien dentro del hueco, solo Apoyo, una vez por bando y partida, y sobrevive a guardar y cargar."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity, el ciclo completo: entrar, romper y reconstruir en el mismo paso."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": "Bloque 2 pedido por el usuario el 2026-12-17: interiores y destrucción en el Pueblo.",
+      "entorno": "cualquiera"
     }
   ]
 }
