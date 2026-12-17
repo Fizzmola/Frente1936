@@ -2,12 +2,12 @@
 
 > Lo actualiza el gestor. Si difiere de Git, prevalece Git.
 
-- **Tarea / estado:** F03-034 Clase Ingeniero con sacos terreros en puntos marcados · HECHA
-- **Último agente:** Codex (pc)
-- **Rama:** `task/F03-034-clase-ingeniero-con-sacos-terreros-en-pu` · checkpoint anterior `d5f080724cdb`
-- **Última sincronización conocida:** pendiente (no comprobado)
-- **Objetivo:** Quinta clase, Ingeniero: carabina y una pala; puede levantar un parapeto de sacos (obstáculo bajo) en anclajes marcados del escenario, con tiempo quieto y una vez por anclaje; los bots lo usan cerca de su objetivo. Apoyo conserva la reparación de la barricada.
-- **Resumen:** Retomado el WIP b0c3282 de Claude. El Ingeniero construye sacos en 8 s con guardado, IA y presentación. Anclajes de 3 m junto a los bordes, sin cambiar la medición. Pueblo 600 partidas: 312–288 (52,0 %), atasco 3,53 % (3,62 / 3,48 / 3,48 frente a 3,94 / 3,87 / 4,02), menos de 3,8 % en cada lote. 6/6 pruebas dirigidas, transitable el eje de la calle; CompileCheck 0/0. Pendiente el editor de Unity, recorrido 18. F03-035 vestimenta es el siguiente avance de contenido.
+- **Tarea / estado:** F03-035 Vestimenta y accesorios por clase y bando con referencias · EN CURSO
+- **Último agente:** ninguno
+- **Rama:** `task/F03-035-vestimenta-y-accesorios-por-clase-y-band` · checkpoint anterior `480f5d58b742`
+- **Última sincronización conocida:** pendiente
+- **Objetivo:** Siluetas distinguibles a distancia: bolsa sanitaria, herramientas o pala del Ingeniero, equipo de Apoyo y variantes de prenda por bando, procedurales; fuentes y grado de certeza en HISTORICAL_RESEARCH.md.
+- **Resumen:** intento iniciado, sin resultado todavía
 - **Motivo del resultado:** —
 - **Pendiente:** —
 - **Limitaciones:** —
@@ -15,30 +15,14 @@
 
 ## Archivos modificados
 
-- `docs/AI_BASELINE.md`
-- `docs/VALIDATION.md`
-- `game/Assets/Scripts/BattlefieldView.cs`
-- `game/Assets/Scripts/Gunsmith.cs`
-- `game/Assets/Scripts/Hud.cs`
-- `game/Assets/Scripts/MainMenu.cs`
-- `game/Assets/Scripts/Records.cs`
-- `game/Assets/StreamingAssets/Scenarios/village_32.scenario`
-- `src/Frente.Core/BotBrain.cs`
-- `src/Frente.Core/Scenario.cs`
-- `src/Frente.Core/Simulation.cs`
-- `src/Frente.Core/StateCodec.cs`
-- `src/Frente.Core/Weapon.cs`
-- `src/Frente.Core/World.cs`
-- `tests/Frente.Core.Tests/EngineerTests.cs`
+- ninguno
 
 ## Comprobaciones reales
 
-- `dotnet test tests/Frente.Core.Tests` → 0
-- `dotnet build tests/Unity.CompileCheck` → 0
-- `{python} -m unittest discover -s tests/benchmarks` → 0
+- ninguna en este intento
 
 ## Siguiente acción
 
-Continuar con la siguiente tarea desbloqueada.
+Codex (pc) trabaja en F03-035. Checkpoints en task/F03-035-vestimenta-y-accesorios-por-clase-y-band.
 
 Siguiente tarea seleccionable: F03-035 · perfil NORMAL
