@@ -396,7 +396,14 @@ namespace Frente.Game
                 if (!o.Tall && to.y > 1.2f) continue;
                 nearest = System.Math.Min(nearest, o.Enter(from.x, world.Height - from.z, to.x, world.Height - to.z, 0.25));
             }
-            return Vector3.Lerp(from, to, Mathf.Max(0.1f, (float)nearest * 0.95f));
+            Vector3 result = Vector3.Lerp(from, to, Mathf.Max(0.1f, (float)nearest * 0.95f));
+            // Dentro de una casa la cámara no sube por encima de los dinteles ni del hueco del tejado oculto.
+            double ry = world.Height - result.z;
+            foreach (House h in world.Houses)
+            {
+                if (h.Inside(result.x, ry)) result.y = Mathf.Min(result.y, 2.6f);
+            }
+            return result;
         }
     }
 }

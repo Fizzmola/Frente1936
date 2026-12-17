@@ -345,3 +345,22 @@ Comprobado en la nube:
 | Partidas autónomas | Ver [AI_BASELINE.md](AI_BASELINE.md#f03-017-casa-con-interior-en-el-pueblo-17-12-2026) |
 
 Pendiente en Unity: hasta F03-018, los muros de la casa se dibujan como tapias de piedra de 2,4 m sin tejado. Lo que se ve coincide con la colisión, pero aún no parece una casa. Prueba: en el Pueblo, ir a la calle lateral oeste, a la altura de la casa entre Norte y Plaza (puerta en x 97, y 49), entrar y salir por la puerta este a la calle principal. La del otro bando es la reflejada.
+
+## F03-018: interior de la casa (17-12-2026)
+
+**Qué se hizo (solo presentación; el núcleo no cambia).**
+- `BattlefieldView.Build` ya no dibuja con `Building()` los obstáculos altos que coinciden (coordenadas iguales, tolerancia 1e-6) con algún tramo de `House.Walls()` de `World.Houses`; cada casa hueca se dibuja con `BuildHouse`.
+- Muros: cada tramo de `House.Walls()` a 3,6 m, repartido en dos cajas pegadas (exterior encalado con zócalo añil u ocre hasta 0,9 m; capa interior de 10 cm de encalado más gris). Dintel de pared por encima de 2,2 m y viga de madera sobre cada hueco; jambas de 10 cm y 2 cm de relieve en las caras del muro (nunca en el paso). Ventanas ciegas (planos oscuros de 2 cm) en los tramos de muro de al menos 2,5 m.
+- Suelo de baldosa de barro de 3 cm. Mobiliario (alacena, banco, cántaros) a menos de 0,3 m de las paredes, a más de 1 m de cada puerta y de las esquinas; nada en el centro.
+- Tejado a dos aguas y chimenea en un objeto propio por casa (fuera de los lotes estáticos); `UpdateRoofs` lo oculta si la cámara está dentro de la planta (`House.Inside`) a menos de 5 m de altura o si el soldado del jugador está dentro. Luz interior: no se baja la luz ambiente; se justifica porque, con el tejado visible desde fuera, proyecta sombra, y al entrar se oculta (cambiar el ambiente globalmente afectaría a todo el mapa y complica sin ganancia medida).
+- `CameraRig.KeepOutOfWalls`: los muros finos ya son obstáculos altos normales, así que la cámara en tercera persona se acerca igual; dentro de una casa se limita su altura a 2,6 m (bajo el dintel y sin pasar sobre el tejado oculto).
+
+**Cómo se garantiza que lo dibujado coincide con la colisión.** Los muros, dinteles y viga se construyen con las mismas coordenadas de `House.Walls()` (planta exacta; las dos cajas de cada muro suman la misma planta, sin salientes); los huecos son los que deja el núcleo. Lo único que sobresale (jambas, ventanas ciegas: 2 cm) está sobre las caras del muro, no en los huecos. El mobiliario (profundidad 0,3 m) no tiene colisión en el núcleo: un soldado (radio 0,4 m) puede solaparse visualmente con él; se aceptó por la restricción de 0,3 m y no ocupa el paso ni las puertas.
+
+**Pruebas reales (nube, sin Unity).**
+- `dotnet build tests/Unity.CompileCheck`: compilación correcta, 0 advertencias, 0 errores.
+- `dotnet test tests/Frente.Core.Tests`: 62 superadas, 0 fallidas.
+- `python3 -m unittest discover -s tests/benchmarks`: 13 pruebas, OK.
+- No verificado: nada de lo visual (compila contra firmas mínimas, no se ejecutó en Unity).
+
+**Ruta corta en Unity (pendiente de comprobar, nada marcado como probado).** Pueblo de pruebas, calle lateral oeste entre Norte y Plaza; entrar por la puerta oeste (x 97, y 49), recorrer el interior en primera y tercera persona, salir por la puerta este a la calle principal. Comprobar: el tejado se oculta al entrar y reaparece al salir; dinteles y viga sobre ambas puertas; baldosa y muros interiores más sucios; mobiliario pegado a la pared sin tapar puertas; no se atraviesan muros visibles ni hay muros invisibles (probar también la casa reflejada); en tercera persona la cámara no atraviesa muros ni dinteles; el tejado (material de tejas en malla sin UV en metros) no se ve estirado; sin parpadeos de z-fighting en suelo y bases de muro.

@@ -71,6 +71,8 @@ namespace Frente.Game
         private Material dryGrass;
         private Material skybox;
         private Material square;
+        private Material innerPlaster;
+        private Material tileFloor;
         /// <summary>Tramos del camino principal en coordenadas de Unity: pares a, b.</summary>
         private readonly List<Vector3> streets = new List<Vector3>();
         private sealed class FrontHouse
@@ -310,6 +312,8 @@ namespace Frente.Game
             burlap = Textured("Arpillera", new Color(0.62f, 0.55f, 0.4f), new Color(0.5f, 0.44f, 0.31f), 6f, 0.25f, 61);
             wood = Textured("Madera", new Color(0.42f, 0.3f, 0.18f), new Color(0.33f, 0.23f, 0.14f), 8f, 0.1f, 71);
             leaves = Textured("Hojas de olivo", new Color(0.4f, 0.44f, 0.3f), new Color(0.3f, 0.35f, 0.24f), 6f, 0.2f, 83);
+            innerPlaster = Textured("Encalado interior", new Color(0.7f, 0.66f, 0.58f), new Color(0.6f, 0.55f, 0.47f), 3f, 0.06f, 37);
+            tileFloor = Textured("Baldosa de barro", new Color(0.58f, 0.37f, 0.25f), new Color(0.5f, 0.31f, 0.21f), 4f, 0.12f, 89);
             tiles = Tiles();
         }
 
@@ -376,7 +380,8 @@ namespace Frente.Game
         {
             if (m == ground) return 7f;
             if (m == road) return 4f;
-            if (m == plaster) return 3f;
+            if (m == plaster || m == innerPlaster) return 3f;
+            if (m == tileFloor) return 0.8f;
             if (m == stone) return 1.6f;
             if (m == tiles) return 1.2f;
             if (m == burlap) return 0.6f;
@@ -433,8 +438,12 @@ namespace Frente.Game
 
             Roads(world);
             CaptureZones(world);
+            List<Obstacle> houseWalls = new List<Obstacle>();
+            foreach (House hs in world.Houses) houseWalls.AddRange(hs.Walls());
             foreach (Obstacle o in world.Obstacles)
             {
+                // Los muros de las casas huecas se dibujan con House(): la misma planta que el núcleo.
+                if (o.Tall && IsHouseWall(o, houseWalls)) continue;
                 if (o.Tall) Building(o);
                 else Cover(o);
             }
@@ -445,6 +454,7 @@ namespace Frente.Game
             Laundry();
             flags = new GameObject[world.Sectors.Length][];
             for (int i = 0; i < world.Sectors.Length; i++) Flagpole(i, world.Sectors[i]);
+            foreach (House hs in world.Houses) BuildHouse(hs);
             Flush();
 
             figures = new Figure[session.Sim.Soldiers.Length];
@@ -467,6 +477,7 @@ namespace Frente.Game
             batches.Clear();
             streets.Clear();
             frontHouses.Clear();
+            roofs.Clear();
         }
 
         /// <summary>Cielo, sol alto de verano y bruma de polvo.</summary>
@@ -799,6 +810,232 @@ namespace Frente.Game
             Static(Shapes.Prism, top, turn, new Vector3(span, rise, length), tiles);
             Vector3 chimney = top + turn * new Vector3(span * 0.18f, rise * 0.55f, length * 0.25f);
             Static(Shapes.Cube, chimney, Quaternion.identity, new Vector3(0.6f, rise * 0.9f + 0.6f, 0.6f), plaster);
+        }
+
+        // ---- casas huecas (F03-018) ------------------------------------------------
+
+        private sealed class HouseRoof
+        {
+            public House Source;
+            public GameObject Roof;
+        }
+
+        private readonly List<HouseRoof> roofs = new List<HouseRoof>();
+        private const float HouseWallHeight = 3.6f;
+        private const float DoorClear = 2.2f;
+
+        private static bool IsHouseWall(Obstacle o, List<Obstacle> walls)
+        {
+            foreach (Obstacle w in walls)
+            {
+                if (System.Math.Abs(w.X0 - o.X0) < 1e-6 && System.Math.Abs(w.Y0 - o.Y0) < 1e-6
+                    && System.Math.Abs(w.X1 - o.X1) < 1e-6 && System.Math.Abs(w.Y1 - o.Y1) < 1e-6) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Caja con la planta dada en coordenadas del núcleo (x0,y0,x1,y1) entre dos alturas.</summary>
+        private void Slab(double x0, double y0, double x1, double y1, float from, float to, Material m)
+        {
+            if (to <= from || x1 <= x0 || y1 <= y0) return;
+            Vector3 c = session.ToWorld((x0 + x1) / 2.0, (y0 + y1) / 2.0);
+            Static(Shapes.Cube, c + Vector3.up * ((from + to) / 2f), Quaternion.identity, new Vector3((float)(x1 - x0), to - from, (float)(y1 - y0)), m);
+        }
+
+        /// <summary>
+        /// Tramo de muro: la planta completa es la del núcleo, repartida en dos cajas pegadas
+        /// (exterior encalado y capa interior más sucia), sin sobresalir ni un centímetro.
+        /// </summary>
+        private void WallSlab(House h, double x0, double y0, double x1, double y1, float from, float to)
+        {
+            // Zócalo pintado como en las otras casas: la capa exterior cambia de material hasta 0,9 m.
+            int hash = (int)(h.X0 * 7.0 + h.Y0 * 13.0);
+            Material dado = Paint((hash & 1) == 0 ? new Color(0.2f, 0.3f, 0.52f) : new Color(0.72f, 0.5f, 0.2f));
+            WallLayers(h, x0, y0, x1, y1, from, System.Math.Min(to, 0.9f), dado);
+            WallLayers(h, x0, y0, x1, y1, System.Math.Max(from, 0.9f), to, plaster);
+        }
+
+        private void WallLayers(House h, double x0, double y0, double x1, double y1, float from, float to, Material outer)
+        {
+            if (to <= from) return;
+            double cx = (h.X0 + h.X1) / 2.0;
+            double cy = (h.Y0 + h.Y1) / 2.0;
+            double mx = (x0 + x1) / 2.0;
+            double my = (y0 + y1) / 2.0;
+            double inner = House.WallThickness / 4.0;
+            // Eje del grosor: el más fino de la pieza; la capa interior cae hacia el centro de la casa.
+            if (x1 - x0 < y1 - y0)
+            {
+                if (mx < cx) { Slab(x0, y0, x1 - inner, y1, from, to, outer); Slab(x1 - inner, y0, x1, y1, from, to, innerPlaster); }
+                else { Slab(x0 + inner, y0, x1, y1, from, to, outer); Slab(x0, y0, x0 + inner, y1, from, to, innerPlaster); }
+            }
+            else
+            {
+                if (my < cy) { Slab(x0, y0, x1, y1 - inner, from, to, outer); Slab(x0, y1 - inner, x1, y1, from, to, innerPlaster); }
+                else { Slab(x0, y0 + inner, x1, y1, from, to, outer); Slab(x0, y0, x1, y0 + inner, from, to, innerPlaster); }
+            }
+        }
+
+        /// <summary>
+        /// Casa hueca del núcleo: muros de House.Walls() (exactamente), dintel y marco en cada hueco, ventanas
+        /// ciegas, suelo de baldosa, mobiliario pegado a la pared y tejado propio que se oculta al entrar.
+        /// </summary>
+        private void BuildHouse(House h)
+        {
+            double t = House.WallThickness;
+            Material frame = wood;
+            Material dark = Paint(new Color(0.07f, 0.06f, 0.06f));
+            // Suelo a ras (3 cm), solo dentro de la planta.
+            Slab(h.X0, h.Y0, h.X1, h.Y1, 0f, 0.03f, tileFloor);
+            foreach (Obstacle w in h.Walls())
+            {
+                WallSlab(h, w.X0, w.Y0, w.X1, w.Y1, 0f, HouseWallHeight);
+                bool alongX = (w.X1 - w.X0) >= (w.Y1 - w.Y0);
+                double length = alongX ? w.X1 - w.X0 : w.Y1 - w.Y0;
+                if (length < 2.5) continue;
+                // Ventana ciega: plano oscuro de 2 cm a cada lado, centrado en el tramo.
+                double mid = alongX ? (w.X0 + w.X1) / 2.0 : (w.Y0 + w.Y1) / 2.0;
+                const float wy0 = 1.35f;
+                const float wy1 = 2.35f;
+                double half = 0.45;
+                double p = 0.02;
+                if (alongX)
+                {
+                    Slab(mid - half, w.Y0 - p, mid + half, w.Y0, wy0, wy1, dark);
+                    Slab(mid - half, w.Y1, mid + half, w.Y1 + p, wy0, wy1, dark);
+                }
+                else
+                {
+                    Slab(w.X0 - p, mid - half, w.X0, mid + half, wy0, wy1, dark);
+                    Slab(w.X1, mid - half, w.X1 + p, mid + half, wy0, wy1, dark);
+                }
+            }
+            // Dinteles y marcos de madera en cada hueco.
+            foreach (Door d in h.Doors)
+            {
+                bool onX = d.Edge < 2;
+                double start = onX ? h.Y0 : h.X0;
+                double a = start + d.Offset - House.DoorWidth / 2.0;
+                double b = start + d.Offset + House.DoorWidth / 2.0;
+                double wx0, wy0, wx1, wy1;
+                if (d.Edge == 0) { wx0 = h.X0; wx1 = h.X0 + t; wy0 = a; wy1 = b; }
+                else if (d.Edge == 1) { wx0 = h.X1 - t; wx1 = h.X1; wy0 = a; wy1 = b; }
+                else if (d.Edge == 2) { wx0 = a; wx1 = b; wy0 = h.Y0; wy1 = h.Y0 + t; }
+                else { wx0 = a; wx1 = b; wy0 = h.Y1 - t; wy1 = h.Y1; }
+                WallSlab(h, wx0, wy0, wx1, wy1, DoorClear, HouseWallHeight);
+                // Viga de madera bajo el dintel (por encima de la cabeza, 2,1 a 2,2 m).
+                Slab(wx0, wy0, wx1, wy1, DoorClear - 0.1f, DoorClear, frame);
+                // Jambas: tiras de 10 cm y 2 cm de relieve en las caras del muro junto al hueco, no en el paso.
+                double j = 0.1;
+                double p = 0.02;
+                if (onX)
+                {
+                    foreach (double ya in new[] { a - j, b })
+                    {
+                        Slab(wx0 - p, ya, wx0, ya + j, 0.03f, DoorClear, frame);
+                        Slab(wx1, ya, wx1 + p, ya + j, 0.03f, DoorClear, frame);
+                    }
+                }
+                else
+                {
+                    foreach (double xa in new[] { a - j, b })
+                    {
+                        Slab(xa, wy0 - p, xa + j, wy0, 0.03f, DoorClear, frame);
+                        Slab(xa, wy1, xa + j, wy1 + p, 0.03f, DoorClear, frame);
+                    }
+                }
+            }
+            Furnish(h);
+            MakeRoof(h);
+        }
+
+        /// <summary>Alacena, banco y cántaros pegados a las paredes (menos de 0,3 m), lejos de las puertas y del centro.</summary>
+        private void Furnish(House h)
+        {
+            double t = House.WallThickness;
+            Material pot = Paint(new Color(0.55f, 0.3f, 0.18f));
+            int n = 0;
+            for (int edge = 0; edge < 4; edge++)
+            {
+                bool onX = edge < 2;
+                double start = onX ? h.Y0 : h.X0;
+                double length = h.EdgeLength(edge);
+                foreach (double f in new[] { 0.28, 0.72 })
+                {
+                    double at = start + length * f;
+                    bool clear = at - start > 1.2 && start + length - at > 1.2;
+                    foreach (Door d in h.Doors)
+                    {
+                        if (d.Edge == edge && System.Math.Abs(at - (start + d.Offset)) < House.DoorWidth / 2.0 + 1.0) clear = false;
+                        // Tampoco tras una puerta de un borde contiguo, cerca de la esquina.
+                    }
+                    if (!clear) continue;
+                    int kind = (n++) % 3;
+                    double depth = 0.3;
+                    double along = kind == 0 ? 0.55 : kind == 1 ? 0.7 : 0.15;
+                    float height = kind == 0 ? 1.3f : kind == 1 ? 0.45f : 0.45f;
+                    // Rectángulo en la cara interior del muro.
+                    double x0, y0, x1, y1;
+                    if (edge == 0) { x0 = h.X0 + t; x1 = x0 + depth; y0 = at - along; y1 = at + along; }
+                    else if (edge == 1) { x1 = h.X1 - t; x0 = x1 - depth; y0 = at - along; y1 = at + along; }
+                    else if (edge == 2) { y0 = h.Y0 + t; y1 = y0 + depth; x0 = at - along; x1 = at + along; }
+                    else { y1 = h.Y1 - t; y0 = y1 - depth; x0 = at - along; x1 = at + along; }
+                    if (kind == 2)
+                    {
+                        // Dos cántaros: cuerpos hexagonales de 0,3 m pegados al muro.
+                        for (int k = -1; k <= 1; k += 2)
+                        {
+                            double cx = onX ? (x0 + x1) / 2.0 : at + k * 0.3;
+                            double cy = onX ? at + k * 0.3 : (y0 + y1) / 2.0;
+                            Static(Shapes.Hex, session.ToWorld(cx, cy) + Vector3.up * 0.25f, Quaternion.identity, new Vector3(0.28f, 0.5f, 0.28f), pot);
+                        }
+                    }
+                    else
+                    {
+                        Slab(x0, y0, x1, y1, 0.03f, height, wood);
+                    }
+                }
+            }
+        }
+
+        /// <summary>Tejado y chimenea de la casa en un objeto propio (fuera de los lotes) para poder ocultarlo.</summary>
+        private void MakeRoof(House h)
+        {
+            Vector3 center = session.ToWorld((h.X0 + h.X1) / 2.0, (h.Y0 + h.Y1) / 2.0);
+            float sx = (float)(h.X1 - h.X0);
+            float sz = (float)(h.Y1 - h.Y0);
+            bool alongX = sx >= sz;
+            float span = (alongX ? sz : sx) + 0.7f;
+            float length = (alongX ? sx : sz) + 0.7f;
+            float rise = span * 0.32f;
+            Quaternion turn = Quaternion.Euler(0f, alongX ? 90f : 0f, 0f);
+            GameObject roof = new GameObject("Tejado de casa");
+            roof.transform.SetParent(root.transform, false);
+            roof.transform.position = center + Vector3.up * HouseWallHeight;
+            Transform prism = Part(Shapes.Prism, roof.transform, Vector3.zero, new Vector3(span, rise, length), tiles);
+            prism.localRotation = turn;
+            Part(Shapes.Cube, roof.transform, turn * new Vector3(span * 0.18f, rise * 0.55f, length * 0.25f), new Vector3(0.6f, rise * 0.9f + 0.6f, 0.6f), plaster);
+            roofs.Add(new HouseRoof { Source = h, Roof = roof });
+        }
+
+        /// <summary>Oculta el tejado de la casa donde está la cámara (a baja altura) o el soldado del jugador.</summary>
+        private void UpdateRoofs()
+        {
+            if (roofs.Count == 0) return;
+            World world = session.Sim.World;
+            Camera cam = Camera.main;
+            bool haveCam = cam != null;
+            Vector3 cp = haveCam ? cam.transform.position : Vector3.zero;
+            double cx = cp.x;
+            double cy = world.Height - cp.z;
+            bool haveMe = session.Seat != null && session.Seat.SoldierId >= 0 && session.Sim.Soldiers[session.Seat.SoldierId].Alive;
+            Soldier me = haveMe ? session.Sim.Soldiers[session.Seat.SoldierId] : null;
+            foreach (HouseRoof r in roofs)
+            {
+                bool inside = (haveCam && cp.y < HouseWallHeight + 1.4f && r.Source.Inside(cx, cy))
+                    || (haveMe && r.Source.Inside(me.X, me.Y));
+                if (r.Roof.activeSelf == inside) r.Roof.SetActive(!inside);
+            }
         }
 
         /// <summary>Una pieza baja del núcleo: parapeto de sacos, muro de piedra seca, carro o escombros.</summary>
@@ -1466,6 +1703,7 @@ namespace Frente.Game
                 float lift = sec.Owner < 0 ? 0f : (1f - Mathf.Abs((float)sec.Control)) * -5f;
                 flags[i][show].transform.localPosition = new Vector3(0f, lift, 0f);
             }
+            UpdateRoofs();
             DrawGrenades(now);
             for (int i = effects.Count - 1; i >= 0; i--)
             {
