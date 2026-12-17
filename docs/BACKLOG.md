@@ -38,7 +38,7 @@
 | F02-011 | HECHA | 2 | CRITICO | Órdenes del jugador a su escuadra | F03-004 | — |
 | F00-A10 | HECHA | 1 | COMPLEJO | Trabajo alterno entre el PC y la nube | F00-A07 | — |
 | F03-005 | HECHA | 1 | NORMAL | Estabilizar el entrenamiento de la alfa 0.3 | F02-010, F03-004, F02-011 | — |
-| F03-006 | PENDIENTE | 1 | NORMAL | Comprobar la cartografía de partida para Belchite | F03-005 | — |
+| F03-006 | EN CURSO | 1 | NORMAL | Comprobar la cartografía de partida para Belchite | F03-005 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 

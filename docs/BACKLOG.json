@@ -2037,12 +2037,12 @@
           "texto": "Resultado reproducible de la consulta del catálogo y siguiente fuente concreta para preparar el mapa."
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "EN CURSO",
       "intentos": {
-        "total": 0,
+        "total": 1,
         "correctivos": 0
       },
-      "rama": null,
+      "rama": "task/F03-006-comprobar-la-cartografia-de-partida-para",
       "bloqueos": [],
       "evidencia": [],
       "revisiones": [],
