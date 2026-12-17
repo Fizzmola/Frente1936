@@ -146,6 +146,9 @@ namespace Frente.Core
         /// <summary>Barricadas rompibles, sin reflejar.</summary>
         public readonly List<Obstacle> Barricades = new List<Obstacle>();
         public const int MaxBarricades = 16;
+        /// <summary>F03-034: anclajes de sacos terreros (con el espejo, el doble).</summary>
+        public readonly List<Obstacle> Sandbags = new List<Obstacle>();
+        public const int MaxSandbags = 16;
         /// <summary>Camiones sin reflejar: posición, rumbo como las cámaras (0 hacia +y, 90 hacia +x) y bando.</summary>
         public readonly List<double[]> Trucks = new List<double[]>();
         public const int MaxTrucks = 8;
@@ -295,6 +298,14 @@ namespace Frente.Core
                 if (At(w, 3) < 0.4 || At(w, 4) < 0.4 || Math.Max(At(w, 3), At(w, 4)) > 12.0) return "una barricada mide entre 0,4 y 12 m";
                 if (Barricades.Count >= MaxBarricades) return "como mucho " + MaxBarricades + " barricadas";
                 Barricades.Add(new Obstacle(At(w, 1), At(w, 2), At(w, 1) + At(w, 3), At(w, 2) + At(w, 4), true));
+                return "";
+            }
+            if (order.Equals("sandbags"))
+            {
+                if (!Numbers(w, 1, 4)) return "se esperaba: sandbags x y ancho alto";
+                if (At(w, 3) < 0.4 || At(w, 4) < 0.4 || Math.Max(At(w, 3), At(w, 4)) > 8.0) return "unos sacos miden entre 0,4 y 8 m";
+                if (Sandbags.Count >= MaxSandbags) return "como mucho " + MaxSandbags + " anclajes de sacos";
+                Sandbags.Add(new Obstacle(At(w, 1), At(w, 2), At(w, 1) + At(w, 3), At(w, 2) + At(w, 4), false));
                 return "";
             }
             if (order.Equals("camera"))
@@ -514,6 +525,10 @@ namespace Frente.Core
             {
                 if (b.X0 < 0 || b.Y0 < 0 || b.X1 > Width || b.Y1 > Height) return "hay una barricada fuera del mapa";
             }
+            foreach (Obstacle b in Sandbags)
+            {
+                if (b.X0 < 0 || b.Y0 < 0 || b.X1 > Width || b.Y1 > Height) return "hay unos sacos fuera del mapa";
+            }
             World world = CreateWorld();
             foreach (Vehicle v in world.Vehicles)
             {
@@ -583,7 +598,14 @@ namespace Frente.Core
                 barricades[b] = new Barricade(new Obstacle(o.X0, o.Y0, o.X1, o.Y1, true));
                 if (Mirror) barricades[Barricades.Count + b] = new Barricade(new Obstacle(Width - o.X1, Height - o.Y1, Width - o.X0, Height - o.Y0, true));
             }
-            Obstacle[] obstacles = new Obstacle[Pieces.Count * copies + walls.Count + barricades.Length];
+            Sandbags[] sandbags = new Sandbags[Sandbags.Count * copies];
+            for (int b = 0; b < Sandbags.Count; b++)
+            {
+                Obstacle o = Sandbags[b];
+                sandbags[b] = new Sandbags(new Obstacle(o.X0, o.Y0, o.X1, o.Y1, false));
+                if (Mirror) sandbags[Sandbags.Count + b] = new Sandbags(new Obstacle(Width - o.X1, Height - o.Y1, Width - o.X0, Height - o.Y0, false));
+            }
+            Obstacle[] obstacles = new Obstacle[Pieces.Count * copies + walls.Count + barricades.Length + sandbags.Length];
             int i = 0;
             foreach (Obstacle o in Pieces)
             {
@@ -595,6 +617,8 @@ namespace Frente.Core
             for (int k = 0; k < walls.Count; k++) obstacles[Pieces.Count * copies + k] = walls[k];
             // Y las barricadas detrás de todo: la misma caja que rompe la simulación.
             for (int k = 0; k < barricades.Length; k++) obstacles[Pieces.Count * copies + walls.Count + k] = barricades[k].Body;
+            // F03-034: los sacos al final de todo, abiertos (sin levantar) hasta que un Ingeniero los construya.
+            for (int k = 0; k < sandbags.Length; k++) obstacles[Pieces.Count * copies + walls.Count + barricades.Length + k] = sandbags[k].Body;
             Sector[] sectors = new Sector[Sectors.Count];
             i = 0;
             foreach (Sector s in Sectors)
@@ -605,6 +629,7 @@ namespace Frente.Core
             World world = new World(Width, Height, obstacles, sectors);
             world.Houses = houses;
             world.Barricades = barricades;
+            world.Sandbags = sandbags;
             Vehicle[] trucks = new Vehicle[Trucks.Count * copies];
             for (int t = 0; t < Trucks.Count; t++)
             {
@@ -718,6 +743,10 @@ namespace Frente.Core
             foreach (Obstacle b in s.Barricades)
             {
                 o.Append("barricade ").Append(Plain(b.X0)).Append(" ").Append(Plain(b.Y0)).Append(" ").Append(Plain(b.X1 - b.X0)).Append(" ").Append(Plain(b.Y1 - b.Y0)).Append("\n");
+            }
+            foreach (Obstacle b in s.Sandbags)
+            {
+                o.Append("sandbags ").Append(Plain(b.X0)).Append(" ").Append(Plain(b.Y0)).Append(" ").Append(Plain(b.X1 - b.X0)).Append(" ").Append(Plain(b.Y1 - b.Y0)).Append("\n");
             }
             foreach (ScenarioCamera cam in s.Cameras)
             {

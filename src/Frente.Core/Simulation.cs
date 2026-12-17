@@ -32,6 +32,8 @@ namespace Frente.Core
         public const int TransportEnded = 16;
         /// <summary>F03-032. A: soldado; B: arma que queda en la mano (0 larga, 1 pistola).</summary>
         public const int WeaponSwitch = 17;
+        /// <summary>F03-034. A: Ingeniero; B: anclaje de sacos. Posición: centro de los sacos.</summary>
+        public const int SandbagsBuilt = 18;
 
         public readonly int Tick;
         public readonly int Type;
@@ -107,6 +109,9 @@ namespace Frente.Core
         /// <summary>F03-032: cambios de arma y disparos hechos con la pistola.</summary>
         public int WeaponSwitches;
         public int SidearmShots;
+        /// <summary>F03-034: sacos levantados y decisiones de bots tomadas a menos de 1,5 m de unos sacos levantados.</summary>
+        public int SandbagsBuilt;
+        public int SandbagDecisions;
     }
 
     /// <summary>
@@ -346,6 +351,7 @@ namespace Frente.Core
                 h = h * 31L + (long)(s.Health * 10.0) + s.Kills * 7L + s.Deaths;
             }
             foreach (Barricade b in World.Barricades) h = h * 31L + (long)(b.Health * 10.0) + (b.Broken ? 1 : 0);
+            foreach (Sandbags b in World.Sandbags) h = h * 31L + b.BuiltBy + 2;
             foreach (Vehicle v in World.Vehicles) h = h * 31L + (long)(v.X * 1000.0) + (long)(v.Y * 1000.0) * 7L + (long)(v.Heading * 1000.0);
             return h * 31L + rng.State();
         }
@@ -411,6 +417,16 @@ namespace Frente.Core
                     b.Rebuilt = c.Whole(b.Rebuilt);
                     bool open = c.Flag(b.Broken);
                     if (!c.Writing() && i < World.Barricades.Length) World.SetOpen(b, open);
+                }
+            }
+            if (c.FormatVersion >= 12)
+            {
+                int count = c.Whole(World.Sandbags.Length);
+                for (int i = 0; i < count; i++)
+                {
+                    Sandbags b = i < World.Sandbags.Length ? World.Sandbags[i] : new Sandbags(new Obstacle(0, 0, 0, 0, false));
+                    b.BuiltBy = c.Whole(b.BuiltBy);
+                    if (!c.Writing() && i < World.Sandbags.Length) World.SetOpen(b.Body, b.BuiltBy < 0);
                 }
             }
         }
@@ -517,6 +533,10 @@ namespace Frente.Core
             foreach (Barricade b in World.Barricades)
             {
                 if (b.Broken && b.DistanceTo(s.X, s.Y) < 0.5) Metrics.GapDecisions++;
+            }
+            foreach (Sandbags b in World.Sandbags)
+            {
+                if (b.Built && b.DistanceTo(s.X, s.Y) < 1.5) Metrics.SandbagDecisions++;
             }
             if (s.Mind.Bounding)
             {
@@ -814,6 +834,11 @@ namespace Frente.Core
         /// </summary>
         public int RebuildSite(Soldier s)
         {
+            if (s.Alive && s.Kind == Arsenal.Engineer)
+            {
+                int bags = SandbagSite(s);
+                return bags < 0 ? -1 : SandbagTarget + bags;
+            }
             if (!s.Alive || s.Kind != Barricade.BuilderKind) return -1;
             for (int i = 0; i < World.Barricades.Length; i++)
             {
@@ -823,6 +848,45 @@ namespace Frente.Core
                 return i;
             }
             return -1;
+        }
+
+        /// <summary>
+        /// F03-034: obra en curso o posible que no es una barricada sino unos sacos: RebuildTarget = SandbagTarget + índice.
+        /// Así el Ingeniero usa la misma intención, el mismo progreso y el mismo guardado que el Apoyo.
+        /// </summary>
+        public const int SandbagTarget = 1000;
+
+        /// <summary>
+        /// Sacos que este Ingeniero puede levantar ahora, o -1: vivo, a pie, a su alcance, sin levantar y sin nadie
+        /// ni ningún camión dentro de la caja. Las mismas reglas para el jugador y para la IA.
+        /// </summary>
+        public int SandbagSite(Soldier s)
+        {
+            if (!s.Alive || s.Kind != Arsenal.Engineer || s.Riding >= 0) return -1;
+            for (int i = 0; i < World.Sandbags.Length; i++)
+            {
+                Sandbags b = World.Sandbags[i];
+                if (b.Built || b.DistanceTo(s.X, s.Y) > Sandbags.Reach || SandbagsOccupied(b)) continue;
+                return i;
+            }
+            return -1;
+        }
+
+        /// <summary>Alguien vivo o un camión ocupa la caja de los sacos: no se pueden levantar encima.</summary>
+        public bool SandbagsOccupied(Sandbags b)
+        {
+            foreach (Soldier t in Soldiers)
+            {
+                if (t.Alive && b.DistanceTo(t.X, t.Y) < World.BodyRadius + 0.05) return true;
+            }
+            double cx = (b.Body.X0 + b.Body.X1) / 2.0;
+            double cy = (b.Body.Y0 + b.Body.Y1) / 2.0;
+            double half = Math.Max(b.Body.X1 - b.Body.X0, b.Body.Y1 - b.Body.Y0) / 2.0;
+            foreach (Vehicle v in World.Vehicles)
+            {
+                if (v.Overlaps(cx, cy, half)) return true;
+            }
+            return false;
         }
 
         /// <summary>Alguien vivo, de cualquier bando, tiene el cuerpo dentro de la caja.</summary>
@@ -837,6 +901,11 @@ namespace Frente.Core
 
         private void FinishRebuild(Soldier s)
         {
+            if (s.RebuildTarget >= SandbagTarget)
+            {
+                FinishSandbags(s);
+                return;
+            }
             if (s.RebuildTarget < 0 || s.RebuildProgress < Barricade.RebuildTicks) return;
             Barricade b = World.Barricades[s.RebuildTarget];
             int index = s.RebuildTarget;
@@ -850,6 +919,23 @@ namespace Frente.Core
             b.Rebuilt |= 1 << s.Side;
             Metrics.BarricadesRebuilt++;
             Events.Add(new GameEvent(Tick, GameEvent.BarricadeRebuilt, s.Id, index, (b.Body.X0 + b.Body.X1) / 2.0, (b.Body.Y0 + b.Body.Y1) / 2.0));
+            MapChanged();
+        }
+
+        private void FinishSandbags(Soldier s)
+        {
+            if (s.RebuildProgress < Sandbags.BuildTicks) return;
+            int index = s.RebuildTarget - SandbagTarget;
+            Sandbags b = World.Sandbags[index];
+            s.RebuildProgress = 0;
+            s.RebuildTarget = -1;
+            s.Intent.Rebuild = false;
+            // Comprobado otra vez al cerrar: alguien puede haber entrado en el último paso.
+            if (!s.Alive || b.Built || SandbagsOccupied(b)) return;
+            World.SetOpen(b.Body, false);
+            b.BuiltBy = s.Side;
+            Metrics.SandbagsBuilt++;
+            Events.Add(new GameEvent(Tick, GameEvent.SandbagsBuilt, s.Id, index, (b.Body.X0 + b.Body.X1) / 2.0, (b.Body.Y0 + b.Body.Y1) / 2.0));
             MapChanged();
         }
 

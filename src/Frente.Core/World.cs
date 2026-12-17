@@ -136,6 +136,40 @@ namespace Frente.Core
         }
     }
 
+    /// <summary>
+    /// F03-034: anclaje de sacos terreros. Su caja es un obstáculo bajo que empieza abierto (no existe) y el Ingeniero
+    /// lo cierra al construirlo: protege como una cobertura baja y corta el paso. Una vez por anclaje; las granadas no
+    /// lo rompen.
+    /// </summary>
+    public sealed class Sandbags
+    {
+        /// <summary>Levantarlos cuesta 8 s quieto, a menos de 2,5 m de su caja.</summary>
+        public const int BuildTicks = 8 * Simulation.TicksPerSecond;
+        public const double Reach = 2.5;
+        public readonly Obstacle Body;
+        /// <summary>Bando que los levantó, o -1 si siguen sin levantar.</summary>
+        public int BuiltBy = -1;
+
+        public Sandbags(Obstacle body)
+        {
+            Body = body;
+            Body.Open = true;
+        }
+
+        public bool Built
+        {
+            get { return !Body.Open; }
+        }
+
+        /// <summary>Distancia desde un punto hasta la caja (0 dentro).</summary>
+        public double DistanceTo(double x, double y)
+        {
+            double dx = Math.Max(0.0, Math.Max(Body.X0 - x, x - Body.X1));
+            double dy = Math.Max(0.0, Math.Max(Body.Y0 - y, y - Body.Y1));
+            return Math.Sqrt(dx * dx + dy * dy);
+        }
+    }
+
     /// <summary>Hueco de puerta en un muro de casa: borde (0 oeste x0, 1 este x1, 2 y0, 3 y1) y centro a lo largo de él.</summary>
     public sealed class Door
     {
@@ -254,6 +288,8 @@ namespace Frente.Core
         public House[] Houses = new House[0];
         /// <summary>Barricadas, reflejadas incluidas. Sus cajas también están en Obstacles.</summary>
         public Barricade[] Barricades = new Barricade[0];
+        /// <summary>F03-034: anclajes de sacos terreros.</summary>
+        public Sandbags[] Sandbags = new Sandbags[0];
         /// <summary>Camiones del escenario (F03-022). Su estado lo mueve y guarda la simulación.</summary>
         public Vehicle[] Vehicles = new Vehicle[0];
         /// <summary>Puntos de desembarco de camión (F03-026): x, y y bando. Reflejados incluidos.</summary>
@@ -368,13 +404,19 @@ namespace Frente.Core
         /// </summary>
         public void SetOpen(Barricade b, bool open)
         {
-            if (b.Body.Open == open) return;
-            b.Body.Open = open;
+            SetOpen(b.Body, open);
+        }
+
+        /// <summary>F03-034: lo mismo para cualquier caja que se abre o se cierra en la partida (sacos terreros).</summary>
+        public void SetOpen(Obstacle body, bool open)
+        {
+            if (body.Open == open) return;
+            body.Open = open;
             double reach = StreetReach + CellSize;
-            int c0 = Math.Max(0, (int)((b.Body.X0 - reach) / CellSize));
-            int r0 = Math.Max(0, (int)((b.Body.Y0 - reach) / CellSize));
-            int c1 = Math.Min(Columns - 1, (int)((b.Body.X1 + reach) / CellSize));
-            int r1 = Math.Min(Rows - 1, (int)((b.Body.Y1 + reach) / CellSize));
+            int c0 = Math.Max(0, (int)((body.X0 - reach) / CellSize));
+            int r0 = Math.Max(0, (int)((body.Y0 - reach) / CellSize));
+            int c1 = Math.Min(Columns - 1, (int)((body.X1 + reach) / CellSize));
+            int r1 = Math.Min(Rows - 1, (int)((body.Y1 + reach) / CellSize));
             Recompute(c0, r0, c1, r1);
             LastRecomputed = new int[] { c0, r0, c1, r1 };
         }

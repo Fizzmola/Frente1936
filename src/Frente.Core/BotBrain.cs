@@ -323,6 +323,51 @@ namespace Frente.Core
                 }
             }
 
+            // F03-034: el Ingeniero levanta sacos en el anclaje libre más cercano al sector de su escuadra, con la misma
+            // cautela que el Apoyo: sale solo sin amenazas recordadas en 20 s; ya en camino, lo para ver a alguien o el fuego.
+            if (me.Kind == Arsenal.Engineer && seen < 0 && me.Suppression < 0.25 && me.ReloadUntil == 0 && me.Riding < 0)
+            {
+                int site = SandbagsFor(me, squad, world);
+                double sx = 0.0;
+                double sy = 0.0;
+                if (site >= 0)
+                {
+                    int spot = SandbagSpot(world, world.Sandbags[site], me);
+                    if (spot < 0) site = -1;
+                    else
+                    {
+                        sx = world.CellX(spot);
+                        sy = world.CellY(spot);
+                        if (wary && mind.GoalCell != spot) site = -1;
+                    }
+                }
+                if (site >= 0)
+                {
+                    Sandbags b = world.Sandbags[site];
+                    mind.Target = -1;
+                    if (Distance(me.X, me.Y, sx, sy) <= 0.9 && b.DistanceTo(me.X, me.Y) <= Sandbags.Reach)
+                    {
+                        intent.Crouch = true;
+                        intent.Rebuild = true;
+                        intent.LookX = (b.Body.X0 + b.Body.X1) / 2.0 - me.X;
+                        intent.LookY = (b.Body.Y0 + b.Body.Y1) / 2.0 - me.Y;
+                        double n = Math.Sqrt(intent.LookX * intent.LookX + intent.LookY * intent.LookY);
+                        if (n > 0.01)
+                        {
+                            intent.LookX /= n;
+                            intent.LookY /= n;
+                        }
+                        mind.Reason = "levanta sacos terreros";
+                    }
+                    else
+                    {
+                        Travel(me, world, sx, sy, true, tick);
+                        mind.Reason = "va a levantar sacos terreros";
+                    }
+                    return;
+                }
+            }
+
             if (best == BotAction.Advance)
             {
                 // En plena calle no se cruza al paso: se corre hasta la otra fachada.
@@ -383,6 +428,63 @@ namespace Frente.Core
             if (intent.SwitchWeapon) intent.Reload = false;
             Dodge(me, view);
             Separate(me, view.Friends);
+        }
+
+        /// <summary>F03-034: el Ingeniero solo trabaja en anclajes a esta distancia del sector de su escuadra y de él.</summary>
+        public const double SandbagSectorReach = 32.0;
+        public const double SandbagWalk = 45.0;
+
+        /// <summary>
+        /// Anclaje sin levantar más cercano al Ingeniero, cerca del sector de su escuadra; -1 si ninguno. Solo fortifica
+        /// un sector que ya es de su bando: antes corría a los anclajes al empezar, por delante de los suyos y al
+        /// descubierto, y lo dejaba al primer aviso (en el Pueblo, 89 decisiones expuestas en calle por mil frente a 67).
+        /// </summary>
+        private static int SandbagsFor(Soldier me, Squad squad, World world)
+        {
+            if (squad.SectorIndex < 0 || squad.Following) return -1;
+            Sector sector = world.Sectors[squad.SectorIndex];
+            if (sector.Owner != me.Side) return -1;
+            int best = -1;
+            double bestDistance = SandbagWalk;
+            for (int i = 0; i < world.Sandbags.Length; i++)
+            {
+                Sandbags b = world.Sandbags[i];
+                if (b.Built || b.DistanceTo(sector.X, sector.Y) > SandbagSectorReach) continue;
+                double d = b.DistanceTo(me.X, me.Y);
+                if (d >= bestDistance) continue;
+                bestDistance = d;
+                best = i;
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// Casilla desde la que trabaja: libre, fuera de la caja y a su alcance, preferiblemente del lado de su base
+        /// (queda detrás de los sacos que levanta) y cerca de él. -1 si no hay ninguna. Se usa el centro de la casilla
+        /// porque es donde se detiene al llegar: con un punto cualquiera se quedaba a 1,2 m y nunca empezaba.
+        /// </summary>
+        private static int SandbagSpot(World world, Sandbags b, Soldier me)
+        {
+            double cx = (b.Body.X0 + b.Body.X1) / 2.0;
+            double back = me.Side == 0 ? -1.0 : 1.0;
+            int c0 = world.CellAt(b.Body.X0 - Sandbags.Reach, b.Body.Y0 - Sandbags.Reach);
+            int c1 = world.CellAt(b.Body.X1 + Sandbags.Reach, b.Body.Y1 + Sandbags.Reach);
+            int best = -1;
+            double bestScore = double.MaxValue;
+            for (double y = world.CellY(c0); y <= world.CellY(c1) + 0.01; y += World.CellSize)
+            {
+                for (double x = world.CellX(c0); x <= world.CellX(c1) + 0.01; x += World.CellSize)
+                {
+                    int cell = world.CellAt(x, y);
+                    double d = b.DistanceTo(x, y);
+                    if (!world.IsFree(cell) || d < World.BodyRadius + 0.3 || d > Sandbags.Reach - 0.2) continue;
+                    double score = Distance(me.X, me.Y, x, y) * 0.2 - (x - cx) * back * 4.0;
+                    if (score >= bestScore) continue;
+                    bestScore = score;
+                    best = cell;
+                }
+            }
+            return best;
         }
 
         /// <summary>F03-032: distancia extra al radio de una granada propia a la que un bot ya se aparta.</summary>
