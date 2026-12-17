@@ -2469,12 +2469,12 @@
           "texto": "Los documentos citan solo cifras que estén en VALIDATION.md o en la evidencia de BACKLOG.json."
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "EN CURSO",
       "intentos": {
-        "total": 0,
+        "total": 1,
         "correctivos": 0
       },
-      "rama": "",
+      "rama": "task/F03-009-documentar-la-alfa-0-3",
       "bloqueos": [],
       "evidencia": [],
       "revisiones": [],
