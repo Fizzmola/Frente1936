@@ -31,6 +31,25 @@ namespace Frente.Core.Tests
             Assert.All(side, s => Assert.True(s.HasSidearm));
         }
 
+        /// <summary>Revisión 5: la Vega rehecha no es simétrica y cada referencia cae en el centro de su edificio.</summary>
+        [Fact]
+        public void RebuiltVegaIsNotMirroredAndLandmarksSitOnTheirBuildings()
+        {
+            Scenario vega = Vega();
+            Assert.False(vega.Mirror);
+            World world = vega.CreateWorld();
+            Assert.Equal(2, world.Vehicles.Length);
+            foreach (var landmark in vega.Landmarks)
+            {
+                bool onHouse = world.Houses.Any(h => (h.X0 + h.X1) / 2.0 == landmark.X && (h.Y0 + h.Y1) / 2.0 == landmark.Y);
+                bool onBlock = vega.Pieces.Any(o => o.Tall && (o.X0 + o.X1) / 2.0 == landmark.X && (o.Y0 + o.Y1) / 2.0 == landmark.Y);
+                Assert.True(onHouse || onBlock, landmark.Name);
+            }
+            Assert.Contains(world.Breakables, b => b.State == Breakable.Partial);
+            Assert.Contains(world.Breakables, b => b.State == Breakable.Destroyed);
+            Assert.True(world.Houses.Length >= 18, "casas: " + world.Houses.Length);
+        }
+
         [Fact]
         public void MedicDeploysOneCrateAndRevivesOnceWithoutSpendingReinforcements()
         {

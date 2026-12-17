@@ -153,6 +153,9 @@ namespace Frente.Core
         /// <summary>Revisión 5: muros (alto) y vallas (bajo) destructibles, sin reflejar.</summary>
         public readonly List<Obstacle> Breakables = new List<Obstacle>();
         public const int MaxBreakables = 48;
+        /// <summary>Estado con el que empieza cada muro destructible (Breakable.Intact a Destroyed): ruinas del mapa.</summary>
+        public readonly List<int> BreakableStates = new List<int>();
+        private static readonly string[] StateNames = { "intact", "damaged", "partial", "destroyed" };
         /// <summary>Camiones sin reflejar: posición, rumbo como las cámaras (0 hacia +y, 90 hacia +x) y bando.</summary>
         public readonly List<double[]> Trucks = new List<double[]>();
         public const int MaxTrucks = 8;
@@ -329,10 +332,15 @@ namespace Frente.Core
             }
             if (order.Equals("breakable"))
             {
-                if (w.Length != 6 || !Numbers(new[] { w[0], w[1], w[2], w[3], w[4] }, 1, 4) || !(w[5].Equals("wall") || w[5].Equals("fence"))) return "se esperaba: breakable x y ancho alto wall|fence";
+                const string breakUsage = "se esperaba: breakable x y ancho alto wall|fence [intact|damaged|partial|destroyed]";
+                if (w.Length < 6 || w.Length > 7 || !Numbers(new[] { w[0], w[1], w[2], w[3], w[4] }, 1, 4) || !(w[5].Equals("wall") || w[5].Equals("fence"))) return breakUsage;
+                int state = w.Length == 7 ? Array.IndexOf(StateNames, w[6]) : Breakable.Intact;
+                if (state < 0) return breakUsage;
+                if (state == Breakable.Partial && w[5].Equals("fence")) return "una valla no se queda medio derruida: damaged o destroyed";
                 if (At(w, 3) < 0.2 || At(w, 4) < 0.2 || Math.Max(At(w, 3), At(w, 4)) > 12.0) return "un muro destructible mide entre 0,2 y 12 m";
                 if (Breakables.Count >= MaxBreakables) return "como mucho " + MaxBreakables + " muros destructibles";
                 Breakables.Add(new Obstacle(At(w, 1), At(w, 2), At(w, 1) + At(w, 3), At(w, 2) + At(w, 4), w[5].Equals("wall")));
+                BreakableStates.Add(state);
                 return "";
             }
             if (order.Equals("sandbags"))
@@ -653,8 +661,8 @@ namespace Frente.Core
             for (int b = 0; b < Breakables.Count; b++)
             {
                 Obstacle o = Breakables[b];
-                breakables[b] = new Breakable(new Obstacle(o.X0, o.Y0, o.X1, o.Y1, o.Tall), o.Tall);
-                if (Mirror) breakables[Breakables.Count + b] = new Breakable(new Obstacle(Width - o.X1, Height - o.Y1, Width - o.X0, Height - o.Y0, o.Tall), o.Tall);
+                breakables[b] = new Breakable(new Obstacle(o.X0, o.Y0, o.X1, o.Y1, o.Tall), o.Tall, BreakableStates[b]);
+                if (Mirror) breakables[Breakables.Count + b] = new Breakable(new Obstacle(Width - o.X1, Height - o.Y1, Width - o.X0, Height - o.Y0, o.Tall), o.Tall, BreakableStates[b]);
             }
             Obstacle[] obstacles = new Obstacle[Pieces.Count * copies + walls.Count + barricades.Length + sandbags.Length + breakables.Length];
             int i = 0;
@@ -806,9 +814,12 @@ namespace Frente.Core
             {
                 o.Append("barricade ").Append(Plain(b.X0)).Append(" ").Append(Plain(b.Y0)).Append(" ").Append(Plain(b.X1 - b.X0)).Append(" ").Append(Plain(b.Y1 - b.Y0)).Append("\n");
             }
-            foreach (Obstacle b in s.Breakables)
+            for (int k = 0; k < s.Breakables.Count; k++)
             {
-                o.Append("breakable ").Append(Plain(b.X0)).Append(" ").Append(Plain(b.Y0)).Append(" ").Append(Plain(b.X1 - b.X0)).Append(" ").Append(Plain(b.Y1 - b.Y0)).Append(b.Tall ? " wall\n" : " fence\n");
+                Obstacle b = s.Breakables[k];
+                int state = s.BreakableStates[k];
+                o.Append("breakable ").Append(Plain(b.X0)).Append(" ").Append(Plain(b.Y0)).Append(" ").Append(Plain(b.X1 - b.X0)).Append(" ").Append(Plain(b.Y1 - b.Y0)).Append(b.Tall ? " wall" : " fence");
+                o.Append(state == Breakable.Intact ? "" : " " + StateNames[state]).Append("\n");
             }
             foreach (Obstacle b in s.Sandbags)
             {

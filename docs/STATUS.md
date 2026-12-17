@@ -183,9 +183,11 @@ Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), s
     - marcas con Q para todos y órdenes solo para el jefe;
     - ficha de clase en el despliegue;
     - muros y vallas destructibles por estados, con reparación del Ingeniero;
-    - Fantasy Town Kit de Kenney (CC0) en muros, vallas y plaza.
+    - Fantasy Town Kit de Kenney (CC0) en muros, vallas y plaza;
+    - Pueblo de la Vega rehecho, sin simetría y equilibrado (49 de 96 partidas para la geografía oeste).
   - Pendiente:
-    - rehacer la planta de la Vega como pueblo orgánico;
+    - ver la Vega nueva en Unity;
+    - bajar el atasco de la Vega (8,42 %; la anterior daba 6,75 %);
     - Sanitario IA que no rescate bajo fuego directo;
     - Asalto que entre en edificios;
     - más kits CC0 (Nature, Castle, Survival);

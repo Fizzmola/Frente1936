@@ -117,6 +117,41 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
+        public void RuinsStartInTheirStateAndARepairedWallBlocksSightAgain()
+        {
+            string text = Field.Replace("breakable 39 24 1 12 wall\n", "breakable 39 24 1 12 wall partial\n").Replace("8 0.3 fence\n", "8 0.3 fence destroyed\n");
+            ScenarioResult result = Scenario.Read(text);
+            Assert.Equal("", result.Error);
+            ScenarioResult again = Scenario.Read(Scenario.Write(result.Scenario));
+            Assert.Equal("", again.Error);
+            Assert.Equal(new[] { Breakable.Partial, Breakable.Destroyed }, again.Scenario.BreakableStates.ToArray());
+            Simulation sim = again.Scenario.Start();
+            Breakable wall = sim.World.Breakables[0];
+            Assert.Equal(Breakable.Partial, wall.State);
+            Assert.Equal(Breakable.Destroyed, sim.World.Breakables[1].State);
+            Assert.True(sim.World.LineOfSight(30, 30, 50, 30));
+            Assert.True(sim.World.Collides(39.5, 30));
+
+            foreach (Soldier s in sim.Soldiers.Where(s => s.Side == 1)) { s.Alive = false; s.RespawnTick = int.MaxValue; }
+            Soldier engineer = sim.Soldiers.First(s => s.Side == 0 && s.Kind == Arsenal.Engineer);
+            Assert.True(sim.AssignController(engineer.Id, 3));
+            for (int i = 0; i <= Breakable.RepairTicks + 2; i++)
+            {
+                engineer.X = 37.5; engineer.Y = 30;
+                Assert.True(sim.Submit(3, engineer.Id, new Intent { Rebuild = true, LookX = 1.0 }));
+                sim.Step();
+            }
+            Assert.Equal(Breakable.Intact, wall.State);
+            Assert.False(sim.World.LineOfSight(30, 30, 50, 30));
+        }
+
+        [Fact]
+        public void PartialFenceIsRejected()
+        {
+            Assert.NotEqual("", Scenario.Read(Field.Replace("8 0.3 fence\n", "8 0.3 fence partial\n")).Error);
+        }
+
+        [Fact]
         public void SaveKeepsTheState()
         {
             Scenario battle = Battle();

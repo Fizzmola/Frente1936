@@ -786,3 +786,42 @@ Commits: `2f022ae` (munición y caja del Apoyo), `6f67f6b` (marcas con Q y ficha
    - los colores planos de la paleta se ven bien con el filtro de punto.
 
    Haz capturas de lo que no encaje.
+
+### Revisión 5 · Pueblo de la Vega rehecho
+
+![Planta de la Vega](img/vega_planta_revision5.png)
+
+Planta generada con `python -I tools/plano_escenario.py game/Assets/StreamingAssets/Scenarios/pueblo_de_la_vega.scenario docs/img/vega_planta_revision5.png`.
+
+**Qué cambia**
+- La planta se ha rehecho desde cero y ya no es simétrica. Cada bando entra por su propia calle mayor: los republicanos por el oeste, a y 77; los nacionales por el este, a y 83,5.
+- Al norte, la era con escuela, pajar, granero, corral de piedra seca y casa de labor. En el centro, la plaza con la iglesia (y su torre), el ayuntamiento, el pozo y el mercado. Al sur, la huerta con huertos cercados, almacén y puesto de socorro.
+- Rutas: callejones de 3 m y casas con dos puertas dan rutas alternativas.
+- Ruinas: tres casas en ruinas empiezan medio derruidas o destruidas. Para ello, `breakable` admite ahora un estado inicial: `damaged`, `partial` o `destroyed`.
+- Las barricadas están en los dos pasos que comparten ambos bandos: el callejón de la iglesia y la salida de la plaza a la huerta.
+- Atrezo de Kenney y caminos de tierra propios de la Vega.
+- No hay posiciones elevadas jugables: el núcleo es 2D y la torre de la iglesia es solo imagen.
+
+**Medido sin interfaz (real)**
+- **Equilibrio:** se midió con el mapa normal y con el mapa girado 180° para separar la planta del bando.
+  - En la primera versión, la geografía oeste ganaba el 71 %.
+  - Las variantes muestran que el desequilibrio venía de las barricadas en las calles mayores y de la casa con puerta a la plaza en el lado oeste.
+  - Final: la geografía oeste gana 49 de 96 partidas. En el mapa real, los republicanos ganan 25 de 48.
+- **Semillas 1 a 12:**
+  - victorias 6-6;
+  - atascos 8,42 % (la Vega anterior daba 6,75 %);
+  - tiempo dentro de casas: 1,05 s por bot y minuto (antes 0,44);
+  - expuesto en la calle: 5,31 (antes 5,50);
+  - 51 cambios de estado de muros y vallas y 31 reparaciones.
+- 141 pruebas del núcleo correctas. Nuevas: estado inicial de las ruinas y planta de la Vega.
+
+**Recorrido en Unity**
+1. Partida rápida en la Vega, con cámara libre y vista general. Comprueba:
+   - que las calles mayores, los callejones y los caminos coinciden con los huecos entre edificios;
+   - que la iglesia queda al norte de la plaza y la escuela, el ayuntamiento y el puesto de socorro tienen sus rótulos e interiores;
+   - que las tres ruinas se ven medio derruidas o en escombros, y los huertos con bancales.
+2. Las cámaras con nombre del escenario son Calle, Plaza, Interior y Ruina. Comprueba que encuadran algo con sentido.
+3. Juega una partida como nacional y otra como republicano. Comprueba:
+   - que los camiones llegan a sus desembarcos;
+   - que se puede entrar en la plaza por la calle mayor, por los callejones y a través de las casas;
+   - que las barricadas centrales se pueden romper.

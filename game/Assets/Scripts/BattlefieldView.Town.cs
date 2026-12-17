@@ -5,8 +5,9 @@ namespace Frente.Game
 {
     /// <summary>
     /// Revisión 5, bloque B: atrezo del Fantasy Town Kit de Kenney (CC0) en el Pueblo de la Vega: mercado y faroles en
-    /// la plaza, carros junto a las eras y dos árboles en el campo. Solo imagen: piezas bajas o finas para no fingir coberturas que el núcleo no
-    /// tiene. Cada punto se coloca dos veces (simetría de 180°) y solo si no toca ningún obstáculo del núcleo.
+    /// la plaza, carros junto a las entradas, rocas y árboles en el campo. Solo imagen: piezas bajas o finas para no
+    /// fingir coberturas que el núcleo no tiene. Con simetría se coloca dos veces; siempre, solo si no toca ningún
+    /// obstáculo del núcleo.
     /// </summary>
     public sealed partial class BattlefieldView
     {
@@ -21,16 +22,19 @@ namespace Frente.Game
 
         private static readonly TownProp[] VegaProps =
         {
-            new TownProp { Mesh = "TownStall", X = 101.5, Y = 82.5, Turn = 90f, Size = new Vector3(2.4f, 1.1f, 1.6f), Clear = 1.6 },
-            new TownProp { Mesh = "TownStall", X = 98.5, Y = 79.5, Turn = 90f, Size = new Vector3(2.4f, 1.1f, 1.6f), Clear = 1.6 },
-            new TownProp { Mesh = "TownStallBench", X = 103.5, Y = 84.5, Turn = 0f, Size = new Vector3(0.4f, 0.45f, 1.6f), Clear = 1.0 },
-            new TownProp { Mesh = "TownLantern", X = 97.5, Y = 70.5, Turn = 0f, Size = new Vector3(0.35f, 2.6f, 0.35f), Clear = 0.6 },
-            new TownProp { Mesh = "TownLantern", X = 116.5, Y = 86.5, Turn = 0f, Size = new Vector3(0.35f, 2.6f, 0.35f), Clear = 0.6 },
-            new TownProp { Mesh = "TownCart", X = 56.5, Y = 22.5, Turn = 30f, Size = new Vector3(1.5f, 1.2f, 2.4f), Clear = 2.0 },
-            new TownProp { Mesh = "TownCartHigh", X = 52.5, Y = 128.5, Turn = -15f, Size = new Vector3(1.5f, 1.7f, 2.5f), Clear = 2.0 },
+            new TownProp { Mesh = "TownStall", X = 104.5, Y = 64.5, Turn = 0f, Size = new Vector3(2.4f, 1.1f, 1.6f), Clear = 1.6 },
+            new TownProp { Mesh = "TownStall", X = 111.5, Y = 87.0, Turn = 180f, Size = new Vector3(2.4f, 1.1f, 1.6f), Clear = 1.4 },
+            new TownProp { Mesh = "TownStallBench", X = 103.0, Y = 86.5, Turn = 90f, Size = new Vector3(0.4f, 0.45f, 1.6f), Clear = 1.0 },
+            new TownProp { Mesh = "TownLantern", X = 96.5, Y = 66.0, Turn = 0f, Size = new Vector3(0.35f, 2.6f, 0.35f), Clear = 0.6 },
+            new TownProp { Mesh = "TownLantern", X = 120.5, Y = 86.0, Turn = 0f, Size = new Vector3(0.35f, 2.6f, 0.35f), Clear = 0.6 },
+            new TownProp { Mesh = "TownCart", X = 47.5, Y = 70.5, Turn = 30f, Size = new Vector3(1.5f, 1.2f, 2.4f), Clear = 2.0 },
+            new TownProp { Mesh = "TownCartHigh", X = 168.5, Y = 91.5, Turn = -15f, Size = new Vector3(1.5f, 1.7f, 2.5f), Clear = 2.0 },
             new TownProp { Mesh = "TownRockSmall", X = 70.5, Y = 8.5, Turn = 40f, Size = new Vector3(1.2f, 0.6f, 1.0f), Clear = 1.0 },
+            new TownProp { Mesh = "TownRockLarge", X = 150.5, Y = 140.5, Turn = 10f, Size = new Vector3(2.0f, 1.2f, 1.8f), Clear = 1.5 },
             new TownProp { Mesh = "TownTreeCrooked", X = 36.5, Y = 58.5, Turn = 0f, Size = new Vector3(3.2f, 4.2f, 3.2f), Clear = 2.0 },
             new TownProp { Mesh = "TownTreeRound", X = 30.5, Y = 104.5, Turn = 70f, Size = new Vector3(3.0f, 5.0f, 3.0f), Clear = 2.0 },
+            new TownProp { Mesh = "TownTreeCrooked", X = 182.5, Y = 42.5, Turn = 120f, Size = new Vector3(3.0f, 4.0f, 3.0f), Clear = 2.0 },
+            new TownProp { Mesh = "TownTreeRound", X = 176.5, Y = 118.5, Turn = 200f, Size = new Vector3(3.2f, 5.2f, 3.2f), Clear = 2.0 },
         };
 
         private void TownDressing(World world, TownProp[] props, bool mirror)

@@ -11,6 +11,8 @@ namespace Frente.Core
         /// <summary>Alto: tapa la vista. Bajo: solo protege. Un muro medio derruido (Lowered) pasa a ser bajo.</summary>
         public bool Tall { get { return built && !Lowered; } }
         private readonly bool built;
+        /// <summary>Alto de origen, aunque ahora esté medio derruido: la lista de muros altos del mundo lo conserva.</summary>
+        public bool BuiltTall { get { return built; } }
         /// <summary>Revisión 5: muro destruido en parte. Queda como cobertura baja: deja ver y se salta.</summary>
         public bool Lowered;
         /// <summary>Abierto: una barricada rota. Sigue en la lista, pero no bloquea paso, vista ni metralla.</summary>
@@ -159,11 +161,18 @@ namespace Frente.Core
         /// <summary>Bit 1 bando 0, bit 2 bando 1: quién ya la ha rehecho.</summary>
         public int Rebuilt;
 
-        public Breakable(Obstacle body, bool wall)
+        public Breakable(Obstacle body, bool wall) : this(body, wall, Intact)
+        {
+        }
+
+        /// <summary>Con un estado inicial: una ruina empieza medio derruida o destruida, con la salud que le toca.</summary>
+        public Breakable(Obstacle body, bool wall, int state)
         {
             Body = body;
             Wall = wall;
-            Health = MaxHealth;
+            Health = state == Destroyed ? 0.0 : state == Partial ? MaxHealth / 3.0 : state == Damaged ? MaxHealth * 0.6 : MaxHealth;
+            Body.Open = state == Destroyed;
+            Body.Lowered = wall && state == Partial;
         }
 
         public double MaxHealth { get { return Wall ? WallHealth : FenceHealth; } }
@@ -383,13 +392,13 @@ namespace Frente.Core
             int tallCount = 0;
             foreach (Obstacle o in obstacles)
             {
-                if (o.Tall) tallCount++;
+                if (o.BuiltTall) tallCount++;
             }
             tall = new Obstacle[tallCount];
             int next = 0;
             foreach (Obstacle o in obstacles)
             {
-                if (!o.Tall) continue;
+                if (!o.BuiltTall) continue;
                 tall[next] = o;
                 next++;
             }

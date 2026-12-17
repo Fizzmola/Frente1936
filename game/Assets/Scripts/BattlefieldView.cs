@@ -505,8 +505,9 @@ namespace Frente.Game
             Static(Shapes.Cube, new Vector3(w / 2f, -0.04f, h / 2f), Quaternion.identity, new Vector3(w + 2f, 0.1f, h + 2f), ground);
             FrayedEdge(w, h);
 
-            Roads(world);
+            // La Vega tiene su propio trazado (calles mayores, callejones y caminos); los demás, un camino por los sectores.
             if (vega) VegaRoadsAndFields();
+            else Roads(world);
             CaptureZones(world, belchite || village ? belchitePaving : null);
             List<Obstacle> houseWalls = new List<Obstacle>();
             foreach (House hs in world.Houses) houseWalls.AddRange(hs.Walls());
@@ -686,33 +687,67 @@ namespace Frente.Game
             }
         }
 
+        /// <summary>Tramo de calle o camino de tierra entre dos puntos del núcleo, con orillas; queda en 'streets'.</summary>
+        private void Street(double ax, double ay, double bx, double by, float width, Material surface, Material verge)
+        {
+            Vector3 a = session.ToWorld(ax, ay);
+            Vector3 b = session.ToWorld(bx, by);
+            streets.Add(a);
+            streets.Add(b);
+            Vector3 mid = (a + b) / 2f;
+            mid.y = 0.015f;
+            float length = Vector3.Distance(a, b);
+            Quaternion turn = Quaternion.Euler(0f, Mathf.Atan2(b.x - a.x, b.z - a.z) * Mathf.Rad2Deg, 0f);
+            Static(Shapes.Cube, mid, turn, new Vector3(width, 0.04f, length + width * 0.6f), surface);
+            Static(Shapes.Cube, mid + turn * new Vector3(-width / 2f + 0.2f, 0.006f, 0f), turn, new Vector3(0.4f, 0.04f, length + width * 0.6f), verge);
+            Static(Shapes.Cube, mid + turn * new Vector3(width / 2f - 0.2f, 0.006f, 0f), turn, new Vector3(0.4f, 0.04f, length + width * 0.6f), verge);
+        }
+
+        /// <summary>
+        /// Revisión 5: trazado del Pueblo de la Vega rehecho. Cada bando llega por su calle mayor (oeste a y 77, este a
+        /// y 83,5); de la plaza salen callejones a la era y a la huerta; caminos de tierra unen los desembarcos con la
+        /// era y la huerta. Bancales labrados en los dos huertos cercados. Todo a ras de suelo: solo imagen.
+        /// </summary>
         private void VegaRoadsAndFields()
         {
-            // Las entradas de camión rodean la barricada y desembocan en el borde de la plaza.
-            Vector3[] approach = { session.ToWorld(13, 75), session.ToWorld(57, 78), session.ToWorld(84, 78), session.ToWorld(108, 75) };
-            foreach (int side in new[] { -1, 1 })
-            {
-                Vector3 center = session.ToWorld(108, 75);
-                for (int i = 1; i < approach.Length; i++)
-                {
-                    Vector3 a = center + (approach[i - 1] - center) * side;
-                    Vector3 b = center + (approach[i] - center) * side;
-                    Vector3 mid = (a + b) / 2f + Vector3.up * 0.013f;
-                    float yaw = Mathf.Atan2(b.x - a.x, b.z - a.z) * Mathf.Rad2Deg;
-                    Static(Shapes.Cube, mid, Quaternion.Euler(0f, yaw, 0f),
-                        new Vector3(3.2f, 0.02f, Vector3.Distance(a, b) + 1.5f), road);
-                }
-            }
-            // Tierra labrada y matas bajas más allá de la Huerta. La era queda despejada para trillar.
+            streets.Clear();
+            Material verge = Paint(new Color(0.46f, 0.38f, 0.27f));
+            Material path = Paint(new Color(0.55f, 0.46f, 0.33f));
+            // Calles mayores.
+            Street(-6, 77, 52, 77, 6.4f, road, verge);
+            Street(52, 77, 97, 77, 6f, road, verge);
+            Street(222, 83.5, 164, 83.5, 6.4f, road, verge);
+            Street(164, 83.5, 120, 83.5, 6.5f, road, verge);
+            // Callejones de la plaza a la era (entre la iglesia y la casa del nordeste) y a la huerta.
+            Street(116.5, 64, 116.5, 44, 2.8f, path, verge);
+            Street(116.5, 44, 110, 38, 2.8f, path, verge);
+            Street(111, 88, 111, 112, 3.5f, path, verge);
+            Street(93.5, 90, 93.5, 104, 2.6f, path, verge);
+            // Caminos de tierra desde los desembarcos.
+            Street(52, 32, 70, 33, 3f, path, verge);
+            Street(70, 33, 97, 30, 3f, path, verge);
+            Street(162, 24, 131, 20, 3f, path, verge);
+            Street(131, 20, 118, 20, 3f, path, verge);
+            Street(54, 126, 78, 128, 3f, path, verge);
+            Street(78, 128, 98, 124, 3f, path, verge);
+            Street(164, 126, 160, 117, 3f, path, verge);
+            Street(160, 117, 120, 119, 3.5f, path, verge);
+            // Bancales en los huertos cercados.
             Material soil = Paint(new Color(0.39f, 0.28f, 0.18f));
             Material stalk = Paint(new Color(0.44f, 0.47f, 0.25f));
-            for (int row = 0; row < 7; row++)
+            Furrows(61.5, 117.5, 7, 7, soil, stalk);
+            Furrows(101.5, 134.5, 7, 9, soil, stalk);
+        }
+
+        private void Furrows(double x0, double y0, int rows, int plants, Material soil, Material stalk)
+        {
+            for (int row = 0; row < rows; row++)
             {
-                double x = 115 + row * 1.55;
-                Static(Shapes.Cube, session.ToWorld(x, 140) + Vector3.up * 0.02f, Quaternion.identity, new Vector3(1.05f, 0.03f, 9.5f), soil);
-                for (int plant = 0; plant < 7; plant++)
+                double x = x0 + row * 1.55;
+                Static(Shapes.Cube, session.ToWorld(x, y0 + plants * 0.62) + Vector3.up * 0.02f, Quaternion.identity, new Vector3(1.05f, 0.03f, plants * 1.25f), soil);
+                for (int plant = 0; plant < plants; plant++)
                 {
-                    Vector3 at = session.ToWorld(x, 136 + plant * 1.25) + Vector3.up * 0.12f;
+                    Vector3 at = session.ToWorld(x, y0 + 0.6 + plant * 1.25) + Vector3.up * 0.12f;
                     Static(Shapes.Ico, at, Quaternion.identity, new Vector3(0.38f, 0.24f, 0.52f), stalk);
                 }
             }
