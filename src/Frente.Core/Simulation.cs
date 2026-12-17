@@ -13,6 +13,8 @@ namespace Frente.Core
         public const int Hit = 5;
         public const int Reload = 6;
         public const int Secured = 7;
+        /// <summary>A: soldado que completó su vendaje.</summary>
+        public const int Bandaged = 8;
 
         public readonly int Tick;
         public readonly int Type;
@@ -176,6 +178,8 @@ namespace Frente.Core
                     if (s.Side != target.Side) return false;
                     s.ControllerId = Soldier.AiController;
                     s.Mind.Reset(Tick);
+                    s.Intent.Bandage = false;
+                    s.BandageProgress = 0;
                 }
             }
             else
@@ -184,6 +188,7 @@ namespace Frente.Core
             }
             target.ControllerId = controllerId;
             target.Intent.Stop();
+            target.BandageProgress = 0;
             return true;
         }
 
@@ -237,6 +242,7 @@ namespace Frente.Core
             s.Intent.Fire = wanted.Fire;
             s.Intent.Aim = wanted.Aim;
             s.Intent.Reload = wanted.Reload;
+            s.Intent.Bandage = wanted.Bandage;
             return true;
         }
 
@@ -338,6 +344,11 @@ namespace Frente.Core
             foreach (Soldier s in Soldiers)
             {
                 if (s.PendingDamage > 0.0) Wound(s);
+                // Un impacto en el último paso también interrumpe el vendaje.
+                if (s.BandageProgress < Soldier.BandageDuration) continue;
+                s.BandageProgress = 0;
+                s.Health = Soldier.BandageRecovery;
+                Events.Add(new GameEvent(Tick, GameEvent.Bandaged, s.Id, -1, s.X, s.Y));
             }
             TrackResponses();
             foreach (Rule rule in rules)
@@ -365,6 +376,7 @@ namespace Frente.Core
                 dummy.Fire = false;
                 dummy.Aim = false;
                 dummy.Reload = false;
+                dummy.Bandage = false;
                 dummy.Crouch = s.Id % 3 == 1;
                 dummy.Prone = s.Id % 3 == 2;
                 return;
@@ -446,7 +458,18 @@ namespace Frente.Core
             if (s.Fatigue < 0.5) s.Winded = false;
             double calm = s.Suppression > 0.5 ? -0.002 : 0.0007 + 0.0007 * s.Experience;
             s.Morale = Math.Max(0.0, Math.Min(1.0, s.Morale + calm));
-            HandleWeapon(s, aiming);
+            bool bandaging = intent.Bandage && s.CanBandage && length <= 0.001 && !intent.Fire && !intent.Reload
+                && s.ReloadUntil == 0;
+            if (bandaging)
+            {
+                s.BandageProgress++;
+                s.Steady = 0.0;
+            }
+            else
+            {
+                s.BandageProgress = 0;
+                HandleWeapon(s, aiming);
+            }
         }
 
         /// <summary>Mismo manejo del arma para el jugador y para la IA.</summary>
@@ -560,6 +583,9 @@ namespace Frente.Core
 
         private void Wound(Soldier s)
         {
+            s.BandageProgress = 0;
+            // Tanto el jugador como la IA necesitan volver a solicitar el vendaje.
+            s.Intent.Bandage = false;
             s.Health -= s.PendingDamage;
             s.PendingDamage = 0.0;
             if (s.Health <= 0.0) Kill(s, Soldiers[s.PendingFrom]);
@@ -607,7 +633,9 @@ namespace Frente.Core
             s.LookX = s.Side == 0 ? 1.0 : -1.0;
             s.LookY = 0.0;
             s.Alive = true;
-            s.Health = 100.0;
+            // Los reclutas empiezan heridos para poder practicar con blancos que no disparan.
+            s.Health = dummySide >= 0 && s.Side == 0 && Tick == 0 ? 55.0 : 100.0;
+            s.BandageProgress = 0;
             s.Suppression = 0.0;
             s.Fatigue = 0.0;
             s.Winded = false;

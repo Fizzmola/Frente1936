@@ -418,6 +418,77 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
+        public void BandagingTakesFourSecondsAndStopsAtSeventy()
+        {
+            Simulation sim = Duel(1);
+            Soldier me = sim.Soldiers[0];
+            Intent bandage = new Intent { Bandage = true };
+            double x = me.X;
+            me.Health = 60.0;
+            Assert.True(sim.Submit(1, me.Id, bandage));
+            sim.Step();
+            Assert.Equal(0, me.BandageProgress);
+
+            me.Health = 35.0;
+            for (int i = 0; i < Soldier.BandageDuration - 1; i++) sim.Step();
+            Assert.Equal(35.0, me.Health);
+            Assert.Equal(Soldier.BandageDuration - 1, me.BandageProgress);
+
+            sim.Step();
+            Assert.Equal(70.0, me.Health);
+            Assert.Equal(x, me.X);
+            Assert.Equal(0, me.BandageProgress);
+            Assert.Single(sim.Events, e => e.Type == GameEvent.Bandaged && e.A == me.Id);
+            sim.Step();
+            Assert.Equal(70.0, me.Health);
+            Assert.Equal(0, me.BandageProgress);
+        }
+
+        [Fact]
+        public void MovingOrTakingAHitInterruptsBandaging()
+        {
+            Simulation sim = Duel(1);
+            Soldier me = sim.Soldiers[0];
+            me.Health = 40.0;
+            Intent bandage = new Intent { Bandage = true };
+            sim.Submit(1, me.Id, bandage);
+            sim.Step();
+            Assert.Equal(1, me.BandageProgress);
+
+            bandage.MoveX = 1.0;
+            sim.Submit(1, me.Id, bandage);
+            sim.Step();
+            Assert.Equal(0, me.BandageProgress);
+
+            bandage.MoveX = 0.0;
+            sim.Submit(1, me.Id, bandage);
+            for (int i = 0; i < Soldier.BandageDuration - 1; i++) sim.Step();
+            me.PendingDamage = 10.0;
+            me.PendingFrom = 1;
+            sim.Step();
+            Assert.Equal(30.0, me.Health);
+            Assert.Equal(0, me.BandageProgress);
+            Assert.DoesNotContain(sim.Events, e => e.Type == GameEvent.Bandaged);
+        }
+
+        [Fact]
+        public void BotBandagesDuringASafePauseOnly()
+        {
+            Simulation sim = Duel(Soldier.AiController);
+            Soldier me = sim.Soldiers[0];
+            me.Health = 40.0;
+            Squad squad = sim.Squads[0];
+            squad.RallySlotX[me.Member] = me.X;
+            squad.RallySlotY[me.Member] = me.Y;
+            sim.Think(me);
+            Assert.True(me.Intent.Bandage);
+
+            me.Suppression = 0.8;
+            sim.Think(me);
+            Assert.False(me.Intent.Bandage);
+        }
+
+        [Fact]
         public void MagazineEmptiesAndReloadTakesTime()
         {
             Simulation sim = Duel(1);

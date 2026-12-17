@@ -37,3 +37,5 @@ Comprobar el campo de tiro y Conquista 32 contra 32 en Unity 6000.3.23f1, compil
 - F03-005 usa la tipografía de la interfaz de Unity y añade dianas 3D originales, órdenes de práctica desde el despliegue y un instructor que reinicia los ejercicios al cargar o iniciar otra sesión. Revisión interactiva pendiente.
 - F03-006 comprobó la hoja 0440 y dejó un plan de contraste de fuentes para Belchite. El recorte y la fecha jugable siguen por decidir. [Preparación de Belchite](BELCHITE.md)
 - F03-007 prepara la build como 0.3.0 y comprueba que las mediciones de Windows coincidan con el protocolo solicitado. El proceso de build y la primera medición de GPU siguen pendientes. [Protocolo de rendimiento](PERFORMANCE.md)
+- F02-013 reduce la exposición de la IA en las calles de Pueblo. Las mediciones y sus límites están en [AI_BASELINE.md](AI_BASELINE.md).
+- F03-008 añade el vendaje para jugador e IA, con una tecla reasignable y una barra en el HUD. Los reclutas empiezan heridos en el campo de entrenamiento para practicarlo. La validación interactiva sigue pendiente.

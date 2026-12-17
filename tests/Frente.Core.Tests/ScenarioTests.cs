@@ -126,6 +126,28 @@ namespace Frente.Core.Tests
             Assert.True(sim.AliveCount(1) > 0);
         }
 
+        [Fact]
+        public void BandagingInTrainingSurvivesSavingMidway()
+        {
+            Scenario drill = Load("training", 5);
+            Simulation original = drill.Start();
+            Assert.True(original.AssignController(0, 1));
+            Assert.Equal(55.0, original.Soldiers[0].Health);
+            Assert.Equal(100.0, original.Soldiers[drill.Config.Size0].Health);
+            Assert.True(original.Submit(1, 0, new Intent { Bandage = true }));
+            Run(original, Soldier.BandageDuration / 2);
+            Assert.Equal(Soldier.BandageDuration / 2, original.Soldiers[0].BandageProgress);
+
+            LoadResult loaded = SaveGame.Load(SaveGame.Save(drill, original));
+            Assert.Equal("", loaded.Error);
+            Assert.True(loaded.Sim.Soldiers[0].Intent.Bandage);
+            Assert.Equal(original.Soldiers[0].BandageProgress, loaded.Sim.Soldiers[0].BandageProgress);
+            Run(original, Soldier.BandageDuration / 2);
+            Run(loaded.Sim, Soldier.BandageDuration / 2);
+            Assert.Equal(70.0, loaded.Sim.Soldiers[0].Health);
+            Assert.Equal(original.Checksum(), loaded.Sim.Checksum());
+        }
+
         private static void Rejects(string text, string expected)
         {
             ScenarioResult r = Scenario.Read(text);

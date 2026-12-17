@@ -80,7 +80,7 @@ Hoy están en `BattleTests.cs` y `ScenarioTests.cs`. La auditoría de omniscienc
 
 ### Batallas guardadas
 
-`StateCodec` recorre el estado igual al escribir y al leer, y guarda los decimales bit a bit. `SaveGame` añade escenario, versión y huella de control. Una batalla cargada continúa exactamente como la original; una dañada o de otra versión se rechaza. **Todo campo nuevo que influya en la simulación debe añadirse a su `Sync`**, y cambiar el formato obliga a subir `StateCodec.Version`.
+`StateCodec` recorre el estado igual al escribir y al leer, y guarda los decimales bit a bit. `SaveGame` añade escenario, versión y huella de control. Con la misma versión de la simulación, una batalla cargada continúa exactamente como la original. Los archivos dañados o de formatos incompatibles se rechazan. El formato 4 incluye el vendaje y abre guardados del formato 3 con la intención y el progreso de vendaje por defecto. **Todo campo nuevo que influya en la simulación debe añadirse a su `Sync`**. Cambiar el formato obliga a subir `StateCodec.Version`.
 
 ### Cómo crecerá el contenido
 

@@ -199,6 +199,15 @@ namespace Frente.Core
             intent.Stop();
             intent.Crouch = false;
 
+            if (best == BotAction.Hold && seen < 0 && !threatened && me.Suppression < 0.25
+                && me.CanBandage && me.ReloadUntil == 0)
+            {
+                intent.Crouch = true;
+                intent.Bandage = true;
+                mind.Reason = "se venda durante una pausa";
+                return;
+            }
+
             if (best == BotAction.Advance)
             {
                 // En plena calle no se cruza al paso: se corre hasta la otra fachada.

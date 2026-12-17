@@ -391,7 +391,7 @@ namespace Frente.Game
             Rect r = Inset(area, 24f);
             Look.Text(new Rect(r.x, r.y, r.width, 34f), "CAMPO DE ENTRENAMIENTO", Look.Heading, Look.Paper);
             Look.Text(new Rect(r.x, r.y + 50f, r.width, 200f),
-                "Practica con tu escuadra entre dianas a 50, 100, 150 y 200 metros. Las dianas abatidas reaparecen por tandas.\n\nCompleta doce ejercicios de movimiento, puntería y mando con la ayuda del instructor. El campo de tiro queda fuera del historial, las medallas y la experiencia.",
+                "Practica con tu escuadra entre dianas a 50, 100, 150 y 200 metros. Las dianas abatidas reaparecen por tandas.\n\nCompleta doce ejercicios de movimiento, puntería y mando. Empiezas herido para practicar el vendaje. El campo de tiro queda fuera del historial, las medallas y la experiencia.",
                 Look.Body, Look.Paper);
             if (Look.Button(new Rect(r.x, r.y + 260f, 380f, 48f), "Entrar al campo de tiro", true))
             {

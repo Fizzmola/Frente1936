@@ -48,6 +48,7 @@ namespace Frente.Core
         /// <summary>Apuntar: se anda despacio y el arma se estabiliza.</summary>
         public bool Aim;
         public bool Reload;
+        public bool Bandage;
         /// <summary>Cuerpo a tierra: casi no se avanza, pero se ofrece menos blanco y se apunta mejor.</summary>
         public bool Prone;
 
@@ -63,6 +64,7 @@ namespace Frente.Core
             Fire = c.Flag(Fire);
             Aim = c.Flag(Aim);
             Reload = c.Flag(Reload);
+            if (c.FormatVersion >= 4) Bandage = c.Flag(Bandage);
         }
 
         public void Stop()
@@ -73,6 +75,7 @@ namespace Frente.Core
             Fire = false;
             Aim = false;
             Reload = false;
+            Bandage = false;
             Prone = false;
         }
     }
@@ -105,6 +108,11 @@ namespace Frente.Core
         public bool Prone;
         public double Speed;
         public double Health = 100.0;
+        public const int BandageDuration = 4 * Simulation.TicksPerSecond;
+        public const double BandageRecovery = 70.0;
+        /// <summary>Pasos consecutivos de vendaje.</summary>
+        public int BandageProgress;
+        public bool CanBandage { get { return Alive && Health > 0.0 && Health < 60.0; } }
         public double Suppression;
         /// <summary>De 0 a 1. Correr cansa; sin aliento no se puede correr. Igual para bots y humanos.</summary>
         public double Fatigue;
@@ -166,6 +174,7 @@ namespace Frente.Core
             Prone = c.Flag(Prone);
             Speed = c.Real(Speed);
             Health = c.Real(Health);
+            if (c.FormatVersion >= 4) BandageProgress = c.Whole(BandageProgress);
             Suppression = c.Real(Suppression);
             Fatigue = c.Real(Fatigue);
             Winded = c.Flag(Winded);

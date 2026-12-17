@@ -151,3 +151,11 @@ El cálculo explica el recorte de las ametralladoras, pero no prueba el aspecto:
 1. En develop, abrir Conquista 32 y apuntar (botón derecho) con cada una de las 4 armas, de pie, agachado y tumbado. Hacer una captura de cada caso.
 2. Cambiar a `task/alpha04-visual-fps`, repetir las mismas capturas y comparar: mira visible y sin corte, el arma no tapa media pantalla, y el retroceso y el balanceo no la meten en la cámara.
 3. Anotar aquí el commit de cada lado y el resultado. Si es correcto, el PR puede integrarse en develop.
+
+### Candidata F03-008
+
+- En Windows pasaron las 41 pruebas del núcleo y las 8 pruebas de datos y benchmark. Las cuatro pruebas nuevas cubren duración, límite de salud, cancelación por movimiento o impacto, decisión de la IA y guardado durante el vendaje.
+- Compila con las firmas mínimas de CI y con los ensamblados instalados de Unity 6000.3.23f1. La comprobación con los ensamblados conserva el aviso preexistente en `HeldWeapon`.
+- Un guardado de formato 3, generado con el núcleo de `060cf47`, se abre en el mismo paso y con la misma huella. El vendaje empieza sin progreso en ese formato. Al volver a guardar se escribe el formato 4.
+
+**Revisión manual pendiente.** En el campo de entrenamiento, desplegar y mantener **N** sin moverse durante cuatro segundos. El HUD debe mostrar el progreso y la salud debe pasar del 55 % al 70 %. Reiniciar y probar que al moverse se cancela el progreso. Reasignar la tecla en Configuración y repetir.

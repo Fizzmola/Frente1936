@@ -151,3 +151,16 @@ Variantes descartadas (60 semillas, salvo indicación):
 | Solo coste 1,8 | Ofensiva de 38-22 a 19-41: el atacante da demasiado rodeo |
 | +0,1 a cubrirse en calle | Sube el atasco (3,5 %): corren a coberturas y se estorban |
 | Sin la penalización de puestos | Pueblo 121-79 (200 semillas) |
+
+## F03-008: efecto del vendaje en las partidas autónomas
+
+Se repitieron los lotes de F02-013 con las mismas semillas. El atasco se redondea a una décima, igual que en las cifras previas.
+
+| Lote | Victorias antes · ahora | Atasco antes · ahora | Exposición en calle antes · ahora (s por bot y minuto) |
+|---|---|---|---|
+| Pueblo, 61–260 | 103–97 · 111–89 | 3,4 % · 3,4 % | 4,48 · 4,53 |
+| Pueblo, 261–460 | 105–95 · 105–95 | 3,3 % · 3,5 % | 4,55 · 4,51 |
+| Conquista 32, 1–100 | 46–54 · 58–42 | 3,0 % · 3,0 % | 4,68 · 4,67 |
+| Ofensiva, 61–260 | 94–106 · 98–102 | 3,4 % · 3,5 % | 6,66 · 6,80 |
+
+En Pueblo, el bando 0 pasa del 52 % al 54 % en las 400 semillas. El primer lote alcanza el 55,5 %, medio punto por encima del criterio anterior. El atasco aumenta en el segundo lote de Pueblo y en Ofensiva. Conviene vigilar ambas medidas al añadir nuevas funciones de escuadra.

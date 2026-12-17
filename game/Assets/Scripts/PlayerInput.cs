@@ -180,6 +180,7 @@ namespace Frente.Game
             intent.Crouch = crouched;
             intent.Prone = prone;
             intent.Reload = reload;
+            intent.Bandage = !Deploying && Keys.Held(Act.Bandage);
             intent.Fire = !Deploying && (fire || (captured && Input.GetMouseButton(0)));
             session.Sim.Submit(GameSession.PlayerId, session.Seat.SoldierId, intent);
         }

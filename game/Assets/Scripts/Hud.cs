@@ -110,7 +110,11 @@ namespace Frente.Game
         {
             if (session.InMenu) return;
             int me = rig.Subject();
-            if (e.Type == GameEvent.Hit)
+            if (e.Type == GameEvent.Bandaged && e.A == me)
+            {
+                Tell("Vendaje completado", Look.Good);
+            }
+            else if (e.Type == GameEvent.Hit)
             {
                 if (e.B == me)
                 {
@@ -394,6 +398,16 @@ namespace Frente.Game
                 Look.Bar(new Rect(panel.x + 70f, panel.y + 30f, 216f, 8f), 1f - (float)me.Fatigue, new Color(0.5f, 0.68f, 0.88f));
                 string stance = mine ? StanceName[input.Stance] : me.Prone ? StanceName[2] : me.Crouched ? StanceName[1] : StanceName[0];
                 Look.Text(new Rect(panel.x + 12f, panel.y + 44f, 290f, 22f), stance.ToUpper() + "   ·   " + ClassName[me.Kind] + (me.Role == Role.Leader ? " · jefe de escuadra" : ""), Look.Tiny, Look.Paper);
+            }
+            if (mine && me.CanBandage)
+            {
+                bool bandaging = me.BandageProgress > 0;
+                Rect bandage = new Rect(24f, height - 130f, 300f, 34f);
+                Look.Fill(bandage, Look.InkSoft);
+                string text = bandaging ? "VENDANDO…" : "HERIDO · mantén " + Keys.Name(Act.Bandage) + " sin moverte";
+                Look.Text(new Rect(bandage.x + 12f, bandage.y + 4f, 275f, 22f), text, Look.Small, bandaging ? Look.Gold : Look.Paper);
+                if (bandaging) Look.Bar(new Rect(bandage.x + 12f, bandage.y + 25f, 276f, 5f),
+                    me.BandageProgress / (float)Soldier.BandageDuration, Look.Gold);
             }
             // Munición.
             bool reloading = me.ReloadUntil > 0;
