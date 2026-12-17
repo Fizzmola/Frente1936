@@ -4,7 +4,7 @@ namespace Frente.Game
 {
     /// <summary>
     /// Identidad visual de Frente 1936: tinta oscura, papel envejecido y rojo de cartel.
-    /// Letras del sistema (Bahnschrift o Segoe UI en Windows): no se distribuye ninguna fuente.
+    /// Tipografía de la interfaz de Unity, con tamaños y pesos propios.
     /// Sonidos de interfaz sintetizados al arrancar.
     /// </summary>
     public static class Look
@@ -34,8 +34,6 @@ namespace Frente.Game
         public static GUIStyle Big;
         public static GUIStyle Field;
 
-        private static Font regular;
-        private static Font heavy;
         private static Texture2D fadeRight;
         private static Texture2D fadeUp;
         private static AudioSource voice;
@@ -48,8 +46,6 @@ namespace Frente.Game
         public static void Prepare(GameObject owner)
         {
             if (voice != null) return;
-            regular = Font.CreateDynamicFontFromOSFont(new[] { "Bahnschrift", "Segoe UI", "Arial" }, 18);
-            heavy = Font.CreateDynamicFontFromOSFont(new[] { "Bahnschrift SemiBold Condensed", "Bahnschrift", "Impact", "Arial Black" }, 40);
             fadeRight = Ramp(true);
             fadeUp = Ramp(false);
             voice = owner.AddComponent<AudioSource>();
@@ -67,19 +63,18 @@ namespace Frente.Game
         public static void Styles()
         {
             if (Body != null) return;
-            Huge = Style(heavy, 86, FontStyle.Bold, TextAnchor.UpperLeft);
-            Title = Style(heavy, 44, FontStyle.Bold, TextAnchor.UpperLeft);
-            Heading = Style(heavy, 26, FontStyle.Bold, TextAnchor.UpperLeft);
-            Body = Style(regular, 19, FontStyle.Normal, TextAnchor.UpperLeft);
+            Huge = Style(86, FontStyle.Bold, TextAnchor.UpperLeft);
+            Title = Style(44, FontStyle.Bold, TextAnchor.UpperLeft);
+            Heading = Style(26, FontStyle.Bold, TextAnchor.UpperLeft);
+            Body = Style(19, FontStyle.Normal, TextAnchor.UpperLeft);
             Body.wordWrap = true;
-            Small = Style(regular, 15, FontStyle.Normal, TextAnchor.UpperLeft);
+            Small = Style(15, FontStyle.Normal, TextAnchor.UpperLeft);
             Small.wordWrap = true;
-            Tiny = Style(regular, 12, FontStyle.Normal, TextAnchor.UpperLeft);
-            Center = Style(regular, 17, FontStyle.Normal, TextAnchor.MiddleCenter);
-            Right = Style(regular, 17, FontStyle.Normal, TextAnchor.MiddleRight);
-            Big = Style(heavy, 40, FontStyle.Bold, TextAnchor.MiddleRight);
+            Tiny = Style(12, FontStyle.Normal, TextAnchor.UpperLeft);
+            Center = Style(17, FontStyle.Normal, TextAnchor.MiddleCenter);
+            Right = Style(17, FontStyle.Normal, TextAnchor.MiddleRight);
+            Big = Style(40, FontStyle.Bold, TextAnchor.MiddleRight);
             Field = new GUIStyle(GUI.skin.textField) { fontSize = 19, alignment = TextAnchor.MiddleLeft };
-            if (regular != null) Field.font = regular;
             Field.normal.background = Solid(new Color(0.15f, 0.135f, 0.115f, 0.95f));
             Field.focused.background = Solid(new Color(0.22f, 0.19f, 0.15f, 1f));
             Field.normal.textColor = Paper;
@@ -87,10 +82,9 @@ namespace Frente.Game
             Field.padding = new RectOffset(10, 10, 4, 4);
         }
 
-        private static GUIStyle Style(Font font, int size, FontStyle style, TextAnchor anchor)
+        private static GUIStyle Style(int size, FontStyle style, TextAnchor anchor)
         {
             GUIStyle s = new GUIStyle(GUI.skin.label) { fontSize = size, fontStyle = style, alignment = anchor, wordWrap = false, richText = true };
-            if (font != null) s.font = font;
             s.normal.textColor = Color.white;
             return s;
         }

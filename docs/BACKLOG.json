@@ -1962,6 +1962,52 @@
       "evidencia": [],
       "revisiones": [],
       "notas": ""
+    },
+    {
+      "id": "F03-006",
+      "titulo": "Comprobar la cartografía de partida para Belchite",
+      "prioridad": 1,
+      "dependencias": [
+        "F03-005"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "Comprobar la hoja del fotoplano de 1927 y documentar un itinerario cartográfico verificable para la geometría provisional posterior a F03.",
+      "fuera_de_alcance": "Fijar fecha o recorte definitivo, publicar archivos históricos, certificar derechos de materiales no comprobados.",
+      "archivos_previstos": [
+        "docs/BELCHITE.md",
+        "data/belchite/inventory.json"
+      ],
+      "pruebas": [
+        [
+          "{python}",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests/benchmarks"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "El inventario conserva sus validaciones y registra evidencia y límites de las referencias cartográficas."
+        },
+        {
+          "tipo": "archivo",
+          "ruta": "docs/BELCHITE.md",
+          "texto": "Resultado reproducible de la consulta del catálogo y siguiente fuente concreta para preparar el mapa."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": null,
+      "bloqueos": [],
+      "evidencia": [],
+      "revisiones": [],
+      "notas": ""
     }
   ]
 }

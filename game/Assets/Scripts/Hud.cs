@@ -611,7 +611,9 @@ namespace Frente.Game
             Look.Fill(new Rect(50f, 46f, 6f, 64f), Look.Accent);
             Look.Text(new Rect(70f, 36f, 900f, 50f), "DESPLIEGUE", Look.Title, Look.Paper);
             MatchConfig config = session.Scenario.Config;
-            string goal = config.Offensive
+            string goal = config.Training
+                ? "Despliega con el jefe (★) si quieres practicar órdenes."
+                : config.Offensive
                 ? (config.Attacker == side ? "Atacáis: tomad los sectores de cada fase antes de que se acabe el tiempo." : "Defendéis: aguantad los sectores hasta que el enemigo se quede sin tiempo o sin refuerzos.")
                 : "Conquista: tomad y mantened más sectores que el enemigo hasta agotar sus refuerzos.";
             Look.Text(new Rect(72f, 88f, 1100f, 24f), SideName[side].ToUpper() + " · " + GameSession.MapName(session.Scenario) + " · " + goal, Look.Small, Look.Gold);
