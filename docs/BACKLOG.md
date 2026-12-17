@@ -40,7 +40,7 @@
 | F03-005 | HECHA | 1 | NORMAL | Estabilizar el entrenamiento de la alfa 0.3 | F02-010, F03-004, F02-011 | — |
 | F03-006 | HECHA | 1 | NORMAL | Comprobar la cartografía de partida para Belchite | F03-005 | — |
 | F03-007 | HECHA | 1 | NORMAL | Hacer verificable la medición de la alfa 0.3 | F03-006 | — |
-| F02-012 | EN CURSO | 2 | CRITICO | Escuadras que se cubren al avanzar | F02-010 | — |
+| F02-012 | HECHA | 2 | CRITICO | Escuadras que se cubren al avanzar | F02-010 | — |
 | F02-013 | PENDIENTE | 2 | COMPLEJO | Combate en calles | F02-010 | — |
 | F03-008 | PENDIENTE | 2 | NORMAL | Heridas y vendaje | — | — |
 | F03-009 | PENDIENTE | 2 | LIGERO | Documentar la alfa 0.3 | F03-007 | — |
@@ -107,18 +107,6 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
-
-## F02-012 · Escuadras que se cubren al avanzar
-
-Que la mitad de la escuadra que avanza solo se levante mientras la otra mitad tiene un enemigo conocido al que suprimir, y que las órdenes del jugador (al sector, conmigo) se cumplan antes que el plan general.
-
-**Fuera de alcance:** Información que los bots no tengan por su percepción; cambiar armas o daños.
-
-**Aceptación:**
-
-- (pruebas) Prueba nueva de cobertura mutua; con src/Frente.Headless, 32 contra 32 y semillas 1-100, sin empeorar cambios de acción por bot y minuto (17,1) ni atasco (3,3 %), y equilibrio en village_32 y offensive_32 con 200 semillas entre 45 y 55 %.
-
-**Notas:** Alfa 0.3, añadida desde la sesión interactiva del 17-12-2026.
 
 ## F02-013 · Combate en calles
 
