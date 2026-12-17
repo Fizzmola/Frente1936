@@ -75,10 +75,19 @@ La primera medición, hecha con una traducción a Java, se repitió con .NET: la
 | Pruebas del núcleo con .NET 10.0.116 en Linux | 44 de 44 sobre `d726b53` |
 | Pruebas del gestor | 107 de 107 |
 
+F00-A12 (misma máquina, reanudada; no es una sesión nueva):
+
+| Comprobación | Resultado |
+|---|---|
+| SessionStart al reanudar | Se ejecutó solo: «Entorno: nube · GitHub: actualizado» |
+| `dotnet --list-sdks` | `10.0.116 [/usr/lib/dotnet/sdk]` |
+| `gestor.py empezar` con `gh` normal | Consulta GitHub por REST y sube la rama |
+| El hook exige el SDK 10, no cualquier `dotnet` | Prueba con órdenes falsas: solo runtime u otro SDK → instala; SDK 10 → nada; `~/.dotnet` sin SDK 10 no tapa el del sistema. Falla con el script anterior |
+
 ## Sin probar
 
 - **Alfa 0.3:** quedan la prueba interactiva de la candidata, la build de Windows y las mediciones de fotogramas.
-- **Nube:** que el hook con el arreglo de F00-A11 deje .NET listo al abrir una sesión nueva sin intervención. Se probó ejecutándolo a mano tras desinstalar .NET.
+- **Nube:** que en una sesión **nueva** (máquina recién creada) SessionStart instale el SDK 10 sin intervención. Se probó ejecutando el hook a mano tras desinstalar .NET y reanudando una sesión, no abriendo una nueva.
 
 ## Solo simulado
 

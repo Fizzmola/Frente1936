@@ -61,6 +61,53 @@ class Entorno(unittest.TestCase):
         with mock.patch.dict(os.environ, {"CLAUDE_CODE_REMOTE": "", "FRENTE_ENTORNO": ""}):
             self.assertEqual(entorno.actual(), "pc" if os.name == "nt" else "remoto")
 
+    @unittest.skipIf(os.name == "nt" or shutil.which("bash") is None, "simula la nube con órdenes de Linux")
+    def test_hook_exige_el_sdk_10_y_no_solo_dotnet(self):
+        import tempfile
+        from pathlib import Path
+
+        def ejecutar(sdks_sistema, sdks_locales=None):
+            with tempfile.TemporaryDirectory() as tmp:
+                tmp = Path(tmp)
+                binarios, casa = tmp / "bin", tmp / "casa"
+                binarios.mkdir(), casa.mkdir()
+                for orden in ("grep", "cat"):
+                    (binarios / orden).symlink_to(shutil.which(orden))
+
+                def falsa(ruta, cuerpo):
+                    ruta.write_text("#!" + shutil.which("bash") + "\n" + cuerpo + "\n")
+                    ruta.chmod(0o755)
+                falsa(binarios / "curl", "exit 22")  # el proxy rechaza el instalador oficial
+                falsa(binarios / "id", "echo 0")
+                falsa(binarios / "apt-get", f'echo "$*" >> "{tmp}/apt.log"')
+                if sdks_sistema is not None:
+                    falsa(binarios / "dotnet", f'[ "$1" = --list-sdks ] && printf "{sdks_sistema}"')
+                if sdks_locales is not None:
+                    (casa / ".dotnet").mkdir()
+                    falsa(casa / ".dotnet/dotnet", f'[ "$1" = --list-sdks ] && printf "{sdks_locales}"')
+                env = {"PATH": str(binarios), "HOME": str(casa), "CLAUDE_CODE_REMOTE": "true",
+                       "CLAUDE_PROJECT_DIR": str(RAIZ), "CLAUDE_ENV_FILE": str(tmp / "env")}
+                r = subprocess.run([shutil.which("bash"), str(RAIZ / "tools/sesion_inicio.sh")], env=env,
+                                   capture_output=True, text=True, timeout=60)
+                apt = (tmp / "apt.log").read_text() if (tmp / "apt.log").exists() else ""
+                envf = (tmp / "env").read_text() if (tmp / "env").exists() else ""
+                return r.stdout, apt, envf
+
+        salida, apt, _ = ejecutar("")  # solo runtime
+        self.assertIn("install -y -qq dotnet-sdk-10.0", apt)
+        self.assertIn("No se pudo instalar el SDK 10", salida)
+        _, apt, _ = ejecutar("8.0.404 [/usr/lib/dotnet/sdk]\\n")  # otro SDK
+        self.assertIn("dotnet-sdk-10.0", apt)
+        salida, apt, _ = ejecutar("8.0.404 [x]\\n10.0.116 [/usr/lib/dotnet/sdk]\\n")
+        self.assertEqual(apt, "")
+        self.assertNotIn("Instalando", salida)
+        salida, apt, envf = ejecutar("10.0.116 [x]\\n", sdks_locales="")  # ~/.dotnet sin SDK 10
+        self.assertEqual(apt, "")
+        self.assertNotIn(".dotnet", envf)
+        _, apt, envf = ejecutar(None, sdks_locales="10.0.100 [x]\\n")
+        self.assertEqual(apt, "")
+        self.assertIn(".dotnet", envf)
+
     def test_hook_de_inicio_valido_y_con_alternativa_a_dotnet_install(self):
         hook = RAIZ / "tools/sesion_inicio.sh"
         texto = hook.read_text(encoding="utf-8")
