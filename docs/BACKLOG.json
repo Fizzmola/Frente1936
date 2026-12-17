@@ -4757,12 +4757,12 @@
           "texto": "En espectador, ver a un Apoyo sacar la pistola a corta distancia mientras recarga el fusil ametrallador."
         }
       ],
-      "estado": "PENDIENTE",
+      "estado": "EN CURSO",
       "intentos": {
-        "total": 0,
+        "total": 1,
         "correctivos": 0
       },
-      "rama": null,
+      "rama": "task/F03-032-pistola-secundaria-en-el-nucleo-para-apo",
       "bloqueos": [],
       "evidencia": [],
       "revisiones": [],

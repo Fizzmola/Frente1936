@@ -68,7 +68,7 @@
 | F03-029 | HECHA | 1 | CRITICO | IA a pie: corregir casos torpes reproducibles en el Pueblo | F03-026 | — |
 | F03-030 | HECHA | 1 | NORMAL | Repaso de básicos del jugador: movimiento, posturas, apuntado, miras, recarga y sonido | F03-026 | — |
 | F03-031 | HECHA | 2 | COMPLEJO | Mapa grande con planta común, leyenda y órdenes de jefe sobre sectores | F03-029 | — |
-| F03-032 | PENDIENTE | 2 | COMPLEJO | Pistola secundaria en el núcleo para Apoyo y Sanitario | F03-031 | — |
+| F03-032 | EN CURSO | 2 | COMPLEJO | Pistola secundaria en el núcleo para Apoyo y Sanitario | F03-031 | — |
 | F03-033 | PENDIENTE | 2 | NORMAL | Pistola en Unity: tecla, modelo, mira, recarga, sonido y HUD | F03-032 | — |
 | F03-034 | PENDIENTE | 2 | CRITICO | Clase Ingeniero con sacos terreros en puntos marcados | F03-032 | — |
 | F03-035 | PENDIENTE | 2 | NORMAL | Vestimenta y accesorios por clase y bando con referencias | F03-034 | — |

@@ -2,12 +2,12 @@
 
 > Lo actualiza el gestor. Si difiere de Git, prevalece Git.
 
-- **Tarea / estado:** F03-031 Mapa grande con planta común, leyenda y órdenes de jefe sobre sectores · HECHA
-- **Último agente:** sesión interactiva (remoto)
-- **Rama:** `task/F03-031-mapa-grande-con-planta-comun-leyenda-y-o` · checkpoint anterior `bc4a54d0f76f`
-- **Última sincronización conocida:** pendiente (no comprobado)
-- **Objetivo:** Mapa grande durante la partida con tecla reasignable distinta de M (despliegue): escuadra propia, sector disputado, orden activa, camiones y pasos abiertos o cerrados; el jefe elige un sector en el mapa y da la orden existente. Minimapa, despliegue y mapa grande comparten planta y leyenda.
-- **Resumen:** Mapa táctico (J, reasignable) con planta y leyenda comunes al minimapa, despliegue y mapa grande; el jefe ordena pulsando un sector con el mismo OrderSquad; TacticalPicture en el núcleo con 4 pruebas; corregido el color invertido de la barra de captura. CompileCheck 0/0, 94/94 pruebas.
+- **Tarea / estado:** F03-032 Pistola secundaria en el núcleo para Apoyo y Sanitario · EN CURSO
+- **Último agente:** ninguno
+- **Rama:** `task/F03-032-pistola-secundaria-en-el-nucleo-para-apo` · checkpoint anterior `45f37bceafaf`
+- **Última sincronización conocida:** pendiente
+- **Objetivo:** Apoyo y Sanitario llevan una pistola provisional además del arma larga: cambio de arma por intención, munición y recarga propias, guardado, y bots que la sacan a corta distancia cuando el arma larga está vacía o recargando.
+- **Resumen:** intento iniciado, sin resultado todavía
 - **Motivo del resultado:** —
 - **Pendiente:** —
 - **Limitaciones:** —
@@ -15,27 +15,14 @@
 
 ## Archivos modificados
 
-- `docs/VALIDATION.md`
-- `game/Assets/Scripts/CameraRig.cs`
-- `game/Assets/Scripts/Hud.Plan.cs`
-- `game/Assets/Scripts/Hud.Plan.cs.meta`
-- `game/Assets/Scripts/Hud.cs`
-- `game/Assets/Scripts/PlayerInput.cs`
-- `game/Assets/Scripts/Prefs.cs`
-- `src/Frente.Core/Simulation.Transport.cs.meta`
-- `src/Frente.Core/TacticalPicture.cs`
-- `src/Frente.Core/TacticalPicture.cs.meta`
-- `src/Frente.Core/Vehicle.cs.meta`
-- `tests/Frente.Core.Tests/TacticalPictureTests.cs`
+- ninguno
 
 ## Comprobaciones reales
 
-- `dotnet test tests/Frente.Core.Tests` → 0
-- `dotnet build tests/Unity.CompileCheck` → 0
-- `{python} -m unittest discover -s tests/benchmarks` → 0
+- ninguna en este intento
 
 ## Siguiente acción
 
-Continuar con la siguiente tarea desbloqueada.
+sesión interactiva (remoto) trabaja en F03-032. Checkpoints en task/F03-032-pistola-secundaria-en-el-nucleo-para-apo.
 
-Siguiente tarea seleccionable: F03-028 · perfil COMPLEJO
+Siguiente tarea seleccionable: F03-032 · perfil COMPLEJO
