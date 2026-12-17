@@ -103,8 +103,11 @@
    - Cerrar con **J** o **Esc**. *Verificar:* el minimapa usa los mismos colores y tiene la misma leyenda debajo; el despliegue (**M**) también. Al capturar, la barra de captura tiene el color de tu bando, no el del enemigo.
    - Desplegar sin ser jefe y pulsar un sector. *Verificar:* «solo el jefe puede dar órdenes». En espectador, **J** muestra los dos bandos y el objetivo de cada escuadra.
    - En Opciones → Controles, cambiar «Mapa táctico» a otra tecla. *Verificar:* la nueva abre el mapa.
+16. **Pistola de los bots (F03-032), en espectador.** Partida personalizada: Pueblo de pruebas, Conquista 32 contra 32, modo **espectador**, semilla **61**.
+   - Hacia el segundo **247**, seguir a los Nacionales junto al sector **Sur** (cámara libre o **Tab** hasta un Apoyo de la escuadra 2). *Verificar:* con **F1**, el Apoyo dispara desde cobertura con la pistola; si se le sigue, el HUD dice «PISTOLA» y cuenta 8 cartuchos. Hacia el segundo 250 vuelve al fusil ametrallador.
+   - El modelo sigue siendo el del arma larga hasta F03-033: es lo esperado.
 
-Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), secciones F03-011 a F03-031. Las medidas de la IA están en [AI_BASELINE.md](AI_BASELINE.md).
+Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), secciones F03-011 a F03-032. Las medidas de la IA están en [AI_BASELINE.md](AI_BASELINE.md).
 
 **Pendiente de verificar en el editor:** todo lo marcado como *Verificar* arriba. Nada visual ni sonoro está probado. Otros puntos dudosos:
 
@@ -121,7 +124,7 @@ Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), s
 - **Bloque 2, interiores y destrucción:** hecho en la nube (F03-017 a F03-021). Falta la revisión visual del recorrido anterior.
 - **Bloque 3, Belchite y primer vehículo:** el sector provisional de Belchite ya tiene campanario, ruinas y cajas comunitarias CC0. En Partida personalizada usa **F6** (Plaza), **F7** (Patio) y **F8** (Ruinas) en cámara libre. Pendiente de ver en Unity. El camión ya funciona en la nube (F03-022 y F03-023): subir, conducir y bajar, con su presentación en Unity. Los bots ya llevan a su escuadra en camión hasta el borde del pueblo (F03-026). Se ve en el punto 12 y está pendiente de ver en Unity.
 - **Bloque A del usuario, IA a pie y combate básico** (17-12-2026): F03-029 corrige el ir y venir entre puesto y cobertura y el Apoyo que da media vuelta al rehacer (punto 13). Sigue F03-030, repaso de movimiento, posturas, apuntado, miras, recarga y sonido.
-- **Bloque B del usuario, mapa, minimapa y órdenes** (17-12-2026): F03-031 añade el mapa táctico (**J**) con la planta y la leyenda comunes y las órdenes desde el mapa (punto 15). Sigue el bloque C: armas, clases y vestimenta.
+- **Bloque B del usuario, mapa, minimapa y órdenes** (17-12-2026): F03-031 añade el mapa táctico (**J**) con la planta y la leyenda comunes y las órdenes desde el mapa (punto 15). Sigue el bloque C: armas, clases y vestimenta. F03-032 da la pistola a Apoyo y Sanitario en el núcleo (punto 16); siguen su presentación en Unity (F03-033), el Ingeniero (F03-034) y la vestimenta (F03-035).
 - **Reaparición por sectores:** sigue como propuesta, aplazada a petición del usuario.
 
 ## Siguiente prueba

@@ -400,3 +400,43 @@ Con 400 semillas más (661–1060), las 1000 partidas dan un 51,9 % antes y un 5
 | Belchite | 100 | 49-51 → 56-44 | 9,2 → 9,9 % | 7,76 → 7,93 | 3,32 → 3,28 % |
 
 **Qué no cambia.** La medida general de vueltas atrás (A, B, A) sigue en el 40 % de los cambios. Cuenta también los saltos normales (avanzar, cubrirse, avanzar), así que no sirve para estos casos. Quedan unos 200 vaivenes de más de 3 m por partida: la mayoría son saltos y comprobaciones de la última posición conocida. Se revisaron varios ejemplos y no parecen torpes, pero conviene verlos en espectador.
+
+## F03-032: pistola secundaria de Apoyo y Sanitario (18-12-2026)
+
+**Qué hace.** Apoyo y Sanitario llevan una pistola provisional: 8 cartuchos, recarga de 2 s, tiro a tiro, útil hasta unos 25 m. Cada arma guarda sus cartuchos. Sacarla o guardarla cuesta 0,6 s sin disparar y pierde la recarga a medias. Un bot la saca si:
+- ve a un enemigo a 20 m o menos;
+- y su arma larga está vacía o le falta más de 1 s para acabar de recargar.
+
+Vuelve al arma larga cuando lleva 3 s sin saber de nadie cerca, o si vacía la pistola y el arma larga aún tiene cartuchos. Entre dos cambios pasan al menos 2 s. Solo usa lo que el soldado sabe.
+
+**Uso medido** (20 partidas del Pueblo, semillas 61–80):
+- 16,8 cambios de arma por partida;
+- 23,2 disparos de pistola por partida (0,56 % de los disparos);
+- 2,9 bajas con pistola por partida.
+
+Es una decisión poco frecuente, de cruce cercano.
+
+**Ajuste descartado.** Con 15 m y guardando la pistola en cuanto perdía de vista al enemigo, casi no disparaba: 2 cambios y 0 disparos en la semilla 61. Además iba y venía cada 2 s.
+
+**Dos correcciones que destapó la pistola.** Cualquier cambio en la partida las sacaba a la luz; con la pistola salieron en las pruebas.
+- *Esquiva de una granada propia.* Un bot se apartaba solo a menos de 7,5 m del punto de caída. Entre dos decisiones recorre más de un metro, así que quien avanzaba hacia la granada entraba en el radio antes de verla. En la semilla 61, un fusilero de otra escuadra que estaba a 22 m al lanzarse la granada de la brecha acabó herido. Ahora se aparta a 9,5 m.
+- *Apoyo que va a rehacer la barricada.* Salía hacia la obra tras 6 s sin amenaza, y el siguiente disparo oído le devolvía a la cobertura. Sin la pistola, el mismo detector de F03-029 contaba 11 idas y vueltas con el nuevo margen de esquiva. Ahora solo sale si no recuerda ninguna amenaza en 20 s, la misma cautela que su puesto (F03-029). Ya en camino, sigue como antes.
+
+**Prueba** (`FootAiTests`, semillas 61–66, 6 min):
+
+| Ida y vuelta | F03-029 | Ahora | Límite |
+|---|---|---|---|
+| Entre avanzar y cubrirse | 395 | 390 | 500 |
+| Al rehacer la barricada | 0 | 1 | 3 |
+
+**Partidas automáticas** (mismas semillas que F03-029):
+
+| Escenario | Partidas | Victorias | Atasco | Cubierto | Cambios de acción | Acierto |
+|---|---|---|---|---|---|---|
+| Pueblo, semillas 61, 261 y 461 | 600 | 328-272 → 320-280 (53,3 %) | 3,44 → 3,43 % | 37,1 → 37,2 % | 16,09 → 16,06 | 22,1 → 22,0 % |
+| Conquista 32 contra 32 | 150 | 79-71 → 78-72 | 3,23 → 3,11 % | 40,6 → 39,9 % | 15,7 → 15,9 | 17,3 → 17,3 % |
+
+**Huella.** Cambia en todos los escenarios: los dos ajustes de IA afectan a cualquier partida, y Apoyo y Sanitario están en todas. Quitando la pistola desde el escenario (`sidearm both support none` y `sidearm both medic none`), el núcleo vuelve exactamente a lo de antes en la prueba de dificultad, antes de esos dos ajustes.
+
+**Prueba de dificultad.** `DifficultyOnlyChangesTheEnemyBotsAim` pasa de 6 a 12 semillas. Con 6, el ruido invertía la comparación con la pistola: 65 bajas en fácil y 64 en difícil. Con 40 semillas son 458 y 537, y con 12 son 137 y 150.
+

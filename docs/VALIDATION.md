@@ -597,3 +597,32 @@ Unity: **sin cambios aún.** El camión no se dibuja ni se controla hasta F03-02
 - que el `.meta` escrito a mano de `Hud.Plan.cs` y los de `TacticalPicture.cs`, `Vehicle.cs` y `Simulation.Transport.cs` se importen bien.
 
 Punto 15 del recorrido de [STATUS.md](STATUS.md).
+
+## F03-032: pistola secundaria en el núcleo (18-12-2026)
+
+**Qué cambia.**
+- Apoyo y Sanitario llevan pistola (`Weapon.Pistol`, `Arsenal.GetSidearm`).
+- Cambiar de arma es una intención (`Intent.SwitchWeapon`), con las mismas reglas para jugador e IA. Cada arma guarda sus cartuchos. Sacarla cuesta 12 tics sin disparar y pierde la recarga a medias. No se cambia de arma montado.
+- El escenario puede quitar o redefinir la pistola:
+  - `sidearm 0|1|both clase none`;
+  - o con los mismos campos que `weapon`.
+
+  `Scenario.Write` escribe la pistola de cada clase.
+- Guardado en formato 11: arma en la mano, cartuchos de la otra y paso del último cambio. Una partida en formato 10 se carga con el arma larga en la mano y la pistola llena.
+- Nuevo suceso `WeaponSwitch` y medidas `WeaponSwitches` y `SidearmShots`.
+- Ajustes de IA: los bots sacan la pistola a corta distancia. Además, la esquiva de granadas propias empieza a 9,5 m y el Apoyo no sale hacia la obra si recuerda una amenaza en 20 s. Detalle y medidas en [AI_BASELINE.md](AI_BASELINE.md#f03-032-pistola-secundaria-de-apoyo-y-sanitario-18-12-2026).
+
+**Pruebas reales, en la nube.**
+- `dotnet test tests/Frente.Core.Tests`: 100/100.
+- `dotnet build tests/Unity.CompileCheck`: 0 errores.
+- `WeaponSwitchTests`, 6 pruebas nuevas:
+  - solo Apoyo y Sanitario llevan pistola;
+  - cada arma guarda sus cartuchos, el cambio anula la recarga y no se dispara hasta sacarla;
+  - la pistola vacía se recarga a 8;
+  - la pistola en la mano sobrevive al guardado, y al reaparecer se vuelve con el arma larga y las dos cargadas;
+  - el escenario quita o redefine la pistola, también al volver a escribirlo y leerlo;
+  - en el Pueblo los bots cambian de arma y disparan la pistola.
+- Partidas automáticas en la nube: 600 del Pueblo y 150 de Conquista 32 contra 32. El bando 0 gana el 53,3 % del Pueblo; atasco del 3,43 %.
+
+**Pendiente en Unity:** F03-033 añade la tecla, el modelo de la pistola, la mira, el sonido y la recarga. Hasta entonces, el jugador no puede cambiar de arma. Un bot con la pistola en la mano sigue mostrando el arma larga, aunque el HUD de quien se sigue dice «PISTOLA» y 8 cartuchos. Punto 16 de [STATUS.md](STATUS.md).
+
