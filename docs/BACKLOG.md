@@ -57,7 +57,7 @@
 | F03-018 | HECHA | 2 | NORMAL | Interior de la casa en Unity | F03-017 | — |
 | F03-019 | HECHA | 2 | CRITICO | Barricada rompible en el núcleo | F03-017 | — |
 | F03-020 | HECHA | 2 | NORMAL | Barricada en Unity: rotura, polvo y sonido | F03-019, F03-018 | — |
-| F03-021 | PENDIENTE | 2 | COMPLEJO | Apoyo reconstruye la barricada una vez por partida | F03-020 | — |
+| F03-021 | EN CURSO | 2 | COMPLEJO | Apoyo reconstruye la barricada una vez por partida | F03-020 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
