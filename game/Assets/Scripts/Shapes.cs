@@ -212,15 +212,27 @@ namespace Frente.Game
             return mesh;
         }
 
-        /// <summary>Cinta de calzada o agua que sigue el relieve, sin elevar la colisión del núcleo.</summary>
+        /// <summary>Compatibilidad para agua y bancales: la misma interpolación X/Y y el relieve compartido.</summary>
         public static Mesh Ribbon(Frente.Core.World world, double ax, double ay, double bx, double by, float width, float lift)
         {
-            float dx = (float)(bx - ax), dz = (float)(ay - by);
+            return Ribbon(world, new Frente.Core.StreetSegment(ax, ay, bx, by, width, "road"), lift);
+        }
+
+        /// <summary>Cinta que sigue el relieve y respeta el ancho y las uniones del escenario.</summary>
+        /// <summary>Cinta que sigue el relieve y respeta el ancho y las uniones del escenario.</summary>
+        public static Mesh Ribbon(Frente.Core.World world, Frente.Core.StreetSegment street, float lift)
+        {
+            double[][] polygon = street.Polygon();
+            double ax = (polygon[0][0] + polygon[1][0]) / 2.0;
+            double ay = (polygon[0][1] + polygon[1][1]) / 2.0;
+            double bx = (polygon[2][0] + polygon[3][0]) / 2.0;
+            double by = (polygon[2][1] + polygon[3][1]) / 2.0;
+            float dx = (float)(bx - ax), dz = (float)(by - ay);
             float length = Mathf.Sqrt(dx * dx + dz * dz);
             if (length < 0.01f) return new Mesh { name = "Tramo vacío" };
             dx /= length;
             dz /= length;
-            Vector2 side = new Vector2(-dz * (width / 2f), dx * (width / 2f));
+            Vector2 side = new Vector2(-dz * ((float)street.Width / 2f), dx * ((float)street.Width / 2f));
             int segments = Mathf.Max(1, Mathf.CeilToInt(length / (float)Frente.Core.World.CellSize));
             List<Vector3> corners = new List<Vector3>(segments * 6);
             for (int i = 0; i < segments; i++)

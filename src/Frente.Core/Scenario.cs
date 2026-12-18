@@ -192,6 +192,8 @@ namespace Frente.Core
         public readonly List<Mesa> Mesas = new List<Mesa>();
         /// <summary>Revisión 6: ropaje visual (vías, puentes, fábricas...) sin reflejar. Unity lo dibuja; el núcleo no lo usa.</summary>
         public readonly List<Dressing> Dresses = new List<Dressing>();
+        /// <summary>Calles declaradas una sola vez, en X/Y del escenario, no rectángulos ambiguos.</summary>
+        public readonly List<StreetSegment> Streets = new List<StreetSegment>();
         /// <summary>Revisión 6: ficha del mapa para el menú. MapName agrupa los escenarios de un mismo mapa.</summary>
         public string MapName = "";
         public string About = "";
@@ -430,6 +432,20 @@ namespace Frente.Core
                 double turn = w.Length == 7 ? At(w, 6) : 0.0;
                 if (double.IsNaN(turn)) return "giro no numérico";
                 Dresses.Add(new Dressing(w[1], At(w, 2), At(w, 3), At(w, 2) + At(w, 4), At(w, 3) + At(w, 5), turn));
+                return "";
+            }
+            if (order.Equals("street"))
+            {
+                bool valid = w.Length == 7 || (w.Length == 8 && (w[7] == "threshold" || w[7] == "interior"));
+                for (int i = 1; valid && i <= 5; i++) valid = !double.IsNaN(At(w, i));
+                if (!valid || At(w, 5) <= 0.0 || (w[6] != "road" && w[6] != "path" && w[6] != "plaza"))
+                    return "se esperaba: street ax ay bx by ancho road|path|plaza [threshold|interior]";
+                if (Math.Abs(At(w, 1) - At(w, 3)) + Math.Abs(At(w, 2) - At(w, 4)) < 0.01) return "una calle no puede tener longitud cero";
+                if (w.Length == 8 && w[6] != "path") return "un umbral o recorrido interior siempre es peatonal";
+                if (At(w, 5) > 12.0) return "una calle no puede superar 12 m de ancho";
+                if (At(w, 1) < -40 || At(w, 3) < -40 || At(w, 2) < -40 || At(w, 4) < -40 || At(w, 1) > Width + 40 || At(w, 3) > Width + 40 || At(w, 2) > Height + 40 || At(w, 4) > Height + 40)
+                    return "una calle se sale del escenario";
+                Streets.Add(new StreetSegment(At(w, 1), At(w, 2), At(w, 3), At(w, 4), At(w, 5), w[6]) { Area = w.Length == 8 ? w[7] : "exterior" });
                 return "";
             }
             if (order.Equals("map"))
@@ -825,6 +841,13 @@ namespace Frente.Core
                 if (crossings == 0) return "hay un tramo de río sin ningún puente que lo cruce";
             }
             World world = CreateWorld();
+            if (Streets.Count > 0)
+            {
+                string[] crossings = Geometry.RoadProblems(world, world.Streets);
+                if (crossings.Length > 0) return "trazado de calle inválido: " + crossings[0];
+                string[] repeated = Geometry.DuplicateRoads(world.Streets);
+                if (repeated.Length > 0) return "trazado de calle inválido: " + repeated[0];
+            }
             foreach (Obstacle water in world.Obstacles)
             {
                 if (!water.Water) continue;
@@ -951,6 +974,8 @@ namespace Frente.Core
                 if (Mirror) mesas[Mesas.Count + m] = new Mesa(Width - a.X, Height - a.Y, a.Top, a.Base, a.Height);
             }
             world.SetRelief(mesas);
+            world.Streets = Streets.ToArray();
+            JoinStreets(world.Streets);
             world.Houses = houses;
             world.Barricades = barricades;
             world.Sandbags = sandbags;
@@ -974,6 +999,62 @@ namespace Frente.Core
             world.BaseX[0] = Base0;
             world.BaseX[1] = Base1;
             return world;
+        }
+
+        private static bool SamePoint(double ax, double ay, double bx, double by)
+        {
+            return Math.Abs(ax - bx) < 1e-6 && Math.Abs(ay - by) < 1e-6;
+        }
+
+        /// <summary>Las polilíneas se forman por extremos, aunque el autor escriba un tramo al revés.</summary>
+        public static void JoinStreets(StreetSegment[] streets)
+        {
+            bool[] used = new bool[streets.Length];
+            for (int first = 0; first < streets.Length; first++)
+            {
+                if (used[first]) continue;
+                List<StreetSegment> chain = new List<StreetSegment> { streets[first] };
+                used[first] = true;
+                for (int pass = 0; pass < streets.Length; pass++)
+                {
+                    bool changed = false;
+                    for (int i = 0; i < streets.Length; i++)
+                    {
+                        if (used[i]) continue;
+                        StreetSegment a = chain[0], b = chain[chain.Count - 1];
+                        if (SamePoint(a.Ax, a.Ay, streets[i].Bx, streets[i].By))
+                        {
+                            chain.Insert(0, streets[i]);
+                            used[i] = true;
+                            changed = true;
+                        }
+                        else if (SamePoint(a.Ax, a.Ay, streets[i].Ax, streets[i].Ay))
+                        {
+                            chain.Insert(0, new StreetSegment(streets[i].Bx, streets[i].By, streets[i].Ax, streets[i].Ay, streets[i].Width, streets[i].Kind) { Area = streets[i].Area });
+                            used[i] = true;
+                            changed = true;
+                        }
+                        else if (SamePoint(b.Bx, b.By, streets[i].Ax, streets[i].Ay))
+                        {
+                            chain.Add(streets[i]);
+                            used[i] = true;
+                            changed = true;
+                        }
+                        else if (SamePoint(b.Bx, b.By, streets[i].Bx, streets[i].By))
+                        {
+                            chain.Add(new StreetSegment(streets[i].Bx, streets[i].By, streets[i].Ax, streets[i].Ay, streets[i].Width, streets[i].Kind) { Area = streets[i].Area });
+                            used[i] = true;
+                            changed = true;
+                        }
+                    }
+                    if (!changed) break;
+                }
+                for (int i = 0; i < chain.Count; i++)
+                {
+                    chain[i].JoinStart = i > 0;
+                    chain[i].JoinEnd = i + 1 < chain.Count;
+                }
+            }
         }
 
         /// <summary>

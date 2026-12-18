@@ -383,6 +383,8 @@ namespace Frente.Core
         public readonly double Height;
         public readonly Obstacle[] Obstacles;
         public readonly Sector[] Sectors;
+        /// <summary>Calzada compartida, no colisión. El trazado real puede revisarse en pruebas y en el plano.</summary>
+        public StreetSegment[] Streets = new StreetSegment[0];
         /// <summary>Casas huecas del escenario, reflejadas incluidas. Sus muros ya están en Obstacles.</summary>
         public House[] Houses = new House[0];
         /// <summary>Barricadas, reflejadas incluidas. Sus cajas también están en Obstacles.</summary>

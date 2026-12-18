@@ -740,38 +740,13 @@ namespace Frente.Game
             streets.Clear();
             Material verge = Paint(new Color(0.43f, 0.38f, 0.28f));
             Material path = Paint(new Color(0.57f, 0.50f, 0.38f));
-            // Calles mayores continuas hasta el borde, conectadas por la Plaza.
-            Street(-6, 77, 52, 77, 6.4f, road, verge);
-            Street(52, 77, 96, 77, 6f, road, verge);
-            Street(96, 77, 111, 76, 6f, road, verge);
-            Street(111, 76, 132, 83.5, 6f, road, verge);
-            Street(132, 83.5, 164, 83.5, 6.5f, road, verge);
-            Street(164, 83.5, 222, 83.5, 6.4f, road, verge);
-            // Entre la iglesia y la casa de la Plaza: el paso estrecho se interrumpe en la barricada.
-            Street(116.5, 64, 116.5, 58.3f, 2.8f, path, verge);
-            Street(116.5, 53.5f, 116.5, 44, 2.8f, path, verge);
-            Street(116.5, 44, 110, 38, 2.8f, path, verge);
-            // Salida de la Plaza hacia la Huerta: llega al objetivo, no se para en la casa.
-            Street(111, 86, 111, 99, 3.5f, path, verge);
-            Street(111, 104, 111, 122, 3.5f, path, verge);
-            Street(111, 122, 94, 128, 4.2f, road, verge);
-            // Desde el desembarco suroeste, por el patio y por dentro de la casa de dos puertas.
-            Street(54, 126, 63, 121, 3f, path, verge);
-            Street(63, 121, 77, 119, 3f, path, verge);
-            Street(77, 119, 78, 112, 2.4f, path, verge);
-            Street(78, 112, 82, 112, 2.4f, path, verge);
-            Street(82, 112, 88, 114, 2.2f, path, verge);
-            Street(96, 114, 99, 117, 2.2f, path, verge);
-            Street(99, 117, 104, 121, 2.4f, path, verge);
-            Street(104, 121, 94, 128, 2.4f, path, verge);
-            // Los otros desembarcos conservan sus caminos; se cierran contra los huecos reales.
-            Street(52, 32, 70, 33, 3f, path, verge);
-            Street(70, 33, 97, 30, 3f, path, verge);
-            Street(162, 24, 131, 20, 3f, path, verge);
-            Street(131, 20, 118, 20, 3f, path, verge);
-            Street(164, 126, 160, 117, 3f, path, verge);
-            Street(160, 117, 120, 119, 3.5f, path, verge);
-            // Bancales acotados, sin pasar por encima de tapias ni del camino del patio.
+            // La única fuente es el escenario: escena, plano y pruebas usan los mismos tramos.
+            foreach (StreetSegment segment in session.Sim.World.Streets)
+            {
+                Material surface = segment.Kind == "plaza" ? square : segment.Kind == "path" ? path : road;
+                Street(segment.Ax, segment.Ay, segment.Bx, segment.By, (float)segment.Width, surface, verge);
+            }
+            // Bancales delimitados dentro de la Huerta, no una segunda capa de calles.
             Material soil = Paint(new Color(0.37f, 0.29f, 0.19f));
             Material stalk = Paint(new Color(0.40f, 0.44f, 0.26f));
             Furrows(82.5, 122.5, 7, 12, soil, stalk);

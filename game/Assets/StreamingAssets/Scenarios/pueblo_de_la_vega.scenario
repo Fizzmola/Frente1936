@@ -1,4 +1,4 @@
-# Pueblo ficticio de 1936. Revisión 8: casco compacto, manzanas y relieve; Arén sigue aparte.
+# Pueblo ficticio de 1936. Revisión 9: calles y huellas compartidas; Arén sigue aparte.
 # Inspiración estructural, no reconstrucción: fachadas adosadas cierran la Plaza; patios y huertas van detrás.
 # Entrada oeste: era rural. Casco alto: iglesia, ayuntamiento y Plaza. Parte baja: patio de labor y Huerta.
 # Dos accesos Plaza–Huerta: calle de la Ronda para camiones y Pasaje de la Labor solo peatonal.
@@ -10,11 +10,12 @@ base 12 204
 side 0 Republicanos
 side 1 Nacionales
 map Pueblo de la Vega
-about Pueblo rural aragonés ficticio de 1936, 216 × 150 m. Revisión 8: manzanas irregulares, Plaza definida por fachadas y Huerta baja. Inspiración estructural, no reconstrucción histórica.
+about Pueblo rural aragonés ficticio de 1936, 216 × 150 m. Revisión 9: calles y huellas compartidas, Plaza delimitada y bajada a la Huerta. Inspiración estructural, no reconstrucción histórica.
 feature Plaza cerrada por fachadas y calles que enlazan con el campo
 feature Iglesia, ayuntamiento y casa de labor accesibles; tejados estables
 feature Casco alto a 5,5 m; era rural y Huerta abajo
 feature Ronda para camiones y Pasaje de la Labor solo peatonal
+feature Una única lista de calles: escena, plano y pruebas comparten trazado y anchos
 feature F6 Calle · F7 Vista aérea · F8 Iglesia · F10 Patio
 
 squadsize 8
@@ -27,10 +28,53 @@ fieldkits
 
 # ---- Cotas compartidas: el casco se asienta sobre una loma suave, no sobre una losa ------------------------
 mesa 111 70 45 64 5.5
-dress road -6 73.8 120 6.4
-dress road 103 73.8 119 6.4
-dress path 109.6 83 2.8 43
-dress path 46 61 4 22
+# Calzada única: extremos X/Y, anchura y acabado. No hay otra lista en C# ni en el plano.
+# Ronda principal: era, frente sur de la Plaza, salida este entre fachadas y Ronda a la Huerta.
+street -6 75 54 75 6.4 road
+street 54 78.2 98 78.2 6 road
+street 98 78.2 111 78.2 6 road
+street 111 81.5 113 83.5 5.5 road
+street 113 83.5 113 86 5.5 road
+street 113 86 113 99 5.5 road
+street 113 99 113 105 6.4 road
+street 113 105 119 112 5.5 road
+street 119 112 119 126 5.5 road
+street 119 126 119 137 5.5 road
+street 119 137 94 137 5.5 road
+# Salida este de la iglesia y Callejón Bajo, siempre a pie.
+street 116.8 54 116.8 44 2.4 path
+street 116.8 44 110 38 2.4 path
+street 116.8 64 116.8 58.3 2.4 path
+street 116.8 53.5 116.8 54 2.4 path
+# Acceso peatonal de labor: Plaza → patio → puerta sur → interior → salida este → Huerta.
+street 101 83.8 94 83.8 2.2 path
+street 94 83.8 94 105.5 2.2 path
+street 94 105.5 79 105.5 2.2 path
+street 79 105.5 77.6 108 2.2 path
+street 77.6 108 77.6 111 2.2 path
+street 77.6 111 82 112 2.2 path
+street 82 112 82 119 2.2 path
+street 82 119 82 121 2.2 path
+street 82 121 90 121 2.2 path
+street 90 121 90 119.5 2.2 path
+street 90 119.5 90 114 2.2 path threshold
+street 90 114 90 113 2.2 path interior
+street 90 113 96 113 2.2 path interior
+street 96 113 98.6 113 2.2 path threshold
+street 98.6 113 99.8 117 2.2 path
+street 99.8 117 100.8 122 2.2 path
+street 100.8 122 96 128 2.2 path
+# Desembarcos y caminos secundarios, sin sustituir la Ronda.
+street 54 126 63 121 3 path
+street 52 32 70 33 3 path
+street 70 33 90 33 3 path
+street 90 33 97 32 3 path
+street 162 24 131 20 3 path
+street 131 20 118 20 3 path
+street 164 126 173 145 3 path
+street 173 145 160 145 3.5 path
+street 160 145 119 145 3.5 path
+street 119 145 119 137 3.5 path
 
 # ---- Manzana de la Iglesia y fachada norte de la Plaza ---------------------------------------------------
 # Portada a la Plaza (106,61) y salida lateral (115,54) al Callejón de la Iglesia.
@@ -38,35 +82,36 @@ house 97 49 18 12 y1@9 x1@5
 # Fachada este: viviendas adosadas de distinta profundidad, con un solo callejón funcional.
 house 121 49 13 12 x0@5 y1@6
 house 121 66 13 12 x0@6 x1@6
-# Fachada sur: ayuntamiento y vivienda; sus puertas miran a la Plaza o al Callejón Bajo.
+# Fachada sur: ayuntamiento; el Callejón Bajo deja el patio abierto a la bajada.
 house 118 88 14 12 y0@5 x0@6
-house 95 90 10 10 y0@5 x1@5
 # Fachada oeste de la Plaza; conserva el Pasaje de la Labor por detrás.
-wall 85 62 9 13
+house 82 59 10 14 x1@7 y1@5
 # Continuidad de la manzana al sur: el patio se entra desde la Plaza, no por una calle muerta.
-house 85 78 9 10 y1@5 y0@5
-# Pozo y mercado, dentro del recinto definido por las fachadas.
-dress well 106 73 2 2
-cover 106 73 2 2
-cover 100 82 3 1
-cover 114 69 1 3
-sandbags 98 74 1 3
-sandbags 118 78 1 3
+# Continuidad de la manzana: el frente oeste queda en la era, no cerrando el pasaje.
+house 82 95 7 9 x0@4 y0@4
+# Pozo y mercado en el recinto, no sobre la Ronda ni el paso de labor.
+dress well 106 67 2 2
+cover 106 67 2 2
+cover 103 83.8 3 1
+cover 117 70 1 3
+sandbags 98 71 1 2
+sandbags 122 87.5 1 2
 # La barricada del Callejón de la Iglesia abre una alternativa, no una calle muerta.
 barricade 115 55 3 2
-# Unión baja de la manzana: la salida central a la Huerta pasa entre dos muros, no bajo una casa.
-wall 106 101 6 2
+# Unión baja de la manzana: la Ronda pasa al este, no por encima del muro.
+wall 101 101 6 2
 # Abrevadero de la entrada nordeste.
 cover 117 64 3 1
 breakable 128 62 0.8 5 fence
 
 # ---- Era rural junto al acceso oeste, en terreno bajo -----------------------------------------------------
 # Un pajar y dos viviendas bordean la era; el centro queda libre para carros y soldados.
-house 60 61 11 12 y1@5 x0@6
-house 74 63 8 10 x1@4 y1@5
-house 58 82 12 10 y0@6 x1@5
-house 73 82 7 9 y0@4 x1@4
-house 83 81 9 9 y0@5 x0@4
+house 60 59 11 12 y1@5 x0@6
+house 74 61 8 10 x1@4 y1@5
+house 58 84 12 10 y0@6 x1@5
+house 73 84 7 9 y0@4 x1@4
+# Vivienda de esquina entre la era y el patio, con acceso desde el Callejón Bajo.
+house 82 84 9 10 y0@5 x0@5
 
 # ---- Corrales del noroeste y pajares al fondo de las manzanas --------------------------------------------
 house 76 38 10 10 y1@5 x1@5
@@ -92,10 +137,10 @@ sandbags 117 38 3 1
 house 134 30 14 12 x0@6 y1@7
 breakable 134 46 12 0.6 wall
 house 150 48 10 9 x0@5 y0@5
-house 132 50 9 9 x1@4 y1@5
+house 134 66 10 12 x0@5 y0@6
 breakable 124 40 0.6 8 wall partial
 breakable 124 40 6 0.6 wall damaged
-breakable 116 46 6 0.8 fence
+breakable 119 46 3 0.8 fence
 
 # ---- Entrada nacional: manzana al este de la Ronda --------------------------------------------------------
 house 137 68 10 11 y1@5 x1@5
@@ -104,29 +149,30 @@ house 135 88 10 10 y0@5 x0@5
 house 148 89 9 9 x0@4 y1@4
 
 # ---- Patios de labor detrás de la fachada oeste -----------------------------------------------------------
-# La casa de labor conecta el patio (90,114) con la Huerta (96,113); el centro queda despejado.
+# Casa de labor en (86,108): puerta sur (90,114) y salida este (96,113) al borde de la Huerta.
 house 64 98 11 10 x1@5 y1@6
-wall 78 96 9 8
-house 84 108 12 10 y1@6 x1@5
+wall 82 96 4 2
+wall 86 96 4 4
+house 86 108 10 10 y1@4 x1@5
 breakable 60 116 7 0.3 fence
-breakable 67 116 7 0.3 fence
-breakable 60 116 0.3 10 fence
+breakable 67 108 7 0.3 fence
+breakable 58 116 0.3 5 fence
 breakable 98 104 8 0.6 wall partial
 breakable 98 104 0.6 7 wall destroyed
 
 # ---- Huerta baja y Pasaje de la Labor --------------------------------------------------------------------
 # Escalones de 2,2 m para infantería. El camión sigue por la calzada suave de la Ronda.
-dress steps 76.5 106.5 2.2 9
+dress steps 76.5 108 2.2 3
 dress beds 82 121 22 19
 house 128 124 12 12 y0@6 x1@6
 breakable 82 140 9 0.3 fence
 breakable 91 140 11 0.3 fence
-breakable 104 132 10 0.3 fence
-breakable 108 116 6 0.3 fence
+breakable 122 132 3 0.3 fence
+breakable 122 116 3 0.3 fence
 breakable 122 126 0.3 7 fence
-cover 94 134 4 1
-sandbags 100 120 1 3
-sandbags 116 118 1 3
+cover 87 133 4 1
+sandbags 103 130 1 3
+sandbags 115 118 1 3
 breakable 126 113 6 0.8 fence
 
 # ---- Corrales del sureste y campo al fondo ---------------------------------------------------------------
@@ -135,7 +181,7 @@ house 134 104 8 8 x1@4 y1@4
 house 146 120 9 12 x0@6
 breakable 132 140 7 0.8 fence
 breakable 139 140 7 0.8 fence
-breakable 100 138 0.3 8 fence
+breakable 100 142 0.3 4 fence
 
 # ---- Camiones y desembarcos -------------------------------------------------------------------------------
 truck 8 75 90 0
