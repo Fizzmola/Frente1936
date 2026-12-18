@@ -761,7 +761,7 @@ namespace Frente.Core
         private void HandleWeapon(Soldier s, bool aiming)
         {
             double ready = !aiming ? 0.0 : s.Speed > 0.5 ? 0.5 : 1.0;
-            if (s.Steady < ready) s.Steady = Math.Min(ready, s.Steady + 0.08);
+            if (s.Steady < ready) s.Steady = Math.Min(ready, s.Steady + s.Weapon.SteadyGain);
             else s.Steady = Math.Max(ready, s.Steady - 0.2);
             if (s.ReloadUntil > 0)
             {
@@ -1261,7 +1261,7 @@ namespace Frente.Core
                 && !weapon.Sidearm && shooter.Intent.Aim && shooter.Speed < 0.5;
             if (scoped) spread *= 0.4;
             if (FieldKits && shooter.Kind == 1 && shooter.Prone && shooter.Intent.Aim && !weapon.Sidearm) spread *= 0.7;
-            shooter.Steady *= weapon.Automatic() ? 0.9 : 0.4;
+            shooter.Steady *= weapon.KeepAfterShot();
             double e = rng.NextCentered() * spread;
             double ux = shooter.LookX - shooter.LookY * e;
             double uy = shooter.LookY + shooter.LookX * e;
@@ -1301,7 +1301,8 @@ namespace Frente.Core
                 if (rng.NextDouble() < block) return;
             }
             Metrics.Hits++;
-            victim.PendingDamage += weapon.DamageMin + rng.NextDouble() * (weapon.DamageMax - weapon.DamageMin);
+            // F03-036: el subfusil, la pistola y el fusil ametrallador pierden fuerza con la distancia.
+            victim.PendingDamage += (weapon.DamageMin + rng.NextDouble() * (weapon.DamageMax - weapon.DamageMin)) * weapon.DamageScale(nearest);
             victim.PendingFrom = shooter.Id;
             Events.Add(new GameEvent(Tick, GameEvent.Hit, victim.Id, shooter.Id, victim.X, victim.Y));
         }

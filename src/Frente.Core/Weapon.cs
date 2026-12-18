@@ -21,6 +21,24 @@ namespace Frente.Core
         /// <summary>F03-032: arma corta de reserva. Tiro a tiro aunque su cadencia sea alta.</summary>
         public bool Sidearm;
 
+        // ---- F03-036: manejo propio de cada arma. Valores de juego, no balística real. ----
+        /// <summary>Grados que sube la vista del jugador en cada disparo (solo presentación).</summary>
+        public double KickUp = 2.2;
+        /// <summary>Grados de desvío lateral de la vista del jugador por disparo; el jugador debe corregirlo.</summary>
+        public double KickSide = 0.5;
+        /// <summary>Parte de la subida que el arma devuelve sola al dejar de disparar, de 0 a 1 (presentación).</summary>
+        public double KickRecover;
+        /// <summary>Estabilidad que se conserva tras cada disparo, de 0 a 1. Negativo: regla anterior.</summary>
+        public double SteadyKeep = -1.0;
+        /// <summary>Estabilidad que se recupera por tick al apuntar.</summary>
+        public double SteadyGain = 0.08;
+        /// <summary>Daño pleno hasta esta distancia; después baja en línea recta.</summary>
+        public double FalloffFrom = double.MaxValue;
+        /// <summary>Distancia desde la que el daño ya es el mínimo.</summary>
+        public double FalloffTo = double.MaxValue;
+        /// <summary>Fracción del daño que queda a partir de FalloffTo.</summary>
+        public double FalloffKeep = 1.0;
+
         public Weapon(string name, int rounds, int reloadTicks, int intervalTicks, double spread, double damageMin, double damageMax, double range)
         {
             Name = name;
@@ -39,10 +57,46 @@ namespace Frente.Core
             return IntervalTicks < 15 && !Sidearm;
         }
 
+        /// <summary>Estabilidad que queda tras un disparo: la del perfil o, sin perfil, la regla anterior.</summary>
+        public double KeepAfterShot()
+        {
+            if (SteadyKeep >= 0.0) return SteadyKeep;
+            return Automatic() ? 0.9 : 0.4;
+        }
+
+        /// <summary>Multiplicador del daño a esa distancia: 1 de cerca y FalloffKeep de lejos.</summary>
+        public double DamageScale(double distance)
+        {
+            if (distance <= FalloffFrom) return 1.0;
+            if (distance >= FalloffTo || FalloffTo <= FalloffFrom) return FalloffKeep;
+            return 1.0 - (1.0 - FalloffKeep) * (distance - FalloffFrom) / (FalloffTo - FalloffFrom);
+        }
+
+        /// <summary>Copia el perfil de manejo; los escenarios pueden sustituir las cifras básicas y conservarlo.</summary>
+        public Weapon Handling(double kickUp, double kickSide, double recover, double keep, double gain)
+        {
+            KickUp = kickUp;
+            KickSide = kickSide;
+            KickRecover = recover;
+            SteadyKeep = keep;
+            SteadyGain = gain;
+            return this;
+        }
+
+        public Weapon Falloff(double from, double to, double keep)
+        {
+            FalloffFrom = from;
+            FalloffTo = to;
+            FalloffKeep = keep;
+            return this;
+        }
+
         /// <summary>Pistola provisional (F03-032): 8 cartuchos, 2 s de recarga, tiro a tiro, útil a corta distancia.</summary>
         public static Weapon Pistol()
         {
-            return new Weapon("Pistola", 8, 40, 9, 0.03, 25.0, 45.0, 25.0) { Sidearm = true };
+            // Patea menos que un fusil, se recupera rápido y pierde fuerza pasados los 15 m.
+            return new Weapon("Pistola", 8, 40, 9, 0.03, 25.0, 45.0, 25.0) { Sidearm = true }
+                .Handling(1.6, 0.5, 0.7, 0.6, 0.1).Falloff(15.0, 35.0, 0.55);
         }
     }
 
@@ -118,18 +172,23 @@ namespace Frente.Core
         {
             for (int side = 0; side < 2; side++)
             {
-                Set(side, 0, new Weapon("Fusil", 5, 60, 30, 0.012, 40.0, 90.0, 150.0));
-                Weapon support = new Weapon("Fusil ametrallador", 20, 80, 8, 0.04, 40.0, 90.0, 150.0);
+                // Cerrojo: patada seca que vuelve casi entera; cada tiro exige volver a encarar.
+                Set(side, 0, new Weapon("Fusil", 5, 60, 30, 0.012, 40.0, 90.0, 150.0).Handling(3.0, 0.4, 0.6, 0.4, 0.08));
+                // Fusil ametrallador: poca subida por disparo pero acumulada; mejor a ráfagas cortas.
+                Weapon support = new Weapon("Fusil ametrallador", 20, 80, 8, 0.04, 40.0, 90.0, 150.0)
+                    .Handling(0.9, 0.45, 0.35, 0.87, 0.07).Falloff(80.0, 150.0, 0.85);
                 if (side == 0) support.PlayerIntervalTicks = 4;
                 Set(side, 1, support);
-                Set(side, 2, new Weapon("Subfusil", 30, 60, 3, 0.055, 22.0, 38.0, 40.0));
+                // Subfusil: domina el cuerpo a cuerpo y pierde fuerza a media distancia.
+                Set(side, 2, new Weapon("Subfusil", 30, 60, 3, 0.055, 22.0, 38.0, 40.0)
+                    .Handling(0.6, 0.35, 0.5, 0.86, 0.11).Falloff(25.0, 60.0, 0.7));
                 // El sanitario lleva un mosquetón: fusil corto, algo menos preciso y de menos alcance.
-                Set(side, Medic, new Weapon("Mosquetón", 5, 60, 30, 0.016, 40.0, 90.0, 110.0));
+                Set(side, Medic, new Weapon("Mosquetón", 5, 60, 30, 0.016, 40.0, 90.0, 110.0).Handling(3.4, 0.6, 0.6, 0.4, 0.08));
                 // El Ingeniero también lleva arma corta de cerrojo: la pala y los sacos le ocupan.
-                Set(side, Engineer, new Weapon("Carabina", 5, 60, 30, 0.016, 40.0, 90.0, 110.0));
+                Set(side, Engineer, new Weapon("Carabina", 5, 60, 30, 0.016, 40.0, 90.0, 110.0).Handling(3.4, 0.6, 0.6, 0.4, 0.08));
                 // Un impacto con visor deja al blanco fuera de combate casi siempre: el tiro cuesta, el resultado se nota.
-                Set(side, Sniper, new Weapon("Fusil con visor", 5, 76, 35, 0.006, 70.0, 100.0, 150.0));
-                Set(side, Officer, new Weapon("Carabina de mando", 5, 60, 30, 0.016, 40.0, 90.0, 110.0));
+                Set(side, Sniper, new Weapon("Fusil con visor", 5, 76, 35, 0.006, 70.0, 100.0, 150.0).Handling(3.0, 0.3, 0.5, 0.3, 0.06));
+                Set(side, Officer, new Weapon("Carabina de mando", 5, 60, 30, 0.016, 40.0, 90.0, 110.0).Handling(3.4, 0.6, 0.6, 0.4, 0.08));
                 foreach (int kind in SidearmKinds) SetSidearm(side, kind, Weapon.Pistol());
             }
         }

@@ -27,6 +27,9 @@ namespace Frente.Game
 
         private ViewMode playMode = ViewMode.FirstPerson;
         private float recoil;
+        /// <summary>F03-036: parte de la subida que el arma devuelve sola tras la ráfaga o el disparo.</summary>
+        private float recoilReturn;
+        private float lastShotTime;
         /// <summary>Sacudida de la cámara por una explosión cercana: 0 a 1, decae sola.</summary>
         private float shake;
         private const float ShakeRange = 45f;
@@ -76,6 +79,7 @@ namespace Frente.Game
             Yaw = side == 1 ? -90f : 90f;
             Pitch = 0f;
             recoil = 0f;
+            recoilReturn = 0f;
             shake = 0f;
             Aiming = false;
             ScopeActive = false;
@@ -108,11 +112,14 @@ namespace Frente.Game
             if (e.Type != GameEvent.Shot || session.Seat == null || e.A != session.Seat.SoldierId) return;
             // Sube la vista y desvía un poco: el jugador debe corregir. Tumbado, el retroceso es menor.
             Soldier me = session.Sim.Soldiers[e.A];
-            bool support = me.Weapon.Automatic();
+            Weapon gun = me.Weapon;
             float steady = me.Prone ? 0.5f : me.Crouched ? 0.8f : 1f;
-            // La pistola, tiro a tiro, patea menos que un fusil y más que una ráfaga.
-            recoil += (support ? 0.7f : me.Weapon.Sidearm ? 1.5f : 2.2f) * steady;
-            Yaw += (e.Tick % 3 - 1) * (support ? 0.35f : 0.5f) * steady;
+            // F03-036: cada arma con su patada. El cerrojo sube mucho y vuelve; la ráfaga sube poco y se acumula.
+            float kick = (float)gun.KickUp * steady;
+            recoil += kick;
+            recoilReturn += kick * (float)gun.KickRecover;
+            lastShotTime = Time.time;
+            Yaw += (e.Tick % 3 - 1) * (float)gun.KickSide * steady;
         }
 
         private void Overview()
@@ -163,6 +170,13 @@ namespace Frente.Game
             float climb = recoil * Mathf.Min(1f, Time.deltaTime * 14f);
             recoil -= climb;
             Pitch -= climb;
+            // Pasada una décima sin disparar, el arma vuelve sola la parte que le corresponde.
+            if (Time.time - lastShotTime > 0.1f && recoilReturn > 0f)
+            {
+                float back = recoilReturn * Mathf.Min(1f, Time.deltaTime * 8f);
+                recoilReturn -= back;
+                Pitch += back;
+            }
             // Con el mapa táctico o el despliegue abiertos, el botón derecho no gira la cámara.
             PlayerInput panel = GetComponent<PlayerInput>();
             bool turning = captured || (Input.GetMouseButton(1) && (panel == null || !panel.Busy));
@@ -187,6 +201,7 @@ namespace Frente.Game
             Yaw = Mathf.Atan2((float)s.LookX, -(float)s.LookY) * 180f / Mathf.PI;
             Pitch = 0f;
             recoil = 0f;
+            recoilReturn = 0f;
         }
 
         /// <summary>Espectador: siguiente soldado, cámara automática, vista general y velocidad.</summary>

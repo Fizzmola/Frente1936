@@ -5134,6 +5134,65 @@
       ],
       "notas": "Bloque C del usuario. No usar recursos sin licencia comprobada.",
       "entorno": "cualquiera"
+    },
+    {
+      "id": "F03-036",
+      "titulo": "Sensación de armas: retroceso, estabilidad y caída de daño por arma",
+      "prioridad": 2,
+      "dependencias": [
+        "F03-032"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "Cada familia de armas se maneja distinto: el cerrojo patea fuerte y vuelve, la ráfaga sube poco y se acumula, el subfusil y la pistola pierden daño con la distancia. Perfil en datos del núcleo, guardado en el escenario y usado por la cámara y el arma en mano.",
+      "fuera_de_alcance": "Sonido grabado, modelos nuevos, armas nuevas, balística vertical, cambios de clases.",
+      "archivos_previstos": [
+        "src/Frente.Core/Weapon.cs",
+        "src/Frente.Core/Simulation.cs",
+        "src/Frente.Core/Scenario.cs",
+        "game/Assets/Scripts/CameraRig.cs",
+        "game/Assets/Scripts/HeldWeapon.cs",
+        "tests/Frente.Core.Tests/WeaponHandlingTests.cs"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Perfiles distintos por familia, armas de escenario sin perfil con la regla anterior, guardado y carga idénticos, Asalto 10 contra 10 dentro de 5–25 victorias del ataque."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity, disparar fusil, subfusil, fusil ametrallador y pistola en el campo de tiro: retroceso distinto y vuelta parcial de la vista."
+        }
+      ],
+      "estado": "EN CURSO",
+      "intentos": {
+        "total": 1,
+        "correctivos": 0
+      },
+      "rama": "task/F03-036-sensacion-de-armas",
+      "bloqueos": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-18T18:30:00+01:00",
+          "intento": 1,
+          "agente": "Claude Code (pc, interactiva)",
+          "modelo_observado": "claude-opus-5-5",
+          "clase": "PARTIAL",
+          "motivo": "Falta la revisión en Unity; la rama se apoya en task/vega-recorrido-enlisted, sin integrar.",
+          "resumen": "Núcleo 162/162, CompileCheck 0 avisos. Asalto 5/30 igual que antes. Vega 57x6: 4–2, atasco 10,8 %. Belchite: interiores medios 252 frente a 380 en 6 semillas (dispersión 93–676)."
+        }
+      ]
     }
   ]
 }

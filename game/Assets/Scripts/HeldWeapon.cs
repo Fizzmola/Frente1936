@@ -131,7 +131,9 @@ namespace Frente.Game
         {
             if (e.Type == GameEvent.GrenadeThrown && e.A == rig.Subject()) throwAt = Time.time;
             if (e.Type != GameEvent.Shot || e.A != rig.Subject()) return;
-            kick = 1f;
+            // F03-036: la patada visible sigue a la del arma: fuerte en el cerrojo, corta en la ráfaga.
+            Weapon gun = session.Sim != null && e.A >= 0 && e.A < session.Sim.Soldiers.Length ? session.Sim.Soldiers[e.A].Weapon : null;
+            kick = gun == null ? 1f : Mathf.Clamp((float)gun.KickUp / 2.2f, 0.35f, 1.6f);
             kickSide = (e.Tick % 5 - 2) * 0.25f;
             shotsSeen++;
             if (shown < 0) return;

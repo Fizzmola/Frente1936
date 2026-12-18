@@ -521,6 +521,7 @@ namespace Frente.Core
                 return "";
             }
             if (order.Equals("sidearm")) return ReadWeapon(w);
+            if (order.Equals("handling")) return ReadHandling(w);
             if (order.Equals("house")) return ReadHouse(w);
             if (order.Equals("landmark"))
             {
@@ -751,6 +752,50 @@ namespace Frente.Core
                 else Config.Arsenal.Set(side, kind, made);
             }
             return "";
+        }
+
+        /// <summary>
+        /// F03-036: handling bando|both clase weapon|sidearm subida lateral vuelta conserva recupera desde hasta queda.
+        /// Ajusta el manejo del arma ya declarada; 'inf' en desde/hasta significa sin caída de daño.
+        /// </summary>
+        private string ReadHandling(string[] w)
+        {
+            const string usage = "se esperaba: handling 0|1|both clase weapon|sidearm subida lateral vuelta conserva recupera desde hasta queda";
+            if (w.Length != 12) return usage;
+            bool both = w[1].Equals("both");
+            if (!both && !w[1].Equals("0") && !w[1].Equals("1")) return "bando desconocido: " + w[1];
+            int kind = Kind(w[2]);
+            if (kind < 0) return "clase desconocida: " + w[2];
+            bool sidearm = w[3].Equals("sidearm");
+            if (!sidearm && !w[3].Equals("weapon")) return usage;
+            double[] v = new double[8];
+            for (int i = 0; i < 8; i++)
+            {
+                string text = w[4 + i];
+                v[i] = (i == 5 || i == 6) && text.Equals("inf") ? double.MaxValue : At(w, 4 + i);
+                if (double.IsNaN(v[i])) return "se esperaba un número y no: " + text;
+            }
+            if (v[0] < 0 || v[1] < 0 || v[2] < 0 || v[2] > 1 || v[3] > 1 || v[4] <= 0 || v[5] < 0 || v[6] < v[5] || v[7] < 0 || v[7] > 1)
+                return "manejo de arma imposible";
+            for (int side = 0; side < 2; side++)
+            {
+                if (!both && !w[1].Equals(side == 0 ? "0" : "1")) continue;
+                Weapon g = sidearm ? Config.Arsenal.GetSidearm(side, kind) : Config.Arsenal.Get(side, kind);
+                if (g == null) return "no hay arma que ajustar en " + w[2];
+                g.Handling(v[0], v[1], v[2], v[3], v[4]).Falloff(v[5], v[6], v[7]);
+            }
+            return "";
+        }
+
+        private static void WriteHandling(System.Text.StringBuilder o, string slot, int side, int kind, Weapon g)
+        {
+            if (g == null) return;
+            o.Append("handling ").Append(side).Append(" ").Append(Arsenal.Classes[kind]).Append(" ").Append(slot);
+            o.Append(" ").Append(Plain(g.KickUp)).Append(" ").Append(Plain(g.KickSide)).Append(" ").Append(Plain(g.KickRecover));
+            o.Append(" ").Append(Plain(g.SteadyKeep)).Append(" ").Append(Plain(g.SteadyGain));
+            o.Append(" ").Append(g.FalloffFrom == double.MaxValue ? "inf" : Plain(g.FalloffFrom));
+            o.Append(" ").Append(g.FalloffTo == double.MaxValue ? "inf" : Plain(g.FalloffTo));
+            o.Append(" ").Append(Plain(g.FalloffKeep)).Append("\n");
         }
 
         private static void WriteWeapon(System.Text.StringBuilder o, string order, int side, int kind, Weapon g)
@@ -1197,6 +1242,8 @@ namespace Frente.Core
                 {
                     WriteWeapon(o, "weapon", side, kind, c.Arsenal.Get(side, kind));
                     WriteWeapon(o, "sidearm", side, kind, c.Arsenal.GetSidearm(side, kind));
+                    WriteHandling(o, "weapon", side, kind, c.Arsenal.Get(side, kind));
+                    WriteHandling(o, "sidearm", side, kind, c.Arsenal.GetSidearm(side, kind));
                 }
             }
             o.Append(c.Offensive ? "mode offensive attacker " + c.Attacker : c.Training ? "mode training" : "mode conquest").Append("\n");

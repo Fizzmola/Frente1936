@@ -2,7 +2,13 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
-- **Bloque actual:** Plaza y bajada a la Huerta de la Vega. Implementado y probado en .NET; **pendiente de Play**.
+- **Tarea actual:** F03-036, sensación de armas. Implementada y probada en .NET; **pendiente de Unity**.
+  - **Rama:** `task/F03-036-sensacion-de-armas`, encima de `task/vega-recorrido-enlisted`; ninguna de las dos está integrada en `develop`.
+  - **Qué cambia:** cada arma tiene subida, desvío, vuelta automática, estabilidad tras el disparo y recuperación. El subfusil (25→60 m, 70 %), la pistola y el fusil ametrallador pierden daño con la distancia. La orden `handling` del escenario guarda el perfil; las armas sin perfil conservan la regla anterior.
+  - **Resultados:** núcleo 162/162 y compilación de Unity con 0 avisos. Asalto 10 contra 10: el ataque gana 5/30, igual que antes. Vega 57×6: 4–2, atasco del 10,8 %. Belchite: decisiones en interiores 252 frente a 380 de media en 6 semillas, con dispersión de 93 a 676; sin conclusión.
+  - **Ruta corta en Unity:** abre Entrenamiento y dispara con fusil, subfusil, fusil ametrallador y pistola (**X**). El cerrojo debe subir unos 3° y volver más de la mitad solo. La ráfaga sube poco, acumula y vuelve un tercio. Tumbado y agachado patea menos.
+  - **Siguiente bloque de armas:** sonido grabado CC0 que sustituya a la síntesis, con licencias en `ASSET_LICENSES.md`. Después, modelos y armas nuevas.
+- **Bloque anterior:** Plaza y bajada a la Huerta de la Vega. Implementado y probado en .NET; **pendiente de Play**.
   - **Agente:** Claude Code, sesión interactiva en un worktree aparte.
   - **Rama:** `task/vega-recorrido-enlisted`, desde `90d1c92`.
   - **Cambios:** iglesia de sillería con campanario macizo fuera de la nave; ayuntamiento de dos plantas con letrero, balcón y reloj hacia la Plaza; mostrador y sacos como coberturas reales; recorridos interiores declarados; rodadas en la Ronda; escalera con portillo.

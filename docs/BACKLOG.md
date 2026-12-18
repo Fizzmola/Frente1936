@@ -72,6 +72,7 @@
 | F03-033 | HECHA | 2 | NORMAL | Pistola en Unity: tecla, modelo, mira, recarga, sonido y HUD | F03-032 | — |
 | F03-034 | HECHA | 2 | CRITICO | Clase Ingeniero con sacos terreros en puntos marcados | F03-032 | — |
 | F03-035 | HECHA | 2 | NORMAL | Vestimenta y accesorios por clase y bando con referencias | F03-034 | — |
+| F03-036 | EN CURSO | 2 | NORMAL | Sensación de armas: retroceso, estabilidad y caída de daño por arma | F03-032 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
@@ -135,3 +136,14 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
+
+## F03-036 · Sensación de armas: retroceso, estabilidad y caída de daño por arma
+
+Cada familia de armas se maneja distinto: el cerrojo patea fuerte y vuelve, la ráfaga sube poco y se acumula, el subfusil y la pistola pierden daño con la distancia. Perfil en datos del núcleo, guardado en el escenario y usado por la cámara y el arma en mano.
+
+**Fuera de alcance:** Sonido grabado, modelos nuevos, armas nuevas, balística vertical, cambios de clases.
+
+**Aceptación:**
+
+- (pruebas) Perfiles distintos por familia, armas de escenario sin perfil con la regla anterior, guardado y carga idénticos, Asalto 10 contra 10 dentro de 5–25 victorias del ataque.
+- (revision) En Unity, disparar fusil, subfusil, fusil ametrallador y pistola en el campo de tiro: retroceso distinto y vuelta parcial de la vista.
