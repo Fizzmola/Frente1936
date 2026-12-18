@@ -2,7 +2,12 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
-- **Tarea actual:** F03-036, sensación de armas. Implementada y probada en .NET; **pendiente de Unity**.
+- **Tarea actual:** F03-037, disparos grabados de fusil y subfusil. Implementada; **pendiente de escucharla en Unity**.
+  - **Rama:** `task/F03-037-sonido-fusil-subfusil`, desde `a01235e` (F03-036). Ninguna de las tres ramas de esta sesión está integrada en `develop`.
+  - **Qué cambia:** el fusil suena con un Mosin Nagant y el subfusil con un Carl Gustav M45, ambos grabados y CC0. Hay toma cercana (a menos de 30 m o tuya) y de media distancia, dos variantes de cada una, también para los bots. La síntesis sigue como respaldo. Retroceso y daño no cambian.
+  - **Evidencia y ruta en Entrenamiento:** [f03-037-sonido-armas.md](evidence/f03-037-sonido-armas.md). Licencia y hashes en `ASSET_LICENSES.md`.
+  - **Siguiente:** escuchar y ajustar volúmenes. Después, grabaciones para el fusil ametrallador, el mosquetón y la pistola; la misma biblioteca tiene candidatas, como la pistola 1911, que es una aproximación.
+- **Tarea anterior:** F03-036, sensación de armas. Implementada y probada en .NET; **pendiente de Unity**.
   - **Rama:** `task/F03-036-sensacion-de-armas`, encima de `task/vega-recorrido-enlisted`; ninguna de las dos está integrada en `develop`.
   - **Qué cambia:** cada arma tiene subida, desvío, vuelta automática, estabilidad tras el disparo y recuperación. El subfusil (25→60 m, 70 %), la pistola y el fusil ametrallador pierden daño con la distancia. La orden `handling` del escenario guarda el perfil; las armas sin perfil conservan la regla anterior.
   - **Resultados:** núcleo 162/162 y compilación de Unity con 0 avisos. Asalto 10 contra 10: el ataque gana 5/30, igual que antes. Vega 57×6: 4–2, atasco del 10,8 %. Belchite: decisiones en interiores 252 frente a 380 de media en 6 semillas, con dispersión de 93 a 676; sin conclusión.

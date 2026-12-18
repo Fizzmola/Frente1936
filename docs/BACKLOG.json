@@ -5193,6 +5193,63 @@
           "resumen": "Núcleo 162/162, CompileCheck 0 avisos. Asalto 5/30 igual que antes. Vega 57x6: 4–2, atasco 10,8 %. Belchite: interiores medios 252 frente a 380 en 6 semillas (dispersión 93–676)."
         }
       ]
+    },
+    {
+      "id": "F03-037",
+      "titulo": "Disparos grabados CC0 de fusil y subfusil, con síntesis de respaldo",
+      "prioridad": 2,
+      "dependencias": [
+        "F03-036"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "Distinguir fusil y subfusil al oído, del jugador y de los bots, con grabaciones CC0 verificadas, toma cercana o lejana según la distancia y la síntesis anterior como respaldo.",
+      "fuera_de_alcance": "Retroceso, daño o cadencia; otras armas; sistema de mezcla nuevo; reverberación por entorno.",
+      "archivos_previstos": [
+        "game/Assets/Scripts/BattleAudio.cs",
+        "game/Assets/Resources/Audio/Weapons/",
+        "tools/importar_disparos.py",
+        "docs/ASSET_LICENSES.md"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Compila contra las firmas de Unity; licencia, autor, hashes y regeneración idéntica registrados."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Entrenamiento, fusil y subfusil se distinguen al disparar y en manos de los bots, cerca y a más de 30 m."
+        }
+      ],
+      "estado": "EN CURSO",
+      "intentos": {
+        "total": 1,
+        "correctivos": 0
+      },
+      "rama": "task/F03-037-sonido-fusil-subfusil",
+      "bloqueos": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-18T18:45:00+01:00",
+          "intento": 1,
+          "agente": "Claude Code (pc, interactiva)",
+          "modelo_observado": "claude-opus-5-5",
+          "clase": "PARTIAL",
+          "motivo": "Falta escuchar en Unity; rama sobre F03-036 sin integrar.",
+          "resumen": "8 clips CC0 (Mosin Nagant y Carl Gustav M45), regeneración byte a byte, CompileCheck 0 avisos, núcleo 162/162. Ruta en docs/evidence/f03-037-sonido-armas.md."
+        }
+      ]
     }
   ]
 }

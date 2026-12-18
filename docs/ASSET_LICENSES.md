@@ -109,3 +109,32 @@ Archivos en `game/Assets/Resources/` junto a `FieldPropsPalette.png`. Coste 0 �
 - **Autores acreditados por el catálogo:** **TastyTony y Pichuliru**. **Licencia declarada:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Publicación](https://opengameart.org/node/129908), paquete `ultimate-low-poly-guns-ww2.zip` SHA-256 `6f005060f759c9e6cdb02ffb1cea8b935909c8694e45ff0a114748002df96dd5`. Se conserva también la paleta `PichuliruPalette.png` como referencia de evaluación.
 - **Evaluación, no integración todavía:** se leen `LMGs/DP 28.blend` y `Rifles/Mosin Nagant.blend` en una carpeta temporal. Ambos tienen cabecera Blender 2.93 de 64 bits little endian, una malla y un rig. No hay Blender instalado; no se copia el paquete al juego. Los detalles y límites de la evaluación están en [recursos de la Vega](research/2026-12-18-recursos-vega.md).
 - **Antes de usar cualquier malla:** exportar de forma verificable, conservar esta atribución y la licencia, documentar modificaciones y ajustar en Play `Muzzle`, `Sight`, ambas manos, cerrojo/cargador y bípode. **No se afirma que miras ni manos estén alineadas.** Las armas actuales permanecen sin cambios.
+
+## `free-firearm-sound-library` — disparos de fusil y subfusil
+
+- **Autor:** Ben Jaszczak y su equipo (The Free Firearm Sound Library, proyecto financiado en Kickstarter en 2013). **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). La ficha dice «Our team holds CC0 NO RIGHTS RESERVED for this library. It may be used without royalty or credit». Atribución voluntaria, registrada aquí.
+- **Origen:** [ficha de OpenGameArt](https://opengameart.org/content/the-free-firearm-sound-library), subida por bart y consultada el 18-12-2026. La web original, `freefirearmsfx.com`, no se ha consultado; OpenGameArt aclara que no está afiliado al proyecto. Descarga: `Prepared SFX Library.7z`, 193.954.738 bytes, SHA-256 `cc1ab5a99a0a365105c7c5dd783f4b0b1fe90938114d3ceec53856bfe005f7d6`. **El archivo completo no se sube al repositorio.**
+- **Archivos de origen usados**, según la hoja `Prepared Master Sheet.csv` incluida:
+
+| Archivo | Descripción de la hoja | SHA-256 |
+|---|---|---|
+| `Mosin Nagant/M_21P.wav` | Mosin Nagant, cerrojo, 7,62 × 54, disparo, distancia cercana | `970ed2322ba61579dc8afaefb4f25e6ae791a3acb1e6e23372ea948cfe2a97b3` |
+| `Mosin Nagant/M_26P.wav` | Igual, distancia media | `51261c62c8c1dce64cd700e948dda4794473797753457621b480eff54ba30445` |
+| `Carl Gustav M45/G_31P.wav` | Carl Gustav M45, subfusil de 9 mm, disparo, distancia cercana | `5982c6c2fa44545b750ba6217ed57797a6a15c02f5c9943ac0e99e5f3ab2b158` |
+| `Carl Gustav M45/G_20P.wav` | Igual, distancia media | `137630298417203c83f885402f1b5d10913c1b96ca0ad31fde50d30314bf3223` |
+
+- **Archivos importados**, en `game/Assets/Resources/Audio/Weapons/`. Son las dos primeras tomas de cada origen, en mono de 16 bits a 48 kHz, con pico a 0,8 y fundido final de 0,12 s:
+
+| Archivo | Duración | SHA-256 |
+|---|---|---|
+| `RifleNear1.wav` | 1,4 s | `160408c741d40b225d46539ae1a2090e5b79a9cb0bff1655c7b70328f72865ff` |
+| `RifleNear2.wav` | 1,4 s | `d925c2baa768313666685080754f1137727fb09c5cb9f60b9f65f329ecc0daf2` |
+| `RifleFar1.wav` | 1,6 s | `44a6613c2c6cb3accbcd4a7872e0e770fb01ef24bade8110517eadc766738368` |
+| `RifleFar2.wav` | 1,6 s | `9e089af4d133de7b92679e5a7c5349fffa157be110a857f285699216d7aacae2` |
+| `SmgNear1.wav` | 0,55 s | `48a458ff05a959f87b704c17dd0f4b7072052c8c8b86ac848bb4d55618db705e` |
+| `SmgNear2.wav` | 0,55 s | `0454296708a56d7b03560dd6e19561e94e4e8019d923c6c548c8b871c35c912a` |
+| `SmgFar1.wav` | 0,75 s | `1075ec2cceb0d716e99d4d4279878bc45c2e65fdb088cf183e2abfadece031bc` |
+| `SmgFar2.wav` | 0,75 s | `bfd9affffdeb41fa605e70267696ffc8055fa51005d62ecc0a6cd8c8b27e545a` |
+
+- **Reproducción:** `py -3 -I tools/importar_disparos.py "<carpeta Prepared SFX Library>" game/Assets/Resources/Audio/Weapons`. Usa solo la biblioteca estándar y produce los mismos SHA-256.
+- **Uso:** fusil de cerrojo y subfusil, tanto del jugador como de los bots. Si falta algún archivo, suena la síntesis de `BattleAudio`. **Aproximación sonora:** el Mosin Nagant se usó en la guerra; el Carl Gustav M45 es posterior y sustituye por su calibre de 9 mm al MP28 y al Naranjero, de los que no hay grabación libre. Mezcla y volumen pendientes de revisión en Unity.

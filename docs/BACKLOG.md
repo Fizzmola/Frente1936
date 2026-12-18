@@ -73,6 +73,7 @@
 | F03-034 | HECHA | 2 | CRITICO | Clase Ingeniero con sacos terreros en puntos marcados | F03-032 | — |
 | F03-035 | HECHA | 2 | NORMAL | Vestimenta y accesorios por clase y bando con referencias | F03-034 | — |
 | F03-036 | EN CURSO | 2 | NORMAL | Sensación de armas: retroceso, estabilidad y caída de daño por arma | F03-032 | — |
+| F03-037 | EN CURSO | 2 | NORMAL | Disparos grabados CC0 de fusil y subfusil, con síntesis de respaldo | F03-036 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
@@ -147,3 +148,14 @@ Cada familia de armas se maneja distinto: el cerrojo patea fuerte y vuelve, la r
 
 - (pruebas) Perfiles distintos por familia, armas de escenario sin perfil con la regla anterior, guardado y carga idénticos, Asalto 10 contra 10 dentro de 5–25 victorias del ataque.
 - (revision) En Unity, disparar fusil, subfusil, fusil ametrallador y pistola en el campo de tiro: retroceso distinto y vuelta parcial de la vista.
+
+## F03-037 · Disparos grabados CC0 de fusil y subfusil, con síntesis de respaldo
+
+Distinguir fusil y subfusil al oído, del jugador y de los bots, con grabaciones CC0 verificadas, toma cercana o lejana según la distancia y la síntesis anterior como respaldo.
+
+**Fuera de alcance:** Retroceso, daño o cadencia; otras armas; sistema de mezcla nuevo; reverberación por entorno.
+
+**Aceptación:**
+
+- (pruebas) Compila contra las firmas de Unity; licencia, autor, hashes y regeneración idéntica registrados.
+- (revision) En Entrenamiento, fusil y subfusil se distinguen al disparar y en manos de los bots, cerca y a más de 30 m.

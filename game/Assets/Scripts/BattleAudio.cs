@@ -22,6 +22,14 @@ namespace Frente.Game
         private AudioClip heavy;
         private AudioClip smg;
         private AudioClip carbine;
+        // F03-037: grabaciones CC0 de fusil (Mosin Nagant) y subfusil (Carl Gustav M45), cerca y lejos, dos tomas.
+        // Si falta alguna, suena la síntesis de siempre.
+        private AudioClip[] rifleNear;
+        private AudioClip[] rifleFar;
+        private AudioClip[] smgNear;
+        private AudioClip[] smgFar;
+        /// <summary>Más cerca de esto, un disparo ajeno usa la toma cercana; más lejos, la de media distancia.</summary>
+        private const float NearShot = 30f;
         private AudioClip pistolShot;
         private AudioClip holster;
         private AudioClip wrap;
@@ -74,6 +82,10 @@ namespace Frente.Game
             pistolShot = Synth.Noise("Pistola", 0.16f, 34f, 0.4f, 150f, 41);
             holster = Synth.Noise("Cambio de arma", 0.07f, 70f, 0.6f, 600f, 42);
             smg = Synth.Noise("Subfusil", 0.2f, 26f, 0.32f, 120f, 3);
+            rifleNear = Recorded("RifleNear");
+            rifleFar = Recorded("RifleFar");
+            smgNear = Recorded("SmgNear");
+            smgFar = Recorded("SmgFar");
             bolt = Synth.Noise("Cerrojo", 0.09f, 60f, 0.7f, 900f, 4);
             step = Synth.Noise("Paso", 0.1f, 45f, 0.07f, 60f, 5);
             pain = Synth.Noise("Impacto", 0.2f, 24f, 0.06f, 55f, 6);
@@ -122,6 +134,21 @@ namespace Frente.Game
             far.spatialBlend = 0f;
             far.playOnAwake = false;
             session.Happened += OnEvent;
+        }
+
+        /// <summary>Las dos tomas de una grabación, o null si falta alguna: entonces se usa la síntesis.</summary>
+        private static AudioClip[] Recorded(string name)
+        {
+            AudioClip[] takes = { Resources.Load<AudioClip>("Audio/Weapons/" + name + "1"), Resources.Load<AudioClip>("Audio/Weapons/" + name + "2") };
+            return takes[0] != null && takes[1] != null ? takes : null;
+        }
+
+        /// <summary>Disparo grabado según la distancia, alternando tomas sin azar; la síntesis si no hay grabación.</summary>
+        private static AudioClip ShotTake(AudioClip[] near, AudioClip[] far, AudioClip fallback, bool close, int tick)
+        {
+            AudioClip[] takes = close ? near : far;
+            if (takes == null) takes = near ?? far;
+            return takes == null ? fallback : takes[tick & 1];
         }
 
         private void At(AudioClip clip, Vector3 position, float volume)
@@ -201,6 +228,10 @@ namespace Frente.Game
                 int model = Gunsmith.ModelFor(who.Side, who.Kind, who.Id);
                 AudioClip clip = who.Weapon.Sidearm ? pistolShot : who.Kind == 2 ? smg : model == Gunsmith.Mosqueton ? carbine : model == Gunsmith.Zb26 ? zb : who.Weapon.Automatic() ? heavy : rifle;
                 Vector3 at = session.ToWorld(who.X, who.Y) + Vector3.up;
+                // F03-037: el fusil y el subfusil suenan con grabaciones, también en manos de los bots.
+                bool close = e.A == me || (me >= 0 && Vector3.Distance(at, session.PositionOf(me)) < NearShot);
+                if (clip == rifle) clip = ShotTake(rifleNear, rifleFar, rifle, close, e.Tick);
+                else if (clip == smg) clip = ShotTake(smgNear, smgFar, smg, close, e.Tick);
                 if (e.A == me && !quiet) Own(clip, 0.8f);
                 else At(clip, at, scale);
                 bool boltAction = !who.Weapon.Sidearm && (model == Gunsmith.Mauser || model == Gunsmith.Mosin || model == Gunsmith.Mosqueton || model == Gunsmith.ScopedRifle);
