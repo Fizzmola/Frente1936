@@ -28,6 +28,13 @@ namespace Frente.Game
         private AudioClip[] rifleFar;
         private AudioClip[] smgNear;
         private AudioClip[] smgFar;
+        // F03-038: mosquetón y carabinas (Springfield 1917), fusiles ametralladores (AK-47 tiro a tiro) y pistola (1911).
+        private AudioClip[] carbineNear;
+        private AudioClip[] carbineFar;
+        private AudioClip[] lmgNear;
+        private AudioClip[] lmgFar;
+        private AudioClip[] pistolNear;
+        private AudioClip[] pistolFar;
         /// <summary>Más cerca de esto, un disparo ajeno usa la toma cercana; más lejos, la de media distancia.</summary>
         private const float NearShot = 30f;
         private AudioClip pistolShot;
@@ -86,6 +93,12 @@ namespace Frente.Game
             rifleFar = Recorded("RifleFar");
             smgNear = Recorded("SmgNear");
             smgFar = Recorded("SmgFar");
+            carbineNear = Recorded("CarbineNear");
+            carbineFar = Recorded("CarbineFar");
+            lmgNear = Recorded("LmgNear");
+            lmgFar = Recorded("LmgFar");
+            pistolNear = Recorded("PistolNear");
+            pistolFar = Recorded("PistolFar");
             bolt = Synth.Noise("Cerrojo", 0.09f, 60f, 0.7f, 900f, 4);
             step = Synth.Noise("Paso", 0.1f, 45f, 0.07f, 60f, 5);
             pain = Synth.Noise("Impacto", 0.2f, 24f, 0.06f, 55f, 6);
@@ -228,10 +241,13 @@ namespace Frente.Game
                 int model = Gunsmith.ModelFor(who.Side, who.Kind, who.Id);
                 AudioClip clip = who.Weapon.Sidearm ? pistolShot : who.Kind == 2 ? smg : model == Gunsmith.Mosqueton ? carbine : model == Gunsmith.Zb26 ? zb : who.Weapon.Automatic() ? heavy : rifle;
                 Vector3 at = session.ToWorld(who.X, who.Y) + Vector3.up;
-                // F03-037: el fusil y el subfusil suenan con grabaciones, también en manos de los bots.
+                // F03-037/038: todas las armas suenan con grabaciones, también en manos de los bots; la síntesis es la reserva.
                 bool close = e.A == me || (me >= 0 && Vector3.Distance(at, session.PositionOf(me)) < NearShot);
                 if (clip == rifle) clip = ShotTake(rifleNear, rifleFar, rifle, close, e.Tick);
                 else if (clip == smg) clip = ShotTake(smgNear, smgFar, smg, close, e.Tick);
+                else if (clip == carbine) clip = ShotTake(carbineNear, carbineFar, carbine, close, e.Tick);
+                else if (clip == heavy || clip == zb) clip = ShotTake(lmgNear, lmgFar, clip, close, e.Tick);
+                else if (clip == pistolShot) clip = ShotTake(pistolNear, pistolFar, pistolShot, close, e.Tick);
                 if (e.A == me && !quiet) Own(clip, 0.8f);
                 else At(clip, at, scale);
                 bool boltAction = !who.Weapon.Sidearm && (model == Gunsmith.Mauser || model == Gunsmith.Mosin || model == Gunsmith.Mosqueton || model == Gunsmith.ScopedRifle);

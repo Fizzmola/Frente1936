@@ -74,6 +74,7 @@
 | F03-035 | HECHA | 2 | NORMAL | Vestimenta y accesorios por clase y bando con referencias | F03-034 | — |
 | F03-036 | EN CURSO | 2 | NORMAL | Sensación de armas: retroceso, estabilidad y caída de daño por arma | F03-032 | — |
 | F03-037 | EN CURSO | 2 | NORMAL | Disparos grabados CC0 de fusil y subfusil, con síntesis de respaldo | F03-036 | — |
+| F03-038 | EN CURSO | 2 | NORMAL | Disparos grabados CC0 del mosquetón, fusiles ametralladores y pistola | F03-037 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
@@ -159,3 +160,14 @@ Distinguir fusil y subfusil al oído, del jugador y de los bots, con grabaciones
 
 - (pruebas) Compila contra las firmas de Unity; licencia, autor, hashes y regeneración idéntica registrados.
 - (revision) En Entrenamiento, fusil y subfusil se distinguen al disparar y en manos de los bots, cerca y a más de 30 m.
+
+## F03-038 · Disparos grabados CC0 del mosquetón, fusiles ametralladores y pistola
+
+Todas las armas suenan con grabaciones CC0 verificadas, del jugador y de los bots, con la síntesis como reserva y las aproximaciones documentadas.
+
+**Fuera de alcance:** Retroceso, daño o cadencia; mezcla por arma; reverberación por entorno; grabaciones propias.
+
+**Aceptación:**
+
+- (pruebas) Compila contra las firmas de Unity; licencia, aproximaciones, hashes y regeneración idéntica registrados.
+- (revision) En Entrenamiento, las cinco familias de armas se distinguen y ninguna satura.

@@ -5250,6 +5250,63 @@
           "resumen": "8 clips CC0 (Mosin Nagant y Carl Gustav M45), regeneración byte a byte, CompileCheck 0 avisos, núcleo 162/162. Ruta en docs/evidence/f03-037-sonido-armas.md."
         }
       ]
+    },
+    {
+      "id": "F03-038",
+      "titulo": "Disparos grabados CC0 del mosquetón, fusiles ametralladores y pistola",
+      "prioridad": 2,
+      "dependencias": [
+        "F03-037"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "Todas las armas suenan con grabaciones CC0 verificadas, del jugador y de los bots, con la síntesis como reserva y las aproximaciones documentadas.",
+      "fuera_de_alcance": "Retroceso, daño o cadencia; mezcla por arma; reverberación por entorno; grabaciones propias.",
+      "archivos_previstos": [
+        "game/Assets/Scripts/BattleAudio.cs",
+        "game/Assets/Resources/Audio/Weapons/",
+        "tools/importar_disparos.py",
+        "docs/ASSET_LICENSES.md"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Compila contra las firmas de Unity; licencia, aproximaciones, hashes y regeneración idéntica registrados."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Entrenamiento, las cinco familias de armas se distinguen y ninguna satura."
+        }
+      ],
+      "estado": "EN CURSO",
+      "intentos": {
+        "total": 1,
+        "correctivos": 0
+      },
+      "rama": "task/F03-038-sonido-resto-armas",
+      "bloqueos": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-18T19:05:00+01:00",
+          "intento": 1,
+          "agente": "Claude Code (pc, interactiva)",
+          "modelo_observado": "claude-opus-5-5",
+          "clase": "PARTIAL",
+          "motivo": "Falta escuchar en Unity; rama sobre F03-037 sin integrar.",
+          "resumen": "12 clips nuevos (Springfield 1917, AK-47 tiro a tiro, Colt 1911), 20 en total regenerados byte a byte, CompileCheck 0 avisos, núcleo 162/162."
+        }
+      ]
     }
   ]
 }

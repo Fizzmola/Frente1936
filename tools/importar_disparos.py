@@ -1,4 +1,4 @@
-"""Recorta los disparos de fusil y subfusil de The Free Firearm Sound Library (CC0) para Frente 1936.
+"""Recorta los disparos de las armas de The Free Firearm Sound Library (CC0) para Frente 1936.
 
 Uso: py -3 -I tools/importar_disparos.py "<carpeta Prepared SFX Library>" game/Assets/Resources/Audio/Weapons
 
@@ -18,6 +18,10 @@ import wave
 CLIPS = {
     "Rifle": [("Mosin Nagant/M_21P.wav", "Near", 1.4), ("Mosin Nagant/M_26P.wav", "Far", 1.6)],
     "Smg": [("Carl Gustav M45/G_31P.wav", "Near", 0.55), ("Carl Gustav M45/G_20P.wav", "Far", 0.75)],
+    # F03-038: aproximaciones para el resto del arsenal; ver ASSET_LICENSES.md.
+    "Carbine": [("1917/B_24P.wav", "Near", 1.3), ("1917/B_16P.wav", "Far", 1.5)],
+    "Lmg": [("AK-47/C_28P.wav", "Near", 0.7), ("AK-47/C_31P.wav", "Far", 0.9)],
+    "Pistol": [("1911/A_42P.wav", "Near", 0.8), ("1911/A_34P.wav", "Far", 0.9)],
 }
 TAKES = 2
 PEAK = 0.8

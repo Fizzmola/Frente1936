@@ -110,7 +110,7 @@ Archivos en `game/Assets/Resources/` junto a `FieldPropsPalette.png`. Coste 0 �
 - **Evaluación, no integración todavía:** se leen `LMGs/DP 28.blend` y `Rifles/Mosin Nagant.blend` en una carpeta temporal. Ambos tienen cabecera Blender 2.93 de 64 bits little endian, una malla y un rig. No hay Blender instalado; no se copia el paquete al juego. Los detalles y límites de la evaluación están en [recursos de la Vega](research/2026-12-18-recursos-vega.md).
 - **Antes de usar cualquier malla:** exportar de forma verificable, conservar esta atribución y la licencia, documentar modificaciones y ajustar en Play `Muzzle`, `Sight`, ambas manos, cerrojo/cargador y bípode. **No se afirma que miras ni manos estén alineadas.** Las armas actuales permanecen sin cambios.
 
-## `free-firearm-sound-library` — disparos de fusil y subfusil
+## `free-firearm-sound-library` — disparos de todas las armas
 
 - **Autor:** Ben Jaszczak y su equipo (The Free Firearm Sound Library, proyecto financiado en Kickstarter en 2013). **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). La ficha dice «Our team holds CC0 NO RIGHTS RESERVED for this library. It may be used without royalty or credit». Atribución voluntaria, registrada aquí.
 - **Origen:** [ficha de OpenGameArt](https://opengameart.org/content/the-free-firearm-sound-library), subida por bart y consultada el 18-12-2026. La web original, `freefirearmsfx.com`, no se ha consultado; OpenGameArt aclara que no está afiliado al proyecto. Descarga: `Prepared SFX Library.7z`, 193.954.738 bytes, SHA-256 `cc1ab5a99a0a365105c7c5dd783f4b0b1fe90938114d3ceec53856bfe005f7d6`. **El archivo completo no se sube al repositorio.**
@@ -122,6 +122,12 @@ Archivos en `game/Assets/Resources/` junto a `FieldPropsPalette.png`. Coste 0 �
 | `Mosin Nagant/M_26P.wav` | Igual, distancia media | `51261c62c8c1dce64cd700e948dda4794473797753457621b480eff54ba30445` |
 | `Carl Gustav M45/G_31P.wav` | Carl Gustav M45, subfusil de 9 mm, disparo, distancia cercana | `5982c6c2fa44545b750ba6217ed57797a6a15c02f5c9943ac0e99e5f3ab2b158` |
 | `Carl Gustav M45/G_20P.wav` | Igual, distancia media | `137630298417203c83f885402f1b5d10913c1b96ca0ad31fde50d30314bf3223` |
+| `1917/B_24P.wav` | Springfield 1917, cerrojo, .30-06, disparo, distancia cercana | `6e0ec58bc70c39d68afdc7dc9e6d100ef6394eb7f4ab9671385d468b3b14b931` |
+| `1917/B_16P.wav` | Igual, distancia media | `3ca70be2422b3ff36710952acb626f1dfef1c923e236c28474f8a77b7d229139` |
+| `AK-47/C_28P.wav` | AK-47, 7,62 × 39, disparo suelto, distancia cercana | `e0934c1d79192d2216db62fdf6ab57bf9d5d585267af367a1cfb21f0972a537d` |
+| `AK-47/C_31P.wav` | Igual, distancia media, último cartucho | `5c3261c3bdd7657fd07c141f1f683bef06c2e03da475f43f3943f755360a4994` |
+| `1911/A_42P.wav` | Colt 1911, pistola semiautomática, .45, disparo, distancia cercana | `8e84438e771c157155a6a1ff47a6a7a7d81b6f39b185d41e426c57337a82254a` |
+| `1911/A_34P.wav` | Igual, distancia media | `df95fc52049f3d1e4cf0a8c018fc0f0b4abded12de1d615a279422206c415935` |
 
 - **Archivos importados**, en `game/Assets/Resources/Audio/Weapons/`. Son las dos primeras tomas de cada origen, en mono de 16 bits a 48 kHz, con pico a 0,8 y fundido final de 0,12 s:
 
@@ -135,6 +141,24 @@ Archivos en `game/Assets/Resources/` junto a `FieldPropsPalette.png`. Coste 0 �
 | `SmgNear2.wav` | 0,55 s | `0454296708a56d7b03560dd6e19561e94e4e8019d923c6c548c8b871c35c912a` |
 | `SmgFar1.wav` | 0,75 s | `1075ec2cceb0d716e99d4d4279878bc45c2e65fdb088cf183e2abfadece031bc` |
 | `SmgFar2.wav` | 0,75 s | `bfd9affffdeb41fa605e70267696ffc8055fa51005d62ecc0a6cd8c8b27e545a` |
+| `CarbineNear1.wav` | 1,3 s | `089fdd9207b9d214c2dce6f2c0bfbd09368bc0d5713ac7b1f803ccc5db9fe5e2` |
+| `CarbineNear2.wav` | 1,3 s | `18d70e0004e285e704534d71cc27715f4c04ec0d56b45a58e1517b57d801a194` |
+| `CarbineFar1.wav` | 1,5 s | `3b22563b539b6920caf24d5714bd3cca439e9d73a853136cad1ed9ebc1e357d7` |
+| `CarbineFar2.wav` | 1,5 s | `e5765d2635b28d0c45b56a1cfc1d465bb446b42ad651035693176d36f0eba578` |
+| `LmgNear1.wav` | 0,7 s | `2e1578781ae606fa8c3dd4a0f1864396a80d759cdcae33756a0f765a60cd16a3` |
+| `LmgNear2.wav` | 0,7 s | `53192260b4397b5b4e5579217d8ae580a1e4173edd9cb51238c4167c3919d0d9` |
+| `LmgFar1.wav` | 0,9 s | `355c58d1ab7e09fc0af466bb9f49e0cb6746ba569ffbcbbcd93d0d4de907b0cc` |
+| `LmgFar2.wav` | 0,9 s | `7ccf224e3d2b2a68e881868bc395719b62e70d8f846b8763cfdf22df257a1231` |
+| `PistolNear1.wav` | 0,8 s | `2d4e809617a1f76efe026c9fd261ef2e9de7ac2b4a613aa36d64496a4118c5d6` |
+| `PistolNear2.wav` | 0,8 s | `ef43aaa3f2fad9c0f7be25af4375e133ba77f24515974aa07690ebbeee444f51` |
+| `PistolFar1.wav` | 0,9 s | `ebb7b833099be2eff26fcea4bff15a866cadb5302dc5b6147e8d133ecb71b1c5` |
+| `PistolFar2.wav` | 0,9 s | `49c4a8d51c9cc104ceaa1aa2200ad30e7e0c52bdc0e66ff9a87cd31bd9455397` |
 
 - **Reproducción:** `py -3 -I tools/importar_disparos.py "<carpeta Prepared SFX Library>" game/Assets/Resources/Audio/Weapons`. Usa solo la biblioteca estándar y produce los mismos SHA-256.
-- **Uso:** fusil de cerrojo y subfusil, tanto del jugador como de los bots. Si falta algún archivo, suena la síntesis de `BattleAudio`. **Aproximación sonora:** el Mosin Nagant se usó en la guerra; el Carl Gustav M45 es posterior y sustituye por su calibre de 9 mm al MP28 y al Naranjero, de los que no hay grabación libre. Mezcla y volumen pendientes de revisión en Unity.
+- **Uso:** todas las armas, tanto del jugador como de los bots. Si falta alguna pareja de archivos, suena la síntesis de `BattleAudio`. Mezcla y volumen pendientes de revisión en Unity.
+- **Aproximaciones sonoras, no grabaciones de las armas de 1936:**
+  - **Mosin Nagant** → fusiles de cerrojo y visor. Se usó en la guerra.
+  - **Carl Gustav M45** → subfusiles MP28 y Naranjero. Es posterior, pero también de 9 mm.
+  - **Springfield 1917** → mosquetón y carabinas. Es de cerrojo y de la época, pero de otro calibre.
+  - **AK-47 en tiro a tiro** → fusiles ametralladores DP y ZB 26. Es de calibre intermedio y muy posterior; se eligió porque la biblioteca no tiene ametralladoras de la época.
+  - **Colt 1911** → pistola. Es de la época, pero de .45 en lugar de 7,63 o 9 mm Largo.

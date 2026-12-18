@@ -2,7 +2,12 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
-- **Tarea actual:** F03-037, disparos grabados de fusil y subfusil. Implementada; **pendiente de escucharla en Unity**.
+- **Tarea actual:** F03-038, disparos grabados del resto del arsenal. Implementada; **pendiente de escucharla en Unity**.
+  - **Rama:** `task/F03-038-sonido-resto-armas`, encima de F03-037. Las cuatro ramas de esta sesión van encadenadas (Vega → F03-036 → F03-037 → F03-038) y ninguna está integrada.
+  - **Qué cambia:** el mosquetón suena con un Springfield 1917, el DP y el ZB 26 con un AK-47 tiro a tiro y la pistola con un Colt 1911. Todas las armas tienen ya grabación CC0, también en manos de los bots. Las aproximaciones están documentadas.
+  - **Evidencia y ruta:** [f03-038-sonido-resto-armas.md](evidence/f03-038-sonido-resto-armas.md).
+  - **Siguiente:** escuchar y ajustar volúmenes por arma. Luego, recarga y cerrojo grabados, que siguen sintetizados.
+- **Tarea anterior:** F03-037, disparos grabados de fusil y subfusil. Implementada; **pendiente de escucharla en Unity**.
   - **Rama:** `task/F03-037-sonido-fusil-subfusil`, desde `a01235e` (F03-036). Ninguna de las tres ramas de esta sesión está integrada en `develop`.
   - **Qué cambia:** el fusil suena con un Mosin Nagant y el subfusil con un Carl Gustav M45, ambos grabados y CC0. Hay toma cercana (a menos de 30 m o tuya) y de media distancia, dos variantes de cada una, también para los bots. La síntesis sigue como respaldo. Retroceso y daño no cambian.
   - **Evidencia y ruta en Entrenamiento:** [f03-037-sonido-armas.md](evidence/f03-037-sonido-armas.md). Licencia y hashes en `ASSET_LICENSES.md`.
