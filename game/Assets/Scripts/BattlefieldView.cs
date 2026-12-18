@@ -416,7 +416,8 @@ namespace Frente.Game
             if (m == belchitePaving) return 2.4f;
             if (m == ground) return 7f;
             if (m == road) return 4f;
-            if (m == plaster || m == innerPlaster) return 3f;
+            if (m == plaster || m == innerPlaster || m == warmStucco) return m == warmStucco ? 2.3f : 3f;
+            if (m == oldTimber) return 1.5f;
             if (m == tileFloor) return 0.8f;
             if (m == stone) return 1.6f;
             if (m == tiles) return 1.2f;
@@ -489,6 +490,8 @@ namespace Frente.Game
             bool belchite = session.Scenario.Name.StartsWith("Belchite - sector provisional", System.StringComparison.Ordinal);
             bool vega = GameSession.MainVillage(session.Scenario);
             bool village = vega || session.Scenario.Name.StartsWith("Pueblo de pruebas", System.StringComparison.Ordinal);
+            vegaPalette = vega;
+            if (vega) VegaMaterials();
             if (belchite || village)
             {
                 if (belchitePlaster == null) belchitePlaster = ImportedSurface("Cal envejecida", "Belchite/PolyHavenPlaster", new Color(0.98f, 0.94f, 0.88f));
@@ -531,7 +534,11 @@ namespace Frente.Game
                 // El agua se dibuja aparte, con sus pasos recortados por el núcleo.
                 if (o.Water) continue;
                 double cx = (o.X0 + o.X1) / 2.0, cy = (o.Y0 + o.Y1) / 2.0;
-                if (o.Tall && !belchite && DressingAt(cx, cy, "chapel"))
+                if (vega && o.X0 == 97 && o.Y0 == 49 && o.X1 == 115 && o.Y1 == 61)
+                    VegaChurch(o);
+                else if (vega && !o.Tall && o.X0 == 106 && o.Y0 == 73 && o.X1 == 108 && o.Y1 == 75)
+                    VegaWell(o);
+                else if (o.Tall && !belchite && DressingAt(cx, cy, "chapel"))
                     Church(session.ToWorld(cx, cy), (float)(o.X1 - o.X0), (float)(o.Y1 - o.Y0));
                 else if (o.Tall && ((vega && LandmarkAt(cx, cy) == "Iglesia")
                     || (village && o.X0 == 74 && o.Y0 == 70 && o.X1 == 90 && o.Y1 == 90)))
@@ -556,7 +563,12 @@ namespace Frente.Game
             {
                 PlaceVillageProps(world, table != null, vega);
                 PlaceCivicInteriors(world, bench, table, vega);
-                if (vega) TownDressing(world, VegaProps, session.Scenario.Mirror);
+                if (vega)
+                {
+                    TownDressing(world, VegaProps, session.Scenario.Mirror);
+                    VegaLandscape(world);
+                    VegaInteriorDetails(world, table, bench);
+                }
             }
             if (village && bench != null)
             {
@@ -600,18 +612,19 @@ namespace Frente.Game
             frontHouses.Clear();
         }
 
-        /// <summary>Cielo, sol alto de verano y bruma de polvo.</summary>
+        /// <summary>Luz de tarde neutra en la Vega; los otros mapas conservan su ambiente.</summary>
         private void Sky()
         {
+            bool vega = vegaPalette;
             GameObject light = new GameObject("Sol");
             light.transform.SetParent(root.transform);
-            // Sol de media mañana, más alto y casi blanco: la luz anterior teñía de amarillo cal y tierra.
-            light.transform.rotation = Quaternion.Euler(42f, -32f, 0f);
+            // Sol bajo, casi blanco: sombras largas sin lavar la cal y la tierra de amarillo.
+            light.transform.rotation = Quaternion.Euler(vega ? 34f : 42f, vega ? -38f : -32f, 0f);
             sun = light.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = new Color(1f, 0.96f, 0.9f);
-            sun.intensity = 1.0f;
-            sun.shadowStrength = 0.82f;
+            sun.color = vega ? new Color(0.97f, 0.96f, 0.91f) : new Color(1f, 0.96f, 0.9f);
+            sun.intensity = vega ? 0.92f : 1.0f;
+            sun.shadowStrength = vega ? 0.74f : 0.82f;
             RenderSettings.sun = sun;
             if (skybox == null)
             {
@@ -720,37 +733,47 @@ namespace Frente.Game
         }
 
         /// <summary>
-        /// Revisión 5: trazado del Pueblo de la Vega rehecho. Cada bando llega por su calle mayor (oeste a y 77, este a
-        /// y 83,5); de la plaza salen callejones a la era y a la huerta; caminos de tierra unen los desembarcos con la
-        /// era y la huerta. Bancales labrados en los dos huertos cercados. Todo a ras de suelo: solo imagen.
+        /// Revisión 7: el tramo de la entrada a la Huerta se dibuja sobre los huecos reales.
+        /// Las calzadas son solo imagen; las colisiones y rutas las decide el núcleo.
         /// </summary>
         private void VegaRoadsAndFields()
         {
             streets.Clear();
-            Material verge = Paint(new Color(0.46f, 0.38f, 0.27f));
-            Material path = Paint(new Color(0.55f, 0.46f, 0.33f));
-            // Calles mayores.
+            Material verge = Paint(new Color(0.43f, 0.38f, 0.28f));
+            Material path = Paint(new Color(0.57f, 0.50f, 0.38f));
+            // Calles mayores continuas hasta el borde, conectadas por la Plaza.
             Street(-6, 77, 52, 77, 6.4f, road, verge);
-            Street(52, 77, 97, 77, 6f, road, verge);
-            Street(222, 83.5, 164, 83.5, 6.4f, road, verge);
-            Street(164, 83.5, 120, 83.5, 6.5f, road, verge);
-            // Callejones de la plaza a la era (entre la iglesia y la casa del nordeste) y a la huerta.
-            Street(116.5, 64, 116.5, 44, 2.8f, path, verge);
+            Street(52, 77, 96, 77, 6f, road, verge);
+            Street(96, 77, 111, 76, 6f, road, verge);
+            Street(111, 76, 132, 83.5, 6f, road, verge);
+            Street(132, 83.5, 164, 83.5, 6.5f, road, verge);
+            Street(164, 83.5, 222, 83.5, 6.4f, road, verge);
+            // Entre la iglesia y la casa de la Plaza: el paso estrecho se interrumpe en la barricada.
+            Street(116.5, 64, 116.5, 58.3f, 2.8f, path, verge);
+            Street(116.5, 53.5f, 116.5, 44, 2.8f, path, verge);
             Street(116.5, 44, 110, 38, 2.8f, path, verge);
-            Street(111, 88, 111, 112, 3.5f, path, verge);
-            Street(93.5, 90, 93.5, 104, 2.6f, path, verge);
-            // Caminos de tierra desde los desembarcos.
+            // Salida de la Plaza hacia la Huerta: llega al objetivo, no se para en la casa.
+            Street(111, 86, 111, 99, 3.5f, path, verge);
+            Street(111, 104, 111, 122, 3.5f, path, verge);
+            // Desde el desembarco suroeste, por el patio y por dentro de la casa de dos puertas.
+            Street(54, 126, 63, 121, 3f, path, verge);
+            Street(63, 121, 77, 119, 3f, path, verge);
+            Street(77, 119, 78, 112, 2.4f, path, verge);
+            Street(78, 112, 82, 112, 2.4f, path, verge);
+            Street(82, 112, 88, 114, 2.2f, path, verge);
+            Street(96, 114, 99, 117, 2.2f, path, verge);
+            Street(99, 117, 104, 121, 2.4f, path, verge);
+            Street(104, 121, 111, 122, 2.4f, path, verge);
+            // Los otros desembarcos conservan sus caminos; se cierran contra los huecos reales.
             Street(52, 32, 70, 33, 3f, path, verge);
             Street(70, 33, 97, 30, 3f, path, verge);
             Street(162, 24, 131, 20, 3f, path, verge);
             Street(131, 20, 118, 20, 3f, path, verge);
-            Street(54, 126, 78, 128, 3f, path, verge);
-            Street(78, 128, 98, 124, 3f, path, verge);
             Street(164, 126, 160, 117, 3f, path, verge);
             Street(160, 117, 120, 119, 3.5f, path, verge);
-            // Bancales en los huertos cercados.
-            Material soil = Paint(new Color(0.39f, 0.28f, 0.18f));
-            Material stalk = Paint(new Color(0.44f, 0.47f, 0.25f));
+            // Bancales acotados, sin pasar por encima de tapias ni del camino del patio.
+            Material soil = Paint(new Color(0.37f, 0.29f, 0.19f));
+            Material stalk = Paint(new Color(0.40f, 0.44f, 0.26f));
             Furrows(61.5, 117.5, 7, 7, soil, stalk);
             Furrows(101.5, 134.5, 7, 9, soil, stalk);
         }

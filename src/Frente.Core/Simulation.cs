@@ -147,6 +147,8 @@ namespace Frente.Core
         public readonly Squad[] Squads;
         public readonly int[] Reinforcements;
         public readonly List<GameEvent> Events = new List<GameEvent>();
+        /// <summary>Diagnóstico opcional, fuera del estado guardado: no alimenta ninguna regla.</summary>
+        public event Action<Soldier> StuckSample;
         public readonly Metrics Metrics = new Metrics();
         /// <summary>Granadas en vuelo o en el suelo, por orden de lanzamiento.</summary>
         public readonly List<Grenade> Grenades = new List<Grenade>();
@@ -600,7 +602,11 @@ namespace Frente.Core
                 Metrics.TravelDecisions++;
                 double dx = s.X - oldX;
                 double dy = s.Y - oldY;
-                if (s.Mind.ProgressTick != oldTick && Tick - oldTick < 60 && dx * dx + dy * dy < 0.64) Metrics.StuckDecisions += 40 / DecisionTicks;
+                if (s.Mind.ProgressTick != oldTick && Tick - oldTick < 60 && dx * dx + dy * dy < 0.64)
+                {
+                    Metrics.StuckDecisions += 40 / DecisionTicks;
+                    if (StuckSample != null) StuckSample(s);
+                }
             }
             int t = s.Mind.Target;
             if (t >= 0 && Tick - s.Knowledge.Tick[t] < 60)

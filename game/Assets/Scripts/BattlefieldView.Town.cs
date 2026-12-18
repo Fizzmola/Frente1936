@@ -22,11 +22,11 @@ namespace Frente.Game
 
         private static readonly TownProp[] VegaProps =
         {
-            new TownProp { Mesh = "TownStall", X = 104.5, Y = 64.5, Turn = 0f, Size = new Vector3(2.4f, 1.1f, 1.6f), Clear = 1.6 },
-            new TownProp { Mesh = "TownStall", X = 111.5, Y = 87.0, Turn = 180f, Size = new Vector3(2.4f, 1.1f, 1.6f), Clear = 1.4 },
-            new TownProp { Mesh = "TownStallBench", X = 103.0, Y = 86.5, Turn = 90f, Size = new Vector3(0.4f, 0.45f, 1.6f), Clear = 1.0 },
-            new TownProp { Mesh = "TownLantern", X = 96.5, Y = 66.0, Turn = 0f, Size = new Vector3(0.35f, 2.6f, 0.35f), Clear = 0.6 },
-            new TownProp { Mesh = "TownLantern", X = 120.5, Y = 86.0, Turn = 0f, Size = new Vector3(0.35f, 2.6f, 0.35f), Clear = 0.6 },
+            new TownProp { Mesh = "TownStall", X = 104.5, Y = 68.0, Turn = 0f, Size = new Vector3(2.2f, 1.1f, 1.4f), Clear = 0.9 },
+            new TownProp { Mesh = "TownStall", X = 106.5, Y = 85.5, Turn = 180f, Size = new Vector3(2.2f, 1.1f, 1.4f), Clear = 0.9 },
+            new TownProp { Mesh = "TownStallBench", X = 103.0, Y = 86.5, Turn = 90f, Size = new Vector3(0.4f, 0.45f, 1.6f), Clear = 0.65 },
+            new TownProp { Mesh = "TownLantern", X = 96.0, Y = 66.0, Turn = 0f, Size = new Vector3(0.35f, 2.6f, 0.35f), Clear = 0.55 },
+            new TownProp { Mesh = "TownLantern", X = 121.0, Y = 84.0, Turn = 0f, Size = new Vector3(0.35f, 2.6f, 0.35f), Clear = 0.55 },
             new TownProp { Mesh = "TownCart", X = 47.5, Y = 70.5, Turn = 30f, Size = new Vector3(1.5f, 1.2f, 2.4f), Clear = 2.0 },
             new TownProp { Mesh = "TownCartHigh", X = 168.5, Y = 91.5, Turn = -15f, Size = new Vector3(1.5f, 1.7f, 2.5f), Clear = 2.0 },
             new TownProp { Mesh = "TownRockSmall", X = 70.5, Y = 8.5, Turn = 40f, Size = new Vector3(1.2f, 0.6f, 1.0f), Clear = 1.0 },

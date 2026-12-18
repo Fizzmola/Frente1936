@@ -80,5 +80,5 @@ Archivos en `game/Assets/Resources/` junto a `FieldPropsPalette.png`. Coste 0 �
   - Se quitan los colores de vértice y el `mtllib`. La paleta `Textures/colormap.png` se copia como `KenneyTownPalette.png`, sin mipmaps y con filtro de punto.
 - **Uso:**
   - Muros y vallas destructibles (bloque C): tapia entera, con tramos rotos y medio derruida; cerca de piedra seca; valla de madera entera y rota; escombros con las rocas del kit.
-  - Atrezo de la Vega: dos puestos de mercado, un banco y dos faroles en la plaza, dos carros en las eras, una roca y dos árboles en el campo. Cada pieza va por duplicado por la simetría y solo se coloca si no toca un obstáculo.
+  - Atrezo de la Vega: dos puestos de mercado, un banco y dos faroles en la plaza, dos carros en las eras, una roca y dos árboles en el campo. Cada pieza va por duplicado solo cuando el escenario tiene simetría; se omite si toca un obstáculo. Revisión 7: puestos despejados y mobiliario de los dos interiores señalados.
   - Las piezas son decorativas: la colisión y la vista las decide el núcleo.

@@ -825,3 +825,9 @@ Planta generada con `python -I tools/plano_escenario.py game/Assets/StreamingAss
    - que los camiones llegan a sus desembarcos;
    - que se puede entrar en la plaza por la calle mayor, por los callejones y a través de las casas;
    - que las barricadas centrales se pueden romper.
+
+## Revisión 7: tramo de la Vega (18-12-2026)
+
+Bloque implementado en la planta principal, entrada → Plaza → patio → Huerta, con iglesia, ayuntamiento, pozo, mercado, dos interiores señalados y luz neutra. **149 pruebas superadas**, compilación contra firmas de Unity con **0 errores y 0 avisos** y 12 batallas de Vega (semillas 57–68) con huellas idénticas a la base. El atasco agregado es **7,33 %**: no hay mejora de IA que se pueda afirmar. Arén no ha cambiado.
+
+El informe [revision7-vega.md](evidence/revision7-vega.md) contiene la muestra completa, las pruebas descartadas y el recorrido pendiente. **Unity no se ha ejecutado**: faltan comprobar en Play el aspecto, los interiores y techos, F6/F7/F8/F10, el recorrido a pie, el camión hasta `(54,126)` y la esquina de obra de la Huerta. No hay capturas simuladas. Build de Windows, benchmark y F01-001 siguen pendientes.

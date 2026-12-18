@@ -7,6 +7,7 @@ namespace Frente.Headless
 {
     /// <summary>
     /// Uso: Frente.Headless 10|32|archivo.scenario[@soldados] semilla_inicial cantidad [repeticion.json]
+    ///      Frente.Headless stuck archivo.scenario semilla_inicial cantidad [limite_top]
     ///      Frente.Headless bench
     /// </summary>
     public static class Program
@@ -42,6 +43,11 @@ namespace Frente.Headless
             if (args.Length > 0 && args[0].Equals("bench"))
             {
                 Benchmark.Run();
+                return;
+            }
+            if (args.Length > 1 && args[0].Equals("stuck"))
+            {
+                StuckReport.Run(args);
                 return;
             }
             string choice = args.Length > 0 ? args[0] : "10";

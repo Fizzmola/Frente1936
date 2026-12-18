@@ -6,7 +6,8 @@ Cada `.scenario` de `game/Assets/StreamingAssets/Scenarios/` aparece solo en el 
 |---|---|
 | `front_32` | Cinco sectores escalonados. El más disputado; recomendado |
 | `conquest_10`, `conquest_32` | Campo de pruebas, sectores en paralelo |
-| `village_32` | Pueblo abstracto, para probar combate en calles antes de Belchite |
+| `pueblo_de_la_vega` | Mapa principal provisional, 216 × 150 m: entrada, Plaza, patio y Huerta. Revisión 7 en [el informe](evidence/revision7-vega.md) |
+| `village_32` | Pueblo abstracto de pruebas, 240 × 160 m; no es el mapa principal ni Arén |
 | `belchite_plaza` | Conquista 32 contra 32 con plaza, ruinas y patios. Geometría provisional de juego |
 | `offensive_32` | Ofensiva en tres fases |
 | `assault_10` | Asalto: una sola fase |
