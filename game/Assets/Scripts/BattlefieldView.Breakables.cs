@@ -93,7 +93,7 @@ namespace Frente.Game
                 float length = Mathf.Max(sx, sz);
                 float depth = Mathf.Min(sx, sz);
                 Vector3 c = session.ToWorld((b.Body.X0 + b.Body.X1) / 2.0, (b.Body.Y0 + b.Body.Y1) / 2.0);
-                BreakableView v = new BreakableView { Source = b, Center = new Vector3(c.x, 0f, c.z), Length = length };
+                BreakableView v = new BreakableView { Source = b, Center = c, Length = length };
                 Transform pivot = Pivot((b.Wall ? "Muro destructible " : "Valla destructible ") + (i + 1), root.transform, v.Center);
                 pivot.localRotation = Quaternion.Euler(0f, along ? 0f : 90f, 0f);
                 System.Random r = new System.Random(6100 + i);

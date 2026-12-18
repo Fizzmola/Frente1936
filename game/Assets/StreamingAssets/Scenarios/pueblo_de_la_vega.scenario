@@ -1,10 +1,8 @@
-# Pueblo ficticio de 1936. Revisión 7: entrada → Plaza → patio → Huerta; Arén sigue aparte.
-# Sin simetría: cada bando entra por su propia calle mayor.
-# Norte: la era, con la escuela, el pajar, el granero y los corrales. Centro: la plaza, con la iglesia y el
-# ayuntamiento. Sur: la huerta, con sus cercas, el almacén y el puesto de socorro.
-# Los callejones de 3 m, los patios y las casas con dos puertas dan rutas alternativas a cada sector. Los muros
-# naranjas del plano son destructibles; las ruinas empiezan medio derruidas o destruidas.
-# Planta: python -I tools/plano_escenario.py <este archivo> plano.png
+# Pueblo ficticio de 1936. Revisión 8: casco compacto, manzanas y relieve; Arén sigue aparte.
+# Inspiración estructural, no reconstrucción: fachadas adosadas cierran la Plaza; patios y huertas van detrás.
+# Entrada oeste: era rural. Casco alto: iglesia, ayuntamiento y Plaza. Parte baja: patio de labor y Huerta.
+# Dos accesos Plaza–Huerta: calle de la Ronda para camiones y Pasaje de la Labor solo peatonal.
+# Planta anotada: python -I tools/plano_escenario.py <este archivo> plano.png
 version 1
 name Pueblo de la Vega 32 contra 32
 size 216 150
@@ -12,13 +10,13 @@ base 12 204
 side 0 Republicanos
 side 1 Nacionales
 map Pueblo de la Vega
-about Pueblo rural aragonés ficticio de 1936, 216 × 150 m. Revisión 7: tramo de la entrada oeste a la Plaza, el patio y la Huerta; revisión visual en Unity pendiente.
-feature Entrada continua, iglesia y ayuntamiento reconocibles
-feature Plaza con pozo, mercado y dos interiores señalados
-feature Patio de paso y Huerta conectados con el campo
-feature F6 Entrada · F7 Tramo aéreo · F8 Interior · F10 Patio
+about Pueblo rural aragonés ficticio de 1936, 216 × 150 m. Revisión 8: manzanas irregulares, Plaza definida por fachadas y Huerta baja. Inspiración estructural, no reconstrucción histórica.
+feature Plaza cerrada por fachadas y calles que enlazan con el campo
+feature Iglesia, ayuntamiento y casa de labor accesibles; tejados estables
+feature Casco alto a 5,5 m; era rural y Huerta abajo
+feature Ronda para camiones y Pasaje de la Labor solo peatonal
+feature F6 Calle · F7 Vista aérea · F8 Iglesia · F10 Patio
 
-# Cuatro escuadras de ocho en 32v32. Las plazas de apoyo y mando son fijas.
 squadsize 8
 squad officer support rifle rifle rifle rifle medic assault
 squadvariant officer support rifle rifle rifle rifle engineer rifle
@@ -27,36 +25,50 @@ squadvariant officer support rifle rifle rifle rifle sniper rifle
 pistols
 fieldkits
 
-# ---- La plaza --------------------------------------------------------------------------------------------
-# Iglesia al norte, con su torre. Ayuntamiento al sureste. Casas con dos puertas en los otros lados.
-wall 97 49 18 12
-house 118 52 11 10 y1@5 x1@5
-house 124 66 10 12 x0@6 x1@6
+# ---- Cotas compartidas: el casco se asienta sobre una loma suave, no sobre una losa ------------------------
+mesa 111 70 45 64 5.5
+dress road -6 73.8 120 6.4
+dress road 103 73.8 119 6.4
+dress path 109.6 83 2.8 43
+dress path 46 61 4 22
+
+# ---- Manzana de la Iglesia y fachada norte de la Plaza ---------------------------------------------------
+# Portada a la Plaza (106,61) y salida lateral (115,54) al Callejón de la Iglesia.
+house 97 49 18 12 y1@9 x1@5
+# Fachada este: viviendas adosadas de distinta profundidad, con un solo callejón funcional.
+house 121 49 13 12 x0@5 y1@6
+house 121 66 13 12 x0@6 x1@6
+# Fachada sur: ayuntamiento y vivienda; sus puertas miran a la Plaza o al Callejón Bajo.
 house 118 88 14 12 y0@5 x0@6
 house 95 90 10 10 y0@5 x1@5
-wall 85 62 9 11
-# Pozo y mercado. El pozo conserva su cobertura baja real; los puestos son decoración sin colisión.
+# Fachada oeste de la Plaza; conserva el Pasaje de la Labor por detrás.
+wall 85 62 9 13
+# Continuidad de la manzana al sur: el patio se entra desde la Plaza, no por una calle muerta.
+house 85 78 9 10 y1@5 y0@5
+# Pozo y mercado, dentro del recinto definido por las fachadas.
 dress well 106 73 2 2
 cover 106 73 2 2
 cover 100 82 3 1
 cover 114 69 1 3
 sandbags 98 74 1 3
-# Barricadas en los pasos que comparten los dos bandos: el callejón de la iglesia y la salida a la huerta.
-barricade 115 55 3 2
-barricade 106 101 6 2
 sandbags 118 78 1 3
-# Entrada nordeste de la plaza: abrevadero y cerca baja para quien llega del cortijo.
+# La barricada del Callejón de la Iglesia abre una alternativa, no una calle muerta.
+barricade 115 55 3 2
+# Unión baja de la manzana: la salida central a la Huerta pasa entre dos muros, no bajo una casa.
+wall 106 101 6 2
+# Abrevadero de la entrada nordeste.
 cover 117 64 3 1
 breakable 128 62 0.8 5 fence
 
-# ---- Entrada republicana: calle mayor del oeste (y 74-80) ------------------------------------------------
+# ---- Era rural junto al acceso oeste, en terreno bajo -----------------------------------------------------
+# Un pajar y dos viviendas bordean la era; el centro queda libre para carros y soldados.
 house 60 61 11 12 y1@5 x0@6
-wall 74 63 8 10
+house 74 63 8 10 x1@4 y1@5
 house 58 82 12 10 y0@6 x1@5
-wall 73 82 7 9
+house 73 82 7 9 y0@4 x1@4
 house 83 81 9 9 y0@5 x0@4
 
-# ---- Noroeste: casa de labor, corral y una casa en ruinas ---------------------------------------------------
+# ---- Corrales del noroeste y pajares al fondo de las manzanas --------------------------------------------
 house 76 38 10 10 y1@5 x1@5
 breakable 64 44 12 0.6 wall
 breakable 62 50 10 0.8 fence
@@ -65,8 +77,6 @@ breakable 62 58.2 5 0.8 fence
 breakable 88 40 0.6 8 wall partial
 breakable 88 40 7 0.6 wall destroyed
 breakable 88 47.4 7 0.6 wall partial
-
-# ---- La era --------------------------------------------------------------------------------------------
 house 72 16 12 14 x1@7 y1@6
 house 112 8 16 9 y1@5 y1@11
 wall 90 10 7 6
@@ -78,23 +88,23 @@ breakable 120 35.2 8 0.8 fence
 sandbags 98 26 1 3
 sandbags 117 38 3 1
 
-# ---- Nordeste: cortijo, cuadras y otra ruina ---------------------------------------------------------------
+# ---- Cortijo nordeste, separado del recinto de la Plaza por una calle -------------------------------------
 house 134 30 14 12 x0@6 y1@7
 breakable 134 46 12 0.6 wall
 house 150 48 10 9 x0@5 y0@5
-wall 132 50 9 9
+house 132 50 9 9 x1@4 y1@5
 breakable 124 40 0.6 8 wall partial
 breakable 124 40 6 0.6 wall damaged
-# Camino del cortijo a la era: una cerca de piedra seca.
 breakable 116 46 6 0.8 fence
 
-# ---- Entrada nacional: calle mayor del este (y 80-87) -----------------------------------------------------
+# ---- Entrada nacional: manzana al este de la Ronda --------------------------------------------------------
 house 137 68 10 11 y1@5 x1@5
-wall 150 70 8 9
+house 150 70 8 9 x0@4 y1@4
 house 135 88 10 10 y0@5 x0@5
-wall 148 89 9 9
+house 148 89 9 9 x0@4 y1@4
 
-# ---- Suroeste: casas, almacén, huertos y ruinas -----------------------------------------------------------
+# ---- Patios de labor detrás de la fachada oeste -----------------------------------------------------------
+# La casa de labor conecta el patio (90,114) con la Huerta (96,113); el centro queda despejado.
 house 64 98 11 10 x1@5 y1@6
 wall 78 96 9 8
 house 84 108 12 10 y1@6 x1@5
@@ -104,26 +114,30 @@ breakable 60 116 0.3 10 fence
 breakable 98 104 8 0.6 wall partial
 breakable 98 104 0.6 7 wall destroyed
 
-# ---- La huerta -----------------------------------------------------------------------------------------
+# ---- Huerta baja y Pasaje de la Labor --------------------------------------------------------------------
+# Escalones de 2,2 m para infantería. El camión sigue por la calzada suave de la Ronda.
+dress steps 76.5 106.5 2.2 9
+dress beds 82 121 22 19
 house 128 124 12 12 y0@6 x1@6
+breakable 82 140 9 0.3 fence
+breakable 91 140 11 0.3 fence
 breakable 104 132 10 0.3 fence
 breakable 108 116 6 0.3 fence
 breakable 122 126 0.3 7 fence
-cover 112 128 4 1
+cover 94 134 4 1
 sandbags 100 120 1 3
 sandbags 116 118 1 3
-# Cerca de piedra seca en el lado este de la huerta.
 breakable 126 113 6 0.8 fence
 
-# ---- Sureste: casas y corral -------------------------------------------------------------------------------
+# ---- Corrales del sureste y campo al fondo ---------------------------------------------------------------
 house 146 104 10 10 x0@5 y0@5
-wall 134 104 8 8
+house 134 104 8 8 x1@4 y1@4
 house 146 120 9 12 x0@6
 breakable 132 140 7 0.8 fence
 breakable 139 140 7 0.8 fence
 breakable 100 138 0.3 8 fence
 
-# ---- Camiones y desembarcos, uno por bando y entrada -------------------------------------------------------
+# ---- Camiones y desembarcos -------------------------------------------------------------------------------
 truck 8 75 90 0
 truck 208 83 270 1
 dropoff 52 32 0
@@ -133,22 +147,21 @@ dropoff 162 24 1
 dropoff 164 83 1
 dropoff 164 126 1
 
-# Sectores 3 m al este del eje central. Sin simetría, en x 108 los republicanos ganaban el 60-70 %; en x 111, 49 de
-# 96 partidas sin interfaz (48 con el mapa girado 180°, para separar la planta del bando). La casa al oeste de la plaza
-# es maciza: con puerta hacia la plaza daba a los republicanos un puesto de tiro cubierto y desequilibraba el mapa.
-sector Era 111 28 11
+# ---- Objetivos: era rural al oeste, Plaza elevada y Huerta baja ------------------------------------------
+# Ya no forman tres círculos en una misma recta: cada acceso exige una lectura distinta.
+sector Era 47 72 11
 sector Plaza 111 76 12
-sector Huerta 111 122 11
+sector Huerta 94 128 11
 landmark 78 23 Escuela
 landmark 106 55 Iglesia
 landmark 125 94 Ayuntamiento
 landmark 134 130 Puesto de Socorro
 
-# Revisión 7: F6 entrada a pie, F7 tramo completo, F8 interior y F10 salida del patio.
-camera Entrada 54 77 1.7 90 0
-camera Tramo 70 139 62 20 34
-camera Interior 88 112 1.65 90 4
-camera Patio 79 108 7 315 28
+# ---- Cámaras de comparación: una a pie y otra aérea; interiores y atajo ----------------------------------
+camera Calle 106 76 1.7 90 0
+camera General 75 128 62 25 32
+camera Iglesia 106 55 1.65 180 3
+camera Patio 77 105 7 180 24
 
 mode conquest
 minutes 16

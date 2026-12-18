@@ -294,6 +294,31 @@ namespace Frente.Game
             return m;
         }
 
+        /// <summary>Prisma vertical apoyado en las cuatro alturas del núcleo. La parte superior es horizontal.</summary>
+        public static Mesh Footprint(Frente.Core.World world, double x0, double y0, double x1, double y1, float bottom, float top)
+        {
+            Vector3[] points = new[]
+            {
+                Point(world, x0, y0, bottom), Point(world, x1, y0, bottom), Point(world, x1, y1, bottom), Point(world, x0, y1, bottom),
+                Point(world, x0, y0, top), Point(world, x1, y0, top), Point(world, x1, y1, top), Point(world, x0, y1, top)
+            };
+            List<Vector3> corners = new List<Vector3>();
+            corners.Add(points[4]); corners.Add(points[5]); corners.Add(points[6]); corners.Add(points[4]); corners.Add(points[6]); corners.Add(points[7]);
+            corners.Add(points[0]); corners.Add(points[2]); corners.Add(points[1]); corners.Add(points[0]); corners.Add(points[3]); corners.Add(points[2]);
+            for (int side = 0; side < 4; side++)
+            {
+                int next = (side + 1) % 4;
+                corners.Add(points[side]); corners.Add(points[next]); corners.Add(points[next + 4]);
+                corners.Add(points[side]); corners.Add(points[next + 4]); corners.Add(points[side + 4]);
+            }
+            return Faceted("Huella sobre el relieve", Outward(corners, new Vector3((float)(x0 + x1) / 2f, (bottom + top) / 2f, (float)(world.Height - (y0 + y1) / 2f))));
+        }
+
+        private static Vector3 Point(Frente.Core.World world, double x, double y, float lift)
+        {
+            return new Vector3((float)x, (float)world.Ground(x, y) + lift, (float)(world.Height - y));
+        }
+
         /// <summary>Altura del terreno visual en un punto, para plantar árboles en las lomas.</summary>
         public static float TerrainHeight(float width, float height, float x, float z, int seed)
         {

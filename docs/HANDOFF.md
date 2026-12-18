@@ -2,35 +2,36 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
-- **Tarea / estado:** Revisión 7 de Pueblo de la Vega · bloque funcional en código; revisión visual y navegación local pendientes
+- **Tarea / estado:** Revisión 8 de Pueblo de la Vega · casco compacto y relieve funcional en código; revisión visual y equilibrio pendientes
 - **Último agente:** Kimi (sesión interactiva local)
 - **Rama:** `fix/revision-jugable-pueblo`
-- **Base heredada:** `5e8fe2a` · Arén permanece independiente y sin cambios
-- **Última sincronización conocida:** remoto comprobado en la base heredada antes de guardar esta revisión
-- **Objetivo:** Cerrar un bloque visual jugable del mapa principal real (216 × 150 m): entrada → Plaza → patio → Huerta, reutilizando recursos CC0 ya integrados y sin gasto adicional.
-- **Resumen:** Iglesia y ayuntamiento reconocibles, pozo sobre su cobertura real, mercado, dos interiores señalados, caminos continuos, patio y Huerta, luz neutra y cámaras F6/F7/F8/F10. Ficha y texto del menú actualizados. Ver [informe y recorrido pendiente](evidence/revision7-vega.md).
-- **Pendiente:** Recorrido real en Unity, capturas comparables, corrección dirigida de los puntos de atasco, build de Windows y benchmark. No declarar verificado nada de ello por compilar.
-- **Limitaciones:** No se ha ejecutado Unity por la política del ADR 0005. Las simulaciones no prueban aspecto, control en primera persona ni FPS.
-- **Bloqueos:** F01-001 sigue abierta. La Vega mantiene 7,33 % de atasco agregado en 57–68: no se ha conseguido una mejora válida; la esquina de la Huerta está localizada, no resuelta.
+- **Base heredada:** `1a41937` · Arén independiente y conservado
+- **Última sincronización conocida:** remoto comprobado en `1a4193759b1e3b9af486d1246edd46eb9a62d874` antes del bloque
+- **Objetivo:** Dar forma de pueblo al tramo principal: manzanas irregulares, Plaza cerrada por fachadas, era rural y Huerta baja, con dos accesos y relieve compartido.
+- **Resumen:** Plaza delimitada por fachadas adosadas; era `(47,72)`, casco a 5,5 m y Huerta `(94,128)` abajo. Iglesia y ayuntamiento accesibles, casa de labor, pozo y mercado. Ronda para camiones y Pasaje de la Labor solo peatonal. Planta editorial publicada y detalles en [el informe](evidence/revision8-vega.md).
+- **Pendiente:** Revisión real en Unity, capturas comparables, equilibrio y atascos de la nueva planta, build de Windows y benchmark. No declarar nada visual probado por compilar.
+- **Limitaciones:** Unity no ejecutado por la política del ADR 0005. La planta editorial no es una captura de Play.
+- **Bloqueos:** F01-001 sigue abierta. Muestra corta de seis partidas: **6–0**, atasco medio **13,0 %** frente a **7,25 %** en las mismas semillas 57–62 de la base; uso de interiores sube a 1,82 s por bot y minuto. No se ha resuelto equilibrio ni navegación.
 
 ## Archivos principales
 
-- `game/Assets/Scripts/BattlefieldView.Vega.cs`: presentación específica del tramo
-- `game/Assets/Scripts/BattlefieldView.cs`, `BattlefieldView.Town.cs`: integración, luz, caminos y mercado
-- `game/Assets/StreamingAssets/Scenarios/pueblo_de_la_vega.scenario`: ficha, acabado del pozo y cámaras
-- `src/Frente.Core/Simulation.cs`: notificación de diagnóstico opcional, sin influencia en reglas
-- `src/Frente.Headless/StuckReport.cs`, `Program.cs`: diagnóstico reproducible de atascos
-- `tests/Frente.Core.Tests/VegaRouteTests.cs`: conectividad a pie, puertas, pozo, metadatos y camiones
-- `docs/evidence/revision7-vega.md`, `SCENARIOS.md`
+- `game/Assets/StreamingAssets/Scenarios/pueblo_de_la_vega.scenario`: planta compacta, cotas, puertas y atajo
+- `game/Assets/Scripts/BattlefieldView.Vega.cs`: iglesia, ayuntamiento y casa de labor
+- `game/Assets/Scripts/Shapes.cs`, `BattlefieldView.cs`: apoyo de huellas, caminos, surcos y techos
+- `game/Assets/Scripts/BattlefieldView.Scenario.cs`: escalones visuales y `PedestrianOnly`
+- `src/Frente.Core/Scenario.cs`: `steps`, conservando pasarelas de Arén
+- `tools/plano_vega.py` y `docs/img/vega_planta_revision8.png`: planta con nombres, cotas y recorridos
+- `tests/Frente.Core.Tests/VegaRouteTests.cs`, `TerrainTests.cs`
+- `docs/evidence/revision8-vega.md`, `SCENARIOS.md`
 
 ## Comprobaciones reales
 
-- `dotnet test tests/Frente.Core.Tests --no-restore` → **149 superadas, 0 fallidas**
+- `dotnet test tests/Frente.Core.Tests --no-restore` → **152 superadas, 0 fallidas**; Arén conserva sus pasos
 - `dotnet build tests/Unity.CompileCheck --no-restore` → **0 errores, 0 avisos**
-- `dotnet run -c Release --project src/Frente.Headless -- game/Assets/StreamingAssets/Scenarios/pueblo_de_la_vega.scenario 57 12` → **12 batallas completas, 7–5**; 2,00 viajes completos y 1,92 regresos por partida; 12 huellas idénticas a la base
-- `... -- stuck ... 57 12 30` → **7,33 % de atasco agregado**, mismas huellas; diagnóstico sin alterar la batalla
-- Experimentos de IA y anclaje descartados y retirados; `BotBrain.cs` y `Pathfinder.cs` sin diferencias respecto de la base.
+- `dotnet run -c Release --project src/Frente.Headless -- game/Assets/StreamingAssets/Scenarios/pueblo_de_la_vega.scenario 57 6` → **6 batallas completas, 6–0**; 1,33 viajes completos y 0,67 regresos por partida
+- Regresión de pasarelas detectada durante el bloque, corregida y cubierta por la batería completa.
+- Sin capturas de Unity. No se ha ejecutado Play.
 
 ## Siguiente acción
 
-Abrir `game/` en Unity 6000.3.23f1 y seguir el recorrido de `docs/evidence/revision7-vega.md`: F6/F7 para comparar a pie y aéreo, entrar al ayuntamiento y a la casa del patio, continuar a la Huerta, conducir hasta `(54,126)` y observar al Ingeniero junto a `(116,118)`. Guardar capturas reales antes/después si están disponibles. Después aislar la aproximación a la esquina `(108,116)–(114,116.3)` con la semilla 60 y comparar las mismas 12 semillas. Mantener F01-001 pendiente hasta prueba visual, build y benchmark.
+Abrir `game/` en Unity 6000.3.23f1 y seguir el recorrido del informe: F7 para estructura aérea, F6 a pie desde era a Plaza, F8 iglesia, ayuntamiento, F10 patio y Huerta, y camión hasta `(94,128)`. Comparar estructura, techos y pendientes, sin presentar la planta editorial como captura. Después revisar con semillas fijas el aumento de atasco y el resultado 6–0 antes de ampliar otro tramo.

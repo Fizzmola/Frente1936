@@ -197,7 +197,7 @@ namespace Frente.Core
         public string About = "";
         public readonly List<string> Features = new List<string>();
         /// <summary>Ropaje a ras de suelo: no ocupa sitio en el núcleo y puede ir en cualquier parte.</summary>
-        public static readonly string[] GroundDress = { "road", "path", "rails", "platform", "field", "vines", "olives", "orchard", "plaza", "bridge", "railbridge", "footbridge", "rocks", "trees", "beds" };
+        public static readonly string[] GroundDress = { "road", "path", "rails", "platform", "field", "vines", "olives", "orchard", "plaza", "bridge", "railbridge", "footbridge", "rocks", "trees", "beds", "steps" };
         /// <summary>Pasos fluviales: además de dibujarse, abren la única franja transitable del agua que cruzan.</summary>
         public static bool IsBridge(string kind)
         {
@@ -924,7 +924,7 @@ namespace Frente.Core
             }
             foreach (Dressing original in Dresses)
             {
-                if (original.Kind.Equals("bridge") || !IsBridge(original.Kind)) continue;
+                if (!original.Kind.Equals("steps") && (original.Kind.Equals("bridge") || !IsBridge(original.Kind))) continue;
                 geometry.Add(new Obstacle(original.X0, original.Y0, original.X1, original.Y1, false) { PedestrianOnly = true });
                 if (Mirror) geometry.Add(new Obstacle(Width - original.X1, Height - original.Y1, Width - original.X0, Height - original.Y0, false) { PedestrianOnly = true });
             }

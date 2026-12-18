@@ -534,9 +534,7 @@ namespace Frente.Game
                 // El agua se dibuja aparte, con sus pasos recortados por el núcleo.
                 if (o.Water) continue;
                 double cx = (o.X0 + o.X1) / 2.0, cy = (o.Y0 + o.Y1) / 2.0;
-                if (vega && o.X0 == 97 && o.Y0 == 49 && o.X1 == 115 && o.Y1 == 61)
-                    VegaChurch(o);
-                else if (vega && !o.Tall && o.X0 == 106 && o.Y0 == 73 && o.X1 == 108 && o.Y1 == 75)
+                if (vega && !o.Tall && o.X0 == 106 && o.Y0 == 73 && o.X1 == 108 && o.Y1 == 75)
                     VegaWell(o);
                 else if (o.Tall && !belchite && DressingAt(cx, cy, "chapel"))
                     Church(session.ToWorld(cx, cy), (float)(o.X1 - o.X0), (float)(o.Y1 - o.Y0));
@@ -755,6 +753,7 @@ namespace Frente.Game
             // Salida de la Plaza hacia la Huerta: llega al objetivo, no se para en la casa.
             Street(111, 86, 111, 99, 3.5f, path, verge);
             Street(111, 104, 111, 122, 3.5f, path, verge);
+            Street(111, 122, 94, 128, 4.2f, road, verge);
             // Desde el desembarco suroeste, por el patio y por dentro de la casa de dos puertas.
             Street(54, 126, 63, 121, 3f, path, verge);
             Street(63, 121, 77, 119, 3f, path, verge);
@@ -763,7 +762,7 @@ namespace Frente.Game
             Street(82, 112, 88, 114, 2.2f, path, verge);
             Street(96, 114, 99, 117, 2.2f, path, verge);
             Street(99, 117, 104, 121, 2.4f, path, verge);
-            Street(104, 121, 111, 122, 2.4f, path, verge);
+            Street(104, 121, 94, 128, 2.4f, path, verge);
             // Los otros desembarcos conservan sus caminos; se cierran contra los huecos reales.
             Street(52, 32, 70, 33, 3f, path, verge);
             Street(70, 33, 97, 30, 3f, path, verge);
@@ -774,7 +773,7 @@ namespace Frente.Game
             // Bancales acotados, sin pasar por encima de tapias ni del camino del patio.
             Material soil = Paint(new Color(0.37f, 0.29f, 0.19f));
             Material stalk = Paint(new Color(0.40f, 0.44f, 0.26f));
-            Furrows(61.5, 117.5, 7, 7, soil, stalk);
+            Furrows(82.5, 122.5, 7, 12, soil, stalk);
             Furrows(101.5, 134.5, 7, 9, soil, stalk);
         }
 
@@ -854,7 +853,7 @@ namespace Frente.Game
             }
         }
 
-        /// <summary>Huerta: surcos paralelos con matas bajas (hasta 0,3 m) que no tapan ni frenan.</summary>
+        /// <summary>Huerta: surcos que siguen la pendiente y no fingen coberturas.</summary>
         private void Furrows(World world, Sector s)
         {
             Material ridge = Paint(new Color(0.42f, 0.31f, 0.2f));
@@ -863,12 +862,13 @@ namespace Frente.Game
             for (float off = -r + 1f; off < r - 0.5f; off += 1.6f)
             {
                 float half = Mathf.Sqrt(Mathf.Max(0f, r * r - off * off)) - 0.6f;
+                if (half <= 0f) continue;
+                Static(Shapes.Ribbon(world, s.X - half, s.Y + off, s.X + half, s.Y + off, 1.15f, 0.07f), Vector3.zero, Quaternion.identity, Vector3.one, ridge);
                 for (float t = -half; t < half; t += 1.1f)
                 {
                     double px = s.X + t, py = s.Y + off;
                     if (world.Collides(px, py)) continue;
                     Vector3 at = session.ToWorld(px, py);
-                    Static(Shapes.Cube, at + Vector3.up * 0.07f, Quaternion.identity, new Vector3(1.15f, 0.08f, 0.45f), ridge);
                     if (random.NextDouble() < 0.7)
                         Static(Shapes.Ico, at + Vector3.up * 0.2f, Quaternion.Euler(0f, Rand(0f, 360f), 0f), new Vector3(0.45f, 0.26f, 0.45f), leaf);
                 }
@@ -936,8 +936,8 @@ namespace Frente.Game
             if (Mathf.Min(sx, sz) < 2.5f)
             {
                 const float wall = 2.4f;
-                Static(Shapes.Cube, center + Vector3.up * wall / 2f, Quaternion.identity, new Vector3(sx, wall, sz), stone);
-                Static(Shapes.Cube, center + Vector3.up * (wall + 0.08f), Quaternion.identity, new Vector3(sx + 0.15f, 0.16f, sz + 0.15f), Paint(new Color(0.5f, 0.45f, 0.38f)));
+                Static(Shapes.Footprint(session.Sim.World, o.X0, o.Y0, o.X1, o.Y1, -0.12f, wall), Vector3.zero, Quaternion.identity, Vector3.one, stone);
+                Static(Shapes.Footprint(session.Sim.World, o.X0 - 0.06, o.Y0 - 0.06, o.X1 + 0.06, o.Y1 + 0.06, wall, wall + 0.16f), Vector3.zero, Quaternion.identity, Vector3.one, Paint(new Color(0.5f, 0.45f, 0.38f)));
                 return;
             }
             // Las casas que dan a la calle principal o a la plaza son más encaladas: menos ruinas y menos piedra.
@@ -948,21 +948,12 @@ namespace Frente.Game
             float height = floors * 3.1f + 0.5f;
             Material facing = front && streetPlaster != null ? streetPlaster : plaster;
             Material walls = random.NextDouble() < (front ? 0.04 : 0.25) ? stone : facing;
-            if (walls == stone)
-            {
-                Static(Shapes.Cube, center + Vector3.up * 0.4f, Quaternion.identity, new Vector3(sx + 0.1f, 0.8f, sz + 0.1f), stone);
-            }
-            else
-            {
-                // Zócalo pintado de añil u ocre, típico de pueblo, en lugar del basamento de piedra.
-                int hash = (int)(center.x * 7f + center.z * 13f);
-                Color dado = (hash & 1) == 0 ? new Color(0.2f, 0.3f, 0.52f) : new Color(0.72f, 0.5f, 0.2f);
-                Static(Shapes.Cube, center + Vector3.up * 0.45f, Quaternion.identity, new Vector3(sx + 0.06f, 0.9f, sz + 0.06f), Paint(dado));
-            }
+            // Toda la huella se apoya en el relieve, no una caja a la altura del centro.
+            Static(Shapes.Footprint(session.Sim.World, o.X0, o.Y0, o.X1, o.Y1, -0.18f, walls == stone ? 0.8f : 0.9f), Vector3.zero, Quaternion.identity, Vector3.one, walls == stone ? stone : facing);
             if (front && !ruined) frontHouses.Add(new FrontHouse { Center = center, Sx = sx, Sz = sz, Toward = toward });
             if (!ruined)
             {
-                Static(Shapes.Cube, center + Vector3.up * height / 2f, Quaternion.identity, new Vector3(sx, height, sz), walls);
+                Static(Shapes.Footprint(session.Sim.World, o.X0, o.Y0, o.X1, o.Y1, 0.9f, height), Vector3.zero, Quaternion.identity, Vector3.one, walls);
                 Roof(center + Vector3.up * height, sx, sz);
             }
             else
@@ -1310,6 +1301,12 @@ namespace Frente.Game
         private void Slab(double x0, double y0, double x1, double y1, float from, float to, Material m)
         {
             if (to <= from || x1 <= x0 || y1 <= y0) return;
+            // En pendiente el suelo y los zócalos siguen cada esquina, no solo el centro.
+            if (session.Sim.World.Mesas.Length > 0)
+            {
+                Static(Shapes.Footprint(session.Sim.World, x0, y0, x1, y1, from, to), Vector3.zero, Quaternion.identity, Vector3.one, m);
+                return;
+            }
             Vector3 c = session.ToWorld((x0 + x1) / 2.0, (y0 + y1) / 2.0);
             Static(Shapes.Cube, c + Vector3.up * ((from + to) / 2f), Quaternion.identity, new Vector3((float)(x1 - x0), to - from, (float)(y1 - y0)), m);
         }
@@ -1357,8 +1354,9 @@ namespace Frente.Game
             double t = House.WallThickness;
             Material frame = wood;
             Material dark = Paint(new Color(0.07f, 0.06f, 0.06f));
-            // Suelo a ras (3 cm), solo dentro de la planta.
-            Slab(h.X0, h.Y0, h.X1, h.Y1, 0f, 0.03f, tileFloor);
+            // Suelo y zócalo comparten las cuatro alturas del núcleo: nada flota en una loma.
+            Slab(h.X0, h.Y0, h.X1, h.Y1, -0.32f, 0.03f, stone);
+            Slab(h.X0, h.Y0, h.X1, h.Y1, 0.03f, 0.05f, tileFloor);
             foreach (Obstacle w in h.Walls())
             {
                 WallSlab(h, w.X0, w.Y0, w.X1, w.Y1, 0f, HouseWallHeight, exterior);
@@ -1484,21 +1482,14 @@ namespace Frente.Game
             }
         }
 
-        /// <summary>Tejado fijo. La cámara de seguimiento permanece por debajo del techo dentro de la casa.</summary>
+        /// <summary>Tejado plano y vigas: estable al entrar, sin alternar mallas sobre la cabeza.</summary>
         private void MakeRoof(House h)
         {
-            Vector3 center = session.ToWorld((h.X0 + h.X1) / 2.0, (h.Y0 + h.Y1) / 2.0);
-            float sx = (float)(h.X1 - h.X0);
-            float sz = (float)(h.Y1 - h.Y0);
-            bool alongX = sx >= sz;
-            float span = (alongX ? sz : sx) + 0.7f;
-            float length = (alongX ? sx : sz) + 0.7f;
-            float rise = span * 0.32f;
-            Quaternion turn = Quaternion.Euler(0f, alongX ? 90f : 0f, 0f);
-            Vector3 top = center + Vector3.up * HouseWallHeight;
-            Static(Shapes.Prism, top, turn, new Vector3(span, rise, length), tiles);
-            Static(Shapes.Cube, top + turn * new Vector3(span * 0.18f, rise * 0.55f, length * 0.25f),
-                Quaternion.identity, new Vector3(0.6f, rise * 0.9f + 0.6f, 0.6f), plaster);
+            double e = 0.22;
+            Slab(h.X0 - e, h.Y0 - e, h.X1 + e, h.Y1 + e, HouseWallHeight, HouseWallHeight + 0.18f, tiles);
+            Slab(h.X0 + 0.2, h.Y0 + 0.2, h.X1 - 0.2, h.Y1 - 0.2, HouseWallHeight - 0.12f, HouseWallHeight - 0.04f, wood);
+            double cx = (h.X0 + h.X1) / 2.0, cy = (h.Y0 + h.Y1) / 2.0;
+            Static(Shapes.Cube, session.ToWorld(cx, cy) + Vector3.up * (HouseWallHeight + 0.45f), Quaternion.identity, new Vector3(0.55f, 0.7f, 0.55f), plaster);
         }
 
         /// <summary>Una pieza baja del núcleo: parapeto de sacos, muro de piedra seca, carro o escombros.</summary>

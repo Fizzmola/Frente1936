@@ -130,6 +130,8 @@ namespace Frente.Core.Tests
             Assert.False(world.IsTruckFree(world.CellAt(301, 180)), "el puente ferroviario no admite camiones");
             Assert.True(world.Touches(301, 180, 0.2), "un camión no puede vadear la plataforma peatonal");
             Assert.False(Vehicle.Blocked(world, 194, 180, System.Math.PI / 2.0), "el puente de piedra no está cerrado a los camiones");
+            // Los escalones de Vega reutilizan esta restricción sin retirar las pasarelas de Arén.
+            Assert.True(world.Touches(301, 180, 0.2), "el puente ferroviario sigue siendo solo peatonal");
             foreach (Sector sector in world.Sectors)
             {
                 int target = world.NearestFree(sector.X, sector.Y, 1);

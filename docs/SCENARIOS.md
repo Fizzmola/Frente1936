@@ -6,7 +6,7 @@ Cada `.scenario` de `game/Assets/StreamingAssets/Scenarios/` aparece solo en el 
 |---|---|
 | `front_32` | Cinco sectores escalonados. El más disputado; recomendado |
 | `conquest_10`, `conquest_32` | Campo de pruebas, sectores en paralelo |
-| `pueblo_de_la_vega` | Mapa principal provisional, 216 × 150 m: entrada, Plaza, patio y Huerta. Revisión 7 en [el informe](evidence/revision7-vega.md) |
+| `pueblo_de_la_vega` | Mapa principal provisional, 216 × 150 m: casco compacto, Plaza, era rural y Huerta baja. [Revisión 8 y planta](evidence/revision8-vega.md) |
 | `village_32` | Pueblo abstracto de pruebas, 240 × 160 m; no es el mapa principal ni Arén |
 | `belchite_plaza` | Conquista 32 contra 32 con plaza, ruinas y patios. Geometría provisional de juego |
 | `offensive_32` | Ofensiva en tres fases |
@@ -30,6 +30,8 @@ Cada `.scenario` de `game/Assets/StreamingAssets/Scenarios/` aparece solo en el 
 | `dress tipo x y ancho alto [giro]` | Atrezo de suelo o acabado de una huella. Los tipos `bridge`, `railbridge` y `footbridge` abren el agua bajo la plataforma |
 
 Un puente debe cruzar el cauce longitudinalmente y compartir una franja transitable con él. Puede conectar rectángulos contiguos. La infantería usa los tres tipos; los camiones solo pasan por `bridge`. `footbridge` y `railbridge` bloquean a los camiones en rejilla y en colisión, sin bloquear a los soldados. Un cuerpo con acabado sólido debe coincidir exactamente con un `wall`, `cover` o `house`.
+
+`steps` declara un atajo peatonal de escalones o pasaje estrecho fuera de un río: bloquea la rejilla y el cuerpo del camión, pero no el del soldado. No crea agua ni abre un cauce. Se dibuja siguiendo el relieve compartido. `beds` marca bancales agrícolas.
 
 ## Órdenes
 

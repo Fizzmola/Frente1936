@@ -826,6 +826,12 @@ Planta generada con `python -I tools/plano_escenario.py game/Assets/StreamingAss
    - que se puede entrar en la plaza por la calle mayor, por los callejones y a través de las casas;
    - que las barricadas centrales se pueden romper.
 
+## Revisión 8: casco compacto y relieve de la Vega (18-12-2026)
+
+La planta se reorganiza alrededor de fachadas adosadas, Plaza definida por edificios, era rural y Huerta baja, respondiendo a la crítica de que la anterior no parecía un pueblo. Incluye relieve compartido, dos accesos e interiores de iglesia, ayuntamiento y casa de labor. **152 pruebas superadas**, compilación contra firmas de Unity con **0 errores y 0 avisos** y seis batallas completas. Arén conserva sus pasarelas. Detalles y planta: [revision8-vega.md](evidence/revision8-vega.md).
+
+**Unity no se ha ejecutado.** La planta editorial no es una captura de Play. Muestra corta 57–62: **6–0** y atasco medio **13,0 %**, peor que la base; uso de interiores 1,82 s por bot y minuto. No se afirma equilibrio ni mejora de IA. Revisión visual, navegación dirigida, build de Windows, benchmark y F01-001 pendientes.
+
 ## Revisión 7: tramo de la Vega (18-12-2026)
 
 Bloque implementado en la planta principal, entrada → Plaza → patio → Huerta, con iglesia, ayuntamiento, pozo, mercado, dos interiores señalados y luz neutra. **149 pruebas superadas**, compilación contra firmas de Unity con **0 errores y 0 avisos** y 12 batallas de Vega (semillas 57–68) con huellas idénticas a la base. El atasco agregado es **7,33 %**: no hay mejora de IA que se pueda afirmar. Arén no ha cambiado.

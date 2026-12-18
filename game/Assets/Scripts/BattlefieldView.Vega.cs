@@ -24,52 +24,60 @@ namespace Frente.Game
             blueWood = Paint(new Color(0.25f, 0.31f, 0.31f));
         }
 
-        /// <summary>La nave conserva exactamente el muro macizo de (97,49) a (115,61).</summary>
-        private void VegaChurch(Obstacle o)
+        /// <summary>Campanario y portada de la iglesia hueca; el interior se dibuja con House().</summary>
+        private void VegaChurch(House h, Mesh bench)
         {
             VegaMaterials();
-            Vector3 center = session.ToWorld((o.X0 + o.X1) / 2.0, (o.Y0 + o.Y1) / 2.0);
-            float width = (float)(o.X1 - o.X0), depth = (float)(o.Y1 - o.Y0);
-            const float nave = 5.7f;
-            Material trim = stone;
+            Vector3 center = session.ToWorld((h.X0 + h.X1) / 2.0, (h.Y0 + h.Y1) / 2.0);
+            float width = (float)(h.X1 - h.X0), depth = (float)(h.Y1 - h.Y0);
             Material dark = Paint(new Color(0.16f, 0.15f, 0.13f));
             Material iron = Paint(new Color(0.19f, 0.18f, 0.15f));
-            Static(Shapes.Cube, center + Vector3.up * (nave / 2f), Quaternion.identity, new Vector3(width, nave, depth), warmStucco);
-            Static(Shapes.Cube, center + Vector3.up * 0.48f, Quaternion.identity, new Vector3(width + 0.10f, 0.96f, depth + 0.10f), trim);
-            Static(Shapes.Cube, center + Vector3.up * (nave - 0.12f), Quaternion.identity, new Vector3(width + 0.12f, 0.24f, depth + 0.12f), trim);
-            // Cumbrera este-oeste: fachada al sur, hacia el pozo y la Plaza.
-            Static(Shapes.Prism, center + Vector3.up * nave, Quaternion.Euler(0f, 90f, 0f), new Vector3(depth + 0.7f, 2.0f, width + 0.7f), tiles);
-            Static(Shapes.Cube, center + new Vector3(0f, nave + 0.04f, 0f), Quaternion.identity, new Vector3(width + 0.7f, 0.12f, 0.22f), tiles);
-
-            // Torre integrada en el extremo oeste de la nave, sin crear una posición elevada jugable.
-            Vector3 tower = center + new Vector3(-width / 2f + 2.0f, 0f, 0.2f);
-            Static(Shapes.Cube, tower + Vector3.up * 4.4f, Quaternion.identity, new Vector3(4.0f, 8.8f, 4.0f), warmStucco);
-            Static(Shapes.Cube, tower + Vector3.up * 0.5f, Quaternion.identity, new Vector3(4.1f, 1.0f, 4.1f), trim);
-            Static(Shapes.Cube, tower + Vector3.up * 8.65f, Quaternion.identity, new Vector3(4.25f, 0.28f, 4.25f), trim);
+            // Campanario adosado al muro norte, fuera de la nave accesible.
+            Vector3 tower = center + new Vector3(-width / 2f + 2.0f, 0f, depth / 2f + 1.7f);
+            Slab(tower.x - 2.0, h.Y0, tower.x + 2.0, h.Y0 + 4.0, 0f, 8.8f, warmStucco);
+            Slab(tower.x - 2.1, h.Y0 - 0.1, tower.x + 2.1, h.Y0 + 4.1, 8.55f, 8.8f, stone);
             for (int x = -1; x <= 1; x += 2)
-            {
                 for (int z = -1; z <= 1; z += 2)
-                {
                     Static(Shapes.Cube, tower + new Vector3(x * 1.7f, 9.7f, z * 1.7f), Quaternion.identity, new Vector3(0.65f, 2.0f, 0.65f), warmStucco);
-                }
-            }
             Static(Shapes.Hex, tower + Vector3.up * 9.65f, Quaternion.identity, new Vector3(0.7f, 0.8f, 0.7f), iron);
-            Static(Shapes.Cube, tower + Vector3.up * 10.72f, Quaternion.identity, new Vector3(4.35f, 0.24f, 4.35f), trim);
+            Static(Shapes.Cube, tower + Vector3.up * 10.72f, Quaternion.identity, new Vector3(4.35f, 0.24f, 4.35f), stone);
             Static(Shapes.Prism, tower + Vector3.up * 10.85f, Quaternion.identity, new Vector3(4.65f, 1.65f, 4.65f), tiles);
             Static(Shapes.Cube, tower + Vector3.up * 12.85f, Quaternion.identity, new Vector3(0.08f, 0.72f, 0.08f), iron);
             Static(Shapes.Cube, tower + Vector3.up * 12.94f, Quaternion.identity, new Vector3(0.42f, 0.07f, 0.07f), iron);
 
-            // La cara sur es z negativa en Unity (y creciente del núcleo).
-            Vector3 door = center + new Vector3(0.8f, 0f, -depth / 2f - 0.045f);
-            Static(Shapes.Cube, door + Vector3.up * 1.3f, Quaternion.identity, new Vector3(1.65f, 2.6f, 0.09f), oldTimber);
-            Static(Shapes.Disc, door + Vector3.up * 2.58f, Quaternion.Euler(90f, 0f, 0f), new Vector3(1.65f, 0.10f, 1.65f), oldTimber);
-            Static(Shapes.Cube, door + Vector3.up * 0.04f, Quaternion.identity, new Vector3(2.4f, 0.08f, 0.62f), trim);
-            Static(Shapes.Disc, door + Vector3.up * 4.05f, Quaternion.Euler(90f, 0f, 0f), new Vector3(0.82f, 0.10f, 0.82f), dark);
+            // Marco de la entrada real (x=106, y=61). Las hojas están abiertas hacia los muros.
+            double doorX = h.X0 + 9.0;
+            Slab(doorX - 2.05, h.Y1 - 0.05, doorX - 1.5, h.Y1 + 0.13, 0.04f, 2.85f, stone);
+            Slab(doorX + 1.5, h.Y1 - 0.05, doorX + 2.05, h.Y1 + 0.13, 0.04f, 2.85f, stone);
+            Slab(doorX - 2.05, h.Y1 - 0.05, doorX + 2.05, h.Y1 + 0.13, 2.72f, 2.9f, stone);
+            Slab(doorX - 1.5, h.Y1 - 0.28, doorX - 1.34, h.Y1 - 0.10, 0.04f, 2.35f, oldTimber);
+            Slab(doorX + 1.34, h.Y1 - 0.28, doorX + 1.5, h.Y1 - 0.10, 0.04f, 2.35f, oldTimber);
+            Slab(doorX - 1.9, h.Y1 + 0.03, doorX + 1.9, h.Y1 + 0.72, 0.01f, 0.10f, stone);
+            // Dos ventanas altas, sin cerrar la portada.
             for (int side = -1; side <= 1; side += 2)
             {
-                Static(Shapes.Cube, center + new Vector3(side * 5.6f, 3.45f, -depth / 2f - 0.045f), Quaternion.identity, new Vector3(0.72f, 1.6f, 0.09f), dark);
-                Static(Shapes.Cube, center + new Vector3(side * 5.6f, 2.59f, -depth / 2f - 0.07f), Quaternion.identity, new Vector3(0.94f, 0.12f, 0.12f), trim);
+                double x = doorX + side * 5.6;
+                Slab(x - 0.38, h.Y1, x + 0.38, h.Y1 + 0.055, 2.55f, 4.15f, dark);
+                Slab(x - 0.5, h.Y1, x + 0.5, h.Y1 + 0.09, 2.45f, 2.58f, stone);
             }
+
+            if (bench == null) return;
+            // Bancos de nave a los lados: el pasillo central une las dos puertas.
+            for (int row = 0; row < 3; row++)
+            {
+                double y = h.Y0 + 3.2 + row * 1.9;
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    double x = side < 0 ? h.X0 + 3.0 : h.X1 - 3.0;
+                    if (!VegaFurnitureFits(session.Sim.World, x, y, 3.2, 0.5)) continue;
+                    Static(bench, session.ToWorld(x, y) + Vector3.up * 0.05f, Quaternion.Euler(0f, 0f, 0f), new Vector3(3.2f, 0.72f, 0.48f), oldTimber);
+                }
+            }
+            // Altar al fondo norte, con espacio para salir por la puerta este.
+            Slab(h.X0 + 6.0, h.Y0 + 0.75, h.X0 + 10.0, h.Y0 + 1.55, 0.05f, 0.96f, stone);
+            Slab(h.X0 + 5.8, h.Y0 + 0.65, h.X0 + 10.2, h.Y0 + 1.65, 0.96f, 1.06f, warmStucco);
+            Static(Shapes.Cube, session.ToWorld(h.X0 + 8.0, h.Y0 + 0.9) + Vector3.up * 1.8f, Quaternion.identity, new Vector3(0.10f, 1.25f, 0.10f), oldTimber);
+            Static(Shapes.Cube, session.ToWorld(h.X0 + 8.0, h.Y0 + 0.9) + Vector3.up * 2.05f, Quaternion.identity, new Vector3(0.72f, 0.10f, 0.10f), oldTimber);
         }
 
         /// <summary>Ayuntamiento: decora las paredes de la casa hueca, nunca sus huecos.</summary>
@@ -130,7 +138,9 @@ namespace Frente.Game
             foreach (House h in world.Houses)
             {
                 bool townHall = LandmarkAt((h.X0 + h.X1) / 2.0, (h.Y0 + h.Y1) / 2.0) == "Ayuntamiento";
+                bool church = LandmarkAt((h.X0 + h.X1) / 2.0, (h.Y0 + h.Y1) / 2.0) == "Iglesia";
                 bool passage = h.X0 == 84 && h.Y0 == 108;
+                if (church) VegaChurch(h, bench);
                 if (townHall) VegaTownHall(h);
                 if (!townHall && !passage) continue;
                 double cx = (h.X0 + h.X1) / 2.0, cy = (h.Y0 + h.Y1) / 2.0;
