@@ -6,7 +6,7 @@
 - **Último agente:** Kimi (sesión interactiva local)
 - **Rama:** `fix/revision-jugable-pueblo`
 - **Checkpoint de Vega:** `624db60b5298ba82eb9b7fecdc83f49455293737`, local y remoto comprobados; incluye planta, relieve y evidencia de atascos
-- **Sincronización del bloque visual:** pendiente de comprobar tras commit/push; no presentar como remoto hasta verificar el SHA
+- **Bloque visual:** `002916c12facaa8141666e0bba295443bb747468`, subido y SHA local/remoto comprobado; implementación pendiente de revisión en Unity
 - **Objetivo:** Aplicar teja y revoco CC0 a la Plaza y evaluar en Unity una camioneta Grab3D adaptada visualmente, sin alterar transporte, colisiones, Arén ni las reglas.
 - **Resumen:** Dos mallas OBJ de carrocería/portón, 14.469 triángulos; texturas oliva y madera; ruedas y asientos ajustados a los datos del GLB; reserva procedural. Teja en tejados de la Vega y revoco limitado a fachadas de la Plaza. Recursos, créditos y ruta corta en [el informe](evidence/vega-recursos-visuales.md).
 - **DP/Mosin:** evaluación estructural de los `.blend`, licencia CC BY 4.0 y atribución a **TastyTony y Pichuliru** registrada en [recursos](research/2026-12-18-recursos-vega.md). **No integrados; miras y manos pendientes de exportación y revisión en Play.** Las armas actuales no cambian.
