@@ -12,11 +12,11 @@ side 1 Nacionales
 map Pueblo de la Vega
 about Pueblo rural aragonés ficticio de 1936, 216 × 150 m. Revisión 9: calles y huellas compartidas, Plaza delimitada y bajada a la Huerta. Inspiración estructural, no reconstrucción histórica.
 feature Plaza cerrada por fachadas y calles que enlazan con el campo
-feature Iglesia, ayuntamiento y casa de labor accesibles; tejados estables
+feature Iglesia hacia el callejón, ayuntamiento hacia la Ronda y casa de labor hacia la Huerta
 feature Casco alto a 5,5 m; era rural y Huerta abajo
 feature Ronda para camiones y Pasaje de la Labor solo peatonal
 feature Una única lista de calles: escena, plano y pruebas comparten trazado y anchos
-feature F6 Calle · F7 Vista aérea · F8 Iglesia · F10 Patio
+feature F6 Plaza a pie · F7 Vista aérea · F8 Iglesia · F10 Bajada a la Huerta
 
 squadsize 8
 squad officer support rifle rifle rifle rifle medic assault
@@ -30,17 +30,20 @@ fieldkits
 mesa 111 70 45 64 5.5
 # Calzada única: extremos X/Y, anchura y acabado. No hay otra lista en C# ni en el plano.
 # Ronda principal: era, frente sur de la Plaza, salida este entre fachadas y Ronda a la Huerta.
-street -6 75 54 75 6.4 road
-street 54 78.2 98 78.2 6 road
-street 98 78.2 111 78.2 6 road
-street 111 81.5 113 83.5 5.5 road
-street 113 83.5 113 86 5.5 road
+street -6 75 39 75 6.4 road
+street 39 75 54 78.2 6.4 road
+street 54 78.2 105 78.2 6 road
+street 105 78.2 109 79.4 6 road
+street 109 79.4 112 82 5.5 road
+street 112 82 113 86 5.5 road
 street 113 86 113 99 5.5 road
 street 113 99 113 105 6.4 road
-street 113 105 119 112 5.5 road
-street 119 112 119 126 5.5 road
-street 119 126 119 137 5.5 road
-street 119 137 94 137 5.5 road
+street 113 105 117 112 5.5 road
+street 117 112 117 131 5.5 road
+street 117 131 116 134 5.5 road
+street 116 134 113 136.5 5.5 road
+street 113 136.5 109 137 5.5 road
+street 109 137 94 137 5.5 road
 # Salida este de la iglesia y Callejón Bajo, siempre a pie.
 street 116.8 54 116.8 44 2.4 path
 street 116.8 44 110 38 2.4 path
@@ -71,10 +74,9 @@ street 70 33 90 33 3 path
 street 90 33 97 32 3 path
 street 162 24 131 20 3 path
 street 131 20 118 20 3 path
-street 164 126 173 145 3 path
-street 173 145 160 145 3.5 path
+street 164 126 160 145 3 path
 street 160 145 119 145 3.5 path
-street 119 145 119 137 3.5 path
+street 119 145 119 139 3.5 path
 
 # ---- Manzana de la Iglesia y fachada norte de la Plaza ---------------------------------------------------
 # Portada a la Plaza (106,61) y salida lateral (115,54) al Callejón de la Iglesia.
@@ -86,16 +88,14 @@ house 121 66 13 12 x0@6 x1@6
 house 118 88 14 12 y0@5 x0@6
 # Fachada oeste de la Plaza; conserva el Pasaje de la Labor por detrás.
 house 82 59 10 14 x1@7 y1@5
-# Continuidad de la manzana al sur: el patio se entra desde la Plaza, no por una calle muerta.
-# Continuidad de la manzana: el frente oeste queda en la era, no cerrando el pasaje.
-house 82 95 7 9 x0@4 y0@4
+# Patio abierto detrás de las fachadas, sin una segunda vivienda sobre la de la era.
 # Pozo y mercado en el recinto, no sobre la Ronda ni el paso de labor.
 dress well 106 67 2 2
 cover 106 67 2 2
 cover 103 83.8 3 1
 cover 117 70 1 3
 sandbags 98 71 1 2
-sandbags 122 87.5 1 2
+sandbags 125 86 1 2
 # La barricada del Callejón de la Iglesia abre una alternativa, no una calle muerta.
 barricade 115 55 3 2
 # Unión baja de la manzana: la Ronda pasa al este, no por encima del muro.
@@ -111,7 +111,7 @@ house 74 61 8 10 x1@4 y1@5
 house 58 84 12 10 y0@6 x1@5
 house 73 84 7 9 y0@4 x1@4
 # Vivienda de esquina entre la era y el patio, con acceso desde el Callejón Bajo.
-house 82 84 9 10 y0@5 x0@5
+house 82 84 7 10 y0@3.5 x0@5
 
 # ---- Corrales del noroeste y pajares al fondo de las manzanas --------------------------------------------
 house 76 38 10 10 y1@5 x1@5
@@ -143,7 +143,7 @@ breakable 124 40 6 0.6 wall damaged
 breakable 119 46 3 0.8 fence
 
 # ---- Entrada nacional: manzana al este de la Ronda --------------------------------------------------------
-house 137 68 10 11 y1@5 x1@5
+house 158 68 10 11 y1@5 x1@5
 house 150 70 8 9 x0@4 y1@4
 house 135 88 10 10 y0@5 x0@5
 house 148 89 9 9 x0@4 y1@4
@@ -204,10 +204,10 @@ landmark 125 94 Ayuntamiento
 landmark 134 130 Puesto de Socorro
 
 # ---- Cámaras de comparación: una a pie y otra aérea; interiores y atajo ----------------------------------
-camera Calle 106 76 1.7 90 0
+camera Plaza 109 81 1.7 188 0
 camera General 75 128 62 25 32
 camera Iglesia 106 55 1.65 180 3
-camera Patio 77 105 7 180 24
+camera Bajada 79 105.5 1.7 14 8
 
 mode conquest
 minutes 16

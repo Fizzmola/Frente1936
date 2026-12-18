@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using Frente.Core;
 using Xunit;
 
@@ -38,13 +39,13 @@ namespace Frente.Core.Tests
             Connected(world, 80, 110, 99, 114);
             Connected(world, 99, 114, 94, 128);
             // Las puertas reales están al sur y al este; las paredes norte y oeste permanecen cerradas.
-            House passage = Array.Find(world.Houses, h => h.X0 == 84 && h.Y0 == 108);
+            House passage = Array.Find(world.Houses, h => h.X0 == 86 && h.Y0 == 108);
             Assert.NotNull(passage);
             Assert.Equal(2, passage.Doors.Length);
             Assert.False(world.Collides(90, 114));
             Assert.False(world.Collides(96, 113));
             Assert.True(world.Collides(90, 108.2));
-            Assert.True(world.Collides(84.2, 112));
+            Assert.True(world.Collides(86.2, 112));
         }
 
         [Fact]
@@ -52,8 +53,8 @@ namespace Frente.Core.Tests
         {
             Scenario scenario = Load();
             World world = scenario.CreateWorld();
-            Assert.Contains(scenario.Dresses, d => d.Kind == "well" && d.X0 == 106 && d.Y0 == 73 && d.X1 == 108 && d.Y1 == 75);
-            Obstacle well = Array.Find(world.Obstacles, o => o.X0 == 106 && o.Y0 == 73 && o.X1 == 108 && o.Y1 == 75);
+            Assert.Contains(scenario.Dresses, d => d.Kind == "well" && d.X0 == 106 && d.Y0 == 67 && d.X1 == 108 && d.Y1 == 69);
+            Obstacle well = Array.Find(world.Obstacles, o => o.X0 == 106 && o.Y0 == 67 && o.X1 == 108 && o.Y1 == 69);
             Assert.NotNull(well);
             Assert.False(well.Tall);
             House hall = Array.Find(world.Houses, h => h.X0 == 118 && h.Y0 == 88);
@@ -137,7 +138,7 @@ namespace Frente.Core.Tests
             Assert.Equal(2, hall.Doors.Length);
             Assert.False(world.Collides(123, 88));
             Assert.False(world.Collides(118, 94));
-            House passage = Array.Find(world.Houses, h => h.X0 == 84 && h.Y0 == 108);
+            House passage = Array.Find(world.Houses, h => h.X0 == 86 && h.Y0 == 108);
             Assert.NotNull(passage);
             Assert.Equal(2, passage.Doors.Length);
             Assert.False(world.Collides(90, 114));
@@ -149,7 +150,7 @@ namespace Frente.Core.Tests
         {
             Scenario scenario = Load();
             World world = scenario.CreateWorld();
-            Assert.Contains(scenario.Dresses, d => d.Kind == "steps" && d.X0 == 76.5 && d.Y0 == 106.5);
+            Assert.Contains(scenario.Dresses, d => d.Kind == "steps" && d.X0 == 76.5 && d.Y0 == 108);
             Assert.False(world.Collides(77.5, 111));
             Assert.True(world.Touches(77.5, 111, 1.15), "el camión no cabe por los escalones");
             Assert.False(world.IsTruckFree(world.CellAt(77.5, 111)));
@@ -164,13 +165,126 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
+        public void SharedStreetsCoverNoBuildingsOrCoversAndJoinWithoutOverlap()
+        {
+            Scenario scenario = Load();
+            World world = scenario.CreateWorld();
+            Assert.NotEmpty(world.Streets);
+            Assert.Empty(Geometry.RoadProblems(world, world.Streets));
+            Assert.Empty(Geometry.DuplicateRoads(world.Streets));
+            for (int i = 0; i < world.Houses.Length; i++)
+            {
+                House a = world.Houses[i];
+                for (int j = i + 1; j < world.Houses.Length; j++)
+                {
+                    House b = world.Houses[j];
+                    double width = Math.Max(0.0, Math.Min(a.X1, b.X1) - Math.Max(a.X0, b.X0));
+                    double height = Math.Max(0.0, Math.Min(a.Y1, b.Y1) - Math.Max(a.Y0, b.Y0));
+                    Assert.True(width * height <= 1e-7, "casas superpuestas " + width * height + " m²: (" + a.X0 + "," + a.Y0 + ")-(" + a.X1 + "," + a.Y1 + ") y (" + b.X0 + "," + b.Y0 + ")-(" + b.X1 + "," + b.Y1 + ")");
+                }
+            }
+            Assert.Contains(world.Streets, s => s.Area == "interior" && s.Ax == 90 && s.Ay == 113 && s.Bx == 96 && s.By == 113);
+            ScenarioResult saved = Scenario.Read(Scenario.Write(scenario));
+            Assert.Equal("", saved.Error);
+            Assert.Equal(world.Streets.Length, saved.Scenario.Streets.Count);
+            Assert.Equal(world.Streets.Length, saved.Scenario.CreateWorld().Streets.Length);
+        }
+
+        [Fact]
+        public void ChapelShortcutAndSouthwestDropoffDoNotDuplicateOrCrossRoads()
+        {
+            Scenario scenario = Load();
+            World world = scenario.CreateWorld();
+            Assert.Empty(Geometry.RoadProblems(world, world.Streets));
+            Assert.Empty(Geometry.DuplicateRoads(world.Streets));
+            Assert.False(world.Collides(116.8, 58.3), "acceso sur del Callejón");
+            Assert.False(world.Collides(116.8, 53.5), "acceso norte del Callejón");
+            Assert.False(world.Collides(77.6, 109.5), "escalones del atajo");
+            Assert.True(world.Touches(77.6, 109.5, 1.15), "los escalones no admiten camiones");
+            Assert.NotEmpty(new Pathfinder(world).Find(world.NearestFree(116.8, 58.3, 1), world.NearestFree(116.8, 53.5, 1), 1));
+            Assert.NotEmpty(new Pathfinder(world).Find(world.NearestFree(54, 126, 1), world.NearestFree(77.6, 111, 1), 1));
+            Assert.NotEmpty(new Pathfinder(world).Find(world.NearestFree(90, 114, 1), world.NearestFree(96, 128, 1), 1));
+        }
+
+        [Fact]
+        public void PlazaLandmarksHaveFrontAndFlankAccess()
+        {
+            World world = Load().CreateWorld();
+            Assert.True(world.WalkableLine(106, 63, 106, 57), "portada de la iglesia");
+            Assert.True(world.WalkableLine(106, 57, 113, 54), "nave de la iglesia");
+            Assert.True(world.WalkableLine(113, 54, 116.8, 54), "salida lateral de la iglesia");
+            Assert.True(world.WalkableLine(123, 85.5, 123, 91), "entrada del ayuntamiento desde la Plaza");
+            Assert.True(world.WalkableLine(123, 91, 120, 94), "interior del ayuntamiento");
+            Assert.True(world.WalkableLine(120, 94, 116, 94), "salida lateral del ayuntamiento hacia la Ronda");
+            Assert.False(world.Collides(109, 81), "cámara de la Plaza");
+            Assert.False(world.Collides(79, 105.5), "cámara de la bajada a la Huerta");
+        }
+
+        [Fact]
+        public void ChurchAlleyOpensAReachableShortcut()
+        {
+            World world = Load().CreateWorld();
+            Barricade barricade = Assert.Single(world.Barricades);
+            Assert.False(world.WalkableLine(116.8, 58.3, 116.8, 53.5));
+            world.SetOpen(barricade, true);
+            Assert.True(world.WalkableLine(116.8, 58.3, 116.8, 53.5));
+            world.SetOpen(barricade, false);
+            Assert.False(world.WalkableLine(116.8, 58.3, 116.8, 53.5));
+        }
+
+        [Fact]
+        public void TruckCanFollowTheRoundWithItsRealCollisionBody()
+        {
+            Scenario scenario = Load();
+            World world = scenario.CreateWorld();
+            StreetSegment[] road = world.Streets.Where(s => s.Kind == "road").ToArray();
+            Assert.NotEmpty(road);
+            for (int i = 1; i < road.Length; i++)
+            {
+                Assert.Equal(road[i - 1].Bx, road[i].Ax);
+                Assert.Equal(road[i - 1].By, road[i].Ay);
+            }
+            Vehicle truck = world.Vehicles[0];
+            Sector huerta = Assert.Single(world.Sectors, s => s.Name == "Huerta");
+            Assert.True(Math.Pow(road[^1].Bx - huerta.X, 2) + Math.Pow(road[^1].By - huerta.Y, 2) <= huerta.Radius * huerta.Radius);
+            double speed = 0.0, steering = 0.0;
+            foreach (StreetSegment segment in road)
+            {
+                double[] target = { segment.Bx, segment.By };
+                for (int tick = 0; tick < 1200; tick++)
+                {
+                    double dx = target[0] - truck.X, dy = target[1] - truck.Y;
+                    double distance = Math.Sqrt(dx * dx + dy * dy);
+                    if (distance < 1.2) break;
+                    Assert.True(tick < 1199, "camión atascado al llegar a " + target[0] + "," + target[1] + " en " + truck.X + "," + truck.Y + " rumbo " + truck.Heading);
+                    double wanted = Math.Atan2(dy, dx) - truck.Heading;
+                    while (wanted > Math.PI) wanted -= Math.PI * 2.0;
+                    while (wanted < -Math.PI) wanted += Math.PI * 2.0;
+                    double turn = Math.Max(-1.0, Math.Min(1.0, wanted * 2.5));
+                    steering += Math.Max(-Vehicle.SteerRate / 20.0, Math.Min(Vehicle.SteerRate / 20.0, turn * Vehicle.MaxSteer - steering));
+                    speed = Math.Min(3.5, speed + Vehicle.Acceleration / 20.0);
+                    double heading = truck.Heading + speed / Vehicle.Wheelbase * Math.Tan(steering) / 20.0;
+                    double x = truck.X + Math.Cos(heading) * speed / 20.0;
+                    double y = truck.Y + Math.Sin(heading) * speed / 20.0;
+                    Assert.False(Vehicle.Blocked(world, x, y, heading),
+                        $"colisión del camión hacia ({target[0]:F2}, {target[1]:F2}) en ({x:F2}, {y:F2})");
+                    truck.X = x;
+                    truck.Y = y;
+                    truck.Heading = heading;
+                }
+                Assert.True(Math.Sqrt((truck.X - target[0]) * (truck.X - target[0]) + (truck.Y - target[1]) * (truck.Y - target[1])) < 2.0,
+                    "no se alcanza el punto " + target[0] + "," + target[1]);
+            }
+        }
+
+        [Fact]
         public void TheBlockMetadataDoesNotChangeTheBattle()
         {
             Scenario scenario = Load();
             Assert.Equal("Pueblo de la Vega", scenario.MapName);
             Assert.Equal(216, scenario.Width);
             Assert.Equal(150, scenario.Height);
-            Assert.Equal(5, scenario.Features.Count);
+            Assert.Equal(6, scenario.Features.Count);
             Assert.DoesNotContain(scenario.Features, f => f.Contains("Arén"));
             scenario.Config.Seed = 57;
             Simulation sim = scenario.Start();

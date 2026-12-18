@@ -151,7 +151,16 @@ namespace Frente.Game
             {
                 bool townHall = LandmarkAt((h.X0 + h.X1) / 2.0, (h.Y0 + h.Y1) / 2.0) == "Ayuntamiento";
                 bool church = LandmarkAt((h.X0 + h.X1) / 2.0, (h.Y0 + h.Y1) / 2.0) == "Iglesia";
-                bool passage = h.X0 == 84 && h.Y0 == 108;
+                bool passage = false;
+                foreach (StreetSegment route in world.Streets)
+                {
+                    if (route.Area != "interior") continue;
+                    double xMid = (route.Ax + route.Bx) / 2.0;
+                    double yMid = (route.Ay + route.By) / 2.0;
+                    if (xMid <= h.X0 || xMid >= h.X1 || yMid <= h.Y0 || yMid >= h.Y1) continue;
+                    passage = true;
+                    break;
+                }
                 if (church) VegaChurch(h, bench);
                 if (townHall) VegaTownHall(h);
                 if (!townHall && !passage) continue;
@@ -179,7 +188,15 @@ namespace Frente.Game
 
         private static bool VegaFurnitureFits(World world, double x, double y, double sx, double sz)
         {
-            return !world.Touches(x, y, (float)(System.Math.Max(sx, sz) / 2.0 + World.BodyRadius));
+            double clearance = System.Math.Max(sx, sz) / 2.0 + World.BodyRadius;
+            return !world.Touches(x, y, (float)clearance) && !VegaRouteTouches(world, x, y, clearance);
+        }
+
+        private static bool VegaRouteTouches(World world, double x, double y, double radius)
+        {
+            foreach (StreetSegment route in world.Streets)
+                if (route.Touches(x - radius, y - radius, x + radius, y + radius)) return true;
+            return false;
         }
 
         /// <summary>Vegetación y referencias del patio sin cerrar su salida al campo.</summary>
@@ -191,7 +208,7 @@ namespace Frente.Game
             for (int i = 0; i < plants.GetLength(0); i++)
             {
                 double x = plants[i, 0], y = plants[i, 1];
-                if (Blocked(world, x, y, 0.7f)) continue;
+                if (Blocked(world, x, y, 0.7f) || VegaRouteTouches(world, x, y, 0.7)) continue;
                 Static(Shapes.Ico, session.ToWorld(x, y) + Vector3.up * 0.30f, Quaternion.Euler(0f, i * 43f, 0f), new Vector3(0.9f, 0.6f, 0.8f), herb);
                 Static(Shapes.Ico, session.ToWorld(x + 0.35f, y + 0.25f) + Vector3.up * 0.18f, Quaternion.identity, new Vector3(0.65f, 0.36f, 0.55f), leaves);
             }
@@ -200,7 +217,7 @@ namespace Frente.Game
             for (int i = 0; i < trees.GetLength(0); i++)
             {
                 double x = trees[i, 0], y = trees[i, 1];
-                if (Blocked(world, x, y, 1.2f)) continue;
+                if (Blocked(world, x, y, 1.2f) || VegaRouteTouches(world, x, y, 1.2)) continue;
                 Static(Shapes.Hex, session.ToWorld(x, y) + Vector3.up * 1.0f, Quaternion.identity, new Vector3(0.25f, 2f, 0.25f), oldTimber);
                 Static(Shapes.Ico, session.ToWorld(x, y) + Vector3.up * 2.35f, Quaternion.Euler(0f, i * 37f, 0f), new Vector3(2.6f, 1.9f, 2.5f), leaves);
             }

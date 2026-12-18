@@ -1159,6 +1159,13 @@ namespace Frente.Core
                 if (d.Turn != 0.0) o.Append(" ").Append(Plain(d.Turn));
                 o.Append("\n");
             }
+            foreach (StreetSegment street in s.Streets)
+            {
+                o.Append("street ").Append(Plain(street.Ax)).Append(" ").Append(Plain(street.Ay)).Append(" ");
+                o.Append(Plain(street.Bx)).Append(" ").Append(Plain(street.By)).Append(" ").Append(Plain(street.Width)).Append(" ").Append(street.Kind);
+                if (street.Area != "exterior") o.Append(" ").Append(street.Area);
+                o.Append("\n");
+            }
             o.Append("base ").Append(Plain(s.Base0)).Append(" ").Append(Plain(s.Base1)).Append("\n");
             foreach (Obstacle p in s.Pieces)
             {
