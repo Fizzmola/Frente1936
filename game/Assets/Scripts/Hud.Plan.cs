@@ -14,6 +14,9 @@ namespace Frente.Game
         private static readonly Color PlanGround = new Color(0.5f, 0.43f, 0.3f, 0.95f);
         private static readonly Color PlanTall = new Color(0.2f, 0.17f, 0.13f, 0.95f);
         private static readonly Color PlanLow = new Color(0.34f, 0.29f, 0.2f, 0.85f);
+        private static readonly Color PlanWater = new Color(0.20f, 0.39f, 0.48f, 0.95f);
+        private static readonly Color PlanBridge = new Color(0.70f, 0.62f, 0.43f, 0.95f);
+        private static readonly Color PlanRelief = new Color(0.70f, 0.65f, 0.47f, 0.22f);
         private static readonly Color PlanClosed = new Color(0.9f, 0.5f, 0.15f, 0.95f);
         private static readonly Color PlanOpen = new Color(0.55f, 0.95f, 0.55f, 0.95f);
         private static readonly Color PlanInactive = new Color(0.4f, 0.4f, 0.4f, 0.28f);
@@ -60,11 +63,23 @@ namespace Frente.Game
             Simulation sim = session.Sim;
             World world = sim.World;
             float minimum = v.Large ? 2f : 1.5f;
-            if (v.Large) Look.Fill(new Rect(v.Area.x, v.Area.y, (float)world.Width * v.K, (float)world.Height * v.K), PlanGround);
+            if (v.Large)
+            {
+                Look.Fill(new Rect(v.Area.x, v.Area.y, (float)world.Width * v.K, (float)world.Height * v.K), PlanGround);
+                foreach (Mesa m in world.Mesas)
+                {
+                    foreach (double radius in new[] { m.Base, (m.Base + m.Top) / 2.0, m.Top })
+                    {
+                        float r = (float)radius * v.K;
+                        Look.Fill(new Rect(v.X(m.X) - r, v.Y(m.Y) - r, r * 2f, r * 2f), PlanRelief);
+                    }
+                }
+            }
             foreach (Obstacle o in world.Obstacles)
             {
-                if (o.Open) continue;
-                Look.Fill(new Rect(v.X(o.X0), v.Y(o.Y0), Mathf.Max(minimum, (float)(o.X1 - o.X0) * v.K), Mathf.Max(minimum, (float)(o.Y1 - o.Y0) * v.K)), o.Tall ? PlanTall : PlanLow);
+                if (o.Open && !o.PedestrianOnly) continue;
+                Color tone = o.Water ? PlanWater : o.PedestrianOnly ? PlanBridge : o.Tall ? PlanTall : PlanLow;
+                Look.Fill(new Rect(v.X(o.X0), v.Y(o.Y0), Mathf.Max(minimum, (float)(o.X1 - o.X0) * v.K), Mathf.Max(minimum, (float)(o.Y1 - o.Y0) * v.K)), tone);
             }
             if (v.Large && world.Houses.Length == 6 && session.Scenario.Name.StartsWith("Pueblo de pruebas", System.StringComparison.Ordinal))
             {
@@ -218,6 +233,8 @@ namespace Frente.Game
             entry(spectator ? "Sector de " + SideName[0] : "Sector propio", r => Look.Fill(r, new Color(Look.Side[own].r, Look.Side[own].g, Look.Side[own].b, 0.5f)));
             entry(spectator ? "Sector de " + SideName[1] : "Sector enemigo", r => Look.Fill(r, new Color(Look.Side[other].r, Look.Side[other].g, Look.Side[other].b, 0.5f)));
             entry("Sector disputado", r => Look.Frame(r, Look.Neutral, 2f));
+            if (session.Scenario.Mesas.Count > 0) entry("Relieve", r => Look.Fill(r, PlanRelief));
+            if (session.Scenario.Dresses.Count > 0) entry("Agua / puente", r => { Look.Fill(new Rect(r.x, r.y + 3f, 10f, 5f), PlanWater); Look.Frame(r, PlanBridge, 1f); });
             entry("Paso cerrado", r => Look.Fill(new Rect(r.x, r.y + 3f, 10f, 4f), PlanClosed));
             entry("Paso abierto", r => Look.Frame(new Rect(r.x, r.y + 2f, 10f, 6f), PlanOpen, 1f));
             entry(spectator ? "Objetivo de cada escuadra" : "Orden de tu escuadra", r => { for (int i = 0; i < 3; i++) Dot(r.x + 1f + i * 4f, r.y + 5f, 3f, PlanOrder); });

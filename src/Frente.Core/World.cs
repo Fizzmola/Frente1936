@@ -19,6 +19,8 @@ namespace Frente.Core
         public bool Open;
         /// <summary>Revisión 6: agua (un río). Impide el paso, no se salta, no tapa la vista y no protege.</summary>
         public bool Water;
+        /// <summary>Un paso peatonal estrecho bloquea la rejilla de camiones aunque la infantería pueda cruzarlo.</summary>
+        public bool PedestrianOnly;
 
         public Obstacle(double x0, double y0, double x1, double y1, bool tall)
         {
@@ -461,10 +463,10 @@ namespace Frente.Core
                     bool roomy = x >= TruckClearance && y >= TruckClearance && x <= Width - TruckClearance && y <= Height - TruckClearance;
                     foreach (Obstacle o in Obstacles)
                     {
-                        if (o.Open) continue;
+                        if (o.Open || o.PedestrianOnly) continue;
                         if (Inside(o, x, y, 0.9)) blocked[cell] = true;
                         if (!o.Water && Inside(o, x, y, 2.6)) nearObstacle[cell] = true;
-                        if (Inside(o, x, y, TruckClearance)) roomy = false;
+                        if ((!o.Open || o.PedestrianOnly) && Inside(o, x, y, TruckClearance)) roomy = false;
                     }
                     foreach (Vehicle v in Vehicles)
                     {
@@ -587,7 +589,11 @@ namespace Frente.Core
         /// <summary>Un camión cabe centrado en esta casilla con holgura para girar.</summary>
         public bool IsTruckFree(int cell)
         {
-            return truckFree[cell];
+            if (!truckFree[cell]) return false;
+            double x = CellX(cell), y = CellY(cell);
+            foreach (Obstacle o in Obstacles)
+                if (o.PedestrianOnly && o.X0 <= x && o.X1 >= x && o.Y0 <= y && o.Y1 >= y) return false;
+            return true;
         }
 
         public bool IsCoverCell(int cell)
@@ -605,7 +611,7 @@ namespace Frente.Core
             if (x < BodyRadius || y < BodyRadius || x > Width - BodyRadius || y > Height - BodyRadius) return true;
             foreach (Obstacle o in Obstacles)
             {
-                if (!o.Open && Inside(o, x, y, BodyRadius)) return true;
+                if (!o.Open && !o.PedestrianOnly && Inside(o, x, y, BodyRadius)) return true;
             }
             return false;
         }
@@ -615,7 +621,7 @@ namespace Frente.Core
         {
             foreach (Obstacle o in Obstacles)
             {
-                if (!o.Open && Inside(o, x, y, BodyRadius)) return o;
+                if (!o.Open && !o.PedestrianOnly && Inside(o, x, y, BodyRadius)) return o;
             }
             return null;
         }
@@ -626,7 +632,7 @@ namespace Frente.Core
             if (x < radius || y < radius || x > Width - radius || y > Height - radius) return true;
             foreach (Obstacle o in Obstacles)
             {
-                if (!o.Open && Inside(o, x, y, radius)) return true;
+                if ((!o.Open || o.PedestrianOnly) && Inside(o, x, y, radius)) return true;
             }
             return false;
         }
@@ -744,7 +750,7 @@ namespace Frente.Core
             int best = 0;
             foreach (Obstacle o in zones[Zone(px, py)])
             {
-                if (!o.Open && !o.Water && o.Enter(px, py, px + dx * reach, py + dy * reach) <= 1.0)
+                if (!o.Open && !o.PedestrianOnly && !o.Water && o.Enter(px, py, px + dx * reach, py + dy * reach) <= 1.0)
                 {
                     best = Math.Max(best, o.Tall ? 2 : 1);
                 }
@@ -757,7 +763,7 @@ namespace Frente.Core
         {
             foreach (Obstacle o in Obstacles)
             {
-                if (!o.Open && o.Enter(ax, ay, bx, by, BodyRadius + 0.1) <= 1.0) return false;
+                if (!o.Open && !o.PedestrianOnly && o.Enter(ax, ay, bx, by, BodyRadius + 0.1) <= 1.0) return false;
             }
             foreach (Vehicle v in Vehicles)
             {

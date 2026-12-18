@@ -194,6 +194,55 @@ namespace Frente.Game
         /// Terreno facetado: llano en el campo de batalla y lomas alrededor.
         /// La simulación es plana; las lomas quedan siempre fuera de la zona de juego.
         /// </summary>
+        /// <summary>Terreno con las mesetas del núcleo ya convertidas a z = height - y.</summary>
+        public static Mesh Relief(Frente.Core.World world, float margin, float step, int seed)
+        {
+            Mesh mesh = Terrain((float)world.Width, (float)world.Height, margin, step, seed);
+            Vector3[] vertices = mesh.vertices;
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                Vector3 p = vertices[i];
+                if (p.x < 0f || p.x > world.Width || p.z < 0f || p.z > world.Height) continue;
+                p.y = (float)world.Ground(p.x, world.Height - p.z) - 0.025f;
+                vertices[i] = p;
+            }
+            mesh.vertices = vertices;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>Cinta de calzada o agua que sigue el relieve, sin elevar la colisión del núcleo.</summary>
+        public static Mesh Ribbon(Frente.Core.World world, double ax, double ay, double bx, double by, float width, float lift)
+        {
+            float dx = (float)(bx - ax), dz = (float)(ay - by);
+            float length = Mathf.Sqrt(dx * dx + dz * dz);
+            if (length < 0.01f) return new Mesh { name = "Tramo vacío" };
+            dx /= length;
+            dz /= length;
+            Vector2 side = new Vector2(-dz * (width / 2f), dx * (width / 2f));
+            int segments = Mathf.Max(1, Mathf.CeilToInt(length / (float)Frente.Core.World.CellSize));
+            List<Vector3> corners = new List<Vector3>(segments * 6);
+            for (int i = 0; i < segments; i++)
+            {
+                float t0 = i / (float)segments, t1 = (i + 1) / (float)segments;
+                float x0 = (float)ax + dx * length * t0, y0 = (float)ay + dz * length * t0;
+                float x1 = (float)ax + dx * length * t1, y1 = (float)ay + dz * length * t1;
+                Vector3 a = ReliefPoint(world, x0 - side.x, y0 - side.y, lift);
+                Vector3 b = ReliefPoint(world, x0 + side.x, y0 + side.y, lift);
+                Vector3 c = ReliefPoint(world, x1 + side.x, y1 + side.y, lift);
+                Vector3 d = ReliefPoint(world, x1 - side.x, y1 - side.y, lift);
+                corners.Add(a); corners.Add(b); corners.Add(c);
+                corners.Add(a); corners.Add(c); corners.Add(d);
+            }
+            return Faceted("Cinta sobre el relieve", corners);
+        }
+
+        private static Vector3 ReliefPoint(Frente.Core.World world, float x, float y, float lift)
+        {
+            return new Vector3(x, (float)world.Ground(x, y) + lift, (float)world.Height - y);
+        }
+
         public static Mesh Terrain(float width, float height, float margin, float step, int seed)
         {
             float x0 = -margin;

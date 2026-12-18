@@ -1,40 +1,31 @@
 # Relevo
 
-> Lo actualiza el gestor. Si difiere de Git, prevalece Git.
+> Si este documento difiere de Git, prevalece Git.
 
-- **Tarea / estado:** F03-028 El camión vacío vuelve a su base tras el desembarco · HECHA
-- **Último agente:** Codex (pc)
-- **Rama:** `task/F03-028-el-camion-vacio-vuelve-a-su-base-tras-el` · checkpoint anterior `823abbfc03f5`
-- **Última sincronización conocida:** pendiente (no comprobado)
-- **Objetivo:** Tras bajar la escuadra, un bot del bando (o el propio conductor, que luego vuelve a pie) devuelve el camión vacío a la base para otro viaje, sin cruzar el frente ni quedarse atascado.
-- **Resumen:** El conductor devuelve el camión vacío a la base, marcha atrás para dejarlo orientado hacia el Pueblo, reaprovechando rutas, dirección, asientos y guardado. Sonido de puerta CC0 de looneybits con procedencia registrada. En 360 partidas del Pueblo, 2,96 viajes completos y 2,80 vueltas por partida, equilibrio 53,3 % y atasco 3,61 %. Los siete escenarios sin camión mantienen las huellas en dos semillas. 8/8 TransportTests. Unity visual y sonido pendientes, punto 20.
-- **Motivo del resultado:** —
-- **Pendiente:** —
-- **Limitaciones:** —
-- **Bloqueos:** ninguno
+- **Tarea / estado:** Revisión 6 de Arén · checkpoint recuperable; revisión visual pendiente
+- **Último agente:** Kimi (sesión interactiva local)
+- **Rama:** `fix/revision-jugable-pueblo` · checkpoint heredado `54a1e5e` subido
+- **Última sincronización conocida:** comprobada al guardar el checkpoint de esta revisión
+- **Objetivo:** Continuar el mapa de Arén desde el registro, sin confundirlo con el concepto Pueblo de la Vega V2 ni duplicar sistemas.
+- **Resumen:** Implementado `include` seguro, ficha de mapas, agua y puentes validados, relieve compartido, atrezo de Arén y separación entre paso peatonal y de camiones. Arén es provisional (360 × 260 m, cinco sectores, 76 cuerpos, 37 accesibles). Ver [informe](evidence/revision6-aren.md).
+- **Pendiente:** Revisión visual y sonora en Unity, build de Windows y benchmark; no declararlas verificadas por compilar.
+- **Limitaciones:** No se ha ejecutado Unity por la política del ADR 0005. Muestra autónoma corta, no evaluación de equilibrio ni FPS.
+- **Bloqueos:** F01-001 sigue abierta a la espera de prueba interactiva, build y benchmark.
 
-## Archivos modificados
+## Archivos principales
 
-- `docs/AI_BASELINE.md`
-- `docs/ASSET_LICENSES.md`
-- `game/Assets/Resources/Audio.meta`
-- `game/Assets/Resources/Audio/TruckDoor.wav`
-- `game/Assets/Resources/Audio/TruckDoor.wav.meta`
-- `game/Assets/Scripts/BattleAudio.cs`
-- `src/Frente.Core/Simulation.Transport.cs`
-- `src/Frente.Core/Simulation.cs`
-- `src/Frente.Core/Vehicle.cs`
-- `src/Frente.Headless/Program.cs`
-- `tests/Frente.Core.Tests/TransportTests.cs`
+- `src/Frente.Core/Scenario.cs`, `src/Frente.Core/World.cs`, `src/Frente.Headless/Program.cs`
+- `game/Assets/Scripts/GameSession.cs`, `CameraRig.cs`, `Shapes.cs`, `BattlefieldView.cs`, `BattlefieldView.Scenario.cs`, `Hud.Plan.cs`, `MainMenu.cs`
+- `game/Assets/StreamingAssets/Scenarios/aren.scenario`, `aren_layout.inc` y `.meta`
+- `tests/Frente.Core.Tests/TerrainTests.cs`, `Frente.Core.Tests.csproj`
+- `docs/SCENARIOS.md`, `docs/evidence/revision6-aren.md`, `docs/STATUS.md`
 
 ## Comprobaciones reales
 
-- `dotnet test tests/Frente.Core.Tests` → 0
-- `dotnet build tests/Unity.CompileCheck` → 0
-- `{python} -m unittest discover -s tests/benchmarks` → 0
+- `dotnet test tests/Frente.Core.Tests --no-restore` → **145 superadas, 0 fallidas**
+- `dotnet build tests/Unity.CompileCheck --no-restore` → **0 errores, 0 avisos**
+- `dotnet run -c Release --project src/Frente.Headless -- game/Assets/StreamingAssets/Scenarios/aren.scenario 1 8` → **8 batallas completas, 3–5**; 1,50 viajes y 1,50 vueltas de camión por partida
 
 ## Siguiente acción
 
-Continuar con la siguiente tarea desbloqueada.
-
-Siguiente tarea seleccionable: ninguna; revisar bloqueos
+Abrir Arén en Unity y seguir la ruta manual del informe: altura, tres puentes, acceso peatonal y de camiones, interiores y ausencia de duplicados. Conservar F01-001 pendiente hasta prueba visual, build y benchmark.

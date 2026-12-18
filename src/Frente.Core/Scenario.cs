@@ -138,12 +138,27 @@ namespace Frente.Core
             Y1 = y1;
             Turn = turn;
         }
+
+        /// <summary>El puente cubre un cauce en una sola dirección, con 0,6 m para el radio del soldado.</summary>
+        public bool Crosses(Obstacle water, out bool northSouth)
+        {
+            // Un puente norte-sur cruza en y y comparte una franja transitable en x.
+            // Puede empezar exactamente en el borde del rectángulo: su plataforma sigue en el siguiente.
+            northSouth = Y0 <= water.Y0 + 0.600001 && Y1 >= water.Y1 - 0.600001
+                && X1 >= water.X0 && X0 <= water.X1;
+            // Uno oeste-este cruza en x y comparte una franja transitable en y.
+            bool westEast = X0 <= water.X0 + 0.600001 && X1 >= water.X1 - 0.600001
+                && Y1 >= water.Y0 && Y0 <= water.Y1;
+            return northSouth || westEast;
+        }
     }
 
     public sealed class ScenarioResult
     {
         public Scenario Scenario;
         public string Error = "";
+        /// <summary>Órdenes expandidas, conservadas solo durante la lectura de una planta.</summary>
+        internal readonly List<Scenario.ExpandedOrder> Orders = new List<Scenario.ExpandedOrder>();
     }
 
     /// <summary>
@@ -152,6 +167,14 @@ namespace Frente.Core
     /// </summary>
     public sealed class Scenario
     {
+        internal sealed class ExpandedOrder
+        {
+            public string[] Words;
+            public string Line;
+            public string Source;
+            public int Number;
+        }
+
         public const int Version = 1;
 
         public string Name = "";
@@ -175,6 +198,11 @@ namespace Frente.Core
         public readonly List<string> Features = new List<string>();
         /// <summary>Ropaje a ras de suelo: no ocupa sitio en el núcleo y puede ir en cualquier parte.</summary>
         public static readonly string[] GroundDress = { "road", "path", "rails", "platform", "field", "vines", "olives", "orchard", "plaza", "bridge", "railbridge", "footbridge", "rocks", "trees", "beds" };
+        /// <summary>Pasos fluviales: además de dibujarse, abren la única franja transitable del agua que cruzan.</summary>
+        public static bool IsBridge(string kind)
+        {
+            return kind.Equals("bridge") || kind.Equals("railbridge") || kind.Equals("footbridge");
+        }
         /// <summary>Ropaje de un cuerpo: debe coincidir con un 'wall', un 'cover' o una casa del escenario.</summary>
         public static readonly string[] SolidDress = { "station", "locomotive", "wagon", "factory", "chimney", "mill", "watermill", "warehouse", "castle", "tower", "citywall", "hospital", "chapel", "workshop", "sawmill", "tank", "stable", "tall", "ruin", "tent", "crates", "machinery", "well" };
         /// <summary>Barricadas rompibles, sin reflejar.</summary>
@@ -201,29 +229,129 @@ namespace Frente.Core
 
         public static ScenarioResult Read(string text)
         {
+            return Read(text, null);
+        }
+
+        /// <summary>
+        /// Lee un escenario y resuelve sus plantas 'include' desde la carpeta del archivo.
+        /// El resolver recibe una ruta relativa segura y devuelve su contenido; la ruta sirve para anidar y detectar ciclos.
+        /// El escenario serializado conserva las órdenes expandidas: cargar una batalla no necesita los archivos originales.
+        /// </summary>
+        public static ScenarioResult Read(string text, Func<string, string> include)
+        {
+            return Read(text, include, null, new List<string>());
+        }
+
+        private static string IncludePath(string source, string name, out string error)
+        {
+            string relative = name.Replace('\\', '/');
+            if (relative.Length == 0 || relative[0] == '/' || relative.IndexOf(':') >= 0 || relative.IndexOf('\0') >= 0)
+            {
+                error = "la ruta de include debe ser relativa y quedar dentro de la carpeta del escenario";
+                return null;
+            }
+            int slash = source == null ? -1 : source.LastIndexOf('/');
+            string parent = slash < 0 ? "" : source.Substring(0, slash + 1);
+            List<string> parts = new List<string>();
+            foreach (string part in TextTools.Cut(parent + relative, "/"))
+            {
+                if (part.Equals("") || part.Equals(".")) continue;
+                if (part.Equals(".."))
+                {
+                    if (parts.Count == 0)
+                    {
+                        error = "la ruta de include debe ser relativa y quedar dentro de la carpeta del escenario";
+                        return null;
+                    }
+                    parts.RemoveAt(parts.Count - 1);
+                }
+                else parts.Add(part);
+            }
+            error = "";
+            return string.Join("/", parts.ToArray());
+        }
+
+        private static ScenarioResult Read(string text, Func<string, string> include, string source, List<string> ancestors)
+        {
             ScenarioResult result = new ScenarioResult();
             Scenario s = new Scenario();
             string[] lines = TextTools.Cut(text, "\n");
             bool versioned = false;
+            List<string> children = new List<string>(ancestors);
+            if (source != null) children.Add(source);
+            List<ExpandedOrder> orders = result.Orders;
             for (int n = 0; n < lines.Length; n++)
             {
                 string[] w = TextTools.Words(lines[n]);
                 if (w.Length == 0 || w[0].StartsWith("#")) continue;
-                string problem;
                 if (!versioned)
                 {
                     bool known = w[0].Equals("version") && w.Length == 2 && TextTools.Number(w[1]) == Version;
-                    problem = known ? "" : "la primera orden debe ser 'version " + Version + "'";
-                    versioned = known;
+                    if (known)
+                    {
+                        if (source != null)
+                        {
+                            result.Error = source + ", línea " + (n + 1) + ": una planta no repite la orden 'version'; solo la lleva el escenario raíz";
+                            return result;
+                        }
+                        versioned = true;
+                        continue;
+                    }
+                    if (source == null)
+                    {
+                        result.Error = "línea " + (n + 1) + ": la primera orden debe ser 'version " + Version + "'";
+                        return result;
+                    }
+                    // Las plantas contienen órdenes, no una cabecera de escenario independiente.
+                    versioned = true;
                 }
+                if (!w[0].Equals("include"))
+                {
+                    orders.Add(new ExpandedOrder { Words = w, Line = lines[n].Trim(), Source = source, Number = n + 1 });
+                    continue;
+                }
+                string problem = null;
+                if (include == null) problem = "este escenario no tiene carpeta para resolver 'include'";
+                else if (w.Length != 2) problem = "se esperaba: include archivo.inc";
                 else
                 {
-                    problem = s.Apply(w, lines[n].Trim());
+                    string pathError;
+                    string child = IncludePath(source, w[1], out pathError);
+                    if (child == null) problem = pathError;
+                    else if (children.Contains(child)) problem = "include circular: " + child;
+                    else
+                    {
+                        string contents = null;
+                        try { contents = include(child); }
+                        catch (System.Exception e) when (e is System.IO.IOException || e is System.UnauthorizedAccessException || e is System.ArgumentException || e is System.NotSupportedException)
+                        {
+                            contents = null;
+                        }
+                        if (contents == null) problem = "no se puede leer la planta " + child;
+                        else
+                        {
+                            ScenarioResult nested = Read(contents, include, child, children);
+                            if (!nested.Error.Equals(""))
+                            {
+                                result.Error = source == null ? nested.Error : source + " -> " + nested.Error;
+                                return result;
+                            }
+                            orders.AddRange(nested.Orders);
+                            continue;
+                        }
+                    }
                 }
-                if (problem.Equals("")) continue;
-                result.Error = "línea " + (n + 1) + ": " + problem;
+                result.Error = (source == null ? "" : source + ", ") + "línea " + (n + 1) + ": " + problem;
                 return result;
             }
+            foreach (ExpandedOrder order in orders)
+            {
+                string problem = s.Apply(order.Words, order.Line);
+                if (problem.Equals("")) continue;
+                result.Error = (order.Source == null ? "" : order.Source + ", ") + "línea " + order.Number + ": " + problem;
+                return result;
+            }
+            if (source != null) return result;
             result.Error = versioned ? s.Validate() : "el escenario está vacío";
             if (result.Error.Equals("")) result.Scenario = s;
             return result;
@@ -671,7 +799,37 @@ namespace Frente.Core
                 foreach (House h in Houses) body |= h.X0 == d.X0 && h.Y0 == d.Y0 && h.X1 == d.X1 && h.Y1 == d.Y1;
                 if (!body) return "el ropaje " + d.Kind + " en " + Plain(d.X0) + " " + Plain(d.Y0) + " no coincide con ningún muro, cobertura ni casa";
             }
+            List<Obstacle> waterways = new List<Obstacle>();
+            foreach (Obstacle p in Pieces) if (p.Water) waterways.Add(p);
+            foreach (Dressing bridge in Dresses)
+            {
+                if (!IsBridge(bridge.Kind)) continue;
+                int crossed = 0;
+                foreach (Obstacle water in waterways)
+                {
+                    bool northSouth;
+                    if (!bridge.Crosses(water, out northSouth)) continue;
+                    if (bridge.Turn != 0.0) return "un puente debe ser perpendicular al cauce y no tener giro";
+                    crossed++;
+                }
+                if (crossed == 0) return "el puente " + bridge.Kind + " [" + Plain(bridge.X0) + "," + Plain(bridge.Y0) + " a " + Plain(bridge.X1) + "," + Plain(bridge.Y1) + "] no cubre el cauce de una orilla a la otra (tramos: " + waterways.Count + ")";
+            }
+            foreach (Obstacle water in waterways)
+            {
+                int crossings = 0;
+                foreach (Dressing bridge in Dresses)
+                {
+                    bool northSouth;
+                    if (IsBridge(bridge.Kind) && bridge.Crosses(water, out northSouth)) crossings++;
+                }
+                if (crossings == 0) return "hay un tramo de río sin ningún puente que lo cruce";
+            }
             World world = CreateWorld();
+            foreach (Obstacle water in world.Obstacles)
+            {
+                if (!water.Water) continue;
+                if (water.X1 - water.X0 <= 1.3 || water.Y1 - water.Y0 <= 1.3) return "el agua queda con un corte demasiado estrecho: revisa los puentes";
+            }
             foreach (Vehicle v in world.Vehicles)
             {
                 if (Vehicle.Blocked(world, v.X, v.Y, v.Heading)) return "el camión en " + Plain(v.X) + " " + Plain(v.Y) + " toca un muro o se sale del mapa";
@@ -754,22 +912,29 @@ namespace Frente.Core
                 breakables[b] = new Breakable(new Obstacle(o.X0, o.Y0, o.X1, o.Y1, o.Tall), o.Tall, BreakableStates[b]);
                 if (Mirror) breakables[Breakables.Count + b] = new Breakable(new Obstacle(Width - o.X1, Height - o.Y1, Width - o.X0, Height - o.Y0, o.Tall), o.Tall, BreakableStates[b]);
             }
-            Obstacle[] obstacles = new Obstacle[Pieces.Count * copies + walls.Count + barricades.Length + sandbags.Length + breakables.Length];
-            int i = 0;
+            List<Obstacle> geometry = new List<Obstacle>();
             foreach (Obstacle o in Pieces)
             {
-                obstacles[i] = new Obstacle(o.X0, o.Y0, o.X1, o.Y1, o.Tall) { Water = o.Water };
-                if (Mirror) obstacles[Pieces.Count + i] = new Obstacle(Width - o.X1, Height - o.Y1, Width - o.X0, Height - o.Y0, o.Tall) { Water = o.Water };
-                i++;
+                geometry.AddRange(WaterSegments(o, false));
+                if (Mirror)
+                {
+                    Obstacle reflected = new Obstacle(Width - o.X1, Height - o.Y1, Width - o.X0, Height - o.Y0, o.Tall) { Water = o.Water };
+                    geometry.AddRange(WaterSegments(reflected, true));
+                }
             }
-            // Los muros de las casas van al final: las piezas sueltas conservan su orden de siempre.
-            for (int k = 0; k < walls.Count; k++) obstacles[Pieces.Count * copies + k] = walls[k];
-            // Y las barricadas detrás de todo: la misma caja que rompe la simulación.
-            for (int k = 0; k < barricades.Length; k++) obstacles[Pieces.Count * copies + walls.Count + k] = barricades[k].Body;
-            // F03-034: los sacos al final de todo, abiertos (sin levantar) hasta que un Ingeniero los construya.
-            for (int k = 0; k < sandbags.Length; k++) obstacles[Pieces.Count * copies + walls.Count + barricades.Length + k] = sandbags[k].Body;
-            // Revisión 5: y los muros destructibles detrás de los sacos.
-            for (int k = 0; k < breakables.Length; k++) obstacles[Pieces.Count * copies + walls.Count + barricades.Length + sandbags.Length + k] = breakables[k].Body;
+            foreach (Dressing original in Dresses)
+            {
+                if (original.Kind.Equals("bridge") || !IsBridge(original.Kind)) continue;
+                geometry.Add(new Obstacle(original.X0, original.Y0, original.X1, original.Y1, false) { PedestrianOnly = true });
+                if (Mirror) geometry.Add(new Obstacle(Width - original.X1, Height - original.Y1, Width - original.X0, Height - original.Y0, false) { PedestrianOnly = true });
+            }
+            // Casas y estructuras usan exactamente la misma instancia que el resto de la simulación.
+            geometry.AddRange(walls);
+            foreach (Barricade b in barricades) geometry.Add(b.Body);
+            foreach (Sandbags b in sandbags) geometry.Add(b.Body);
+            foreach (Breakable b in breakables) geometry.Add(b.Body);
+            Obstacle[] obstacles = geometry.ToArray();
+            int i = 0;
             Sector[] sectors = new Sector[Sectors.Count];
             i = 0;
             foreach (Sector s in Sectors)
@@ -809,6 +974,62 @@ namespace Frente.Core
             world.BaseX[0] = Base0;
             world.BaseX[1] = Base1;
             return world;
+        }
+
+        /// <summary>
+        /// Recorta un cauce bajo los puentes. La franja libre deja margen para el cuerpo, pero no cambia los
+        /// datos del archivo: volver a leer o escribir el escenario produce exactamente el mismo mundo.
+        /// </summary>
+        private IEnumerable<Obstacle> WaterSegments(Obstacle water, bool mirror)
+        {
+            if (!water.Water)
+            {
+                yield return new Obstacle(water.X0, water.Y0, water.X1, water.Y1, water.Tall);
+                yield break;
+            }
+            double width = Width;
+            double height = Height;
+            List<Dressing> bridges = new List<Dressing>();
+            foreach (Dressing original in Dresses)
+            {
+                if (!IsBridge(original.Kind)) continue;
+                Dressing b = mirror
+                    ? new Dressing(original.Kind, width - original.X1, height - original.Y1, width - original.X0, height - original.Y0, original.Turn)
+                    : original;
+                // Margen de 0,6 m: el radio del soldado nunca le permite entrar en el cauce.
+                bool northSouth;
+                if (b.Crosses(water, out northSouth)) bridges.Add(b);
+            }
+            List<Obstacle> spans = new List<Obstacle> { water };
+            foreach (Dressing bridge in bridges)
+            {
+                bool northSouth;
+                bridge.Crosses(water, out northSouth);
+                double a0 = northSouth ? bridge.X0 : bridge.Y0;
+                double a1 = northSouth ? bridge.X1 : bridge.Y1;
+                double p0 = northSouth ? water.X0 : water.Y0;
+                double p1 = northSouth ? water.X1 : water.Y1;
+                double lo = System.Math.Min(p1, System.Math.Max(p0, a0 - 0.6));
+                double hi = System.Math.Min(p1, System.Math.Max(p0, a1 + 0.6));
+                List<Obstacle> next = new List<Obstacle>();
+                foreach (Obstacle span in spans)
+                {
+                    double from = northSouth ? span.X0 : span.Y0;
+                    double to = northSouth ? span.X1 : span.Y1;
+                    if (lo <= from && hi >= to) continue;
+                    if (lo > from && lo < to) next.Add(northSouth
+                        ? new Obstacle(span.X0, span.Y0, lo, span.Y1, false) { Water = true }
+                        : new Obstacle(span.X0, span.Y0, span.X1, lo, false) { Water = true });
+                    if (hi > from && hi < to) next.Add(northSouth
+                        ? new Obstacle(hi, span.Y0, span.X1, span.Y1, false) { Water = true }
+                        : new Obstacle(span.X0, hi, span.X1, span.Y1, false) { Water = true });
+                }
+                spans = next;
+            }
+            foreach (Obstacle span in spans)
+            {
+                if (span.X1 - span.X0 > 0.05 && span.Y1 - span.Y0 > 0.05) yield return span;
+            }
         }
 
         /// <summary>Rumbo en grados del escenario (0 hacia +y, 90 hacia +x) a radianes del núcleo (0 hacia +x).</summary>

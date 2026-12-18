@@ -230,7 +230,7 @@ namespace Frente.Game
                 Watched = -1;
                 Yaw = 180f - (float)point.Heading;
                 Pitch = (float)point.Pitch;
-                cam.transform.position = new Vector3((float)point.X, (float)point.Height, (float)(session.Sim.World.Height - point.Y));
+                cam.transform.position = session.ToWorld(point.X, point.Y) + Vector3.up * (float)point.Height;
                 cam.transform.rotation = Quaternion.Euler(Pitch, Yaw, 0f);
                 session.Say("Cámara " + (i + 1) + ": " + point.Name);
             }
@@ -491,13 +491,13 @@ namespace Frente.Game
             {
                 if (o.Open || !o.Tall) continue;
                 if (ex < o.X0 - EaveMargin || ex > o.X1 + EaveMargin || ey < o.Y0 - EaveMargin || ey > o.Y1 + EaveMargin) continue;
-                result.y = Mathf.Min(result.y, EaveCameraHeight);
+                result.y = Mathf.Min(result.y, (float)world.Ground(ex, ey) + EaveCameraHeight);
             }
             // Dentro de una casa la cámara no sube por encima de los dinteles ni atraviesa el tejado.
             double ry = world.Height - result.z;
             foreach (House h in world.Houses)
             {
-                if (h.Inside(result.x, ry)) result.y = Mathf.Min(result.y, 2.6f);
+                if (h.Inside(result.x, ry)) result.y = Mathf.Min(result.y, (float)world.Ground(result.x, ry) + 2.6f);
             }
             return result;
         }

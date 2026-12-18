@@ -10,6 +10,25 @@ Cada `.scenario` de `game/Assets/StreamingAssets/Scenarios/` aparece solo en el 
 | `belchite_plaza` | Conquista 32 contra 32 con plaza, ruinas y patios. Geometría provisional de juego |
 | `offensive_32` | Ofensiva en tres fases |
 | `assault_10` | Asalto: una sola fase |
+| `aren` | Arén, diseño provisional no histórico: río, relieve, cinco sectores y tres puentes. Su planta compartida es `aren_layout.inc` |
+
+## Plantas compartidas
+
+`include archivo.inc` inserta las órdenes de otra planta en ese punto. La ruta es relativa al archivo que contiene la orden y no puede salir de la carpeta de escenarios. Solo el `.scenario` raíz lleva `version 1`; una planta contiene órdenes, no otro escenario completo. Se permiten plantas anidadas y se rechazan ciclos, archivos ausentes y límites superados. El guardado conserva las órdenes expandidas, así que no necesita las plantas al cargar.
+
+## Relieve, agua y ficha
+
+| Orden | Significado |
+|---|---|
+| `include planta.inc` | Comparte geometría y metadatos entre varios modos |
+| `map Nombre` | Agrupa los escenarios del mismo mapa en la ficha del menú |
+| `about Texto` | Descripción provisional del mapa; no es una fuente histórica |
+| `feature Texto` | Rasgo visible en la ficha; debe describir lo implementado, no una propuesta |
+| `mesa x y radio_llano radio_base altura` | Meseta con pendiente; la misma altura se usa en visión y presentación |
+| `water x y ancho alto` | Cauce infranqueable que no tapa la vista ni da cobertura |
+| `dress tipo x y ancho alto [giro]` | Atrezo de suelo o acabado de una huella. Los tipos `bridge`, `railbridge` y `footbridge` abren el agua bajo la plataforma |
+
+Un puente debe cruzar el cauce longitudinalmente y compartir una franja transitable con él. Puede conectar rectángulos contiguos. La infantería usa los tres tipos; los camiones solo pasan por `bridge`. `footbridge` y `railbridge` bloquean a los camiones en rejilla y en colisión, sin bloquear a los soldados. Un cuerpo con acabado sólido debe coincidir exactamente con un `wall`, `cover` o `house`.
 
 ## Órdenes
 

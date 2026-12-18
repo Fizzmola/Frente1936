@@ -16,6 +16,22 @@ namespace Frente.Headless
             return (total / (double)Math.Max(1, count)).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
         }
 
+        /// <summary>Lee el escenario desde su carpeta, resolviendo plantas relativas sin salir de ella.</summary>
+        private static ScenarioResult ReadScenario(string path)
+        {
+            string folder = Path.GetDirectoryName(Path.GetFullPath(path));
+            ScenarioResult read = null;
+            string error = "";
+            read = Scenario.Read(File.ReadAllText(path), relative =>
+            {
+                try { return File.ReadAllText(Path.GetFullPath(Path.Combine(folder, relative))); }
+                catch (IOException e) { error = e.Message; return null; }
+                catch (UnauthorizedAccessException e) { error = e.Message; return null; }
+            });
+            if (read.Scenario == null && !string.IsNullOrEmpty(error) && read.Error.Contains("no se puede leer")) read.Error += ": " + error;
+            return read;
+        }
+
         private static int Percent(double part, double total)
         {
             return total <= 0.0 ? 0 : (int)(100.0 * part / total + 0.5);
@@ -34,7 +50,7 @@ namespace Frente.Headless
             choice = sized[0];
             int perSide = sized.Length > 1 ? int.Parse(sized[1]) : 0;
             bool preset = choice.Equals("10") || choice.Equals("32");
-            string text = preset ? "" : File.ReadAllText(choice);
+            string scenarioPath = preset ? "" : Path.GetFullPath(choice);
             long firstSeed = args.Length > 1 ? long.Parse(args[1]) : 1L;
             int count = args.Length > 2 ? int.Parse(args[2]) : 1;
             int[] wins = new int[3];
@@ -70,7 +86,7 @@ namespace Frente.Headless
                 }
                 else
                 {
-                    ScenarioResult read = Scenario.Read(text);
+                    ScenarioResult read = ReadScenario(scenarioPath);
                     if (read.Scenario == null)
                     {
                         Console.WriteLine("Escenario no válido. " + read.Error);

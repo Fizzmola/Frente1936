@@ -498,12 +498,19 @@ namespace Frente.Game
             Sky();
             GameObject land = new GameObject("Terreno");
             land.transform.SetParent(root.transform, false);
-            land.AddComponent<MeshFilter>().sharedMesh = Shapes.Terrain(w, h, 420f, 9f, 7);
-            land.AddComponent<MeshRenderer>().sharedMaterial = dryGrass;
-            // El campo de juego, de tierra pisada, sobre el pasto. El borde ya no es un rectángulo:
-            // la losa queda algo dentro y una orla de manchas irregulares la funde con el campo.
-            Static(Shapes.Cube, new Vector3(w / 2f, -0.04f, h / 2f), Quaternion.identity, new Vector3(w + 2f, 0.1f, h + 2f), ground);
-            FrayedEdge(w, h);
+            land.AddComponent<MeshFilter>().sharedMesh = world.Mesas.Length == 0 ? Shapes.Terrain(w, h, 420f, 9f, 7) : Shapes.Relief(world, 420f, (float)World.CellSize, 7);
+            land.AddComponent<MeshRenderer>().sharedMaterial = world.Mesas.Length == 0 ? dryGrass : ground;
+            // Sin relieve se mantiene la losa original; con relieve, la malla es el suelo de todos los objetos.
+            if (world.Mesas.Length == 0)
+            {
+                Static(Shapes.Cube, new Vector3(w / 2f, -0.04f, h / 2f), Quaternion.identity, new Vector3(w + 2f, 0.1f, h + 2f), ground);
+                FrayedEdge(w, h);
+            }
+            ScenarioDressing(world);
+            foreach (Obstacle water in world.Obstacles)
+            {
+                if (water.Water) Water(water);
+            }
 
             // La Vega tiene su propio trazado (calles mayores, callejones y caminos); los demás, un camino por los sectores.
             if (vega) VegaRoadsAndFields();
@@ -521,13 +528,17 @@ namespace Frente.Game
                 if (IsSandbagBody(world, o)) continue;
                 // Revisión 5: muros y vallas destructibles, con sus variantes por estado (BuildBreakables).
                 if (IsBreakableBody(world, o)) continue;
+                // El agua se dibuja aparte, con sus pasos recortados por el núcleo.
+                if (o.Water) continue;
                 double cx = (o.X0 + o.X1) / 2.0, cy = (o.Y0 + o.Y1) / 2.0;
-                if (o.Tall && ((vega && LandmarkAt(cx, cy) == "Iglesia")
+                if (o.Tall && !belchite && DressingAt(cx, cy, "chapel"))
+                    Church(session.ToWorld(cx, cy), (float)(o.X1 - o.X0), (float)(o.Y1 - o.Y0));
+                else if (o.Tall && ((vega && LandmarkAt(cx, cy) == "Iglesia")
                     || (village && o.X0 == 74 && o.Y0 == 70 && o.X1 == 90 && o.Y1 == 90)))
                     Church(session.ToWorld(cx, cy), (float)(o.X1 - o.X0), (float)(o.Y1 - o.Y0));
                 else if (o.Tall && belchite) BelchiteBuilding(o);
-                else if (o.Tall) Building(o, village ? belchitePlaster : null);
-                else Cover(o);
+                else if (o.Tall && !SolidDressingAt(cx, cy)) Building(o, village ? belchitePlaster : null);
+                else if (!o.Tall && !SolidDressingAt(cx, cy)) Cover(o);
             }
             Countryside(w, h);
             Scrub(world);
@@ -675,7 +686,7 @@ namespace Frente.Game
                 streets.Add(a);
                 streets.Add(b);
                 Vector3 mid = (a + b) / 2f;
-                mid.y = 0.015f;
+                mid.y += 0.015f;
                 float length = Vector3.Distance(a, b);
                 Quaternion turn = Quaternion.Euler(0f, Mathf.Atan2(b.x - a.x, b.z - a.z) * Mathf.Rad2Deg, 0f);
                 Static(Shapes.Cube, mid, turn, new Vector3(6.4f, 0.04f, length + 4f), road);
@@ -695,8 +706,13 @@ namespace Frente.Game
             streets.Add(a);
             streets.Add(b);
             Vector3 mid = (a + b) / 2f;
-            mid.y = 0.015f;
             float length = Vector3.Distance(a, b);
+            if (session.Sim.World.Mesas.Length > 0)
+            {
+                Static(Shapes.Ribbon(session.Sim.World, ax, ay, bx, by, width, 0.015f), Vector3.zero, Quaternion.identity, Vector3.one, surface);
+                return;
+            }
+            mid.y = 0.015f;
             Quaternion turn = Quaternion.Euler(0f, Mathf.Atan2(b.x - a.x, b.z - a.z) * Mathf.Rad2Deg, 0f);
             Static(Shapes.Cube, mid, turn, new Vector3(width, 0.04f, length + width * 0.6f), surface);
             Static(Shapes.Cube, mid + turn * new Vector3(-width / 2f + 0.2f, 0.006f, 0f), turn, new Vector3(0.4f, 0.04f, length + width * 0.6f), verge);

@@ -110,6 +110,13 @@ namespace Frente.Game
             return File.Exists(SavePath());
         }
 
+        /// <summary>Lee un escenario de disco y sus plantas relativas, sin permitir salidas de su carpeta.</summary>
+        private static ScenarioResult ReadScenario(string path)
+        {
+            string folder = Path.GetFullPath(Path.GetDirectoryName(path));
+            return Scenario.Read(File.ReadAllText(path), relative => File.ReadAllText(Path.GetFullPath(Path.Combine(folder, relative))));
+        }
+
         /// <summary>Escenarios válidos de la carpeta de datos. Los que fallan se avisan y se omiten.</summary>
         public List<Scenario> ListScenarios()
         {
@@ -123,7 +130,7 @@ namespace Frente.Game
             Array.Sort(files, string.CompareOrdinal);
             foreach (string file in files)
             {
-                ScenarioResult read = Scenario.Read(File.ReadAllText(file));
+                ScenarioResult read = ReadScenario(file);
                 // El campo de entrenamiento tiene su propia entrada en el menú.
                 if (read.Scenario != null && read.Scenario.Config.Training) continue;
                 if (read.Scenario != null) found.Add(read.Scenario);
@@ -141,7 +148,7 @@ namespace Frente.Game
                 Message = "Falta training.scenario en la carpeta de escenarios.";
                 return null;
             }
-            ScenarioResult read = Scenario.Read(File.ReadAllText(file));
+            ScenarioResult read = ReadScenario(file);
             if (read.Scenario == null) Message = "training.scenario: " + read.Error;
             return read.Scenario;
         }
@@ -342,10 +349,23 @@ namespace Frente.Game
             if (BattleStarted != null) BattleStarted();
         }
 
-        /// <summary>El plano del núcleo (x, y) pasa a ser (x, z), con el norte hacia arriba.</summary>
+        /// <summary>
+        /// El plano del núcleo (x, y) pasa a ser (x, z), con el norte hacia arriba.
+        /// El suelo usa la misma rejilla que la vista del núcleo: edificios, atrezo, soldados y camiones
+        /// no pueden quedar enterrados o flotando por aplicar cada uno su propia altura.
+        /// </summary>
         public Vector3 ToWorld(double x, double y)
         {
-            return new Vector3((float)x, 0f, (float)(Sim.World.Height - y));
+            return new Vector3((float)x, (float)Sim.World.Ground(x, y), (float)(Sim.World.Height - y));
+        }
+
+        /// <summary>Una posición ya transformada se adapta al relieve conservando su desplazamiento vertical.</summary>
+        public Vector3 OnGround(Vector3 position, float aboveGround)
+        {
+            double x = position.x;
+            double y = Sim.World.Height - position.z;
+            position.y = (float)Sim.World.Ground(x, y) + aboveGround;
+            return position;
         }
 
         public Vector3 PositionOf(int soldierId)

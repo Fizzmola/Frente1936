@@ -168,6 +168,11 @@ Resultados esperados y límites de cada punto: [VALIDATION.md](VALIDATION.md), s
 - Que el `.meta` escrito a mano para `BattlefieldView.Trucks.cs` se importe bien.
 - Que una preferencia de teclas antigua tome **E** para el camión.
 
+- **Revisión 6, Arén** (18-12-2026, rama `fix/revision-jugable-pueblo`).
+  - Hecho: planta compartida `aren_layout.inc`, `include` seguro y expandido al guardar; ficha de mapas; río con tres pasos peatonales validados; relieve compartido por visión y presentación; agua y atrezo en Unity; paso de camiones solo por el puente de piedra; 76 cuerpos de edificio, 37 accesibles.
+  - Verificado: **145/145 pruebas**, compilación contra firmas de Unity sin avisos y ocho batallas autónomas completas (3–5).
+  - Pendiente: revisión visual y sonora de Arén en Unity, especialmente altura, puentes, interiores y duplicados. No es una reconstrucción histórica ni el concepto V2 de 600 m. Ruta y límites: [informe de revisión 6](evidence/revision6-aren.md).
+
 ## Bloques siguientes
 
 - **Bloque 2, interiores y destrucción:** hecho en la nube (F03-017 a F03-021). Falta la revisión visual del recorrido anterior.
