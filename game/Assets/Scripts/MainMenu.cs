@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Frente.Core;
 using UnityEngine;
 
@@ -10,7 +10,7 @@ namespace Frente.Game
     /// </summary>
     public sealed class MainMenu : MonoBehaviour
     {
-        private enum Page { Home, Custom, Training, Profile, Stats, History, Settings, Credits }
+        private enum Page { Home, Custom, Maps, Training, Profile, Stats, History, Settings, Credits }
 
         private static readonly string[] ClassBriefs =
         {
@@ -99,6 +99,7 @@ namespace Frente.Game
             {
                 case Page.Home: Home(width); break;
                 case Page.Custom: Custom(content); break;
+                case Page.Maps: Maps(content); break;
                 case Page.Training: Training(content); break;
                 case Page.Profile: Profile(content); break;
                 case Page.Stats: Stats(content); break;
@@ -135,6 +136,8 @@ namespace Frente.Game
             if (Look.Button(new Rect(x, y, w, h + 8f), "JUGAR", false, false, Look.Heading)) QuickBattle();
             y += h + 8f + gap;
             if (Look.Button(new Rect(x, y, w, h), "Partida personalizada", page == Page.Custom)) Open(Page.Custom);
+            y += h + gap;
+            if (Look.Button(new Rect(x, y, w, h), "Mapas", page == Page.Maps)) Open(Page.Maps);
             y += h + gap;
             if (Look.Button(new Rect(x, y, w, h), "Campo de entrenamiento", page == Page.Training)) Open(Page.Training);
             y += h + gap;
@@ -368,9 +371,19 @@ namespace Frente.Game
             float oy = r.y + (r.height - (float)preview.Height * k) / 2f;
             Look.Fill(new Rect(ox, oy, 6f, (float)preview.Height * k), Look.Side[0]);
             Look.Fill(new Rect(ox + (float)preview.Width * k - 6f, oy, 6f, (float)preview.Height * k), Look.Side[1]);
+            // Revisión 6: lomas como manchas más claras, de la base a lo llano.
+            foreach (Mesa m in preview.Mesas)
+            {
+                foreach (double radius in new[] { m.Base, (m.Base + m.Top) / 2.0, m.Top })
+                {
+                    float rad = (float)radius * k;
+                    Look.Fill(new Rect(ox + (float)m.X * k - rad, oy + (float)m.Y * k - rad, rad * 2f, rad * 2f), new Color(0.75f, 0.68f, 0.5f, 0.12f));
+                }
+            }
             foreach (Obstacle o in preview.Obstacles)
             {
-                Look.Fill(new Rect(ox + (float)o.X0 * k, oy + (float)o.Y0 * k, Mathf.Max(1.5f, (float)(o.X1 - o.X0) * k), Mathf.Max(1.5f, (float)(o.Y1 - o.Y0) * k)), o.Tall ? new Color(0.25f, 0.2f, 0.15f) : new Color(0.4f, 0.34f, 0.24f));
+                Color tone = o.Water ? new Color(0.24f, 0.38f, 0.48f) : o.Tall ? new Color(0.25f, 0.2f, 0.15f) : new Color(0.4f, 0.34f, 0.24f);
+                Look.Fill(new Rect(ox + (float)o.X0 * k, oy + (float)o.Y0 * k, Mathf.Max(1.5f, (float)(o.X1 - o.X0) * k), Mathf.Max(1.5f, (float)(o.Y1 - o.Y0) * k)), tone);
             }
             foreach (Sector sec in preview.Sectors)
             {
@@ -408,6 +421,83 @@ namespace Frente.Game
             scenarios = null;
             page = Page.Home;
             session.StartBattle(scenario, spectator ? -1 : side);
+        }
+
+        // ---- mapas ---------------------------------------------------------------
+
+        private int mapCard;
+
+        /// <summary>
+        /// Revisión 6: ficha de cada mapa (plano, tamaño, modos, combatientes y rasgos), leída de los escenarios.
+        /// Un mapa nuevo solo necesita sus archivos .scenario con 'map', 'about' y 'feature'.
+        /// </summary>
+        private void Maps(Rect area)
+        {
+            LoadScenarios();
+            Look.Panel(area);
+            List<string> names = new List<string>();
+            foreach (Scenario s in scenarios)
+            {
+                if (s.Config.Training) continue;
+                string n = GameSession.MapName(s);
+                if (!names.Contains(n)) names.Add(n);
+            }
+            if (names.Count == 0)
+            {
+                Look.Text(Inset(area, 24f), "No hay escenarios válidos. " + session.Message, Look.Body, Look.Bad);
+                return;
+            }
+            mapCard = Mathf.Clamp(mapCard, 0, names.Count - 1);
+            float x = area.x + 24f;
+            float y = area.y + 20f;
+            Look.Text(new Rect(x, y, 400f, 30f), "MAPAS", Look.Heading, Look.Paper);
+            const float listWidth = 250f;
+            for (int i = 0; i < names.Count; i++)
+            {
+                if (Look.Button(new Rect(x, y + 44f + i * 40f, listWidth, 34f), names[i], i == mapCard, false, Look.Small)) mapCard = i;
+            }
+            string name = names[mapCard];
+            List<int> family = new List<int>();
+            for (int i = 0; i < scenarios.Count; i++)
+            {
+                if (!scenarios[i].Config.Training && GameSession.MapName(scenarios[i]) == name) family.Add(i);
+            }
+            int main = family[0];
+            foreach (int i in family) if (GameSession.ModeName(scenarios[i]) == "Conquista") { main = i; break; }
+            Scenario chosen = scenarios[main];
+            float cx = x + listWidth + 20f;
+            float cw = area.xMax - 24f - cx;
+            Look.Text(new Rect(cx, y, cw, 30f), name.ToUpper(), Look.Heading, Look.Gold);
+            MapPreview(new Rect(cx, y + 40f, cw, 250f), chosen);
+            float ty = y + 300f;
+            List<string> modesHere = new List<string>();
+            foreach (int i in family)
+            {
+                Scenario s = scenarios[i];
+                string m = GameSession.ModeName(s) + " (" + s.Sectors.Count + " sectores)";
+                if (!modesHere.Contains(m)) modesHere.Add(m);
+            }
+            string facts = "Tamaño: " + Mathf.RoundToInt((float)chosen.Width) + " × " + Mathf.RoundToInt((float)chosen.Height) + " m"
+                + "\nModos: " + string.Join(" · ", modesHere.ToArray())
+                + "\nCombatientes recomendados: " + chosen.Config.Size0 + " contra " + chosen.Config.Size1
+                + (chosen.Mesas.Count > 0 ? " · relieve con " + chosen.Mesas.Count + " lomas" : " · terreno llano");
+            Look.Text(new Rect(cx, ty, cw, 66f), facts, Look.Small, Look.Paper);
+            ty += 70f;
+            if (!string.IsNullOrEmpty(chosen.About))
+            {
+                Look.Text(new Rect(cx, ty, cw, 66f), chosen.About, Look.Small, Look.PaperDim);
+                ty += 70f;
+            }
+            string features = "";
+            foreach (string f in chosen.Features) features += "· " + f + "\n";
+            if (features.Length > 0) Look.Text(new Rect(cx, ty, cw, area.yMax - ty - 70f), features, Look.Small, Look.PaperDim);
+            if (Look.Button(new Rect(area.xMax - 340f, area.yMax - 70f, 316f, 50f), "JUGAR EN ESTE MAPA", true, false, Look.Heading))
+            {
+                Preset(1);
+                mode = Mathf.Max(0, modes.IndexOf(GameSession.ModeName(chosen)));
+                map = Mathf.Max(0, MapsOfMode().IndexOf(main));
+                Open(Page.Custom);
+            }
         }
 
         // ---- otras páginas -----------------------------------------------------

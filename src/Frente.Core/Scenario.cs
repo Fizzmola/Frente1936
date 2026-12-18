@@ -119,6 +119,27 @@ namespace Frente.Core
         }
     }
 
+    /// <summary>Revisión 6: pieza de ropaje visual de un escenario (ver Scenario.GroundDress y SolidDress).</summary>
+    public sealed class Dressing
+    {
+        public readonly string Kind;
+        public readonly double X0;
+        public readonly double Y0;
+        public readonly double X1;
+        public readonly double Y1;
+        public readonly double Turn;
+
+        public Dressing(string kind, double x0, double y0, double x1, double y1, double turn)
+        {
+            Kind = kind;
+            X0 = x0;
+            Y0 = y0;
+            X1 = x1;
+            Y1 = y1;
+            Turn = turn;
+        }
+    }
+
     public sealed class ScenarioResult
     {
         public Scenario Scenario;
@@ -143,7 +164,19 @@ namespace Frente.Core
         public readonly List<ScenarioCamera> Cameras = new List<ScenarioCamera>();
         public readonly List<(double X, double Y, string Name)> Landmarks = new List<(double X, double Y, string Name)>();
         public readonly List<House> Houses = new List<House>();
-        public const int MaxHouses = 32;
+        public const int MaxHouses = 48;
+        /// <summary>Revisión 6: mesetas del terreno, sin reflejar.</summary>
+        public readonly List<Mesa> Mesas = new List<Mesa>();
+        /// <summary>Revisión 6: ropaje visual (vías, puentes, fábricas...) sin reflejar. Unity lo dibuja; el núcleo no lo usa.</summary>
+        public readonly List<Dressing> Dresses = new List<Dressing>();
+        /// <summary>Revisión 6: ficha del mapa para el menú. MapName agrupa los escenarios de un mismo mapa.</summary>
+        public string MapName = "";
+        public string About = "";
+        public readonly List<string> Features = new List<string>();
+        /// <summary>Ropaje a ras de suelo: no ocupa sitio en el núcleo y puede ir en cualquier parte.</summary>
+        public static readonly string[] GroundDress = { "road", "path", "rails", "platform", "field", "vines", "olives", "orchard", "plaza", "bridge", "railbridge", "footbridge", "rocks", "trees", "beds" };
+        /// <summary>Ropaje de un cuerpo: debe coincidir con un 'wall', un 'cover' o una casa del escenario.</summary>
+        public static readonly string[] SolidDress = { "station", "locomotive", "wagon", "factory", "chimney", "mill", "watermill", "warehouse", "castle", "tower", "citywall", "hospital", "chapel", "workshop", "sawmill", "tank", "stable", "tall", "ruin", "tent", "crates", "machinery", "well" };
         /// <summary>Barricadas rompibles, sin reflejar.</summary>
         public readonly List<Obstacle> Barricades = new List<Obstacle>();
         public const int MaxBarricades = 16;
@@ -243,6 +276,50 @@ namespace Frente.Core
             {
                 Mirror = true;
                 return w.Length == 2 && w[1].Equals("180") ? "" : "solo se admite: symmetry 180";
+            }
+            if (order.Equals("water"))
+            {
+                if (!Numbers(w, 1, 4) || At(w, 3) <= 0 || At(w, 4) <= 0) return "se esperaba: water x y ancho alto";
+                Obstacle river = new Obstacle(At(w, 1), At(w, 2), At(w, 1) + At(w, 3), At(w, 2) + At(w, 4), false);
+                river.Water = true;
+                Pieces.Add(river);
+                return "";
+            }
+            if (order.Equals("mesa"))
+            {
+                if (!Numbers(w, 1, 5)) return "se esperaba: mesa x y radio_llano radio_base altura";
+                if (At(w, 3) < 0 || At(w, 4) <= At(w, 3) || At(w, 4) > 400 || At(w, 5) <= 0 || At(w, 5) > 40)
+                    return "meseta imposible: radio llano menor que el de la base (hasta 400 m) y altura de 0 a 40 m";
+                Mesas.Add(new Mesa(At(w, 1), At(w, 2), At(w, 3), At(w, 4), At(w, 5)));
+                return "";
+            }
+            if (order.Equals("dress"))
+            {
+                if (w.Length < 6 || w.Length > 7 || double.IsNaN(At(w, 2)) || double.IsNaN(At(w, 3)) || double.IsNaN(At(w, 4)) || double.IsNaN(At(w, 5)))
+                    return "se esperaba: dress tipo x y ancho alto [giro]";
+                if (Array.IndexOf(GroundDress, w[1]) < 0 && Array.IndexOf(SolidDress, w[1]) < 0) return "ropaje desconocido: " + w[1];
+                if (At(w, 4) <= 0 || At(w, 5) <= 0) return "el ropaje necesita ancho y alto";
+                double turn = w.Length == 7 ? At(w, 6) : 0.0;
+                if (double.IsNaN(turn)) return "giro no numérico";
+                Dresses.Add(new Dressing(w[1], At(w, 2), At(w, 3), At(w, 2) + At(w, 4), At(w, 3) + At(w, 5), turn));
+                return "";
+            }
+            if (order.Equals("map"))
+            {
+                MapName = line.Substring(3).Trim();
+                return MapName.Equals("") ? "se esperaba: map nombre" : "";
+            }
+            if (order.Equals("about"))
+            {
+                string text = line.Substring(5).Trim();
+                About = About.Equals("") ? text : About + " " + text;
+                return "";
+            }
+            if (order.Equals("feature"))
+            {
+                if (Features.Count >= 10) return "como mucho 10 rasgos";
+                Features.Add(line.Substring(7).Trim());
+                return "";
             }
             if (order.Equals("wall") || order.Equals("cover"))
             {
@@ -581,6 +658,19 @@ namespace Frente.Core
             {
                 if (b.X0 < 0 || b.Y0 < 0 || b.X1 > Width || b.Y1 > Height) return "hay un muro destructible fuera del mapa";
             }
+            foreach (Mesa m in Mesas)
+            {
+                if (m.X < 0 || m.Y < 0 || m.X > Width || m.Y > Height) return "hay una meseta fuera del mapa";
+            }
+            foreach (Dressing d in Dresses)
+            {
+                if (d.X0 < -40 || d.Y0 < -40 || d.X1 > Width + 40 || d.Y1 > Height + 40) return "hay un ropaje " + d.Kind + " fuera del mapa";
+                if (Array.IndexOf(SolidDress, d.Kind) < 0) continue;
+                bool body = false;
+                foreach (Obstacle p in Pieces) body |= !p.Water && p.X0 == d.X0 && p.Y0 == d.Y0 && p.X1 == d.X1 && p.Y1 == d.Y1;
+                foreach (House h in Houses) body |= h.X0 == d.X0 && h.Y0 == d.Y0 && h.X1 == d.X1 && h.Y1 == d.Y1;
+                if (!body) return "el ropaje " + d.Kind + " en " + Plain(d.X0) + " " + Plain(d.Y0) + " no coincide con ningún muro, cobertura ni casa";
+            }
             World world = CreateWorld();
             foreach (Vehicle v in world.Vehicles)
             {
@@ -668,8 +758,8 @@ namespace Frente.Core
             int i = 0;
             foreach (Obstacle o in Pieces)
             {
-                obstacles[i] = new Obstacle(o.X0, o.Y0, o.X1, o.Y1, o.Tall);
-                if (Mirror) obstacles[Pieces.Count + i] = new Obstacle(Width - o.X1, Height - o.Y1, Width - o.X0, Height - o.Y0, o.Tall);
+                obstacles[i] = new Obstacle(o.X0, o.Y0, o.X1, o.Y1, o.Tall) { Water = o.Water };
+                if (Mirror) obstacles[Pieces.Count + i] = new Obstacle(Width - o.X1, Height - o.Y1, Width - o.X0, Height - o.Y0, o.Tall) { Water = o.Water };
                 i++;
             }
             // Los muros de las casas van al final: las piezas sueltas conservan su orden de siempre.
@@ -688,6 +778,14 @@ namespace Frente.Core
                 i++;
             }
             World world = new World(Width, Height, obstacles, sectors);
+            Mesa[] mesas = new Mesa[Mesas.Count * copies];
+            for (int m = 0; m < Mesas.Count; m++)
+            {
+                Mesa a = Mesas[m];
+                mesas[m] = a;
+                if (Mirror) mesas[Mesas.Count + m] = new Mesa(Width - a.X, Height - a.Y, a.Top, a.Base, a.Height);
+            }
+            world.SetRelief(mesas);
             world.Houses = houses;
             world.Barricades = barricades;
             world.Sandbags = sandbags;
@@ -748,10 +846,21 @@ namespace Frente.Core
             o.Append("version ").Append(Version).Append("\nname ").Append(s.Name);
             o.Append("\nsize ").Append(Plain(s.Width)).Append(" ").Append(Plain(s.Height)).Append("\n");
             if (s.Mirror) o.Append("symmetry 180\n");
+            if (!s.MapName.Equals("")) o.Append("map ").Append(s.MapName).Append("\n");
+            if (!s.About.Equals("")) o.Append("about ").Append(s.About).Append("\n");
+            foreach (string f in s.Features) o.Append("feature ").Append(f).Append("\n");
+            foreach (Mesa m in s.Mesas)
+                o.Append("mesa ").Append(Plain(m.X)).Append(" ").Append(Plain(m.Y)).Append(" ").Append(Plain(m.Top)).Append(" ").Append(Plain(m.Base)).Append(" ").Append(Plain(m.Height)).Append("\n");
+            foreach (Dressing d in s.Dresses)
+            {
+                o.Append("dress ").Append(d.Kind).Append(" ").Append(Plain(d.X0)).Append(" ").Append(Plain(d.Y0)).Append(" ").Append(Plain(d.X1 - d.X0)).Append(" ").Append(Plain(d.Y1 - d.Y0));
+                if (d.Turn != 0.0) o.Append(" ").Append(Plain(d.Turn));
+                o.Append("\n");
+            }
             o.Append("base ").Append(Plain(s.Base0)).Append(" ").Append(Plain(s.Base1)).Append("\n");
             foreach (Obstacle p in s.Pieces)
             {
-                o.Append(p.Tall ? "wall " : "cover ").Append(Plain(p.X0)).Append(" ").Append(Plain(p.Y0)).Append(" ");
+                o.Append(p.Water ? "water " : p.Tall ? "wall " : "cover ").Append(Plain(p.X0)).Append(" ").Append(Plain(p.Y0)).Append(" ");
                 o.Append(Plain(p.X1 - p.X0)).Append(" ").Append(Plain(p.Y1 - p.Y0)).Append("\n");
             }
             foreach (Sector q in s.Sectors)

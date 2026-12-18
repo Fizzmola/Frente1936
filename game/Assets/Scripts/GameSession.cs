@@ -157,6 +157,8 @@ namespace Frente.Game
         /// <summary>Nombre del mapa sin el tamaño. Todos los mapas actuales son provisionales.</summary>
         public static string MapName(Scenario s)
         {
+            // Revisión 6: la orden 'map' del escenario agrupa sus modos bajo un mismo mapa.
+            if (!string.IsNullOrEmpty(s.MapName)) return s.MapName;
             string name = s.Name;
             int cut = name.IndexOf(" contra ");
             if (cut > 0)

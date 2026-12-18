@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace Frente.Core
 {
@@ -66,7 +66,7 @@ namespace Frente.Core
                     if (Collides(px, py)) return false;
                     continue;
                 }
-                if (o.Tall) return false;
+                if (o.Tall || o.Water) return false;
                 for (double e = d + 0.2; e <= d + VaultLanding; e += 0.1)
                 {
                     double qx = s.X + dirX * e, qy = s.Y + dirY * e;

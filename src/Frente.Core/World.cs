@@ -17,6 +17,8 @@ namespace Frente.Core
         public bool Lowered;
         /// <summary>Abierto: una barricada rota. Sigue en la lista, pero no bloquea paso, vista ni metralla.</summary>
         public bool Open;
+        /// <summary>Revisión 6: agua (un río). Impide el paso, no se salta, no tapa la vista y no protege.</summary>
+        public bool Water;
 
         public Obstacle(double x0, double y0, double x1, double y1, bool tall)
         {
@@ -68,6 +70,37 @@ namespace Frente.Core
                 t1 = Math.Min(t1, Math.Max(p, q));
             }
             return t0 <= t1 ? t0 : 2.0;
+        }
+    }
+
+    /// <summary>
+    /// Revisión 6: meseta del terreno. Llana en lo alto (radio Top), baja en pendiente suave hasta el radio Base.
+    /// Varias mesetas se combinan por el máximo. El núcleo la usa para la vista; Unity, para el suelo.
+    /// </summary>
+    public sealed class Mesa
+    {
+        public readonly double X;
+        public readonly double Y;
+        public readonly double Top;
+        public readonly double Base;
+        public readonly double Height;
+
+        public Mesa(double x, double y, double top, double bottom, double height)
+        {
+            X = x;
+            Y = y;
+            Top = top;
+            Base = bottom;
+            Height = height;
+        }
+
+        public double At(double x, double y)
+        {
+            double d = Math.Sqrt((x - X) * (x - X) + (y - Y) * (y - Y));
+            if (d <= Top) return Height;
+            if (d >= Base) return 0.0;
+            double t = 1.0 - (d - Top) / (Base - Top);
+            return Height * t * t * (3.0 - 2.0 * t);
         }
     }
 
@@ -430,7 +463,7 @@ namespace Frente.Core
                     {
                         if (o.Open) continue;
                         if (Inside(o, x, y, 0.9)) blocked[cell] = true;
-                        if (Inside(o, x, y, 2.6)) nearObstacle[cell] = true;
+                        if (!o.Water && Inside(o, x, y, 2.6)) nearObstacle[cell] = true;
                         if (Inside(o, x, y, TruckClearance)) roomy = false;
                     }
                     foreach (Vehicle v in Vehicles)
@@ -615,7 +648,7 @@ namespace Frente.Core
             {
                 if (!o.Open && !o.Lowered && o.Enter(ax, ay, bx, by) <= 1.0) return false;
             }
-            return true;
+            return TerrainClear(ax, ay, bx, by);
         }
 
         /// <summary>Protección de 'p' frente a 't' en sus 3 m más próximos: 0 ninguna, 1 baja, 2 alta.</summary>
@@ -644,6 +677,63 @@ namespace Frente.Core
             }
         }
 
+        /// <summary>Revisión 6: mesetas del terreno. Sin ellas el campo es llano y la vista solo depende de los muros.</summary>
+        public Mesa[] Mesas = new Mesa[0];
+        private float[] heights;
+        private double highest;
+        /// <summary>Altura de los ojos sobre el suelo para la vista por encima de una loma.</summary>
+        public const double EyeHeight = 1.5;
+
+        public void SetRelief(Mesa[] mesas)
+        {
+            Mesas = mesas;
+            heights = null;
+            highest = 0.0;
+            if (mesas.Length == 0) return;
+            heights = new float[(Columns + 1) * (Rows + 1)];
+            for (int row = 0; row <= Rows; row++)
+            {
+                for (int column = 0; column <= Columns; column++)
+                {
+                    double h = 0.0;
+                    foreach (Mesa m in mesas) h = Math.Max(h, m.At(column * CellSize, row * CellSize));
+                    heights[row * (Columns + 1) + column] = (float)h;
+                    highest = Math.Max(highest, h);
+                }
+            }
+        }
+
+        /// <summary>Altura del suelo: interpolación de la rejilla de 2 m. La misma para el núcleo y para Unity.</summary>
+        public double Ground(double x, double y)
+        {
+            if (heights == null) return 0.0;
+            double fx = Math.Max(0.0, Math.Min(Columns - 0.0001, x / CellSize));
+            double fy = Math.Max(0.0, Math.Min(Rows - 0.0001, y / CellSize));
+            int c = (int)fx, r = (int)fy;
+            double u = fx - c, v = fy - r;
+            int stride = Columns + 1;
+            double a = heights[r * stride + c], b = heights[r * stride + c + 1];
+            double d = heights[(r + 1) * stride + c], e = heights[(r + 1) * stride + c + 1];
+            return (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + e * u) * v;
+        }
+
+        /// <summary>La loma no tapa la línea entre los ojos de dos soldados.</summary>
+        public bool TerrainClear(double ax, double ay, double bx, double by)
+        {
+            if (heights == null) return true;
+            double ha = Ground(ax, ay) + EyeHeight;
+            double hb = Ground(bx, by) + EyeHeight;
+            if (Math.Min(ha, hb) > highest + 0.3) return true;
+            double length = Math.Sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+            int steps = (int)(length / 1.5);
+            for (int i = 1; i < steps; i++)
+            {
+                double t = i / (double)steps;
+                if (Ground(ax + (bx - ax) * t, ay + (by - ay) * t) > ha + (hb - ha) * t - 0.3) return false;
+            }
+            return true;
+        }
+
         public int CoverAgainst(double px, double py, double tx, double ty)
         {
             double dx = tx - px;
@@ -654,7 +744,7 @@ namespace Frente.Core
             int best = 0;
             foreach (Obstacle o in zones[Zone(px, py)])
             {
-                if (!o.Open && o.Enter(px, py, px + dx * reach, py + dy * reach) <= 1.0)
+                if (!o.Open && !o.Water && o.Enter(px, py, px + dx * reach, py + dy * reach) <= 1.0)
                 {
                     best = Math.Max(best, o.Tall ? 2 : 1);
                 }
