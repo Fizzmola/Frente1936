@@ -4,9 +4,8 @@ using UnityEngine;
 namespace Frente.Game
 {
     /// <summary>
-    /// Revisión 7: un tramo del mapa principal de la Vega, de la entrada republicana a la
-    /// Plaza, el patio suroeste y la Huerta. Solo presentación. Las huellas, puertas y
-    /// coberturas se leen del escenario y del núcleo; Arén no usa este archivo.
+    /// Pueblo de la Vega: Plaza, bajada a la Huerta e interiores con paso. Solo presentación: huellas, puertas,
+    /// coberturas y recorridos se leen del escenario y del núcleo; Arén no usa este archivo.
     /// </summary>
     public sealed partial class BattlefieldView
     {
@@ -14,6 +13,10 @@ namespace Frente.Game
         private Material warmStucco;
         private Material oldTimber;
         private Material blueWood;
+
+        /// <summary>La nave y la planta alta del ayuntamiento rompen la línea de 3,6 m de las casas.</summary>
+        private const float VegaNaveHeight = 6.6f;
+        private const float VegaHallHeight = 6.2f;
 
         private void VegaMaterials()
         {
@@ -27,99 +30,238 @@ namespace Frente.Game
             tiles = ImportedSurface("Teja árabe envejecida de la Plaza", "Vega/roof_09_diff_1k", new Color(1.08f, 1.04f, 0.98f)) ?? tiles;
         }
 
-        /// <summary>Campanario y portada de la iglesia hueca; el interior se dibuja con House().</summary>
+        private string VegaLandmark(House h)
+        {
+            return LandmarkAt((h.X0 + h.X1) / 2.0, (h.Y0 + h.Y1) / 2.0);
+        }
+
+        /// <summary>Centro del hueco en la cara exterior, normal hacia fuera y dirección del muro, en ejes de Unity.</summary>
+        private static void DoorFace(House h, Door d, out double x, out double y, out Vector3 normal, out Vector3 along)
+        {
+            // La y del núcleo crece hacia -z en Unity (ToWorld usa Height - y).
+            if (d.Edge == 0) { x = h.X0; y = h.Y0 + d.Offset; normal = -Vector3.right; along = Vector3.forward; }
+            else if (d.Edge == 1) { x = h.X1; y = h.Y0 + d.Offset; normal = Vector3.right; along = Vector3.forward; }
+            else if (d.Edge == 2) { x = h.X0 + d.Offset; y = h.Y0; normal = Vector3.forward; along = Vector3.right; }
+            else { x = h.X0 + d.Offset; y = h.Y1; normal = -Vector3.forward; along = Vector3.right; }
+        }
+
+        /// <summary>Fachada principal: la puerta más cercana al sector indicado.</summary>
+        private Door FrontDoor(House h, string sector)
+        {
+            Sector target = System.Array.Find(session.Sim.World.Sectors, s => s.Name == sector);
+            Door best = null;
+            double nearest = double.MaxValue;
+            foreach (Door d in h.Doors)
+            {
+                DoorFace(h, d, out double x, out double y, out Vector3 normal, out Vector3 along);
+                double distance = target == null ? 0.0 : (x - target.X) * (x - target.X) + (y - target.Y) * (y - target.Y);
+                if (distance >= nearest) continue;
+                nearest = distance;
+                best = d;
+            }
+            return best;
+        }
+
+        /// <summary>Recrecido de muros por encima de la altura de casa: no cambia la huella ni las puertas.</summary>
+        private void VegaUpperWalls(House h, float from, float to, Material m)
+        {
+            double t = House.WallThickness;
+            Slab(h.X0, h.Y0, h.X0 + t, h.Y1, from, to, m);
+            Slab(h.X1 - t, h.Y0, h.X1, h.Y1, from, to, m);
+            Slab(h.X0 + t, h.Y0, h.X1 - t, h.Y0 + t, from, to, m);
+            Slab(h.X0 + t, h.Y1 - t, h.X1 - t, h.Y1, from, to, m);
+        }
+
+        private void VegaRoof(House h, float eaves, float pitch)
+        {
+            float width = (float)(h.X1 - h.X0), depth = (float)(h.Y1 - h.Y0);
+            bool alongX = width >= depth;
+            float span = (alongX ? depth : width) + 0.6f, length = (alongX ? width : depth) + 0.6f;
+            Slab(h.X0 - 0.3, h.Y0 - 0.3, h.X1 + 0.3, h.Y1 + 0.3, eaves - 0.16f, eaves, tiles);
+            Vector3 center = session.ToWorld((h.X0 + h.X1) / 2.0, (h.Y0 + h.Y1) / 2.0);
+            Static(Shapes.Prism, center + Vector3.up * eaves, Quaternion.Euler(0f, alongX ? 90f : 0f, 0f), new Vector3(span, span * pitch, length), tiles);
+        }
+
+        /// <summary>
+        /// Iglesia de sillería con nave alta, campanario macizo fuera de la nave y portada a la Plaza.
+        /// Los bancos dejan libres el pasillo central y el cruce hacia la puerta del Callejón.
+        /// </summary>
         private void VegaChurch(House h, Mesh bench)
         {
             VegaMaterials();
-            Vector3 center = session.ToWorld((h.X0 + h.X1) / 2.0, (h.Y0 + h.Y1) / 2.0);
-            float width = (float)(h.X1 - h.X0), depth = (float)(h.Y1 - h.Y0);
+            World world = session.Sim.World;
             Material dark = Paint(new Color(0.16f, 0.15f, 0.13f));
             Material iron = Paint(new Color(0.19f, 0.18f, 0.15f));
-            // Campanario adosado al muro norte, fuera de la nave accesible.
-            Vector3 tower = center + new Vector3(-width / 2f + 2.0f, 0f, depth / 2f + 1.7f);
-            Slab(tower.x - 2.0, h.Y0, tower.x + 2.0, h.Y0 + 4.0, 0f, 8.8f, warmStucco);
-            Slab(tower.x - 2.1, h.Y0 - 0.1, tower.x + 2.1, h.Y0 + 4.1, 8.55f, 8.8f, stone);
-            for (int x = -1; x <= 1; x += 2)
-                for (int z = -1; z <= 1; z += 2)
-                    Static(Shapes.Cube, tower + new Vector3(x * 1.7f, 9.7f, z * 1.7f), Quaternion.identity, new Vector3(0.65f, 2.0f, 0.65f), warmStucco);
-            Static(Shapes.Hex, tower + Vector3.up * 9.65f, Quaternion.identity, new Vector3(0.7f, 0.8f, 0.7f), iron);
-            Static(Shapes.Cube, tower + Vector3.up * 10.72f, Quaternion.identity, new Vector3(4.35f, 0.24f, 4.35f), stone);
-            Static(Shapes.Prism, tower + Vector3.up * 10.85f, Quaternion.identity, new Vector3(4.65f, 1.65f, 4.65f), tiles);
-            Static(Shapes.Cube, tower + Vector3.up * 12.85f, Quaternion.identity, new Vector3(0.08f, 0.72f, 0.08f), iron);
-            Static(Shapes.Cube, tower + Vector3.up * 12.94f, Quaternion.identity, new Vector3(0.42f, 0.07f, 0.07f), iron);
+            VegaUpperWalls(h, HouseWallHeight, VegaNaveHeight, stone);
+            // Techo de madera alto: desde dentro la nave se lee más amplia que una casa.
+            Slab(h.X0 + 0.4, h.Y0 + 0.4, h.X1 - 0.4, h.Y1 - 0.4, VegaNaveHeight - 0.18f, VegaNaveHeight - 0.1f, oldTimber);
+            Slab(h.X0 - 0.12, h.Y0 - 0.12, h.X1 + 0.12, h.Y1 + 0.12, VegaNaveHeight - 0.2f, VegaNaveHeight, warmStucco);
+            VegaRoof(h, VegaNaveHeight + 0.16f, 0.22f);
 
-            // Marco de la entrada real (x=106, y=61). Las hojas están abiertas hacia los muros.
-            double doorX = h.X0 + 9.0;
-            Slab(doorX - 2.05, h.Y1 - 0.05, doorX - 1.5, h.Y1 + 0.13, 0.04f, 2.85f, stone);
-            Slab(doorX + 1.5, h.Y1 - 0.05, doorX + 2.05, h.Y1 + 0.13, 0.04f, 2.85f, stone);
-            Slab(doorX - 2.05, h.Y1 - 0.05, doorX + 2.05, h.Y1 + 0.13, 2.72f, 2.9f, stone);
-            Slab(doorX - 1.5, h.Y1 - 0.28, doorX - 1.34, h.Y1 - 0.10, 0.04f, 2.35f, oldTimber);
-            Slab(doorX + 1.34, h.Y1 - 0.28, doorX + 1.5, h.Y1 - 0.10, 0.04f, 2.35f, oldTimber);
-            Slab(doorX - 1.9, h.Y1 + 0.03, doorX + 1.9, h.Y1 + 0.72, 0.01f, 0.10f, stone);
-            // Dos ventanas altas, sin cerrar la portada.
-            for (int side = -1; side <= 1; side += 2)
-            {
-                double x = doorX + side * 5.6;
-                Slab(x - 0.38, h.Y1, x + 0.38, h.Y1 + 0.055, 2.55f, 4.15f, dark);
-                Slab(x - 0.5, h.Y1, x + 0.5, h.Y1 + 0.09, 2.45f, 2.58f, stone);
-            }
+            // Campanario: el cuerpo es el 'wall' declarado en el escenario, adosado al muro norte.
+            foreach (Dressing d in session.Scenario.Dresses)
+                if (d.Kind == "tall" && d.Y1 == h.Y0 && d.X0 >= h.X0 && d.X1 <= h.X1) VegaBelfry(d, iron);
 
-            if (bench == null) return;
-            // Bancos de nave a los lados: el pasillo central une las dos puertas.
-            for (int row = 0; row < 3; row++)
+            // Portada a la Plaza: marco de piedra, hojas abiertas hacia los muros y óculo encima.
+            Door front = FrontDoor(h, "Plaza");
+            if (front != null && front.Edge == 3)
             {
-                double y = h.Y0 + 3.2 + row * 1.9;
+                double doorX = h.X0 + front.Offset;
+                Slab(doorX - 2.05, h.Y1 - 0.05, doorX - 1.5, h.Y1 + 0.16, 0.04f, 3.0f, warmStucco);
+                Slab(doorX + 1.5, h.Y1 - 0.05, doorX + 2.05, h.Y1 + 0.16, 0.04f, 3.0f, warmStucco);
+                Slab(doorX - 2.05, h.Y1 - 0.05, doorX + 2.05, h.Y1 + 0.16, 2.72f, 3.05f, warmStucco);
+                Slab(doorX - 2.4, h.Y1 - 0.05, doorX + 2.4, h.Y1 + 0.22, 3.05f, 3.2f, warmStucco);
+                Slab(doorX - 1.5, h.Y1 - 0.28, doorX - 1.34, h.Y1 - 0.10, 0.04f, 2.35f, oldTimber);
+                Slab(doorX + 1.34, h.Y1 - 0.28, doorX + 1.5, h.Y1 - 0.10, 0.04f, 2.35f, oldTimber);
+                Slab(doorX - 1.9, h.Y1 + 0.03, doorX + 1.9, h.Y1 + 0.72, 0.01f, 0.10f, stone);
+                Vector3 oculus = session.ToWorld(doorX, h.Y1 + 0.04) + Vector3.up * 4.7f;
+                Static(Shapes.Hex, oculus, Quaternion.Euler(90f, 0f, 0f), new Vector3(1.5f, 0.08f, 1.5f), warmStucco);
+                Static(Shapes.Hex, oculus - Vector3.forward * 0.03f, Quaternion.Euler(90f, 0f, 0f), new Vector3(1.0f, 0.06f, 1.0f), dark);
+                // Dos ventanas altas, sin cerrar la portada.
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    double x = side < 0 ? h.X0 + 3.0 : h.X1 - 3.0;
-                    if (!VegaFurnitureFits(session.Sim.World, x, y, 3.2, 0.5)) continue;
-                    Static(bench, session.ToWorld(x, y) + Vector3.up * 0.05f, Quaternion.Euler(0f, 0f, 0f), new Vector3(3.2f, 0.72f, 0.48f), oldTimber);
+                    double x = doorX + side * 5.6;
+                    Slab(x - 0.38, h.Y1, x + 0.38, h.Y1 + 0.055, 2.9f, 5.0f, dark);
+                    Slab(x - 0.5, h.Y1, x + 0.5, h.Y1 + 0.09, 2.8f, 2.92f, warmStucco);
                 }
             }
-            // Altar al fondo norte, con espacio para salir por la puerta este.
-            Slab(h.X0 + 6.0, h.Y0 + 0.75, h.X0 + 10.0, h.Y0 + 1.55, 0.05f, 0.96f, stone);
-            Slab(h.X0 + 5.8, h.Y0 + 0.65, h.X0 + 10.2, h.Y0 + 1.65, 0.96f, 1.06f, warmStucco);
-            Static(Shapes.Cube, session.ToWorld(h.X0 + 8.0, h.Y0 + 0.9) + Vector3.up * 1.8f, Quaternion.identity, new Vector3(0.10f, 1.25f, 0.10f), oldTimber);
-            Static(Shapes.Cube, session.ToWorld(h.X0 + 8.0, h.Y0 + 0.9) + Vector3.up * 2.05f, Quaternion.identity, new Vector3(0.72f, 0.10f, 0.10f), oldTimber);
+
+            if (bench != null)
+            {
+                // Bancos a ambos lados del pasillo; al este solo donde no cortan el cruce hacia el Callejón.
+                double[][] pews =
+                {
+                    new[] { h.X0 + 4.5, h.Y0 + 3.0 }, new[] { h.X0 + 4.5, h.Y0 + 5.0 }, new[] { h.X0 + 4.5, h.Y0 + 7.0 }, new[] { h.X0 + 4.5, h.Y0 + 9.0 },
+                    new[] { h.X1 - 4.5, h.Y0 + 2.4 }, new[] { h.X1 - 4.5, h.Y0 + 7.6 }, new[] { h.X1 - 4.5, h.Y0 + 9.4 },
+                };
+                foreach (double[] p in pews)
+                {
+                    if (!VegaFurnitureFits(world, p[0], p[1], 3.2, 0.48)) continue;
+                    Static(bench, session.ToWorld(p[0], p[1]) + Vector3.up * 0.05f, Quaternion.identity, new Vector3(3.2f, 0.72f, 0.48f), oldTimber);
+                }
+            }
+            // Altar al fondo norte, sobre una grada; el pasillo llega hasta él sin tocarlo.
+            Slab(h.X0 + 5.6, h.Y0 + 0.5, h.X0 + 10.4, h.Y0 + 2.0, 0.05f, 0.2f, stone);
+            Slab(h.X0 + 6.0, h.Y0 + 0.75, h.X0 + 10.0, h.Y0 + 1.55, 0.2f, 1.06f, stone);
+            Slab(h.X0 + 5.8, h.Y0 + 0.65, h.X0 + 10.2, h.Y0 + 1.65, 1.06f, 1.16f, warmStucco);
+            Static(Shapes.Cube, session.ToWorld(h.X0 + 8.0, h.Y0 + 0.9) + Vector3.up * 1.9f, Quaternion.identity, new Vector3(0.10f, 1.25f, 0.10f), oldTimber);
+            Static(Shapes.Cube, session.ToWorld(h.X0 + 8.0, h.Y0 + 0.9) + Vector3.up * 2.15f, Quaternion.identity, new Vector3(0.72f, 0.10f, 0.10f), oldTimber);
         }
 
-        /// <summary>Ayuntamiento: decora las paredes de la casa hueca, nunca sus huecos.</summary>
+        /// <summary>Campanario sobre el cuerpo macizo del núcleo; la espadaña queda por encima del caballete de la nave.</summary>
+        private void VegaBelfry(Dressing d, Material iron)
+        {
+            const float shaft = 10.0f;
+            Slab(d.X0, d.Y0, d.X1, d.Y1, 0f, shaft, stone);
+            Slab(d.X0 - 0.1, d.Y0 - 0.1, d.X1 + 0.1, d.Y1 + 0.1, shaft - 0.25f, shaft, warmStucco);
+            Vector3 tower = session.ToWorld((d.X0 + d.X1) / 2.0, (d.Y0 + d.Y1) / 2.0);
+            float half = (float)System.Math.Min(d.X1 - d.X0, d.Y1 - d.Y0) / 2f - 0.3f;
+            for (int x = -1; x <= 1; x += 2)
+                for (int z = -1; z <= 1; z += 2)
+                    Static(Shapes.Cube, tower + new Vector3(x * half, shaft + 1.0f, z * half), Quaternion.identity, new Vector3(0.65f, 2.0f, 0.65f), stone);
+            Static(Shapes.Hex, tower + Vector3.up * (shaft + 0.85f), Quaternion.identity, new Vector3(0.7f, 0.8f, 0.7f), iron);
+            Static(Shapes.Cube, tower + Vector3.up * (shaft + 2.07f), Quaternion.identity, new Vector3(half * 2f + 0.95f, 0.24f, half * 2f + 0.95f), stone);
+            Static(Shapes.Prism, tower + Vector3.up * (shaft + 2.19f), Quaternion.identity, new Vector3(half * 2f + 1.25f, 1.65f, half * 2f + 1.25f), tiles);
+            Static(Shapes.Cube, tower + Vector3.up * (shaft + 4.2f), Quaternion.identity, new Vector3(0.08f, 0.72f, 0.08f), iron);
+            Static(Shapes.Cube, tower + Vector3.up * (shaft + 4.29f), Quaternion.identity, new Vector3(0.42f, 0.07f, 0.07f), iron);
+        }
+
+        /// <summary>
+        /// Ayuntamiento de dos plantas: letrero, balcón y frontón con reloj sobre la puerta que da a la Plaza.
+        /// La puerta lateral se queda limpia hacia la Ronda.
+        /// </summary>
         private void VegaTownHall(House h)
         {
             VegaMaterials();
-            double cx = (h.X0 + h.X1) / 2.0, cy = (h.Y0 + h.Y1) / 2.0;
-            Vector3 center = session.ToWorld(cx, cy);
-            float sx = (float)(h.X1 - h.X0), sz = (float)(h.Y1 - h.Y0);
-            // Cornisa en la parte alta de las cuatro fachadas, por encima de las puertas.
-            Slab(h.X0 - 0.035, h.Y0 - 0.035, h.X1 + 0.035, h.Y1 + 0.035, 3.22f, 3.43f, stone);
-            for (int side = -1; side <= 1; side += 2)
+            Material dark = Paint(new Color(0.12f, 0.11f, 0.10f));
+            Material iron = Paint(new Color(0.1f, 0.1f, 0.11f));
+            VegaUpperWalls(h, HouseWallHeight, VegaHallHeight, warmStucco);
+            // Forjado de la planta baja, imposta entre plantas, cornisa y tejado a cuatro vertientes simplificado.
+            Slab(h.X0 + 0.4, h.Y0 + 0.4, h.X1 - 0.4, h.Y1 - 0.4, HouseWallHeight - 0.12f, HouseWallHeight - 0.04f, oldTimber);
+            Slab(h.X0 - 0.06, h.Y0 - 0.06, h.X1 + 0.06, h.Y1 + 0.06, HouseWallHeight - 0.1f, HouseWallHeight + 0.02f, stone);
+            Slab(h.X0 - 0.14, h.Y0 - 0.14, h.X1 + 0.14, h.Y1 + 0.14, VegaHallHeight - 0.22f, VegaHallHeight, stone);
+            VegaRoof(h, VegaHallHeight + 0.16f, 0.2f);
+
+            Door front = FrontDoor(h, "Plaza");
+            // Ventanas de la planta alta con contraventanas, fuera del eje de la puerta principal.
+            for (int edge = 0; edge < 4; edge++)
             {
-                for (int i = -1; i <= 1; i++)
+                double start = edge < 2 ? h.Y0 : h.X0;
+                double length = h.EdgeLength(edge);
+                int count = Mathf.Max(1, (int)(length / 3.4));
+                for (int k = 0; k < count; k++)
                 {
-                    // Ventanas altas en las caras este/oeste, con contraventanas apagadas.
-                    double x = cx + side * (sx / 2.0 + 0.03);
-                    Static(Shapes.Cube, session.ToWorld(x, cy + i * 2.7) + Vector3.up * 2.0f, Quaternion.identity, new Vector3(0.06f, 1.15f, 0.88f), blueWood);
-                    Static(Shapes.Cube, session.ToWorld(x + side * 0.02, cy + i * 2.7) + Vector3.up * 1.37f, Quaternion.identity, new Vector3(0.10f, 0.10f, 1.08f), stone);
+                    double at = start + (k + 0.5) * length / count;
+                    if (front != null && front.Edge == edge && System.Math.Abs(at - (start + front.Offset)) < 1.6) continue;
+                    VegaUpperWindow(h, edge, at, dark);
                 }
             }
-            // Balcón en la cara sur, hacia la Huerta; queda a 3,45 m, fuera del alcance de la cabeza.
-            Static(Shapes.Cube, center + new Vector3(0f, 3.48f, -sz / 2f - 0.40f), Quaternion.identity, new Vector3(4.4f, 0.16f, 0.82f), stone);
-            Static(Shapes.Cube, center + new Vector3(0f, 4.32f, -sz / 2f - 0.78f), Quaternion.identity, new Vector3(4.4f, 0.08f, 0.08f), oldTimber);
+            if (front == null) return;
+            DoorFace(h, front, out double fx, out double fy, out Vector3 n, out Vector3 along);
+            Vector3 door = session.ToWorld(fx, fy);
+            Quaternion face = Quaternion.LookRotation(n);
+            // Letrero sobre la puerta de la Plaza, bajo el balcón; mira hacia fuera.
+            PlaceSign("TownHallSign", door + n * 0.03f + Vector3.up * 2.79f, Quaternion.LookRotation(-n));
+            // Balcón de la planta alta: losa, barandilla de hierro y puerta-ventana.
+            Static(Shapes.Cube, door + n * 0.42f + Vector3.up * (HouseWallHeight + 0.02f), face, new Vector3(4.4f, 0.14f, 0.84f), stone);
+            Static(Shapes.Cube, door + n * 0.8f + Vector3.up * (HouseWallHeight + 1.0f), face, new Vector3(4.4f, 0.06f, 0.06f), iron);
             for (int i = -5; i <= 5; i++)
-                Static(Shapes.Cube, center + new Vector3(i * 0.4f, 3.9f, -sz / 2f - 0.78f), Quaternion.identity, new Vector3(0.06f, 0.8f, 0.06f), oldTimber);
-            // Frontón vertical en la fachada; no es una segunda planta transitable.
-            float gable = 0.72f;
-            Static(Shapes.Cube, center + new Vector3(0f, HouseWallHeight + gable / 2f, -sz / 2f - 0.035f), Quaternion.identity, new Vector3(4.8f, gable, 0.16f), warmStucco);
-            Static(Shapes.Cube, center + new Vector3(0f, HouseWallHeight + 0.36f, -sz / 2f - 0.13f), Quaternion.identity, new Vector3(0.56f, 0.52f, 0.08f), stone);
+                Static(Shapes.Cube, door + n * 0.8f + along * (i * 0.4f) + Vector3.up * (HouseWallHeight + 0.55f), Quaternion.identity, new Vector3(0.045f, 0.9f, 0.045f), iron);
+            Static(Shapes.Cube, door + n * 0.03f + Vector3.up * (HouseWallHeight + 1.15f), face, new Vector3(1.3f, 2.1f, 0.06f), dark);
+            Static(Shapes.Cube, door + n * 0.05f + Vector3.up * (HouseWallHeight + 2.28f), face, new Vector3(1.7f, 0.14f, 0.1f), stone);
+            // Frontón con reloj por encima de la cornisa: la silueta civil se ve desde toda la Plaza.
+            Static(Shapes.Cube, door + n * 0.05f + Vector3.up * (VegaHallHeight + 0.5f), face, new Vector3(5.0f, 1.0f, 0.2f), warmStucco);
+            Static(Shapes.Cube, door + n * 0.08f + Vector3.up * (VegaHallHeight + 1.06f), face, new Vector3(5.3f, 0.14f, 0.3f), stone);
+            Quaternion dial = face * Quaternion.Euler(90f, 0f, 0f);
+            Static(Shapes.Hex, door + n * 0.17f + Vector3.up * (VegaHallHeight + 0.5f), dial, new Vector3(0.78f, 0.04f, 0.78f), Paint(new Color(0.88f, 0.85f, 0.76f)));
+            Static(Shapes.Cube, door + n * 0.2f + Vector3.up * (VegaHallHeight + 0.6f), face, new Vector3(0.04f, 0.24f, 0.02f), iron);
+            Static(Shapes.Cube, door + n * 0.2f + along * 0.08f + Vector3.up * (VegaHallHeight + 0.5f), face, new Vector3(0.18f, 0.04f, 0.02f), iron);
         }
 
-        /// <summary>Solo las fachadas que encierran la Plaza: no se retexturiza todo el pueblo.</summary>
+        private void VegaUpperWindow(House h, int edge, double at, Material dark)
+        {
+            const float bottom = 4.15f, top = 5.35f;
+            double p = 0.03, w = 0.45, flap = 0.36;
+            if (edge == 0)
+            {
+                Slab(h.X0 - p, at - w, h.X0, at + w, bottom, top, dark);
+                Slab(h.X0 - 0.06, at - w - flap, h.X0, at - w, bottom, top, blueWood);
+                Slab(h.X0 - 0.06, at + w, h.X0, at + w + flap, bottom, top, blueWood);
+            }
+            else if (edge == 1)
+            {
+                Slab(h.X1, at - w, h.X1 + p, at + w, bottom, top, dark);
+                Slab(h.X1, at - w - flap, h.X1 + 0.06, at - w, bottom, top, blueWood);
+                Slab(h.X1, at + w, h.X1 + 0.06, at + w + flap, bottom, top, blueWood);
+            }
+            else if (edge == 2)
+            {
+                Slab(at - w, h.Y0 - p, at + w, h.Y0, bottom, top, dark);
+                Slab(at - w - flap, h.Y0 - 0.06, at - w, h.Y0, bottom, top, blueWood);
+                Slab(at + w, h.Y0 - 0.06, at + w + flap, h.Y0, bottom, top, blueWood);
+            }
+            else
+            {
+                Slab(at - w, h.Y1, at + w, h.Y1 + p, bottom, top, dark);
+                Slab(at - w - flap, h.Y1, at - w, h.Y1 + 0.06, bottom, top, blueWood);
+                Slab(at + w, h.Y1, at + w + flap, h.Y1 + 0.06, bottom, top, blueWood);
+            }
+        }
+
+        /// <summary>Solo las fachadas que encierran la Plaza llevan revoco pétreo; el resto del pueblo, cal.</summary>
         private bool VegaPlazaFacade(House h)
         {
-            if (h.X0 == 97 && h.Y0 == 49) return true;  // Portada de la iglesia.
             if (h.X0 == 121 && (h.Y0 == 49 || h.Y0 == 66)) return true;
             if (h.X0 == 118 && h.Y0 == 88) return true; // Ayuntamiento.
-            return h.X0 == 95 && h.Y0 == 90;
+            return h.X0 == 82 && h.Y0 == 59;            // Fachada oeste de la Plaza.
+        }
+
+        /// <summary>Cuerpo del núcleo con un ropaje concreto declarado con su mismo rectángulo.</summary>
+        private bool VegaBody(Obstacle o, string kind)
+        {
+            foreach (Dressing d in session.Scenario.Dresses)
+                if (d.Kind == kind && d.X0 == o.X0 && d.Y0 == o.Y0 && d.X1 == o.X1 && d.Y1 == o.Y1) return true;
+            return false;
         }
 
         /// <summary>El pozo ocupa la cobertura existente, sin duplicarla ni añadir una obstrucción fantasma.</summary>
@@ -143,53 +285,117 @@ namespace Frente.Game
             Static(Shapes.Hex, at + new Vector3(0.14f, 1.18f, 0f), Quaternion.identity, new Vector3(0.24f, 0.35f, 0.24f), oldTimber);
         }
 
-        /// <summary>Dos interiores señalados, sin llenar todas las casas de objetos repetidos.</summary>
+        /// <summary>
+        /// Coberturas bajas con forma reconocible: mostrador del ayuntamiento, sacos de la casa de labor y abrevadero.
+        /// Ocupan exactamente el rectángulo del núcleo. Devuelve false si la cobertura no es una de ellas.
+        /// </summary>
+        private bool VegaCoverProp(World world, Obstacle o)
+        {
+            VegaMaterials();
+            double cx = (o.X0 + o.X1) / 2.0, cy = (o.Y0 + o.Y1) / 2.0;
+            float sx = (float)(o.X1 - o.X0), sz = (float)(o.Y1 - o.Y0);
+            Vector3 at = session.ToWorld(cx, cy);
+            House home = null;
+            foreach (House h in world.Houses)
+                if (h.Inside(cx, cy)) home = h;
+            if (home == null)
+            {
+                // Abrevadero de la entrada nordeste: la pila de agua es la cobertura que ya existía.
+                if (o.X0 != 117 || o.Y0 != 64 || sx < sz) return false;
+                Mesh trough = LoadPropMesh("WaterTrough");
+                Material m = FieldPropsMaterial();
+                if (trough == null || m == null) return false;
+                Part(trough, root.transform, at, new Vector3(sx, 0.75f, sz), m);
+                return true;
+            }
+            if (VegaLandmark(home) == "Ayuntamiento")
+            {
+                Static(Shapes.Cube, at + Vector3.up * 0.5f, Quaternion.identity, new Vector3(sx, 1.0f, sz), oldTimber);
+                Static(Shapes.Cube, at + Vector3.up * 1.06f, Quaternion.identity, new Vector3(sx + 0.2f, 0.12f, sz + 0.16f), wood);
+                Static(Shapes.Cube, at + new Vector3(-sx * 0.25f, 1.17f, 0f), Quaternion.Euler(0f, 8f, 0f), new Vector3(0.42f, 0.1f, 0.3f), Paint(new Color(0.86f, 0.83f, 0.72f)));
+                return true;
+            }
+            // Casa de labor: sacos de grano y cajas a la altura de una cobertura baja.
+            Material sack = Paint(new Color(0.62f, 0.55f, 0.40f));
+            bool alongX = sx >= sz;
+            float big = alongX ? sx : sz, small = alongX ? sz : sx;
+            int n = Mathf.Max(2, Mathf.RoundToInt(big / 0.85f));
+            for (int i = 0; i < n; i++)
+            {
+                float d = -big / 2f + (i + 0.5f) * big / n;
+                Vector3 p = at + (alongX ? Vector3.right * d : Vector3.forward * d);
+                if (i % 3 == 1)
+                {
+                    WoodenCrate(root.transform, p, new Vector3(0.8f, 0.85f, Mathf.Min(0.8f, small)));
+                    continue;
+                }
+                Static(Shapes.Ico, p + Vector3.up * 0.28f, Quaternion.Euler(0f, i * 31f, 0f), new Vector3(0.8f, 0.56f, Mathf.Min(0.7f, small)), sack);
+                Static(Shapes.Ico, p + Vector3.up * 0.74f, Quaternion.Euler(0f, i * 57f, 0f), new Vector3(0.7f, 0.46f, Mathf.Min(0.62f, small)), sack);
+            }
+            return true;
+        }
+
+        /// <summary>Mesa, banco, caja y farol en las casas con paso; siempre fuera de puertas, recorridos y coberturas.</summary>
         private void VegaInteriorDetails(World world, Mesh table, Mesh bench)
         {
             VegaMaterials();
             foreach (House h in world.Houses)
             {
-                bool townHall = LandmarkAt((h.X0 + h.X1) / 2.0, (h.Y0 + h.Y1) / 2.0) == "Ayuntamiento";
-                bool church = LandmarkAt((h.X0 + h.X1) / 2.0, (h.Y0 + h.Y1) / 2.0) == "Iglesia";
-                bool passage = false;
-                foreach (StreetSegment route in world.Streets)
+                string landmark = VegaLandmark(h);
+                bool townHall = landmark == "Ayuntamiento";
+                if (landmark == "Iglesia") VegaChurch(h, bench);
+                if (townHall) VegaTownHall(h);
+                if (!townHall && !VegaHasPassage(world, h)) continue;
+                // Mesa de trabajo en la primera esquina libre.
+                double[][] corners =
                 {
-                    if (route.Area != "interior") continue;
-                    double xMid = (route.Ax + route.Bx) / 2.0;
-                    double yMid = (route.Ay + route.By) / 2.0;
-                    if (xMid <= h.X0 || xMid >= h.X1 || yMid <= h.Y0 || yMid >= h.Y1) continue;
-                    passage = true;
+                    new[] { h.X0 + 1.6, h.Y0 + 1.6 }, new[] { h.X1 - 1.6, h.Y0 + 1.6 },
+                    new[] { h.X0 + 1.6, h.Y1 - 2.3 }, new[] { h.X1 - 1.6, h.Y1 - 2.3 },
+                };
+                foreach (double[] c in corners)
+                {
+                    if (!VegaFurnitureFits(world, c[0], c[1], 1.8, 0.7) || !VegaFurnitureFits(world, c[0], c[1] + 0.72, 1.65, 0.35)) continue;
+                    if (table != null)
+                        Static(table, session.ToWorld(c[0], c[1]) + Vector3.up * 0.03f, Quaternion.identity, new Vector3(1.8f, 0.78f, 0.7f), oldTimber);
+                    if (bench != null)
+                        Static(bench, session.ToWorld(c[0], c[1] + 0.72) + Vector3.up * 0.03f, Quaternion.Euler(0f, 180f, 0f), new Vector3(1.65f, 0.58f, 0.35f), oldTimber);
+                    // Una marca de luz cálida muy contenida, no una bombilla amarilla para todo el mapa.
+                    Mesh lantern = table != null ? LoadPropMesh("TableLantern") : null;
+                    if (lantern != null && FieldPropsMaterial() != null)
+                        Static(lantern, session.ToWorld(c[0], c[1]) + Vector3.up * 0.81f, Quaternion.identity, new Vector3(0.23f, 0.41f, 0.26f), FieldPropsMaterial());
                     break;
                 }
-                if (church) VegaChurch(h, bench);
-                if (townHall) VegaTownHall(h);
-                if (!townHall && !passage) continue;
-                double cx = (h.X0 + h.X1) / 2.0, cy = (h.Y0 + h.Y1) / 2.0;
-                // Mesa de trabajo a un lado; ambos van desde y hasta x sin cortar sus puertas.
-                double x = townHall ? h.X0 + 1.5 : cx - 1.5;
-                double y = townHall ? h.Y0 + 2.0 : cy + 1.0;
-                if (table != null && VegaFurnitureFits(world, x, y, 1.3, 0.7))
-                    Static(table, session.ToWorld(x, y) + Vector3.up * 0.03f, Quaternion.identity, new Vector3(1.8f, 0.78f, 0.7f), oldTimber);
-                if (bench != null && VegaFurnitureFits(world, x, y + 0.72, 1.2, 0.35))
-                    Static(bench, session.ToWorld(x, y + 0.72) + Vector3.up * 0.03f, Quaternion.Euler(0f, 180f, 0f), new Vector3(1.65f, 0.58f, 0.35f), oldTimber);
                 double crateX = h.X0 + 1.0;
                 double crateY = townHall ? h.Y1 - 1.2 : h.Y1 - 1.3;
                 if (VegaFurnitureFits(world, crateX, crateY, 0.6, 0.6))
                     WoodenCrate(root.transform, session.ToWorld(crateX, crateY) + Vector3.up * 0.03f, new Vector3(0.55f, 0.55f, 0.55f));
-                // Una marca de luz cálida muy contenida, no una bombilla amarilla para todo el mapa.
-                if (table != null && VegaFurnitureFits(world, x, y, 1.3, 0.7))
-                {
-                    Mesh lantern = LoadPropMesh("TableLantern");
-                    if (lantern != null && FieldPropsMaterial() != null)
-                        Static(lantern, session.ToWorld(x, y) + Vector3.up * 0.81f, Quaternion.identity, new Vector3(0.23f, 0.41f, 0.26f), FieldPropsMaterial());
-                }
             }
         }
 
+        private static bool VegaHasPassage(World world, House h)
+        {
+            foreach (StreetSegment route in world.Streets)
+                if (route.Area == "interior" && h.Inside((route.Ax + route.Bx) / 2.0, (route.Ay + route.By) / 2.0)) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Rectángulo real del mueble: no pisa ningún obstáculo y deja un cuerpo de holgura hasta cualquier recorrido.
+        /// Puede apoyarse en una pared, pero nunca invadir una puerta declarada como recorrido.
+        /// </summary>
         private static bool VegaFurnitureFits(World world, double x, double y, double sx, double sz)
         {
-            double clearance = System.Math.Max(sx, sz) / 2.0 + World.BodyRadius;
-            return !world.Touches(x, y, (float)clearance) && !VegaRouteTouches(world, x, y, clearance);
+            double hx = sx / 2.0, hy = sz / 2.0, r = World.BodyRadius;
+            foreach (StreetSegment route in world.Streets)
+                if (route.Touches(x - hx - r, y - hy - r, x + hx + r, y + hy + r)) return false;
+            foreach (Obstacle o in world.Obstacles)
+            {
+                if (o.Open || o.Water) continue;
+                if (o.X0 < x + hx && o.X1 > x - hx && o.Y0 < y + hy && o.Y1 > y - hy) return false;
+            }
+            foreach (Breakable b in world.Breakables)
+                if (b.DistanceTo(x, y) < System.Math.Max(hx, hy)) return false;
+            return true;
         }
 
         private static bool VegaRouteTouches(World world, double x, double y, double radius)
@@ -197,6 +403,49 @@ namespace Frente.Game
             foreach (StreetSegment route in world.Streets)
                 if (route.Touches(x - radius, y - radius, x + radius, y + radius)) return true;
             return false;
+        }
+
+        /// <summary>
+        /// Bajada a la Huerta: rodadas en las calzadas de camiones, pasillos de suelo en los interiores
+        /// y portillo de madera sobre los escalones peatonales.
+        /// </summary>
+        private void VegaRouteMarks(World world)
+        {
+            Material rut = Paint(new Color(0.30f, 0.25f, 0.18f));
+            Material earth = Paint(new Color(0.50f, 0.42f, 0.30f));
+            foreach (StreetSegment s in world.Streets)
+            {
+                if (s.Area == "interior")
+                {
+                    // Pasillo marcado en el suelo de la casa: losas en la iglesia y el ayuntamiento, tierra en la labor.
+                    House home = null;
+                    foreach (House h in world.Houses)
+                        if (h.Inside((s.Ax + s.Bx) / 2.0, (s.Ay + s.By) / 2.0)) home = h;
+                    bool civic = home != null && VegaLandmark(home) != "";
+                    Static(Shapes.Ribbon(world, s.Ax, s.Ay, s.Bx, s.By, (float)s.Width * 0.75f, 0.065f), Vector3.zero, Quaternion.identity, Vector3.one, civic ? stone : earth);
+                    continue;
+                }
+                if (s.Kind != "road" || s.Length < 0.5) continue;
+                // Dos rodadas a 1,7 m: solo las calzadas de camión las tienen.
+                double nx = -(s.By - s.Ay) / s.Length, ny = (s.Bx - s.Ax) / s.Length;
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    double ox = nx * 0.85 * side, oy = ny * 0.85 * side;
+                    Static(Shapes.Ribbon(world, s.Ax + ox, s.Ay + oy, s.Bx + ox, s.By + oy, 0.38f, 0.03f), Vector3.zero, Quaternion.identity, Vector3.one, rut);
+                }
+            }
+            foreach (Dressing d in session.Scenario.Dresses)
+            {
+                if (d.Kind != "steps") continue;
+                // Portillo en lo alto de la escalera: postes fuera de la cinta y dintel a 2,4 m.
+                double top = d.Y0 - 0.15;
+                foreach (double x in new[] { d.X0 - 0.14, d.X1 + 0.14 })
+                    Static(Shapes.Cube, session.ToWorld(x, top) + Vector3.up * 1.25f, Quaternion.identity, new Vector3(0.18f, 2.5f, 0.18f), oldTimber);
+                Static(Shapes.Cube, session.ToWorld((d.X0 + d.X1) / 2.0, top) + Vector3.up * 2.45f, Quaternion.identity, new Vector3((float)(d.X1 - d.X0) + 0.6f, 0.16f, 0.2f), oldTimber);
+                // Encintado bajo de piedra a ambos lados de los peldaños.
+                Slab(d.X0 - 0.22, d.Y0, d.X0 - 0.02, d.Y1, 0f, 0.3f, stone);
+                Slab(d.X1 + 0.02, d.Y0, d.X1 + 0.22, d.Y1, 0f, 0.3f, stone);
+            }
         }
 
         /// <summary>Vegetación y referencias del patio sin cerrar su salida al campo.</summary>

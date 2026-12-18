@@ -221,6 +221,44 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
+        public void InteriorRoutesAreClearAndEachLandmarkOffersLowCover()
+        {
+            World world = Load().CreateWorld();
+            House church = Array.Find(world.Houses, h => h.X0 == 97 && h.Y0 == 49);
+            House hall = Array.Find(world.Houses, h => h.X0 == 118 && h.Y0 == 88);
+            House labor = Array.Find(world.Houses, h => h.X0 == 86 && h.Y0 == 108);
+            foreach (House h in new[] { church, hall, labor })
+            {
+                Assert.NotNull(h);
+                // Cada edificio con paso declara su recorrido: el atrezo de Unity se coloca fuera de él.
+                Assert.Contains(world.Streets, s => s.Area == "interior" && h.Inside((s.Ax + s.Bx) / 2.0, (s.Ay + s.By) / 2.0));
+            }
+            foreach (StreetSegment s in world.Streets.Where(s => s.Area != "exterior"))
+            {
+                string label = s.Area + " (" + s.Ax + "," + s.Ay + ")→(" + s.Bx + "," + s.By + ")";
+                Assert.True(world.WalkableLine(s.Ax, s.Ay, s.Bx, s.By), label + " no es transitable");
+                foreach (Obstacle o in world.Obstacles)
+                {
+                    if (o.Open || o.Water) continue;
+                    Assert.False(s.Touches(o.X0, o.Y0, o.X1, o.Y1), label + " toca " + Geometry.BlockLabel(o));
+                }
+            }
+            // Mostrador del ayuntamiento y sacos de la casa de labor: coberturas bajas dentro de su casa.
+            foreach (var (house, x0, y0) in new[] { (hall, 126.0, 91.0), (labor, 93.0, 115.5) })
+            {
+                Obstacle cover = Array.Find(world.Obstacles, o => o.X0 == x0 && o.Y0 == y0);
+                Assert.NotNull(cover);
+                Assert.False(cover.Tall);
+                Assert.True(house.Inside(cover.X0, cover.Y0) && house.Inside(cover.X1 - 0.01, cover.Y1), "cobertura fuera de su casa");
+            }
+            // El campanario es macizo por fuera del muro norte; la nave queda libre donde antes solo había imagen.
+            Assert.True(world.Collides(99, 47), "base del campanario");
+            Assert.False(world.Collides(99, 51), "nave de la iglesia");
+            Assert.NotEmpty(new Pathfinder(world).Find(world.NearestFree(106, 64, 1), world.NearestFree(117, 54, 1), 1));
+            Assert.NotEmpty(new Pathfinder(world).Find(world.NearestFree(123, 85, 1), world.NearestFree(115, 94, 1), 1));
+        }
+
+        [Fact]
         public void ChurchAlleyOpensAReachableShortcut()
         {
             World world = Load().CreateWorld();

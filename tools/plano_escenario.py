@@ -1,11 +1,14 @@
 """Dibuja la planta de un escenario (.scenario) en un PNG, sin dependencias.
 
-Uso: python -I tools/plano_escenario.py <escenario> <salida.png> [píxeles por metro, 4 por defecto]
+Uso: python -I tools/plano_escenario.py <escenario> <salida.png> [píxeles por metro, 4 por defecto] [x0 y0 x1 y1]
+
+Con las cuatro últimas cifras recorta la ventana indicada en metros del núcleo.
 
 Norte arriba (y del núcleo hacia abajo). Colores: casas huecas en marrón con sus puertas, bloques macizos en gris
 oscuro, coberturas bajas en gris claro, muros destructibles en naranja (más claro si están dañados, rayado si
 medio derruidos, sin relleno si destruidos), vallas en amarillo, barricadas en rojo, sacos en ocre, sectores en
-azul, referencias en blanco, camiones y desembarcos en verde. Cuadrícula cada 10 m.
+azul, referencias en blanco, camiones y desembarcos en verde. Calles: calzada en marrón oscuro, caminos en ocre y
+pasos interiores o umbrales en verde azulado, todos con su anchura real. Cuadrícula cada 10 m.
 """
 import math
 import struct
@@ -28,6 +31,7 @@ def png(path, w, h, px):
 def main():
     src, out = sys.argv[1], sys.argv[2]
     k = float(sys.argv[3]) if len(sys.argv) > 3 else 4.0
+    window = tuple(map(float, sys.argv[4:8])) if len(sys.argv) > 7 else None
     items = []
     size = (100.0, 100.0)
     mirror = False
@@ -67,6 +71,33 @@ def main():
     for gy in range(0, int(size[1]) + 1, 10):
         rect(0, gy, size[0], gy + 0.25 / k * 4 * 0.25, (140, 130, 98))
 
+    def ribbon(ax, ay, bx, by, width, c):
+        length = math.hypot(bx - ax, by - ay)
+        if length < 1e-6:
+            return
+        ux, uy = (bx - ax) / length, (by - ay) / length
+        half = width / 2
+        x0, x1 = int((min(ax, bx) - half) * k), int((max(ax, bx) + half) * k) + 1
+        y0, y1 = int((min(ay, by) - half) * k), int((max(ay, by) + half) * k) + 1
+        for y in range(max(0, y0), min(H, y1)):
+            for x in range(max(0, x0), min(W, x1)):
+                mx, my = (x + 0.5) / k - ax, (y + 0.5) / k - ay
+                along = mx * ux + my * uy
+                if 0 <= along <= length and abs(mx * -uy + my * ux) <= half:
+                    px[(y * W + x) * 3:(y * W + x) * 3 + 3] = bytes(c)
+
+    def streets(inside):
+        for w in items:
+            if w[0] != "street":
+                continue
+            area = w[7] if len(w) > 7 else "exterior"
+            if (area != "exterior") != inside:
+                continue
+            ax, ay, bx, by, width = map(float, w[1:6])
+            colour = (45, 125, 120) if inside else (105, 72, 45) if w[6] == "road" else (214, 190, 130)
+            for a, b, c, d in copies(ax, ay, bx, by):
+                ribbon(a, b, c, d, width, colour)
+
     def copies(x0, y0, x1, y1):
         yield x0, y0, x1, y1
         if mirror:
@@ -90,6 +121,7 @@ def main():
                         rect(a, pos, c, g0, (95, 60, 35))
                 pos = g1
 
+    streets(False)
     for w in items:
         t = w[0]
         if t in ("wall", "cover", "barricade", "sandbags", "breakable"):
@@ -119,6 +151,7 @@ def main():
                 flip = {"x0": "x1", "x1": "x0", "y0": "y1", "y1": "y0"}
                 md = [(flip[e], (sy if e in ("x0", "x1") else sx) - o) for e, o in doors]
                 house(size[0] - x - sx, size[1] - y - sy, size[0] - x, size[1] - y, md)
+    streets(True)
     for w in items:
         if w[0] == "sector":
             circle(float(w[2]), float(w[3]), float(w[4]), (40, 70, 200))
@@ -131,6 +164,11 @@ def main():
         elif w[0] == "base":
             for bx in w[1:3]:
                 rect(float(bx) - 1, 0, float(bx) + 1, size[1], (60, 90, 160), hatch=True)
+    if window:
+        a, b = max(0, int(window[0] * k)), max(0, int(window[1] * k))
+        e, f = min(W, int(window[2] * k)), min(H, int(window[3] * k))
+        px = bytearray(b"".join(bytes(px[(y * W + a) * 3:(y * W + e) * 3]) for y in range(b, f)))
+        W, H = e - a, f - b
     png(out, W, H, px)
 
 

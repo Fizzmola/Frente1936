@@ -62,15 +62,18 @@ namespace Frente.Game
                 Bridge(world, d);
                 return;
             }
+            // El pozo de la Vega lo dibuja VegaWell sobre su cobertura; aquí no se duplica.
+            if (vegaPalette && d.Kind == "well") return;
             if (d.Kind == "steps")
             {
                 // Escalones visuales estrechos para el atajo peatonal. La rejilla del núcleo
                 // impide el paso de camiones aquí; el suelo no gana altura de colisión.
-                int count = Mathf.Max(2, Mathf.RoundToInt(sz / 1.5f));
+                // Un peldaño cada 0,45 m con su mamperlán: desde arriba se lee como escalera, no como rampa.
+                int count = Mathf.Max(2, Mathf.RoundToInt(sz / 0.45f));
                 for (int step = 0; step < count; step++)
                 {
                     double y = d.Y0 + (step + 0.5) * sz / count;
-                    Static(Shapes.Footprint(world, d.X0, y - 0.08, d.X1, y + 0.08, 0.02f, 0.08f + step * 0.012f), Vector3.zero, Quaternion.identity, Vector3.one, stone);
+                    Static(Shapes.Footprint(world, d.X0, y - 0.14, d.X1, y + 0.14, 0.02f, 0.14f), Vector3.zero, Quaternion.identity, Vector3.one, stone);
                 }
                 return;
             }

@@ -2,7 +2,15 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
-- **Tarea / estado:** Revisión 8 de Vega cerrada y sincronizada; bloque pequeño de recursos visuales preparado, pendiente de revisión real en Unity
+- **Bloque actual:** Plaza y bajada a la Huerta de la Vega. Implementado y probado en .NET; **pendiente de Play**.
+  - **Agente:** Claude Code, sesión interactiva en un worktree aparte.
+  - **Rama:** `task/vega-recorrido-enlisted`, desde `90d1c92`.
+  - **Cambios:** iglesia de sillería con campanario macizo fuera de la nave; ayuntamiento de dos plantas con letrero, balcón y reloj hacia la Plaza; mostrador y sacos como coberturas reales; recorridos interiores declarados; rodadas en la Ronda; escalera con portillo.
+  - **Evidencia y ruta corta:** [VEGA_RECORRIDO.md](VEGA_RECORRIDO.md).
+  - **Resultados:** 13/13 en Vega, 158/158 en el núcleo y compilación de Unity con 0 avisos. Las 6 batallas sin interfaz terminan con el mismo atasco medio que `90d1c92` (11,7 %).
+  - **Siguiente acción:** en Unity, F6 → ayuntamiento → F8 → F10 con capturas reales. Después, conducción de la IA, desembarco y regreso del camión.
+  - **Copia principal:** conserva los cambios locales sin guardar de `fix/revision-jugable-pueblo`. Este bloque no los toca.
+- **Tarea / estado anterior:** Revisión 8 de Vega cerrada y sincronizada; bloque pequeño de recursos visuales preparado, pendiente de revisión real en Unity
 - **Último agente:** Kimi (sesión interactiva local)
 - **Rama:** `fix/revision-jugable-pueblo`
 - **Checkpoint de Vega:** `624db60b5298ba82eb9b7fecdc83f49455293737`, local y remoto comprobados; incluye planta, relieve y evidencia de atascos

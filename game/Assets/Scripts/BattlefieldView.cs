@@ -535,8 +535,12 @@ namespace Frente.Game
                 // El agua se dibuja aparte, con sus pasos recortados por el núcleo.
                 if (o.Water) continue;
                 double cx = (o.X0 + o.X1) / 2.0, cy = (o.Y0 + o.Y1) / 2.0;
-                if (vega && !o.Tall && o.X0 == 106 && o.Y0 == 73 && o.X1 == 108 && o.Y1 == 75)
+                // El campanario de la Vega es un 'wall' con ropaje 'tall': lo dibuja VegaChurch sobre esa huella.
+                if (vega && o.Tall && VegaBody(o, "tall")) continue;
+                if (vega && !o.Tall && VegaBody(o, "well"))
                     VegaWell(o);
+                else if (vega && !o.Tall && VegaCoverProp(world, o))
+                    continue;
                 else if (o.Tall && !belchite && DressingAt(cx, cy, "chapel"))
                     Church(session.ToWorld(cx, cy), (float)(o.X1 - o.X0), (float)(o.Y1 - o.Y0));
                 else if (o.Tall && ((vega && LandmarkAt(cx, cy) == "Iglesia")
@@ -553,11 +557,19 @@ namespace Frente.Game
             Laundry();
             flags = new GameObject[world.Sectors.Length][];
             for (int i = 0; i < world.Sectors.Length; i++) Flagpole(i, world.Sectors[i]);
-            Material houseExterior = vega ? warmStucco : belchite || village ? (belchitePlaster ?? plaster) : plaster;
+            // En la Vega: cal en las casas, revoco pétreo en la Plaza y sillería en la iglesia.
+            Material houseExterior = belchite || village ? (belchitePlaster ?? plaster) : plaster;
             Mesh bench = LoadPropMesh("KenneyBench");
             Mesh cupboard = LoadPropMesh("KenneyCupboard");
             Mesh table = village ? LoadPropMesh("KenneyTable") : null;
-            foreach (House hs in world.Houses) BuildHouse(hs, vega && VegaPlazaFacade(hs) ? warmStucco : houseExterior, bench, cupboard, table);
+            foreach (House hs in world.Houses)
+            {
+                string role = vega ? LandmarkAt((hs.X0 + hs.X1) / 2.0, (hs.Y0 + hs.Y1) / 2.0) : "";
+                bool church = role == "Iglesia", hall = role == "Ayuntamiento";
+                Material exterior = church ? stone : vega && VegaPlazaFacade(hs) ? warmStucco : houseExterior;
+                // La iglesia y el ayuntamiento llevan su propia altura, tejado y mobiliario (BattlefieldView.Vega).
+                BuildHouse(hs, exterior, bench, cupboard, church ? null : table, !church, !(church || hall));
+            }
             if (village)
             {
                 PlaceVillageProps(world, table != null, vega);
@@ -573,7 +585,9 @@ namespace Frente.Game
             {
                 Quaternion alongWall = Quaternion.Euler(0f, 90f, 0f);
                 Vector3 benchSize = new Vector3(1.7f, 0.62f, 0.36f);
-                Static(bench, session.ToWorld(vega ? 105 : 111.2, vega ? 83 : 88.4), alongWall, benchSize, wood);
+                // En la Vega, el primero queda fuera de la Ronda y de la cobertura del patio.
+                if (!vega || VegaFurnitureFits(world, 102.5, 82.6, 0.36, 1.7))
+                    Static(bench, session.ToWorld(vega ? 102.5 : 111.2, vega ? 82.6 : 88.4), alongWall, benchSize, wood);
                 Static(bench, session.ToWorld(vega ? 111 : 128.8, vega ? 67 : 71.6), alongWall, benchSize, wood);
             }
             if (belchite) BelchitePatio();
@@ -744,8 +758,11 @@ namespace Frente.Game
             foreach (StreetSegment segment in session.Sim.World.Streets)
             {
                 Material surface = segment.Kind == "plaza" ? square : segment.Kind == "path" ? path : road;
+                // Los pasillos interiores quedarían bajo el suelo de la casa: los marca VegaRouteMarks.
+                if (segment.Area == "interior") continue;
                 Street(segment.Ax, segment.Ay, segment.Bx, segment.By, (float)segment.Width, surface, verge);
             }
+            VegaRouteMarks(session.Sim.World);
             // Bancales delimitados dentro de la Huerta, no una segunda capa de calles.
             Material soil = Paint(new Color(0.37f, 0.29f, 0.19f));
             Material stalk = Paint(new Color(0.40f, 0.44f, 0.26f));
@@ -1049,6 +1066,8 @@ namespace Frente.Game
                 double middleX = (h.X0 + h.X1) / 2.0;
                 bool west = middleX < world.Width / 2.0;
                 double backY = west ? h.Y0 + House.WallThickness + 0.45 : h.Y1 - House.WallThickness - 0.45;
+                // La iglesia de la Vega no tiene mesa de casa: ni farol ni barril sobre el altar.
+                if (vega && LandmarkAt(middleX, (h.Y0 + h.Y1) / 2.0) == "Iglesia") continue;
                 if (lantern != null)
                     Part(lantern, root.transform, session.ToWorld(middleX + (west ? 0.5 : -0.5), backY) + Vector3.up * 0.86f,
                         new Vector3(0.23f, 0.41f, 0.26f), material);
@@ -1060,7 +1079,8 @@ namespace Frente.Game
             {
                 Vector3 size = new Vector3(1.7f, 0.62f, 0.6f);
                 Part(trough, root.transform, session.ToWorld(vega ? 103.5 : 109.5, vega ? 69.5 : 76.45), size, material);
-                Part(trough, root.transform, session.ToWorld(vega ? 112.5 : 130.5, vega ? 80.5 : 83.55), size, material).localRotation = Quaternion.Euler(0f, 180f, 0f);
+                if (!vega)
+                    Part(trough, root.transform, session.ToWorld(130.5, 83.55), size, material).localRotation = Quaternion.Euler(0f, 180f, 0f);
             }
         }
 
@@ -1102,6 +1122,8 @@ namespace Frente.Game
                 }
                 else if (landmark == "Ayuntamiento" || (!vega && west && h.Y0 == 102))
                 {
+                    // La Vega lo coloca sobre la puerta de la Plaza y usa la cobertura del escenario como mostrador.
+                    if (vega) continue;
                     CivicSign(h, "TownHallSign", true);
                     Vector3 counter = session.ToWorld(cx, h.Y0 + 3f);
                     Static(Shapes.Cube, counter + Vector3.up * 0.58f, Quaternion.identity, new Vector3(4.2f, 1.1f, 0.7f), wood);
@@ -1116,27 +1138,33 @@ namespace Frente.Game
             foreach (Door door in h.Doors)
             {
                 if (door.Edge != edge) continue;
-                if (!civicSigns.TryGetValue(resource, out Material sign))
-                {
-                    sign = ImportedSurface(resource, resource, Color.white);
-                    if (sign == null) return;
-                    civicSigns.Add(resource, sign);
-                }
-                if (civicSignMesh == null)
-                {
-                    civicSignMesh = new Mesh { name = "Placa" };
-                    civicSignMesh.vertices = new[] { new Vector3(-0.5f, -0.5f, 0f), new Vector3(0.5f, -0.5f, 0f),
-                        new Vector3(0.5f, 0.5f, 0f), new Vector3(-0.5f, 0.5f, 0f) };
-                    civicSignMesh.uv = new[] { new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, 1f), new Vector2(1f, 1f) };
-                    civicSignMesh.triangles = new[] { 0, 3, 2, 0, 2, 1 };
-                    civicSignMesh.RecalculateNormals();
-                    civicSignMesh.RecalculateBounds();
-                }
                 Vector3 center = session.ToWorld(west ? h.X1 + 0.02 : h.X0 - 0.02, h.Y0 + door.Offset);
-                Transform plaque = Part(civicSignMesh, root.transform, center + Vector3.up * 2.79f, new Vector3(3.3f, 0.825f, 1f), sign);
-                plaque.localRotation = Quaternion.Euler(0f, west ? -90f : 90f, 0f);
+                PlaceSign(resource, center + Vector3.up * 2.79f, Quaternion.Euler(0f, west ? -90f : 90f, 0f));
                 return;
             }
+        }
+
+        /// <summary>Placa de 3,3 × 0,825 m; su cara visible es la -z local, girada por 'rotation'.</summary>
+        private void PlaceSign(string resource, Vector3 center, Quaternion rotation)
+        {
+            if (!civicSigns.TryGetValue(resource, out Material sign))
+            {
+                sign = ImportedSurface(resource, resource, Color.white);
+                if (sign == null) return;
+                civicSigns.Add(resource, sign);
+            }
+            if (civicSignMesh == null)
+            {
+                civicSignMesh = new Mesh { name = "Placa" };
+                civicSignMesh.vertices = new[] { new Vector3(-0.5f, -0.5f, 0f), new Vector3(0.5f, -0.5f, 0f),
+                    new Vector3(0.5f, 0.5f, 0f), new Vector3(-0.5f, 0.5f, 0f) };
+                civicSignMesh.uv = new[] { new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, 1f), new Vector2(1f, 1f) };
+                civicSignMesh.triangles = new[] { 0, 3, 2, 0, 2, 1 };
+                civicSignMesh.RecalculateNormals();
+                civicSignMesh.RecalculateBounds();
+            }
+            Transform plaque = Part(civicSignMesh, root.transform, center, new Vector3(3.3f, 0.825f, 1f), sign);
+            plaque.localRotation = rotation;
         }
 
         private Transform WoodenCrate(Transform parent, Vector3 bottom, Vector3 size)
@@ -1325,7 +1353,7 @@ namespace Frente.Game
         /// Casa hueca del núcleo: muros de House.Walls() (exactamente), dintel y marco en cada hueco, ventanas
         /// ciegas, suelo de baldosa, mobiliario pegado a la pared y tejado propio que se oculta al entrar.
         /// </summary>
-        private void BuildHouse(House h, Material exterior, Mesh bench, Mesh cupboard, Mesh table)
+        private void BuildHouse(House h, Material exterior, Mesh bench, Mesh cupboard, Mesh table, bool furnish = true, bool roof = true)
         {
             double t = House.WallThickness;
             Material frame = wood;
@@ -1391,7 +1419,7 @@ namespace Frente.Game
                     }
                 }
             }
-            Furnish(h, bench, cupboard);
+            if (furnish) Furnish(h, bench, cupboard);
             // Una mesa junto al muro norte de la casa oeste y su reflejo en la otra casa del Pueblo.
             if (table != null)
             {
@@ -1399,7 +1427,7 @@ namespace Frente.Game
                 double backY = middleX < session.Sim.World.Width / 2.0 ? h.Y0 + t + 0.45 : h.Y1 - t - 0.45;
                 Static(table, session.ToWorld(middleX, backY) + Vector3.up * 0.03f, Quaternion.identity, new Vector3(1.9f, 0.83f, 0.8f), wood);
             }
-            MakeRoof(h);
+            if (roof) MakeRoof(h);
         }
 
         /// <summary>Alacena, banco y cántaros pegados a las paredes (menos de 0,3 m), lejos de las puertas y del centro.</summary>

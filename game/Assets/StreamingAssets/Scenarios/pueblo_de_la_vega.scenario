@@ -67,6 +67,16 @@ street 96 113 98.6 113 2.2 path threshold
 street 98.6 113 99.8 117 2.2 path
 street 99.8 117 100.8 122 2.2 path
 street 100.8 122 96 128 2.2 path
+# Iglesia: portada a la Plaza, pasillo central y salida al Callejón. El atrezo se coloca fuera de estas cintas.
+street 106 63.3 106 59.6 2.2 path threshold
+street 106 59.6 106 53.8 2.2 path interior
+street 106 53.8 113.4 53.8 2.2 path interior
+street 113.4 53.8 115.5 53.8 2.2 path threshold
+# Ayuntamiento: puerta de la Plaza, vestíbulo y salida lateral a la Ronda; el mostrador queda al este.
+street 123 85.6 123 89.4 2.2 path threshold
+street 123 89.4 123 94 2.2 path interior
+street 123 94 119.4 94 2.2 path interior
+street 119.4 94 116 94 2.2 path threshold
 # Desembarcos y caminos secundarios, sin sustituir la Ronda.
 street 54 126 63 121 3 path
 street 52 32 70 33 3 path
@@ -81,11 +91,16 @@ street 119 145 119 139 3.5 path
 # ---- Manzana de la Iglesia y fachada norte de la Plaza ---------------------------------------------------
 # Portada a la Plaza (106,61) y salida lateral (115,54) al Callejón de la Iglesia.
 house 97 49 18 12 y1@9 x1@5
+# Campanario de sillería adosado por fuera al muro norte: macizo en el núcleo, no dentro de la nave.
+wall 97 45 4 4
+dress tall 97 45 4 4
 # Fachada este: viviendas adosadas de distinta profundidad, con un solo callejón funcional.
 house 121 49 13 12 x0@5 y1@6
 house 121 66 13 12 x0@6 x1@6
 # Fachada sur: ayuntamiento; el Callejón Bajo deja el patio abierto a la bajada.
 house 118 88 14 12 y0@5 x0@6
+# Mostrador del ayuntamiento: cobertura baja que domina la puerta de la Plaza sin cortar el vestíbulo.
+cover 126 91 4 1
 # Fachada oeste de la Plaza; conserva el Pasaje de la Labor por detrás.
 house 82 59 10 14 x1@7 y1@5
 # Patio abierto detrás de las fachadas, sin una segunda vivienda sobre la de la era.
@@ -154,6 +169,8 @@ house 64 98 11 10 x1@5 y1@6
 wall 82 96 4 2
 wall 86 96 4 4
 house 86 108 10 10 y1@4 x1@5
+# Sacos y aperos contra el muro este: cobertura baja junto al atajo, fuera del paso interior.
+cover 93 115.5 2.6 1
 breakable 60 116 7 0.3 fence
 breakable 67 108 7 0.3 fence
 breakable 58 116 0.3 5 fence

@@ -50,6 +50,8 @@ namespace Frente.Game
                     double x = copy == 0 ? p.X : world.Width - p.X;
                     double y = copy == 0 ? p.Y : world.Height - p.Y;
                     if (Blocked(world, x, y, p.Clear)) continue;
+                    // En la Vega, tampoco sobre una calle, un paso interior o una puerta declarada.
+                    if (vegaPalette && VegaRouteTouches(world, x, y, p.Clear)) continue;
                     Transform t = Part(mesh, root.transform, session.ToWorld(x, y), p.Size, town);
                     t.localRotation = Quaternion.Euler(0f, p.Turn + (copy == 0 ? 0f : 180f), 0f);
                 }
