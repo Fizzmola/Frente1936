@@ -1,0 +1,76 @@
+{
+  "source": {
+    "generator": "Khronos glTF Blender I/O v5.2.39",
+    "version": "2.0"
+  },
+  "sha256": "091e548927630616b367b765eb8a808c834cf2d606725e4b96b0f268bf1ac5db",
+  "license": "CC0-1.0",
+  "attribution": "Grab3D Vintage Truck; adaptacion provisional de estilo anos 40",
+  "meshes": {
+    "VegaVintageBody": [
+      [
+        -0.9900001883506775,
+        0.9899999499320984
+      ],
+      [
+        0.35499998927116394,
+        2.0199999809265137
+      ],
+      [
+        -2.722000002861023,
+        2.722000002861023
+      ]
+    ],
+    "VegaVintageTailgate": [
+      [
+        -0.6060000061988831,
+        0.6060000061988831
+      ],
+      [
+        0.8370000123977661,
+        1.2999999523162842
+      ],
+      [
+        -2.5939998999238014,
+        -2.5099999457597733
+      ]
+    ]
+  },
+  "wheel_hubs": [
+    {
+      "name": "vintage-truck_wheel_fl",
+      "unity_hub_m": [
+        0.7800000309944153,
+        0.4000000059604645,
+        1.6719999313354492
+      ]
+    },
+    {
+      "name": "vintage-truck_wheel_fr",
+      "unity_hub_m": [
+        -0.7799999117851257,
+        0.4000000059604645,
+        1.6719999313354492
+      ]
+    },
+    {
+      "name": "vintage-truck_wheel_rl",
+      "unity_hub_m": [
+        0.8000001907348633,
+        0.4000000059604645,
+        -1.4280000925064087
+      ]
+    },
+    {
+      "name": "vintage-truck_wheel_rr",
+      "unity_hub_m": [
+        -0.7999998331069946,
+        0.4000000059604645,
+        -1.4280000925064087
+      ]
+    }
+  ],
+  "triangle_count": 14469,
+  "runtime_colliders_added": 0,
+  "third_party_code_imported": false
+}

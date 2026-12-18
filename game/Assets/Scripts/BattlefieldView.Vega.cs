@@ -18,10 +18,13 @@ namespace Frente.Game
         private void VegaMaterials()
         {
             if (warmStucco != null) return;
-            // Menos amarillo que la cal genérica; mantiene la textura CC0 ya acreditada.
-            warmStucco = ImportedSurface("Cal templada de la Vega", "Belchite/PolyHavenPlaster", new Color(0.96f, 0.94f, 0.88f)) ?? plaster;
+            // Revoco pétreo aclarado para las fachadas de la Plaza; conserva el antiguo como reserva.
+            warmStucco = ImportedSurface("Revoco y piedra de la Plaza", "Vega/plastered_stone_wall_diff_1k", new Color(1.45f, 1.39f, 1.26f))
+                ?? ImportedSurface("Cal templada de la Vega", "Belchite/PolyHavenPlaster", new Color(0.96f, 0.94f, 0.88f)) ?? plaster;
             oldTimber = ImportedSurface("Madera oscura envejecida", "PolyHavenTimber", new Color(0.62f, 0.57f, 0.47f)) ?? wood;
             blueWood = Paint(new Color(0.25f, 0.31f, 0.31f));
+            // Solo la Vega usa estos acabados: Arén y los demás pueblos conservan los suyos.
+            tiles = ImportedSurface("Teja árabe envejecida de la Plaza", "Vega/roof_09_diff_1k", new Color(1.08f, 1.04f, 0.98f)) ?? tiles;
         }
 
         /// <summary>Campanario y portada de la iglesia hueca; el interior se dibuja con House().</summary>
@@ -108,6 +111,15 @@ namespace Frente.Game
             float gable = 0.72f;
             Static(Shapes.Cube, center + new Vector3(0f, HouseWallHeight + gable / 2f, -sz / 2f - 0.035f), Quaternion.identity, new Vector3(4.8f, gable, 0.16f), warmStucco);
             Static(Shapes.Cube, center + new Vector3(0f, HouseWallHeight + 0.36f, -sz / 2f - 0.13f), Quaternion.identity, new Vector3(0.56f, 0.52f, 0.08f), stone);
+        }
+
+        /// <summary>Solo las fachadas que encierran la Plaza: no se retexturiza todo el pueblo.</summary>
+        private bool VegaPlazaFacade(House h)
+        {
+            if (h.X0 == 97 && h.Y0 == 49) return true;  // Portada de la iglesia.
+            if (h.X0 == 121 && (h.Y0 == 49 || h.Y0 == 66)) return true;
+            if (h.X0 == 118 && h.Y0 == 88) return true; // Ayuntamiento.
+            return h.X0 == 95 && h.Y0 == 90;
         }
 
         /// <summary>El pozo ocupa la cobertura existente, sin duplicarla ni añadir una obstrucción fantasma.</summary>

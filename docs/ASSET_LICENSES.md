@@ -82,3 +82,30 @@ Archivos en `game/Assets/Resources/` junto a `FieldPropsPalette.png`. Coste 0 �
   - Muros y vallas destructibles (bloque C): tapia entera, con tramos rotos y medio derruida; cerca de piedra seca; valla de madera entera y rota; escombros con las rocas del kit.
   - Atrezo de la Vega: dos puestos de mercado, un banco y dos faroles en la plaza, dos carros en las eras, una roca y dos árboles en el campo. Cada pieza va por duplicado solo cuando el escenario tiene simetría; se omite si toca un obstáculo. Revisión 7: puestos despejados y mobiliario de los dos interiores señalados.
   - Las piezas son decorativas: la colisión y la vista las decide el núcleo.
+
+## `grab3d-vintage-truck` — camioneta de transporte provisional
+
+- **Autor:** Grab3D. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). Se comprobó el texto original de la licencia, que también queda en `game/Assets/Resources/Vega/VintageTruck-License.txt`.
+- **Fuente:** [Vintage Truck](https://grab3d.com/models/vehicles/vintage-truck/), GLB `vintage-truck.glb` ya descargado. SHA-256 `091e548927630616b367b765eb8a808c834cf2d606725e4b96b0f268bf1ac5db`. No se descargó contenido nuevo el 18-12-2026.
+- **Importación selectiva:** solo la carrocería y el portón se convirtieron a `VegaVintageBody.obj` y `VegaVintageTailgate.obj`, con sus imágenes base JPG. Se descartan el FBX duplicado, las ruedas importadas, la superficie de vidrio y los mapas no usados. Conversión reproducible: `py -3 tools/importar_camioneta_vega.py <glb> game/Assets/Resources/Vega`; después, repintado con `tools/adaptar_pintura_camioneta.ps1`.
+- **Adaptación:** la textura salmón de la chapa se cambia a oliva apagado, conservando madera, goma, luces y cromados. Sin insignias, matrícula ni fabricante. El origen lo declara como **camioneta estilizada de los años 40**: es una aproximación visual provisional, no un vehículo histórico identificado de 1936.
+- **Uso:** 14.469 triángulos entre carrocería y portón; longitud 5,96 m y anchura máxima 2,178 m. Se conservan la colisión de 6 × 2,2 m, las ocho plazas, el transporte y las cuatro ruedas móviles del juego. Ruedas de 0,40 m de radio alineadas con los ejes medidos en el GLB; altura visual de carrocería +0,038 m. La pose visual y los ojos del conductor se ajustan a su cabina hueca; las reglas de asientos no cambian. No se añaden colisionadores ni física de terceros. Si falta el recurso se conserva el modelo procedural como reserva.
+- **Revisión:** pendiente en Unity, especialmente caras OBJ, unión del portón, ruedas, cabina, manos del conductor y conducción a la Huerta. No hay captura de Play ni prueba visual aprobada.
+
+## `polyhaven-roof-09` — teja de la Plaza
+
+- **Autor:** Rob Tuytel / Poly Haven. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). [Ficha](https://polyhaven.com/a/roof_09) consultada el 18-12-2026: textura de 4 m de ancho.
+- **Archivo:** `game/Assets/Resources/Vega/roof_09_diff_1k.jpg`, mapa de color original a 1024 × 1024, sin edición. SHA-256 `6baaf5dca30d14566791ad6603e3b3dbd69b76990fd8d1314efc35dd2655e818`, coincide con `origenes.json` del ZIP local. [Descarga original](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_09/roof_09_diff_1k.jpg).
+- **Uso:** tejados de la Vega, con repetición de 4 m en la proyección horizontal. Tejados planos estables y tejas de iglesia/pozo. Arén y los demás escenarios mantienen sus materiales. Pendiente de comprobar la orientación y lectura en F6/F7.
+
+## `polyhaven-plastered-stone-wall` — revoco de las fachadas de la Plaza
+
+- **Autor:** Rob Tuytel / Poly Haven. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). [Ficha](https://polyhaven.com/a/plastered_stone_wall) consultada el 18-12-2026: textura de 2,5 m.
+- **Archivo:** `game/Assets/Resources/Vega/plastered_stone_wall_diff_1k.jpg`, mapa de color original a 1024 × 1024, sin edición. SHA-256 `b86e9a408aac5b493c31a4ec221e5022b0b704d2f51596006f7d6840a6a3300a`, coincide con `origenes.json`. [Descarga original](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_stone_wall/plastered_stone_wall_diff_1k.jpg).
+- **Uso:** tinte claro y repetición de 2,5 m en las fachadas de iglesia, ayuntamiento y viviendas que cierran la Plaza. No se aplica a Arén ni a todo el pueblo. El interior conserva su material y las puertas no cambian. Pendiente de revisión visual en Unity.
+
+## `tastytony-pichuliru-ultimate-low-poly-guns-ww2` — DP 28 y Mosin, evaluación pendiente
+
+- **Autores acreditados por el catálogo:** **TastyTony y Pichuliru**. **Licencia declarada:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Publicación](https://opengameart.org/node/129908), paquete `ultimate-low-poly-guns-ww2.zip` SHA-256 `6f005060f759c9e6cdb02ffb1cea8b935909c8694e45ff0a114748002df96dd5`. Se conserva también la paleta `PichuliruPalette.png` como referencia de evaluación.
+- **Evaluación, no integración todavía:** se leen `LMGs/DP 28.blend` y `Rifles/Mosin Nagant.blend` en una carpeta temporal. Ambos tienen cabecera Blender 2.93 de 64 bits little endian, una malla y un rig. No hay Blender instalado; no se copia el paquete al juego. Los detalles y límites de la evaluación están en [recursos de la Vega](research/2026-12-18-recursos-vega.md).
+- **Antes de usar cualquier malla:** exportar de forma verificable, conservar esta atribución y la licencia, documentar modificaciones y ajustar en Play `Muzzle`, `Sight`, ambas manos, cerrojo/cargador y bípode. **No se afirma que miras ni manos estén alineadas.** Las armas actuales permanecen sin cambios.

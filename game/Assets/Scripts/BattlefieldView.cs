@@ -412,6 +412,7 @@ namespace Frente.Game
         /// <summary>Metros que ocupa una repetición de la textura de cada material.</summary>
         private float TileOf(Material m)
         {
+            if (m == warmStucco) return 2.5f;
             if (m == belchitePlaster) return 2.3f;
             if (m == belchitePaving) return 2.4f;
             if (m == ground) return 7f;
@@ -420,7 +421,7 @@ namespace Frente.Game
             if (m == oldTimber) return 1.5f;
             if (m == tileFloor) return 0.8f;
             if (m == stone) return 1.6f;
-            if (m == tiles) return 1.2f;
+            if (m == tiles) return vegaPalette ? 4f : 1.2f;
             if (m == burlap) return 0.6f;
             if (m == wood) return 1.5f;
             if (m == leaves) return 1.5f;
@@ -552,11 +553,11 @@ namespace Frente.Game
             Laundry();
             flags = new GameObject[world.Sectors.Length][];
             for (int i = 0; i < world.Sectors.Length; i++) Flagpole(i, world.Sectors[i]);
-            Material houseExterior = belchite || village ? (belchitePlaster ?? plaster) : plaster;
+            Material houseExterior = vega ? warmStucco : belchite || village ? (belchitePlaster ?? plaster) : plaster;
             Mesh bench = LoadPropMesh("KenneyBench");
             Mesh cupboard = LoadPropMesh("KenneyCupboard");
             Mesh table = village ? LoadPropMesh("KenneyTable") : null;
-            foreach (House hs in world.Houses) BuildHouse(hs, houseExterior, bench, cupboard, table);
+            foreach (House hs in world.Houses) BuildHouse(hs, vega && VegaPlazaFacade(hs) ? warmStucco : houseExterior, bench, cupboard, table);
             if (village)
             {
                 PlaceVillageProps(world, table != null, vega);

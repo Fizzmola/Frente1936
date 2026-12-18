@@ -418,9 +418,9 @@ namespace Frente.Game
                 cam.transform.rotation = Quaternion.LookRotation(truckAt + Vector3.up * 1.5f - target);
                 return -1;
             }
-            // El conductor, algo adelantado y más alto: ve por encima del salpicadero, bajo el techo de la cabina.
-            Vector3 eye = seatAt + Vector3.up * (s.Seat == 0 ? 1.1f : 1.15f)
-                + (s.Seat == 0 ? Quaternion.Euler(0f, truckYaw, 0f) * new Vector3(0f, 0f, 0.15f) : Vector3.zero);
+            // La vista consulta la cabina real: el recurso importado tiene el techo más bajo.
+            if (!view.RiderEye(subject, out Vector3 eye))
+                eye = seatAt + Vector3.up * (s.Seat == 0 ? 1.1f : 1.15f);
             Quaternion aim;
             if (own)
             {

@@ -5,7 +5,7 @@ namespace Frente.Game
 {
     /// <summary>
     /// Camiones de transporte (F03-023). Solo leen el estado del núcleo: pose, velocidad, giro del volante y
-    /// asientos. Modelo procedimental low-poly de los años 30 (no hay recurso CC0 de época accesible).
+    /// asientos. Adaptación visual Grab3D CC0 de estilo años 40, provisional para 1936, con reserva procedural.
     /// Ejes del modelo: z hacia delante, x a la derecha, y arriba. Cabe en la caja del núcleo, 6 x 2,2 m.
     /// </summary>
     public sealed partial class BattlefieldView
@@ -22,11 +22,19 @@ namespace Frente.Game
             /// <summary>Pose mostrada, ya interpolada entre dos pasos de la simulación.</summary>
             public Vector3 Pos;
             public float Yaw;
+            /// <summary>Carrocería Grab3D; solo presentación, la caja del núcleo no cambia.</summary>
+            public bool Imported;
         }
 
         private TruckFigure[] trucks;
+        private Mesh vintageBody, vintageTailgate;
+        private Material vintageBodyMaterial, vintageTailgateMaterial;
+        private bool vintageChecked;
 
-        private const float WheelRadius = 0.45f;
+        // Adaptación del GLB a metros. El morro es +Z y las ruedas conservan su giro actual.
+        private const float TruckLengthScale = 5.96f / 5.4440001f;
+        private const float TruckWidthScale = 1.1f;
+        private const float WheelRadius = 0.4f;
         /// <summary>Altura del suelo de la caja y de la cabina sobre el suelo.</summary>
         private const float BedFloor = 1.06f;
         private const float CabFloor = 0.98f;
@@ -39,9 +47,14 @@ namespace Frente.Game
             return Mathf.Atan2(Mathf.Cos((float)heading), -Mathf.Sin((float)heading)) * Mathf.Rad2Deg;
         }
 
-        /// <summary>Posición del asiento en el modelo: x a la derecha (el núcleo mide a la izquierda), z adelante.</summary>
-        private static Vector3 SeatLocal(int seat)
+        /// <summary>La pose visual sigue los asientos importados; el índice y las reglas de plazas no cambian.</summary>
+        private Vector3 SeatLocal(TruckFigure truck, int seat)
         {
+            if (truck.Imported)
+            {
+                float[] along = { -0.045f, -1.0f, -1.0f, -1.65f, -1.65f, -2.3f, -2.3f, -2.5f };
+                return new Vector3(-(float)Vehicle.SeatAcross[seat], seat == 0 ? 0.243f : 0.418f, along[seat]);
+            }
             return new Vector3(-(float)Vehicle.SeatAcross[seat], seat == 0 ? CabFloor : BedFloor, (float)Vehicle.SeatAlong[seat]);
         }
 
@@ -70,6 +83,39 @@ namespace Frente.Game
             return mount;
         }
 
+        private bool PrepareVintageTruck()
+        {
+            if (vintageChecked) return vintageBody != null && vintageTailgate != null && vintageBodyMaterial != null && vintageTailgateMaterial != null;
+            vintageChecked = true;
+            vintageBody = LoadPropMesh("Vega/VegaVintageBody");
+            vintageTailgate = LoadPropMesh("Vega/VegaVintageTailgate");
+            vintageBodyMaterial = ImportedSurface("Camioneta Grab3D, oliva provisional", "Vega/VegaVintageBody", Color.white);
+            vintageTailgateMaterial = ImportedSurface("Portón de madera Grab3D", "Vega/VegaVintageTailgate", Color.white);
+            return vintageBody != null && vintageTailgate != null && vintageBodyMaterial != null && vintageTailgateMaterial != null;
+        }
+
+        /// <summary>Dos mallas sin colisión. No se monta otra cabina encima de la original.</summary>
+        private bool VintageTruckBody(TruckFigure truck)
+        {
+            if (!PrepareVintageTruck()) return false;
+            // El portón conserva su anchura respecto a la caja; solo se ajusta la holgura.
+            Transform body = Part(vintageBody, truck.Root, Vector3.up * 0.038f, new Vector3(TruckWidthScale, 1f, TruckLengthScale), vintageBodyMaterial);
+            body.name = "Grab3D Vintage Truck · estilo años 40 provisional";
+            Transform tailgate = Part(vintageTailgate, truck.Root, new Vector3(0f, 0.038f, -0.032f), new Vector3(1.04f, 1f, 1.03f), vintageTailgateMaterial);
+            tailgate.name = "Portón de la caja de madera";
+            truck.Imported = true;
+            return true;
+        }
+
+        /// <summary>Ojos bajo el techo y por delante del respaldo de la cabina importada.</summary>
+        private Vector3 RiderEye(TruckFigure truck, int seat, Vector3 seatAt, float yaw)
+        {
+            if (truck.Imported && seat == 0)
+                return seatAt + Vector3.up * 0.845f + Quaternion.Euler(0f, yaw, 0f) * new Vector3(0f, 0f, 0.18f);
+            return seatAt + Vector3.up * (seat == 0 ? 1.1f : 1.15f)
+                + (seat == 0 ? Quaternion.Euler(0f, yaw, 0f) * new Vector3(0f, 0f, 0.15f) : Vector3.zero);
+        }
+
         private TruckFigure BuildTruck(Vehicle v)
         {
             TruckFigure t = new TruckFigure();
@@ -85,6 +131,21 @@ namespace Frente.Game
             Material metal = Paint(new Color(0.5f, 0.5f, 0.46f));
             Material seat = Paint(new Color(0.28f, 0.2f, 0.12f));
             Transform r = t.Root;
+            if (VintageTruckBody(t))
+            {
+                // La carrocería ya tiene bancos: la pose visual se ha ajustado a su altura.
+                System.Collections.Generic.List<Transform> importedSpins = new System.Collections.Generic.List<Transform>();
+                System.Collections.Generic.List<Transform> importedSteers = new System.Collections.Generic.List<Transform>();
+                foreach (int side in new[] { -1, 1 })
+                {
+                    TruckWheel(r, side * 0.858f, 1.830f, 0.28f, tire, rim, true, importedSpins, importedSteers);
+                    TruckWheel(r, side * 0.880f, -1.563f, 0.32f, tire, rim, false, importedSpins, importedSteers);
+                }
+                t.Spinning = importedSpins.ToArray();
+                t.Steered = importedSteers.ToArray();
+                return t;
+            }
+            // Reserva completa si falta el OBJ o su textura: no se deja un vehículo invisible.
             // Chasis y suelo de la caja.
             TruckBox(r, 0f, 0.62f, -0.1f, 1.6f, 0.22f, 5.7f, dark);
             TruckBox(r, 0f, 1.0f, -1.15f, 1.96f, 0.12f, 3.7f, wood);
@@ -202,8 +263,20 @@ namespace Frente.Game
             Soldier s = session.Sim.Soldiers[soldierId];
             if (s.Riding < 0 || s.Riding >= trucks.Length || s.Seat < 0) return false;
             TruckFigure t = trucks[s.Riding];
-            seat = t.Root.TransformPoint(SeatLocal(s.Seat));
+            seat = t.Root.TransformPoint(SeatLocal(t, s.Seat));
             yaw = t.Yaw;
+            return true;
+        }
+
+        /// <summary>Punto de vista en la cabina importada o en la reserva, sin cambiar el asiento del núcleo.</summary>
+        public bool RiderEye(int soldierId, out Vector3 eye)
+        {
+            eye = Vector3.zero;
+            Vector3 seatAt;
+            float yaw;
+            if (!RiderPose(soldierId, out seatAt, out yaw)) return false;
+            Soldier s = session.Sim.Soldiers[soldierId];
+            eye = RiderEye(trucks[s.Riding], s.Seat, seatAt, yaw);
             return true;
         }
 

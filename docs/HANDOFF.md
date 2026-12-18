@@ -2,36 +2,38 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
-- **Tarea / estado:** Revisión 8 de Pueblo de la Vega · casco compacto y relieve funcional en código; revisión visual y equilibrio pendientes
+- **Tarea / estado:** Revisión 8 de Vega cerrada y sincronizada; bloque pequeño de recursos visuales preparado, pendiente de revisión real en Unity
 - **Último agente:** Kimi (sesión interactiva local)
 - **Rama:** `fix/revision-jugable-pueblo`
-- **Base heredada:** `1a41937` · Arén independiente y conservado
-- **Última sincronización conocida:** remoto comprobado en `1a4193759b1e3b9af486d1246edd46eb9a62d874` antes del bloque
-- **Objetivo:** Dar forma de pueblo al tramo principal: manzanas irregulares, Plaza cerrada por fachadas, era rural y Huerta baja, con dos accesos y relieve compartido.
-- **Resumen:** Plaza delimitada por fachadas adosadas; era `(47,72)`, casco a 5,5 m y Huerta `(94,128)` abajo. Iglesia y ayuntamiento accesibles, casa de labor, pozo y mercado. Ronda para camiones y Pasaje de la Labor solo peatonal. Planta editorial publicada y detalles en [el informe](evidence/revision8-vega.md).
-- **Pendiente:** Revisión real en Unity, capturas comparables, equilibrio y atascos de la nueva planta, build de Windows y benchmark. No declarar nada visual probado por compilar.
-- **Limitaciones:** Unity no ejecutado por la política del ADR 0005. La planta editorial no es una captura de Play.
-- **Bloqueos:** F01-001 sigue abierta. Muestra corta de seis partidas: **6–0**, atasco medio **13,0 %** frente a **7,25 %** en las mismas semillas 57–62 de la base; uso de interiores sube a 1,82 s por bot y minuto. No se ha resuelto equilibrio ni navegación.
+- **Checkpoint de Vega:** `624db60b5298ba82eb9b7fecdc83f49455293737`, local y remoto comprobados; incluye planta, relieve y evidencia de atascos
+- **Sincronización del bloque visual:** pendiente de comprobar tras commit/push; no presentar como remoto hasta verificar el SHA
+- **Objetivo:** Aplicar teja y revoco CC0 a la Plaza y evaluar en Unity una camioneta Grab3D adaptada visualmente, sin alterar transporte, colisiones, Arén ni las reglas.
+- **Resumen:** Dos mallas OBJ de carrocería/portón, 14.469 triángulos; texturas oliva y madera; ruedas y asientos ajustados a los datos del GLB; reserva procedural. Teja en tejados de la Vega y revoco limitado a fachadas de la Plaza. Recursos, créditos y ruta corta en [el informe](evidence/vega-recursos-visuales.md).
+- **DP/Mosin:** evaluación estructural de los `.blend`, licencia CC BY 4.0 y atribución a **TastyTony y Pichuliru** registrada en [recursos](research/2026-12-18-recursos-vega.md). **No integrados; miras y manos pendientes de exportación y revisión en Play.** Las armas actuales no cambian.
+- **Pendiente:** Importar en Unity y comprobar caras, portón, ruedas, manos del conductor, visión en cabina, revoco/teja, conducción hasta `(94,128)` y siete pasajeros. Guardar capturas reales; no simularlas.
+- **Limitaciones:** Unity no ejecutado por ADR 0005. Las dos compilaciones no demuestran el aspecto ni la importación OBJ. F01-001, build Windows y benchmark siguen abiertos.
+- **Bloqueos de Vega:** no se ha resuelto el atasco (**13,0 % frente a 7,25 %**) ni el 6–0 de la muestra corta. El cambio visual no se presenta como mejora de IA o equilibrio.
+- **Archivos locales preservados:** `game/Assets/Resources/**/Materials*` sin seguimiento no se incluyen ni se borran. El OBJ combinado descartado no se publica.
 
 ## Archivos principales
 
-- `game/Assets/StreamingAssets/Scenarios/pueblo_de_la_vega.scenario`: planta compacta, cotas, puertas y atajo
-- `game/Assets/Scripts/BattlefieldView.Vega.cs`: iglesia, ayuntamiento y casa de labor
-- `game/Assets/Scripts/Shapes.cs`, `BattlefieldView.cs`: apoyo de huellas, caminos, surcos y techos
-- `game/Assets/Scripts/BattlefieldView.Scenario.cs`: escalones visuales y `PedestrianOnly`
-- `src/Frente.Core/Scenario.cs`: `steps`, conservando pasarelas de Arén
-- `tools/plano_vega.py` y `docs/img/vega_planta_revision8.png`: planta con nombres, cotas y recorridos
-- `tests/Frente.Core.Tests/VegaRouteTests.cs`, `TerrainTests.cs`
-- `docs/evidence/revision8-vega.md`, `SCENARIOS.md`
+- `game/Assets/Scripts/BattlefieldView.Trucks.cs`: dos mallas importadas, reserva, ruedas y poses visuales; `Vehicle` intacto
+- `game/Assets/Scripts/CameraRig.cs`: punto de vista de la cabina seleccionada
+- `game/Assets/Scripts/BattlefieldView.Vega.cs`, `BattlefieldView.cs`: materiales selectivos de Plaza
+- `game/Assets/Resources/Vega/`: dos OBJ, dos JPG de camioneta, dos JPG de superficies, licencia y metadatos
+- `tools/importar_camioneta_vega.py`, `adaptar_pintura_camioneta.ps1`, `comprobar_recursos_vega.py`
+- `docs/ASSET_LICENSES.md`, `docs/evidence/vega-recursos-visuales.md`, `docs/research/2026-12-18-recursos-vega.md`
+- Revisión 8: `docs/evidence/revision8-vega.md` y `docs/img/vega_planta_revision8.png`
 
 ## Comprobaciones reales
 
-- `dotnet test tests/Frente.Core.Tests --no-restore` → **152 superadas, 0 fallidas**; Arén conserva sus pasos
-- `dotnet build tests/Unity.CompileCheck --no-restore` → **0 errores, 0 avisos**
-- `dotnet run -c Release --project src/Frente.Headless -- game/Assets/StreamingAssets/Scenarios/pueblo_de_la_vega.scenario 57 6` → **6 batallas completas, 6–0**; 1,33 viajes completos y 0,67 regresos por partida
-- Regresión de pasarelas detectada durante el bloque, corregida y cubierta por la batería completa.
-- Sin capturas de Unity. No se ha ejecutado Play.
+- Checkpoint revisión 8: **152 pruebas superadas, 0 fallidas**; compilación mínima sin avisos; seis batallas completas 6–0 y atasco documentado.
+- `py -3 tools/comprobar_recursos_vega.py` → **correcto**: triángulos, índices, UV, normales, dimensiones, cuatro ejes y ausencia de colisión importada.
+- `dotnet build tests/Unity.CompileCheck --no-restore` → **0 errores, 0 avisos**.
+- Compilación temporal contra ensamblados instalados de Unity 6000.3.23f1 → **0 errores, 0 avisos**, sin ejecutar el editor ni importar los recursos.
+- `git diff --check` → sin errores de espacios.
+- Sin capturas de Unity, Play, build ni benchmark. No hay revisión visual aprobada.
 
 ## Siguiente acción
 
-Abrir `game/` en Unity 6000.3.23f1 y seguir el recorrido del informe: F7 para estructura aérea, F6 a pie desde era a Plaza, F8 iglesia, ayuntamiento, F10 patio y Huerta, y camión hasta `(94,128)`. Comparar estructura, techos y pendientes, sin presentar la planta editorial como captura. Después revisar con semillas fijas el aumento de atasco y el resultado 6–0 antes de ampliar otro tramo.
+Abrir `game/` en Unity 6000.3.23f1 y seguir [la ruta corta](evidence/vega-recursos-visuales.md#ruta-corta-de-prueba-en-unity): F7/F6 para Plaza, exterior y cabina del camión, conducción por la Ronda a Huerta y capturas reales. Después revisar la navegación pendiente con semillas fijas. Para armas, crear un bloque separado de exportación selectiva y medición de miras/manos; no copiar el paquete completo.
