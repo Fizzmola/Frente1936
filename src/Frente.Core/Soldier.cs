@@ -239,6 +239,8 @@ namespace Frente.Core
         public Weapon Secondary;
         /// <summary>0 el arma larga en la mano; 1 la pistola.</summary>
         public int Slot;
+        /// <summary>F03-040: 0 el arma larga de su clase; 1 la alternativa elegida (carabina de palanca o escopeta).</summary>
+        public int Variant;
         /// <summary>Cartuchos del arma que no está en la mano.</summary>
         public int OtherRounds;
         /// <summary>Paso del último cambio de arma; -1000 si ninguno.</summary>
@@ -337,6 +339,7 @@ namespace Frente.Core
                 Looted = c.Flag(Looted);
             }
             if (c.FormatVersion >= 15) Supplies = c.Whole(Supplies);
+            if (c.FormatVersion >= 16) Variant = c.Whole(Variant);
         }
     }
 

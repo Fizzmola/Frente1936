@@ -45,6 +45,8 @@ namespace Frente.Core
         public int PlayerUntil;
         /// <summary>Reunida en torno a su jefe y moviéndose con él.</summary>
         public bool Following;
+        /// <summary>F03-040: se queda en un punto fijo, en los puestos con cobertura frente al enemigo.</summary>
+        public bool Holding;
 
         public double CenterX;
         public double CenterY;
@@ -139,6 +141,7 @@ namespace Frente.Core
                 Retries = c.Whole(Retries);
                 Aborted = c.Flag(Aborted);
             }
+            if (c.FormatVersion >= 16) Holding = c.Flag(Holding);
         }
 
         public void Update(World world, int tick)
@@ -166,12 +169,17 @@ namespace Frente.Core
             if (!leaderAlive) Promote();
             // Saltos de 5,5 s: con menos, media escuadra se levanta y se tira al suelo sin llegar a avanzar.
             MovingHalf = tick / 110 % 2;
-            if (tick >= PlayerUntil) Following = false;
+            if (tick >= PlayerUntil)
+            {
+                Following = false;
+                Holding = false;
+            }
             if (Following)
             {
                 FollowLeader(world);
                 return;
             }
+            if (Holding) return;
             if (SectorIndex < 0) return;
             if (Regrouping)
             {
@@ -220,6 +228,18 @@ namespace Frente.Core
             FollowLeader(world);
         }
 
+        /// <summary>
+        /// F03-040: deja el plan del bando y se cubre alrededor de un punto, mirando hacia 'front'. Los puestos
+        /// prefieren las casillas que protegen de ese frente; se mantiene hasta que acaba la orden.
+        /// </summary>
+        public void Hold(World world, double x, double y, double frontX, double frontY, int until)
+        {
+            LeavePlan(until);
+            Holding = true;
+            RallyReached = false;
+            SetRally(world, frontX, frontY, x, y);
+        }
+
         /// <summary>Deja el plan del bando y va a un sector: lo ataca o lo defiende según de quién sea.</summary>
         public void GoTo(World world, int sector, int tick, int until)
         {
@@ -232,6 +252,7 @@ namespace Frente.Core
         {
             PlayerUntil = until;
             Following = false;
+            Holding = false;
             Garrison = false;
             Coordinated = false;
             Committed = false;

@@ -131,7 +131,7 @@ namespace Frente.Core
                 Sector front = world.Sectors[squad.SectorIndex];
                 late = Distance(me.X, me.Y, front.X, front.Y) > 78.0;
             }
-            bool gathering = !squad.RallyReached || squad.Following || late;
+            bool gathering = !squad.RallyReached || squad.Following || squad.Holding || late;
             double goalX = gathering ? squad.RallySlotX[me.Member] : squad.SlotX[me.Member];
             double goalY = gathering ? squad.RallySlotY[me.Member] : squad.SlotY[me.Member];
             // F03-029: con una amenaza conocida, su puesto en la formación pasa a ser el sitio protegido más cercano a
@@ -142,7 +142,8 @@ namespace Frente.Core
             bool wary = threat >= 0 && threatDistance < Perception.ViewRange && tick - know.Tick[threat] < WaryTicks;
             bool coveredGoal = false;
             int dangers = wary ? Dangers(me, threat, tick) : 0;
-            if (wary && !squad.Following && Exposed(world, know, goalX, goalY, dangers) > 0)
+            // F03-040: también al seguir al jefe o al sostener un punto: su puesto pasa a la cobertura más cercana.
+            if (wary && Exposed(world, know, goalX, goalY, dangers) > 0)
             {
                 int near = CoverNear(me, world, goalX, goalY, dangers);
                 if (near >= 0)
@@ -170,10 +171,10 @@ namespace Frente.Core
             double bestValue = 0.2;
             string reason = "mantiene su puesto";
 
-            if ((squad.SectorIndex >= 0 || squad.Following) && goalDistance > arrival)
+            if ((squad.SectorIndex >= 0 || squad.Following || squad.Holding) && goalDistance > arrival)
             {
                 double value = 0.55;
-                string why = squad.Following ? "se reúne con su jefe" : squad.Regrouping ? "se repliega para reorganizarse" : gathering ? "va al punto de reunión" : "avanza hacia el sector";
+                string why = squad.Holding ? "se cubre donde ordenó el jefe" : squad.Following ? "se reúne con su jefe" : squad.Regrouping ? "se repliega para reorganizarse" : gathering ? "va al punto de reunión" : "avanza hacia el sector";
                 double squadDistance = Distance(squad.CenterX, squad.CenterY, goalX, goalY);
                 if (squad.AliveCount > 1 && goalDistance > 16.0 && goalDistance + 16.0 < squadDistance)
                 {
@@ -521,7 +522,7 @@ namespace Frente.Core
         /// </summary>
         private static int SandbagsFor(Soldier me, Squad squad, World world)
         {
-            if (squad.SectorIndex < 0 || squad.Following) return -1;
+            if (squad.SectorIndex < 0 || squad.Following || squad.Holding) return -1;
             Sector sector = world.Sectors[squad.SectorIndex];
             if (sector.Owner != me.Side) return -1;
             int best = -1;

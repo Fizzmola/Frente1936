@@ -172,6 +172,9 @@ namespace Frente.Core
         /// <summary>Bando de blancos del campo de entrenamiento, o -1. Sale del escenario: no se guarda.</summary>
         private readonly int dummySide = -1;
 
+        /// <summary>F03-040: para devolver a cada soldado su arma larga al elegirla o al cargar una partida.</summary>
+        private readonly Arsenal arsenal;
+
         public Simulation(World world, MatchConfig config, Rule[] rules)
         {
             World = world;
@@ -181,6 +184,7 @@ namespace Frente.Core
             FieldKits = config.FieldKits;
             if (config.Training) dummySide = 1;
             rng = new Rng(config.Seed);
+            arsenal = config.Arsenal;
             perception = new Perception(world, rng);
             brain = new BotBrain(world);
             Reinforcements = new int[] { config.Reinforcements0, config.Reinforcements1 };
@@ -221,7 +225,9 @@ namespace Frente.Core
                     Soldier s = new Soldier(firstSoldier + next, side, q, m, next, population);
                     s.Role = m == 0 ? Role.Leader : m == 1 ? Role.Support : Role.Rifleman;
                     s.Kind = composition[m % composition.Length];
-                    s.Primary = config.Arsenal.Get(side, s.Kind);
+                    // F03-040: algunos bots llevan la alternativa de su clase, para que se vea y se oiga en batalla.
+                    s.Variant = AiVariant(config.Arsenal, side, s.Kind, s.Id);
+                    s.Primary = config.Arsenal.Long(side, s.Kind, s.Variant);
                     s.Secondary = config.Arsenal.GetSidearm(side, s.Kind);
                     s.Experience = 0.25 + 0.5 * rng.NextDouble() + (m == 0 ? 0.2 : 0.0);
                     list[m] = s;
@@ -282,6 +288,8 @@ namespace Frente.Core
         public const int OrderCancel = 0;
         public const int OrderSector = 1;
         public const int OrderFollow = 2;
+        /// <summary>F03-040: la escuadra se cubre donde está el jefe, mirando hacia donde él mira.</summary>
+        public const int OrderHold = 3;
         private const int OrderTicks = 90 * TicksPerSecond;
 
         /// <summary>
@@ -298,6 +306,11 @@ namespace Frente.Core
             if (order == OrderFollow)
             {
                 q.Follow(World, Tick + OrderTicks);
+                return "";
+            }
+            if (order == OrderHold)
+            {
+                q.Hold(World, s.X, s.Y, s.X + s.LookX * 40.0, s.Y + s.LookY * 40.0, Tick + OrderTicks);
                 return "";
             }
             if (order == OrderSector)
@@ -405,7 +418,12 @@ namespace Frente.Core
                 s.Control = c.Real(s.Control);
                 s.Active = c.Flag(s.Active);
             }
-            foreach (Soldier s in Soldiers) s.Sync(c);
+            foreach (Soldier s in Soldiers)
+            {
+                s.Sync(c);
+                // F03-040: el arma larga sale de la variante guardada, no del estado anterior a cargar.
+                s.Primary = arsenal.Long(s.Side, s.Kind, s.Variant);
+            }
             foreach (Squad q in Squads) q.Sync(c);
             foreach (Commander m in commanders) m.Sync(c);
             foreach (Rule r in rules) r.Sync(c);
@@ -1262,49 +1280,87 @@ namespace Frente.Core
             if (scoped) spread *= 0.4;
             if (FieldKits && shooter.Kind == 1 && shooter.Prone && shooter.Intent.Aim && !weapon.Sidearm) spread *= 0.7;
             shooter.Steady *= weapon.KeepAfterShot();
-            double e = rng.NextCentered() * spread;
-            double ux = shooter.LookX - shooter.LookY * e;
-            double uy = shooter.LookY + shooter.LookX * e;
-            double n = Math.Sqrt(ux * ux + uy * uy);
-            ux /= n;
-            uy /= n;
-            Soldier victim = null;
+            double aim = rng.NextCentered() * spread;
             double maxRange = scoped ? 185.0 : 150.0;
-            double nearest = maxRange;
-            foreach (Soldier t in Soldiers)
+            // F03-040: la escopeta lanza varios perdigones alrededor del primero. Con un solo proyectil, el orden
+            // de los números aleatorios es el de antes. Solo el primero suprime, se oye y deja la estela del disparo.
+            int pellets = Math.Max(1, weapon.Pellets);
+            for (int pellet = 0; pellet < pellets; pellet++)
             {
-                if (t.Side == shooter.Side || !t.Alive) continue;
-                double dx = t.X - shooter.X;
-                double dy = t.Y - shooter.Y;
-                double along = dx * ux + dy * uy;
-                if (along < 0.0 || along > maxRange) continue;
-                double across = Math.Abs(dx * uy - dy * ux);
-                if (across > 2.0 || !World.LineOfSight(shooter.X, shooter.Y, t.X, t.Y)) continue;
-                t.Suppression = Math.Min(1.0, t.Suppression + 0.22);
-                double width = t.Prone ? 0.2 : t.Crouched ? 0.28 : 0.38;
-                // Acertar a quien corre es más difícil cuanto más lejos está.
-                if (t.Speed > 2.0) width *= Math.Max(0.35, 1.0 - along / 70.0);
-                if (across < width && along < nearest)
+                double e = pellet == 0 ? aim : aim + rng.NextCentered() * weapon.PelletSpread;
+                double ux = shooter.LookX - shooter.LookY * e;
+                double uy = shooter.LookY + shooter.LookX * e;
+                double n = Math.Sqrt(ux * ux + uy * uy);
+                ux /= n;
+                uy /= n;
+                Soldier victim = null;
+                double nearest = maxRange;
+                foreach (Soldier t in Soldiers)
                 {
-                    nearest = along;
-                    victim = t;
+                    if (t.Side == shooter.Side || !t.Alive) continue;
+                    double dx = t.X - shooter.X;
+                    double dy = t.Y - shooter.Y;
+                    double along = dx * ux + dy * uy;
+                    if (along < 0.0 || along > maxRange) continue;
+                    double across = Math.Abs(dx * uy - dy * ux);
+                    if (across > 2.0 || !World.LineOfSight(shooter.X, shooter.Y, t.X, t.Y)) continue;
+                    if (pellet == 0) t.Suppression = Math.Min(1.0, t.Suppression + 0.22);
+                    double width = t.Prone ? 0.2 : t.Crouched ? 0.28 : 0.38;
+                    // Acertar a quien corre es más difícil cuanto más lejos está.
+                    if (t.Speed > 2.0) width *= Math.Max(0.35, 1.0 - along / 70.0);
+                    if (across < width && along < nearest)
+                    {
+                        nearest = along;
+                        victim = t;
+                    }
                 }
+                if (pellet == 0)
+                {
+                    perception.Hear(shooter, Soldiers, Tick);
+                    double reach = victim != null ? nearest : World.Reach(shooter.X, shooter.Y, ux, uy, scoped ? maxRange : 90.0);
+                    Events.Add(new GameEvent(Tick, GameEvent.Shot, shooter.Id, -1, shooter.X + ux * reach, shooter.Y + uy * reach));
+                }
+                if (victim == null) continue;
+                if (World.CoverAgainst(victim.X, victim.Y, shooter.X, shooter.Y) > 0)
+                {
+                    double block = 0.3;
+                    if (victim.Crouched) block = Tick - victim.LastShotTick < 30 ? 0.3 : 0.7;
+                    if (rng.NextDouble() < block) continue;
+                }
+                Metrics.Hits++;
+                // F03-036: el subfusil, la pistola, la escopeta y el fusil ametrallador pierden fuerza con la distancia.
+                victim.PendingDamage += (weapon.DamageMin + rng.NextDouble() * (weapon.DamageMax - weapon.DamageMin)) * weapon.DamageScale(nearest);
+                victim.PendingFrom = shooter.Id;
+                Events.Add(new GameEvent(Tick, GameEvent.Hit, victim.Id, shooter.Id, victim.X, victim.Y));
             }
-            perception.Hear(shooter, Soldiers, Tick);
-            double reach = victim != null ? nearest : World.Reach(shooter.X, shooter.Y, ux, uy, scoped ? maxRange : 90.0);
-            Events.Add(new GameEvent(Tick, GameEvent.Shot, shooter.Id, -1, shooter.X + ux * reach, shooter.Y + uy * reach));
-            if (victim == null) return;
-            if (World.CoverAgainst(victim.X, victim.Y, shooter.X, shooter.Y) > 0)
-            {
-                double block = 0.3;
-                if (victim.Crouched) block = Tick - victim.LastShotTick < 30 ? 0.3 : 0.7;
-                if (rng.NextDouble() < block) return;
-            }
-            Metrics.Hits++;
-            // F03-036: el subfusil, la pistola y el fusil ametrallador pierden fuerza con la distancia.
-            victim.PendingDamage += (weapon.DamageMin + rng.NextDouble() * (weapon.DamageMax - weapon.DamageMin)) * weapon.DamageScale(nearest);
-            victim.PendingFrom = shooter.Id;
-            Events.Add(new GameEvent(Tick, GameEvent.Hit, victim.Id, shooter.Id, victim.X, victim.Y));
+        }
+
+        /// <summary>F03-040: un fusilero de cada cuatro y un asaltante de cada tres llevan la alternativa, si existe.</summary>
+        private static int AiVariant(Arsenal arsenal, int side, int kind, int id)
+        {
+            if (arsenal.GetAlternative(side, kind) == null) return 0;
+            if (kind == 0) return id % 4 == 3 ? 1 : 0;
+            if (kind == Arsenal.Assault) return id % 3 == 1 ? 1 : 0;
+            return 0;
+        }
+
+        /// <summary>
+        /// F03-040: el jugador elige el arma larga de su soldado al desplegar. Con otra arma empieza con el
+        /// cargador y la reserva de esa arma. Devuelve "" si se acepta o el motivo si no.
+        /// </summary>
+        public string ChooseWeapon(int controllerId, int soldierId, int variant)
+        {
+            Soldier s = Soldiers[soldierId];
+            if (controllerId == Soldier.AiController || s.ControllerId != controllerId) return "no controlas a ese soldado";
+            if (variant != 0 && (variant != 1 || arsenal.GetAlternative(s.Side, s.Kind) == null)) return "esa clase no tiene otra arma";
+            if (variant == s.Variant) return "";
+            s.Variant = variant;
+            s.Primary = arsenal.Long(s.Side, s.Kind, variant);
+            s.ReloadUntil = 0;
+            if (s.Slot == 0) s.Rounds = s.Primary.Rounds;
+            else s.OtherRounds = s.Primary.Rounds;
+            FillReserve(s);
+            return "";
         }
 
         /// <summary>Error de mano de un bot según la dificultad. Solo afecta a los enemigos del jugador.</summary>
