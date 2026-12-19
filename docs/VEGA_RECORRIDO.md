@@ -50,3 +50,19 @@ Abre `game/` en Unity 6000.3.23f1, sin errores en Console, y lanza **Pueblo de l
 | F10 | Bajada a la Huerta, `(79, 105.5)`, 1,70 m sobre el suelo, rumbo 14° | El portillo y los peldaños. Baja hasta la casa de labor, cruza su interior por el pasillo de tierra hasta la salida este y agáchate tras los sacos. Desde la Plaza, sigue luego la Ronda: las rodadas deben distinguirla del atajo. |
 
 Pendiente: guardar capturas reales de F6, F8 y F10, y comprobar en Play la conducción de la IA, el desembarco y el regreso del camión. Las pruebas de .NET no demuestran el aspecto, la orientación del letrero ni la ausencia de huecos en los recrecidos de muros.
+
+## Pase visual de la Vega completa
+
+Aplicado sobre `develop` en `f01a04c`. Conquista y Ofensiva reutilizan la misma presentación.
+
+| Zona | Qué revisar en Play |
+|---|---|
+| Acceso oeste y Era | Desde la base oeste, seguir las rodadas hasta la era empedrada. El carro y la paja quedan a un lado de la calzada. |
+| Corrales, escuela y cortijo | Recorrer el norte desde el acceso oeste hasta el cortijo oriental. Comparar cal y revoco ocre, zócalos y tejados. Entrar en la escuela por la puerta señalizada. |
+| Plaza y callejones | Con F6 en cámara libre, verificar el adoquín junto al pozo, la lectura de la portada y los pasos limpios desde la Plaza al Callejón. |
+| Patios, Ronda y Huerta | Con F10, seguir el atajo peatonal por el portillo y la casa de labor. Pasar por las hortalizas bajas hasta el puesto de socorro. Repetir la bajada en camión por la Ronda. |
+| Acceso este y horizonte | Con F7, comprobar que el olivar y el secano encuadran el pueblo y que los desembarcos y los caminos se distinguen. Bajar a pie y comprobar visibilidad a ras de suelo. |
+
+Las ocho parcelas, los cultivos y los acabados son de presentación. La textura del terreno se genera una vez y las piezas estáticas usan la agrupación por material existente. Se reutilizan las texturas y mallas ya registradas.
+
+Verificado en una copia del commit: 172/172 pruebas del núcleo, `Unity.CompileCheck` sin errores ni avisos y compilación contra las bibliotecas instaladas de Unity 6000.3.23f1 sin errores (un aviso preexistente en `HeldWeapon`). Pendientes la revisión en Play, la comparación de capturas a pie y la medición de rendimiento.

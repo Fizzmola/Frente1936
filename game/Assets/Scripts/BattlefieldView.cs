@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Frente.Core;
 using UnityEngine;
 
@@ -412,8 +412,8 @@ namespace Frente.Game
         /// <summary>Metros que ocupa una repetición de la textura de cada material.</summary>
         private float TileOf(Material m)
         {
-            if (m == warmStucco) return 2.5f;
-            if (m == belchitePlaster) return 2.3f;
+            if (m == warmStucco || m == vegaAdobe) return 2.5f;
+            if (m == belchitePlaster || m == vegaLime) return 2.3f;
             if (m == belchitePaving) return 2.4f;
             if (m == ground) return 7f;
             if (m == road) return 4f;
@@ -421,7 +421,8 @@ namespace Frente.Game
             if (m == oldTimber) return 1.5f;
             if (m == tileFloor) return 0.8f;
             if (m == stone) return 1.6f;
-            if (m == tiles) return vegaPalette ? 4f : 1.2f;
+            if (m == vegaTiles && m != tiles) return 4f;
+            if (m == tiles) return 1.2f;
             if (m == burlap) return 0.6f;
             if (m == wood) return 1.5f;
             if (m == leaves) return 1.5f;
@@ -502,8 +503,10 @@ namespace Frente.Game
             Sky();
             GameObject land = new GameObject("Terreno");
             land.transform.SetParent(root.transform, false);
-            land.AddComponent<MeshFilter>().sharedMesh = world.Mesas.Length == 0 ? Shapes.Terrain(w, h, 420f, 9f, 7) : Shapes.Relief(world, 420f, (float)World.CellSize, 7);
-            land.AddComponent<MeshRenderer>().sharedMaterial = world.Mesas.Length == 0 ? dryGrass : ground;
+            Mesh terrain = world.Mesas.Length == 0 ? Shapes.Terrain(w, h, 420f, 9f, 7) : Shapes.Relief(world, 420f, (float)World.CellSize, 7);
+            land.AddComponent<MeshFilter>().sharedMesh = terrain;
+            land.AddComponent<MeshRenderer>().sharedMaterial = vega ? VegaGround(terrain, world)
+                : world.Mesas.Length == 0 ? dryGrass : ground;
             // Sin relieve se mantiene la losa original; con relieve, la malla es el suelo de todos los objetos.
             if (world.Mesas.Length == 0)
             {
@@ -519,7 +522,8 @@ namespace Frente.Game
             // La Vega tiene su propio trazado (calles mayores, callejones y caminos); los demás, un camino por los sectores.
             if (vega) VegaRoadsAndFields();
             else Roads(world);
-            CaptureZones(world, belchite || village ? belchitePaving : null);
+            if (vega) VegaSectorSurfaces(world);
+            else CaptureZones(world, belchite || village ? belchitePaving : null);
             List<Obstacle> houseWalls = new List<Obstacle>();
             foreach (House hs in world.Houses) houseWalls.AddRange(hs.Walls());
             foreach (Obstacle o in world.Obstacles)
@@ -553,7 +557,7 @@ namespace Frente.Game
             Countryside(w, h);
             Scrub(world);
             Dressing(world);
-            Cobbles(world);
+            if (!vega) Cobbles(world);
             Laundry();
             flags = new GameObject[world.Sectors.Length][];
             for (int i = 0; i < world.Sectors.Length; i++) Flagpole(i, world.Sectors[i]);
@@ -565,14 +569,14 @@ namespace Frente.Game
             foreach (House hs in world.Houses)
             {
                 string role = vega ? LandmarkAt((hs.X0 + hs.X1) / 2.0, (hs.Y0 + hs.Y1) / 2.0) : "";
-                bool church = role == "Iglesia", hall = role == "Ayuntamiento";
-                Material exterior = church ? stone : vega && VegaPlazaFacade(hs) ? warmStucco : houseExterior;
-                // La iglesia y el ayuntamiento llevan su propia altura, tejado y mobiliario (BattlefieldView.Vega).
-                BuildHouse(hs, exterior, bench, cupboard, church ? null : table, !church, !(church || hall));
+                Material exterior = vega ? VegaFacade(hs, role) : houseExterior;
+                bool furnish = !vega || (role.Length == 0 && hs.Doors.Length > 0 && !VegaHasPassage(world, hs));
+                BuildHouse(hs, exterior, bench, cupboard, vega ? null : table, furnish, !vega);
+                if (vega) VegaHouseDetails(hs, role);
             }
             if (village)
             {
-                PlaceVillageProps(world, table != null, vega);
+                if (!vega) PlaceVillageProps(world, table != null);
                 PlaceCivicInteriors(world, bench, table, vega);
                 if (vega)
                 {
@@ -588,7 +592,8 @@ namespace Frente.Game
                 // En la Vega, el primero queda fuera de la Ronda y de la cobertura del patio.
                 if (!vega || VegaFurnitureFits(world, 102.5, 82.6, 0.36, 1.7))
                     Static(bench, session.ToWorld(vega ? 102.5 : 111.2, vega ? 82.6 : 88.4), alongWall, benchSize, wood);
-                Static(bench, session.ToWorld(vega ? 111 : 128.8, vega ? 67 : 71.6), alongWall, benchSize, wood);
+                if (!vega || VegaFurnitureFits(world, 111, 67, 0.36, 1.7))
+                    Static(bench, session.ToWorld(vega ? 111 : 128.8, vega ? 67 : 71.6), alongWall, benchSize, wood);
             }
             if (belchite) BelchitePatio();
             Flush();
@@ -635,7 +640,7 @@ namespace Frente.Game
             light.transform.rotation = Quaternion.Euler(vega ? 34f : 42f, vega ? -38f : -32f, 0f);
             sun = light.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = vega ? new Color(0.97f, 0.96f, 0.91f) : new Color(1f, 0.96f, 0.9f);
+            sun.color = vega ? new Color(1f, 0.95f, 0.86f) : new Color(1f, 0.96f, 0.9f);
             sun.intensity = vega ? 0.92f : 1.0f;
             sun.shadowStrength = vega ? 0.74f : 0.82f;
             RenderSettings.sun = sun;
@@ -658,7 +663,7 @@ namespace Frente.Game
             RenderSettings.ambientEquatorColor = new Color(0.47f, 0.47f, 0.45f);
             RenderSettings.ambientGroundColor = new Color(0.27f, 0.25f, 0.22f);
             RenderSettings.fog = true;
-            RenderSettings.fogColor = new Color(0.74f, 0.76f, 0.77f);
+            RenderSettings.fogColor = vega ? new Color(0.70f, 0.76f, 0.80f) : new Color(0.74f, 0.76f, 0.77f);
             RenderSettings.fogMode = FogMode.Linear;
         }
 
@@ -760,28 +765,12 @@ namespace Frente.Game
                 Material surface = segment.Kind == "plaza" ? square : segment.Kind == "path" ? path : road;
                 // Los pasillos interiores quedarían bajo el suelo de la casa: los marca VegaRouteMarks.
                 if (segment.Area == "interior") continue;
+                if (segment.Kind == "road")
+                    Static(Shapes.Ribbon(session.Sim.World, segment.Ax, segment.Ay, segment.Bx, segment.By,
+                        (float)segment.Width + 0.55f, 0.007f), Vector3.zero, Quaternion.identity, Vector3.one, verge);
                 Street(segment.Ax, segment.Ay, segment.Bx, segment.By, (float)segment.Width, surface, verge);
             }
             VegaRouteMarks(session.Sim.World);
-            // Bancales delimitados dentro de la Huerta, no una segunda capa de calles.
-            Material soil = Paint(new Color(0.37f, 0.29f, 0.19f));
-            Material stalk = Paint(new Color(0.40f, 0.44f, 0.26f));
-            Furrows(82.5, 122.5, 7, 12, soil, stalk);
-            Furrows(101.5, 134.5, 7, 9, soil, stalk);
-        }
-
-        private void Furrows(double x0, double y0, int rows, int plants, Material soil, Material stalk)
-        {
-            for (int row = 0; row < rows; row++)
-            {
-                double x = x0 + row * 1.55;
-                Static(Shapes.Cube, session.ToWorld(x, y0 + plants * 0.62) + Vector3.up * 0.02f, Quaternion.identity, new Vector3(1.05f, 0.03f, plants * 1.25f), soil);
-                for (int plant = 0; plant < plants; plant++)
-                {
-                    Vector3 at = session.ToWorld(x, y0 + 0.6 + plant * 1.25) + Vector3.up * 0.12f;
-                    Static(Shapes.Ico, at, Quaternion.identity, new Vector3(0.38f, 0.24f, 0.52f), stalk);
-                }
-            }
         }
 
         /// <summary>
@@ -1054,7 +1043,7 @@ namespace Frente.Game
             return "";
         }
 
-        private void PlaceVillageProps(World world, bool hasTables, bool vega)
+        private void PlaceVillageProps(World world, bool hasTables)
         {
             Material material = FieldPropsMaterial();
             if (material == null) return;
@@ -1066,8 +1055,6 @@ namespace Frente.Game
                 double middleX = (h.X0 + h.X1) / 2.0;
                 bool west = middleX < world.Width / 2.0;
                 double backY = west ? h.Y0 + House.WallThickness + 0.45 : h.Y1 - House.WallThickness - 0.45;
-                // La iglesia de la Vega no tiene mesa de casa: ni farol ni barril sobre el altar.
-                if (vega && LandmarkAt(middleX, (h.Y0 + h.Y1) / 2.0) == "Iglesia") continue;
                 if (lantern != null)
                     Part(lantern, root.transform, session.ToWorld(middleX + (west ? 0.5 : -0.5), backY) + Vector3.up * 0.86f,
                         new Vector3(0.23f, 0.41f, 0.26f), material);
@@ -1078,9 +1065,8 @@ namespace Frente.Game
             if (trough != null)
             {
                 Vector3 size = new Vector3(1.7f, 0.62f, 0.6f);
-                Part(trough, root.transform, session.ToWorld(vega ? 103.5 : 109.5, vega ? 69.5 : 76.45), size, material);
-                if (!vega)
-                    Part(trough, root.transform, session.ToWorld(130.5, 83.55), size, material).localRotation = Quaternion.Euler(0f, 180f, 0f);
+                Part(trough, root.transform, session.ToWorld(109.5, 76.45), size, material);
+                Part(trough, root.transform, session.ToWorld(130.5, 83.55), size, material).localRotation = Quaternion.Euler(0f, 180f, 0f);
             }
         }
 
@@ -1095,7 +1081,8 @@ namespace Frente.Game
                 string landmark = LandmarkAt(cx, (h.Y0 + h.Y1) / 2.0);
                 if (landmark == "Escuela" || (!vega && west && h.Y0 == 14))
                 {
-                    CivicSign(h, "SchoolSign", true);
+                    if (vega) VegaCivicSign(h, "SchoolSign", "Era");
+                    else CivicSign(h, "SchoolSign", true);
                     Static(Shapes.Cube, session.ToWorld(cx, h.Y0 + 0.49) + Vector3.up * 1.65f,
                         Quaternion.identity, new Vector3(3.2f, 1.05f, 0.06f), slate);
                     for (int row = 0; row < 2; row++)
@@ -1110,7 +1097,8 @@ namespace Frente.Game
                 }
                 else if (landmark == "Puesto de Socorro" || (!vega && !west && h.Y1 == world.Height - 14))
                 {
-                    CivicSign(h, "ClinicSign", false);
+                    if (vega) VegaCivicSign(h, "ClinicSign", "Huerta");
+                    else CivicSign(h, "ClinicSign", false);
                     for (int side = -1; side <= 1; side += 2)
                     {
                         Vector3 bed = session.ToWorld(cx + side * 2f, h.Y1 - 2f);
@@ -1323,9 +1311,11 @@ namespace Frente.Game
         {
             // Zócalo pintado como en las otras casas: la capa exterior cambia de material hasta 0,9 m.
             int hash = (int)(h.X0 * 7.0 + h.Y0 * 13.0);
-            Material dado = Paint((hash & 1) == 0 ? new Color(0.2f, 0.3f, 0.52f) : new Color(0.72f, 0.5f, 0.2f));
-            WallLayers(h, x0, y0, x1, y1, from, System.Math.Min(to, 0.9f), dado);
-            WallLayers(h, x0, y0, x1, y1, System.Math.Max(from, 0.9f), to, exterior);
+            float dadoHeight = vegaPalette ? 0.43f : 0.9f;
+            Material dado = vegaPalette ? stone
+                : Paint((hash & 1) == 0 ? new Color(0.2f, 0.3f, 0.52f) : new Color(0.72f, 0.5f, 0.2f));
+            WallLayers(h, x0, y0, x1, y1, from, System.Math.Min(to, dadoHeight), dado);
+            WallLayers(h, x0, y0, x1, y1, System.Math.Max(from, dadoHeight), to, exterior);
         }
 
         private void WallLayers(House h, double x0, double y0, double x1, double y1, float from, float to, Material outer)
@@ -1739,7 +1729,7 @@ namespace Frente.Game
             {
                 double x = random.NextDouble() * world.Width;
                 double y = random.NextDouble() * world.Height;
-                if (world.Collides(x, y)) continue;
+                if (world.Collides(x, y) || (vegaPalette && VegaRouteTouches(world, x, y, 0.6))) continue;
                 Vector3 at = session.ToWorld(x, y);
                 if (i % 3 == 0) Static(Shapes.Ico, at + Vector3.up * 0.05f, Quaternion.Euler(0f, Rand(0f, 360f), 0f), new Vector3(Rand(0.2f, 0.5f), 0.15f, Rand(0.2f, 0.45f)), pebble);
                 else Static(Shapes.Ico, at + Vector3.up * 0.12f, Quaternion.Euler(0f, Rand(0f, 360f), 0f), new Vector3(Rand(0.5f, 1f), Rand(0.25f, 0.45f), Rand(0.5f, 1f)), bush);
@@ -1761,7 +1751,7 @@ namespace Frente.Game
             {
                 double x = random.NextDouble() * world.Width;
                 double y = random.NextDouble() * world.Height;
-                if (world.Collides(x, y)) continue;
+                if (world.Collides(x, y) || (vegaPalette && VegaRouteTouches(world, x, y, 0.6))) continue;
                 Vector3 at = session.ToWorld(x, y);
                 float r = Rand(1.2f, 2.8f);
                 Static(Shapes.Hex, at + Vector3.up * 0.005f, Quaternion.Euler(0f, Rand(0f, 60f), 0f), new Vector3(r * 2f, 0.02f, r * 2f), scorch);
@@ -1778,7 +1768,7 @@ namespace Frente.Game
             {
                 double x = random.NextDouble() * world.Width;
                 double y = random.NextDouble() * world.Height;
-                if (world.Collides(x, y)) continue;
+                if (world.Collides(x, y) || (vegaPalette && VegaRouteTouches(world, x, y, 0.6))) continue;
                 Vector3 at = session.ToWorld(x, y);
                 Material m = i % 3 == 0 ? grassDark : grass;
                 for (int k = 0; k < 3; k++)

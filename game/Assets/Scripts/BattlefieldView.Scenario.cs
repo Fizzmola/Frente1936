@@ -62,8 +62,8 @@ namespace Frente.Game
                 Bridge(world, d);
                 return;
             }
-            // El pozo de la Vega lo dibuja VegaWell sobre su cobertura; aquí no se duplica.
-            if (vegaPalette && d.Kind == "well") return;
+            // La Vega dibuja su pozo y sus bancales junto a las otras piezas de la Plaza y la Huerta.
+            if (vegaPalette && (d.Kind == "well" || d.Kind == "beds")) return;
             if (d.Kind == "steps")
             {
                 // Escalones visuales estrechos para el atajo peatonal. La rejilla del núcleo

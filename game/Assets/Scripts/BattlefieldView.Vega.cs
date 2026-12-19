@@ -27,7 +27,9 @@ namespace Frente.Game
             oldTimber = ImportedSurface("Madera oscura envejecida", "PolyHavenTimber", new Color(0.62f, 0.57f, 0.47f)) ?? wood;
             blueWood = Paint(new Color(0.25f, 0.31f, 0.31f));
             // Solo la Vega usa estos acabados: Arén y los demás pueblos conservan los suyos.
-            tiles = ImportedSurface("Teja árabe envejecida de la Plaza", "Vega/roof_09_diff_1k", new Color(1.08f, 1.04f, 0.98f)) ?? tiles;
+            vegaTiles = ImportedSurface("Teja árabe envejecida", "Vega/roof_09_diff_1k", new Color(1.08f, 1.04f, 0.98f)) ?? tiles;
+            vegaLime = ImportedSurface("Cal clara de la Vega", "Belchite/PolyHavenPlaster", new Color(1.04f, 1.01f, 0.95f)) ?? plaster;
+            vegaAdobe = ImportedSurface("Revoco ocre de los corrales", "Vega/plastered_stone_wall_diff_1k", new Color(1.12f, 0.95f, 0.74f)) ?? warmStucco;
         }
 
         private string VegaLandmark(House h)
@@ -77,9 +79,9 @@ namespace Frente.Game
             float width = (float)(h.X1 - h.X0), depth = (float)(h.Y1 - h.Y0);
             bool alongX = width >= depth;
             float span = (alongX ? depth : width) + 0.6f, length = (alongX ? width : depth) + 0.6f;
-            Slab(h.X0 - 0.3, h.Y0 - 0.3, h.X1 + 0.3, h.Y1 + 0.3, eaves - 0.16f, eaves, tiles);
+            Slab(h.X0 - 0.3, h.Y0 - 0.3, h.X1 + 0.3, h.Y1 + 0.3, eaves - 0.16f, eaves, vegaTiles);
             Vector3 center = session.ToWorld((h.X0 + h.X1) / 2.0, (h.Y0 + h.Y1) / 2.0);
-            Static(Shapes.Prism, center + Vector3.up * eaves, Quaternion.Euler(0f, alongX ? 90f : 0f, 0f), new Vector3(span, span * pitch, length), tiles);
+            Static(Shapes.Prism, center + Vector3.up * eaves, Quaternion.Euler(0f, alongX ? 90f : 0f, 0f), new Vector3(span, span * pitch, length), vegaTiles);
         }
 
         /// <summary>
@@ -161,7 +163,7 @@ namespace Frente.Game
                     Static(Shapes.Cube, tower + new Vector3(x * half, shaft + 1.0f, z * half), Quaternion.identity, new Vector3(0.65f, 2.0f, 0.65f), stone);
             Static(Shapes.Hex, tower + Vector3.up * (shaft + 0.85f), Quaternion.identity, new Vector3(0.7f, 0.8f, 0.7f), iron);
             Static(Shapes.Cube, tower + Vector3.up * (shaft + 2.07f), Quaternion.identity, new Vector3(half * 2f + 0.95f, 0.24f, half * 2f + 0.95f), stone);
-            Static(Shapes.Prism, tower + Vector3.up * (shaft + 2.19f), Quaternion.identity, new Vector3(half * 2f + 1.25f, 1.65f, half * 2f + 1.25f), tiles);
+            Static(Shapes.Prism, tower + Vector3.up * (shaft + 2.19f), Quaternion.identity, new Vector3(half * 2f + 1.25f, 1.65f, half * 2f + 1.25f), vegaTiles);
             Static(Shapes.Cube, tower + Vector3.up * (shaft + 4.2f), Quaternion.identity, new Vector3(0.08f, 0.72f, 0.08f), iron);
             Static(Shapes.Cube, tower + Vector3.up * (shaft + 4.29f), Quaternion.identity, new Vector3(0.42f, 0.07f, 0.07f), iron);
         }
@@ -281,7 +283,7 @@ namespace Frente.Game
             for (int side = -1; side <= 1; side += 2)
                 Static(Shapes.Cube, at + new Vector3(side * 0.72f, 1.38f, 0f), Quaternion.identity, new Vector3(0.12f, 1.9f, 0.12f), oldTimber);
             Static(Shapes.Cube, at + Vector3.up * 1.82f, Quaternion.identity, new Vector3(1.7f, 0.09f, 0.09f), oldTimber);
-            Static(Shapes.Prism, at + Vector3.up * 2.28f, Quaternion.identity, new Vector3(2.0f, 0.68f, 1.9f), tiles);
+            Static(Shapes.Prism, at + Vector3.up * 2.28f, Quaternion.identity, new Vector3(2.0f, 0.68f, 1.9f), vegaTiles);
             Static(Shapes.Hex, at + new Vector3(0.14f, 1.18f, 0f), Quaternion.identity, new Vector3(0.24f, 0.35f, 0.24f), oldTimber);
         }
 
@@ -448,28 +450,209 @@ namespace Frente.Game
             }
         }
 
-        /// <summary>Vegetación y referencias del patio sin cerrar su salida al campo.</summary>
+
+        // Parcelas de secano, olivar y huerta. Las coordenadas usan los ejes del escenario.
+        private static readonly float[,] VegaParcels =
+        {
+            { 18, 19, 57, 48, 0 },
+            { 21, 93, 52, 124, 1 },
+            { 150, 6, 199, 31, 1 },
+            { 172, 49, 205, 72, 1 },
+            { 174, 99, 209, 137, 0 },
+            { 53, 128, 77, 146, 0 },
+            { 82, 121, 104, 140, 2 },
+            { 121, 116, 127, 139, 2 }
+        };
+
+        private const float VegaTerrainMargin = 96f;
+        private Material vegaGround;
+        private Material vegaTiles;
+        private Material vegaLime;
+        private Material vegaAdobe;
+
+        /// <summary>Color de suelo a escala del mapa, con aristas suaves entre parcelas y monte bajo.</summary>
+        private Material VegaGround(Mesh terrain, World world)
+        {
+            float spanX = (float)world.Width + VegaTerrainMargin * 2f;
+            float spanY = (float)world.Height + VegaTerrainMargin * 2f;
+            Vector3[] vertices = terrain.vertices;
+            Vector2[] uv = new Vector2[vertices.Length];
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                Vector3 p = vertices[i];
+                uv[i] = new Vector2((p.x + VegaTerrainMargin) / spanX,
+                    ((float)world.Height - p.z + VegaTerrainMargin) / spanY);
+            }
+            terrain.uv = uv;
+            if (vegaGround != null) return vegaGround;
+
+            const int size = 1024;
+            Color[] pixels = new Color[size * size];
+            Color grass = new Color(0.52f, 0.49f, 0.32f);
+            Color marl = new Color(0.71f, 0.61f, 0.45f);
+            Color hillside = new Color(0.48f, 0.51f, 0.36f);
+            Color[] farm =
+            {
+                new Color(0.52f, 0.52f, 0.35f),
+                new Color(0.67f, 0.54f, 0.32f),
+                new Color(0.47f, 0.38f, 0.26f)
+            };
+            for (int row = 0; row < size; row++)
+            {
+                float y = (row + 0.5f) * spanY / size - VegaTerrainMargin;
+                for (int col = 0; col < size; col++)
+                {
+                    float x = (col + 0.5f) * spanX / size - VegaTerrainMargin;
+                    float undulation = Mathf.PerlinNoise(31f + x * 0.046f, 57f + y * 0.052f);
+                    float fleck = Mathf.PerlinNoise(73f + x * 1.15f, 81f + y * 1.15f);
+                    float nearTown = Mathf.Clamp01(1f - (Mathf.Abs(x - 106f) / 82f + Mathf.Abs(y - 76f) / 148f));
+                    Color tone = Color.Lerp(grass, marl, Mathf.Clamp01(undulation * 0.7f + nearTown * 0.55f));
+                    float outside = Mathf.Max(Mathf.Max(-x, x - (float)world.Width), Mathf.Max(-y, y - (float)world.Height));
+                    tone = Color.Lerp(tone, hillside, Mathf.Clamp01(outside / 53f));
+                    for (int i = 0; i < VegaParcels.GetLength(0); i++)
+                    {
+                        float edge = Mathf.Min(Mathf.Min(x - VegaParcels[i, 0], VegaParcels[i, 2] - x),
+                            Mathf.Min(y - VegaParcels[i, 1], VegaParcels[i, 3] - y));
+                        if (edge < -1f) continue;
+                        int kind = (int)VegaParcels[i, 4];
+                        float groove = 0.94f + 0.06f * Mathf.Cos((kind == 1 ? y : x) * Mathf.PI * 2f / (kind == 2 ? 1.55f : 2.8f));
+                        tone = Color.Lerp(tone, farm[kind] * groove, Mathf.Clamp01((edge + undulation - 0.5f) / 1.7f));
+                    }
+                    tone *= 0.89f + 0.21f * fleck;
+                    tone.a = 1f;
+                    pixels[row * size + col] = tone;
+                }
+            }
+
+            Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, true);
+            texture.name = "Vega · Suelo y parcelas";
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Bilinear;
+            texture.SetPixels(pixels);
+            texture.Apply(true);
+            vegaGround = new Material(Base());
+            vegaGround.name = texture.name;
+            vegaGround.mainTexture = texture;
+            vegaGround.color = Color.white;
+            return vegaGround;
+        }
+
+        private void VegaCivicSign(House house, string resource, string sector)
+        {
+            Door door = FrontDoor(house, sector);
+            if (door == null) return;
+            DoorFace(house, door, out double x, out double y, out Vector3 normal, out _);
+            Vector3 at = session.ToWorld(x, y) + normal * 0.035f + Vector3.up * 2.84f;
+            PlaceSign(resource, at, Quaternion.LookRotation(-normal));
+        }
+
+        private Material VegaFacade(House house, string landmark)
+        {
+            if (landmark == "Iglesia") return stone;
+            if (VegaPlazaFacade(house)) return warmStucco;
+            if (landmark == "Escuela" || landmark == "Puesto de Socorro") return vegaLime;
+            return (int)(house.X0 + house.Y0) % 3 == 0 ? vegaLime : vegaAdobe;
+        }
+
+        /// <summary>Tejados y chimeneas de las casas, escuela, corrales y puesto de socorro.</summary>
+        private void VegaHouseDetails(House house, string landmark)
+        {
+            if (landmark == "Iglesia" || landmark == "Ayuntamiento") return;
+            double x = (house.X0 + house.X1) / 2.0;
+            double y = (house.Y0 + house.Y1) / 2.0;
+            float pitch = landmark == "Escuela" ? 0.21f : house.Doors.Length == 0 ? 0.17f : 0.24f;
+            VegaRoof(house, HouseWallHeight + 0.12f, pitch);
+            float peak = (float)System.Math.Min(house.X1 - house.X0, house.Y1 - house.Y0) * pitch;
+            if (house.Doors.Length > 0)
+            {
+                Vector3 cap = session.ToWorld(x, y) + Vector3.up * (HouseWallHeight + peak + 0.34f);
+                Static(Shapes.Cube, cap - Vector3.up * 0.41f, Quaternion.identity, new Vector3(0.53f, 0.82f, 0.52f), warmStucco);
+                Static(Shapes.Cube, cap, Quaternion.identity, new Vector3(0.68f, 0.11f, 0.67f), stone);
+            }
+        }
+
+        private void VegaSectorSurfaces(World world)
+        {
+            Material paving = belchitePaving ?? square;
+            // Rectángulo irregular por tramos, entre la portada, el pozo y el borde de la Ronda.
+            Static(Shapes.Ribbon(world, 96, 66, 118, 66, 9.5f, 0.036f), Vector3.zero, Quaternion.identity, Vector3.one, paving);
+            Static(Shapes.Ribbon(world, 98, 73.2, 118, 73.2, 5.2f, 0.037f), Vector3.zero, Quaternion.identity, Vector3.one, paving);
+            Static(Shapes.Ribbon(world, 117, 81.5, 129, 81.5, 5.5f, 0.036f), Vector3.zero, Quaternion.identity, Vector3.one, paving);
+
+            foreach (Sector sector in world.Sectors)
+            {
+                Material marker = Paint(new Color(0.82f, 0.78f, 0.67f));
+                for (int i = 0; i < 12; i++)
+                {
+                    float angle = i * Mathf.PI / 6f;
+                    double x = sector.X + Mathf.Cos(angle) * (sector.Radius - 0.24);
+                    double y = sector.Y + Mathf.Sin(angle) * (sector.Radius - 0.24);
+                    if (Blocked(world, x, y, 0.26) || VegaRouteTouches(world, x, y, 0.26)) continue;
+                    Static(Shapes.Cube, session.ToWorld(x, y) + Vector3.up * 0.025f,
+                        Quaternion.Euler(0f, -angle * Mathf.Rad2Deg, 0f), new Vector3(0.28f, 0.05f, 0.52f), marker);
+                }
+                if (sector.Name != "Era") continue;
+                float r = (float)sector.Radius * 0.44f;
+                Vector3 center = session.ToWorld(sector.X, sector.Y - 5.3);
+                Static(Shapes.Disc, center + Vector3.up * 0.023f, Quaternion.identity,
+                    new Vector3(r * 2f, 0.034f, r * 2f), paving);
+                Material straw = Paint(new Color(0.78f, 0.65f, 0.42f));
+                for (int i = 0; i < 13; i++)
+                {
+                    double x = sector.X - 5.4 + (i % 5) * 2.4;
+                    double y = sector.Y - 7.2 + (i / 5) * 1.6;
+                    if (Blocked(world, x, y, 0.7) || VegaRouteTouches(world, x, y, 0.7)) continue;
+                    Static(Shapes.Disc, session.ToWorld(x, y) + Vector3.up * 0.055f, Quaternion.Euler(0f, i * 29f, 0f),
+                        new Vector3(1.34f, 0.012f, 0.53f), straw);
+                }
+            }
+        }
+
+        /// <summary>Los olivos se agrupan en parcelas y las hortalizas quedan por debajo de la rodilla.</summary>
         private void VegaLandscape(World world)
         {
-            VegaMaterials();
-            Material herb = Paint(new Color(0.36f, 0.40f, 0.25f));
-            double[,] plants = { { 58, 115 }, { 59, 129 }, { 78, 114 }, { 99, 115 }, { 116, 136 }, { 100, 146 }, { 133, 118 } };
-            for (int i = 0; i < plants.GetLength(0); i++)
+            Material oliveLight = Paint(new Color(0.43f, 0.49f, 0.34f));
+            Material crop = Paint(new Color(0.31f, 0.42f, 0.24f));
+            Material cropLight = Paint(new Color(0.46f, 0.49f, 0.27f));
+            Material dryStalk = Paint(new Color(0.65f, 0.53f, 0.29f));
+
+            for (int i = 0; i < VegaParcels.GetLength(0); i++)
             {
-                double x = plants[i, 0], y = plants[i, 1];
-                if (Blocked(world, x, y, 0.7f) || VegaRouteTouches(world, x, y, 0.7)) continue;
-                Static(Shapes.Ico, session.ToWorld(x, y) + Vector3.up * 0.30f, Quaternion.Euler(0f, i * 43f, 0f), new Vector3(0.9f, 0.6f, 0.8f), herb);
-                Static(Shapes.Ico, session.ToWorld(x + 0.35f, y + 0.25f) + Vector3.up * 0.18f, Quaternion.identity, new Vector3(0.65f, 0.36f, 0.55f), leaves);
+                int kind = (int)VegaParcels[i, 4];
+                double stepX = kind == 0 ? 7.7 : kind == 1 ? 4.5 : 1.55;
+                double stepY = kind == 0 ? 7.8 : kind == 1 ? 2.8 : 1.25;
+                int row = 0;
+                for (double y = VegaParcels[i, 1] + stepY / 2; y < VegaParcels[i, 3] - 0.7; y += stepY, row++)
+                {
+                    int col = 0;
+                    for (double x = VegaParcels[i, 0] + stepX / 2; x < VegaParcels[i, 2] - 0.7; x += stepX, col++)
+                    {
+                        double clear = kind == 0 ? 1.7 : 0.55;
+                        double px = x + (kind == 0 ? row % 2 * 1.1 : 0);
+                        if (Blocked(world, px, y, clear) || VegaRouteTouches(world, px, y, clear)) continue;
+                        Vector3 at = session.ToWorld(px, y);
+                        float yaw = (row * 53 + col * 37 + i * 23) % 360;
+                        Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
+                        if (kind == 0)
+                        {
+                            float scale = 0.84f + (row + col * 3) % 5 * 0.05f;
+                            Static(Shapes.Hex, at + Vector3.up * (0.95f * scale), turn, new Vector3(0.29f, 1.9f, 0.29f) * scale, oldTimber);
+                            Static(Shapes.Ico, at + Vector3.up * (2.47f * scale), turn, new Vector3(2.8f, 1.45f, 2.4f) * scale, leaves);
+                            Static(Shapes.Ico, at + turn * new Vector3(0.43f, 2.85f, 0.18f) * scale, turn, new Vector3(1.8f, 1.2f, 1.85f) * scale, oliveLight);
+                        }
+                        else if (kind == 2)
+                        {
+                            Static(Shapes.Ico, at + Vector3.up * 0.13f, turn, new Vector3(0.54f, 0.28f, 0.53f),
+                                col % 3 == 0 ? cropLight : crop);
+                        }
+                        else if ((row + col * 2) % 3 != 0)
+                        {
+                            Static(Shapes.Wedge, at, turn, new Vector3(0.33f, 0.27f, 0.48f), dryStalk);
+                        }
+                    }
+                }
             }
-            // Tres frutales bajos en el borde del huerto, lejos del eje de la ruta.
-            double[,] trees = { { 57, 134 }, { 80, 136 }, { 120, 140 } };
-            for (int i = 0; i < trees.GetLength(0); i++)
-            {
-                double x = trees[i, 0], y = trees[i, 1];
-                if (Blocked(world, x, y, 1.2f) || VegaRouteTouches(world, x, y, 1.2)) continue;
-                Static(Shapes.Hex, session.ToWorld(x, y) + Vector3.up * 1.0f, Quaternion.identity, new Vector3(0.25f, 2f, 0.25f), oldTimber);
-                Static(Shapes.Ico, session.ToWorld(x, y) + Vector3.up * 2.35f, Quaternion.Euler(0f, i * 37f, 0f), new Vector3(2.6f, 1.9f, 2.5f), leaves);
-            }
+
             if (VegaFurnitureFits(world, 78.4, 111, 0.7, 0.7))
                 WoodenCrate(root.transform, session.ToWorld(78.4, 111), new Vector3(0.62f, 0.62f, 0.62f));
         }

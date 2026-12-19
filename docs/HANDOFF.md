@@ -2,6 +2,8 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
+- **Pase visual de la Vega completa.** Era, Plaza, Ronda, Huerta, corrales y accesos en Conquista y Ofensiva. Verificados .NET y ensamblados de Unity 6000.3.23f1. Pendiente el recorrido visual en Play. [Detalle](VEGA_RECORRIDO.md#pase-visual-de-la-vega-completa).
+
 - **Informe de la sesión del 18 al 20 de diciembre:** [INFORME_SESION_2026-12-18_20.md](INFORME_SESION_2026-12-18_20.md). Siguiente: revisión en Unity, después `INTEGRATE.bat` y F03-044.
 - **F03-043:** diagnóstico de indecisión (métrica). Sin cambios de juego.
 - **F03-042, roces en esquinas. HECHA e integrada en `develop`.** Atasco de la Vega: Conquista 4,2 % y Ofensiva 4,8 %. Asalto 10 contra 10 con 50 refuerzos y 10 min: el ataque gana 10/30. [Detalle](evidence/f03-042-roces-esquinas.md).
