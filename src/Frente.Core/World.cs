@@ -386,7 +386,74 @@ namespace Frente.Core
         /// <summary>Calzada compartida, no colisión. El trazado real puede revisarse en pruebas y en el plano.</summary>
         public StreetSegment[] Streets = new StreetSegment[0];
         /// <summary>Casas huecas del escenario, reflejadas incluidas. Sus muros ya están en Obstacles.</summary>
-        public House[] Houses = new House[0];
+        private House[] houses = new House[0];
+
+        /// <summary>
+        /// Casas huecas. Al asignarlas se abren sus puertas en la rejilla de paso (F03-041): con muros inflados
+        /// 0,9 m, una puerta de 3 m deja 1,2 m y, si su centro cae entre dos centros de casilla, quedaba cerrada
+        /// para el buscador de caminos aunque un cuerpo de 0,4 m cabe de sobra.
+        /// </summary>
+        public House[] Houses
+        {
+            get { return houses; }
+            set
+            {
+                houses = value ?? new House[0];
+                if (blocked != null) OpenDoorways(0, 0, Columns - 1, Rows - 1);
+            }
+        }
+
+        /// <summary>
+        /// Abre las casillas del hueco de cada puerta: centro dentro del vano con un cuerpo de holgura a cada
+        /// jamba, a menos de una casilla del eje del muro y sin ningún obstáculo a menos de un cuerpo.
+        /// </summary>
+        private void OpenDoorways(int c0, int r0, int c1, int r1)
+        {
+            double clearance = BodyRadius + 0.05;
+            foreach (House h in houses)
+            {
+                // Una casa sin puertas es una fachada cerrada: su interior no es un sitio al que ir ni donde cubrirse.
+                if (h.Doors.Length == 0)
+                {
+                    for (int row = r0; row <= r1; row++)
+                        for (int column = c0; column <= c1; column++)
+                        {
+                            int sealedCell = row * Columns + column;
+                            if (h.Inside(CellX(sealedCell), CellY(sealedCell))) blocked[sealedCell] = true;
+                        }
+                    continue;
+                }
+                foreach (Door d in h.Doors)
+                {
+                    bool alongY = d.Edge < 2;
+                    double start = (alongY ? h.Y0 : h.X0) + d.Offset - House.DoorWidth / 2.0;
+                    double end = start + House.DoorWidth;
+                    double t = House.WallThickness;
+                    double wall = d.Edge == 0 ? h.X0 + t / 2.0 : d.Edge == 1 ? h.X1 - t / 2.0 : d.Edge == 2 ? h.Y0 + t / 2.0 : h.Y1 - t / 2.0;
+                    for (int row = r0; row <= r1; row++)
+                    {
+                        for (int column = c0; column <= c1; column++)
+                        {
+                            int cell = row * Columns + column;
+                            if (!blocked[cell]) continue;
+                            double x = CellX(cell);
+                            double y = CellY(cell);
+                            double along = alongY ? y : x;
+                            double across = alongY ? x : y;
+                            if (along < start + clearance || along > end - clearance) continue;
+                            if (Math.Abs(across - wall) > CellSize) continue;
+                            bool clear = true;
+                            foreach (Obstacle o in Obstacles)
+                            {
+                                if (o.Open || o.PedestrianOnly) continue;
+                                if (Inside(o, x, y, clearance)) { clear = false; break; }
+                            }
+                            if (clear) blocked[cell] = false;
+                        }
+                    }
+                }
+            }
+        }
         /// <summary>Barricadas, reflejadas incluidas. Sus cajas también están en Obstacles.</summary>
         public Barricade[] Barricades = new Barricade[0];
         /// <summary>F03-034: anclajes de sacos terreros.</summary>
@@ -477,6 +544,7 @@ namespace Frente.Core
                     truckFree[cell] = roomy;
                 }
             }
+            OpenDoorways(c0, r0, c1, r1);
             for (int row = r0; row <= r1; row++)
             {
                 for (int column = c0; column <= c1; column++)

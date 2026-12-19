@@ -159,7 +159,7 @@ house 86 108 10 10 y1@4 x1@5
 # Sacos y aperos contra el muro este: cobertura baja junto al atajo, fuera del paso interior.
 cover 93 115.5 2.6 1
 breakable 60 116 7 0.3 fence
-breakable 67 108 7 0.3 fence
+# F03-041: sin la valla que tapaba la puerta sur de la casa del patio (64,98).
 breakable 58 116 0.3 5 fence
 breakable 98 104 8 0.6 wall partial
 breakable 98 104 0.6 7 wall destroyed

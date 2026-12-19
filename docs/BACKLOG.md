@@ -77,6 +77,7 @@
 | F03-038 | HECHA | 2 | NORMAL | Disparos grabados CC0 del mosquetón, fusiles ametralladores y pistola | F03-037 | — |
 | F03-039 | HECHA | 2 | NORMAL | Cerrojo y recarga grabados CC0 de fusil y subfusil, sincronizados con la animación | F03-038 | — |
 | F03-040 | HECHA | 1 | COMPLEJO | Candidata: Vega en Ofensiva, combate con escuadras útiles y dos armas elegibles | F03-039 | — |
+| F03-041 | HECHA | 1 | COMPLEJO | Atascos de la Vega: puertas en la rejilla, fachadas cerradas y coberturas compartidas | F03-040 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 

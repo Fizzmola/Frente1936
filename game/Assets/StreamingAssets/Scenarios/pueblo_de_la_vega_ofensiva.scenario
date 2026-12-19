@@ -17,9 +17,9 @@ base 8 72
 mode offensive attacker 0
 # phase base_atacante base_defensor sectores
 phase 8 72 Era
-phase 48 150 Plaza
-phase 62 112 Huerta
+phase 70 160 Plaza
+phase 62 130 Huerta
 # minutos por fase
 minutes 6
-force 0 32 140
+force 0 32 180
 force 1 32 400

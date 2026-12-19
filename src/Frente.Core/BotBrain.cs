@@ -82,8 +82,12 @@ namespace Frente.Core
             return best;
         }
 
+        /// <summary>F03-041: compañeros de la decisión en curso, para no elegir la cobertura que ya tiene otro.</summary>
+        private Soldier[] friends = new Soldier[0];
+
         public void Decide(Soldier me, BotView view)
         {
+            friends = view.Friends;
             if (me.Riding >= 0)
             {
                 Ride(me, view.World);
@@ -923,7 +927,7 @@ namespace Frente.Core
                     int kind = world.CoverAgainst(x, y, know.X[danger[0]], know.Y[danger[0]]);
                     if (kind == 0) continue;
                     int open = dangers > 1 ? Exposed(world, know, x, y, dangers) : 0;
-                    double score = -fromSlot - 0.5 * Distance(me.X, me.Y, x, y) + (kind == 1 ? 2.0 : 0.0) - 4.0 * open;
+                    double score = -fromSlot - 0.5 * Distance(me.X, me.Y, x, y) + (kind == 1 ? 2.0 : 0.0) - 4.0 * open - 1.5 * Taken(me, world, cell);
                     if (score > bestScore)
                     {
                         bestScore = score;
@@ -932,6 +936,21 @@ namespace Frente.Core
                 }
             }
             return best;
+        }
+
+        /// <summary>
+        /// F03-041: compañeros que ya ocupan esa casilla o la tienen como cobertura. Antes varios elegían el mismo
+        /// sitio (el pozo de la Plaza) y se empujaban sin llegar nunca.
+        /// </summary>
+        private int Taken(Soldier me, World world, int cell)
+        {
+            int count = 0;
+            foreach (Soldier f in friends)
+            {
+                if (f == me || !f.Alive) continue;
+                if (f.Mind.CoverCell == cell || world.CellAt(f.X, f.Y) == cell) count++;
+            }
+            return count;
         }
 
         /// <summary>Lo mismo que hace el bot para ir a un sitio, para quien le dirige desde fuera (el transporte).</summary>

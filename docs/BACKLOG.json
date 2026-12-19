@@ -5482,6 +5482,66 @@
       "revisiones": [
         "En Unity, ruta de docs/evidence/f03-040-candidata.md: mapa, combate, las dos armas y el audio."
       ]
+    },
+    {
+      "id": "F03-041",
+      "titulo": "Atascos de la Vega: puertas en la rejilla, fachadas cerradas y coberturas compartidas",
+      "prioridad": 1,
+      "dependencias": [
+        "F03-040"
+      ],
+      "perfil": "COMPLEJO",
+      "objetivo": "Bajar el atasco de la IA en la Vega corrigiendo sus causas medidas, sin desequilibrar las batallas.",
+      "fuera_de_alcance": "Reescribir el buscador de caminos o el movimiento.",
+      "archivos_previstos": [
+        "src/Frente.Core/World.cs",
+        "src/Frente.Core/BotBrain.cs",
+        "game/Assets/StreamingAssets/Scenarios/",
+        "tests/Frente.Core.Tests/DoorwayTests.cs"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Puertas en cualquier coordenada transitables, fachadas cerradas macizas, suite completa y Asalto dentro de 5–25."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity, los bots entran por la portada de la iglesia y las casas de la Plaza sin empujar muros."
+        }
+      ],
+      "estado": "HECHA",
+      "intentos": {
+        "total": 1,
+        "correctivos": 2
+      },
+      "rama": "task/F03-041-atascos-vega",
+      "bloqueos": [],
+      "revisiones": [
+        "En Unity, los bots entran por la portada de la iglesia y las casas de la Plaza sin empujar muros."
+      ],
+      "evidencia": [
+        {
+          "fecha": "2026-12-19T14:00:00+01:00",
+          "intento": 1,
+          "agente": "Claude Code (pc, interactiva)",
+          "modelo_observado": "claude-opus-5-5",
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Atasco Conquista 13,4→6,3 %, Ofensiva 13,3→9,1 %; 3–3 en ambos modos con 6 semillas; 172/172; ver docs/evidence/f03-041-atascos-vega.md."
+        }
+      ]
     }
   ]
 }
