@@ -5600,6 +5600,89 @@
           "resumen": "Atasco Conquista 6,3→4,2 %, Ofensiva 9,1→4,8 %; Asalto 10/30; 172/172; docs/evidence/f03-042-roces-esquinas.md."
         }
       ]
+    },
+    {
+      "id": "F03-043",
+      "titulo": "Diagnóstico de indecisión de la IA: vueltas rápidas por pareja de acciones",
+      "prioridad": 2,
+      "dependencias": [
+        "F03-042"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "Medir la indecisión real (A → B → A con menos de 2 s en B), distinguiéndola del avance a saltos, y localizar las parejas que la causan.",
+      "fuera_de_alcance": "Cambiar la decisión de los bots (queda para F03-044).",
+      "archivos_previstos": [
+        "src/Frente.Core/Simulation.cs",
+        "src/Frente.Headless/Program.cs"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Métrica observacional que no cambia la batalla; suite completa."
+        }
+      ],
+      "estado": "HECHA",
+      "intentos": {
+        "total": 1,
+        "correctivos": 0
+      },
+      "rama": "task/F03-043-indecision-ia",
+      "bloqueos": [],
+      "revisiones": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-20T10:00:00+01:00",
+          "intento": 1,
+          "agente": "Claude Code (pc, interactiva)",
+          "modelo_observado": "claude-opus-5-5",
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Vega Conquista, semillas 57–59: 42 % de vueltas A,B,A y 26 % rápidas (quieto↔cubrirse, quieto↔avanzar, avanzar↔cubrirse ~3–4 % cada una). Una permanencia mínima de 1,5 s las bajó al 20 % pero rompió el transporte (motivo de fin 2), el rehacer barricadas y la exposición en calle: retirada sin integrar."
+        }
+      ]
+    },
+    {
+      "id": "F03-044",
+      "titulo": "Reducir la indecisión rápida de la IA sin tocar transporte ni obras",
+      "prioridad": 2,
+      "dependencias": [
+        "F03-043"
+      ],
+      "perfil": "COMPLEJO",
+      "objetivo": "Bajar las vueltas rápidas (26 % de los cambios en la Vega) actuando en la causa de cada pareja: el umbral de amenaza recordada que activa y desactiva cubrirse y el turno de salto que alterna quieto/avanzar.",
+      "fuera_de_alcance": "Una permanencia mínima global: probada en F03-043, rompe el transporte, las obras y la exposición en calle.",
+      "archivos_previstos": [
+        "src/Frente.Core/BotBrain.cs"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Vueltas rápidas por debajo del 20 % en Vega 57–59 con la suite completa en verde y Asalto 5–25."
+        }
+      ],
+      "estado": "PENDIENTE",
+      "intentos": {
+        "total": 0,
+        "correctivos": 0
+      },
+      "rama": "",
+      "bloqueos": [],
+      "revisiones": [],
+      "evidencia": []
     }
   ]
 }

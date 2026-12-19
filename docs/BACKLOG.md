@@ -79,6 +79,8 @@
 | F03-040 | HECHA | 1 | COMPLEJO | Candidata: Vega en Ofensiva, combate con escuadras útiles y dos armas elegibles | F03-039 | — |
 | F03-041 | HECHA | 1 | COMPLEJO | Atascos de la Vega: puertas en la rejilla, fachadas cerradas y coberturas compartidas | F03-040 | — |
 | F03-042 | HECHA | 1 | COMPLEJO | Roces en esquinas y oscilación junto a obstáculos | F03-041 | — |
+| F03-043 | HECHA | 2 | NORMAL | Diagnóstico de indecisión de la IA: vueltas rápidas por pareja de acciones | F03-042 | — |
+| F03-044 | PENDIENTE | 2 | COMPLEJO | Reducir la indecisión rápida de la IA sin tocar transporte ni obras | F03-043 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
@@ -142,3 +144,13 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
+
+## F03-044 · Reducir la indecisión rápida de la IA sin tocar transporte ni obras
+
+Bajar las vueltas rápidas (26 % de los cambios en la Vega) actuando en la causa de cada pareja: el umbral de amenaza recordada que activa y desactiva cubrirse y el turno de salto que alterna quieto/avanzar.
+
+**Fuera de alcance:** Una permanencia mínima global: probada en F03-043, rompe el transporte, las obras y la exposición en calle.
+
+**Aceptación:**
+
+- (pruebas) Vueltas rápidas por debajo del 20 % en Vega 57–59 con la suite completa en verde y Asalto 5–25.

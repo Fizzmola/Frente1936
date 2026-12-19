@@ -74,6 +74,10 @@ namespace Frente.Core
         public readonly int[,] Transitions = new int[7, 7];
         /// <summary>Vuelta a la acción de hace dos decisiones: A, B, A. Es la duda que se quiere quitar.</summary>
         public int Reversals;
+        /// <summary>F03-043: vueltas A, B, A con menos de 2 s en B: indecisión, no salto a saltos.</summary>
+        public int QuickReversals;
+        /// <summary>Vueltas rápidas por pareja: [A, B] cuenta A → B → A con menos de 2 s en B.</summary>
+        public readonly int[,] QuickPairs = new int[7, 7];
         /// <summary>Saltos bajo amenaza en el turno propio, y cuántos con la otra mitad cubriendo.</summary>
         public int Bounds;
         public int CoveredBounds;
@@ -558,6 +562,7 @@ namespace Frente.Core
 
         /// <summary>Última acción que dejó cada bot. Solo para medir dudas: no influye ni se guarda.</summary>
         private int[] abandoned;
+        private int[] changedAt;
 
         /// <summary>Decisión de un bot. Pública para poder auditar que no usa información oculta.</summary>
         public void Think(Soldier s)
@@ -613,10 +618,20 @@ namespace Frente.Core
                 if (abandoned == null)
                 {
                     abandoned = new int[Soldiers.Length];
+                    changedAt = new int[Soldiers.Length];
                     for (int i = 0; i < abandoned.Length; i++) abandoned[i] = -1;
                 }
-                if (abandoned[s.Id] == (int)s.Mind.Action) Metrics.Reversals++;
+                if (abandoned[s.Id] == (int)s.Mind.Action)
+                {
+                    Metrics.Reversals++;
+                    if (Tick - changedAt[s.Id] < 2 * TicksPerSecond)
+                    {
+                        Metrics.QuickReversals++;
+                        Metrics.QuickPairs[(int)s.Mind.Action, (int)before]++;
+                    }
+                }
                 abandoned[s.Id] = (int)before;
+                changedAt[s.Id] = Tick;
             }
             bool traveling = s.Mind.Action == BotAction.Advance || s.Mind.Action == BotAction.Investigate || s.Mind.Action == BotAction.TakeCover || s.Mind.Action == BotAction.Withdraw;
             if (traveling)

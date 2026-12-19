@@ -61,7 +61,9 @@ namespace Frente.Headless
             int count = args.Length > 2 ? int.Parse(args[2]) : 1;
             int[] wins = new int[3];
             int[,] flips = new int[7, 7];
+            int[,] quickPairs = new int[7, 7];
             long reversals = 0;
+            long quick = 0;
             long bounds = 0;
             long coveredBounds = 0;
             long streetDecisions = 0;
@@ -134,7 +136,9 @@ namespace Frente.Headless
                 wins[sim.Winner + 1]++;
                 Metrics m = sim.Metrics;
                 for (int a = 0; a < 7; a++) for (int b = 0; b < 7; b++) flips[a, b] += m.Transitions[a, b];
+                for (int a = 0; a < 7; a++) for (int b = 0; b < 7; b++) quickPairs[a, b] += m.QuickPairs[a, b];
                 reversals += m.Reversals;
+                quick += m.QuickReversals;
                 bounds += m.Bounds;
                 coveredBounds += m.CoveredBounds;
                 streetDecisions += m.StreetDecisions;
@@ -195,7 +199,7 @@ namespace Frente.Headless
                 + " · vueltas a base " + F2(tHome, count));
             Console.WriteLine("dentro de casas (s por bot y minuto): " + (indoor * perMinute).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
             Console.WriteLine("saltos bajo amenaza cubiertos por la otra mitad: " + Percent(coveredBounds, Math.Max(1, bounds)) + " % de " + bounds);
-            Console.WriteLine("vueltas atras (A, B, A): " + Percent(reversals, Math.Max(1, changes)) + " % de los cambios");
+            Console.WriteLine("vueltas atras (A, B, A): " + Percent(reversals, Math.Max(1, changes)) + " % de los cambios · rápidas (menos de 2 s en B): " + Percent(quick, Math.Max(1, changes)) + " %");
             List<string> pairs = new List<string>();
             for (int a = 0; a < 7; a++)
             {
@@ -207,6 +211,13 @@ namespace Frente.Headless
             pairs.Sort();
             pairs.Reverse();
             for (int i = 0; i < Math.Min(10, pairs.Count); i++) Console.WriteLine("cambio " + pairs[i].Substring(10));
+            List<string> quickList = new List<string>();
+            for (int a = 0; a < 7; a++)
+                for (int b = 0; b < 7; b++)
+                    if (quickPairs[a, b] > 0) quickList.Add(quickPairs[a, b].ToString("D9") + " " + (BotAction)a + " -> " + (BotAction)b + " -> " + (BotAction)a + ": " + Percent(quickPairs[a, b], Math.Max(1, changes)) + " %");
+            quickList.Sort();
+            quickList.Reverse();
+            for (int i = 0; i < Math.Min(6, quickList.Count); i++) Console.WriteLine("vuelta rápida " + quickList[i].Substring(10));
         }
     }
 }
