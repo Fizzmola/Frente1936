@@ -175,6 +175,9 @@ namespace Frente.Core
         /// <summary>F03-040: para devolver a cada soldado su arma larga al elegirla o al cargar una partida.</summary>
         private readonly Arsenal arsenal;
 
+        /// <summary>Armas de la partida por bando y clase, incluidas las alternativas elegibles.</summary>
+        public Arsenal Arsenal { get { return arsenal; } }
+
         public Simulation(World world, MatchConfig config, Rule[] rules)
         {
             World = world;

@@ -24,6 +24,10 @@ namespace Frente.Game
         public Vector3 BoltHand;
         public bool BoltAction;
         public bool FixedMagazine;
+        /// <summary>F03-040: palanca bajo el cajón (la mano derecha la acciona tras cada disparo).</summary>
+        public bool Lever;
+        /// <summary>F03-040: corredera bajo el cañón (la mano izquierda la lleva atrás y adelante).</summary>
+        public bool Pump;
         public Vector3 BoltHome;
         public Vector3 MagHome;
         public Vector3 BipodHome;
@@ -39,12 +43,15 @@ namespace Frente.Game
     {
         public const int Mauser = 0, Mosin = 1, Degtyarev = 2, Zb26 = 3, Naranjero = 4, Mp28 = 5, Mosqueton = 6, Pistol = 7;
         public const int ScopedRifle = 8;
+        /// <summary>F03-040: armas alternativas elegibles al desplegar.</summary>
+        public const int LeverCarbine = 9, Shotgun = 10;
 
         public static readonly string[] Names =
         {
             "Fusil Mauser modelo 1893", "Fusil Mosin-Nagant 1891", "Fusil ametrallador Degtiariov DP",
             "Fusil ametrallador ZB vz. 26", "Subfusil «Naranjero» (copia del MP 28)", "Subfusil Bergmann MP 28", "Mosquetón del sanitario (fusil corto)", "Pistola",
-            "Fusil de cerrojo con visor (provisional)"
+            "Fusil de cerrojo con visor (provisional)",
+            "Carabina de palanca (aproximación)", "Escopeta de corredera (aproximación)"
         };
 
         private const int Wood = 0, Steel = 1, Dark = 2, Brass = 3;
@@ -68,7 +75,15 @@ namespace Frente.Game
         /// </summary>
         public static int ModelOf(Soldier s)
         {
-            return s.Slot == 1 && s.HasSidearm ? Pistol : ModelFor(s.Side, s.Kind, s.Id);
+            return s.Slot == 1 && s.HasSidearm ? Pistol : ModelFor(s);
+        }
+
+        /// <summary>F03-040: arma larga del soldado, teniendo en cuenta la alternativa elegida.</summary>
+        public static int ModelFor(Soldier s)
+        {
+            if (s.Variant == 1 && s.Kind == 0) return LeverCarbine;
+            if (s.Variant == 1 && s.Kind == Arsenal.Assault) return Shotgun;
+            return ModelFor(s.Side, s.Kind, s.Id);
         }
 
         // ---- montaje --------------------------------------------------------
@@ -280,6 +295,8 @@ namespace Frente.Game
                 case Degtyarev: Dp(plan); break;
                 case Zb26: Zb(plan); break;
                 case Pistol: Handgun(plan); break;
+                case LeverCarbine: Lever(plan); break;
+                case Shotgun: PumpGun(plan); break;
                 case ScopedRifle:
                     Rifle(plan, true);
                     Scope(plan.Body);
@@ -352,6 +369,74 @@ namespace Frente.Game
             g.LeftHand = new Vector3(0f, -0.03f, carbine ? 0.24f : 0.29f);
             g.BoltHand = new Vector3(0.066f, 0.002f, -0.061f);
             g.MagHand = new Vector3(0f, 0.08f, 0.04f);
+        }
+
+        /// <summary>
+        /// F03-040: carabina de palanca de culata recta, depósito tubular bajo el cañón y palanca bajo el cajón.
+        /// Aproximación de juego, sin modelo histórico concreto. La mira es abierta: alza en 0,16 y punto en 0,545, a la misma altura.
+        /// </summary>
+        private static void Lever(Blueprint p)
+        {
+            Forge f = p.Body;
+            Extrude(f, Wood, -0.02f, 0.02f, -0.4f, -0.12f, -0.4f, 0.004f, -0.07f, 0.014f, -0.06f, -0.018f, -0.075f, -0.045f, -0.4f, -0.12f);
+            Box(f, Dark, new Vector3(0f, -0.004f, 0.02f), new Vector3(0.03f, 0.058f, 0.16f));
+            Tube(f, Steel, new Vector3(0f, 0.012f, 0.1f), new Vector3(0f, 0.012f, 0.56f), 0.0105f, 0.009f, 8);
+            Tube(f, Dark, new Vector3(0f, 0.012f, 0.559f), new Vector3(0f, 0.012f, 0.5605f), 0.004f, 0.004f, 6);
+            Tube(f, Steel, new Vector3(0f, -0.012f, 0.1f), new Vector3(0f, -0.012f, 0.52f), 0.0085f, 0.0085f, 8);
+            Extrude(f, Wood, -0.015f, 0.015f, 0.1f, -0.024f, 0.1f, 0.016f, 0.33f, 0.016f, 0.33f, -0.024f);
+            Tube(f, Steel, new Vector3(0f, 0f, 0.33f), new Vector3(0f, 0f, 0.345f), 0.024f, 0.024f, 8);
+            Tube(f, Steel, new Vector3(0f, 0f, 0.5f), new Vector3(0f, 0f, 0.512f), 0.021f, 0.021f, 8);
+            Box(f, Steel, new Vector3(0.016f, 0.005f, 0.04f), new Vector3(0.004f, 0.012f, 0.03f));
+            OpenRearSight(f, 0.16f, 0.02f, 0.034f);
+            Box(f, Steel, new Vector3(0f, 0.026f, 0.545f), new Vector3(0.004f, 0.016f, 0.01f));
+            // Palanca: gira hacia abajo sobre su eje delantero.
+            Vector3 pivot = new Vector3(0f, -0.034f, 0.06f);
+            p.Bolt = new Forge(pivot);
+            Box(p.Bolt, Steel, new Vector3(0f, -0.038f, 0.01f), new Vector3(0.008f, 0.008f, 0.1f));
+            Box(p.Bolt, Steel, new Vector3(0f, -0.07f, -0.035f), new Vector3(0.008f, 0.008f, 0.07f));
+            Box(p.Bolt, Steel, new Vector3(0f, -0.054f, -0.07f), new Vector3(0.008f, 0.04f, 0.008f));
+            Box(p.Bolt, Steel, new Vector3(0f, -0.054f, 0.0f), new Vector3(0.008f, 0.04f, 0.008f));
+            GunModel g = p.Points;
+            g.FixedMagazine = true;
+            g.Lever = true;
+            g.Muzzle = new Vector3(0f, 0.012f, 0.56f);
+            g.Sight = new Vector3(0f, 0.034f, 0.16f);
+            g.RightHand = new Vector3(0.01f, -0.05f, -0.075f);
+            g.LeftHand = new Vector3(0f, -0.03f, 0.24f);
+            g.BoltHand = new Vector3(0f, -0.068f, -0.035f);
+            g.MagHand = new Vector3(0.022f, 0.004f, 0.04f);
+        }
+
+        /// <summary>
+        /// F03-040: escopeta de corredera con depósito tubular. Sin alza: se apunta por la banda del cañón
+        /// hasta el punto de latón de la boca, ambos a 0,033.
+        /// </summary>
+        private static void PumpGun(Blueprint p)
+        {
+            Forge f = p.Body;
+            Extrude(f, Wood, -0.021f, 0.021f, -0.42f, -0.13f, -0.42f, 0.006f, -0.1f, 0.012f, -0.07f, -0.012f, -0.06f, -0.03f, -0.09f, -0.07f, -0.13f, -0.06f, -0.42f, -0.13f);
+            Box(f, Dark, new Vector3(0f, 0f, 0.02f), new Vector3(0.042f, 0.062f, 0.2f));
+            Tube(f, Steel, new Vector3(0f, 0.016f, 0.12f), new Vector3(0f, 0.016f, 0.74f), 0.0135f, 0.0125f, 10);
+            Tube(f, Dark, new Vector3(0f, 0.016f, 0.739f), new Vector3(0f, 0.016f, 0.7405f), 0.009f, 0.009f, 8);
+            Tube(f, Steel, new Vector3(0f, -0.016f, 0.12f), new Vector3(0f, -0.016f, 0.62f), 0.0115f, 0.0115f, 8);
+            Box(f, Steel, new Vector3(0f, 0.0305f, 0.43f), new Vector3(0.008f, 0.003f, 0.6f));
+            Box(f, Brass, new Vector3(0f, 0.0325f, 0.732f), new Vector3(0.005f, 0.005f, 0.005f));
+            Box(f, Steel, new Vector3(0.021f, 0.004f, 0.03f), new Vector3(0.003f, 0.02f, 0.06f));
+            Extrude(f, Steel, -0.004f, 0.004f, -0.065f, -0.03f, -0.06f, -0.07f, 0.02f, -0.07f, 0.03f, -0.03f, 0.02f, -0.03f, 0.012f, -0.062f, -0.052f, -0.062f, -0.056f, -0.03f);
+            // Corredera de madera: retrocede con la mano izquierda.
+            p.Bolt = new Forge(new Vector3(0f, -0.018f, 0.32f));
+            Tube(p.Bolt, Wood, new Vector3(0f, -0.018f, 0.24f), new Vector3(0f, -0.018f, 0.4f), 0.022f, 0.022f, 10);
+            for (int i = 0; i < 5; i++)
+                Tube(p.Bolt, Dark, new Vector3(0f, -0.018f, 0.27f + i * 0.025f), new Vector3(0f, -0.018f, 0.275f + i * 0.025f), 0.0225f, 0.0225f, 10);
+            GunModel g = p.Points;
+            g.FixedMagazine = true;
+            g.Pump = true;
+            g.Muzzle = new Vector3(0f, 0.016f, 0.74f);
+            g.Sight = new Vector3(0f, 0.033f, 0.1f);
+            g.RightHand = new Vector3(0.01f, -0.05f, -0.085f);
+            g.LeftHand = new Vector3(0f, -0.04f, 0.32f);
+            g.BoltHand = new Vector3(0.024f, 0.004f, 0.03f);
+            g.MagHand = new Vector3(0f, -0.045f, 0.06f);
         }
 
         /// <summary>Degtiariov DP, con su cargador plano de disco encima. Republicano.</summary>
@@ -534,6 +619,9 @@ namespace Frente.Game
             g.MagHand = p.MagHand;
             g.BoltHand = p.BoltHand;
             g.BoltAction = p.BoltAction;
+            g.FixedMagazine = p.FixedMagazine;
+            g.Lever = p.Lever;
+            g.Pump = p.Pump;
             g.Root = new GameObject(Names[model]);
             g.Root.transform.SetParent(parent, false);
             if (model == Pistol && MountCommunityPistol(g, view, shadows)) return g;
@@ -652,7 +740,24 @@ namespace Frente.Game
                 open = Mathf.Sin(t * Mathf.PI);
                 right = g.BoltHand;
             }
-            if (g.Bolt != null)
+            else if ((g.Lever || g.Pump) && reload < 0f && sinceShot > 0.12f && sinceShot < 0.62f)
+            {
+                // F03-040: palanca o corredera, más rápidas que el cerrojo (medio segundo).
+                open = Mathf.Sin((sinceShot - 0.12f) / 0.5f * Mathf.PI);
+            }
+            if (g.Bolt != null && g.Lever)
+            {
+                // La palanca baja hasta 50 grados y la mano derecha la acompaña.
+                g.Bolt.localRotation = Quaternion.Euler(open * 50f, 0f, 0f);
+                if (open > 0f) right = g.BoltHand + new Vector3(0f, -open * 0.045f, open * 0.03f);
+            }
+            else if (g.Bolt != null && g.Pump)
+            {
+                // La corredera retrocede 9 cm y la mano izquierda va con ella.
+                g.Bolt.localPosition = g.BoltHome + new Vector3(0f, 0f, -open * 0.09f);
+                if (open > 0f) left = g.LeftHand + new Vector3(0f, 0f, -open * 0.09f);
+            }
+            else if (g.Bolt != null)
             {
                 if (g.BoltAction)
                 {

@@ -22,6 +22,9 @@ CLIPS = {
     "Carbine": [("1917/B_24P.wav", "Near", 1.3), ("1917/B_16P.wav", "Far", 1.5)],
     "Lmg": [("AK-47/C_28P.wav", "Near", 0.7), ("AK-47/C_31P.wav", "Far", 0.9)],
     "Pistol": [("1911/A_42P.wav", "Near", 0.8), ("1911/A_34P.wav", "Far", 0.9)],
+    # F03-040: armas alternativas.
+    "Shotgun": [("Model 12/K_22P.wav", "Near", 1.2), ("Model 12/K_17P.wav", "Far", 1.4)],
+    "Lever": [("Model 1894/L_23P.wav", "Near", 1.2), ("Model 1894/L_17P.wav", "Far", 1.4)],
 }
 TAKES = 2
 PEAK = 0.8

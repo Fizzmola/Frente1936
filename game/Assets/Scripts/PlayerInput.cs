@@ -287,12 +287,14 @@ namespace Frente.Game
             // Con el mapa abierto no hay mirada: el sector se elige con el ratón.
             if (Keys.Down(Act.OrderSector) && !MapOpen) Order(Simulation.OrderSector, LookedSector());
             if (Keys.Down(Act.OrderFollow)) Order(Simulation.OrderFollow, -1);
+            if (Keys.Down(Act.OrderHold)) Order(Simulation.OrderHold, -1);
             if (Keys.Down(Act.OrderPlan)) Order(Simulation.OrderCancel, -1);
         }
 
         private void Order(int order, int sector)
         {
             string done = order == Simulation.OrderFollow ? "Escuadra, conmigo"
+                : order == Simulation.OrderHold ? "Escuadra, cubríos aquí"
                 : order == Simulation.OrderCancel ? "Escuadra, seguid el plan general"
                 : sector < 0 ? "" : "Escuadra, al sector " + session.Sim.World.Sectors[sector].Name;
             string problem = session.Sim.OrderSquad(GameSession.PlayerId, session.Seat.SoldierId, order, sector);

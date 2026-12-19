@@ -2131,7 +2131,7 @@ namespace Frente.Game
                 f.Arms[side * 3 + 2] = hand;
             }
             f.Weapon = Pivot("Arma", f.Torso, new Vector3(0.12f, 0.3f, 0.3f));
-            f.Gun = Gunsmith.Build(Gunsmith.ModelFor(s.Side, s.Kind, s.Id), f.Weapon, this, true);
+            f.Gun = Gunsmith.Build(Gunsmith.ModelFor(s), f.Weapon, this, true);
             f.Showing = f.Gun;
             return f;
         }
@@ -2317,6 +2317,19 @@ namespace Frente.Game
                 {
                     foreach (Renderer r in f.Side.Root.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
                 }
+            }
+            // F03-040: el jugador puede elegir otra arma larga al desplegar; el modelo se rehace entonces.
+            int longModel = Gunsmith.ModelFor(s);
+            if (f.Gun.Model != longModel)
+            {
+                Renderer before = f.Gun.Root.GetComponentInChildren<Renderer>(true);
+                bool hidden = before != null && !before.enabled;
+                bool was = f.Showing == f.Gun;
+                Destroy(f.Gun.Root);
+                f.Gun = Gunsmith.Build(longModel, f.Weapon, this, true);
+                if (hidden) foreach (Renderer r in f.Gun.Root.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
+                f.Gun.Root.SetActive(was);
+                if (was) f.Showing = f.Gun;
             }
             GunModel wanted = wantSide ? f.Side : f.Gun;
             if (wanted != f.Showing && (!drawing || draw >= 0.5f))

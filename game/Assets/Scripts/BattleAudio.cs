@@ -86,6 +86,15 @@ namespace Frente.Game
 
         // F03-039: cerrojo y recarga grabados (CC0). Cada corte lleva su pico en milisegundos desde el inicio.
         private AudioClip boltOpen, boltClose, clipIn1, clipIn2, magOut, magIn, charge;
+        // F03-040: escopeta de corredera (Winchester Model 12) y carabina de palanca (Winchester 1894), CC0.
+        private AudioClip[] shotgunNear, shotgunFar, leverNear, leverFar;
+        private AudioClip shellIn;
+        /// <summary>Mezcla: más allá, la batalla lejana suena más baja y no más de FarVoices disparos cada FarWindow segundos.</summary>
+        private const float FarShot = 80f;
+        private const int FarVoices = 3;
+        private const float FarWindow = 0.12f;
+        private float farWindowStart;
+        private int farInWindow;
         /// <summary>Más allá, la mecánica de un bot no se programa: no se oiría y ocuparía voces de disparo.</summary>
         private const float MechanicsRange = 40f;
         private float nextRumble;
@@ -119,6 +128,11 @@ namespace Frente.Game
             magOut = Resources.Load<AudioClip>("Audio/Weapons/SmgMagOut");
             magIn = Resources.Load<AudioClip>("Audio/Weapons/SmgMagIn");
             charge = Resources.Load<AudioClip>("Audio/Weapons/SmgCharge");
+            shotgunNear = Recorded("ShotgunNear");
+            shotgunFar = Recorded("ShotgunFar");
+            leverNear = Recorded("LeverNear");
+            leverFar = Recorded("LeverFar");
+            shellIn = Resources.Load<AudioClip>("Audio/Weapons/ShellIn");
             bolt = Synth.Noise("Cerrojo", 0.09f, 60f, 0.7f, 900f, 4);
             step = Synth.Noise("Paso", 0.1f, 45f, 0.07f, 60f, 5);
             pain = Synth.Noise("Impacto", 0.2f, 24f, 0.06f, 55f, 6);
@@ -191,7 +205,7 @@ namespace Frente.Game
         private bool ReloadSequence(GameEvent e, Soldier who, int me, float scale)
         {
             if (who.Weapon.Sidearm) return false;
-            int model = Gunsmith.ModelFor(who.Side, who.Kind, who.Id);
+            int model = Gunsmith.ModelFor(who);
             float length = (float)who.Weapon.ReloadTicks / Simulation.TicksPerSecond;
             float volume = 0.55f * scale;
             if ((model == Gunsmith.Mauser || model == Gunsmith.Mosin) && boltOpen != null && boltClose != null && clipIn1 != null && clipIn2 != null)
@@ -204,7 +218,18 @@ namespace Frente.Game
                 Mechanic(e, me, boltClose, 30, 0.875f * length, volume, true);
                 return true;
             }
-            if (who.Kind == Arsenal.Assault && magOut != null && magIn != null && charge != null)
+            if ((model == Gunsmith.Shotgun || model == Gunsmith.LeverCarbine) && shellIn != null && boltOpen != null && boltClose != null)
+            {
+                // F03-040: depósito tubular. Un cartucho por cada hueco (hasta seis) mientras la mano izquierda está en
+                // la ventana de carga (25 %–75 %), y al final se acciona la corredera o la palanca (82 % y 90 %).
+                int shells = Mathf.Clamp(who.Weapon.Rounds - who.Rounds, 1, 6);
+                for (int i = 0; i < shells; i++)
+                    Mechanic(e, me, shellIn, 120, (0.25f + 0.5f * (i + 0.5f) / shells) * length, volume, true);
+                Mechanic(e, me, boltOpen, 80, 0.82f * length, volume, true);
+                Mechanic(e, me, boltClose, 30, 0.9f * length, volume, true);
+                return true;
+            }
+            if ((model == Gunsmith.Naranjero || model == Gunsmith.Mp28) && magOut != null && magIn != null && charge != null)
             {
                 // Sacar el cargador (20 %), encajar el nuevo (70 %) y montar el arma (82 %).
                 Mechanic(e, me, magOut, 140, 0.2f * length, volume, true);
@@ -319,21 +344,43 @@ namespace Frente.Game
             }
             if (e.Type == GameEvent.Shot)
             {
-                int model = Gunsmith.ModelFor(who.Side, who.Kind, who.Id);
-                AudioClip clip = who.Weapon.Sidearm ? pistolShot : who.Kind == 2 ? smg : model == Gunsmith.Mosqueton ? carbine : model == Gunsmith.Zb26 ? zb : who.Weapon.Automatic() ? heavy : rifle;
+                int model = Gunsmith.ModelFor(who);
+                bool alternative = !who.Weapon.Sidearm && (model == Gunsmith.Shotgun || model == Gunsmith.LeverCarbine);
+                AudioClip clip = who.Weapon.Sidearm ? pistolShot : alternative ? carbine : who.Kind == 2 ? smg : model == Gunsmith.Mosqueton ? carbine : model == Gunsmith.Zb26 ? zb : who.Weapon.Automatic() ? heavy : rifle;
                 Vector3 at = session.ToWorld(who.X, who.Y) + Vector3.up;
+                float heard = me >= 0 ? Vector3.Distance(at, session.PositionOf(me)) : 60f;
                 // F03-037/038: todas las armas suenan con grabaciones, también en manos de los bots; la síntesis es la reserva.
-                bool close = e.A == me || (me >= 0 && Vector3.Distance(at, session.PositionOf(me)) < NearShot);
-                if (clip == rifle) clip = ShotTake(rifleNear, rifleFar, rifle, close, e.Tick);
+                bool close = e.A == me || (me >= 0 && heard < NearShot);
+                // F03-040: mezcla en tres planos. Lo lejano (más de 80 m) baja y se limita para no tapar lo cercano.
+                if (e.A != me && heard > FarShot)
+                {
+                    if (Time.time - farWindowStart > FarWindow)
+                    {
+                        farWindowStart = Time.time;
+                        farInWindow = 0;
+                    }
+                    if (++farInWindow > FarVoices) return;
+                    scale *= 0.7f;
+                }
+                if (alternative && model == Gunsmith.Shotgun) clip = ShotTake(shotgunNear, shotgunFar, carbine, close, e.Tick);
+                else if (alternative) clip = ShotTake(leverNear, leverFar, carbine, close, e.Tick);
+                else if (clip == rifle) clip = ShotTake(rifleNear, rifleFar, rifle, close, e.Tick);
                 else if (clip == smg) clip = ShotTake(smgNear, smgFar, smg, close, e.Tick);
                 else if (clip == carbine) clip = ShotTake(carbineNear, carbineFar, carbine, close, e.Tick);
                 else if (clip == heavy || clip == zb) clip = ShotTake(lmgNear, lmgFar, clip, close, e.Tick);
                 else if (clip == pistolShot) clip = ShotTake(pistolNear, pistolFar, pistolShot, close, e.Tick);
-                if (e.A == me && !quiet) Own(clip, 0.8f);
+                // Tu disparo, delante de todo y sin espacializar.
+                if (e.A == me && !quiet) Own(clip, 1f);
                 else At(clip, at, scale);
                 bool boltAction = !who.Weapon.Sidearm && (model == Gunsmith.Mauser || model == Gunsmith.Mosin || model == Gunsmith.Mosqueton || model == Gunsmith.ScopedRifle);
                 bool rifleman = !who.Weapon.Sidearm && (model == Gunsmith.Mauser || model == Gunsmith.Mosin);
-                if (rifleman && boltOpen != null && boltClose != null)
+                if (alternative && boltOpen != null && boltClose != null)
+                {
+                    // F03-040: Gunsmith.Work lleva la corredera o la palanca atrás hasta 0,37 s y la cierra a 0,62 s.
+                    Mechanic(e, me, boltOpen, 80, 0.26f, 0.45f * scale, false);
+                    Mechanic(e, me, boltClose, 30, 0.58f, 0.45f * scale, false);
+                }
+                else if (rifleman && boltOpen != null && boltClose != null)
                 {
                     // F03-039: Gunsmith.Work tira del cerrojo hacia 0,33 s tras el disparo; llega adelante a 0,745 s y
                     // la manija baja hasta 0,85 s. El golpe de cierre cae en medio (0,80 s).

@@ -30,6 +30,8 @@ namespace Frente.Game
         /// <summary>F03-036: parte de la subida que el arma devuelve sola tras la ráfaga o el disparo.</summary>
         private float recoilReturn;
         private float lastShotTime;
+        /// <summary>F03-040: golpe breve del campo de visión en cada disparo propio, distinto por arma.</summary>
+        private float fovPunch;
         /// <summary>Sacudida de la cámara por una explosión cercana: 0 a 1, decae sola.</summary>
         private float shake;
         private const float ShakeRange = 45f;
@@ -120,6 +122,7 @@ namespace Frente.Game
             recoilReturn += kick * (float)gun.KickRecover;
             lastShotTime = Time.time;
             Yaw += (e.Tick % 3 - 1) * (float)gun.KickSide * steady;
+            fovPunch = Mathf.Max(fovPunch, Mathf.Clamp((float)gun.KickUp * 0.35f, 0.2f, 1.6f) * steady);
         }
 
         private void Overview()
@@ -166,7 +169,8 @@ namespace Frente.Game
             // Correr abre un poco la vista; apuntar la cierra. Suavizado independiente de los fotogramas.
             float wanted = BinocularsActive ? Prefs.Fov * 0.45f : ScopeActive ? Prefs.Fov * 0.36f
                 : Aiming ? Prefs.Fov * 0.6f : me != null && me.Riding < 0 && me.Speed > 4.2 ? Prefs.Fov + 5f : Prefs.Fov;
-            cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, wanted, 1f - Mathf.Exp(-11f * Time.deltaTime));
+            cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, wanted, 1f - Mathf.Exp(-11f * Time.deltaTime)) + fovPunch;
+            fovPunch = Mathf.MoveTowards(fovPunch, 0f, Time.deltaTime * 12f);
             float climb = recoil * Mathf.Min(1f, Time.deltaTime * 14f);
             recoil -= climb;
             Pitch -= climb;

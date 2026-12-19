@@ -130,6 +130,8 @@ namespace Frente.Game
         private bool diagnosis;
         private float hitUntil;
         private float killUntil;
+        /// <summary>F03-040: vida de cada soldado en el fotograma anterior, para confirmar que un impacto hizo daño.</summary>
+        private double[] seenHealth;
         private float hurtUntil;
         private Vector3 hurtFrom;
         private string shownMessage = "";
@@ -154,6 +156,7 @@ namespace Frente.Game
             {
                 notices.Clear();
                 hitUntil = killUntil = 0f;
+                seenHealth = null;
                 settingsOpen = false;
                 lastOrder = -2;
                 lastSquad = -1;
@@ -163,6 +166,7 @@ namespace Frente.Game
         private void Update()
         {
             if (session.Sim == null || session.InMenu || session.Benchmarking) return;
+            RememberHealth();
             if (Input.GetKeyDown(KeyCode.F1)) diagnosis = !diagnosis;
             if (Keys.Down(Act.Interface))
             {
@@ -209,6 +213,22 @@ namespace Frente.Game
 
         private float spotToldAt = -100f;
 
+        private void RememberHealth()
+        {
+            Soldier[] all = session.Sim.Soldiers;
+            if (seenHealth == null || seenHealth.Length != all.Length) seenHealth = new double[all.Length];
+            for (int i = 0; i < all.Length; i++) seenHealth[i] = all[i].Alive ? all[i].Health : 0.0;
+        }
+
+        /// <summary>El impacto quitó vida o derribó al blanco respecto a lo visto en el fotograma anterior.</summary>
+        private bool DamageConfirmed(int victimId)
+        {
+            Soldier victim = session.Sim.Soldiers[victimId];
+            if (!victim.Alive) return true;
+            if (seenHealth == null || victimId >= seenHealth.Length) return victim.Health < 100.0;
+            return victim.Health < seenHealth[victimId] - 0.01;
+        }
+
         private void OnEvent(GameEvent e)
         {
             if (session.InMenu) return;
@@ -240,7 +260,8 @@ namespace Frente.Game
             }
             else if (e.Type == GameEvent.Hit)
             {
-                if (enemyHit) hitUntil = Time.unscaledTime + 0.32f;
+                // F03-040: el marcador, en el centro, solo si la vida del blanco bajó de verdad.
+                if (enemyHit && DamageConfirmed(e.A)) hitUntil = Time.unscaledTime + 0.32f;
                 if (e.A == me)
                 {
                     Soldier shooter = session.Sim.Soldiers[e.B];
@@ -749,7 +770,7 @@ namespace Frente.Game
             }
             else if (me.Role == Role.Leader)
             {
-                hint = "Mandas la escuadra · " + Keys.Name(Act.OrderSector) + ": al sector que miras · " + Keys.Name(Act.OrderFollow) + ": conmigo · " + Keys.Name(Act.OrderPlan) + ": plan general";
+                hint = "Mandas la escuadra · " + Keys.Name(Act.OrderSector) + ": al sector que miras · " + Keys.Name(Act.OrderFollow) + ": conmigo · " + Keys.Name(Act.OrderHold) + ": cubríos aquí · " + Keys.Name(Act.OrderPlan) + ": plan general";
             }
             else if (me.Rounds == 0 && !reloading) hint = "Sin munición en el arma: " + Keys.Name(Act.Reload) + " para recargar";
             if (hint != null) Look.Text(new Rect(width / 2f - 500f, height - 40f, 1000f, 22f), hint, CenterTiny(), new Color(1f, 1f, 1f, 0.75f));
@@ -1055,10 +1076,17 @@ namespace Frente.Game
             int kindIndex = Mathf.Max(0, classes.IndexOf(session.WantedKind));
             int kind = classes[kindIndex];
             // Plazas por clase: libres, ocupadas por otro jugador o caídas a la espera de reaparecer.
-            ClassCard(sim, side, kind, new Rect(list.x, list.yMax + 8f, list.width, by - 60f - list.yMax - 8f));
-            Look.Text(new Rect(list.x, by - 52f, list.width, 20f), SlotSummary(sim, side), Look.Tiny, Look.PaperDim);
+            ClassCard(sim, side, kind, new Rect(list.x, list.yMax + 8f, list.width, by - 106f - list.yMax - 8f));
+            Look.Text(new Rect(list.x, by - 98f, list.width, 20f), SlotSummary(sim, side), Look.Tiny, Look.PaperDim);
             string slotNote = kind < 0 ? "" : SlotState(sim, side, kind);
-            Look.Text(new Rect(list.x, by - 30f, list.width, 22f), slotNote, Look.Small, slotNote.StartsWith("Libre") ? Look.Good : Look.Gold);
+            Look.Text(new Rect(list.x, by - 76f, list.width, 22f), slotNote, Look.Small, slotNote.StartsWith("Libre") ? Look.Good : Look.Gold);
+            // F03-040: arma larga elegible. Fusilero: fusil o carabina de palanca; Asalto: subfusil o escopeta.
+            Weapon alternative = kind < 0 ? null : sim.Arsenal.GetAlternative(side, kind);
+            GUI.enabled = alternative != null;
+            string weaponName = kind < 0 ? "La de la clase" : session.WantedVariant == 1 && alternative != null ? alternative.Name : sim.Arsenal.Get(side, kind).Name;
+            int weaponStep = Look.Stepper(new Rect(list.x, by - 50f, list.width, 40f), "Arma", weaponName);
+            GUI.enabled = true;
+            if (weaponStep != 0) session.WantedVariant = 1 - session.WantedVariant;
             int step = Look.Stepper(new Rect(list.x, by, bw, 40f), "Clase", kind < 0 ? "Cualquiera" : ClassName[kind]);
             if (step != 0)
             {

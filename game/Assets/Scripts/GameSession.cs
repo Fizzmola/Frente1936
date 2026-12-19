@@ -59,6 +59,10 @@ namespace Frente.Game
         /// <summary>Preferencias del jugador para su soldado; -1 si da igual.</summary>
         public int WantedSquad = -1;
         public int WantedKind = -1;
+        /// <summary>F03-040: 0 el arma larga de la clase; 1 la alternativa (carabina de palanca o escopeta).</summary>
+        public int WantedVariant;
+        private int armedSoldier = -1;
+        private int armedDeaths = -1;
         private const int RespawnDelay = 5 * Simulation.TicksPerSecond;
         private int playedSide;
         private float pending;
@@ -256,6 +260,25 @@ namespace Frente.Game
             Seat.Leave(Sim);
             Seat.Enter(Sim);
             rig.PlayAgain();
+        }
+
+        /// <summary>
+        /// F03-040: al tomar un soldado o al reaparecer, lleva el arma larga elegida en el despliegue. No cambia a
+        /// mitad de una vida: así elegir no sirve para rellenar munición.
+        /// </summary>
+        private void ArmChosenWeapon()
+        {
+            if (Seat == null || Seat.SoldierId < 0)
+            {
+                armedSoldier = -1;
+                return;
+            }
+            Soldier s = Sim.Soldiers[Seat.SoldierId];
+            if (!s.Alive || (armedSoldier == s.Id && armedDeaths == s.Deaths)) return;
+            armedSoldier = s.Id;
+            armedDeaths = s.Deaths;
+            int variant = Sim.Arsenal.GetAlternative(s.Side, s.Kind) != null ? WantedVariant : 0;
+            Sim.ChooseWeapon(PlayerId, s.Id, variant);
         }
 
         public void ApplyDeploymentPreferences()
@@ -469,6 +492,7 @@ namespace Frente.Game
                     if (Happened != null) Happened(Sim.Events[seenEvents]);
                 }
                 if (Seat != null) Seat.Update(Sim);
+                ArmChosenWeapon();
                 if (Seat != null && Seat.SoldierId >= 0 && Sim.Soldiers[Seat.SoldierId].Alive) Tally.ClassTicks[KindOf(Seat.SoldierId)]++;
             }
             Blend = pending / StepTime;

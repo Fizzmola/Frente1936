@@ -200,7 +200,8 @@ namespace Frente.Game
             float dt = Time.deltaTime;
             bool aiming = rig.Aiming && reload < 0f;
             bool running = me.Speed > 4.2 && !aiming;
-            aimBlend = Mathf.MoveTowards(aimBlend, aiming ? 1f : 0f, dt * 6.5f);
+            // F03-040: encarar depende del peso del arma (pistola 0,11 s; fusil 0,15 s; escopeta y ametrallador 0,2 s).
+            aimBlend = Mathf.MoveTowards(aimBlend, aiming ? 1f : 0f, dt * AimSpeed(g.Model));
             runBlend = Mathf.MoveTowards(runBlend, running ? 1f : 0f, dt * 5f);
             kick = Mathf.Lerp(kick, 0f, dt * 10f);
             sway += (float)me.Speed * dt * (running ? 2.6f : 3.1f);
@@ -250,6 +251,9 @@ namespace Frente.Game
                 // Revisión 4: más abajo y menos girada. Antes el pulgar asomaba a la altura del alza y
                 // tapaba la mira; ahora la parte más alta de la mano queda unos 5 cm por debajo de la línea de mira.
                 handL = Vector3.Lerp(handL, new Vector3(-0.035f, -0.065f, 0.14f), supportGrip);
+            // F03-040: con el arma encarada, ninguna mano tapa la línea de mira.
+            handR = ClearOfSight(g, handR, shoulderDepth, Ease(aimBlend));
+            handL = ClearOfSight(g, handL, shoulderDepth, Ease(aimBlend));
             Pose(right, shoulderR, gunAt + gunTurn * handR, cam.rotation * new Vector3(0.7f, -1f, -0.2f), cam);
             Pose(left, shoulderL, gunAt + gunTurn * handL, cam.rotation * new Vector3(-0.5f, -1f, -0.1f), cam);
             if (supportGrip > 0f)
@@ -257,6 +261,30 @@ namespace Frente.Game
 
             bool lit = Time.time < flashUntil;
             if (flash.gameObject.activeSelf != lit) flash.gameObject.SetActive(lit);
+        }
+
+        private static float AimSpeed(int model)
+        {
+            if (model == Gunsmith.Pistol) return 9f;
+            if (model == Gunsmith.Shotgun || model == Gunsmith.Degtyarev || model == Gunsmith.Zb26) return 5f;
+            if (model == Gunsmith.Naranjero || model == Gunsmith.Mp28 || model == Gunsmith.LeverCarbine) return 7.5f;
+            return 6.5f;
+        }
+
+        /// <summary>
+        /// Baja una mano (coordenadas del arma) que quede delante del ojo y dentro de un cono de 5 grados bajo la
+        /// línea de mira, más el grosor de la mano. El ojo está en (Sight.x, Sight.y, -shoulderDepth).
+        /// </summary>
+        private static Vector3 ClearOfSight(GunModel g, Vector3 hand, float shoulderDepth, float weight)
+        {
+            if (weight <= 0f) return hand;
+            float depth = hand.z + shoulderDepth;
+            if (depth < 0.05f) return hand;
+            float cone = 0.0875f * depth; // tan(5°)
+            if (Mathf.Abs(hand.x - g.Sight.x) > cone + 0.05f) return hand;
+            float top = g.Sight.y - cone - 0.03f;
+            if (hand.y <= top) return hand;
+            return new Vector3(hand.x, Mathf.Lerp(hand.y, top, weight), hand.z);
         }
 
         private static void Pose(Arm a, Vector3 shoulder, Vector3 hand, Vector3 pole, Transform cam)

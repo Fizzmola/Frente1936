@@ -26,6 +26,8 @@ CUTS = {
     "SmgMagOut": ("springy/assaultriflereload1_0.wav", 0.13, 0.40),
     "SmgMagIn": ("springy/assaultriflereload1_0.wav", 1.02, 1.19),
     "SmgCharge": ("springy/assaultriflereload1_0.wav", 1.19, 1.52),
+    # F03-040: cada cartucho que entra en el depósito tubular de la escopeta o la carabina de palanca.
+    "ShellIn": ("bmac/singlebullet1.wav", 0.0, 0.30),
 }
 PEAK = 0.6
 FADE_IN = 0.003
