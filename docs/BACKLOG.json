@@ -5307,6 +5307,63 @@
           "resumen": "12 clips nuevos (Springfield 1917, AK-47 tiro a tiro, Colt 1911), 20 en total regenerados byte a byte, CompileCheck 0 avisos, núcleo 162/162."
         }
       ]
+    },
+    {
+      "id": "F03-039",
+      "titulo": "Cerrojo y recarga grabados CC0 de fusil y subfusil, sincronizados con la animación",
+      "prioridad": 2,
+      "dependencias": [
+        "F03-038"
+      ],
+      "perfil": "NORMAL",
+      "objetivo": "Oír el cerrojo del fusil entre disparos y distinguir su recarga de peine de la de cargador del subfusil, con grabaciones CC0, al ritmo de Gunsmith.Work y con la síntesis como reserva.",
+      "fuera_de_alcance": "Disparos, retroceso, daño; mosquetón, visor, fusil ametrallador y pistola; cortar sonidos ya empezados.",
+      "archivos_previstos": [
+        "game/Assets/Scripts/BattleAudio.cs",
+        "game/Assets/Resources/Audio/Weapons/",
+        "tools/importar_recargas.py",
+        "docs/ASSET_LICENSES.md"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Compila contra las firmas de Unity; licencias, hashes y regeneración idéntica registrados; picos alineados con las fases de Gunsmith.Work."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Entrenamiento, el cerrojo suena con la mano entre disparos y la recarga del fusil se distingue de la del subfusil."
+        }
+      ],
+      "estado": "EN CURSO",
+      "intentos": {
+        "total": 1,
+        "correctivos": 1
+      },
+      "rama": "task/F03-039-recarga-cerrojo",
+      "bloqueos": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-19T10:00:00+01:00",
+          "intento": 1,
+          "agente": "Claude Code (pc, interactiva); revisión Codex de solo lectura",
+          "modelo_observado": "claude-opus-5-5",
+          "clase": "PARTIAL",
+          "motivo": "Falta escuchar en Unity; rama sobre F03-038 sin integrar.",
+          "resumen": "7 cortes CC0 (SpringySpringo, BMacZero) en el reloj de la animación; cierre retrasado tras la revisión de Codex; CompileCheck 0 avisos; núcleo 162/162."
+        }
+      ]
     }
   ]
 }

@@ -75,6 +75,7 @@
 | F03-036 | EN CURSO | 2 | NORMAL | Sensación de armas: retroceso, estabilidad y caída de daño por arma | F03-032 | — |
 | F03-037 | EN CURSO | 2 | NORMAL | Disparos grabados CC0 de fusil y subfusil, con síntesis de respaldo | F03-036 | — |
 | F03-038 | EN CURSO | 2 | NORMAL | Disparos grabados CC0 del mosquetón, fusiles ametralladores y pistola | F03-037 | — |
+| F03-039 | EN CURSO | 2 | NORMAL | Cerrojo y recarga grabados CC0 de fusil y subfusil, sincronizados con la animación | F03-038 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
@@ -171,3 +172,14 @@ Todas las armas suenan con grabaciones CC0 verificadas, del jugador y de los bot
 
 - (pruebas) Compila contra las firmas de Unity; licencia, aproximaciones, hashes y regeneración idéntica registrados.
 - (revision) En Entrenamiento, las cinco familias de armas se distinguen y ninguna satura.
+
+## F03-039 · Cerrojo y recarga grabados CC0 de fusil y subfusil, sincronizados con la animación
+
+Oír el cerrojo del fusil entre disparos y distinguir su recarga de peine de la de cargador del subfusil, con grabaciones CC0, al ritmo de Gunsmith.Work y con la síntesis como reserva.
+
+**Fuera de alcance:** Disparos, retroceso, daño; mosquetón, visor, fusil ametrallador y pistola; cortar sonidos ya empezados.
+
+**Aceptación:**
+
+- (pruebas) Compila contra las firmas de Unity; licencias, hashes y regeneración idéntica registrados; picos alineados con las fases de Gunsmith.Work.
+- (revision) En Entrenamiento, el cerrojo suena con la mano entre disparos y la recarga del fusil se distingue de la del subfusil.

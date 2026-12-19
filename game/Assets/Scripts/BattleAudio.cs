@@ -196,11 +196,12 @@ namespace Frente.Game
             float volume = 0.55f * scale;
             if ((model == Gunsmith.Mauser || model == Gunsmith.Mosin) && boltOpen != null && boltClose != null && clipIn1 != null && clipIn2 != null)
             {
-                // Abrir (el cerrojo sube del todo al 7,5 %), empujar el peine (42 % y 68 %) y cerrar (85 %).
+                // Abrir (el cerrojo sube del todo al 7,5 %), empujar el peine (42 % y 68 %) y cerrar: el cerrojo llega
+                // adelante al 85 % y la manija baja hasta el 90 %; el golpe cae en medio (87,5 %).
                 Mechanic(e, me, boltOpen, 80, 0.075f * length, volume, true);
                 Mechanic(e, me, clipIn1, 100, 0.42f * length, volume, true);
                 Mechanic(e, me, clipIn2, 100, 0.68f * length, volume, true);
-                Mechanic(e, me, boltClose, 30, 0.85f * length, volume, true);
+                Mechanic(e, me, boltClose, 30, 0.875f * length, volume, true);
                 return true;
             }
             if (who.Kind == Arsenal.Assault && magOut != null && magIn != null && charge != null)
@@ -334,9 +335,10 @@ namespace Frente.Game
                 bool rifleman = !who.Weapon.Sidearm && (model == Gunsmith.Mauser || model == Gunsmith.Mosin);
                 if (rifleman && boltOpen != null && boltClose != null)
                 {
-                    // F03-039: Gunsmith.Work tira del cerrojo hacia 0,33 s tras el disparo y lo cierra a 0,745 s.
+                    // F03-039: Gunsmith.Work tira del cerrojo hacia 0,33 s tras el disparo; llega adelante a 0,745 s y
+                    // la manija baja hasta 0,85 s. El golpe de cierre cae en medio (0,80 s).
                     Mechanic(e, me, boltOpen, 80, 0.33f, 0.45f * scale, false);
-                    Mechanic(e, me, boltClose, 30, 0.745f, 0.45f * scale, false);
+                    Mechanic(e, me, boltClose, 30, 0.80f, 0.45f * scale, false);
                 }
                 else if (boltAction) later.Add(new Later { Clip = bolt, At = at, When = Time.time + 0.45f, Volume = 0.3f * scale, Own = e.A == me && !quiet });
                 // Eco en las lomas, más fuerte cuanto más lejos queda el disparo.

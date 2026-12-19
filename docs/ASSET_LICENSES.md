@@ -162,3 +162,33 @@ Archivos en `game/Assets/Resources/` junto a `FieldPropsPalette.png`. Coste 0 �
   - **Springfield 1917** → mosquetón y carabinas. Es de cerrojo y de la época, pero de otro calibre.
   - **AK-47 en tiro a tiro** → fusiles ametralladores DP y ZB 26. Es de calibre intermedio y muy posterior; se eligió porque la biblioteca no tiene ametralladoras de la época.
   - **Colt 1911** → pistola. Es de la época, pero de .45 en lugar de 7,63 o 9 mm Largo.
+
+## `springyspringo-gun-reload-sounds` — cerrojo del fusil y cargador del subfusil
+
+- **Autor:** SpringySpringo. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). La ficha dice «Free to use! But credit will be nice»; atribución registrada aquí. [Ficha de OpenGameArt](https://opengameart.org/content/gun-reload-sounds), consultada el 19-12-2026. Según el autor, son grabaciones de armas de airsoft.
+- **Archivos de origen:**
+  - `shotguncock_0.wav`, montaje de escopeta. SHA-256 `33e007321ba83301c861aef573f2c40b70bc62f8f24c0164877e6dd123e24371`.
+  - `assaultriflereload1_0.wav`, recarga de fusil de asalto. SHA-256 `efb2d724d634eabe6ba8d3065686abca848bb7497d4d43a5e4aed5e5ea23016f`.
+- **Archivos importados**, en `game/Assets/Resources/Audio/Weapons/`:
+
+| Archivo | Corte del origen | SHA-256 |
+|---|---|---|
+| `RifleBoltOpen.wav` | montaje de escopeta, 0,03–0,205 s (tirón atrás) | `6cee3dfe1ee6501a9fb436c1ca92385b60114d544f5446d40290bb13ef92ede3` |
+| `RifleBoltClose.wav` | montaje de escopeta, 0,205–0,46 s (empuje adelante) | `b79ecec224da4c845bd05ffc1347e09ed285a0df168920d990a6eca177a7c832` |
+| `SmgMagOut.wav` | recarga, 0,13–0,40 s (cargador fuera) | `a00d3e2bc9e58351ef545b7c0db038951a87d4eca953229f41c5f0a220cda1c2` |
+| `SmgMagIn.wav` | recarga, 1,02–1,19 s (cargador dentro) | `60191f1d00d0af9133ac82fc696e201acbcaef21a9b563776a4ac284e12cc13d` |
+| `SmgCharge.wav` | recarga, 1,19–1,52 s (montar) | `a67526d992409be90c6564f252a0ff1e089dd1f882999a766782cfe07bfba025` |
+
+- **Aproximación sonora:** son mecanismos de réplicas de airsoft, no de un Mauser, un Mosin, un MP28 ni un Naranjero. El montaje de escopeta sustituye al cerrojo porque es un deslizamiento de ida y vuelta.
+
+## `bmaczero-gun-reload-sound-effects` — peine del fusil
+
+- **Autor:** BMacZero. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). [Ficha de OpenGameArt](https://opengameart.org/content/gun-reload-sound-effects), consultada el 19-12-2026.
+- **Archivos de origen:**
+  - `clipload1.wav`. SHA-256 `1cdc10c50a26834ce7562a5f2925b9aa1118e3bb58a86fea80f34558bf2c5101`.
+  - `clipload2.wav`. SHA-256 `a5441641e7e9ede24f3ac311642e06265c6f480e3b1ba4b92c19c81c3a5e4d86`.
+- **Archivos importados:**
+  - `RifleClip1.wav`: `clipload1.wav` completo. SHA-256 `fed9f35c72e7b0ca7e89f343ff3a11de66092e8334e9d76ab2fe9939b0e6120d`.
+  - `RifleClip2.wav`: `clipload2.wav` completo. SHA-256 `3afc25ac0aebd2ab51796f253d1faf83c8f14b65d451a1434efb3df5765d2b4b`.
+
+**Para los dos paquetes:** se convierten a mono de 16 bits a 44,1 kHz, con pico a 0,6 (por debajo de los disparos) y fundidos de 3 ms y 20 ms. Se regeneran con `py -3 -I tools/importar_recargas.py <carpeta con springy/ y bmac/> game/Assets/Resources/Audio/Weapons`. Si falta algún corte, la recarga de esa arma vuelve a la síntesis. Mezcla pendiente de revisión en Unity.

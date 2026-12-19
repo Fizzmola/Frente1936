@@ -2,7 +2,12 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
-- **Tarea actual:** F03-038, disparos grabados del resto del arsenal. Implementada; **pendiente de escucharla en Unity**.
+- **Tarea actual:** F03-039, cerrojo y recarga grabados de fusil y subfusil. Implementada; **pendiente de escucharla en Unity**.
+  - **Rama:** `task/F03-039-recarga-cerrojo`, desde `5651d56`. Cadena sin integrar: Vega → F03-036 → F03-037 → F03-038 → F03-039.
+  - **Qué cambia:** el cerrojo del fusil suena entre disparos y la recarga tiene sus golpes: peine en el fusil, cargador y montar en el subfusil. Cada pico cae en su fase de `Gunsmith.Work`, con el reloj de la animación, y se cancela si se corta la recarga o muere el soldado. Las grabaciones son CC0 de SpringySpringo y BMacZero; la biblioteca de los disparos no trae recargas.
+  - **Revisión de Codex:** sin duplicados. El cierre se retrasó tras su aviso. Queda como limitación que un corte ya empezado no se puede interrumpir.
+  - **Evidencia y ruta:** [f03-039-recarga-cerrojo.md](evidence/f03-039-recarga-cerrojo.md).
+- **Tarea anterior:** F03-038, disparos grabados del resto del arsenal. Implementada; **pendiente de escucharla en Unity**.
   - **Rama:** `task/F03-038-sonido-resto-armas`, encima de F03-037. Las cuatro ramas de esta sesión van encadenadas (Vega → F03-036 → F03-037 → F03-038) y ninguna está integrada.
   - **Qué cambia:** el mosquetón suena con un Springfield 1917, el DP y el ZB 26 con un AK-47 tiro a tiro y la pistola con un Colt 1911. Todas las armas tienen ya grabación CC0, también en manos de los bots. Las aproximaciones están documentadas.
   - **Evidencia y ruta:** [f03-038-sonido-resto-armas.md](evidence/f03-038-sonido-resto-armas.md).
