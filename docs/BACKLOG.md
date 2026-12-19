@@ -72,11 +72,11 @@
 | F03-033 | HECHA | 2 | NORMAL | Pistola en Unity: tecla, modelo, mira, recarga, sonido y HUD | F03-032 | — |
 | F03-034 | HECHA | 2 | CRITICO | Clase Ingeniero con sacos terreros en puntos marcados | F03-032 | — |
 | F03-035 | HECHA | 2 | NORMAL | Vestimenta y accesorios por clase y bando con referencias | F03-034 | — |
-| F03-036 | EN CURSO | 2 | NORMAL | Sensación de armas: retroceso, estabilidad y caída de daño por arma | F03-032 | — |
-| F03-037 | EN CURSO | 2 | NORMAL | Disparos grabados CC0 de fusil y subfusil, con síntesis de respaldo | F03-036 | — |
-| F03-038 | EN CURSO | 2 | NORMAL | Disparos grabados CC0 del mosquetón, fusiles ametralladores y pistola | F03-037 | — |
-| F03-039 | EN CURSO | 2 | NORMAL | Cerrojo y recarga grabados CC0 de fusil y subfusil, sincronizados con la animación | F03-038 | — |
-| F03-040 | EN CURSO | 1 | COMPLEJO | Candidata: Vega en Ofensiva, combate con escuadras útiles y dos armas elegibles | F03-039 | — |
+| F03-036 | HECHA | 2 | NORMAL | Sensación de armas: retroceso, estabilidad y caída de daño por arma | F03-032 | — |
+| F03-037 | HECHA | 2 | NORMAL | Disparos grabados CC0 de fusil y subfusil, con síntesis de respaldo | F03-036 | — |
+| F03-038 | HECHA | 2 | NORMAL | Disparos grabados CC0 del mosquetón, fusiles ametralladores y pistola | F03-037 | — |
+| F03-039 | HECHA | 2 | NORMAL | Cerrojo y recarga grabados CC0 de fusil y subfusil, sincronizados con la animación | F03-038 | — |
+| F03-040 | HECHA | 1 | COMPLEJO | Candidata: Vega en Ofensiva, combate con escuadras útiles y dos armas elegibles | F03-039 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
@@ -140,58 +140,3 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 - (humano) Jugar una Conquista completa en cada bando
 
 **Entorno:** solo en el PC del usuario.
-
-## F03-036 · Sensación de armas: retroceso, estabilidad y caída de daño por arma
-
-Cada familia de armas se maneja distinto: el cerrojo patea fuerte y vuelve, la ráfaga sube poco y se acumula, el subfusil y la pistola pierden daño con la distancia. Perfil en datos del núcleo, guardado en el escenario y usado por la cámara y el arma en mano.
-
-**Fuera de alcance:** Sonido grabado, modelos nuevos, armas nuevas, balística vertical, cambios de clases.
-
-**Aceptación:**
-
-- (pruebas) Perfiles distintos por familia, armas de escenario sin perfil con la regla anterior, guardado y carga idénticos, Asalto 10 contra 10 dentro de 5–25 victorias del ataque.
-- (revision) En Unity, disparar fusil, subfusil, fusil ametrallador y pistola en el campo de tiro: retroceso distinto y vuelta parcial de la vista.
-
-## F03-037 · Disparos grabados CC0 de fusil y subfusil, con síntesis de respaldo
-
-Distinguir fusil y subfusil al oído, del jugador y de los bots, con grabaciones CC0 verificadas, toma cercana o lejana según la distancia y la síntesis anterior como respaldo.
-
-**Fuera de alcance:** Retroceso, daño o cadencia; otras armas; sistema de mezcla nuevo; reverberación por entorno.
-
-**Aceptación:**
-
-- (pruebas) Compila contra las firmas de Unity; licencia, autor, hashes y regeneración idéntica registrados.
-- (revision) En Entrenamiento, fusil y subfusil se distinguen al disparar y en manos de los bots, cerca y a más de 30 m.
-
-## F03-038 · Disparos grabados CC0 del mosquetón, fusiles ametralladores y pistola
-
-Todas las armas suenan con grabaciones CC0 verificadas, del jugador y de los bots, con la síntesis como reserva y las aproximaciones documentadas.
-
-**Fuera de alcance:** Retroceso, daño o cadencia; mezcla por arma; reverberación por entorno; grabaciones propias.
-
-**Aceptación:**
-
-- (pruebas) Compila contra las firmas de Unity; licencia, aproximaciones, hashes y regeneración idéntica registrados.
-- (revision) En Entrenamiento, las cinco familias de armas se distinguen y ninguna satura.
-
-## F03-039 · Cerrojo y recarga grabados CC0 de fusil y subfusil, sincronizados con la animación
-
-Oír el cerrojo del fusil entre disparos y distinguir su recarga de peine de la de cargador del subfusil, con grabaciones CC0, al ritmo de Gunsmith.Work y con la síntesis como reserva.
-
-**Fuera de alcance:** Disparos, retroceso, daño; mosquetón, visor, fusil ametrallador y pistola; cortar sonidos ya empezados.
-
-**Aceptación:**
-
-- (pruebas) Compila contra las firmas de Unity; licencias, hashes y regeneración idéntica registrados; picos alineados con las fases de Gunsmith.Work.
-- (revision) En Entrenamiento, el cerrojo suena con la mano entre disparos y la recarga del fusil se distingue de la del subfusil.
-
-## F03-040 · Candidata: Vega en Ofensiva, combate con escuadras útiles y dos armas elegibles
-
-Una batalla nueva de principio a fin en la Vega (Ofensiva Era-Plaza-Huerta), mira libre, hitmarker confirmado, orden de cubrirse y cobertura al seguir, carabina de palanca y escopeta con modelo, mira y sonido CC0, y mezcla en tres planos.
-
-**Fuera de alcance:** Cambiar el número de clases, recursos de otros juegos, modelos de terceros, red, Arén.
-
-**Aceptación:**
-
-- (pruebas) Compila; recorridos de la Ofensiva, disparo y daño de las armas nuevas, guardado y orden de cubrirse comprobados; batallas cortas terminan.
-- (revision) En Unity, ruta de docs/evidence/f03-040-candidata.md: mapa, combate, las dos armas y el audio.
