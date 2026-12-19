@@ -76,6 +76,7 @@
 | F03-037 | EN CURSO | 2 | NORMAL | Disparos grabados CC0 de fusil y subfusil, con síntesis de respaldo | F03-036 | — |
 | F03-038 | EN CURSO | 2 | NORMAL | Disparos grabados CC0 del mosquetón, fusiles ametralladores y pistola | F03-037 | — |
 | F03-039 | EN CURSO | 2 | NORMAL | Cerrojo y recarga grabados CC0 de fusil y subfusil, sincronizados con la animación | F03-038 | — |
+| F03-040 | EN CURSO | 1 | COMPLEJO | Candidata: Vega en Ofensiva, combate con escuadras útiles y dos armas elegibles | F03-039 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
@@ -183,3 +184,14 @@ Oír el cerrojo del fusil entre disparos y distinguir su recarga de peine de la 
 
 - (pruebas) Compila contra las firmas de Unity; licencias, hashes y regeneración idéntica registrados; picos alineados con las fases de Gunsmith.Work.
 - (revision) En Entrenamiento, el cerrojo suena con la mano entre disparos y la recarga del fusil se distingue de la del subfusil.
+
+## F03-040 · Candidata: Vega en Ofensiva, combate con escuadras útiles y dos armas elegibles
+
+Una batalla nueva de principio a fin en la Vega (Ofensiva Era-Plaza-Huerta), mira libre, hitmarker confirmado, orden de cubrirse y cobertura al seguir, carabina de palanca y escopeta con modelo, mira y sonido CC0, y mezcla en tres planos.
+
+**Fuera de alcance:** Cambiar el número de clases, recursos de otros juegos, modelos de terceros, red, Arén.
+
+**Aceptación:**
+
+- (pruebas) Compila; recorridos de la Ofensiva, disparo y daño de las armas nuevas, guardado y orden de cubrirse comprobados; batallas cortas terminan.
+- (revision) En Unity, ruta de docs/evidence/f03-040-candidata.md: mapa, combate, las dos armas y el audio.

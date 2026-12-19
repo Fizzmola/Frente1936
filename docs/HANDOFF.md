@@ -2,7 +2,15 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
-- **Tarea actual:** F03-039, cerrojo y recarga grabados de fusil y subfusil. Implementada; **pendiente de escucharla en Unity**.
+- **Tarea actual: F03-040, CANDIDATA.** Vega en Ofensiva, combate, escuadras y dos armas. Implementada y probada en .NET; **pendiente de Unity**.
+  - **Rama:** `task/F03-040-candidata-enlisted`, desde `286da36`. El commit de referencia es el último de la rama.
+  - **Para jugarla:** abre `C:\Users\34659\Documents\Frente1936-vega\game`. El menú debe decir **Alfa 0.5.0 · CANDIDATA F03-040**.
+  - **Evidencia, resultados y ruta en Unity:** [f03-040-candidata.md](evidence/f03-040-candidata.md).
+  - **Pruebas:** 168/168, CompileCheck 0 avisos. Seis pruebas dirigidas en `CandidateTests.cs`. Batallas cortas: Conquista 2–1 y Ofensiva 1–2, con atasco del 12 al 15 %.
+  - **Decisiones:** la escopeta es solo del jugador; las casas sin función son fachadas cerradas; las apariciones nunca caen dentro de una casa (cambio del núcleo).
+  - **Siguiente:** revisión en Unity con la ruta. Si se aprueba, integrar la cadena en `develop`.
+  - **Copia principal:** conserva sus cambios locales sin guardar en `fix/revision-jugable-pueblo`.
+- **Tarea anterior:** F03-039, cerrojo y recarga grabados de fusil y subfusil. Implementada; **pendiente de escucharla en Unity**.
   - **Rama:** `task/F03-039-recarga-cerrojo`, desde `5651d56`. Cadena sin integrar: Vega → F03-036 → F03-037 → F03-038 → F03-039.
   - **Qué cambia:** el cerrojo del fusil suena entre disparos y la recarga tiene sus golpes: peine en el fusil, cargador y montar en el subfusil. Cada pico cae en su fase de `Gunsmith.Work`, con el reloj de la animación, y se cancela si se corta la recarga o muere el soldado. Las grabaciones son CC0 de SpringySpringo y BMacZero; la biblioteca de los disparos no trae recargas.
   - **Revisión de Codex:** sin duplicados. El cierre se retrasó tras su aviso. Queda como limitación que un corte ya empezado no se puede interrumpir.

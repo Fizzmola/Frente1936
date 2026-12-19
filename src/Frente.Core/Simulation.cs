@@ -325,6 +325,7 @@ namespace Frente.Core
             }
             q.PlayerUntil = 0;
             q.Following = false;
+            q.Holding = false;
             q.SectorIndex = -1;
             replan = true;
             return "";
@@ -1338,12 +1339,13 @@ namespace Frente.Core
             }
         }
 
-        /// <summary>F03-040: un fusilero de cada cuatro y un asaltante de cada tres llevan la alternativa, si existe.</summary>
+        /// <summary>F03-040: un fusilero de cada cuatro lleva la carabina de palanca. La escopeta solo la elige el jugador.</summary>
         private static int AiVariant(Arsenal arsenal, int side, int kind, int id)
         {
             if (arsenal.GetAlternative(side, kind) == null) return 0;
             if (kind == 0) return id % 4 == 3 ? 1 : 0;
-            if (kind == Arsenal.Assault) return id % 3 == 1 ? 1 : 0;
+            // La escopeta es solo del jugador: un bot con ella cruza calles al descubierto para llegar a 25 m
+            // (expuestos en calle 83,7 por mil frente al límite de 80 en el Pueblo de pruebas).
             return 0;
         }
 

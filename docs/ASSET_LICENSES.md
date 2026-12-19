@@ -192,3 +192,29 @@ Archivos en `game/Assets/Resources/` junto a `FieldPropsPalette.png`. Coste 0 �
   - `RifleClip2.wav`: `clipload2.wav` completo. SHA-256 `3afc25ac0aebd2ab51796f253d1faf83c8f14b65d451a1434efb3df5765d2b4b`.
 
 **Para los dos paquetes:** se convierten a mono de 16 bits a 44,1 kHz, con pico a 0,6 (por debajo de los disparos) y fundidos de 3 ms y 20 ms. Se regeneran con `py -3 -I tools/importar_recargas.py <carpeta con springy/ y bmac/> game/Assets/Resources/Audio/Weapons`. Si falta algún corte, la recarga de esa arma vuelve a la síntesis. Mezcla pendiente de revisión en Unity.
+
+## F03-040 — disparos de la escopeta y la carabina de palanca; cartucho suelto
+
+Proceden de las dos fuentes CC0 ya registradas arriba: `free-firearm-sound-library` (Ben Jaszczak y su equipo) y `bmaczero-gun-reload-sound-effects` (BMacZero). Se tratan igual que el resto: las dos primeras tomas, en mono de 16 bits y con pico normalizado. Se regeneran con `tools/importar_disparos.py` y `tools/importar_recargas.py`.
+
+| Origen | Descripción | SHA-256 del origen |
+|---|---|---|
+| `Model 12/K_22P.wav` | Winchester Model 12, escopeta de corredera, calibre 12, distancia cercana | `ea19e9a0be4686054847a58b0a43f6be82fbe65345489f41aa02dbcf166d34d0` |
+| `Model 12/K_17P.wav` | Igual, distancia media | `df18e60e5742bc18373ff46e5c471ef71849b138120d165f26104b249679ace0` |
+| `Model 1894/L_23P.wav` | Winchester 1894, carabina de palanca, distancia cercana | `e2309b40f71f419e49566d0048001d3907de509accd5b6722eb5d11fa648ef3c` |
+| `Model 1894/L_17P.wav` | Igual, distancia media | `f2d381043f74967786367d2b23f68a6d5a3fe74c26ff4d3a00002ab05e913117` |
+| `bmac/singlebullet1.wav` | Un cartucho entrando | `422bb2b92072cf8ecb77fda83e70d27bdcb7fa8cee33415ef66985a8cc14dde2` |
+
+| Archivo importado | SHA-256 |
+|---|---|
+| `ShotgunNear1.wav` | `4cf73f9216d89de7c062e8d0d662e0ab51c6baa1ee1df3ba6461093162aa25c4` |
+| `ShotgunNear2.wav` | `d3d9ffbf6806b014ac5e5c0020f043d449d1308537fccf38ae186e8e514b7756` |
+| `ShotgunFar1.wav` | `68114969f022d9e7be1cbb7b087ff303934ed3ca09736a280e92f953754c13ad` |
+| `ShotgunFar2.wav` | `1dfc7f5c3f39d1a623e2e83f062a3ac752f49b7c5aab0530fe70f50f97f5c45b` |
+| `LeverNear1.wav` | `ecc7c3b335a037b52684c7758822b987a9bc10cc3b69f0207cd8d6f96655ec88` |
+| `LeverNear2.wav` | `e952873bf655f2cd1b0c6c85715d2eced6d7358394d66d6fee5aaae0f0cdefb3` |
+| `LeverFar1.wav` | `40b037ffd6ec11daa171b549c8ed2f87433f2237dd9a9ba4b1ab3fda8e8ca306` |
+| `LeverFar2.wav` | `c37a444bd094439beb46e6d31cd1f197b9bd87b52dc30030ad9f054e80cf66ec` |
+| `ShellIn.wav` | `5d6dce4489209ba6f3f995ecc72c74493ed96c8f804c0a49cb9ab5cb07f33117` |
+
+**Aproximación:** ni la escopeta ni la carabina de palanca son armas documentadas de un bando concreto en 1936. Son invenciones jugables con sonido de modelos de la época (1912 y 1894). Los modelos 3D están hechos por código en `Gunsmith`, sin recursos externos.

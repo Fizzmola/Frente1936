@@ -5364,6 +5364,64 @@
           "resumen": "7 cortes CC0 (SpringySpringo, BMacZero) en el reloj de la animación; cierre retrasado tras la revisión de Codex; CompileCheck 0 avisos; núcleo 162/162."
         }
       ]
+    },
+    {
+      "id": "F03-040",
+      "titulo": "Candidata: Vega en Ofensiva, combate con escuadras útiles y dos armas elegibles",
+      "prioridad": 1,
+      "dependencias": [
+        "F03-039"
+      ],
+      "perfil": "COMPLEJO",
+      "objetivo": "Una batalla nueva de principio a fin en la Vega (Ofensiva Era-Plaza-Huerta), mira libre, hitmarker confirmado, orden de cubrirse y cobertura al seguir, carabina de palanca y escopeta con modelo, mira y sonido CC0, y mezcla en tres planos.",
+      "fuera_de_alcance": "Cambiar el número de clases, recursos de otros juegos, modelos de terceros, red, Arén.",
+      "archivos_previstos": [
+        "src/Frente.Core/",
+        "game/Assets/Scripts/",
+        "game/Assets/StreamingAssets/Scenarios/",
+        "game/Assets/Resources/Audio/Weapons/",
+        "tests/Frente.Core.Tests/CandidateTests.cs"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Compila; recorridos de la Ofensiva, disparo y daño de las armas nuevas, guardado y orden de cubrirse comprobados; batallas cortas terminan."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity, ruta de docs/evidence/f03-040-candidata.md: mapa, combate, las dos armas y el audio."
+        }
+      ],
+      "estado": "EN CURSO",
+      "intentos": {
+        "total": 1,
+        "correctivos": 2
+      },
+      "rama": "task/F03-040-candidata-enlisted",
+      "bloqueos": [],
+      "evidencia": [
+        {
+          "fecha": "2026-12-19T12:40:00+01:00",
+          "intento": 1,
+          "agente": "Claude Code (pc, interactiva)",
+          "modelo_observado": "claude-opus-5-5",
+          "clase": "PARTIAL",
+          "motivo": "Falta la revisión en Unity; cadena de ramas sin integrar.",
+          "resumen": "Núcleo 168/168 con 6 pruebas dirigidas, CompileCheck 0 avisos. Conquista 2-1 y Ofensiva 1-2 en 3 semillas, atasco 12-15 %. Corregidos: aparición dentro de casas y orden de cubrirse que no se cancelaba."
+        }
+      ]
     }
   ]
 }
