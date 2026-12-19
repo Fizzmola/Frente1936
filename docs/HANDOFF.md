@@ -2,7 +2,8 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
-- **Tarea actual: F03-041, atascos de la Vega. HECHA e integrada en `develop`.** Puertas transitables en la rejilla, fachadas cerradas macizas, coberturas sin amontonarse; atasco Conquista 6,3 % y Ofensiva 9,1 %, ambas 3–3 en 6 semillas. [Detalle](evidence/f03-041-atascos-vega.md).
+- **Tarea actual: F03-042, roces en esquinas. HECHA e integrada en `develop`.** Atasco de la Vega: Conquista 4,2 % y Ofensiva 4,8 %. Asalto 10 contra 10 con 50 refuerzos y 10 min: el ataque gana 10/30. [Detalle](evidence/f03-042-roces-esquinas.md).
+- **Anterior: F03-041, atascos de la Vega.** Puertas transitables en la rejilla, fachadas cerradas macizas, coberturas sin amontonarse; atasco Conquista 6,3 % y Ofensiva 9,1 %, ambas 3–3 en 6 semillas. [Detalle](evidence/f03-041-atascos-vega.md).
 - **Anterior: F03-040, CANDIDATA.** Vega en Ofensiva, combate, escuadras y dos armas. Implementada y probada en .NET; **pendiente de Unity**.
   - **Rama:** `task/F03-040-candidata-enlisted`, desde `286da36`. El commit de referencia es el último de la rama.
   - **Para jugarla:** abre `C:\Users\34659\Documents\Frente1936-vega\game`. El menú debe decir **Alfa 0.5.0 · CANDIDATA F03-040**.

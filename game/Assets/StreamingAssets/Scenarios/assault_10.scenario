@@ -42,6 +42,6 @@ sector Cruce 130 80 14
 
 mode offensive attacker 0
 phase 10 170 Cruce
-minutes 8
-force 0 10 30
+minutes 10
+force 0 10 50
 force 1 10 200

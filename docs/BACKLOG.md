@@ -78,6 +78,7 @@
 | F03-039 | HECHA | 2 | NORMAL | Cerrojo y recarga grabados CC0 de fusil y subfusil, sincronizados con la animación | F03-038 | — |
 | F03-040 | HECHA | 1 | COMPLEJO | Candidata: Vega en Ofensiva, combate con escuadras útiles y dos armas elegibles | F03-039 | — |
 | F03-041 | HECHA | 1 | COMPLEJO | Atascos de la Vega: puertas en la rejilla, fachadas cerradas y coberturas compartidas | F03-040 | — |
+| F03-042 | HECHA | 1 | COMPLEJO | Roces en esquinas y oscilación junto a obstáculos | F03-041 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 

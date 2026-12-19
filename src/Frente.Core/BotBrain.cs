@@ -984,8 +984,12 @@ namespace Frente.Core
             }
             mind.GoalX = world.CellX(cell);
             mind.GoalY = world.CellY(cell);
+            // F03-041: solo se da por alcanzado un punto si desde aquí se ve libre el siguiente; si no, al doblar una
+            // esquina sin pasar por el centro de la casilla, el soldado apuntaba en diagonal contra ella.
             while (mind.PathIndex < mind.Path.Length - 1
-                && Distance(me.X, me.Y, world.CellX(mind.Path[mind.PathIndex]), world.CellY(mind.Path[mind.PathIndex])) < 1.2)
+                && Distance(me.X, me.Y, world.CellX(mind.Path[mind.PathIndex]), world.CellY(mind.Path[mind.PathIndex])) < 1.2
+                && (Distance(me.X, me.Y, world.CellX(mind.Path[mind.PathIndex]), world.CellY(mind.Path[mind.PathIndex])) < 0.5
+                    || world.WalkableLine(me.X, me.Y, world.CellX(mind.Path[mind.PathIndex + 1]), world.CellY(mind.Path[mind.PathIndex + 1]))))
             {
                 mind.PathIndex++;
             }
@@ -1004,9 +1008,17 @@ namespace Frente.Core
                 ty = world.CellY(mind.Path[mind.PathIndex]);
             }
             int here = world.CellAt(me.X, me.Y);
-            if (!world.IsFree(here))
+            // F03-041: sin avanzar en dos segundos, primero vuelve al centro de su casilla, que está libre; desde ahí
+            // el camino recién calculado ya no roza la esquina.
+            if (stuck && world.IsFree(here) && Distance(me.X, me.Y, world.CellX(here), world.CellY(here)) > 0.3)
             {
-                // Pegado a un obstáculo: primero se separa y luego sigue su camino.
+                tx = world.CellX(here);
+                ty = world.CellY(here);
+            }
+            else if (!world.IsFree(here) && !world.WalkableLine(me.X, me.Y, tx, ty))
+            {
+                // Pegado a un obstáculo: primero se separa y luego sigue su camino. F03-041: si el siguiente punto se
+                // alcanza en línea recta, no se aparta (dentro del margen de 0,9 m oscilaba entre apartarse y volver).
                 int free = world.NearestFree(me.X, me.Y, me.Side == 0 ? 1 : -1);
                 tx = world.CellX(free);
                 ty = world.CellY(free);

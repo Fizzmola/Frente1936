@@ -5542,6 +5542,64 @@
           "resumen": "Atasco Conquista 13,4→6,3 %, Ofensiva 13,3→9,1 %; 3–3 en ambos modos con 6 semillas; 172/172; ver docs/evidence/f03-041-atascos-vega.md."
         }
       ]
+    },
+    {
+      "id": "F03-042",
+      "titulo": "Roces en esquinas y oscilación junto a obstáculos",
+      "prioridad": 1,
+      "dependencias": [
+        "F03-041"
+      ],
+      "perfil": "COMPLEJO",
+      "objetivo": "Que los bots doblen esquinas y rodeen casas sin rozar ni oscilar, con el Asalto dentro de su rango.",
+      "fuera_de_alcance": "Nuevo sistema de movimiento o de navegación.",
+      "archivos_previstos": [
+        "src/Frente.Core/BotBrain.cs",
+        "game/Assets/StreamingAssets/Scenarios/assault_10.scenario"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Suite completa, Asalto 5–25 de 30 y atasco de la Vega por debajo de F03-041."
+        },
+        {
+          "tipo": "revision",
+          "texto": "En Unity, los bots doblan esquinas y rodean casas sin rozar ni ir y venir."
+        }
+      ],
+      "estado": "HECHA",
+      "intentos": {
+        "total": 1,
+        "correctivos": 2
+      },
+      "rama": "task/F03-042-roces-esquinas",
+      "bloqueos": [],
+      "revisiones": [
+        "En Unity, los bots doblan esquinas y rodean casas sin rozar ni ir y venir."
+      ],
+      "evidencia": [
+        {
+          "fecha": "2026-12-19T15:00:00+01:00",
+          "intento": 1,
+          "agente": "Claude Code (pc, interactiva)",
+          "modelo_observado": "claude-opus-5-5",
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Atasco Conquista 6,3→4,2 %, Ofensiva 9,1→4,8 %; Asalto 10/30; 172/172; docs/evidence/f03-042-roces-esquinas.md."
+        }
+      ]
     }
   ]
 }
