@@ -108,7 +108,8 @@ namespace Frente.Game
                 case Page.Credits: Credits(content); break;
             }
             GUI.color = before;
-            string footer = "Alfa " + Application.version + " · Pueblo de la Vega · revisión 8: casco alto, era y Huerta";
+            // Etiqueta del bloque instalado: permite saber a simple vista qué versión se está jugando.
+            string footer = "Alfa " + Application.version + " · F03-039 · armas grabadas, retroceso y recargas · Vega: Plaza y bajada a la Huerta";
             if (!string.IsNullOrEmpty(session.Message)) footer += " · " + session.Message;
             Look.Text(new Rect(40f, height - 34f, 900f, 24f), footer, Look.Tiny, Look.Pending);
             Look.EndFrame();
