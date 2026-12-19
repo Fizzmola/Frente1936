@@ -326,9 +326,10 @@ namespace Frente.Core.Tests
             Assert.DoesNotContain(scenario.Features, f => f.Contains("Arén"));
             scenario.Config.Seed = 57;
             Simulation sim = scenario.Start();
-            string plain = File.ReadAllText("Scenarios/pueblo_de_la_vega.scenario");
-            plain = System.Text.RegularExpressions.Regex.Replace(plain, "(?m)^(map|about|feature|camera) .*\r?\n", "");
-            Scenario without = Scenario.Read(plain).Scenario;
+            // F03-040: el trazado está en vega_layout.inc; se quitan los metadatos de los dos archivos.
+            Func<string, string> strip = text => System.Text.RegularExpressions.Regex.Replace(text, "(?m)^(map|about|feature|camera) .*\r?\n", "");
+            string plain = strip(File.ReadAllText("Scenarios/pueblo_de_la_vega.scenario"));
+            Scenario without = Scenario.Read(plain, relative => strip(File.ReadAllText(Path.Combine("Scenarios", relative)))).Scenario;
             Assert.NotNull(without);
             without.Config.Seed = 57;
             Simulation other = without.Start();

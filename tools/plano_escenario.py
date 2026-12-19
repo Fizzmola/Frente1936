@@ -11,6 +11,7 @@ azul, referencias en blanco, camiones y desembarcos en verde. Calles: calzada en
 pasos interiores o umbrales en verde azulado, todos con su anchura real. Cuadrícula cada 10 m.
 """
 import math
+import os
 import struct
 import sys
 import zlib
@@ -35,7 +36,16 @@ def main():
     items = []
     size = (100.0, 100.0)
     mirror = False
-    for line in open(src, encoding="utf-8-sig"):
+    def expanded(path):
+        # F03-040: las plantas compartidas ('include archivo.inc') se leen desde la carpeta del escenario.
+        for raw in open(path, encoding="utf-8-sig"):
+            words = raw.split("#")[0].split()
+            if len(words) == 2 and words[0] == "include":
+                yield from expanded(os.path.join(os.path.dirname(path), words[1]))
+            else:
+                yield raw
+
+    for line in expanded(src):
         w = line.split("#")[0].split()
         if not w:
             continue

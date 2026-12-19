@@ -787,7 +787,21 @@ namespace Frente.Core
         }
 
         /// <summary>Celda libre más próxima, buscando en anillos.</summary>
+        /// <summary>F03-040: punto dentro de alguna casa hueca (con o sin puertas).</summary>
+        public bool InsideHouse(double x, double y)
+        {
+            foreach (House h in Houses)
+                if (h.Inside(x, y)) return true;
+            return false;
+        }
+
         public int NearestFree(double x, double y, int mirror)
+        {
+            return NearestFree(x, y, mirror, false);
+        }
+
+        /// <summary>Casilla libre más cercana; con 'outdoors', además fuera de toda casa (para aparecer en la calle).</summary>
+        public int NearestFree(double x, double y, int mirror, bool outdoors)
         {
             int origin = CellAt(x, y);
             int cx = origin % Columns;
@@ -805,7 +819,7 @@ namespace Frente.Core
                         int j = cy + dj * mirror;
                         if (i < 0 || j < 0 || i >= Columns || j >= Rows) continue;
                         int cell = j * Columns + i;
-                        if (blocked[cell]) continue;
+                        if (blocked[cell] || (outdoors && InsideHouse(CellX(cell), CellY(cell)))) continue;
                         double dx = CellX(cell) - x;
                         double dy = CellY(cell) - y;
                         double d = dx * dx + dy * dy;

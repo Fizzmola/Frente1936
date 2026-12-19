@@ -1,0 +1,211 @@
+# Pueblo de la Vega · trazado compartido por Conquista y Ofensiva (F03-040).
+# Pueblo ficticio de 1936; inspiración estructural, no reconstrucción histórica.
+# Llegada por la era (oeste) a la Plaza alta; patio de labor y bajada a la Huerta (sur).
+# Solo se entra en los edificios con función: iglesia, ayuntamiento, casa de labor, escuela, puesto de
+# socorro, las dos casas que flanquean la era, la fachada oeste y las dos casas que cierran la Plaza al este.
+# El resto son fachadas cerradas. Planta: python -I tools/plano_escenario.py pueblo_de_la_vega.scenario plano.png
+size 216 150
+base 12 204
+side 0 Republicanos
+side 1 Nacionales
+
+squadsize 8
+squad officer support rifle rifle rifle rifle medic assault
+squadvariant officer support rifle rifle rifle rifle engineer rifle
+squadvariant officer support rifle rifle rifle rifle medic assault
+squadvariant officer support rifle rifle rifle rifle sniper rifle
+pistols
+fieldkits
+
+# ---- Cotas compartidas: el casco se asienta sobre una loma suave, no sobre una losa ------------------------
+mesa 111 70 45 64 5.5
+# Calzada única: extremos X/Y, anchura y acabado. No hay otra lista en C# ni en el plano.
+# Ronda principal: era, frente sur de la Plaza, salida este entre fachadas y Ronda a la Huerta.
+street -6 75 39 75 6.4 road
+street 39 75 54 78.2 6.4 road
+street 54 78.2 105 78.2 6 road
+street 105 78.2 109 79.4 6 road
+street 109 79.4 112 82 5.5 road
+street 112 82 113 86 5.5 road
+street 113 86 113 99 5.5 road
+street 113 99 113 105 6.4 road
+street 113 105 117 112 5.5 road
+street 117 112 117 131 5.5 road
+street 117 131 116 134 5.5 road
+street 116 134 113 136.5 5.5 road
+street 113 136.5 109 137 5.5 road
+street 109 137 94 137 5.5 road
+# Salida este de la iglesia y Callejón Bajo, siempre a pie.
+street 116.8 54 116.8 44 2.4 path
+street 116.8 44 110 38 2.4 path
+street 116.8 64 116.8 58.3 2.4 path
+street 116.8 53.5 116.8 54 2.4 path
+# Acceso peatonal de labor: Plaza → patio → puerta sur → interior → salida este → Huerta.
+street 101 83.8 94 83.8 2.2 path
+street 94 83.8 94 105.5 2.2 path
+street 94 105.5 79 105.5 2.2 path
+street 79 105.5 77.6 108 2.2 path
+street 77.6 108 77.6 111 2.2 path
+street 77.6 111 82 112 2.2 path
+street 82 112 82 119 2.2 path
+street 82 119 82 121 2.2 path
+street 82 121 90 121 2.2 path
+street 90 121 90 119.5 2.2 path
+street 90 119.5 90 114 2.2 path threshold
+street 90 114 90 113 2.2 path interior
+street 90 113 96 113 2.2 path interior
+street 96 113 98.6 113 2.2 path threshold
+street 98.6 113 99.8 117 2.2 path
+street 99.8 117 100.8 122 2.2 path
+street 100.8 122 96 128 2.2 path
+# Iglesia: portada a la Plaza, pasillo central y salida al Callejón. El atrezo se coloca fuera de estas cintas.
+street 106 63.3 106 59.6 2.2 path threshold
+street 106 59.6 106 53.8 2.2 path interior
+street 106 53.8 113.4 53.8 2.2 path interior
+street 113.4 53.8 115.5 53.8 2.2 path threshold
+# Ayuntamiento: puerta de la Plaza, vestíbulo y salida lateral a la Ronda; el mostrador queda al este.
+street 123 85.6 123 89.4 2.2 path threshold
+street 123 89.4 123 94 2.2 path interior
+street 123 94 119.4 94 2.2 path interior
+street 119.4 94 116 94 2.2 path threshold
+# Desembarcos y caminos secundarios, sin sustituir la Ronda.
+street 54 126 63 121 3 path
+street 52 32 70 33 3 path
+street 70 33 90 33 3 path
+street 90 33 97 32 3 path
+street 162 24 131 20 3 path
+street 131 20 118 20 3 path
+street 164 126 160 145 3 path
+street 160 145 119 145 3.5 path
+street 119 145 119 139 3.5 path
+
+# ---- Manzana de la Iglesia y fachada norte de la Plaza ---------------------------------------------------
+# Portada a la Plaza (106,61) y salida lateral (115,54) al Callejón de la Iglesia.
+house 97 49 18 12 y1@9 x1@5
+# Campanario de sillería adosado por fuera al muro norte: macizo en el núcleo, no dentro de la nave.
+wall 97 45 4 4
+dress tall 97 45 4 4
+# Fachada este: viviendas adosadas de distinta profundidad, con un solo callejón funcional.
+house 121 49 13 12 x0@5 y1@6
+house 121 66 13 12 x0@6 x1@6
+# Fachada sur: ayuntamiento; el Callejón Bajo deja el patio abierto a la bajada.
+house 118 88 14 12 y0@5 x0@6
+# Mostrador del ayuntamiento: cobertura baja que domina la puerta de la Plaza sin cortar el vestíbulo.
+cover 126 91 4 1
+# Fachada oeste de la Plaza; conserva el Pasaje de la Labor por detrás.
+house 82 59 10 14 x1@7 y1@5
+# Patio abierto detrás de las fachadas, sin una segunda vivienda sobre la de la era.
+# Pozo y mercado en el recinto, no sobre la Ronda ni el paso de labor.
+dress well 106 67 2 2
+cover 106 67 2 2
+cover 117 70 1 3
+sandbags 98 71 1 2
+sandbags 125 86 1 2
+# La barricada del Callejón de la Iglesia abre una alternativa, no una calle muerta.
+barricade 115 55 3 2
+# Unión baja de la manzana: la Ronda pasa al este, no por encima del muro.
+wall 101 101 6 2
+# Abrevadero de la entrada nordeste.
+cover 117 64 3 1
+breakable 128 62 0.8 5 fence
+
+# ---- Era rural junto al acceso oeste, en terreno bajo -----------------------------------------------------
+# Un pajar y dos viviendas bordean la era; el centro queda libre para carros y soldados.
+house 60 59 11 12 y1@5 x0@6
+house 74 61 8 10
+house 58 84 12 10 y0@6 x1@5
+house 73 84 7 9
+# Vivienda de esquina entre la era y el patio, con acceso desde el Callejón Bajo.
+house 82 84 7 10 y0@3.5 x0@5
+
+# ---- Corrales del noroeste y pajares al fondo de las manzanas --------------------------------------------
+house 76 38 10 10
+breakable 64 44 12 0.6 wall
+breakable 62 50 10 0.8 fence
+breakable 62 50 0.8 9 fence
+breakable 62 58.2 5 0.8 fence
+breakable 88 40 0.6 8 wall partial
+breakable 88 40 7 0.6 wall destroyed
+breakable 88 47.4 7 0.6 wall partial
+house 72 16 12 14 x1@7 y1@6
+wall 90 10 7 6
+cover 98 34 3 1
+cover 104 20 1 3
+breakable 116 24 0.8 12 fence
+breakable 116 24 10 0.8 fence
+breakable 120 35.2 8 0.8 fence
+sandbags 98 26 1 3
+sandbags 117 38 3 1
+
+# ---- Cortijo nordeste, separado del recinto de la Plaza por una calle -------------------------------------
+house 134 30 14 12
+breakable 134 46 12 0.6 wall
+house 134 66 10 12
+breakable 124 40 0.6 8 wall partial
+breakable 124 40 6 0.6 wall damaged
+breakable 119 46 3 0.8 fence
+
+# ---- Entrada nacional: manzana al este de la Ronda --------------------------------------------------------
+house 158 68 10 11
+house 135 88 10 10
+house 148 89 9 9
+
+# ---- Patios de labor detrás de la fachada oeste -----------------------------------------------------------
+# Casa de labor en (86,108): puerta sur (90,114) y salida este (96,113) al borde de la Huerta.
+house 64 98 11 10 x1@5 y1@6
+wall 82 96 4 2
+wall 86 96 4 4
+house 86 108 10 10 y1@4 x1@5
+# Sacos y aperos contra el muro este: cobertura baja junto al atajo, fuera del paso interior.
+cover 93 115.5 2.6 1
+breakable 60 116 7 0.3 fence
+breakable 67 108 7 0.3 fence
+breakable 58 116 0.3 5 fence
+breakable 98 104 8 0.6 wall partial
+breakable 98 104 0.6 7 wall destroyed
+
+# ---- Huerta baja y Pasaje de la Labor --------------------------------------------------------------------
+# Escalones de 2,2 m para infantería. El camión sigue por la calzada suave de la Ronda.
+dress steps 76.5 108 2.2 3
+dress beds 82 121 22 19
+house 128 124 12 12 y0@6 x1@6
+breakable 122 132 3 0.3 fence
+breakable 122 116 3 0.3 fence
+breakable 122 126 0.3 7 fence
+cover 87 133 4 1
+sandbags 103 130 1 3
+sandbags 115 118 1 3
+breakable 126 113 6 0.8 fence
+
+# ---- Corrales del sureste y campo al fondo ---------------------------------------------------------------
+house 146 104 10 10
+house 146 120 9 12
+breakable 132 140 7 0.8 fence
+breakable 139 140 7 0.8 fence
+breakable 100 142 0.3 4 fence
+
+# ---- Camiones y desembarcos -------------------------------------------------------------------------------
+truck 8 75 90 0
+truck 208 83 270 1
+dropoff 52 32 0
+dropoff 52 77 0
+dropoff 54 126 0
+dropoff 162 24 1
+dropoff 164 83 1
+dropoff 164 126 1
+
+# ---- Objetivos: era rural al oeste, Plaza elevada y Huerta baja ------------------------------------------
+# Ya no forman tres círculos en una misma recta: cada acceso exige una lectura distinta.
+sector Era 47 72 11
+sector Plaza 111 76 12
+sector Huerta 94 128 11
+landmark 78 23 Escuela
+landmark 106 55 Iglesia
+landmark 125 94 Ayuntamiento
+landmark 134 130 Puesto de Socorro
+
+# ---- Cámaras de comparación: una a pie y otra aérea; interiores y atajo ----------------------------------
+camera Plaza 109 81 1.7 188 0
+camera General 75 128 62 25 32
+camera Iglesia 106 55 1.65 180 3
+camera Bajada 79 105.5 1.7 14 8

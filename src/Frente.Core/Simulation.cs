@@ -1423,9 +1423,10 @@ namespace Frente.Core
             s.Y = s.Side == 0 ? y : World.Height - y;
             // En el campo de entrenamiento, cada escuadra de blancos ocupa una distancia: 50, 100, 150 y 200 m.
             if (s.Side == dummySide) s.X = World.BaseX[0] + 50.0 * (1 + s.SquadIndex % 4) + offset;
-            if (World.Collides(s.X, s.Y))
+            // F03-040: tampoco dentro de una casa: si no tiene puertas, no podría salir.
+            if (World.Collides(s.X, s.Y) || World.InsideHouse(s.X, s.Y))
             {
-                int free = World.NearestFree(s.X, s.Y, s.Side == 0 ? 1 : -1);
+                int free = World.NearestFree(s.X, s.Y, s.Side == 0 ? 1 : -1, true);
                 s.X = World.CellX(free);
                 s.Y = World.CellY(free);
             }

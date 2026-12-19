@@ -11,7 +11,7 @@ namespace Frente.Core.Tests
     {
         private static Scenario Load(string file)
         {
-            ScenarioResult result = Scenario.Read(File.ReadAllText("Scenarios/" + file));
+            ScenarioResult result = Scenario.Read(File.ReadAllText("Scenarios/" + file), relative => File.ReadAllText(Path.Combine("Scenarios", relative)));
             Assert.Equal("", result.Error);
             return result.Scenario;
         }

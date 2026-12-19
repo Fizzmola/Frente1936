@@ -10,7 +10,7 @@ namespace Frente.Core.Tests
     {
         private static Scenario Vega()
         {
-            ScenarioResult result = Scenario.Read(File.ReadAllText("Scenarios/pueblo_de_la_vega.scenario"));
+            ScenarioResult result = Scenario.Read(File.ReadAllText("Scenarios/pueblo_de_la_vega.scenario"), relative => File.ReadAllText(Path.Combine("Scenarios", relative)));
             Assert.Equal("", result.Error);
             return result.Scenario;
         }

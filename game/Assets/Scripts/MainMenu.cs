@@ -109,7 +109,7 @@ namespace Frente.Game
             }
             GUI.color = before;
             // Etiqueta del bloque instalado: permite saber a simple vista qué versión se está jugando.
-            string footer = "Alfa " + Application.version + " · F03-039 · armas grabadas, retroceso y recargas · Vega: Plaza y bajada a la Huerta";
+            string footer = "Alfa " + Application.version + " · CANDIDATA F03-040 · Vega en Ofensiva · carabina de palanca y escopeta · escuadras: conmigo y cubríos";
             if (!string.IsNullOrEmpty(session.Message)) footer += " · " + session.Message;
             Look.Text(new Rect(40f, height - 34f, 900f, 24f), footer, Look.Tiny, Look.Pending);
             Look.EndFrame();
@@ -233,6 +233,15 @@ namespace Frente.Game
             supply = 3;
             minutes = 0;
             mode = Mathf.Max(0, modes.IndexOf("Conquista"));
+            // F03-040: las batallas rápidas son la Ofensiva de la Vega (era, Plaza y Huerta) si está disponible.
+            if (which > 0 && modes.IndexOf("Ofensiva") >= 0)
+            {
+                int conquest = mode;
+                mode = modes.IndexOf("Ofensiva");
+                bool vega = false;
+                foreach (int i in MapsOfMode()) vega |= GameSession.MainVillage(scenarios[i]);
+                if (!vega) mode = conquest;
+            }
             map = 0;
             List<int> maps = MapsOfMode();
             for (int i = 0; i < maps.Count; i++)
