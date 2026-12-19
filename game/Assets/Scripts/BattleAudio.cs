@@ -74,7 +74,20 @@ namespace Frente.Game
             public float When;
             public float Volume;
             public bool Own;
+            // F03-039: mecánica de un soldado. Suena en el tick de la animación, en su posición de ese momento,
+            // y se descarta si muere, si cambia la batalla o si su recarga ya no es la que se programó.
+            public bool Tracked;
+            public Simulation Sim;
+            public int Soldier;
+            public float Tick;
+            /// <summary>Recarga a la que pertenece (su ReloadUntil); 0 si no es de una recarga.</summary>
+            public int ReloadEnd;
         }
+
+        // F03-039: cerrojo y recarga grabados (CC0). Cada corte lleva su pico en milisegundos desde el inicio.
+        private AudioClip boltOpen, boltClose, clipIn1, clipIn2, magOut, magIn, charge;
+        /// <summary>Más allá, la mecánica de un bot no se programa: no se oiría y ocuparía voces de disparo.</summary>
+        private const float MechanicsRange = 40f;
         private float nextRumble;
 
         public void Setup(GameSession owner, CameraRig cameraRig)
@@ -99,6 +112,13 @@ namespace Frente.Game
             lmgFar = Recorded("LmgFar");
             pistolNear = Recorded("PistolNear");
             pistolFar = Recorded("PistolFar");
+            boltOpen = Resources.Load<AudioClip>("Audio/Weapons/RifleBoltOpen");
+            boltClose = Resources.Load<AudioClip>("Audio/Weapons/RifleBoltClose");
+            clipIn1 = Resources.Load<AudioClip>("Audio/Weapons/RifleClip1");
+            clipIn2 = Resources.Load<AudioClip>("Audio/Weapons/RifleClip2");
+            magOut = Resources.Load<AudioClip>("Audio/Weapons/SmgMagOut");
+            magIn = Resources.Load<AudioClip>("Audio/Weapons/SmgMagIn");
+            charge = Resources.Load<AudioClip>("Audio/Weapons/SmgCharge");
             bolt = Synth.Noise("Cerrojo", 0.09f, 60f, 0.7f, 900f, 4);
             step = Synth.Noise("Paso", 0.1f, 45f, 0.07f, 60f, 5);
             pain = Synth.Noise("Impacto", 0.2f, 24f, 0.06f, 55f, 6);
@@ -162,6 +182,66 @@ namespace Frente.Game
             AudioClip[] takes = close ? near : far;
             if (takes == null) takes = near ?? far;
             return takes == null ? fallback : takes[tick & 1];
+        }
+
+        /// <summary>
+        /// Programa la recarga grabada del fusil (peine) o del subfusil (cargador). Devuelve false si no es una de
+        /// esas armas o falta algún corte: entonces suena la síntesis de antes.
+        /// </summary>
+        private bool ReloadSequence(GameEvent e, Soldier who, int me, float scale)
+        {
+            if (who.Weapon.Sidearm) return false;
+            int model = Gunsmith.ModelFor(who.Side, who.Kind, who.Id);
+            float length = (float)who.Weapon.ReloadTicks / Simulation.TicksPerSecond;
+            float volume = 0.55f * scale;
+            if ((model == Gunsmith.Mauser || model == Gunsmith.Mosin) && boltOpen != null && boltClose != null && clipIn1 != null && clipIn2 != null)
+            {
+                // Abrir (el cerrojo sube del todo al 7,5 %), empujar el peine (42 % y 68 %) y cerrar (85 %).
+                Mechanic(e, me, boltOpen, 80, 0.075f * length, volume, true);
+                Mechanic(e, me, clipIn1, 100, 0.42f * length, volume, true);
+                Mechanic(e, me, clipIn2, 100, 0.68f * length, volume, true);
+                Mechanic(e, me, boltClose, 30, 0.85f * length, volume, true);
+                return true;
+            }
+            if (who.Kind == Arsenal.Assault && magOut != null && magIn != null && charge != null)
+            {
+                // Sacar el cargador (20 %), encajar el nuevo (70 %) y montar el arma (82 %).
+                Mechanic(e, me, magOut, 140, 0.2f * length, volume, true);
+                Mechanic(e, me, magIn, 40, 0.7f * length, volume, true);
+                Mechanic(e, me, charge, 90, 0.82f * length, volume, true);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Un golpe mecánico del soldado del evento: su pico ('peakMs' desde el inicio del corte) cae 'at'
+        /// segundos después del evento. Los bots lejanos no se programan.
+        /// </summary>
+        private void Mechanic(GameEvent e, int me, AudioClip clip, int peakMs, float at, float volume, bool reload)
+        {
+            Soldier who = session.Sim.Soldiers[e.A];
+            bool own = e.A == me;
+            if (!own && (me < 0 || Vector3.Distance(session.ToWorld(who.X, who.Y), session.PositionOf(me)) > MechanicsRange)) return;
+            if (!own && later.Count >= 48) return;
+            float start = Mathf.Max(0f, at - peakMs / 1000f);
+            later.Add(new Later
+            {
+                Clip = clip, Volume = volume, Tracked = true, Sim = session.Sim, Soldier = e.A,
+                Tick = e.Tick + start * Simulation.TicksPerSecond,
+                // El núcleo fija ReloadUntil = tick del evento + ReloadTicks; no se lee el estado actual por si el evento llega tarde.
+                ReloadEnd = reload ? e.Tick + who.Weapon.ReloadTicks : 0,
+            });
+        }
+
+        /// <summary>Un golpe programado sigue valiendo: misma batalla, soldado vivo y, si es de recarga, la misma.</summary>
+        private bool StillDue(Later l)
+        {
+            if (l.Sim != session.Sim || l.Soldier < 0 || l.Soldier >= l.Sim.Soldiers.Length) return false;
+            Soldier who = l.Sim.Soldiers[l.Soldier];
+            if (!who.Alive) return false;
+            // Una recarga cortada (cambio de arma) o ya rehecha no suena; el cerrojo tras el disparo no suena si empieza a recargar.
+            return l.ReloadEnd > 0 ? who.ReloadUntil == l.ReloadEnd : who.ReloadUntil == 0;
         }
 
         private void At(AudioClip clip, Vector3 position, float volume)
@@ -251,7 +331,14 @@ namespace Frente.Game
                 if (e.A == me && !quiet) Own(clip, 0.8f);
                 else At(clip, at, scale);
                 bool boltAction = !who.Weapon.Sidearm && (model == Gunsmith.Mauser || model == Gunsmith.Mosin || model == Gunsmith.Mosqueton || model == Gunsmith.ScopedRifle);
-                if (boltAction) later.Add(new Later { Clip = bolt, At = at, When = Time.time + 0.45f, Volume = 0.3f * scale, Own = e.A == me && !quiet });
+                bool rifleman = !who.Weapon.Sidearm && (model == Gunsmith.Mauser || model == Gunsmith.Mosin);
+                if (rifleman && boltOpen != null && boltClose != null)
+                {
+                    // F03-039: Gunsmith.Work tira del cerrojo hacia 0,33 s tras el disparo y lo cierra a 0,745 s.
+                    Mechanic(e, me, boltOpen, 80, 0.33f, 0.45f * scale, false);
+                    Mechanic(e, me, boltClose, 30, 0.745f, 0.45f * scale, false);
+                }
+                else if (boltAction) later.Add(new Later { Clip = bolt, At = at, When = Time.time + 0.45f, Volume = 0.3f * scale, Own = e.A == me && !quiet });
                 // Eco en las lomas, más fuerte cuanto más lejos queda el disparo.
                 float distance = me >= 0 ? Vector3.Distance(at, session.PositionOf(me)) : 60f;
                 if (distance > 25f && later.Count < 24) later.Add(new Later { Clip = echo, At = at, When = Time.time + 0.18f + distance / 900f, Volume = Mathf.Clamp01(distance / 200f) * 0.25f, Own = true });
@@ -264,8 +351,12 @@ namespace Frente.Game
             }
             else if (e.Type == GameEvent.Reload)
             {
-                if (e.A == me && !quiet) Own(bolt, 0.7f);
-                else At(bolt, session.ToWorld(who.X, who.Y) + Vector3.up, 0.35f * scale);
+                // F03-039: fusil y subfusil, cada golpe en el momento de su animación (Gunsmith.Work).
+                if (!ReloadSequence(e, who, me, scale))
+                {
+                    if (e.A == me && !quiet) Own(bolt, 0.7f);
+                    else At(bolt, session.ToWorld(who.X, who.Y) + Vector3.up, 0.35f * scale);
+                }
             }
             else if (e.Type == GameEvent.Bandaged)
             {
@@ -365,11 +456,24 @@ namespace Frente.Game
                 far.pitch = Random.Range(0.7f, 1.1f);
                 far.PlayOneShot(rumble, Random.Range(0.4f, 1f));
             }
+            float now = session.Sim == null ? 0f : session.Sim.Tick + session.Blend;
             for (int i = later.Count - 1; i >= 0; i--)
             {
-                if (Time.time < later[i].When) continue;
-                if (later[i].Own) Own(later[i].Clip, later[i].Volume);
-                else At(later[i].Clip, later[i].At, later[i].Volume);
+                Later l = later[i];
+                if (l.Tracked)
+                {
+                    // Mismo reloj que la animación del arma: el tick de la simulación con su interpolación.
+                    if (l.Sim == session.Sim && now < l.Tick) continue;
+                    later.RemoveAt(i);
+                    if (!StillDue(l)) continue;
+                    Soldier who = l.Sim.Soldiers[l.Soldier];
+                    if (l.Soldier == rig.Subject() && !session.InMenu) Own(l.Clip, l.Volume);
+                    else At(l.Clip, session.ToWorld(who.X, who.Y) + Vector3.up, l.Volume);
+                    continue;
+                }
+                if (Time.time < l.When) continue;
+                if (l.Own) Own(l.Clip, l.Volume);
+                else At(l.Clip, l.At, l.Volume);
                 later.RemoveAt(i);
             }
             if (Time.unscaledTime > nextChirp)
