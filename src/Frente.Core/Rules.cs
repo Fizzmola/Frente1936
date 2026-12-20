@@ -122,11 +122,19 @@ namespace Frente.Core
         private const int SecureTicks = 45 * Simulation.TicksPerSecond;
         private int[] held = new int[0];
 
-        public OffensiveRule(int attacker, Phase[] phases, int ticksPerPhase)
+        /// <summary>Tiempo que el atacante debe mantener cada objetivo de la fase antes de avanzar; 0, en cuanto lo toma.</summary>
+        private readonly int holdTicks;
+
+        public OffensiveRule(int attacker, Phase[] phases, int ticksPerPhase) : this(attacker, phases, ticksPerPhase, 0)
+        {
+        }
+
+        public OffensiveRule(int attacker, Phase[] phases, int ticksPerPhase, int holdTicks)
         {
             Attacker = attacker;
             Phases = phases;
             phaseTicks = ticksPerPhase;
+            this.holdTicks = holdTicks;
         }
 
         public override void Begin(Simulation sim)
@@ -169,6 +177,8 @@ namespace Frente.Core
                 if (s.Owner != Attacker) taken = false;
                 if (!s.Active) continue;
                 held[index] = s.Owner == Attacker && Math.Abs(s.Control) > 0.98 ? held[index] + 1 : 0;
+                // Con 'hold', la fase solo avanza si el objetivo se ha sostenido ese tiempo (o ya está asegurado).
+                if (held[index] < holdTicks) taken = false;
                 if (held[index] < SecureTicks) continue;
                 // Asegurado: el defensor ya no puede recuperarlo.
                 s.Active = false;
@@ -225,6 +235,8 @@ namespace Frente.Core
         public int Reinforcements1 = 60;
         /// <summary>En una ofensiva, minutos por fase.</summary>
         public int MaxMinutes = 20;
+        /// <summary>En una ofensiva, segundos que hay que sostener cada objetivo para pasar de fase (0: al tomarlo).</summary>
+        public int PhaseHoldSeconds;
         public bool Offensive;
         /// <summary>Campo de entrenamiento: el bando 1 son blancos que no se mueven ni disparan y reaparecen.</summary>
         public bool Training;

@@ -66,3 +66,7 @@ Aplicado sobre `develop` en `f01a04c`. Conquista y Ofensiva reutilizan la misma 
 Las ocho parcelas, los cultivos y los acabados son de presentación. La textura del terreno se genera una vez y las piezas estáticas usan la agrupación por material existente. Se reutilizan las texturas y mallas ya registradas.
 
 Verificado en una copia del commit: 172/172 pruebas del núcleo, `Unity.CompileCheck` sin errores ni avisos y compilación contra las bibliotecas instaladas de Unity 6000.3.23f1 sin errores (un aviso preexistente en `HeldWeapon`). Pendientes la revisión en Play, la comparación de capturas a pie y la medición de rendimiento.
+
+## Vega entera (F03-044)
+
+Entrada este, Ofensiva con objetivos sostenidos y coberturas por zona. Antes y después por semilla, y ruta de Play: [f03-044-vega-mapa-completo.md](evidence/f03-044-vega-mapa-completo.md).

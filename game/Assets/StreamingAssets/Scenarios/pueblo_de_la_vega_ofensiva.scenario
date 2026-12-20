@@ -21,5 +21,7 @@ phase 70 160 Plaza
 phase 62 130 Huerta
 # minutos por fase
 minutes 6
+# F03-044: cada objetivo se sostiene 30 s antes de pasar de fase; antes la Huerta caía en 35 s sin combate.
+hold 30
 force 0 32 180
 force 1 32 400

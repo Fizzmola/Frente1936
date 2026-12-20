@@ -80,7 +80,8 @@
 | F03-041 | HECHA | 1 | COMPLEJO | Atascos de la Vega: puertas en la rejilla, fachadas cerradas y coberturas compartidas | F03-040 | — |
 | F03-042 | HECHA | 1 | COMPLEJO | Roces en esquinas y oscilación junto a obstáculos | F03-041 | — |
 | F03-043 | HECHA | 2 | NORMAL | Diagnóstico de indecisión de la IA: vueltas rápidas por pareja de acciones | F03-042 | — |
-| F03-044 | PENDIENTE | 2 | COMPLEJO | Reducir la indecisión rápida de la IA sin tocar transporte ni obras | F03-043 | — |
+| F03-045 | PENDIENTE | 2 | COMPLEJO | Reducir la indecisión rápida de la IA sin tocar transporte ni obras | F03-043 | — |
+| F03-044 | HECHA | 1 | COMPLEJO | Vega entera: entrada este, fases de la Ofensiva sostenidas y coberturas por zona | F03-042 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 
@@ -145,7 +146,7 @@ Menú, interfaz, ajustes de cámara y volumen, y build de Windows que arranque s
 
 **Entorno:** solo en el PC del usuario.
 
-## F03-044 · Reducir la indecisión rápida de la IA sin tocar transporte ni obras
+## F03-045 · Reducir la indecisión rápida de la IA sin tocar transporte ni obras
 
 Bajar las vueltas rápidas (26 % de los cambios en la Vega) actuando en la causa de cada pareja: el umbral de amenaza recordada que activa y desactiva cubrirse y el turno de salto que alterna quieto/avanzar.
 

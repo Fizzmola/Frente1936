@@ -291,6 +291,17 @@ namespace Frente.Game
         /// Coberturas bajas con forma reconocible: mostrador del ayuntamiento, sacos de la casa de labor y abrevadero.
         /// Ocupan exactamente el rectángulo del núcleo. Devuelve false si la cobertura no es una de ellas.
         /// </summary>
+        /// <summary>F03-044: sector a menos de su radio más 5 m; "" fuera de todos.</summary>
+        private static string VegaZoneAt(World world, double x, double y)
+        {
+            foreach (Sector s in world.Sectors)
+            {
+                double dx = x - s.X, dy = y - s.Y;
+                if (dx * dx + dy * dy <= (s.Radius + 5.0) * (s.Radius + 5.0)) return s.Name;
+            }
+            return "";
+        }
+
         private bool VegaCoverProp(World world, Obstacle o)
         {
             VegaMaterials();
@@ -302,6 +313,25 @@ namespace Frente.Game
                 if (h.Inside(cx, cy)) home = h;
             if (home == null)
             {
+                // F03-044: almiares junto a la era y bancales de piedra seca en la Huerta, con la huella exacta del núcleo.
+                string zone = VegaZoneAt(world, cx, cy);
+                if (zone == "Era")
+                {
+                    Material hay = Paint(new Color(0.80f, 0.68f, 0.40f));
+                    Material hayDark = Paint(new Color(0.62f, 0.52f, 0.30f));
+                    Static(Shapes.Hex, at + Vector3.up * 0.55f, Quaternion.Euler(0f, (float)(cx % 30.0) * 3f, 0f), new Vector3(sx, 1.1f, sz), hay);
+                    Static(Shapes.Prism, at + Vector3.up * 1.1f, Quaternion.Euler(0f, (float)(cy % 30.0) * 3f, 0f), new Vector3(sx * 0.9f, 0.55f, sz * 0.9f), hayDark);
+                    Static(Shapes.Cube, at + Vector3.up * 1.0f, Quaternion.identity, new Vector3(0.06f, 2.0f, 0.06f), oldTimber);
+                    return true;
+                }
+                if (zone == "Huerta")
+                {
+                    // Muro bajo de piedra seca de 0,8 m con albardilla; se lee como borde de bancal.
+                    Static(Shapes.Cube, at + Vector3.up * 0.4f, Quaternion.identity, new Vector3(sx, 0.8f, sz), stone);
+                    for (float d = -sx / 2f + 0.35f; d < sx / 2f; d += 0.8f)
+                        Static(Shapes.Ico, at + new Vector3(d, 0.86f, 0f), Quaternion.Euler(0f, d * 57f, 0f), new Vector3(0.55f, 0.22f, sz * 0.9f), stone);
+                    return true;
+                }
                 // Abrevadero de la entrada nordeste: la pila de agua es la cobertura que ya existía.
                 if (o.X0 != 117 || o.Y0 != 64 || sx < sz) return false;
                 Mesh trough = LoadPropMesh("WaterTrough");

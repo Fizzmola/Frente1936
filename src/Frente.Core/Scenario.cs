@@ -600,6 +600,12 @@ namespace Frente.Core
                 }
                 return "";
             }
+            if (order.Equals("hold"))
+            {
+                if (!Numbers(w, 1, 1) || At(w, 1) < 0 || At(w, 1) > 300) return "se esperaba: hold segundos (0 a 300)";
+                Config.PhaseHoldSeconds = (int)At(w, 1);
+                return "";
+            }
             if (order.Equals("minutes") || order.Equals("seed"))
             {
                 if (!Numbers(w, 1, 1)) return "se esperaba un número";
@@ -1178,7 +1184,7 @@ namespace Frente.Core
                 phases[i] = p;
                 i++;
             }
-            return new Rule[] { new SectorControlRule(), new ReinforcementRule(), new OffensiveRule(Config.Attacker, phases, Config.MaxMinutes * 60 * Simulation.TicksPerSecond) };
+            return new Rule[] { new SectorControlRule(), new ReinforcementRule(), new OffensiveRule(Config.Attacker, phases, Config.MaxMinutes * 60 * Simulation.TicksPerSecond, Config.PhaseHoldSeconds * Simulation.TicksPerSecond) };
         }
 
         public Simulation Start()
@@ -1224,6 +1230,7 @@ namespace Frente.Core
             MatchConfig c = s.Config;
             o.Append("force 0 ").Append(c.Size0).Append(" ").Append(c.Reinforcements0).Append("\nforce 1 ").Append(c.Size1).Append(" ").Append(c.Reinforcements1);
             o.Append("\nminutes ").Append(c.MaxMinutes).Append("\nseed ").Append(c.Seed).Append("\n");
+            if (c.PhaseHoldSeconds > 0) o.Append("hold ").Append(c.PhaseHoldSeconds).Append("\n");
             o.Append("squad");
             foreach (int kind in c.SquadKinds) o.Append(" ").Append(Arsenal.Classes[kind]);
             o.Append("\n");

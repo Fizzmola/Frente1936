@@ -76,6 +76,13 @@ street 90 33 97 32 3 path
 street 162 24 131 20 3 path
 street 131 20 118 20 3 path
 street 164 126 160 145 3 path
+# F03-044: entrada este. Los nacionales llegan por una calle entre las manzanas orientales hasta el borde de la Plaza,
+# como los republicanos por la era. Queda a 5 m de la Ronda para no solaparse con ella.
+street 222 82.8 160 82.8 5.5 road
+street 160 82.8 118 82.8 5.5 road
+# Carros y pretiles a los lados de la calle este: cobertura para quien llega desde la base nacional.
+cover 140 86 3 1
+cover 152 78.5 3 1
 street 160 145 119 145 3.5 path
 street 119 145 119 139 3.5 path
 
@@ -186,17 +193,21 @@ breakable 100 142 0.3 4 fence
 
 # ---- Camiones y desembarcos -------------------------------------------------------------------------------
 truck 8 75 90 0
-truck 208 83 270 1
 dropoff 52 32 0
 dropoff 52 77 0
 dropoff 54 126 0
-dropoff 162 24 1
-dropoff 164 83 1
-dropoff 164 126 1
 
 # ---- Objetivos: era rural al oeste, Plaza elevada y Huerta baja ------------------------------------------
 # Ya no forman tres círculos en una misma recta: cada acceso exige una lectura distinta.
 sector Era 47 72 11
+# F03-044: almiares alrededor de la era abierta, fuera de la calzada y del desembarco: cobertura baja para la fase 1.
+cover 40 65 2 2
+cover 54 63 2 2
+cover 42 84 2 2
+cover 53 84.5 2 2
+# Bancales de piedra en la Huerta baja: escalonan la fase 3 sin cerrar el atajo ni la Ronda.
+cover 84 126 6 0.8
+cover 96 131.5 5 0.8
 sector Plaza 111 76 12
 sector Huerta 94 128 11
 landmark 78 23 Escuela

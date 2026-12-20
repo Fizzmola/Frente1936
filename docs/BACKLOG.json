@@ -5204,7 +5204,8 @@
       ],
       "revisiones": [
         "En Unity, disparar fusil, subfusil, fusil ametrallador y pistola en el campo de tiro: retroceso distinto y vuelta parcial de la vista."
-      ]
+      ],
+      "notas": ""
     },
     {
       "id": "F03-037",
@@ -5273,7 +5274,8 @@
       ],
       "revisiones": [
         "En Entrenamiento, fusil y subfusil se distinguen al disparar y en manos de los bots, cerca y a más de 30 m."
-      ]
+      ],
+      "notas": ""
     },
     {
       "id": "F03-038",
@@ -5342,7 +5344,8 @@
       ],
       "revisiones": [
         "En Entrenamiento, las cinco familias de armas se distinguen y ninguna satura."
-      ]
+      ],
+      "notas": ""
     },
     {
       "id": "F03-039",
@@ -5411,7 +5414,8 @@
       ],
       "revisiones": [
         "En Entrenamiento, el cerrojo suena con la mano entre disparos y la recarga del fusil se distingue de la del subfusil."
-      ]
+      ],
+      "notas": ""
     },
     {
       "id": "F03-040",
@@ -5481,7 +5485,8 @@
       ],
       "revisiones": [
         "En Unity, ruta de docs/evidence/f03-040-candidata.md: mapa, combate, las dos armas y el audio."
-      ]
+      ],
+      "notas": ""
     },
     {
       "id": "F03-041",
@@ -5541,7 +5546,8 @@
           "motivo": "",
           "resumen": "Atasco Conquista 13,4→6,3 %, Ofensiva 13,3→9,1 %; 3–3 en ambos modos con 6 semillas; 172/172; ver docs/evidence/f03-041-atascos-vega.md."
         }
-      ]
+      ],
+      "notas": ""
     },
     {
       "id": "F03-042",
@@ -5599,7 +5605,8 @@
           "motivo": "",
           "resumen": "Atasco Conquista 6,3→4,2 %, Ofensiva 9,1→4,8 %; Asalto 10/30; 172/172; docs/evidence/f03-042-roces-esquinas.md."
         }
-      ]
+      ],
+      "notas": ""
     },
     {
       "id": "F03-043",
@@ -5646,10 +5653,11 @@
           "motivo": "",
           "resumen": "Vega Conquista, semillas 57–59: 42 % de vueltas A,B,A y 26 % rápidas (quieto↔cubrirse, quieto↔avanzar, avanzar↔cubrirse ~3–4 % cada una). Una permanencia mínima de 1,5 s las bajó al 20 % pero rompió el transporte (motivo de fin 2), el rehacer barricadas y la exposición en calle: retirada sin integrar."
         }
-      ]
+      ],
+      "notas": ""
     },
     {
-      "id": "F03-044",
+      "id": "F03-045",
       "titulo": "Reducir la indecisión rápida de la IA sin tocar transporte ni obras",
       "prioridad": 2,
       "dependencias": [
@@ -5682,7 +5690,70 @@
       "rama": "",
       "bloqueos": [],
       "revisiones": [],
-      "evidencia": []
+      "evidencia": [],
+      "notas": ""
+    },
+    {
+      "id": "F03-044",
+      "titulo": "Vega entera: entrada este, fases de la Ofensiva sostenidas y coberturas por zona",
+      "prioridad": 1,
+      "dependencias": [
+        "F03-042"
+      ],
+      "perfil": "COMPLEJO",
+      "objetivo": "Mapa más legible y mejor de jugar desde ambas entradas, con tres fases de Ofensiva distintas, comprobado con semillas 57–62 en Conquista y Ofensiva.",
+      "fuera_de_alcance": "Recursos externos nuevos, colisión de vegetación, campaña.",
+      "archivos_previstos": [
+        "game/Assets/StreamingAssets/Scenarios/",
+        "src/Frente.Core/Rules.cs",
+        "src/Frente.Core/Scenario.cs",
+        "game/Assets/Scripts/BattlefieldView.Vega.cs",
+        "tests/Frente.Core.Tests/VegaRouteTests.cs"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Suite completa; partidas 57–62 terminan; fases de la Ofensiva de más de 1 min; rutas y camión comprobados."
+        },
+        {
+          "tipo": "revision",
+          "texto": "Ruta de Play de docs/evidence/f03-044-vega-mapa-completo.md con capturas desde el suelo, vista general y camión."
+        }
+      ],
+      "estado": "HECHA",
+      "intentos": {
+        "total": 1,
+        "correctivos": 2
+      },
+      "rama": "task/vega-mapa-completo",
+      "bloqueos": [],
+      "revisiones": [
+        "Ruta de Play de docs/evidence/f03-044-vega-mapa-completo.md con capturas desde el suelo, vista general y camión."
+      ],
+      "evidencia": [
+        {
+          "fecha": "2026-12-20T13:00:00+01:00",
+          "intento": 1,
+          "agente": "Claude Code (pc, interactiva)",
+          "modelo_observado": "claude-opus-5-5",
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Fases Era 69–184 s, Plaza 210–360 s, Huerta 60–286 s (antes Huerta ~35 s); Conquista 7–5 en 12 semillas, atasco 4,7 %; Ofensiva 4–2, 5,5 %; 172/172."
+        }
+      ],
+      "notas": ""
     }
   ]
 }

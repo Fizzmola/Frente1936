@@ -275,13 +275,20 @@ namespace Frente.Core.Tests
         {
             Scenario scenario = Load();
             World world = scenario.CreateWorld();
-            StreetSegment[] road = world.Streets.Where(s => s.Kind == "road").ToArray();
-            Assert.NotEmpty(road);
-            for (int i = 1; i < road.Length; i++)
-            {
-                Assert.Equal(road[i - 1].Bx, road[i].Ax);
-                Assert.Equal(road[i - 1].By, road[i].Ay);
-            }
+            // F03-044: la Ronda es la cadena de calzadas que empieza en la era; la calle este es otra calzada aparte.
+            StreetSegment[] all = world.Streets.Where(s => s.Kind == "road").ToArray();
+            System.Collections.Generic.List<StreetSegment> chain = new System.Collections.Generic.List<StreetSegment> { all[0] };
+            for (StreetSegment next = all.FirstOrDefault(s => s.Ax == all[0].Bx && s.Ay == all[0].By); next != null;
+                 next = all.FirstOrDefault(s => s.Ax == chain[chain.Count - 1].Bx && s.Ay == chain[chain.Count - 1].By))
+                chain.Add(next);
+            StreetSegment[] road = chain.ToArray();
+            Assert.True(road.Length >= 10, "la Ronda tiene " + road.Length + " tramos");
+            // La calle este lleva el camión nacional hasta su desembarco y al borde de la Plaza.
+            StreetSegment[] east = all.Where(s => s.Ay == 82.8 && s.By == 82.8).ToArray();
+            Assert.Equal(2, east.Length);
+            Vehicle national = Assert.Single(world.Vehicles, v => v.Side == 1);
+            Assert.NotEmpty(new Pathfinder(world, true).Find(world.CellAt(national.X, national.Y), world.CellAt(164, 83), -1));
+            Assert.True(world.IsTruckFree(world.CellAt(125, 82.8)), "la calle este admite el camión junto a la Plaza");
             Vehicle truck = world.Vehicles[0];
             Sector huerta = Assert.Single(world.Sectors, s => s.Name == "Huerta");
             Assert.True(Math.Pow(road[^1].Bx - huerta.X, 2) + Math.Pow(road[^1].By - huerta.Y, 2) <= huerta.Radius * huerta.Radius);
