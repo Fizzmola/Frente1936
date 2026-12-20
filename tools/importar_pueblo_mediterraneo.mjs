@@ -18,6 +18,8 @@ const scene = JSON.parse(source.toString("utf8", 20, jsonEnd));
 const buffer = source.subarray(jsonEnd + 8);
 const groups = scene.materials.map(() => ({ points: [], indices: [] }));
 const footprints = [];
+const footprintRects = [];
+const groundOrigin = 55;
 
 function readAccessor(index) {
     const accessor = scene.accessors[index];
@@ -70,7 +72,7 @@ function bake(nodeId, parents, bounds, lift, reflected, placement = scene.nodes[
                 const [x, y, z] = lineage.reduce((p, n) => transform(p, n, false), positions[i]);
                 const normal = lineage.reduce((p, n) => transform(p, n, true), normals[i]);
                 const magnitude = Math.hypot(...normal);
-                const point = [108 + (reflected ? -x : x), y + lift, z + 50];
+                const point = [108 + (reflected ? -x : x), y + lift, z + 120 - groundOrigin];
                 group.points.push(...point, (reflected ? -normal[0] : normal[0]) / magnitude,
                     normal[1] / magnitude, normal[2] / magnitude,
                     uv ? uv[i][0] : 0, uv ? 1 - uv[i][1] : 0);
@@ -99,31 +101,51 @@ function exportPlacement(nodeId, node, lift, reflected) {
     if (/olive-tree|fig-tree/.test(node.name)) {
         const [x, , z] = node.translation;
         const center = 108 + (reflected ? -x : x);
-        bounds.splice(0, 4, center - 0.24, 70 - z - 0.24, center + 0.24, 70 - z + 0.24);
+        bounds.splice(0, 4, center - 0.24, groundOrigin - z - 0.24, center + 0.24, groundOrigin - z + 0.24);
     } else if (!solid && !cover) {
         return;
     }
     if (!bounds.every(Number.isFinite) || bounds[2] - bounds[0] < 0.15 || bounds[3] - bounds[1] < 0.15)
         throw new Error("Huella inválida: " + node.name);
     const [x0, y0, x1, y1] = bounds;
-    const rect = [x0, y0, x1 - x0, y1 - y0].map(value => value.toFixed(2)).join(" ");
-    footprints.push(`# ${node.name}${reflected ? " reflejado" : ""}\n${solid ? "wall" : "cover"} ${rect}`);
+    const rect = [x0, y0, x1 - x0, y1 - y0].map(value => value.toFixed(2));
+    footprintRects.push(rect.map(value => Math.round(Number(value) * 100)));
+    footprints.push(`# ${node.name}${reflected ? " reflejado" : ""}\n${solid ? "wall" : "cover"} ${rect.join(" ")}`);
 }
 
 const [assembly] = scene.scenes[0].nodes;
 for (const nodeId of scene.nodes[assembly].children) {
     const node = scene.nodes[nodeId];
     const number = Number(node.name.slice(0, 3));
-    if (number < 56 && number !== 14) {
+    // Conserva solamente el pavimento de la plaza, sin los paños rectos del muelle.
+    if (/cobbled-square/.test(node.name) || (number < 56 && node.translation?.[2] <= -6 && number !== 14)) {
         exportPlacement(nodeId, node, 0.045, false);
     } else if (number === 108) {
         exportPlacement(nodeId, { ...node, translation: [0, 0, -13.5] }, 0, false);
+    } else if (number === 119 || number === 120) {
+        const [x, y, z] = node.translation;
+        exportPlacement(nodeId, { ...node, translation: [x + 26, y, z + 44] }, -0.59, false);
     } else if (number >= 96 && number < 177 && node.translation?.[0] < -1.5
-        && ![98, 118, 164, 165, 166, 175].includes(number)) {
+        && ![98, 118, 121, 122, 123, 124, 125, 164, 165, 166, 175].includes(number)) {
         // Misma anchura, coberturas y accesos en ambos lados del pueblo.
         const lift = number >= 119 && number <= 125 ? -0.59 : 0;
         exportPlacement(nodeId, node, lift, false);
         exportPlacement(nodeId, node, lift, true);
+    }
+
+    // Caseríos a los lados de los tres recorridos: prolongan el pueblo hasta el campo.
+    const rows = {
+        96: [[-37, 45], [-48, 62]],
+        97: [[-34, 49], [-45, 50], [-48, 70]],
+        103: [[-20, 34], [-29, 82]],
+        104: [[-13, 17], [-16, 95]],
+        151: [[-44, 23], [-38, 29], [-33, 25], [-34, 35], [-42, 94], [-46, 100], [-37, 104], [-30, 101]],
+        153: [[-8, 95], [-14, 102]],
+    }[number] || [];
+    for (const [x, y] of rows) {
+        const placed = { ...node, translation: [x, 0, groundOrigin - y] };
+        exportPlacement(nodeId, placed, 0, false);
+        exportPlacement(nodeId, placed, 0, true);
     }
 }
 
@@ -154,9 +176,11 @@ for (let i = 0; i < groups.length; i++) {
     indices.forEach((value, j) => piece.writeInt32LE(value, 24 + (points.length + j) * 4));
     pieces.push(piece);
 }
-const header = Buffer.alloc(8);
-header.write("PM01");
+const header = Buffer.alloc(12 + footprintRects.length * 16);
+header.write("PM02");
 header.writeInt32LE(pieces.length, 4);
+header.writeInt32LE(footprintRects.length, 8);
+footprintRects.flat().forEach((value, i) => header.writeInt32LE(value, 12 + i * 4));
 await fs.writeFile(path.join(resource, "casco.bytes"), gzipSync(Buffer.concat([header, ...pieces]), { level: 9 }));
 await fs.writeFile(path.join(asset, "StreamingAssets/Scenarios/pueblo_mediterraneo_casco.inc"),
     "# Huellas CC0 del casco. Generado por tools/importar_pueblo_mediterraneo.mjs.\n" + footprints.join("\n") + "\n");

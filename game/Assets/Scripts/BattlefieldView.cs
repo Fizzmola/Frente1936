@@ -504,9 +504,11 @@ namespace Frente.Game
             Sky();
             GameObject land = new GameObject("Terreno");
             land.transform.SetParent(root.transform, false);
-            Mesh terrain = world.Mesas.Length == 0 ? Shapes.Terrain(w, h, 420f, 9f, 7) : Shapes.Relief(world, 420f, (float)World.CellSize, 7);
+            Mesh terrain = world.Mesas.Length == 0 ? Shapes.Terrain(w, h, 420f, 9f, 7)
+                : Shapes.Relief(world, 420f, mediterranean ? 4f : (float)World.CellSize, 7);
             land.AddComponent<MeshFilter>().sharedMesh = terrain;
-            land.AddComponent<MeshRenderer>().sharedMaterial = vega ? VegaGround(terrain, world)
+            land.AddComponent<MeshRenderer>().sharedMaterial = mediterranean ? MediterraneanGround(terrain, world)
+                : vega ? VegaGround(terrain, world)
                 : world.Mesas.Length == 0 ? dryGrass : ground;
             // Sin relieve se mantiene la losa original; con relieve, la malla es el suelo de todos los objetos.
             if (world.Mesas.Length == 0)
@@ -515,7 +517,7 @@ namespace Frente.Game
                 FrayedEdge(w, h);
             }
             ScenarioDressing(world);
-            bool importedVillage = mediterranean && DrawMediterraneanVillage();
+            bool importedVillage = mediterranean && DrawMediterraneanVillage(world);
             foreach (Obstacle water in world.Obstacles)
             {
                 if (water.Water) Water(water);
@@ -526,7 +528,7 @@ namespace Frente.Game
             else if (mediterranean) DrawMediterraneanStreets(world);
             else Roads(world);
             if (vega) VegaSectorSurfaces(world);
-            else CaptureZones(world, belchite || village ? belchitePaving : null, importedVillage);
+            else if (!importedVillage) CaptureZones(world, belchite || village ? belchitePaving : null);
             List<Obstacle> houseWalls = new List<Obstacle>();
             foreach (House hs in world.Houses) houseWalls.AddRange(hs.Walls());
             foreach (Obstacle o in world.Obstacles)
@@ -542,6 +544,11 @@ namespace Frente.Game
                 // El agua se dibuja aparte, con sus pasos recortados por el núcleo.
                 if (o.Water) continue;
                 if (importedVillage && IsMediterraneanFootprint(o)) continue;
+                if (mediterranean && o.Tall && System.Math.Min(o.X1 - o.X0, o.Y1 - o.Y0) < 1.5)
+                {
+                    DrawMediterraneanWall(o);
+                    continue;
+                }
                 double cx = (o.X0 + o.X1) / 2.0, cy = (o.Y0 + o.Y1) / 2.0;
                 // El campanario de la Vega es un 'wall' con ropaje 'tall': lo dibuja VegaChurch sobre esa huella.
                 if (vega && o.Tall && VegaBody(o, "tall")) continue;
@@ -790,7 +797,7 @@ namespace Frente.Game
         /// Zona de captura de cada sector: disco de tierra apisonada más claro (a ras de suelo, 4,5 cm) del radio del sector
         /// del núcleo, con un borde de piedras y cal. Es solo visual: no tapa ni protege a nadie.
         /// </summary>
-        private void CaptureZones(World world, Material plazaPaving, bool importedPlaza = false)
+        private void CaptureZones(World world, Material plazaPaving)
         {
             Material chalk = Paint(new Color(0.92f, 0.9f, 0.83f));
             Material rim = Paint(new Color(0.5f, 0.47f, 0.41f));
@@ -804,8 +811,7 @@ namespace Frente.Game
                     : square;
                 // El adoquín queda por encima de las rodadas del camino central.
                 float depth = surface == plazaPaving ? 0.056f : 0.045f;
-                if (!importedPlaza || s.Name != "Plaza")
-                    Static(Shapes.Disc, c + Vector3.up * (depth / 2f), Quaternion.identity, new Vector3(r * 2f, depth, r * 2f), surface);
+                Static(Shapes.Disc, c + Vector3.up * (depth / 2f), Quaternion.identity, new Vector3(r * 2f, depth, r * 2f), surface);
                 int stones = Mathf.Max(16, Mathf.RoundToInt(Mathf.PI * 2f * r / 0.95f));
                 for (int k = 0; k < stones; k++)
                 {

@@ -1,19 +1,32 @@
-# Pueblo Mediterráneo · Conquista 32 contra 32
+# Pueblo Mediterráneo · segundo trazado de Conquista
 
 **Entrada:** JUGAR en Alfa 0.5.0. El mapa también aparece en Partida personalizada. [Planta del núcleo](../img/pueblo_mediterraneo_planta.png).
 
-La plaza central está en (108, 75). La Era (65, 74) y los Corrales (151, 74) quedan a la misma distancia del centro. Las bases se sitúan en x=10 y x=206. Los 64 puestos están fuera de las zonas de captura, en suelo libre y a más de 185 m de los puestos rivales. Se puede llegar a cada bandera desde cada puesto. Hay un camino central y dos flanqueos, por el norte (y≈52) y por el sur (y≈98).
+| Sector | Coordenadas | Recorrido |
+|---|---|---|
+| Molino | (108, 27) | Camino norte, caseríos de la era y salida a la Plaza por dos senderos |
+| Plaza | (108, 58) | Calle central, pozo y capilla, con callejones a ambos lados |
+| Huertas | (108, 98) | Acceso sur, bancales bajos y dos almacenes por los que se puede atravesar |
 
-Se reutilizan los edificios, los adoquines, la capilla y el molino de la escena CC0. El casco conserva la capilla en el eje y repite en espejo las huellas de los dos accesos. Las fachadas importadas son macizas. Las cuatro casas de labor hechas para el escenario tienen dos puertas y se pueden atravesar. [Origen y licencia](../ASSET_LICENSES.md#pueblo-mediterraneo--casco-de-cal-plaza-y-molino).
+Las tres banderas quedan equidistantes de las líneas de aparición oeste y este. Se comprueba que las 64 plazas son distintas, están fuera de las zonas de captura, quedan inicialmente fuera del alcance de disparo rival y tienen camino a cada bandera. Las diez casas de labor tienen dos puertas y un recorrido probado entre ellas.
 
-## Equilibrio
+El casco CC0 se desplazó hacia el centro, con el molino al norte, más caseríos junto a los accesos y olivos con huella de colisión. Se quitaron los paños del antiguo muelle. Las 66 huellas del modelo exportado se cotejaron con el escenario. Se añadió relieve a los accesos y se cambió la capa de tierra y las parcelas. Las partidas guardadas con el trazado anterior usan sus propias huellas para el dibujo provisional. [Origen y licencia](../ASSET_LICENSES.md#pueblo-mediterraneo--casco-de-cal-plaza-y-molino).
 
-En las primeras 24 simulaciones el casco original dio 10–14 para Republicanos y Nacionales. Al reflejar las huellas, la ventaja cambió de lado y el resultado fue 22–2. Se reflejaron los accesos del casco en la versión jugable y se ajustó la reserva a 160–176 tras probar 160, 168, 176, 184 y 192 para el segundo bando. Con 160–160 y el casco simétrico, el primer bando ganó 19 de 24.
+## Resultados en el núcleo
+
+Reservas iguales de 160 por bando. Las primeras capturas promedian entre 39 y 53 segundos.
 
 | Semillas | Republicanos | Nacionales | Terminadas |
 |---|---:|---:|---:|
-| 57–80 | 11 | 13 | 24/24 |
-| 81–104 | 11 | 13 | 24/24 |
+| 57–80 | 10 | 14 | 24/24 |
+| 81–104 | 13 | 11 | 24/24 |
+| **Total** | **23** | **25** | **48/48** |
+
+| Sector | Partidas con al menos una captura de cada bando |
+|---|---:|
+| Molino | 33/48 |
+| Plaza | 32/48 |
+| Huertas | 41/48 |
 
 ```powershell
 dotnet run --project src/Frente.Headless -c Release -- game/Assets/StreamingAssets/Scenarios/pueblo_mediterraneo.scenario 57 48
@@ -21,4 +34,4 @@ dotnet test tests/Frente.Core.Tests
 dotnet build tests/Unity.CompileCheck
 ```
 
-La malla exportada contiene 207.908 triángulos en 12 grupos de material. Se verificaron los índices, las coordenadas y la orientación de las superficies horizontales. La compilación de firmas de Unity dio 0 errores y 0 avisos. Quedan por validar el aspecto, el rendimiento y el recorrido a pie en el editor. En cámara libre, F6 muestra la Plaza, F7 la planta desde el norte, F8 el Molino y F10 la Capilla.
+La malla de 291.972 triángulos usa 12 grupos de material. Se verificaron los índices, las coordenadas y la orientación de las superficies horizontales. La compilación de firmas de Unity dio 0 errores y 0 avisos. Quedan por validar el aspecto, el rendimiento y el recorrido a pie en el editor. En cámara libre, F6 muestra la Plaza, F7 la vista general, F8 el Molino y F10 las Huertas.
