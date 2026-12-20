@@ -219,8 +219,10 @@ namespace Frente.Game
         }
 
         /// <summary>Cinta que sigue el relieve y respeta el ancho y las uniones del escenario.</summary>
-        public static Mesh Ribbon(Frente.Core.World world, Frente.Core.StreetSegment street, float lift)
+        public static Mesh Ribbon(Frente.Core.World world, Frente.Core.StreetSegment street, float lift,
+            System.Func<double, double, double> ground = null)
         {
+            if (ground == null) ground = world.Ground;
             double[][] polygon = street.Polygon();
             double ax = (polygon[0][0] + polygon[1][0]) / 2.0;
             double ay = (polygon[0][1] + polygon[1][1]) / 2.0;
@@ -244,10 +246,10 @@ namespace Frente.Game
                 for (int j = 0; j < strips; j++)
                 {
                     float near = 2f * j / strips - 1f, far = 2f * (j + 1) / strips - 1f;
-                    Vector3 a = ReliefPoint(world, x0 + near * side.x, y0 + near * side.y, lift);
-                    Vector3 b = ReliefPoint(world, x0 + far * side.x, y0 + far * side.y, lift);
-                    Vector3 c = ReliefPoint(world, x1 + far * side.x, y1 + far * side.y, lift);
-                    Vector3 d = ReliefPoint(world, x1 + near * side.x, y1 + near * side.y, lift);
+                    Vector3 a = ReliefPoint(world.Height, ground, x0 + near * side.x, y0 + near * side.y, lift);
+                    Vector3 b = ReliefPoint(world.Height, ground, x0 + far * side.x, y0 + far * side.y, lift);
+                    Vector3 c = ReliefPoint(world.Height, ground, x1 + far * side.x, y1 + far * side.y, lift);
+                    Vector3 d = ReliefPoint(world.Height, ground, x1 + near * side.x, y1 + near * side.y, lift);
                     // El eje Y del escenario se convierte en -Z: las caras deben mirar hacia arriba.
                     Quad(corners, a, d, c, b);
                 }
@@ -255,9 +257,24 @@ namespace Frente.Game
             return Faceted("Cinta sobre el relieve", corners);
         }
 
-        private static Vector3 ReliefPoint(Frente.Core.World world, float x, float y, float lift)
+        private static Vector3 ReliefPoint(double height, System.Func<double, double, double> ground, float x, float y, float lift)
         {
-            return new Vector3(x, (float)world.Ground(x, y) + lift, (float)world.Height - y);
+            return new Vector3(x, (float)ground(x, y) + lift, (float)height - y);
+        }
+
+        // Altura de un punto sobre los dos triángulos que usa Terrain, incluida la alternancia de diagonales.
+        public static double ReliefSurface(Frente.Core.World world, double x, double y, double margin, double step)
+        {
+            double z = world.Height - y;
+            int column = (int)System.Math.Floor((x + margin) / step);
+            int row = (int)System.Math.Floor((z + margin) / step);
+            double x0 = column * step - margin, y0 = world.Height - (row * step - margin);
+            double u = (x - x0) / step, v = (y0 - y) / step;
+            double a = world.Ground(x0, y0), b = world.Ground(x0 + step, y0);
+            double c = world.Ground(x0 + step, y0 - step), d = world.Ground(x0, y0 - step);
+            if ((column + row) % 2 == 0)
+                return u >= v ? a + u * (b - a) + v * (c - b) : a + v * (d - a) + u * (c - d);
+            return u + v <= 1 ? a + u * (b - a) + v * (d - a) : c + (1 - u) * (d - c) + (1 - v) * (b - c);
         }
 
         public static Mesh Terrain(float width, float height, float margin, float step, int seed)

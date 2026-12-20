@@ -504,8 +504,8 @@ namespace Frente.Game
             Sky();
             GameObject land = new GameObject("Terreno");
             land.transform.SetParent(root.transform, false);
-            Mesh terrain = world.Mesas.Length == 0 ? Shapes.Terrain(w, h, 420f, 9f, 7)
-                : Shapes.Relief(world, 420f, mediterranean ? 4f : (float)World.CellSize, 7);
+            Mesh terrain = world.Mesas.Length == 0 ? Shapes.Terrain(w, h, TerrainMargin, 9f, 7)
+                : Shapes.Relief(world, TerrainMargin, mediterranean ? MediterraneanTerrainStep : (float)World.CellSize, 7);
             land.AddComponent<MeshFilter>().sharedMesh = terrain;
             land.AddComponent<MeshRenderer>().sharedMaterial = mediterranean ? MediterraneanGround(terrain, world)
                 : vega ? VegaGround(terrain, world)
@@ -1917,27 +1917,31 @@ namespace Frente.Game
             for (int i = 0; i < marks; i++)
             {
                 float a = i * Mathf.PI * 2f / marks;
-                Static(Shapes.Hex, at + new Vector3(Mathf.Cos(a) * (float)s.Radius, 0.25f, Mathf.Sin(a) * (float)s.Radius), Quaternion.identity, new Vector3(0.12f, 0.5f, 0.12f), stake);
+                double x = s.X + Mathf.Cos(a) * s.Radius, y = s.Y + Mathf.Sin(a) * s.Radius;
+                if (session.Sim.World.Collides(x, y)) continue;
+                Static(Shapes.Hex, session.ToWorld(x, y) + Vector3.up * 0.25f, Quaternion.identity, new Vector3(0.12f, 0.5f, 0.12f), stake);
             }
             Color red = new Color(0.75f, 0.12f, 0.1f);
             Color yellow = new Color(0.95f, 0.8f, 0.15f);
-            GameObject neutral = Cloth("Bandera neutral");
-            Part(Shapes.Cube, neutral.transform, at + new Vector3(1.3f, 8.1f, 0f), new Vector3(2.4f, 1.5f, 0.06f), Paint(new Color(0.88f, 0.86f, 0.8f)));
-            GameObject republic = Cloth("Bandera republicana");
-            Part(Shapes.Cube, republic.transform, at + new Vector3(1.3f, 8.6f, 0f), new Vector3(2.4f, 0.5f, 0.06f), Paint(red));
-            Part(Shapes.Cube, republic.transform, at + new Vector3(1.3f, 8.1f, 0f), new Vector3(2.4f, 0.5f, 0.06f), Paint(yellow));
-            Part(Shapes.Cube, republic.transform, at + new Vector3(1.3f, 7.6f, 0f), new Vector3(2.4f, 0.5f, 0.06f), Paint(new Color(0.42f, 0.2f, 0.5f)));
-            GameObject national = Cloth("Bandera nacional");
-            Part(Shapes.Cube, national.transform, at + new Vector3(1.3f, 8.65f, 0f), new Vector3(2.4f, 0.38f, 0.06f), Paint(red));
-            Part(Shapes.Cube, national.transform, at + new Vector3(1.3f, 8.1f, 0f), new Vector3(2.4f, 0.74f, 0.06f), Paint(yellow));
-            Part(Shapes.Cube, national.transform, at + new Vector3(1.3f, 7.55f, 0f), new Vector3(2.4f, 0.38f, 0.06f), Paint(red));
+            GameObject neutral = Cloth("Bandera neutral", at);
+            Part(Shapes.Cube, neutral.transform, new Vector3(1.27f, 8.1f, 0f), new Vector3(2.4f, 1.5f, 0.06f), Paint(new Color(0.88f, 0.86f, 0.8f)));
+            GameObject republic = Cloth("Bandera republicana", at);
+            Part(Shapes.Cube, republic.transform, new Vector3(1.27f, 8.6f, 0f), new Vector3(2.4f, 0.5f, 0.06f), Paint(red));
+            Part(Shapes.Cube, republic.transform, new Vector3(1.27f, 8.1f, 0f), new Vector3(2.4f, 0.5f, 0.06f), Paint(yellow));
+            Part(Shapes.Cube, republic.transform, new Vector3(1.27f, 7.6f, 0f), new Vector3(2.4f, 0.5f, 0.06f), Paint(new Color(0.42f, 0.2f, 0.5f)));
+            GameObject national = Cloth("Bandera nacional", at);
+            Part(Shapes.Cube, national.transform, new Vector3(1.27f, 8.65f, 0f), new Vector3(2.4f, 0.38f, 0.06f), Paint(red));
+            Part(Shapes.Cube, national.transform, new Vector3(1.27f, 8.1f, 0f), new Vector3(2.4f, 0.74f, 0.06f), Paint(yellow));
+            Part(Shapes.Cube, national.transform, new Vector3(1.27f, 7.55f, 0f), new Vector3(2.4f, 0.38f, 0.06f), Paint(red));
             flags[index] = new[] { neutral, republic, national };
         }
 
-        private GameObject Cloth(string name)
+        private GameObject Cloth(string name, Vector3 at)
         {
             GameObject g = new GameObject(name);
             g.transform.SetParent(root.transform, false);
+            g.transform.localPosition = at;
+            g.transform.localRotation = Quaternion.Euler(0f, 42f, 0f);
             return g;
         }
 
@@ -2247,9 +2251,9 @@ namespace Frente.Game
                 {
                     if (flags[i][k].activeSelf != (k == show)) flags[i][k].SetActive(k == show);
                 }
-                // La bandera sube por el mástil según el control del sector y ondea un poco.
+                // La posición parte del pie del mástil, incluso cuando cambia el propietario.
                 float lift = sec.Owner < 0 ? 0f : (1f - Mathf.Abs((float)sec.Control)) * -5f;
-                flags[i][show].transform.localPosition = new Vector3(0f, lift, 0f);
+                flags[i][show].transform.localPosition = session.ToWorld(sec.X, sec.Y) + Vector3.up * lift;
             }
             UpdateBarricades();
             UpdateSandbags();

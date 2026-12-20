@@ -401,7 +401,15 @@ namespace Frente.Game
                 float cx = ox + (float)sec.X * k;
                 float cy = oy + (float)sec.Y * k;
                 float rad = (float)sec.Radius * k;
-                Look.Fill(new Rect(cx - rad, cy - rad, rad * 2f, rad * 2f), new Color(1f, 1f, 1f, 0.18f));
+                const int rows = 20;
+                float step = rad * 2f / rows;
+                for (int row = 0; row < rows; row++)
+                {
+                    float y = (row + 0.5f) * step - rad;
+                    float halfWidth = Mathf.Sqrt(rad * rad - y * y);
+                    Look.Fill(new Rect(cx - halfWidth, cy + y - step / 2f, halfWidth * 2f, step),
+                        new Color(1f, 1f, 1f, 0.18f));
+                }
                 Look.Text(new Rect(cx - 30f, cy - 12f, 60f, 24f), sec.Name, Look.Center, Color.white);
             }
             Look.Frame(r, new Color(0f, 0f, 0f, 0.6f), 2f);

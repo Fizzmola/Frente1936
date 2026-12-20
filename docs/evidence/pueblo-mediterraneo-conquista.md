@@ -35,3 +35,7 @@ dotnet build tests/Unity.CompileCheck
 ```
 
 La malla de 291.972 triángulos usa 12 grupos de material. Se verificaron los índices, las coordenadas y la orientación de las superficies horizontales. La compilación de firmas de Unity dio 0 errores y 0 avisos. Quedan por validar el aspecto, el rendimiento y el recorrido a pie en el editor. En cámara libre, F6 muestra la Plaza, F7 la vista general, F8 el Molino y F10 las Huertas.
+
+## Revisión de presentación
+
+Se localizaron 2.148 muestras enterradas de 51.488 en los caminos, con una profundidad máxima de 0,258 m. Ahora cada cinta sigue los triángulos visibles del terreno. Se comprobó la interpolación de las cintas corregidas en 251.750 muestras, sin puntos enterrados. Los postes siguen la cota local y se omiten al coincidir con una colisión. La tela se orienta en diagonal para verse desde ambos accesos y la vista de mapas usa círculos de captura.

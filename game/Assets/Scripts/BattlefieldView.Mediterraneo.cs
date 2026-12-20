@@ -9,6 +9,8 @@ namespace Frente.Game
 {
     public sealed partial class BattlefieldView
     {
+        private const float TerrainMargin = 420f;
+        private const float MediterraneanTerrainStep = 4f;
         private readonly List<(Mesh Mesh, Material Surface)> mediterraneanMeshes
             = new List<(Mesh, Material)>();
         private readonly HashSet<(int X, int Y, int Width, int Depth)> mediterraneanFootprints
@@ -89,7 +91,9 @@ namespace Frente.Game
             Material lane = Paint(new Color(0.63f, 0.56f, 0.45f));
             foreach (StreetSegment segment in world.Streets)
             {
-                Mesh ribbon = Shapes.Ribbon(world, segment.Ax, segment.Ay, segment.Bx, segment.By, (float)segment.Width, 0.021f);
+                var strip = new StreetSegment(segment.Ax, segment.Ay, segment.Bx, segment.By, segment.Width, segment.Kind);
+                Mesh ribbon = Shapes.Ribbon(world, strip, 0.058f,
+                    (x, y) => Shapes.ReliefSurface(world, x, y, TerrainMargin, MediterraneanTerrainStep));
                 Static(ribbon, Vector3.zero, Quaternion.identity, Vector3.one, segment.Kind == "path" ? path : lane);
             }
         }
