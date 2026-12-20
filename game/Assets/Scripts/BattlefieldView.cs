@@ -517,7 +517,8 @@ namespace Frente.Game
                 FrayedEdge(w, h);
             }
             ScenarioDressing(world);
-            bool importedVillage = mediterranean && DrawMediterraneanVillage(world);
+            bool importedLandscape = mediterranean && DrawRuralLandscape(world);
+            bool importedVillage = importedLandscape && DrawMediterraneanVillage(world);
             foreach (Obstacle water in world.Obstacles)
             {
                 if (water.Water) Water(water, mediterranean);
@@ -544,6 +545,7 @@ namespace Frente.Game
                 // El agua se dibuja aparte, con sus pasos recortados por el núcleo.
                 if (o.Water) continue;
                 if (importedVillage && IsMediterraneanFootprint(o)) continue;
+                if (importedLandscape && ruralFootprints.Contains(MediterraneanFootprint(o))) continue;
                 if (mediterranean && o.Tall && System.Math.Min(o.X1 - o.X0, o.Y1 - o.Y0) < 1.5)
                 {
                     DrawMediterraneanWall(o);

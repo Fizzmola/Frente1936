@@ -57,7 +57,7 @@ function transform(vector, node, normal) {
     ];
 }
 
-function bake(nodeId, parents, bounds, lift, reflected, placement = scene.nodes[nodeId]) {
+function bake(nodeId, parents, bounds, lift, reflected, placement = scene.nodes[nodeId], draw = true) {
     const node = placement;
     const lineage = [node, ...parents];
     if (node.mesh !== undefined) {
@@ -73,9 +73,10 @@ function bake(nodeId, parents, bounds, lift, reflected, placement = scene.nodes[
                 const normal = lineage.reduce((p, n) => transform(p, n, true), normals[i]);
                 const magnitude = Math.hypot(...normal);
                 const point = [108 + (reflected ? -x : x), y + lift, z + 120 - groundOrigin];
-                group.points.push(...point, (reflected ? -normal[0] : normal[0]) / magnitude,
-                    normal[1] / magnitude, normal[2] / magnitude,
-                    uv ? uv[i][0] : 0, uv ? 1 - uv[i][1] : 0);
+                if (draw)
+                    group.points.push(...point, (reflected ? -normal[0] : normal[0]) / magnitude,
+                        normal[1] / magnitude, normal[2] / magnitude,
+                        uv ? uv[i][0] : 0, uv ? 1 - uv[i][1] : 0);
                 // Huella a altura peatonal, por debajo de vuelos, cubiertas y copas.
                 if (point[1] >= 0.02 && point[1] <= 1.65) {
                     bounds[0] = Math.min(bounds[0], point[0]);
@@ -84,18 +85,18 @@ function bake(nodeId, parents, bounds, lift, reflected, placement = scene.nodes[
                     bounds[3] = Math.max(bounds[3], 120 - point[2]);
                 }
             }
-            const indices = readAccessor(primitive.indices);
+            const indices = draw ? readAccessor(primitive.indices) : [];
             for (let i = 0; i < indices.length; i += 3)
                 group.indices.push(first + indices[i][0], first + indices[i + (reflected ? 2 : 1)][0],
                     first + indices[i + (reflected ? 1 : 2)][0]);
         }
     }
-    for (const child of node.children || []) bake(child, lineage, bounds, lift, reflected);
+    for (const child of node.children || []) bake(child, lineage, bounds, lift, reflected, scene.nodes[child], draw);
 }
 
-function exportPlacement(nodeId, node, lift, reflected) {
+function exportPlacement(nodeId, node, lift, reflected, draw = true) {
     const bounds = [Infinity, Infinity, -Infinity, -Infinity];
-    bake(nodeId, [], bounds, lift, reflected, node);
+    bake(nodeId, [], bounds, lift, reflected, node, draw);
     const solid = /cube-house|taverna-front|barrel-vault|domed-chapel|windmill-tower|bell-wall|whitewashed-wall|cistern-dome|village-bread-oven/.test(node.name);
     const cover = /wellhead|stone-planter|donkey-trough|stone-bench|serving-counter|taverna-table|wine-barrel-table/.test(node.name);
     if (/olive-tree|fig-tree/.test(node.name)) {
@@ -148,8 +149,9 @@ for (const nodeId of scene.nodes[assembly].children) {
     }[number] || [];
     for (const [x, y] of rows) {
         const placed = { ...node, translation: [x, 0, groundOrigin - y] };
-        exportPlacement(nodeId, placed, 0, false);
-        exportPlacement(nodeId, placed, 0, true);
+        const replaced = (number === 96 && x === -48) || (number === 97 && x === -45) || (number === 103 && y === 80);
+        exportPlacement(nodeId, placed, 0, false, !replaced);
+        exportPlacement(nodeId, placed, 0, true, !replaced);
     }
 }
 

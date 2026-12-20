@@ -1,5 +1,11 @@
 # Registro de recursos externos
 
+## `paisaje-rural-kayque-rotondo` — caminos y parcelas de Pueblo Mediterráneo
+
+- **Autor:** Kayque Rotondo (kkyqr). **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). [Repositorio original y catálogo de modelos](https://github.com/kayquer/nature-countryside-low-poly-3d-models).
+- **Origen:** archivo de la rama `main` descargado de GitHub, SHA-256 `177310e643187ae246ea94645d7dd0928de7eb3f0a2496791a25cb9ae32ad091`. Se cotejaron el `LICENSE` del archivo y las fichas del catálogo.
+- **Uso:** 18 modelos y 63 colocaciones. Seis fachadas y dos tapias aprovechan las huellas existentes. El resto de los edificios, los troncos y las rocas forman paisaje fuera del terreno jugable. Los arbustos bajos y los juncos de la acequia son decorativos. `tools/importar_paisaje_rural.mjs` enumera las piezas y sus posiciones, las reúne por textura y conserva colores por vértice, normales y UV.
+
 ## `pueblo-mediterraneo` — casco de cal, plaza y molino
 
 - **Autor:** 3D Assets. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). [Ficha original](https://3dassets.dev/packs/greek-island-village-and-harbour).

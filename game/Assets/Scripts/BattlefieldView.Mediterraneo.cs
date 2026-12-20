@@ -16,6 +16,66 @@ namespace Frente.Game
         private readonly HashSet<(int X, int Y, int Width, int Depth)> mediterraneanFootprints
             = new HashSet<(int, int, int, int)>();
         private Material mediterraneanTerrain;
+        private readonly List<(Mesh Mesh, Material Surface)> ruralMeshes = new List<(Mesh, Material)>();
+        private readonly HashSet<(int X, int Y, int Width, int Depth)> ruralFootprints = new HashSet<(int, int, int, int)>();
+
+        private bool DrawRuralLandscape(World world)
+        {
+            if (ruralMeshes.Count == 0)
+            {
+                TextAsset packed = Resources.Load<TextAsset>("PuebloMediterraneo/paisaje_rural");
+                Shader shader = Resources.Load<Shader>("PuebloMediterraneo/PaisajeRural");
+                if (packed == null || shader == null) return false;
+                using (BinaryReader reader = new BinaryReader(new GZipStream(new MemoryStream(packed.bytes), CompressionMode.Decompress)))
+                {
+                    if (reader.ReadInt32() != 0x31305250) throw new InvalidDataException("Versión de malla de paisaje rural");
+                    int footprints = reader.ReadInt32(), images = reader.ReadInt32(), groups = reader.ReadInt32();
+                    for (int i = 0; i < footprints; i++)
+                        ruralFootprints.Add((reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32()));
+                    if (!ruralFootprints.IsSubsetOf(world.Obstacles.Select(MediterraneanFootprint))) return false;
+
+                    Texture2D[] textures = new Texture2D[images];
+                    for (int i = 0; i < images; i++)
+                        textures[i] = Resources.Load<Texture2D>("PuebloMediterraneo/paisaje_rural_" + i);
+                    for (int group = 0; group < groups; group++)
+                    {
+                        int texture = reader.ReadInt32(), vertexCount = reader.ReadInt32(), indexCount = reader.ReadInt32();
+                        Vector3[] positions = new Vector3[vertexCount];
+                        Vector3[] normals = new Vector3[vertexCount];
+                        Vector2[] uv = new Vector2[vertexCount];
+                        Color[] colors = new Color[vertexCount];
+                        for (int v = 0; v < vertexCount; v++)
+                        {
+                            Vector3 position = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+                            normals[v] = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+                            uv[v] = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+                            colors[v] = new Color(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle(), 1f);
+                            float x = reader.ReadSingle(), y = reader.ReadSingle();
+                            position.y += x >= 0f && x <= world.Width && y >= 0f && y <= world.Height
+                                ? (float)world.Ground(x, y)
+                                : Shapes.TerrainHeight((float)world.Width, (float)world.Height, x, (float)world.Height - y, 7);
+                            positions[v] = position;
+                        }
+                        int[] triangles = new int[indexCount];
+                        for (int i = 0; i < triangles.Length; i++) triangles[i] = reader.ReadInt32();
+                        Mesh mesh = new Mesh { name = "Paisaje rural " + group };
+                        if (vertexCount > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                        mesh.vertices = positions;
+                        mesh.normals = normals;
+                        mesh.uv = uv;
+                        mesh.colors = colors;
+                        mesh.triangles = triangles;
+                        mesh.RecalculateBounds();
+                        Material surface = new Material(shader);
+                        if (texture >= 0) surface.mainTexture = textures[texture];
+                        ruralMeshes.Add((mesh, surface));
+                    }
+                }
+            }
+            if (!ruralFootprints.IsSubsetOf(world.Obstacles.Select(MediterraneanFootprint))) return false;
+            foreach (var piece in ruralMeshes) Static(piece.Mesh, Vector3.zero, Quaternion.identity, Vector3.one, piece.Surface);
+            return true;
+        }
 
         private bool DrawMediterraneanVillage(World world)
         {

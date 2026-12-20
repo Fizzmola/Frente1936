@@ -10,6 +10,8 @@
 
 Las rutas norte y sur salen de la carretera y vuelven a ella. Los almacenes de la salida sur de la Plaza tienen recorridos marcados por dentro y puertas hacia el camino y hacia el patio. Las diez casas transitables conservan dos salidas practicables. Los obstáculos del mercado y el molino proceden de las huellas de las mallas. [Escena original y licencia](../ASSET_LICENSES.md#pueblo-mediterraneo--casco-de-cal-plaza-y-molino).
 
+Se añadieron 63 colocaciones de 18 modelos de Kayque Rotondo. Seis fachadas y dos tapias reemplazan piezas del trazado, sobre las mismas huellas. Los caminos, puentes y puntos de aparición conservan su geometría de juego. El paisaje exterior se completa con casas, graneros, árboles y rocas. [Origen y licencia del paisaje](../ASSET_LICENSES.md#paisaje-rural-kayque-rotondo--caminos-y-parcelas-de-pueblo-mediterráneo).
+
 El mapa táctico, el despliegue y la vista de mapas muestran los caminos, el cauce y las zonas circulares de captura. Se verificaron los tres puentes a pie, el bloqueo en el cauce entre ellos y el camino desde cada uno de los 64 puntos de aparición hasta cada bandera. Los dos equipos quedan inicialmente fuera del alcance de tiro del rival. Se comprobaron 265.725 muestras de las cintas de camino sin puntos enterrados.
 
 ## Resultados en el núcleo
