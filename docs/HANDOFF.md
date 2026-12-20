@@ -2,6 +2,8 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
+- **Vega, rutas e interiores de escala multijugador.** Continuación local sobre F03-044. Dos flanqueos y tres interiores transitables. Pendiente el recorrido visual en Play. [Detalle](VEGA_RECORRIDO.md#segunda-pasada--calles-e-interiores-de-escala-multijugador).
+
 - **Pase visual de la Vega completa.** Era, Plaza, Ronda, Huerta, corrales y accesos en Conquista y Ofensiva. Verificados .NET y ensamblados de Unity 6000.3.23f1. Pendiente el recorrido visual en Play. [Detalle](VEGA_RECORRIDO.md#pase-visual-de-la-vega-completa).
 
 - **Tarea actual: F03-044, Vega entera. HECHA** en `task/vega-mapa-completo` (sobre el pase visual `2c5bf61`). Calle de entrada este, `hold 30` en la Ofensiva y coberturas en la era, la calle este y la Huerta. Resultados y ruta de Play: [f03-044-vega-mapa-completo.md](evidence/f03-044-vega-mapa-completo.md). `main` espera tu aprobación.

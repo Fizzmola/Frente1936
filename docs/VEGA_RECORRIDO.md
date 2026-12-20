@@ -70,3 +70,31 @@ Verificado en una copia del commit: 172/172 pruebas del núcleo, `Unity.CompileC
 ## Vega entera (F03-044)
 
 Entrada este, Ofensiva con objetivos sostenidos y coberturas por zona. Antes y después por semilla, y ruta de Play: [f03-044-vega-mapa-completo.md](evidence/f03-044-vega-mapa-completo.md).
+
+## Segunda pasada · calles e interiores de escala multijugador
+
+Parte de `25898a0`. La calle este y las fases de Ofensiva del bloque anterior siguen siendo la base del mapa. Referencias y decisiones de diseño en [Diseño de mapas multijugador](research/diseno-multijugador-vega.md).
+
+- **Calzada principal.** Era, Plaza, calle este y Ronda siguen admitiendo vehículos. Los pasos laterales forman recorridos peatonales alrededor del casco.
+- **Camino de los Corrales.** Desde la Era se enlaza con la escuela y el Callejón de la Iglesia. El recorrido sigue al cortijo y entra por el taller a la calle este. El cortijo tiene dos puertas, piso de tierra y un pesebre que actúa como cobertura.
+- **Senda de la Acequia.** Desde la Era baja por los corrales del oeste hasta el pasaje de la Casa de Labor y la Huerta. Desde la Ronda, el patio y la almazara ofrecen un regreso a pie a la calle este. La almazara tiene suelo de piedra y una prensa sobre la cobertura del núcleo.
+- **Taller.** Tres accesos, suelo de tablas, banco de trabajo, puerta pintada y alero bajo. En un ensayo, el taller pegado a la manzana concentró los atascos en Conquista. Separarlo y abrir una salida norte corrigió la mayor parte del problema.
+
+### Simulación comparada
+
+| Medida | Base `25898a0` | Esta revisión |
+|---|---|---|
+| Conquista, semillas 57–68, victorias 0–1 | 7–5 | 7–5 |
+| Ofensiva, semillas 57–68, victorias 0–1 | 8–4 | 6–6 |
+| Ofensiva, semillas 69–74, victorias 0–1 | 5–1 | 5–1 |
+| Conquista, semillas 57–62, decisiones de viaje sin progreso | 4,89 % | 5,09 % |
+| Ofensiva, semillas 57–62, decisiones de viaje sin progreso | 5,50 % | 5,76 % |
+
+En Ofensiva, el despliegue defensor de la Plaza pasó de x=160 a x=148 en la manzana oriental. Con las entradas nuevas, dejarlo en x=160 dio 11–1 al atacante en las primeras doce semillas. Se mantienen los 30 s de captura sostenida y los refuerzos. En la variante final el camión atacante promedió 0,17 llegadas por partida en doce semillas. Sigue pendiente resolver ese desembarco.
+
+### Comprobación en Unity
+
+1. **F7.** Ubica las dos calzadas y comprueba que las sendas norte y sur vuelven a la calle oriental.
+2. **Desde la Era.** Gira al norte por los corrales, pasa por el Callejón de la Iglesia y atraviesa el cortijo en dirección al taller. Sal por el banco de trabajo hacia la calle este. Comprueba que se distingue el acceso de la tercera puerta.
+3. **Desde la Huerta.** Vuelve por la Ronda hasta el patio de la almazara. Entra por el oeste, rodea la prensa y sal hacia la calle este. Repite a pie desde la Era por el pasaje de labor.
+4. **F6 y F10.** Revisa el aspecto desde el suelo, el contraste de los tres interiores nuevos y la continuidad visual de adoquines, tierra y umbrales. La comprobación de Play sigue pendiente por ADR 0005.

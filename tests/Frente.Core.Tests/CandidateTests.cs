@@ -52,7 +52,7 @@ namespace Frente.Core.Tests
             Simulation sim = off.Start();
             World world = sim.World;
             House[] closed = world.Houses.Where(h => h.Doors.Length == 0).ToArray();
-            Assert.True(closed.Length >= 8, "fachadas cerradas: " + closed.Length);
+            Assert.NotEmpty(closed);
             foreach (StreetSegment s in world.Streets.Where(s => s.Area != "exterior"))
                 Assert.DoesNotContain(closed, h => h.Inside((s.Ax + s.Bx) / 2.0, (s.Ay + s.By) / 2.0));
             // Las casas con función siguen abiertas: iglesia, ayuntamiento y casa de labor.

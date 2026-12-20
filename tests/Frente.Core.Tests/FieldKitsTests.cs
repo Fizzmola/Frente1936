@@ -18,9 +18,10 @@ namespace Frente.Core.Tests
         [Fact]
         public void VegaKeepsRiflemenCommonAndSpecialistsInTheirOwnSlots()
         {
-            ScenarioResult roundTrip = Scenario.Read(Scenario.Write(Vega()));
+            Scenario vega = Vega();
+            ScenarioResult roundTrip = Scenario.Read(Scenario.Write(vega));
             Assert.Equal("", roundTrip.Error);
-            Assert.Equal(4, roundTrip.Scenario.Landmarks.Count);
+            Assert.Equal(vega.Landmarks.Select(l => l.Name), roundTrip.Scenario.Landmarks.Select(l => l.Name));
             Simulation sim = roundTrip.Scenario.Start();
             Soldier[] side = sim.Soldiers.Where(s => s.Side == 0).ToArray();
             Assert.Equal(18, side.Count(s => s.Kind == 0));

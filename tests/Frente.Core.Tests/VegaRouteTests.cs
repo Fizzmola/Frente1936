@@ -258,6 +258,33 @@ namespace Frente.Core.Tests
             Assert.NotEmpty(new Pathfinder(world).Find(world.NearestFree(123, 85, 1), world.NearestFree(115, 94, 1), 1));
         }
 
+
+        [Theory]
+        [InlineData(135.5, 32.5, 131.5, 38, 150.5, 37, 2)] // Cortijo
+        [InlineData(141.7, 67.1, 147, 71, 140, 80.04, 3)] // Taller
+        [InlineData(152.6, 107.2, 143.5, 110, 151, 101.5, 2)] // Almazara
+        public void NewInteriorsHavePassagesAndRealCover(double coverX, double coverY,
+            double entryX, double entryY, double exitX, double exitY, int doors)
+        {
+            World world = Load().CreateWorld();
+            House house = Assert.Single(world.Houses, h => h.Inside(coverX, coverY));
+            Assert.Equal(doors, house.Doors.Length);
+            Assert.Contains(world.Obstacles, o => !o.Tall && o.X0 == coverX && o.Y0 == coverY);
+            Assert.Contains(world.Streets, s => s.Area == "interior"
+                && house.Inside((s.Ax + s.Bx) / 2.0, (s.Ay + s.By) / 2.0));
+            Assert.Contains(world.Streets, s => s.Area == "threshold" && s.Ax == entryX && s.Ay == entryY);
+            Assert.Contains(world.Streets, s => s.Area == "threshold" && s.Bx == exitX && s.By == exitY);
+            int entry = world.NearestFree(entryX, entryY, 1);
+            int exit = world.NearestFree(exitX, exitY, 1);
+            StreetSegment passage = world.Streets.First(s => s.Area == "interior"
+                && house.Inside((s.Ax + s.Bx) / 2.0, (s.Ay + s.By) / 2.0));
+            int inside = world.NearestFree((passage.Ax + passage.Bx) / 2.0, (passage.Ay + passage.By) / 2.0, 1);
+            Assert.True(house.Inside(world.CellX(inside), world.CellY(inside)));
+            Pathfinder finder = new Pathfinder(world);
+            Assert.NotEmpty(finder.Find(entry, inside, 1));
+            Assert.NotEmpty(finder.Find(inside, exit, 1));
+        }
+
         [Fact]
         public void ChurchAlleyOpensAReachableShortcut()
         {

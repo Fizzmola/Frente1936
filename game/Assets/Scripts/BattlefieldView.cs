@@ -571,7 +571,8 @@ namespace Frente.Game
                 string role = vega ? LandmarkAt((hs.X0 + hs.X1) / 2.0, (hs.Y0 + hs.Y1) / 2.0) : "";
                 Material exterior = vega ? VegaFacade(hs, role) : houseExterior;
                 bool furnish = !vega || (role.Length == 0 && hs.Doors.Length > 0 && !VegaHasPassage(world, hs));
-                BuildHouse(hs, exterior, bench, cupboard, vega ? null : table, furnish, !vega);
+                Material floor = vega ? VegaInteriorFloor(role) : tileFloor;
+                BuildHouse(hs, exterior, floor, bench, cupboard, vega ? null : table, furnish, !vega);
                 if (vega) VegaHouseDetails(hs, role);
             }
             if (village)
@@ -1343,14 +1344,14 @@ namespace Frente.Game
         /// Casa hueca del núcleo: muros de House.Walls() (exactamente), dintel y marco en cada hueco, ventanas
         /// ciegas, suelo de baldosa, mobiliario pegado a la pared y tejado propio que se oculta al entrar.
         /// </summary>
-        private void BuildHouse(House h, Material exterior, Mesh bench, Mesh cupboard, Mesh table, bool furnish = true, bool roof = true)
+        private void BuildHouse(House h, Material exterior, Material floor, Mesh bench, Mesh cupboard, Mesh table, bool furnish, bool roof)
         {
             double t = House.WallThickness;
             Material frame = wood;
             Material dark = Paint(new Color(0.07f, 0.06f, 0.06f));
             // Suelo y zócalo comparten las cuatro alturas del núcleo: nada flota en una loma.
             Slab(h.X0, h.Y0, h.X1, h.Y1, -0.32f, 0.03f, stone);
-            Slab(h.X0, h.Y0, h.X1, h.Y1, 0.03f, 0.05f, tileFloor);
+            Slab(h.X0, h.Y0, h.X1, h.Y1, 0.03f, 0.05f, floor);
             foreach (Obstacle w in h.Walls())
             {
                 WallSlab(h, w.X0, w.Y0, w.X1, w.Y1, 0f, HouseWallHeight, exterior);

@@ -6,7 +6,7 @@ map Pueblo de la Vega
 about Ofensiva en tres fases por un pueblo aragonés ficticio de 1936: la era, la Plaza alta y la bajada a la Huerta. Inspiración estructural, no reconstrucción histórica.
 feature Tres objetivos en orden: Era, Plaza y Huerta
 feature El atacante gana fuerzas al tomar cada fase; el defensor cede terreno
-feature Ronda para camiones y Pasaje de la Labor solo peatonal
+feature Ronda para camiones y dos flanqueos peatonales por Corrales y la Acequia
 feature Solo se entra en los edificios con función; el resto son fachadas cerradas
 feature F6 Plaza a pie · F7 Vista aérea · F8 Iglesia · F10 Bajada a la Huerta
 
@@ -15,9 +15,9 @@ include vega_layout.inc
 base 8 72
 
 mode offensive attacker 0
-# phase base_atacante base_defensor sectores
+# phase base_atacante base_defensor sectores. La reserva de la Plaza llega desde la manzana oriental.
 phase 8 72 Era
-phase 70 160 Plaza
+phase 70 148 Plaza
 phase 62 130 Huerta
 # minutos por fase
 minutes 6

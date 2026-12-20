@@ -340,7 +340,36 @@ namespace Frente.Game
                 Part(trough, root.transform, at, new Vector3(sx, 0.75f, sz), m);
                 return true;
             }
-            if (VegaLandmark(home) == "Ayuntamiento")
+            string landmark = VegaLandmark(home);
+            if (landmark == "Cortijo")
+            {
+                Static(Shapes.Cube, at + Vector3.up * 0.39f, Quaternion.identity, new Vector3(sx, 0.78f, sz), stone);
+                Static(Shapes.Cube, at + Vector3.up * 0.76f, Quaternion.identity, new Vector3(sx, 0.15f, sz), oldTimber);
+                for (int i = -1; i <= 1; i++)
+                    Static(Shapes.Ico, at + new Vector3(i * sx / 3.2f, 0.93f, 0f), Quaternion.identity,
+                        new Vector3(sx / 3.2f, 0.32f, sz * 0.74f), burlap);
+                return true;
+            }
+            if (landmark == "Taller")
+            {
+                Static(Shapes.Cube, at + Vector3.up * 0.40f, Quaternion.identity, new Vector3(sx, 0.8f, sz), blueWood);
+                Static(Shapes.Cube, at + Vector3.up * 0.87f, Quaternion.identity, new Vector3(sx, 0.16f, sz), oldTimber);
+                Static(Shapes.Cube, at + new Vector3(sx * 0.24f, 1.01f, 0f), Quaternion.identity,
+                    new Vector3(0.32f, 0.24f, 0.29f), Paint(new Color(0.26f, 0.26f, 0.24f)));
+                return true;
+            }
+            if (landmark == "Almazara")
+            {
+                Static(Shapes.Cube, at + Vector3.up * 0.31f, Quaternion.identity, new Vector3(sx, 0.62f, sz), stone);
+                Static(Shapes.Hex, at + Vector3.up * 0.76f, Quaternion.identity, new Vector3(sx * 0.69f, 0.31f, sz * 0.84f), stone);
+                float post = sx * 0.41f;
+                Static(Shapes.Cube, at + new Vector3(-post, 0.9f, 0f), Quaternion.identity, new Vector3(0.16f, 1.8f, 0.22f), oldTimber);
+                Static(Shapes.Cube, at + new Vector3(post, 0.9f, 0f), Quaternion.identity, new Vector3(0.16f, 1.8f, 0.22f), oldTimber);
+                Static(Shapes.Cube, at + Vector3.up * 1.77f, Quaternion.identity, new Vector3(sx, 0.19f, 0.28f), oldTimber);
+                Static(Shapes.Hex, at + Vector3.up * 1.29f, Quaternion.identity, new Vector3(0.16f, 0.94f, 0.16f), oldTimber);
+                return true;
+            }
+            if (landmark == "Ayuntamiento")
             {
                 Static(Shapes.Cube, at + Vector3.up * 0.5f, Quaternion.identity, new Vector3(sx, 1.0f, sz), oldTimber);
                 Static(Shapes.Cube, at + Vector3.up * 1.06f, Quaternion.identity, new Vector3(sx + 0.2f, 0.12f, sz + 0.16f), wood);
@@ -377,6 +406,11 @@ namespace Frente.Game
                 bool townHall = landmark == "Ayuntamiento";
                 if (landmark == "Iglesia") VegaChurch(h, bench);
                 if (townHall) VegaTownHall(h);
+                if (landmark == "Cortijo" || landmark == "Taller" || landmark == "Almazara")
+                {
+                    VegaWorkshopEntry(h, landmark);
+                    continue;
+                }
                 if (!townHall && !VegaHasPassage(world, h)) continue;
                 // Mesa de trabajo en la primera esquina libre.
                 double[][] corners =
@@ -453,8 +487,11 @@ namespace Frente.Game
                     House home = null;
                     foreach (House h in world.Houses)
                         if (h.Inside((s.Ax + s.Bx) / 2.0, (s.Ay + s.By) / 2.0)) home = h;
-                    bool civic = home != null && VegaLandmark(home) != "";
-                    Static(Shapes.Ribbon(world, s.Ax, s.Ay, s.Bx, s.By, (float)s.Width * 0.75f, 0.065f), Vector3.zero, Quaternion.identity, Vector3.one, civic ? stone : earth);
+                    string use = home == null ? "" : VegaLandmark(home);
+                    Material passage = use == "Iglesia" || use == "Ayuntamiento" ? stone : earth;
+                    if (use == "Cortijo" || use == "Taller" || use == "Almazara")
+                        passage = VegaInteriorFloor(use);
+                    Static(Shapes.Ribbon(world, s.Ax, s.Ay, s.Bx, s.By, (float)s.Width * 0.75f, 0.065f), Vector3.zero, Quaternion.identity, Vector3.one, passage);
                     continue;
                 }
                 if (s.Kind != "road" || s.Length < 0.5) continue;
@@ -576,11 +613,44 @@ namespace Frente.Game
             PlaceSign(resource, at, Quaternion.LookRotation(-normal));
         }
 
+        private void VegaWorkshopEntry(House house, string landmark)
+        {
+            Door door = FrontDoor(house, landmark == "Almazara" ? "Huerta" : "Plaza");
+            if (door == null) return;
+            DoorFace(house, door, out double x, out double y, out Vector3 normal, out Vector3 along);
+            Vector3 at = session.ToWorld(x, y);
+            Quaternion face = Quaternion.LookRotation(normal);
+            Material trim = landmark == "Taller" ? blueWood : oldTimber;
+            float clear = (float)House.DoorWidth * 0.5f;
+            Static(Shapes.Cube, at + normal * 0.06f + Vector3.up * 2.67f, face,
+                new Vector3(clear * 2f + 0.44f, 0.21f, 0.28f), trim);
+            if (landmark == "Cortijo")
+            {
+                Static(Shapes.Prism, at + normal * 0.35f + Vector3.up * 2.78f, face,
+                    new Vector3(clear * 2f + 0.58f, 0.25f, 0.91f), vegaTiles);
+                return;
+            }
+            float panelWidth = landmark == "Taller" ? 0.46f : 0.31f;
+            for (int side = -1; side <= 1; side += 2)
+                Static(Shapes.Cube, at + normal * 0.04f + along * (clear + panelWidth * 0.5f) * side + Vector3.up * 1.2f, face,
+                    new Vector3(panelWidth, 2.4f, 0.09f), trim);
+        }
+
+        private Material VegaInteriorFloor(string landmark)
+        {
+            if (landmark == "Cortijo") return ground;
+            if (landmark == "Taller") return oldTimber;
+            if (landmark == "Almazara") return belchitePaving ?? stone;
+            return tileFloor;
+        }
+
         private Material VegaFacade(House house, string landmark)
         {
             if (landmark == "Iglesia") return stone;
             if (VegaPlazaFacade(house)) return warmStucco;
-            if (landmark == "Escuela" || landmark == "Puesto de Socorro") return vegaLime;
+            if (landmark == "Escuela" || landmark == "Puesto de Socorro" || landmark == "Taller") return vegaLime;
+            if (landmark == "Cortijo") return vegaAdobe;
+            if (landmark == "Almazara") return warmStucco;
             return (int)(house.X0 + house.Y0) % 3 == 0 ? vegaLime : vegaAdobe;
         }
 
@@ -590,7 +660,10 @@ namespace Frente.Game
             if (landmark == "Iglesia" || landmark == "Ayuntamiento") return;
             double x = (house.X0 + house.X1) / 2.0;
             double y = (house.Y0 + house.Y1) / 2.0;
-            float pitch = landmark == "Escuela" ? 0.21f : house.Doors.Length == 0 ? 0.17f : 0.24f;
+            float pitch = house.Doors.Length == 0 ? 0.17f : 0.24f;
+            if (landmark == "Escuela" || landmark == "Cortijo") pitch = 0.21f;
+            if (landmark == "Taller") pitch = 0.16f;
+            if (landmark == "Almazara") pitch = 0.29f;
             VegaRoof(house, HouseWallHeight + 0.12f, pitch);
             float peak = (float)System.Math.Min(house.X1 - house.X0, house.Y1 - house.Y0) * pitch;
             if (house.Doors.Length > 0)
