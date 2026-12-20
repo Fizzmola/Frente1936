@@ -101,7 +101,8 @@ namespace Frente.Core.Tests
             Assert.Equal(0.0, world.Ground(8, 75), 2);
             Assert.Equal(0.0, world.Ground(208, 83), 2);
             // El casco llega también bajo las casas orientales; no es una plataforma solo de la Plaza.
-            Assert.True(world.Ground(146, 109) > 2.5, vegaHeights);
+            // Revisión 10: la casa (146,104) asienta en una terraza a la media de sus esquinas, a media ladera.
+            Assert.True(world.Ground(146, 109) > 2.0, vegaHeights);
             // El relieve cambia la visión sin convertir el mapa en un muro: se valida con una
             // meseta equivalente al sur del casco, sin confundir una colisión rectangular con la loma.
             World slope = new World(100, 100, new Obstacle[0], new Sector[0]);

@@ -573,7 +573,12 @@ namespace Frente.Game
                 bool furnish = !vega || (role.Length == 0 && hs.Doors.Length > 0 && !VegaHasPassage(world, hs));
                 Material floor = vega ? VegaInteriorFloor(role) : tileFloor;
                 BuildHouse(hs, exterior, floor, bench, cupboard, vega ? null : table, furnish, !vega);
-                if (vega) VegaHouseDetails(hs, role);
+                if (vega)
+                {
+                    houseLevel = HouseLevel(hs);
+                    VegaHouseDetails(hs, role);
+                    houseLevel = float.NaN;
+                }
             }
             if (village)
             {
@@ -1291,9 +1296,34 @@ namespace Frente.Game
         }
 
         /// <summary>Caja con la planta dada en coordenadas del núcleo (x0,y0,x1,y1) entre dos alturas.</summary>
+        /// <summary>
+        /// Cota de la casa que se está construyendo (su esquina más alta) o NaN. Con ella, lo que arranca del suelo
+        /// baja hasta el terreno y todo termina en horizontal; lo que está en alto va a cota fija.
+        /// </summary>
+        private float houseLevel = float.NaN;
+
+        private float HouseLevel(House h)
+        {
+            World w = session.Sim.World;
+            return (float)System.Math.Max(System.Math.Max(w.Ground(h.X0, h.Y0), w.Ground(h.X1, h.Y0)), System.Math.Max(w.Ground(h.X1, h.Y1), w.Ground(h.X0, h.Y1)));
+        }
+
+        /// <summary>Punto de la casa a la altura de su cota (para piezas sueltas: chimeneas, balcones, letreros).</summary>
+        private Vector3 AtLevel(double x, double y)
+        {
+            Vector3 p = session.ToWorld(x, y);
+            if (!float.IsNaN(houseLevel)) p.y = houseLevel;
+            return p;
+        }
+
         private void Slab(double x0, double y0, double x1, double y1, float from, float to, Material m)
         {
             if (to <= from || x1 <= x0 || y1 <= y0) return;
+            if (session.Sim.World.Mesas.Length > 0 && !float.IsNaN(houseLevel))
+            {
+                Static(Shapes.LevelFootprint(session.Sim.World, x0, y0, x1, y1, from, to, houseLevel, from <= 0.05f), Vector3.zero, Quaternion.identity, Vector3.one, m);
+                return;
+            }
             // En pendiente el suelo y los zócalos siguen cada esquina, no solo el centro.
             if (session.Sim.World.Mesas.Length > 0)
             {
@@ -1352,6 +1382,8 @@ namespace Frente.Game
             // Suelo y zócalo comparten las cuatro alturas del núcleo: nada flota en una loma.
             Slab(h.X0, h.Y0, h.X1, h.Y1, -0.32f, 0.03f, stone);
             Slab(h.X0, h.Y0, h.X1, h.Y1, 0.03f, 0.05f, floor);
+            // Revisión 10: muros, huecos y aleros a la cota de la casa; el suelo de dentro sigue la ladera.
+            houseLevel = HouseLevel(h);
             foreach (Obstacle w in h.Walls())
             {
                 WallSlab(h, w.X0, w.Y0, w.X1, w.Y1, 0f, HouseWallHeight, exterior);
@@ -1410,6 +1442,8 @@ namespace Frente.Game
                     }
                 }
             }
+            // Los muebles siguen el suelo, no la cota.
+            houseLevel = float.NaN;
             if (furnish) Furnish(h, bench, cupboard);
             // Una mesa junto al muro norte de la casa oeste y su reflejo en la otra casa del Pueblo.
             if (table != null)
@@ -1419,6 +1453,7 @@ namespace Frente.Game
                 Static(table, session.ToWorld(middleX, backY) + Vector3.up * 0.03f, Quaternion.identity, new Vector3(1.9f, 0.83f, 0.8f), wood);
             }
             if (roof) MakeRoof(h);
+            houseLevel = float.NaN;
         }
 
         /// <summary>Alacena, banco y cántaros pegados a las paredes (menos de 0,3 m), lejos de las puertas y del centro.</summary>

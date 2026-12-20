@@ -80,7 +80,7 @@ namespace Frente.Game
             bool alongX = width >= depth;
             float span = (alongX ? depth : width) + 0.6f, length = (alongX ? width : depth) + 0.6f;
             Slab(h.X0 - 0.3, h.Y0 - 0.3, h.X1 + 0.3, h.Y1 + 0.3, eaves - 0.16f, eaves, vegaTiles);
-            Vector3 center = session.ToWorld((h.X0 + h.X1) / 2.0, (h.Y0 + h.Y1) / 2.0);
+            Vector3 center = AtLevel((h.X0 + h.X1) / 2.0, (h.Y0 + h.Y1) / 2.0);
             Static(Shapes.Prism, center + Vector3.up * eaves, Quaternion.Euler(0f, alongX ? 90f : 0f, 0f), new Vector3(span, span * pitch, length), vegaTiles);
         }
 
@@ -116,7 +116,7 @@ namespace Frente.Game
                 Slab(doorX - 1.5, h.Y1 - 0.28, doorX - 1.34, h.Y1 - 0.10, 0.04f, 2.35f, oldTimber);
                 Slab(doorX + 1.34, h.Y1 - 0.28, doorX + 1.5, h.Y1 - 0.10, 0.04f, 2.35f, oldTimber);
                 Slab(doorX - 1.9, h.Y1 + 0.03, doorX + 1.9, h.Y1 + 0.72, 0.01f, 0.10f, stone);
-                Vector3 oculus = session.ToWorld(doorX, h.Y1 + 0.04) + Vector3.up * 4.7f;
+                Vector3 oculus = AtLevel(doorX, h.Y1 + 0.04) + Vector3.up * 4.7f;
                 Static(Shapes.Hex, oculus, Quaternion.Euler(90f, 0f, 0f), new Vector3(1.5f, 0.08f, 1.5f), warmStucco);
                 Static(Shapes.Hex, oculus - Vector3.forward * 0.03f, Quaternion.Euler(90f, 0f, 0f), new Vector3(1.0f, 0.06f, 1.0f), dark);
                 // Dos ventanas altas, sin cerrar la portada.
@@ -200,7 +200,7 @@ namespace Frente.Game
             }
             if (front == null) return;
             DoorFace(h, front, out double fx, out double fy, out Vector3 n, out Vector3 along);
-            Vector3 door = session.ToWorld(fx, fy);
+            Vector3 door = AtLevel(fx, fy);
             Quaternion face = Quaternion.LookRotation(n);
             // Letrero sobre la puerta de la Plaza, bajo el balcón; mira hacia fuera.
             PlaceSign("TownHallSign", door + n * 0.03f + Vector3.up * 2.79f, Quaternion.LookRotation(-n));
@@ -404,8 +404,11 @@ namespace Frente.Game
             {
                 string landmark = VegaLandmark(h);
                 bool townHall = landmark == "Ayuntamiento";
+                // Revisión 10: los recrecidos, aleros y piezas de fachada van a la cota de la casa.
+                houseLevel = HouseLevel(h);
                 if (landmark == "Iglesia") VegaChurch(h, bench);
                 if (townHall) VegaTownHall(h);
+                houseLevel = float.NaN;
                 if (landmark == "Cortijo" || landmark == "Taller" || landmark == "Almazara")
                 {
                     VegaWorkshopEntry(h, landmark);
@@ -660,16 +663,59 @@ namespace Frente.Game
             if (landmark == "Iglesia" || landmark == "Ayuntamiento") return;
             double x = (house.X0 + house.X1) / 2.0;
             double y = (house.Y0 + house.Y1) / 2.0;
-            float pitch = house.Doors.Length == 0 ? 0.17f : 0.24f;
+            double width = house.X1 - house.X0, depth = house.Y1 - house.Y0;
+            int seed = (int)(house.X0 * 31.0 + house.Y0 * 17.0);
+            bool closed = house.Doors.Length == 0;
+            Material facade = VegaFacade(house, landmark);
+            Material dark = Paint(new Color(0.12f, 0.11f, 0.10f));
+            // Revisión 10: no todas las casas son la misma caja. Las de la Plaza, la escuela, el puesto de socorro y
+            // muchas casas grandes con puerta tienen planta alta; corrales y fachadas cerradas, una sola.
+            bool twoStoreys = !closed && (VegaPlazaFacade(house) || landmark == "Escuela" || landmark == "Puesto de Socorro"
+                || (width * depth >= 110.0 && seed % 3 != 0));
+            float wallTop = twoStoreys ? 6.0f : HouseWallHeight;
+            if (twoStoreys)
+            {
+                VegaUpperWalls(house, HouseWallHeight, wallTop, facade);
+                // Imposta de piedra que marca el forjado; ventanas altas con contraventanas fuera de las puertas.
+                Slab(house.X0 - 0.05, house.Y0 - 0.05, house.X1 + 0.05, house.Y1 + 0.05, HouseWallHeight - 0.08f, HouseWallHeight + 0.04f, stone);
+                for (int edge = 0; edge < 4; edge++)
+                {
+                    double start = edge < 2 ? house.Y0 : house.X0;
+                    double length = house.EdgeLength(edge);
+                    int count = Mathf.Max(1, (int)(length / 3.6));
+                    for (int k = 0; k < count; k++) VegaUpperWindow(house, edge, start + (k + 0.5) * length / count, dark);
+                }
+            }
+            // Techo de vigas por dentro: el tejado es un prisma cerrado y desde dentro no debe verse el cielo.
+            if (!closed) Slab(house.X0 + 0.4, house.Y0 + 0.4, house.X1 - 0.4, house.Y1 - 0.4, HouseWallHeight - 0.12f, HouseWallHeight - 0.04f, oldTimber);
+            // Cornisa bajo el alero: madera en las casas de labor, piedra en las de la Plaza y las de dos plantas.
+            Material cornice = twoStoreys || VegaPlazaFacade(house) ? stone : oldTimber;
+            Slab(house.X0 - 0.1, house.Y0 - 0.1, house.X1 + 0.1, house.Y1 + 0.1, wallTop - 0.2f, wallTop, cornice);
+            // Sillares en las esquinas de las casas de cal y de adobe: aristas limpias y verticales.
+            if (facade == vegaLime || facade == vegaAdobe)
+            {
+                foreach (double[] c in new[] { new[] { house.X0, house.Y0 }, new[] { house.X1, house.Y0 }, new[] { house.X1, house.Y1 }, new[] { house.X0, house.Y1 } })
+                {
+                    double ix = c[0] == house.X0 ? 1.0 : -1.0, iy = c[1] == house.Y0 ? 1.0 : -1.0;
+                    double ax = System.Math.Min(c[0] - ix * 0.05, c[0] + ix * 0.34), bx = System.Math.Max(c[0] - ix * 0.05, c[0] + ix * 0.34);
+                    double ay = System.Math.Min(c[1] - iy * 0.05, c[1] + iy * 0.34), by = System.Math.Max(c[1] - iy * 0.05, c[1] + iy * 0.34);
+                    Slab(ax, ay, bx, by, 0.9f, wallTop - 0.2f, stone);
+                }
+            }
+            float pitch = closed ? 0.17f : 0.2f + (seed % 3) * 0.03f;
             if (landmark == "Escuela" || landmark == "Cortijo") pitch = 0.21f;
             if (landmark == "Taller") pitch = 0.16f;
             if (landmark == "Almazara") pitch = 0.29f;
-            VegaRoof(house, HouseWallHeight + 0.12f, pitch);
-            float peak = (float)System.Math.Min(house.X1 - house.X0, house.Y1 - house.Y0) * pitch;
-            if (house.Doors.Length > 0)
+            VegaRoof(house, wallTop + 0.12f, pitch);
+            float peak = (float)(System.Math.Min(width, depth) + 0.6) * pitch;
+            if (!closed)
             {
-                Vector3 cap = session.ToWorld(x, y) + Vector3.up * (HouseWallHeight + peak + 0.34f);
-                Static(Shapes.Cube, cap - Vector3.up * 0.41f, Quaternion.identity, new Vector3(0.53f, 0.82f, 0.52f), warmStucco);
+                // Chimenea sobre la cumbrera, desplazada hacia un hastial según la casa.
+                bool alongX = width >= depth;
+                double shift = (seed % 2 == 0 ? 0.25 : -0.25) * (alongX ? width : depth);
+                double chimneyX = alongX ? x + shift : x, chimneyY = alongX ? y : y + shift;
+                Vector3 cap = AtLevel(chimneyX, chimneyY) + Vector3.up * (wallTop + 0.12f + peak + 0.2f);
+                Static(Shapes.Cube, cap - Vector3.up * 0.5f, Quaternion.identity, new Vector3(0.53f, 1.0f, 0.52f), warmStucco);
                 Static(Shapes.Cube, cap, Quaternion.identity, new Vector3(0.68f, 0.11f, 0.67f), stone);
             }
         }

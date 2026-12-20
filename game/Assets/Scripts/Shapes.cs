@@ -326,6 +326,38 @@ namespace Frente.Game
             return Faceted("Huella sobre el relieve", Outward(corners, new Vector3((float)(x0 + x1) / 2f, (bottom + top) / 2f, (float)(world.Height - (y0 + y1) / 2f))));
         }
 
+        /// <summary>
+        /// Huella nivelada: la cara superior a la cota fija 'level' + top; la inferior sigue el terreno si
+        /// 'groundBottom' (muros que bajan hasta la ladera) o también a la cota. Así una casa en pendiente tiene
+        /// aleros horizontales y jambas verticales, y su zócalo asoma más por el lado bajo.
+        /// </summary>
+        public static Mesh LevelFootprint(Frente.Core.World world, double x0, double y0, double x1, double y1, float bottom, float top, float level, bool groundBottom)
+        {
+            Vector3[] points = new[]
+            {
+                Leveled(world, x0, y0, bottom, level, groundBottom), Leveled(world, x1, y0, bottom, level, groundBottom),
+                Leveled(world, x1, y1, bottom, level, groundBottom), Leveled(world, x0, y1, bottom, level, groundBottom),
+                new Vector3((float)x0, level + top, (float)(world.Height - y0)), new Vector3((float)x1, level + top, (float)(world.Height - y0)),
+                new Vector3((float)x1, level + top, (float)(world.Height - y1)), new Vector3((float)x0, level + top, (float)(world.Height - y1))
+            };
+            List<Vector3> corners = new List<Vector3>();
+            corners.Add(points[4]); corners.Add(points[5]); corners.Add(points[6]); corners.Add(points[4]); corners.Add(points[6]); corners.Add(points[7]);
+            corners.Add(points[0]); corners.Add(points[2]); corners.Add(points[1]); corners.Add(points[0]); corners.Add(points[3]); corners.Add(points[2]);
+            for (int side = 0; side < 4; side++)
+            {
+                int next = (side + 1) % 4;
+                corners.Add(points[side]); corners.Add(points[next]); corners.Add(points[next + 4]);
+                corners.Add(points[side]); corners.Add(points[next + 4]); corners.Add(points[side + 4]);
+            }
+            return Faceted("Huella nivelada", Outward(corners, new Vector3((float)(x0 + x1) / 2f, level + (bottom + top) / 2f, (float)(world.Height - (y0 + y1) / 2f))));
+        }
+
+        private static Vector3 Leveled(Frente.Core.World world, double x, double y, float lift, float level, bool groundBottom)
+        {
+            float h = groundBottom ? (float)world.Ground(x, y) + lift : level + lift;
+            return new Vector3((float)x, h, (float)(world.Height - y));
+        }
+
         private static Vector3 Point(Frente.Core.World world, double x, double y, float lift)
         {
             return new Vector3((float)x, (float)world.Ground(x, y) + lift, (float)(world.Height - y));
