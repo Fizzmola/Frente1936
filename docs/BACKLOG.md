@@ -82,6 +82,7 @@
 | F03-043 | HECHA | 2 | NORMAL | Diagnóstico de indecisión de la IA: vueltas rápidas por pareja de acciones | F03-042 | — |
 | F03-045 | PENDIENTE | 2 | COMPLEJO | Reducir la indecisión rápida de la IA sin tocar transporte ni obras | F03-043 | — |
 | F03-044 | HECHA | 1 | COMPLEJO | Vega entera: entrada este, fases de la Ofensiva sostenidas y coberturas por zona | F03-042 | — |
+| F03-046 | HECHA | 1 | COMPLEJO | Vega revisión 10: terrazas, casas niveladas, cubiertas y alturas distintas | F03-044 | — |
 
 ## F01-001 · Proyecto mínimo del primer motor
 

@@ -5754,6 +5754,68 @@
         }
       ],
       "notas": ""
+    },
+    {
+      "id": "F03-046",
+      "titulo": "Vega revisión 10: terrazas, casas niveladas, cubiertas y alturas distintas",
+      "prioridad": 1,
+      "dependencias": [
+        "F03-044"
+      ],
+      "perfil": "COMPLEJO",
+      "objetivo": "Casas sin deformaciones ni tejados desencajados, interiores con techo y siluetas variadas; terreno coherente con el núcleo.",
+      "fuera_de_alcance": "Nuevos recursos externos, muros de corral que cambien la navegación.",
+      "archivos_previstos": [
+        "src/Frente.Core/World.cs",
+        "game/Assets/Scripts/Shapes.cs",
+        "game/Assets/Scripts/BattlefieldView.cs",
+        "game/Assets/Scripts/BattlefieldView.Vega.cs",
+        "game/Assets/StreamingAssets/Scenarios/"
+      ],
+      "pruebas": [
+        [
+          "dotnet",
+          "test",
+          "tests/Frente.Core.Tests"
+        ],
+        [
+          "dotnet",
+          "build",
+          "tests/Unity.CompileCheck"
+        ]
+      ],
+      "aceptacion": [
+        {
+          "tipo": "pruebas",
+          "texto": "Desnivel dentro de cada casa ≤ 0,15 m; suite completa; partidas 57–62 terminan."
+        },
+        {
+          "tipo": "revision",
+          "texto": "Ruta de Play de docs/evidence/vega-revision10-casas.md sin deformaciones ni uniones mal resueltas."
+        }
+      ],
+      "estado": "HECHA",
+      "intentos": {
+        "total": 1,
+        "correctivos": 1
+      },
+      "rama": "task/vega-casas-rehechas",
+      "bloqueos": [],
+      "revisiones": [
+        "Ruta de Play de docs/evidence/vega-revision10-casas.md sin deformaciones ni uniones mal resueltas."
+      ],
+      "evidencia": [
+        {
+          "fecha": "2026-12-20T16:00:00+01:00",
+          "intento": 1,
+          "agente": "Claude Code (pc, interactiva)",
+          "modelo_observado": "claude-opus-5-5",
+          "clase": "DONE",
+          "motivo": "",
+          "resumen": "Desnivel por casa 5 m → 0,12 m; 9 de 20 casas con planta alta; techo interior; camino del puesto de socorro; 175/175; Conquista 4–2 y Ofensiva 4–2."
+        }
+      ],
+      "notas": ""
     }
   ]
 }

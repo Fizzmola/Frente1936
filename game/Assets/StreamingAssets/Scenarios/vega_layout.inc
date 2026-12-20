@@ -79,6 +79,9 @@ street 164 126 160 145 3 path
 # como los republicanos por la era. Queda a 5 m de la Ronda para no solaparse con ella.
 street 222 82.8 160 82.8 5.5 road
 street 160 82.8 118 82.8 5.5 road
+# Revisión 10: camino del puesto de socorro desde la Ronda hasta su puerta norte (antes, ninguna puerta tocaba calle).
+street 120 121.5 134 121.5 2.2 path
+street 134 121.5 134 123.5 2.2 path
 # Carros y pretiles a los lados de la calle este: cobertura para quien llega desde la base nacional.
 cover 140 86 3 1
 cover 152 78.5 3 1

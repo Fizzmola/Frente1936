@@ -98,3 +98,7 @@ En Ofensiva, el despliegue defensor de la Plaza pasó de x=160 a x=148 en la man
 2. **Desde la Era.** Gira al norte por los corrales, pasa por el Callejón de la Iglesia y atraviesa el cortijo en dirección al taller. Sal por el banco de trabajo hacia la calle este. Comprueba que se distingue el acceso de la tercera puerta.
 3. **Desde la Huerta.** Vuelve por la Ronda hasta el patio de la almazara. Entra por el oeste, rodea la prensa y sal hacia la calle este. Repite a pie desde la Era por el pasaje de labor.
 4. **F6 y F10.** Revisa el aspecto desde el suelo, el contraste de los tres interiores nuevos y la continuidad visual de adoquines, tierra y umbrales. La comprobación de Play sigue pendiente por ADR 0005.
+
+## Revisión 10: casas asentadas y cubiertas
+
+Terrazas bajo las casas de la ladera, muros y tejados a cota, planta alta en 9 casas y techo interior. Detalle por edificio y ruta de Play: [vega-revision10-casas.md](evidence/vega-revision10-casas.md).
