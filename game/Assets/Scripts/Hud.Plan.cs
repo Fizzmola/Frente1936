@@ -75,6 +75,9 @@ namespace Frente.Game
                     }
                 }
             }
+            if (GameSession.MediterraneanVillage(session.Scenario))
+                foreach (StreetSegment street in world.Streets)
+                    if (street.Area == "exterior") Look.PlanStreet(street, v.Area.x, v.Area.y, v.K);
             foreach (Obstacle o in world.Obstacles)
             {
                 if (o.Open && !o.PedestrianOnly) continue;
@@ -112,7 +115,7 @@ namespace Frente.Game
                 if (!s.Active && !v.Large) continue;
                 float r = (float)s.Radius * v.K;
                 Rect box = new Rect(v.X(s.X) - r, v.Y(s.Y) - r, r * 2f, r * 2f);
-                Look.Fill(box, SectorColor(s, v.Large ? 0.38f : 0.3f));
+                Look.Disc(v.X(s.X), v.Y(s.Y), r, SectorColor(s, v.Large ? 0.38f : 0.3f));
                 if (s.Active && TacticalPicture.Contested(sim, s))
                 {
                     // Disputado: marco que parpadea con el color de quien va ganando.

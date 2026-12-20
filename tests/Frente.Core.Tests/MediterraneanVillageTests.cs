@@ -25,7 +25,7 @@ namespace Frente.Core.Tests
             World world = sim.World;
             Assert.False(map.Config.Offensive);
             Assert.Equal(new[] { "Molino", "Plaza", "Huertas" }, world.Sectors.Select(sector => sector.Name));
-            Assert.All(world.Sectors, sector => Assert.Equal(world.Width / 2, sector.X));
+            Assert.All(world.Sectors, sector => Assert.InRange(Math.Abs(world.Width / 2 - sector.X), 0.0, 5.0));
             Assert.True(world.Sectors[0].Y < world.Sectors[1].Y && world.Sectors[1].Y < world.Sectors[2].Y);
             Assert.Equal(64, sim.Soldiers.Length);
             Assert.Equal(64, sim.Soldiers.Select(s => (s.X, s.Y)).Distinct().Count());
@@ -53,26 +53,39 @@ namespace Frente.Core.Tests
         {
             World world = Load().CreateWorld();
             Pathfinder finder = new Pathfinder(world);
-            foreach (var (ax, ay, bx, by) in new[] { (48, 30, 168, 30), (48, 88, 168, 88), (96, 40, 108, 58), (120, 40, 108, 58) })
+            foreach (var (ax, ay, bx, by) in new[] { (48, 30, 168, 31), (48, 91, 168, 88), (96, 40, 108, 58), (120, 40, 108, 58) })
             {
                 int[] route = finder.Find(world.CellAt(ax, ay), world.CellAt(bx, by), 1);
                 Assert.NotEmpty(route);
-                if (ay == 30 || ay == 88) Assert.All(route, cell => Assert.InRange(Math.Abs(world.CellY(cell) - ay), 0.0, 10.0));
+                if (ay == 30 || ay == 91) Assert.All(route, cell => Assert.InRange(Math.Abs(world.CellY(cell) - ay), 0.0, 12.0));
             }
 
-            Assert.True(world.Collides(108, 19)); // Molino
+            Assert.True(world.Collides(103, 19)); // Molino
             Assert.True(world.Collides(108, 68)); // Capilla
             Assert.True(world.Collides(102.4, 61.2)); // Pozo
             Assert.True(world.Collides(104.6, 58.6)); // Olivo
-            foreach (Obstacle obstacle in world.Obstacles)
-            {
-                Assert.Contains(world.Obstacles, other => obstacle.Tall == other.Tall
-                    && Math.Abs(other.X0 - (world.Width - obstacle.X1)) <= 0.02
-                    && Math.Abs(other.X1 - (world.Width - obstacle.X0)) <= 0.02
-                    && Math.Abs(other.Y0 - obstacle.Y0) < 0.001 && Math.Abs(other.Y1 - obstacle.Y1) < 0.001);
-            }
             Assert.Empty(Geometry.RoadProblems(world, world.Streets));
             Assert.Empty(Geometry.DuplicateRoads(world.Streets));
+        }
+
+        [Fact]
+        public void TheIrrigationChannelSeparatesTheFieldsAndHasThreeWalkableBridges()
+        {
+            Scenario map = Load();
+            World world = map.CreateWorld();
+            Assert.Equal(3, map.Dresses.Count(d => d.Kind == "footbridge"));
+            foreach (double x in new[] { 82.5, 108.0, 133.5 })
+            {
+                Assert.True(world.WalkableLine(x, 84.5, x, 91.0));
+                Assert.False(world.IsTruckFree(world.CellAt(x, 87.5)));
+            }
+            foreach (double x in new[] { 74.0, 95.0, 120.0, 142.0 })
+            {
+                Assert.True(world.Collides(x, 87.5));
+                Assert.False(world.WalkableLine(x, 84.5, x, 91.0));
+            }
+            foreach (StreetSegment route in world.Streets.Where(s => s.Area != "exterior"))
+                Assert.True(world.WalkableLine(route.Ax, route.Ay, route.Bx, route.By));
         }
 
         [Fact]

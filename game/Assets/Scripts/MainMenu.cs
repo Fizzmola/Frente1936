@@ -391,6 +391,9 @@ namespace Frente.Game
                     Look.Fill(new Rect(ox + (float)m.X * k - rad, oy + (float)m.Y * k - rad, rad * 2f, rad * 2f), new Color(0.75f, 0.68f, 0.5f, 0.12f));
                 }
             }
+            if (GameSession.MediterraneanVillage(s))
+                foreach (StreetSegment street in preview.Streets)
+                    if (street.Area == "exterior") Look.PlanStreet(street, ox, oy, k);
             foreach (Obstacle o in preview.Obstacles)
             {
                 Color tone = o.Water ? new Color(0.24f, 0.38f, 0.48f) : o.Tall ? new Color(0.25f, 0.2f, 0.15f) : new Color(0.4f, 0.34f, 0.24f);
@@ -401,15 +404,7 @@ namespace Frente.Game
                 float cx = ox + (float)sec.X * k;
                 float cy = oy + (float)sec.Y * k;
                 float rad = (float)sec.Radius * k;
-                const int rows = 20;
-                float step = rad * 2f / rows;
-                for (int row = 0; row < rows; row++)
-                {
-                    float y = (row + 0.5f) * step - rad;
-                    float halfWidth = Mathf.Sqrt(rad * rad - y * y);
-                    Look.Fill(new Rect(cx - halfWidth, cy + y - step / 2f, halfWidth * 2f, step),
-                        new Color(1f, 1f, 1f, 0.18f));
-                }
+                Look.Disc(cx, cy, rad, new Color(1f, 1f, 1f, 0.18f));
                 Look.Text(new Rect(cx - 30f, cy - 12f, 60f, 24f), sec.Name, Look.Center, Color.white);
             }
             Look.Frame(r, new Color(0f, 0f, 0f, 0.6f), 2f);

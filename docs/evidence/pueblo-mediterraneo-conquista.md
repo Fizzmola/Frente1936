@@ -1,32 +1,26 @@
-# Pueblo Mediterráneo · segundo trazado de Conquista
+# Pueblo Mediterráneo · carretera, mercado y acequia
 
-**Entrada:** JUGAR en Alfa 0.5.0. El mapa también aparece en Partida personalizada. [Planta del núcleo](../img/pueblo_mediterraneo_planta.png).
+**Entrada:** JUGAR en Alfa 0.5.0, Conquista 32 contra 32. [Planta del núcleo](../img/pueblo_mediterraneo_planta.png).
 
 | Sector | Coordenadas | Recorrido |
 |---|---|---|
-| Molino | (108, 27) | Camino norte, caseríos de la era y salida a la Plaza por dos senderos |
-| Plaza | (108, 58) | Calle central, pozo y capilla, con callejones a ambos lados |
-| Huertas | (108, 98) | Acceso sur, bancales bajos y dos almacenes por los que se puede atravesar |
+| Molino | (103, 28) | Camino de carros desde la carretera, explanada del molino y dos senderos hacia el pueblo |
+| Plaza | (108, 58) | Carretera de oeste a este, mercado junto al pozo y capilla al fondo |
+| Huertas | (113, 99) | Camino de servicio al sur, bancales y almacenes. Tres puentes peatonales cruzan la acequia hacia el pueblo |
 
-Las tres banderas quedan equidistantes de las líneas de aparición oeste y este. Se comprueba que las 64 plazas son distintas, están fuera de las zonas de captura, quedan inicialmente fuera del alcance de disparo rival y tienen camino a cada bandera. Las diez casas de labor tienen dos puertas y un recorrido probado entre ellas.
+Las rutas norte y sur salen de la carretera y vuelven a ella. Los almacenes de la salida sur de la Plaza tienen recorridos marcados por dentro y puertas hacia el camino y hacia el patio. Las diez casas transitables conservan dos salidas practicables. Los obstáculos del mercado y el molino proceden de las huellas de las mallas. [Escena original y licencia](../ASSET_LICENSES.md#pueblo-mediterraneo--casco-de-cal-plaza-y-molino).
 
-El casco CC0 se desplazó hacia el centro, con el molino al norte, más caseríos junto a los accesos y olivos con huella de colisión. Se quitaron los paños del antiguo muelle. Las 66 huellas del modelo exportado se cotejaron con el escenario. Se añadió relieve a los accesos y se cambió la capa de tierra y las parcelas. Las partidas guardadas con el trazado anterior usan sus propias huellas para el dibujo provisional. [Origen y licencia](../ASSET_LICENSES.md#pueblo-mediterraneo--casco-de-cal-plaza-y-molino).
+El mapa táctico, el despliegue y la vista de mapas muestran los caminos, el cauce y las zonas circulares de captura. Se verificaron los tres puentes a pie, el bloqueo en el cauce entre ellos y el camino desde cada uno de los 64 puntos de aparición hasta cada bandera. Los dos equipos quedan inicialmente fuera del alcance de tiro del rival. Se comprobaron 265.725 muestras de las cintas de camino sin puntos enterrados.
 
 ## Resultados en el núcleo
 
-Reservas iguales de 160 por bando. Las primeras capturas promedian entre 39 y 53 segundos.
+Las 48 partidas terminaron con 160 refuerzos por bando.
 
 | Semillas | Republicanos | Nacionales | Terminadas |
 |---|---:|---:|---:|
-| 57–80 | 10 | 14 | 24/24 |
-| 81–104 | 13 | 11 | 24/24 |
+| 57–80 | 12 | 12 | 24/24 |
+| 81–104 | 11 | 13 | 24/24 |
 | **Total** | **23** | **25** | **48/48** |
-
-| Sector | Partidas con al menos una captura de cada bando |
-|---|---:|
-| Molino | 33/48 |
-| Plaza | 32/48 |
-| Huertas | 41/48 |
 
 ```powershell
 dotnet run --project src/Frente.Headless -c Release -- game/Assets/StreamingAssets/Scenarios/pueblo_mediterraneo.scenario 57 48
@@ -34,8 +28,4 @@ dotnet test tests/Frente.Core.Tests
 dotnet build tests/Unity.CompileCheck
 ```
 
-La malla de 291.972 triángulos usa 12 grupos de material. Se verificaron los índices, las coordenadas y la orientación de las superficies horizontales. La compilación de firmas de Unity dio 0 errores y 0 avisos. Quedan por validar el aspecto, el rendimiento y el recorrido a pie en el editor. En cámara libre, F6 muestra la Plaza, F7 la vista general, F8 el Molino y F10 las Huertas.
-
-## Revisión de presentación
-
-Se localizaron 2.148 muestras enterradas de 51.488 en los caminos, con una profundidad máxima de 0,258 m. Ahora cada cinta sigue los triángulos visibles del terreno. Se comprobó la interpolación de las cintas corregidas en 251.750 muestras, sin puntos enterrados. Los postes siguen la cota local y se omiten al coincidir con una colisión. La tela se orienta en diagonal para verse desde ambos accesos y la vista de mapas usa círculos de captura.
+La compilación de firmas de Unity dio 0 errores y 0 avisos. El aspecto, el rendimiento y el recorrido a pie en Unity siguen pendientes. En cámara libre, F6 muestra la Plaza, F7 la vista general, F8 el Molino y F10 las Huertas.

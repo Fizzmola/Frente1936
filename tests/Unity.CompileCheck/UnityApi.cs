@@ -269,6 +269,7 @@ namespace UnityEngine
         public static Matrix4x4 identity { get { return default(Matrix4x4); } }
         public static Matrix4x4 Scale(Vector3 v) { return default(Matrix4x4); }
         public static Matrix4x4 TRS(Vector3 pos, Quaternion q, Vector3 s) { return default(Matrix4x4); }
+        public static Matrix4x4 operator *(Matrix4x4 left, Matrix4x4 right) { return default(Matrix4x4); }
     }
     public struct Color : IEquatable<Color>
     {

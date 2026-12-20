@@ -124,21 +124,25 @@ for (const nodeId of scene.nodes[assembly].children) {
         exportPlacement(nodeId, { ...node, translation: [0, 0, -13.5] }, 0, false);
     } else if (number === 119 || number === 120) {
         const [x, y, z] = node.translation;
-        exportPlacement(nodeId, { ...node, translation: [x + 26, y, z + 44] }, -0.59, false);
+        exportPlacement(nodeId, { ...node, translation: [x + 21, y, z + 44] }, -0.59, false);
+    } else if (number === 126 || number === 127 || number === 145) {
+        const [x, y, z] = node.translation;
+        // Puesto del mercado al pie de la capilla, junto al pozo.
+        exportPlacement(nodeId, { ...node, translation: [x + 3, y, z + 1.5] }, 0, false);
     } else if (number >= 96 && number < 177 && node.translation?.[0] < -1.5
         && ![98, 118, 121, 122, 123, 124, 125, 164, 165, 166, 175].includes(number)) {
         // Misma anchura, coberturas y accesos en ambos lados del pueblo.
         const lift = number >= 119 && number <= 125 ? -0.59 : 0;
         exportPlacement(nodeId, node, lift, false);
-        exportPlacement(nodeId, node, lift, true);
+        if (number !== 148) exportPlacement(nodeId, node, lift, true);
     }
 
     // Caseríos a los lados de los tres recorridos: prolongan el pueblo hasta el campo.
     const rows = {
-        96: [[-37, 45], [-48, 62]],
-        97: [[-34, 49], [-45, 50], [-48, 70]],
-        103: [[-20, 34], [-29, 82]],
-        104: [[-13, 17], [-16, 95]],
+        96: [[-37, 45], [-48, 64]],
+        97: [[-34, 48], [-45, 50], [-48, 70]],
+        103: [[-20, 34], [-29, 80]],
+        104: [[-13, 17], [-16, 97]],
         151: [[-44, 23], [-38, 29], [-33, 25], [-34, 35], [-42, 94], [-46, 100], [-37, 104], [-30, 101]],
         153: [[-8, 95], [-14, 102]],
     }[number] || [];

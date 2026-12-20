@@ -2,10 +2,10 @@
 version 1
 name Pueblo Mediterráneo 32 contra 32
 map Pueblo Mediterráneo
-about Tres posiciones en la misma línea del frente: molino al norte, plaza y capilla en el centro, huertas al sur. Los dos bandos llegan desde los extremos del valle.
-feature Tres banderas disputadas desde ambos lados
-feature Calles entre fachadas, corrales y diez edificios atravesables
-feature Caminos transversales para cambiar de sector entre coberturas
+about La carretera atraviesa el pueblo por el mercado. Al norte, el camino de carros sube al molino. Al sur, tres pasos sobre la acequia llevan al lavadero y las huertas.
+feature Plaza del mercado en el cruce de caminos
+feature Acequia con tres pasos y acceso a los bancales
+feature Casas de labor atravesables con puertas que dan a los caminos
 feature F6 Plaza · F7 Vista general · F8 Molino · F10 Huertas, en cámara libre
 
 size 216 120
@@ -31,8 +31,9 @@ mesa 48 117 6 19 2.6
 mesa 168 117 6 19 2.6
 
 # Camino del medio y dos calles rurales que cruzan el mapa.
-street 3 55 45 55 5 road
-street 45 55 62 55 5 road
+street 3 62 26 63 5 road
+street 26 63 45 58 5 road
+street 45 58 62 55 5 road
 street 62 55 79 53.5 4 road
 street 79 53.5 85 52 4 path
 street 85 52 98 52 4 path
@@ -40,30 +41,33 @@ street 98 52 118 52 4 path
 street 118 52 131 52 4 path
 street 131 52 137 53.5 4 path
 street 137 53.5 154 55 4 road
-street 154 55 171 55 5 road
-street 171 55 213 55 5 road
-street 7 28 30 27 3.5 path
-street 30 27 48 30 3.5 path
+street 154 55 171 52 5 road
+street 171 52 190 45 5 road
+street 190 45 213 43 5 road
+street 24 59 32 48 3.5 path
+street 32 48 38 38 3.5 path
+street 38 38 48 30 3.5 path
 street 48 30 58 31 3 path
 street 58 31 74 25 3 path
 street 74 25 96 26 3 path
 street 96 26 120 26 3 path
 street 120 26 142 25 3 path
 street 142 25 158 31 3 path
-street 158 31 168 30 3 path
-street 168 30 186 27 3.5 path
-street 186 27 209 28 3.5 path
-street 7 92 32 94 3.5 path
-street 32 94 48 88 3.5 path
-street 48 88 61 86 3 path
-street 61 86 84 89 3 path
-street 84 89 101 92 3 path
+street 158 31 174 32 3 path
+street 174 32 183 40 3 path
+street 183 40 184 44 3 path
+street 25 66 29 78 3.5 path
+street 29 78 38 89 3.5 path
+street 38 89 60 91 3.5 path
+street 60 91 82.5 92 3 path
+street 82.5 92 101 92 3 path
 street 101 92 115 92 3 path
-street 115 92 132 89 3 path
-street 132 89 155 86 3 path
-street 155 86 168 88 3 path
-street 168 88 184 94 3.5 path
-street 184 94 209 92 3.5 path
+street 115 92 133.5 92 3 path
+street 133.5 92 155 90 3 path
+street 155 90 171 87 3 path
+street 171 87 183 78 3.5 path
+street 183 78 190 62 3.5 path
+street 190 62 193 48 3.5 path
 # Pasos entre el molino y la plaza, y por detrás de la capilla.
 street 96 28 96 39 2.4 path
 street 96 39 100 48 2.4 path
@@ -72,9 +76,37 @@ street 120 28 120 39 2.4 path
 street 120 39 116 48 2.4 path
 street 116 48 116 50 2.4 path
 street 97 72 97 82 2.4 path
-street 97 82 103 89 2.4 path
+street 97 82 97 84 2.4 path
+street 97 84 106 86 2.4 path
 street 119 72 119 82 2.4 path
-street 119 82 113 89 2.4 path
+street 119 82 119 84 2.4 path
+street 119 84 110 86 2.4 path
+
+# Accesos a la parcela del molino y pasos sobre la acequia.
+street 103 21 103 24 2.5 path
+street 82.5 83 82.5 90.5 2.3 path
+street 108 86 108 90.5 2.3 path
+street 133.5 83 133.5 90.5 2.3 path
+
+# Los umbrales enlazan las casas de labor con el camino, el patio y la calle de detrás.
+street 70 56.5 70 62 2.1 path
+street 70 62 70 65 2.1 path threshold
+street 70 65 70 73 2.1 path interior
+street 70 73 70 76 2.1 path threshold
+street 70 76 70 83 2.1 path
+street 146 56.5 146 62 2.1 path
+street 146 62 146 65 2.1 path threshold
+street 146 65 146 73 2.1 path interior
+street 146 73 146 76 2.1 path threshold
+street 146 76 146 83 2.1 path
+
+water 69 86 12 3.5
+water 84 86 22.5 3.5
+water 109.5 86 22.5 3.5
+water 135 86 15 3.5
+dress footbridge 81 85 3 5.5
+dress footbridge 106.5 85 3 5.5
+dress footbridge 132 85 3 5.5
 
 # Casas de labor del norte.
 house 57 16 9 9 x0@4 x1@4
@@ -91,13 +123,13 @@ house 82 98 7 9 x0@4.5 x1@4.5
 house 127 98 7 9 x0@4.5 x1@4.5
 
 # Bancales y corrales: cobertura baja en los huertos, tapias altas en los cambios de ruta.
-wall 35 33 1.4 11
-wall 179.6 33 1.4 11
-wall 35 77 1.4 11
-wall 179.6 77 1.4 11
-wall 28 37 0.9 6
-wall 187.1 37 0.9 6
-wall 27 72 0.9 6
+wall 35 28 1.4 8
+wall 179.6 25 1.4 8
+wall 35 71 1.4 10
+wall 179.6 66 1.4 10
+wall 28 36 0.9 6
+wall 187.1 35 0.9 5
+wall 23 72 0.9 6
 wall 188.1 72 0.9 6
 wall 52 62 0.9 9
 wall 163.1 62 0.9 9
@@ -105,16 +137,16 @@ wall 79 67 0.8 7
 wall 136.2 67 0.8 7
 wall 93 98 0.7 8
 wall 122.3 98 0.7 8
-cover 99 22 4 0.8
+cover 96 22 4 0.8
 cover 113 22 4 0.8
 cover 98 32 5 0.8
 cover 113 32 5 0.8
 cover 41 22 5 0.8
 cover 170 22 5 0.8
 cover 20 48 4 0.8
-cover 192 48 4 0.8
-cover 22 63 4 0.8
-cover 190 63 4 0.8
+cover 198 51 4 0.8
+cover 18 70 4 0.8
+cover 196 62 4 0.8
 cover 45 95 4 0.8
 cover 167 95 4 0.8
 cover 85 22 5 0.8
@@ -129,8 +161,8 @@ cover 103 64 2 0.8
 cover 111 64 2 0.8
 cover 58 77 5 0.9
 cover 153 77 5 0.9
-cover 73 91 5 0.8
-cover 138 91 5 0.8
+cover 73 95 5 0.8
+cover 138 95 5 0.8
 cover 101 96 4 0.8
 cover 111 96 4 0.8
 cover 95 108 7 0.8
@@ -145,16 +177,17 @@ dress field 159 93 16 12
 dress field 73 104 31 11
 dress field 112 104 31 11
 
-sector Molino 108 27 8
+sector Molino 103 28 7
 sector Plaza 108 58 8
-sector Huertas 108 98 8
-landmark 108 19 Molino
+sector Huertas 113 99 7
+landmark 103 19 Molino
 landmark 108 68 Capilla
+landmark 108 87.5 Acequia
 landmark 87 103 Almacén
 landmark 129 103 Almacén
 camera Plaza 107 53 1.7 0 0
 camera Pueblo 108 6 57 0 45
-camera Molino 111 29 1.7 195 0
+camera Molino 106 28 1.7 195 0
 camera Huertas 108 86 1.7 0 0
 
 mode conquest

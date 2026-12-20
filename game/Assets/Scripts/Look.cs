@@ -1,5 +1,7 @@
 ﻿using UnityEngine;
 
+using Frente.Core;
+
 namespace Frente.Game
 {
     /// <summary>
@@ -142,6 +144,34 @@ namespace Frente.Game
             GUI.color = new Color(color.r, color.g, color.b, color.a * before.a);
             GUI.DrawTexture(area, Texture2D.whiteTexture);
             GUI.color = before;
+        }
+
+        public static void Disc(float x, float y, float radius, Color color)
+        {
+            const int rows = 20;
+            float step = radius * 2f / rows;
+            for (int row = 0; row < rows; row++)
+            {
+                float dy = (row + 0.5f) * step - radius;
+                float halfWidth = Mathf.Sqrt(radius * radius - dy * dy);
+                Fill(new Rect(x - halfWidth, y + dy - step / 2f, halfWidth * 2f, step), color);
+            }
+        }
+
+        public static void PlanStreet(StreetSegment street, float mapX, float mapY, float scale)
+        {
+            float x = mapX + (float)street.Ax * scale;
+            float y = mapY + (float)street.Ay * scale;
+            float dx = (float)(street.Bx - street.Ax), dy = (float)(street.By - street.Ay);
+            float width = Mathf.Max(1f, (float)street.Width * scale);
+            Matrix4x4 original = GUI.matrix;
+            // Componer en coordenadas del HUD conserva su escala y su origen.
+            GUI.matrix = original * Matrix4x4.TRS(new Vector3(x, y, 0f),
+                Quaternion.Euler(0f, 0f, Mathf.Atan2(dy, dx) * Mathf.Rad2Deg), Vector3.one);
+            Color color = street.Kind == "road" ? new Color(0.78f, 0.68f, 0.48f, 0.85f)
+                : new Color(0.75f, 0.66f, 0.48f, 0.5f);
+            Fill(new Rect(0f, -width / 2f, (float)street.Length * scale, width), color);
+            GUI.matrix = original;
         }
 
         public static void FadeRight(Rect area, float alpha)

@@ -8,17 +8,17 @@ wall 68.48 42.53 5.05 4.49
 # 096-cube-house-wide reflejado
 wall 142.48 42.53 5.05 4.49
 # 096-cube-house-wide
-wall 57.48 59.53 5.05 4.49
+wall 57.48 61.53 5.05 4.49
 # 096-cube-house-wide reflejado
-wall 153.48 59.53 5.05 4.49
+wall 153.48 61.53 5.05 4.49
 # 097-cube-house-medium
 wall 100.48 66.03 4.05 4.49
 # 097-cube-house-medium reflejado
 wall 111.48 66.03 4.05 4.49
 # 097-cube-house-medium
-wall 71.98 46.53 4.05 4.49
+wall 71.98 45.53 4.05 4.49
 # 097-cube-house-medium reflejado
-wall 139.98 46.53 4.05 4.49
+wall 139.98 45.53 4.05 4.49
 # 097-cube-house-medium
 wall 60.98 47.53 4.05 4.49
 # 097-cube-house-medium reflejado
@@ -40,9 +40,9 @@ wall 85.98 31.48 4.49 5.05
 # 103-cube-house-wide reflejado
 wall 125.53 31.48 4.49 5.05
 # 103-cube-house-wide
-wall 76.98 79.48 4.49 5.05
+wall 76.98 77.48 4.49 5.05
 # 103-cube-house-wide reflejado
-wall 134.53 79.48 4.49 5.05
+wall 134.53 77.48 4.49 5.05
 # 104-barrel-vault-roof-block
 wall 89.47 54.97 4.16 4.05
 # 104-barrel-vault-roof-block reflejado
@@ -52,9 +52,9 @@ wall 92.97 14.97 4.16 4.05
 # 104-barrel-vault-roof-block reflejado
 wall 118.87 14.97 4.16 4.05
 # 104-barrel-vault-roof-block
-wall 89.97 92.97 4.16 4.05
+wall 89.97 94.97 4.16 4.05
 # 104-barrel-vault-roof-block reflejado
-wall 121.87 92.97 4.16 4.05
+wall 121.87 94.97 4.16 4.05
 # 108-domed-chapel
 wall 105.47 65.60 5.05 5.02
 # 112-village-bread-oven
@@ -62,11 +62,13 @@ wall 86.30 56.49 2.41 2.22
 # 112-village-bread-oven reflejado
 wall 127.30 56.49 2.41 2.22
 # 119-windmill-tower
-wall 106.08 17.08 3.84 3.84
+wall 101.08 17.08 3.84 3.84
+# 126-taverna-serving-counter
+cover 114.40 63.22 2.60 1.57
+# 127-taverna-table
+cover 110.98 63.28 0.84 0.84
 # 148-wellhead
 cover 101.56 60.36 1.68 1.68
-# 148-wellhead reflejado
-cover 112.76 60.36 1.68 1.68
 # 149-stone-bench
 cover 97.96 59.09 2.83 0.68
 # 149-stone-bench reflejado

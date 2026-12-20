@@ -520,7 +520,7 @@ namespace Frente.Game
             bool importedVillage = mediterranean && DrawMediterraneanVillage(world);
             foreach (Obstacle water in world.Obstacles)
             {
-                if (water.Water) Water(water);
+                if (water.Water) Water(water, mediterranean);
             }
 
             // La Vega tiene su propio trazado (calles mayores, callejones y caminos); los demás, un camino por los sectores.
