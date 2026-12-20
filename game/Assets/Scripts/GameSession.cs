@@ -189,6 +189,11 @@ namespace Frente.Game
             return s.Name.StartsWith("Pueblo de la Vega", System.StringComparison.Ordinal);
         }
 
+        public static bool MediterraneanVillage(Scenario scenario)
+        {
+            return scenario.MapName == "Pueblo Mediterráneo" && !scenario.Config.Offensive;
+        }
+
         /// <summary>Batalla de bots detrás del menú, con otra semilla cada vez.</summary>
         public void StartBackground()
         {
@@ -197,7 +202,8 @@ namespace Frente.Game
             Scenario pick = all[0];
             foreach (Scenario s in all)
             {
-                if (MainVillage(s)) { pick = s; break; }
+                if (MediterraneanVillage(s)) { pick = s; break; }
+                if (MainVillage(s) && !MainVillage(pick)) pick = s;
             }
             pick.Config.Seed = new System.Random().Next(1, 999999);
             InMenu = true;

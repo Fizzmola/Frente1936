@@ -1,0 +1,162 @@
+// Convierte la escena CC0 en mallas estáticas por material y huellas del núcleo.
+// Uso: node tools/importar_pueblo_mediterraneo.mjs modelo.glb /ruta/al/modulo/sharp
+import { createRequire } from "node:module";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
+
+const require = createRequire(import.meta.url);
+const sharp = require(process.argv[3] || "sharp");
+const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const asset = path.join(root, "game/Assets");
+const source = await fs.readFile(process.argv[2]);
+if (source.toString("ascii", 0, 4) !== "glTF" || source.readUInt32LE(4) !== 2)
+    throw new Error("Se esperaba un GLB 2.0");
+const jsonEnd = 20 + source.readUInt32LE(12);
+const scene = JSON.parse(source.toString("utf8", 20, jsonEnd));
+const buffer = source.subarray(jsonEnd + 8);
+const groups = scene.materials.map(() => ({ points: [], indices: [] }));
+const footprints = [];
+
+function readAccessor(index) {
+    const accessor = scene.accessors[index];
+    const view = scene.bufferViews[accessor.bufferView];
+    const size = { SCALAR: 1, VEC2: 2, VEC3: 3 }[accessor.type];
+    const format = {
+        5122: [2, "readInt16LE", 32767],
+        5123: [2, "readUInt16LE", 65535],
+        5126: [4, "readFloatLE", 1],
+    }[accessor.componentType];
+    const [bytes, method, normalizer] = format;
+    const initial = (view.byteOffset || 0) + (accessor.byteOffset || 0);
+    const stride = view.byteStride || size * bytes;
+    return Array.from({ length: accessor.count }, (_, i) =>
+        Array.from({ length: size }, (_, j) => {
+            const value = buffer[method](initial + i * stride + j * bytes);
+            return accessor.normalized ? Math.max(-1, value / normalizer) : value;
+        }));
+}
+
+function transform(vector, node, normal) {
+    const [sx, sy, sz] = node.scale || [1, 1, 1];
+    const [dx, dy, dz] = normal ? [0, 0, 0] : node.translation || [0, 0, 0];
+    const [qx, qy, qz, qw] = node.rotation || [0, 0, 0, 1];
+    const [x, y, z] = normal
+        ? [vector[0] / sx, vector[1] / sy, vector[2] / sz]
+        : [vector[0] * sx, vector[1] * sy, vector[2] * sz];
+    const tx = 2 * (qy * z - qz * y);
+    const ty = 2 * (qz * x - qx * z);
+    const tz = 2 * (qx * y - qy * x);
+    return [
+        x + qw * tx + qy * tz - qz * ty + dx,
+        y + qw * ty + qz * tx - qx * tz + dy,
+        z + qw * tz + qx * ty - qy * tx + dz,
+    ];
+}
+
+function bake(nodeId, parents, bounds, lift, reflected, placement = scene.nodes[nodeId]) {
+    const node = placement;
+    const lineage = [node, ...parents];
+    if (node.mesh !== undefined) {
+        for (const primitive of scene.meshes[node.mesh].primitives) {
+            const group = groups[primitive.material];
+            const first = group.points.length / 8;
+            const positions = readAccessor(primitive.attributes.POSITION);
+            const normals = readAccessor(primitive.attributes.NORMAL);
+            const uv = primitive.attributes.TEXCOORD_0 === undefined
+                ? null : readAccessor(primitive.attributes.TEXCOORD_0);
+            for (let i = 0; i < positions.length; i++) {
+                const [x, y, z] = lineage.reduce((p, n) => transform(p, n, false), positions[i]);
+                const normal = lineage.reduce((p, n) => transform(p, n, true), normals[i]);
+                const magnitude = Math.hypot(...normal);
+                const point = [108 + (reflected ? -x : x), y + lift, z + 50];
+                group.points.push(...point, (reflected ? -normal[0] : normal[0]) / magnitude,
+                    normal[1] / magnitude, normal[2] / magnitude,
+                    uv ? uv[i][0] : 0, uv ? 1 - uv[i][1] : 0);
+                // Huella a altura peatonal, por debajo de vuelos, cubiertas y copas.
+                if (point[1] >= 0.02 && point[1] <= 1.65) {
+                    bounds[0] = Math.min(bounds[0], point[0]);
+                    bounds[1] = Math.min(bounds[1], 120 - point[2]);
+                    bounds[2] = Math.max(bounds[2], point[0]);
+                    bounds[3] = Math.max(bounds[3], 120 - point[2]);
+                }
+            }
+            const indices = readAccessor(primitive.indices);
+            for (let i = 0; i < indices.length; i += 3)
+                group.indices.push(first + indices[i][0], first + indices[i + (reflected ? 2 : 1)][0],
+                    first + indices[i + (reflected ? 1 : 2)][0]);
+        }
+    }
+    for (const child of node.children || []) bake(child, lineage, bounds, lift, reflected);
+}
+
+function exportPlacement(nodeId, node, lift, reflected) {
+    const bounds = [Infinity, Infinity, -Infinity, -Infinity];
+    bake(nodeId, [], bounds, lift, reflected, node);
+    const solid = /cube-house|taverna-front|barrel-vault|domed-chapel|windmill-tower|bell-wall|whitewashed-wall|cistern-dome|village-bread-oven/.test(node.name);
+    const cover = /wellhead|stone-planter|donkey-trough|stone-bench|serving-counter|taverna-table|wine-barrel-table/.test(node.name);
+    if (/olive-tree|fig-tree/.test(node.name)) {
+        const [x, , z] = node.translation;
+        const center = 108 + (reflected ? -x : x);
+        bounds.splice(0, 4, center - 0.24, 70 - z - 0.24, center + 0.24, 70 - z + 0.24);
+    } else if (!solid && !cover) {
+        return;
+    }
+    if (!bounds.every(Number.isFinite) || bounds[2] - bounds[0] < 0.15 || bounds[3] - bounds[1] < 0.15)
+        throw new Error("Huella inválida: " + node.name);
+    const [x0, y0, x1, y1] = bounds;
+    const rect = [x0, y0, x1 - x0, y1 - y0].map(value => value.toFixed(2)).join(" ");
+    footprints.push(`# ${node.name}${reflected ? " reflejado" : ""}\n${solid ? "wall" : "cover"} ${rect}`);
+}
+
+const [assembly] = scene.scenes[0].nodes;
+for (const nodeId of scene.nodes[assembly].children) {
+    const node = scene.nodes[nodeId];
+    const number = Number(node.name.slice(0, 3));
+    if (number < 56 && number !== 14) {
+        exportPlacement(nodeId, node, 0.045, false);
+    } else if (number === 108) {
+        exportPlacement(nodeId, { ...node, translation: [0, 0, -13.5] }, 0, false);
+    } else if (number >= 96 && number < 177 && node.translation?.[0] < -1.5
+        && ![98, 118, 164, 165, 166, 175].includes(number)) {
+        // Misma anchura, coberturas y accesos en ambos lados del pueblo.
+        const lift = number >= 119 && number <= 125 ? -0.59 : 0;
+        exportPlacement(nodeId, node, lift, false);
+        exportPlacement(nodeId, node, lift, true);
+    }
+}
+
+const resource = path.join(asset, "Resources/PuebloMediterraneo");
+await fs.mkdir(resource, { recursive: true });
+for (let i = 0; i < scene.images.length; i++) {
+    const view = scene.bufferViews[scene.images[i].bufferView];
+    const texture = buffer.subarray(view.byteOffset, view.byteOffset + view.byteLength);
+    await sharp(texture).png().toFile(path.join(resource, "superficie" + i + ".png"));
+}
+
+const pieces = [];
+for (let i = 0; i < groups.length; i++) {
+    const { points, indices } = groups[i];
+    if (indices.length === 0) continue;
+    const sourceMaterial = scene.materials[i].pbrMetallicRoughness;
+    const texture = sourceMaterial.baseColorTexture;
+    const imageIndex = texture === undefined ? -1 : scene.textures[texture.index].extensions.EXT_texture_webp.source;
+    const piece = Buffer.alloc(24 + (points.length + indices.length) * 4);
+    piece.writeInt32LE(points.length / 8, 0);
+    piece.writeInt32LE(indices.length, 4);
+    piece.writeInt32LE(imageIndex, 8);
+    for (let channel = 0; channel < 3; channel++) {
+        const value = sourceMaterial.baseColorFactor[channel];
+        piece.writeFloatLE(value <= 0.0031308 ? 12.92 * value : 1.055 * value ** (1 / 2.4) - 0.055, 12 + 4 * channel);
+    }
+    points.forEach((value, j) => piece.writeFloatLE(value, 24 + j * 4));
+    indices.forEach((value, j) => piece.writeInt32LE(value, 24 + (points.length + j) * 4));
+    pieces.push(piece);
+}
+const header = Buffer.alloc(8);
+header.write("PM01");
+header.writeInt32LE(pieces.length, 4);
+await fs.writeFile(path.join(resource, "casco.bytes"), gzipSync(Buffer.concat([header, ...pieces]), { level: 9 }));
+await fs.writeFile(path.join(asset, "StreamingAssets/Scenarios/pueblo_mediterraneo_casco.inc"),
+    "# Huellas CC0 del casco. Generado por tools/importar_pueblo_mediterraneo.mjs.\n" + footprints.join("\n") + "\n");

@@ -1,0 +1,98 @@
+# Pueblo ficticio, adaptado de Greek Island Village and Harbour (CC0).
+version 1
+name Pueblo Mediterráneo 32 contra 32
+map Pueblo Mediterráneo
+about Pueblo de interior con una plaza de cal y dos accesos rurales. Conquista de tres banderas para 32 contra 32.
+feature Plaza disputada entre dos objetivos laterales
+feature Rutas por los campos y por detrás de las casas
+feature Dos casas de labor por bando con salidas a ambos lados
+
+size 216 120
+base 10 206
+side 0 Republicanos
+side 1 Nacionales
+squadsize 8
+squad officer support rifle rifle rifle rifle medic assault
+squadvariant officer support rifle rifle rifle rifle engineer rifle
+squadvariant officer support rifle rifle rifle rifle medic assault
+squadvariant officer support rifle rifle rifle rifle sniper rifle
+pistols
+fieldkits
+
+include pueblo_mediterraneo_casco.inc
+
+# Camino principal y dos flanqueos. Las calles del casco vienen del modelo.
+street 5 69 44 69 5 road
+street 44 69 65 74 5 road
+street 65 74 80 74 4 path
+street 211 69 172 69 5 road
+street 172 69 151 74 5 road
+street 151 74 136 74 4 path
+street 43 66.5 43 52 3 path
+street 43 52 47 49 3 path
+street 47 49 59 50 3 path
+street 59 50 84 54 3 path
+street 84 54 108 60 3 path
+street 108 60 132 54 3 path
+street 132 54 157 50 3 path
+street 157 50 169 49 3 path
+street 169 49 173 52 3 path
+street 173 52 173 66.5 3 path
+street 52 75.5 62 96 3 path
+street 62 96 67 98 3 path
+street 67 98 86 98 3 path
+street 86 98 108 98 3 path
+street 108 98 130 98 3 path
+street 130 98 149 98 3 path
+street 149 98 154 96 3 path
+street 154 96 164 75.5 3 path
+
+# Parcelas de secano en los flancos, fuera de las calzadas.
+dress field 55 27 31 16
+dress field 130 27 31 16
+dress field 48 104 31 11
+dress field 137 104 31 11
+
+# Almacenes con puertas opuestas y terrenos de aproximación equivalentes.
+house 46 53 9 10 x0@5 x1@5
+house 161 53 9 10 x0@5 x1@5
+house 70 86 9 10 x0@5 x1@5
+house 137 86 9 10 x0@5 x1@5
+wall 35 33 4 14
+wall 177 33 4 14
+wall 37 84 4 14
+wall 175 84 4 14
+cover 55 44 5 1
+cover 156 44 5 1
+cover 68 58 5 1
+cover 143 58 5 1
+cover 57 80 5 1
+cover 154 80 5 1
+cover 72 77 5 1
+cover 139 77 5 1
+cover 60 101 5 1
+cover 151 101 5 1
+cover 88 93 5 1
+cover 123 93 5 1
+cover 95 62 5 1
+cover 116 62 5 1
+cover 97 65 3 1
+cover 116 65 3 1
+cover 98 90 3 1
+cover 115 90 3 1
+
+sector Era 65 74 9
+sector Plaza 108 75 9
+sector Corrales 151 74 9
+landmark 82 78 Molino
+landmark 108 83 Capilla
+camera Plaza 106 71 1.7 5 0
+camera Pueblo 108 38 38 0 46
+camera Molino 82 68 1.7 0 0
+camera Capilla 108 73 1.7 0 0
+
+mode conquest
+minutes 16
+force 0 32 160
+# La prueba con reservas iguales favorecía al bando oeste. Ajuste local de Conquista.
+force 1 32 176

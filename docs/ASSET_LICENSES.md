@@ -1,5 +1,11 @@
 # Registro de recursos externos
 
+## `pueblo-mediterraneo` — casco de cal, plaza y molino
+
+- **Autor:** 3D Assets. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). [Ficha original](https://3dassets.dev/packs/greek-island-village-and-harbour).
+- **Fuente:** [GLB de la escena montada](https://cdn.3dassets.dev/assets/37122/v1/model.glb). SHA-256 `92edd6a0de0747853ecd2eba6c1510c6ecafd0e2a25b25010795817294c971f5`.
+- **Archivos importados:** `game/Assets/Resources/PuebloMediterraneo/`. El conversor `tools/importar_pueblo_mediterraneo.mjs` conserva el pavimento, centra la capilla y refleja una parte del caserío para igualar los accesos. Retira el puerto y los barcos. Fija las poses, conserva las normales y UV, convierte las tres texturas a PNG y exporta las huellas peatonales al escenario. Los caminos rurales y las cuatro casas de labor son parte de Frente 1936.
+
 ## `kenney-survival-box` — caja de madera y paleta
 
 - **Autor:** Kenney. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). Atribución voluntaria, registrada aquí.

@@ -37,6 +37,7 @@ namespace UnityEngine
         public static GameObject CreatePrimitive(PrimitiveType type) { return null; }
     }
     public static class Resources { public static T Load<T>(string path) where T : Object { return null; } }
+    public sealed class TextAsset : Object { public byte[] bytes { get; } }
     public enum PrimitiveType { Sphere, Capsule, Cylinder, Cube, Plane, Quad }
     public class Transform : Component
     {

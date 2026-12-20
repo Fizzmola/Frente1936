@@ -491,8 +491,9 @@ namespace Frente.Game
             float h = (float)world.Height;
             bool belchite = session.Scenario.Name.StartsWith("Belchite - sector provisional", System.StringComparison.Ordinal);
             bool vega = GameSession.MainVillage(session.Scenario);
+            bool mediterranean = GameSession.MediterraneanVillage(session.Scenario);
             bool village = vega || session.Scenario.Name.StartsWith("Pueblo de pruebas", System.StringComparison.Ordinal);
-            vegaPalette = vega;
+            vegaPalette = vega || mediterranean;
             if (vega) VegaMaterials();
             if (belchite || village)
             {
@@ -514,6 +515,7 @@ namespace Frente.Game
                 FrayedEdge(w, h);
             }
             ScenarioDressing(world);
+            bool importedVillage = mediterranean && DrawMediterraneanVillage();
             foreach (Obstacle water in world.Obstacles)
             {
                 if (water.Water) Water(water);
@@ -521,9 +523,10 @@ namespace Frente.Game
 
             // La Vega tiene su propio trazado (calles mayores, callejones y caminos); los demás, un camino por los sectores.
             if (vega) VegaRoadsAndFields();
+            else if (mediterranean) DrawMediterraneanStreets(world);
             else Roads(world);
             if (vega) VegaSectorSurfaces(world);
-            else CaptureZones(world, belchite || village ? belchitePaving : null);
+            else CaptureZones(world, belchite || village ? belchitePaving : null, importedVillage);
             List<Obstacle> houseWalls = new List<Obstacle>();
             foreach (House hs in world.Houses) houseWalls.AddRange(hs.Walls());
             foreach (Obstacle o in world.Obstacles)
@@ -538,6 +541,7 @@ namespace Frente.Game
                 if (IsBreakableBody(world, o)) continue;
                 // El agua se dibuja aparte, con sus pasos recortados por el núcleo.
                 if (o.Water) continue;
+                if (importedVillage && IsMediterraneanFootprint(o)) continue;
                 double cx = (o.X0 + o.X1) / 2.0, cy = (o.Y0 + o.Y1) / 2.0;
                 // El campanario de la Vega es un 'wall' con ropaje 'tall': lo dibuja VegaChurch sobre esa huella.
                 if (vega && o.Tall && VegaBody(o, "tall")) continue;
@@ -556,9 +560,12 @@ namespace Frente.Game
             }
             Countryside(w, h);
             Scrub(world);
-            Dressing(world);
-            if (!vega) Cobbles(world);
-            Laundry();
+            if (!mediterranean)
+            {
+                Dressing(world);
+                if (!vega) Cobbles(world);
+                Laundry();
+            }
             flags = new GameObject[world.Sectors.Length][];
             for (int i = 0; i < world.Sectors.Length; i++) Flagpole(i, world.Sectors[i]);
             // En la Vega: cal en las casas, revoco pétreo en la Plaza y sillería en la iglesia.
@@ -783,7 +790,7 @@ namespace Frente.Game
         /// Zona de captura de cada sector: disco de tierra apisonada más claro (a ras de suelo, 4,5 cm) del radio del sector
         /// del núcleo, con un borde de piedras y cal. Es solo visual: no tapa ni protege a nadie.
         /// </summary>
-        private void CaptureZones(World world, Material plazaPaving)
+        private void CaptureZones(World world, Material plazaPaving, bool importedPlaza = false)
         {
             Material chalk = Paint(new Color(0.92f, 0.9f, 0.83f));
             Material rim = Paint(new Color(0.5f, 0.47f, 0.41f));
@@ -797,7 +804,8 @@ namespace Frente.Game
                     : square;
                 // El adoquín queda por encima de las rodadas del camino central.
                 float depth = surface == plazaPaving ? 0.056f : 0.045f;
-                Static(Shapes.Disc, c + Vector3.up * (depth / 2f), Quaternion.identity, new Vector3(r * 2f, depth, r * 2f), surface);
+                if (!importedPlaza || s.Name != "Plaza")
+                    Static(Shapes.Disc, c + Vector3.up * (depth / 2f), Quaternion.identity, new Vector3(r * 2f, depth, r * 2f), surface);
                 int stones = Mathf.Max(16, Mathf.RoundToInt(Mathf.PI * 2f * r / 0.95f));
                 for (int k = 0; k < stones; k++)
                 {

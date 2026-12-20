@@ -219,7 +219,6 @@ namespace Frente.Game
         }
 
         /// <summary>Cinta que sigue el relieve y respeta el ancho y las uniones del escenario.</summary>
-        /// <summary>Cinta que sigue el relieve y respeta el ancho y las uniones del escenario.</summary>
         public static Mesh Ribbon(Frente.Core.World world, Frente.Core.StreetSegment street, float lift)
         {
             double[][] polygon = street.Polygon();
@@ -233,19 +232,25 @@ namespace Frente.Game
             dx /= length;
             dz /= length;
             Vector2 side = new Vector2(-dz * ((float)street.Width / 2f), dx * ((float)street.Width / 2f));
-            int segments = Mathf.Max(1, Mathf.CeilToInt(length / (float)Frente.Core.World.CellSize));
-            List<Vector3> corners = new List<Vector3>(segments * 6);
+            float step = (float)Frente.Core.World.CellSize / 4f;
+            int segments = Mathf.Max(1, Mathf.CeilToInt(length / step));
+            int strips = Mathf.Max(1, Mathf.CeilToInt((float)street.Width / step));
+            List<Vector3> corners = new List<Vector3>(segments * strips * 6);
             for (int i = 0; i < segments; i++)
             {
                 float t0 = i / (float)segments, t1 = (i + 1) / (float)segments;
                 float x0 = (float)ax + dx * length * t0, y0 = (float)ay + dz * length * t0;
                 float x1 = (float)ax + dx * length * t1, y1 = (float)ay + dz * length * t1;
-                Vector3 a = ReliefPoint(world, x0 - side.x, y0 - side.y, lift);
-                Vector3 b = ReliefPoint(world, x0 + side.x, y0 + side.y, lift);
-                Vector3 c = ReliefPoint(world, x1 + side.x, y1 + side.y, lift);
-                Vector3 d = ReliefPoint(world, x1 - side.x, y1 - side.y, lift);
-                corners.Add(a); corners.Add(b); corners.Add(c);
-                corners.Add(a); corners.Add(c); corners.Add(d);
+                for (int j = 0; j < strips; j++)
+                {
+                    float near = 2f * j / strips - 1f, far = 2f * (j + 1) / strips - 1f;
+                    Vector3 a = ReliefPoint(world, x0 + near * side.x, y0 + near * side.y, lift);
+                    Vector3 b = ReliefPoint(world, x0 + far * side.x, y0 + far * side.y, lift);
+                    Vector3 c = ReliefPoint(world, x1 + far * side.x, y1 + far * side.y, lift);
+                    Vector3 d = ReliefPoint(world, x1 + near * side.x, y1 + near * side.y, lift);
+                    // El eje Y del escenario se convierte en -Z: las caras deben mirar hacia arriba.
+                    Quad(corners, a, d, c, b);
+                }
             }
             return Faceted("Cinta sobre el relieve", corners);
         }
