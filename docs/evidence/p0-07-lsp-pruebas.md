@@ -3,6 +3,8 @@
 2026-12-21 · base `f01a04c846abe91c7539e6166127377c93a55199` (`develop`) · rama `task/P0-07-lsp-pruebas` en un worktree aparte.
 Encargo directo del usuario, fuera de la cola, como P0-03. El juego no cambia.
 
+**Estado: Por revisar.** Falta comprobar la navegación desde una sesión nueva de Claude con el plugin. La sesión se abrió, pero la cuota la cortó (ver abajo).
+
 ## Prerrequisito P0-03
 
 Hecha en la rama local `task/P0-03-claude-md-permisos` (`954f416`), **sin integrar en `develop` ni subir**. Su evidencia está en el índice de ese worktree pero sin commit. No bloquea esta tarea: P0-07 no depende de sus denegaciones ni de sus skills. Se usa su convención `py -3` para Python.
@@ -61,7 +63,15 @@ references: 364
 3. `dotnet test tests/Frente.Core.Tests` y `dotnet build tests/Unity.CompileCheck`.
 4. `py -3 tools/lsp_sonda.py . src/Frente.Headless/Program.cs 26 Read` debe llevar a `Scenario.cs:242`.
 
+## Prueba desde una sesión nueva de Claude (2026-12-21)
+
+- Plugin activado solo en esta copia: `claude plugin install csharp-lsp@claude-plugins-official --scope local`. Queda en `.claude/settings.local.json`, que git ignora y no se sube.
+- Sesión: `claude -p --model sonnet --output-format stream-json --verbose --allowedTools LSP --disallowedTools "Bash,Grep,Glob,Read,PowerShell,Edit,Write"`, con el encargo de ir a la definición de `Scenario.Read` en `Program.cs:26` y buscar sus referencias.
+- Arranque: CLI 2.1.317 y modelo `claude-sonnet-5-5`. Cargó el plugin `csharp-lsp` 1.0.0 y la herramienta `LSP` estaba disponible.
+- Resultado: **error 429 `rate_limit`**, límite semanal hasta el 23 de diciembre a las 13:00 (Europe/Madrid), en el primer turno y sin llamar a ninguna herramienta. No hay rutas devueltas por Claude. No se reintenta con otro modelo: la cuota es la misma.
+- Para cerrar la tarea: repetir la misma orden cuando se renueve la cuota. Debe usar `LSP` (`goToDefinition` y `findReferences`), llegar a `src/Frente.Core/Scenario.cs:242` y devolver al menos dos referencias.
+
 ## Siguiente paso
 
-1. Activar el plugin `csharp-lsp@claude-plugins-official` para que las sesiones de Claude tengan la herramienta LSP. Hay que decidir el alcance: con `--scope project` también lo cargarían los agentes del gestor, y fallaría en la nube si no se instala antes `csharp-ls`. Hace falta abrir una sesión nueva para comprobarlo.
+1. Hecho solo en esta copia; falta la comprobación con Claude. Para otras copias: activar el plugin `csharp-lsp@claude-plugins-official`. Hay que decidir el alcance: con `--scope project` también lo cargarían los agentes del gestor, y fallaría en la nube si no se instala antes `csharp-ls`. Hace falta abrir una sesión nueva para comprobarlo.
 2. Si se quieren pruebas de EditMode, crear una tarea para el PC: añadir `com.unity.test-framework` desde el editor, crear un `asmdef` de pruebas y escribir una prueba mínima.
