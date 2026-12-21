@@ -2,6 +2,7 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
+- **P0-07, C# LSP y pruebas.** Hecha en `task/P0-07-lsp-pruebas`, sin integrar. `csharp-ls` 0.30.0 navega por Core, Headless, las pruebas y `game/Assets` (vía CompileCheck). Núcleo 172/172, CompileCheck con 0 avisos y gestor 108 OK. No hay Test Framework ni pruebas EditMode/PlayMode. Pendiente: activar el plugin `csharp-lsp`. [Detalle](evidence/p0-07-lsp-pruebas.md).
 - **Informe de la sesión del 18 al 20 de diciembre:** [INFORME_SESION_2026-12-18_20.md](INFORME_SESION_2026-12-18_20.md). Siguiente: revisión en Unity, después `INTEGRATE.bat` y F03-044.
 - **F03-043:** diagnóstico de indecisión (métrica). Sin cambios de juego.
 - **F03-042, roces en esquinas. HECHA e integrada en `develop`.** Atasco de la Vega: Conquista 4,2 % y Ofensiva 4,8 %. Asalto 10 contra 10 con 50 refuerzos y 10 min: el ataque gana 10/30. [Detalle](evidence/f03-042-roces-esquinas.md).
