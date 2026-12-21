@@ -3,6 +3,7 @@
     "com.frente.core": "file:../../src/Frente.Core",
     "com.unity.modules.audio": "1.0.0",
     "com.unity.modules.imgui": "1.0.0",
-    "com.unity.modules.physics": "1.0.0"
+    "com.unity.modules.physics": "1.0.0",
+    "com.unity.recorder": "5.1.7"
   }
 }

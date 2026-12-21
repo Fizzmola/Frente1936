@@ -75,6 +75,8 @@ namespace Frente.Game
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Boot()
         {
+            // P0-09: las escenas de prueba de recursos (Assets/Pruebas) se abren sin el juego.
+            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().path.StartsWith("Assets/Pruebas/")) return;
             Prefs.Load();
             Records.Load();
             GameObject root = new GameObject("Frente 1936");

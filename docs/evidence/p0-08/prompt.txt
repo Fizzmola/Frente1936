@@ -1,0 +1,6 @@
+Tarea de solo lectura en este repositorio. No modifiques ningún archivo.
+Lee docs/ASSET_LICENSES.md. Para cada sección de nivel 2 cuyo título empieza por un identificador entre comillas invertidas (por ejemplo `kenney-survival-box`), extrae:
+- id: el identificador sin comillas
+- licencia: nombre corto de la licencia (por ejemplo "CC0 1.0", "CC BY 4.0")
+- atribucion_obligatoria: true si la licencia exige atribución, false si es voluntaria
+Responde únicamente con un array JSON, en el orden del documento, sin texto adicional.

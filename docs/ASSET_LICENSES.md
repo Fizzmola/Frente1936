@@ -218,3 +218,13 @@ Proceden de las dos fuentes CC0 ya registradas arriba: `free-firearm-sound-libra
 | `ShellIn.wav` | `5d6dce4489209ba6f3f995ecc72c74493ed96c8f804c0a49cb9ab5cb07f33117` |
 
 **Aproximación:** ni la escopeta ni la carabina de palanca son armas documentadas de un bando concreto en 1936. Son invenciones jugables con sonido de modelos de la época (1912 y 1894). Los modelos 3D están hechos por código en `Gunsmith`, sin recursos externos.
+
+## `quaternius-medieval-village-door-straight` — puerta de prueba P0-09
+
+- **Autor:** Quaternius. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/), según el `License.txt` del propio paquete (comprobado el 21-12-2026). Atribución voluntaria, registrada aquí.
+- **Aviso:** la página actual <https://quaternius.com/license.html> prohíbe redistribuir los recursos como paquete suelto; el `License.txt` de esta copia de 2020 dice CC0. Se usa una sola pieza dentro del juego, no como paquete. Esto es lo que dice el autor; no es una opinión legal.
+- **Fuente:** [Lowpoly Medieval Village Pack (OpenGameArt)](https://opengameart.org/content/lowpoly-medieval-village-pack), archivo `medieval_village_pack_-_dec_2020.zip` (catálogo local `biblioteca-vega`), SHA-256 `c38d8632c3c883043809a5db9b2f47b7033e298ab4bd073bb5c29ad323df60fc`.
+- **Archivo de origen:** `Props/Blends/Door_Straight.blend`, SHA-256 `26ea16ea0a6dba8808c0c1ca641e32af1b9f4647abbb36ec66ab91a23012c11b`. `License.txt`: `83d8959f9fc56353ed571fbe2dc52e4bcd64508e2399501cd45ac2ce3df0bf8c`.
+- **Archivos importados:** `game/Assets/Pruebas/P0-09/PuertaQuaternius.fbx` y `LICENSE-Quaternius.txt`.
+- **Modificaciones:** escala ×3,96 para que la hoja mida 2,0 m, pivote en el centro inferior, transformaciones aplicadas, normales recalculadas (0 caras giradas). Se conservan los cinco materiales del autor. La conversión es reproducible con `tools/preparar_puerta_blender.py`.
+- **Estado:** solo es un recurso de prueba de la ruta Blender → Unity; no aparece en ningún escenario. Revisión en Unity: ver `docs/evidence/p0-08-10-puerta-modelos.md`.

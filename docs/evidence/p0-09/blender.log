@@ -1,0 +1,18 @@
+P0-09 antes objeto Door_Straight malla Cube.243
+P0-09 antes dimensiones (0.5014, 0.2964, 0.7079) escala (1.0, 1.0, 1.0) rotacion_grados (0.0, 0.0, 0.0) posicion (0.0, 0.0, 0.0)
+P0-09 antes caja_mundo min (-0.2507, -0.2937, -0.0435) max (0.2507, 0.0027, 0.6644)
+P0-09 antes vertices 636 caras 475
+P0-09 antes materiales ['Stone_Light', 'Stone_Dark', 'Wood_Light', 'Wood', 'Metal']
+P0-09 antes otros_objetos []
+P0-09 hoja_madera alto_original 0.505 factor 3.9601
+P0-09 normales caras_giradas 0 aristas_no_variedad 132
+P0-09 material Stone_Light color_base (0.2215, 0.2643, 0.2883)
+P0-09 material Stone_Dark color_base (0.1547, 0.1827, 0.2266)
+P0-09 material Wood_Light color_base (0.2664, 0.1144, 0.0395)
+P0-09 material Wood color_base (0.1529, 0.0685, 0.0242)
+P0-09 material Metal color_base (0.0498, 0.0401, 0.055)
+P0-09 despues dimensiones (1.9855, 1.1737, 2.8034) escala (1.0, 1.0, 1.0)
+P0-09 despues caja_mundo min (-0.9928, -0.5869, 0.0) max (0.9928, 0.5869, 2.8034) pivote (0.0, 0.0, 0.0)
+P0-09 exportado SCRATCH\puerta-salida\PuertaQuaternius.fbx 33804 bytes
+P0-09 render SCRATCH\puerta-salida\PuertaQuaternius_render.png
+P0-09 blend SCRATCH\puerta-salida\PuertaQuaternius.blend

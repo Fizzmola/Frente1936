@@ -10,6 +10,7 @@ namespace UnityEngine
         public string name { get; set; }
         public static void Destroy(Object o) { }
         public static void DontDestroyOnLoad(Object o) { }
+        public static Object Instantiate(Object original) { return original; }
         public static implicit operator bool(Object o) { return o != null; }
     }
     public class Component : Object
@@ -71,6 +72,16 @@ namespace UnityEngine
         public bool enabled { get; set; }
         public Material sharedMaterial { get; set; }
         public Rendering.ShadowCastingMode shadowCastingMode { get; set; }
+        public Material[] sharedMaterials { get; set; }
+        public Bounds bounds { get { return default(Bounds); } }
+    }
+    public struct Bounds
+    {
+        public Vector3 center { get; set; }
+        public Vector3 size { get; set; }
+        public Vector3 min { get; set; }
+        public Vector3 max { get; set; }
+        public void Encapsulate(Bounds b) { }
     }
     public sealed class MeshRenderer : Renderer { }
     public sealed class MeshFilter : Component { public Mesh sharedMesh { get; set; } }
@@ -547,7 +558,8 @@ namespace UnityEngine.Rendering
 
 namespace UnityEngine.SceneManagement
 {
-    public struct Scene { }
+    public struct Scene { public string path { get { return ""; } } public string name { get { return ""; } } }
+    public static class SceneManager { public static Scene GetActiveScene() { return default(Scene); } }
 }
 
 namespace UnityEditor
@@ -569,6 +581,15 @@ namespace UnityEditor
     {
         public static UnityEngine.Object[] LoadAllAssetsAtPath(string path) { return null; }
         public static void SaveAssets() { }
+        public static T LoadAssetAtPath<T>(string path) where T : UnityEngine.Object { return null; }
+    }
+    public class AssetImporter : UnityEngine.Object { public static AssetImporter GetAtPath(string path) { return null; } }
+    public sealed class ModelImporter : AssetImporter
+    {
+        public float globalScale { get; set; }
+        public bool useFileScale { get; set; }
+        public float fileScale { get { return 1f; } }
+        public bool bakeAxisConversion { get; set; }
     }
     public sealed class SerializedProperty
     {
