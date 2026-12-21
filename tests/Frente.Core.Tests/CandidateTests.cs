@@ -58,17 +58,37 @@ namespace Frente.Core.Tests
             // Las casas con función siguen abiertas: iglesia, ayuntamiento y casa de labor.
             foreach (double[] at in new[] { new[] { 97.0, 49.0 }, new[] { 118.0, 88.0 }, new[] { 86.0, 108.0 } })
                 Assert.Equal(2, Array.Find(world.Houses, h => h.X0 == at[0] && h.Y0 == at[1]).Doors.Length);
-            // Con las bases de cada fase, ninguna aparición cae dentro de una casa (cerrada o no).
+            // Todas las plazas de cada fase quedan en terreno libre y conectado al objetivo.
+            Pathfinder finder = new Pathfinder(world);
             foreach (Phase phase in off.Phases)
             {
                 world.BaseX[0] = phase.Base0;
                 world.BaseX[1] = phase.Base1;
+                Sector target = world.Sectors[Assert.Single(phase.Sectors)];
+                int goal = world.NearestFree(target.X, target.Y, 1, true);
                 foreach (Soldier s in sim.Soldiers)
                 {
                     sim.Spawn(s);
                     Assert.False(world.InsideHouse(s.X, s.Y), "aparece dentro de una casa en " + s.X + "," + s.Y);
                     Assert.False(world.Collides(s.X, s.Y));
+                    Assert.False(target.Contains(s.X, s.Y));
+                    Assert.NotEmpty(finder.Find(world.NearestFree(s.X, s.Y, 1), goal, 1));
                 }
+                Assert.Equal(sim.Soldiers.Length, sim.Soldiers.Select(s => (s.X, s.Y)).Distinct().Count());
+            }
+        }
+
+        [Fact]
+        public void VegaEraTeamsCannotShootAcrossTheirInitialSpawnLines()
+        {
+            Simulation sim = Load("pueblo_de_la_vega_ofensiva.scenario").Start();
+            foreach (Soldier attacker in sim.Soldiers.Where(s => s.Side == 0))
+            foreach (Soldier defender in sim.Soldiers.Where(s => s.Side == 1))
+            {
+                double dx = attacker.X - defender.X, dy = attacker.Y - defender.Y;
+                Assert.True(dx * dx + dy * dy > 185.0 * 185.0
+                    || !sim.World.LineOfSight(attacker.X, attacker.Y, defender.X, defender.Y),
+                    $"Aparecen a tiro directo: ({attacker.X},{attacker.Y}) y ({defender.X},{defender.Y})");
             }
         }
 

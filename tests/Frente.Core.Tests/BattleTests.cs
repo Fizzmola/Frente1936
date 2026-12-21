@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Frente.Core;
 using Xunit;
 
@@ -911,6 +912,29 @@ namespace Frente.Core.Tests
             Assert.True(waited >= 39 && waited <= 41, "espera " + waited);
             // No queda otro de apoyo en la escuadra: se respeta la escuadra antes que la clase.
             Assert.Equal(2, sim.Soldiers[seat.SoldierId].SquadIndex);
+        }
+
+        [Fact]
+        public void AutomaticRespawnPrefersAHealthySoldierWithTheSameRoleAndSquad()
+        {
+            Simulation sim = Create(MatchConfig.Battle32(3));
+            PlayerSeat seat = new PlayerSeat(1, 0) { WantedSquad = 0, WantedLeader = false, RespawnDelay = 2 };
+            Assert.True(seat.Enter(sim));
+            Soldier fallen = sim.Soldiers[seat.SoldierId];
+            Soldier injured = sim.Soldiers.First(s => s.Id > fallen.Id && s.Side == 0 && s.SquadIndex == 0 && s.Role != Role.Leader);
+            injured.Health = 10.0;
+            fallen.PendingDamage = 1000.0;
+            fallen.PendingFrom = sim.SideSize(0);
+            for (int tick = 0; tick < 3; tick++)
+            {
+                sim.Step();
+                seat.Update(sim);
+            }
+            Assert.True(seat.SoldierId >= 0);
+            Soldier replacement = sim.Soldiers[seat.SoldierId];
+            Assert.Equal(0, replacement.SquadIndex);
+            Assert.NotEqual(Role.Leader, replacement.Role);
+            Assert.Equal(100.0, replacement.Health);
         }
 
         [Fact]

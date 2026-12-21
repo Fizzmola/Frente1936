@@ -11,17 +11,17 @@ feature Solo se entra en los edificios con función; el resto son fachadas cerra
 feature F6 Plaza a pie · F7 Vista aérea · F8 Iglesia · F10 Bajada a la Huerta
 
 include vega_layout.inc
-# Despliegue inicial igual que la fase 1: los defensores empiezan junto a la era.
-base 8 72
+# Despliegue inicial detrás de la loma. Coincide con las bases de la primera fase.
+base 8 165
 
 mode offensive attacker 0
-# phase base_atacante base_defensor sectores. La reserva de la Plaza llega desde la manzana oriental.
-phase 8 72 Era
-phase 70 148 Plaza
-phase 62 130 Huerta
+# Las líneas de aparición quedan fuera de las manzanas y de los objetivos.
+phase 8 165 Era
+phase 70 157 Plaza
+phase 56 165 Huerta
 # minutos por fase
 minutes 6
-# F03-044: cada objetivo se sostiene 30 s antes de pasar de fase; antes la Huerta caía en 35 s sin combate.
+# Cada objetivo se sostiene 45 s antes de pasar de fase.
 hold 45
 force 0 32 180
 force 1 32 400

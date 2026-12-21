@@ -72,10 +72,11 @@
                 SoldierId = -1;
                 WaitingUntil = sim.Tick + RespawnDelay;
             }
-            if (SoldierId < 0 && wantsSoldier && !sim.Finished && sim.Tick >= WaitingUntil) TakeBest(sim, -1);
+            if (SoldierId < 0 && wantsSoldier && !sim.Finished && sim.Tick >= WaitingUntil)
+                TakeBest(sim, -1, WaitingUntil > 0);
         }
 
-        private bool TakeBest(Simulation sim, int current)
+        private bool TakeBest(Simulation sim, int current, bool preferHealth = false)
         {
             int count = sim.Soldiers.Length;
             int start = current >= 0 ? current : lastId;
@@ -103,10 +104,11 @@
                     if (WantedKind >= 0 && s.Kind != WantedKind) rank++;
                     if (leader.HasValue && leader.Value != (s.Role == Role.Leader)) rank += 4;
                 }
-                if (rank >= bestRank) continue;
+                if (rank > bestRank) continue;
+                if (rank == bestRank && (!preferHealth || s.Health <= sim.Soldiers[selected].Health)) continue;
                 selected = s.Id;
                 bestRank = rank;
-                if (rank == 0) break;
+                if (rank == 0 && (!preferHealth || s.Health >= 100.0)) break;
             }
             return selected >= 0 && Take(sim, selected);
         }
