@@ -1,10 +1,21 @@
-<!-- Versión 2 · 2026-12-16. El mandato original íntegro está en el primer commit del repositorio. -->
+<!-- Versión 3 · 2026-12-21. El mandato original íntegro está en el primer commit del repositorio. -->
 
 # FRENTE 1936 — Instrucciones maestras de desarrollo
 
 > Documento raíz para Claude Code y Codex. Debe permanecer en el repositorio y leerse al comenzar cada sesión. El usuario es el responsable del producto; los agentes proponen y ejecutan cambios verificables. La visión completa es un objetivo a largo plazo, no una orden de implementar todo de una vez.
 >
 > **Detalle:** producto en [GAME_DESIGN.md](docs/GAME_DESIGN.md), arquitectura en [TECHNICAL_DESIGN.md](docs/TECHNICAL_DESIGN.md), ideas sin aprobar en [PROPOSALS.md](docs/PROPOSALS.md). Lee solo las secciones que necesite tu tarea.
+
+## Cómo abordar una tarea corta
+
+1. **Quién manda en la sesión.** Si te lanzó el gestor, él lleva la cola, los commits y la rama: haz solo la microtarea y devuelve el resultado. Si es una sesión interactiva, sigue la skill `relevo`.
+2. **Un encargo directo del usuario** (por ejemplo `P0-NN`) no pasa por la cola: no uses `empezar` ni `cerrar`. Commit, push e integración solo si los pide.
+3. **Antes de editar:** `git status`, rama, SHA y copia de trabajo. Conserva los cambios que no reconozcas. Un solo escritor.
+4. **Lee lo justo:** la entrada superior de `docs/HANDOFF.md`, la cabecera de `docs/STATUS.md` y el código afectado. `docs/BACKLOG.json` supera los 250 KB: busca el ID, no lo leas entero.
+5. **Comprueba e informa** con la skill `playtest`: separa prueba del núcleo, arranque en Unity y prueba jugada. Los agentes no ejecutan Unity (ADR 0005).
+6. **Termina al cerrar la tarea.** Deja SHA, archivos, comandos y resultados, y un siguiente paso.
+
+Las recetas están en `.claude/skills/relevo/SKILL.md` y `.claude/skills/playtest/SKILL.md`. Codex, o un proceso sin la herramienta de skills, las lee como archivos. En el PC Windows, Python se llama con `py -3`.
 
 ## 0. Mandato principal
 
@@ -34,7 +45,7 @@ No prometas rendimiento, funcionalidad ni finalización sin evidencia. No genere
 
 ### Restricciones no negociables
 
-- Windows x64 como primera plataforma; desarrollo local. Hardware conocido: RTX 4080, 32 GB de RAM y procesador AMD potente (modelo pendiente de identificación).
+- Windows x64 como primera plataforma; desarrollo local. Hardware conocido: ver [LOCAL_ENVIRONMENT.md](docs/LOCAL_ENVIRONMENT.md).
 - Presupuesto adicional de **0 €**. Prioriza herramientas, paquetes y recursos gratuitos con licencias adecuadas. No compres nada ni actives servicios de pago. Las herramientas de IA ya disponibles pueden utilizarse; el juego no dependerá de sus API.
 - IA de juego completamente local y sin conexión obligatoria; nada de LLM por soldado ni llamadas a servicios externos.
 - Repositorio GitHub `Fizzmola/Frente1936`, **público por decisión del usuario (2026-12-16)**. Es el único destino autorizado. No cambiar su visibilidad ni crear otro sin que lo pida. Todo lo que se sube lo puede ver y copiar cualquiera: nunca credenciales, datos personales ni recursos cuya licencia no permita redistribuirlos.
@@ -196,15 +207,9 @@ Frente1936/
     decisions/             # ADRs fechadas, con evidencia
   benchmarks/              # casos, scripts y resultados reproducibles
   game/                    # proyecto elegido; estructura nativa del motor
+  .claude/skills/          # recetas de relevo y playtest
   tools/
     orchestrator/           # gestor local y adaptadores CLI
-  START.bat                # iniciar modo automático
-  PAUSE.bat                # pausa segura entre tareas
-  RESUME.bat               # reanudar
-  STATUS.bat               # consultar estado
-  STOP.bat                 # solicitar parada segura
-  APPROVE.bat              # aprobar una tarea que espera al usuario
-  INTEGRATE.bat            # pasar develop a main
   tests/                   # pruebas, cuando corresponda
 ```
 
@@ -221,7 +226,7 @@ Cada tarea recibe un perfil antes de empezar. Seleccionar el modelo más económ
 | COMPLEJO | Cambios difíciles, integración y diagnóstico | Sonnet con mayor esfuerzo; Opus si necesario | Modelo principal, esfuerzo alto |
 | CRITICO | ADR de motor, simulación masiva, concurrencia, rendimiento, red y errores persistentes | Opus | Modelo de razonamiento más capaz incluido, esfuerzo alto; máximo solo si justificado |
 
-Verificar modelos y niveles de esfuerzo admitidos por el cliente local y plan del usuario. Preferir alias soportados (por ejemplo sonnet/haiku/opus cuando proceda) en lugar de IDs de versión frágiles. No cambiar el modelo mediante APIs de pago, no almacenar claves y no asumir que el agente puede cambiar su propio modelo durante una sesión. El orquestador inicia una ejecución nueva por microtarea con el modelo y esfuerzo explícitos. Si falta un perfil válido, aplica solo un sustituto incluido y previamente validado o bloquea la tarea; no solicita cambios manuales de modelo en condiciones normales. No cambiar de modelo por cada archivo. Registrar perfil recomendado y modelo real solo si es conocido; no inventar consumo ni cuotas. Consultar documentación oficial de Claude Code (https://code.claude.com/docs/en/model-config) y Codex (https://developers.openai.com/codex/) cuando cambien las opciones.
+Verificar modelos y niveles de esfuerzo admitidos por el cliente local y plan del usuario. Preferir alias soportados (por ejemplo sonnet/haiku/opus cuando proceda) en lugar de IDs de versión frágiles. No cambiar el modelo mediante APIs de pago, no almacenar claves y no asumir que el agente puede cambiar su propio modelo durante una sesión. El orquestador inicia una ejecución nueva por microtarea con el modelo y esfuerzo explícitos. Si falta un perfil válido, aplica solo un sustituto incluido y previamente validado o bloquea la tarea; no solicita cambios manuales de modelo en condiciones normales. No cambiar de modelo por cada archivo. Registrar perfil recomendado y modelo real solo si es conocido; no inventar consumo ni cuotas. Consultar documentación oficial de Claude Code y Codex cuando cambien las opciones (enlaces en 6.7).
 
 ### 6.4 Git y sincronización obligatorios
 
@@ -260,26 +265,12 @@ Mantener preparadas las próximas 3–8 microtareas, con dependencias y perfil, 
 
 ### 6.6 Bucle de trabajo y relevo
 
-1. Leer guía, STATUS, BACKLOG, HANDOFF y ADR relevantes; verificar Git y recuperar la rama activa.
-2. Si hay tarea incompleta, continuarla; de lo contrario elegir la siguiente desbloqueada. Confirmar perfil y criterios. No releer todos los archivos innecesariamente.
-3. Implementar un incremento pequeño, con cambios focalizados. Ejecutar pruebas o benchmark aplicables. No dar por verificado lo que no se pudo ejecutar.
-4. Revisar diff y actualizar estado. Hacer checkpoint local y, si autorizado y disponible, push de la rama. Registrar comandos, resultados y pasos restantes. Si se detecta un fallo que requiere otra tarea, crearla sin ocultar el bloqueo.
-5. Actualizar HANDOFF con el contexto mínimo; guardar cambios antes de finalizar. Detenerse al completar la tarea o al llegar a un punto seguro de pausa. Cada proceso de agente termina tras una microtarea; el orquestador, no el agente hijo, selecciona e inicia automáticamente la siguiente. La orden de inicio del usuario autoriza una secuencia acotada de tareas permitidas, una por una y con checkpoints. Pausar ante bloqueos, permisos no concedidos o límites configurados.
+1. Recuperar el contexto justo y la rama activa; verificar Git. Si hay tarea incompleta, continuarla; si no, elegir la siguiente desbloqueada.
+2. Implementar un incremento pequeño con cambios focalizados y ejecutar sus pruebas. No dar por verificado lo que no se pudo ejecutar. Si aparece un fallo que requiere otra tarea, crearla sin ocultar el bloqueo.
+3. Revisar el diff, guardar un checkpoint recuperable y actualizar HANDOFF con el contexto mínimo, sin acumular historiales.
+4. Cada proceso de agente termina tras una microtarea; el orquestador, no el agente hijo, selecciona e inicia la siguiente. La orden de inicio del usuario autoriza una secuencia acotada de tareas permitidas, una por una y con checkpoints. Pausar ante bloqueos, permisos no concedidos o límites configurados.
 
-Contenido mínimo de HANDOFF.md (actualizar, no acumular historiales interminables):
-
-```text
-Tarea actual / estado / agente activo:
-Rama activa y último checkpoint conocido (SHA verificable si procede):
-Estado de sincronización remoto (comprobado / pendiente):
-Objetivo y aceptación pendiente:
-Archivos modificados y motivo:
-Comandos ejecutados y resultados reales:
-Fallos, limitaciones y cambios no verificados:
-Siguiente acción exacta y perfil recomendado:
-```
-
-El SHA del commit que contiene HANDOFF no puede conocerse antes de crearlo; registrar el checkpoint anterior o usar la salida de Git/PR para verificar el HEAD real, sin bucles de commits autorreferenciales. Si la sesión finaliza abruptamente, HANDOFF puede estar desactualizado: el estado de Git y los resultados reales prevalecen. No inventar un traspaso exitoso. Al recibir «continúa», el agente debe trabajar desde estos archivos sin pedir al usuario que repita el diseño.
+Pasos, comandos y plantilla de HANDOFF: skill `relevo`. Si una sesión termina de golpe, HANDOFF puede estar desactualizado: prevalecen Git y los resultados reales. No inventar un traspaso exitoso. Al recibir «continúa», trabajar desde estos archivos sin pedir que se repita el diseño.
 
 ## 6.7 Requisito prioritario: desarrollo automático por tareas y modelos
 
@@ -288,16 +279,6 @@ El SHA del commit que contiene HANDOFF no puede conocerse antes de crearlo; regi
 ### Selección real de modelos
 
 Usar las CLI oficiales y sus opciones documentadas. Claude puede delegar en subagentes con `model: haiku`, `model: sonnet` o `model: opus` en `.claude/agents/`; la delegación es dependiente del contexto. `opusplan` puede servir para planificación/ejecución si el cliente y plan lo admiten. Ninguno sustituye al selector determinista por microtarea. No asumir que escribir una instrucción cambia el modelo principal de una sesión.
-
-Ejemplos de invocaciones, no comandos a ejecutar ciegamente; verificar `--help`, disponibilidad, permisos y autenticación local antes de automatizarlas:
-
-```powershell
-claude -p --model haiku --output-format json "Tarea LIGERO: ..."
-claude -p --model sonnet --output-format json "Tarea NORMAL: ..."
-claude -p --model opus --output-format json "Tarea CRITICO: ..."
-# Codex: sustituir ID_VALIDADO y ESFUERZO_VALIDADO por valores reales
-codex exec --model ID_VALIDADO -c 'model_reasoning_effort="ESFUERZO_VALIDADO"' --json "Tarea ..."
-```
 
 Consultar documentación oficial: https://code.claude.com/docs/en/model-config , https://code.claude.com/docs/en/sub-agents , https://code.claude.com/docs/en/cli-reference , https://developers.openai.com/codex/cli/reference/ . Verificar condiciones vigentes de suscripciones y ejecución no interactiva. No utilizar claves de API facturadas aparte, créditos adicionales, sesiones paralelas para aumentar cuota, ni mecanismos para evitar límites. Si no es posible verificar autenticación mediante la suscripción, no lanzar el proveedor. No registrar tokens ni volcar variables de entorno sensibles. No asumir que una cuenta concreta dispone de todos los modelos.
 
@@ -319,20 +300,13 @@ Si la cuota Claude se agota inequívocamente, preservar cambios y checkpoints y 
 
 Para un fallo de pruebas, máximo dos intentos correctivos por tarea inicialmente, con un único escalado justificado si procede. Fallos transitorios: reintento acotado y espera incremental; errores desconocidos o falta de permisos: pausa con informe. No escalar por defecto ni intentar esquivar limitaciones. Presupuesto por ejecución inicial: máximo 5 microtareas o 90 minutos de funcionamiento, configurable por el usuario; al alcanzar el límite se detiene de forma segura. No matar un proceso a mitad de escritura salvo necesidad; conservar cambios recuperables. Configurar límites de intentos, tiempo por tarea y ejecución, y una lista de fases permitidas (de F00 a F03). No activar ejecución permanente ni inicio con Windows por defecto. START/RESUME son acciones explícitas.
 
-### Microtareas de implantación (antes de F00-002)
-
-| ID | Dependencia | Perfil | Entregable y aceptación |
-|---|---|---|---|
-| F00-A01 | F00-001 | NORMAL | Esquema de cola, selector puro y configuración de perfiles; tests de prioridades, dependencias, ciclos y recuperación de tarea activa. |
-| F00-A02 | F00-A01 | NORMAL | Adaptadores Claude/Codex con argumentos seguros, salida estructurada y autenticación verificada cuando exista; simulaciones de error y cuota, dry-run sin consumir IA; una prueba real pequeña por proveedor/modelo solo si disponible y autorizada. |
-| F00-A03 | F00-A02 | NORMAL | Bucle acotado, bloqueo exclusivo, journal local, handoff, Git y comandos START/PAUSE/RESUME/STATUS/STOP; pruebas de interrupción, cambios sin commit, cuota, permisos y límites. |
-| F00-A04 | F00-A03 | CRITICO | Prueba integral en entorno desechable local con adaptadores simulados, revisión de permisos y ejecución real mínima si ambos clientes están disponibles; documentar qué quedó realmente probado. Preparar inicio manual de la primera ejecución autónoma. |
+### Límites del gestor
 
 No llamar recursivamente al propio orquestador desde un agente hijo; el proceso de arranque debe terminar antes de iniciar START.bat. Los tests simulados no prueban la detección real de cuotas; marcar esa capacidad como no verificada hasta disponer de una señal real. Si falta Codex, el flujo Claude puede quedar listo y el adaptador Codex se conserva deshabilitado; no fingir relevo probado. Mantener el orquestador pequeño y centrado en el videojuego; no convertirlo en otro producto.
 
 ### Comandos de usuario
 
-START.bat inicia la cola permitida; PAUSE.bat solicita pausa al finalizar la tarea actual; RESUME.bat retoma desde el checkpoint; STATUS.bat muestra tarea, modelo, estado, pruebas y bloqueos; STOP.bat solicita parada segura. Incluir dry-run que no invoca modelos ni modifica el repositorio. Los registros locales detallados se excluyen de Git si contienen datos sensibles; subir únicamente resúmenes redactados y evidencia necesaria. El usuario no debe cambiar modelos manualmente en funcionamiento normal.
+START, PAUSE, RESUME, STATUS, STOP, APPROVE e INTEGRATE (`.bat`) están descritos en [README.md](README.md). Mantener un dry-run que no invoca modelos ni modifica el repositorio. Los registros locales detallados se excluyen de Git si contienen datos sensibles; subir únicamente resúmenes redactados y evidencia necesaria. El usuario no debe cambiar modelos manualmente en funcionamiento normal.
 
 ## 6.8 Trabajo alterno entre el PC y la nube
 
@@ -340,11 +314,8 @@ GitHub es la única fuente de verdad: el PC no tiene por qué estar encendido. E
 
 - **Entorno.** `gestor.py` lo detecta (`CLAUDE_CODE_REMOTE=true` o no Windows → nube; `FRENTE_ENTORNO` lo fuerza). Las tareas con `"entorno": "pc"` en `BACKLOG.json` (Unity, GPU, suscripciones) solo se eligen en el PC.
 - **Reclamo.** Una tarea está ocupada si su rama `task/…` está en GitHub sin integrar y ha cambiado hace menos de `hibrido.horas_reclamo` (4 h). Pasado ese tiempo está interrumpida y cualquier sesión la retoma en esa misma rama.
-- **Sesión interactiva (nube o PC):** `python tools/orchestrator/gestor.py siguiente` → `empezar [ID]` (crea o retoma la rama, la marca EN CURSO y la sube) → trabajo con commit + `git push` de la rama tras cada paso verificable → `cerrar ID --resumen "..."` (pruebas reales, cola, HANDOFF, STATUS, integración en develop y subida).
-- **Modelos dentro de una sesión interactiva.** El modelo principal lo fija la sesión; el reparto se hace delegando, sin cambiar nada a mano:
-  - Subagentes de `.claude/agents/`: `ligero` (Haiku), `normal` (Sonnet) y `critico` (Opus), los perfiles de `docs/models.json`. Se cargan cuando la sesión se abre en la carpeta del repositorio, en el PC o en la nube. Desde otra carpeta, la herramienta de subagentes acepta el mismo modelo como parámetro.
-  - `python tools/orchestrator/gestor.py delegar PERFIL "encargo"` (o `@archivo`): elige con la tabla y los modelos verificados por `SETUP.bat`, igual que `START.bat`, y si Claude se queda sin cuota sigue con Codex (suscripción de ChatGPT). `--proveedor codex` fuerza Codex; `--solo-lectura` sirve para revisiones. No toca la cola ni Git: la sesión revisa el diff, prueba y confirma.
-  - Si la cuota de Claude se agota a mitad de una sesión interactiva, esa sesión se detiene. El relevo automático solo continúa con `START.bat`, que debe estar en marcha en el PC.
+- **Sesión interactiva (nube o PC):** `siguiente` → `empezar [ID]` → trabajo con commit y push de la rama → `cerrar ID --resumen "..."`. Comandos en la skill `relevo`.
+- **Modelos dentro de una sesión interactiva.** El modelo principal lo fija la sesión; el reparto se hace delegando en los subagentes `ligero` (Haiku), `normal` (Sonnet) y `critico` (Opus) o con `gestor.py delegar`. Si la cuota de Claude se agota a mitad, esa sesión se detiene; el relevo automático solo continúa con `START.bat`, que debe estar en marcha en el PC.
 - **Gestor automático en el PC (START.bat):** se salta lo que tiene otra sesión, sube la rama al empezar cada intento y, antes de integrar, une lo que otra sesión haya subido a develop. `BACKLOG.json` se combina tarea a tarea, nunca como texto.
 - No escribir dos sesiones en la misma tarea. Si `empezar` no puede subir la rama, otra sesión se adelantó: `siguiente` otra vez.
 
@@ -352,4 +323,4 @@ GitHub es la única fuente de verdad: el PC no tiene por qué estar encendido. E
 
 F00-001 y F00-A01 a F00-A04 están hechas: no se repiten. `docs/VALIDATION.md` distingue lo probado de verdad de lo simulado; nadie convierte una prueba simulada en real sin ejecutarla. `SETUP.bat` realiza las comprobaciones en el PC y cierra F00-A05 y F00-A06.
 
-Los prompts de relevo están en `docs/PROMPTS.md` y la entrada de Codex en `AGENTS.md`. Las conclusiones de la investigación de Codex sobre otros juegos se guardan en `docs/research/`; son propuestas hasta que el usuario las apruebe (`docs/PROPOSALS.md`).
+La receta de relevo está en la skill `relevo`, los prompts en `docs/PROMPTS.md` y la entrada de Codex en `AGENTS.md`. Las conclusiones de la investigación de Codex sobre otros juegos se guardan en `docs/research/`; son propuestas hasta que el usuario las apruebe (`docs/PROPOSALS.md`).

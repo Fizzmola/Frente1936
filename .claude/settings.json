@@ -1,4 +1,32 @@
 {
+  "permissions": {
+    "deny": [
+      "Bash(git push --force*)",
+      "Bash(git push * --force*)",
+      "Bash(git push -f *)",
+      "Bash(git push * -f *)",
+      "Bash(git push * main)",
+      "Bash(git push * main:*)",
+      "Bash(git push *:main)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean *)",
+      "Bash(*gestor.py integrate*)",
+      "Bash(cmd*INTEGRATE.bat*)",
+      "Bash(./INTEGRATE.bat*)",
+      "PowerShell(git push --force*)",
+      "PowerShell(git push * --force*)",
+      "PowerShell(git push -f *)",
+      "PowerShell(git push * -f *)",
+      "PowerShell(git push * main)",
+      "PowerShell(git push * main:*)",
+      "PowerShell(git push *:main)",
+      "PowerShell(git reset --hard*)",
+      "PowerShell(git clean *)",
+      "PowerShell(*gestor.py integrate*)",
+      "PowerShell(cmd*INTEGRATE.bat*)",
+      "PowerShell(*\\INTEGRATE.bat*)"
+    ]
+  },
   "hooks": {
     "SessionStart": [
       {
