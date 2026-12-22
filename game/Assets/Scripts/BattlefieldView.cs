@@ -531,6 +531,8 @@ namespace Frente.Game
             if (vega) VegaRoadsAndFields();
             else if (mediterranean) DrawMediterraneanStreets(world);
             // L0-01: el campo de pruebas no lleva camino entre sectores.
+            // Los mapas con edificios de la galería traen su trazado: se dibujan sus calles, no un camino por los sectores.
+            else if (!flatRange && HasGaleriaStreets(world)) GaleriaStreets(world);
             else if (!flatRange) Roads(world);
             if (vega) VegaSectorSurfaces(world);
             else if (!importedVillage) CaptureZones(world, belchite || village ? belchitePaving : null);

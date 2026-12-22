@@ -68,9 +68,9 @@ RAMALES = [
 ARROYO = [(0, 32, 140, 8), (140, 36, 130, 8), (270, 28, 170, 8)]
 # Puentes del núcleo (cortan el cauce): el de carros en el camino de la huerta y dos pasarelas.
 PUENTES = [("bridge", 211.5, 35, 11, 10), ("footbridge", 68, 31, 3, 10), ("footbridge", 330, 27, 3, 10)]
-MESAS = [(352, 232, 24, 70, 7), (34, 92, 8, 34, 5)]  # la era sobre un altozano y la ermita en un cerrete
-SECTORES = [("Estacion", 112, 206, 10), ("Bodega", 124, 100, 10), ("Plaza", 210, 153, 12), ("Huerta", 214, 72, 10),
-            ("Era", 314, 204, 10), ("Masada", 328, 100, 10)]  # todas dentro del caserío, lejos de los inicios
+MESAS = [(370, 244, 20, 55, 7), (34, 92, 10, 40, 4)]  # la era en lo alto; las banderas quedan en llano  # la era sobre un altozano y la ermita en un cerrete
+SECTORES = [("Estacion", 112, 206, 10), ("Bodega", 124, 100, 10), ("Plaza", 218, 153, 11), ("Huerta", 222, 71, 10),
+            ("Era", 316, 200, 10), ("Masada", 328, 100, 10)]  # todas dentro del caserío, lejos de los inicios
 
 
 def medidas():
@@ -152,6 +152,27 @@ def trazar(puntos, w, tipo, recorta_inicio=False):
     calles.extend(nuevos)
 
 
+def suelo(x, y):
+    """Altura del terreno como la calcula el núcleo (Mesa.At); las mesetas no se solapan."""
+    h = 0.0
+    for mx, my, top, base, alto in MESAS:
+        d = math.hypot(x - mx, y - my)
+        if d <= top:
+            h = max(h, alto)
+        elif d < base:
+            t = 1.0 - (d - top) / (base - top)
+            h = max(h, alto * t * t * (3.0 - 2.0 * t))
+    return h
+
+
+def desnivel(x0, y0, x1, y1):
+    alturas = [suelo(x0 + (x1 - x0) * i / 4, y0 + (y1 - y0) * j / 4) for i in range(5) for j in range(5)]
+    return max(alturas) - min(alturas)
+
+
+DESNIVEL_MAX = 1.0  # una casa no se planta en una cuesta de más de 1 m bajo su huella
+
+
 # ---- Colocación ------------------------------------------------------------------------------------------------
 def huella(clave, giro):
     a, f = M[clave]
@@ -183,8 +204,11 @@ def libre(x0, y0, a, f, holgura=0.0, margen_calle=0.4, reserva=True):
         return False
     if reserva and en_reserva(x0, y0, x1, y1):
         return False
+    if desnivel(x0, y0, x1, y1) > DESNIVEL_MAX:
+        return False
     for o, _, bx, by, ba, bf, _ in piezas:
-        if o == "edificio" and x0 < bx + ba + holgura and bx < x1 + holgura and y0 < by + bf + holgura and by < y1 + holgura:
+        h = holgura if o == "edificio" else 0.5  # los decorados se respetan con medio metro
+        if x0 < bx + ba + h and bx < x1 + h and y0 < by + bf + h and by < y1 + h:
             return False
     b = caja(x0 - margen_calle, y0 - margen_calle, x1 + margen_calle, y1 + margen_calle)
     return not any(solapan(b, cinta(c)) for c in calles)
@@ -201,7 +225,11 @@ def pon(clave, x0, y0, giro=0, orden="edificio"):
 
 
 def deco(clave, x0, y0, giro=0):
-    piezas.append(("decorado", clave, x0, y0) + huella(clave, giro) + (giro,))
+    a, f = huella(clave, giro)
+    for o, c, bx, by, ba, bf, _ in piezas:
+        if o == "edificio" and x0 < bx + ba and bx < x0 + a and y0 < by + bf and by < y0 + f:
+            sys.exit("el decorado %s pisa %s" % (clave, c))
+    piezas.append(("decorado", clave, x0, y0, a, f, giro))
 
 
 class Turno:
@@ -314,7 +342,6 @@ def main():
     pon("Casas__casa_plaza_balcon", 190.0, 161.0)
     pon("Plaza_Era_Huerta__taberna", 226.0, 161.0)
     pon("Casas__casa_plaza_balcon", 220.0, 133.0, 180)
-    deco("Calles_Molino_Ruinas__kit_calles", 188.0, 104.0)
     deco("Utileria_Equipo__utileria_aragonesa", 168.0, 154.0)
     # ---- Estación al noroeste --------------------------------------------------------------------------------
     pon("Estacion_Socorro__estacion_rural", 40.0, 276.0)
@@ -323,12 +350,14 @@ def main():
     pon("Estacion_Socorro__kit_ferroviario", 80.0, 280.0)
     deco("Estacion_Socorro__puestos_clase", 84.0, 256.0)
     # ---- Era en el altozano del noreste ----------------------------------------------------------------------
-    pon("Plaza_Era_Huerta__granero", 362.0, 252.0)
-    pon("Casas__pajar_aragones", 382.0, 238.0)
-    pon("Edificios_Rurales__palomar", 336.0, 254.0)
-    deco("Interiores_Paisaje__era_campos_secano", 330.0, 214.0)
-    pon("Interiores_Paisaje__muestra_patio", 370.0, 218.0)
-    deco("Plaza_Era_Huerta__kit_desniveles", 300.0, 216.0, 90)
+    deco("Interiores_Paisaje__era_campos_secano", 359.0, 236.0)
+    pon("Plaza_Era_Huerta__granero", 356.0, 253.0)
+    pon("Casas__pajar_aragones", 374.0, 226.0)
+    pon("Edificios_Rurales__palomar", 352.0, 240.0)
+    pon("Interiores_Paisaje__muestra_patio", 362.5, 227.0)
+    # Depósito de obras al norte, junto a la estación: piezas sueltas de calle y de escalera apiladas.
+    deco("Calles_Molino_Ruinas__kit_calles", 136.0, 262.0)
+    deco("Plaza_Era_Huerta__kit_desniveles", 164.0, 268.0)
     # ---- Huerta y arroyo al sur: molino en la orilla, lavadero, puente, acequias -----------------------------
     deco("Calles_Molino_Ruinas__puente_paso_acequia", 214.3, 31.3, 90)
     pon("Calles_Molino_Ruinas__molino_agua", 244.0, 38.0, 90)
@@ -342,19 +371,20 @@ def main():
     pon("Edificios_Rurales__masada_torre", 388.0, 74.0)
     pon("Edificios_Rurales__fortin_hormigon", 396.0, 160.0, 90)
     pon("Edificios_Rurales__transformador", 384.0, 122.0)
-    pon("Calles_Molino_Ruinas__kit_ruinas_tapiales", 382.0, 196.0, 90)
+    pon("Calles_Molino_Ruinas__kit_ruinas_tapiales", 406.0, 178.0, 90)
     pon("Calles_Molino_Ruinas__kit_ruinas_tapiales", 360.0, 60.0)
-    pon("Edificios_Rurales__ermita", 26.0, 80.0)
+    pon("Edificios_Rurales__ermita", 30.2, 83.9)
+    # ---- Arbolado: orillas del arroyo, caminos y bordes ------------------------------------------------------
+    for x, y, g in [(10, 44, 0), (80, 46, 0), (160, 50, 0), (270, 40, 0), (330, 12, 0), (400, 8, 0),
+                    (20, 180, 90), (24, 230, 90), (140, 230, 0), (204, 286, 0), (240, 280, 0), (300, 270, 0),
+                    (400, 270, 90), (410, 200, 90), (60, 14, 0), (110, 280, 0)]:
+        deco("Interiores_Paisaje__vegetacion_bordes_camino", x, y, g)
     # ---- Casas: primero de cara a las calles, luego traseras -------------------------------------------------
     for _ in range(3):  # varias pasadas: cada una tapa los huecos que dejó la anterior
         for c in sorted(calles, key=lambda c: -c[4]):
             fachadas(c)
     traseras = relleno(14000, 1.9)
-    # ---- Arbolado: orillas del arroyo, caminos y bordes ------------------------------------------------------
-    for x, y, g in [(10, 44, 0), (80, 46, 0), (160, 50, 0), (270, 40, 0), (330, 12, 0), (400, 8, 0),
-                    (20, 180, 90), (24, 230, 90), (140, 230, 0), (180, 270, 0), (240, 280, 0), (300, 270, 0),
-                    (400, 270, 90), (410, 200, 90), (60, 14, 0), (110, 280, 0)]:
-        deco("Interiores_Paisaje__vegetacion_bordes_camino", x, y, g)
+
 
     usados = {c for _, c, *_ in piezas}
     faltan = [c for c in M if c not in usados and not c.startswith(FUERA)]

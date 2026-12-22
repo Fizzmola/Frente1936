@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.IO;
 using Frente.Core;
@@ -25,6 +26,11 @@ namespace Frente.Game
         private GameObject control;
         private bool cambiada;
         private bool tercera;
+        /// <summary>Con -vistas: tras la tercera persona, vistas del mapa desde el aire y en cada sector.</summary>
+        private bool vistas;
+        private int vista;
+        private Camera vistaCam;
+        private readonly System.Collections.Generic.List<KeyValuePair<string, Vector3[]>> poses = new System.Collections.Generic.List<KeyValuePair<string, Vector3[]>>();
 
         public void Setup(GameSession owner)
         {
@@ -38,6 +44,7 @@ namespace Frente.Game
                 if (args[i] == "-variante") int.TryParse(args[i + 1], out variant);
                 if (args[i] == "-clase") int.TryParse(args[i + 1], out kind);
             }
+            foreach (string a in args) if (a == "-vistas") vistas = true;
             if (string.IsNullOrEmpty(dir)) enabled = false;
             else Directory.CreateDirectory(dir);
         }
@@ -66,6 +73,31 @@ namespace Frente.Game
                 if (n++ > 6) break;
                 Debug.Log("[DIAG] r " + r.name + " capa=" + r.gameObject.layer + " visible=" + r.isVisible + " sombra=" + r.shadowCastingMode
                     + " escala=" + r.transform.lossyScale + " mat=" + (r.sharedMaterial != null ? r.sharedMaterial.shader.name : "null"));
+            }
+        }
+
+        /// <summary>Vista cenital, una oblicua y, por sector, una a pie de calle y otra elevada mirando al centro.</summary>
+        private void PrepararVistas()
+        {
+            poses.Clear();
+            Scenario sc = session.Scenario;
+            float w = (float)sc.Width, h = (float)sc.Height;
+            Vector3 centro = session.ToWorld(w / 2, h / 2);
+            float alto = Mathf.Max(w, h) * 0.62f;
+            poses.Add(new KeyValuePair<string, Vector3[]>("00_cenital", new[] { centro + Vector3.up * alto + new Vector3(0f, 0f, -0.01f), centro }));
+            poses.Add(new KeyValuePair<string, Vector3[]>("01_oblicua", new[] { session.ToWorld(w * 0.1f, h * 1.05f) + Vector3.up * alto * 0.45f, centro }));
+            int n = 2;
+            foreach (Sector q in session.Sim.World.Sectors)
+            {
+                Vector3 p = session.ToWorld(q.X, q.Y);
+                double dx = w / 2 - q.X, dy = h / 2 - q.Y, d = Math.Max(1.0, Math.Sqrt(dx * dx + dy * dy));
+                // A pie: a un radio y medio del centro del sector, del lado del centro del mapa, mirando al sector.
+                double ox = q.X + dx / d * q.Radius * 1.5, oy = q.Y + dy / d * q.Radius * 1.5;
+                int libre = session.Sim.World.NearestFree(ox, oy, 1);
+                Vector3 pie = session.ToWorld(session.Sim.World.CellX(libre), session.Sim.World.CellY(libre)) + Vector3.up * 1.7f;
+                poses.Add(new KeyValuePair<string, Vector3[]>((n++).ToString("00") + "_" + q.Name + "_a_pie", new[] { pie, p + Vector3.up * 1.5f }));
+                poses.Add(new KeyValuePair<string, Vector3[]>((n++).ToString("00") + "_" + q.Name + "_elevada",
+                    new[] { session.ToWorld(q.X + dx / d * 45, q.Y + dy / d * 45) + Vector3.up * 30f, p }));
             }
         }
 
@@ -128,7 +160,39 @@ namespace Frente.Game
                     if (!tercera) { rig.ToggleView(); tercera = true; }
                     if (t < 3f) return;
                     Shot("5_tercera_persona");
-                    step++;
+                    step = vistas ? 100 : step + 1;
+                    t = 0f;
+                    return;
+                case 100:
+                    // Vistas de revisión del mapa: se calculan con el escenario cargado y se recorren de una en una.
+                    if (vistaCam == null)
+                    {
+                        PrepararVistas();
+                        GameObject c = new GameObject("Cámara de vistas");
+                        vistaCam = c.AddComponent<Camera>();
+                        vistaCam.depth = 60f;
+                        vistaCam.farClipPlane = 2000f;
+                        vista = 0;
+                        t = 0f;
+                    }
+                    if (vista >= poses.Count)
+                    {
+                        Destroy(vistaCam.gameObject);
+                        step = 7;
+                        t = 0f;
+                        return;
+                    }
+                    if (t < 0.3f)
+                    {
+                        vistaCam.transform.position = poses[vista].Value[0];
+                        // La cenital mira recta hacia abajo con el norte del plano arriba; las demás, a su objetivo.
+                        if (vista == 0) vistaCam.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                        else vistaCam.transform.LookAt(poses[vista].Value[1]);
+                        return;
+                    }
+                    if (t < 1.2f) return;
+                    Shot("9_vista_" + poses[vista].Key);
+                    vista++;
                     t = 0f;
                     return;
                 case 7:

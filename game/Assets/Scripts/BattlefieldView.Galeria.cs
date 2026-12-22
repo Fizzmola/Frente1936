@@ -38,6 +38,32 @@ namespace Frente.Game
             return false;
         }
 
+        /// <summary>Hay calles en el escenario y edificios de la galería: el trazado lo da el escenario.</summary>
+        private bool HasGaleriaStreets(World world)
+        {
+            if (world.Streets.Length == 0) return false;
+            foreach (Dressing d in session.Scenario.Dresses)
+                if (d.Kind.StartsWith(GaleriaPrefix)) return true;
+            return false;
+        }
+
+        /// <summary>Calles del escenario con su firme (carretera, camino o plaza) y orillas en las carreteras.</summary>
+        private void GaleriaStreets(World world)
+        {
+            streets.Clear();
+            Material verge = Paint(new Color(0.46f, 0.38f, 0.27f));
+            Material path = Paint(new Color(0.57f, 0.50f, 0.38f));
+            foreach (StreetSegment segment in world.Streets)
+            {
+                if (segment.Area == "interior") continue;
+                Material surface = segment.Kind == "plaza" ? square : segment.Kind == "path" ? path : road;
+                if (segment.Kind == "road")
+                    Static(Shapes.Ribbon(world, segment.Ax, segment.Ay, segment.Bx, segment.By, (float)segment.Width + 0.55f, 0.007f),
+                        Vector3.zero, Quaternion.identity, Vector3.one, verge);
+                Street(segment.Ax, segment.Ay, segment.Bx, segment.By, (float)segment.Width, surface, verge);
+            }
+        }
+
         private void GaleriaBuildings()
         {
             foreach (Dressing d in session.Scenario.Dresses)

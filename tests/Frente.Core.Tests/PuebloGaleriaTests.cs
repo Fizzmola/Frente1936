@@ -83,6 +83,67 @@ namespace Frente.Core.Tests
             Assert.Equal(s.Pieces.Count, again.Scenario.Pieces.Count);
         }
 
+        /// <summary>Una casa no se planta en una cuesta, el decorado no pisa edificios y cada bandera está en llano
+        /// (su suelo se dibuja plano: en una ladera quedaría flotando).</summary>
+        [Theory]
+        [InlineData("pueblo_galeria")]
+        [InlineData("comarca_galeria")]
+        public void BuildingsAndFlagsSitOnLevelGround(string file)
+        {
+            Scenario s = Load(file);
+            World world = s.CreateWorld();
+            Dressing[] edif = s.Dresses.Where(d => d.Kind.StartsWith("edificio:")).ToArray();
+            foreach (Dressing d in edif)
+            {
+                double lo = double.MaxValue, hi = double.MinValue;
+                for (int i = 0; i <= 4; i++)
+                    for (int j = 0; j <= 4; j++)
+                    {
+                        double g = world.Ground(d.X0 + (d.X1 - d.X0) * i / 4.0, d.Y0 + (d.Y1 - d.Y0) * j / 4.0);
+                        lo = Math.Min(lo, g);
+                        hi = Math.Max(hi, g);
+                    }
+                Assert.True(hi - lo <= 1.2, d.Kind + " está en una cuesta de " + (hi - lo).ToString("0.0") + " m");
+            }
+            foreach (Dressing d in s.Dresses.Where(d => d.Kind.StartsWith("decorado:")))
+                foreach (Dressing e in edif)
+                    Assert.False(d.X0 < e.X1 && e.X0 < d.X1 && d.Y0 < e.Y1 && e.Y0 < d.Y1, d.Kind + " pisa " + e.Kind);
+            foreach (Sector q in world.Sectors)
+            {
+                double lo = double.MaxValue, hi = double.MinValue;
+                for (int k = 0; k < 16; k++)
+                {
+                    double g = world.Ground(q.X + Math.Cos(k * Math.PI / 8) * q.Radius, q.Y + Math.Sin(k * Math.PI / 8) * q.Radius);
+                    lo = Math.Min(lo, g);
+                    hi = Math.Max(hi, g);
+                }
+                Assert.True(hi - lo <= 0.5, "la bandera " + q.Name + " está en una ladera");
+            }
+        }
+
+        /// <summary>Mapa grande: cada bando tiene sus dos banderas a la misma distancia a pie que el otro las suyas,
+        /// y las dos del centro quedan a la misma distancia de las dos bases (margen de 15 m).</summary>
+        [Fact]
+        public void FlagsAreAsFarForBothSides()
+        {
+            Scenario s = Load("comarca_galeria");
+            World world = s.CreateWorld();
+            Func<double, string, double> walk = (bx, name) =>
+            {
+                Sector q = world.Sectors.First(x => x.Name == name);
+                int[] p = new Pathfinder(world, false).Find(world.NearestFree(bx, world.Height / 2.0, 1), world.NearestFree(q.X, q.Y, 1), 1);
+                Assert.NotEmpty(p);
+                double d = 0;
+                for (int i = 1; i < p.Length; i++)
+                    d += Math.Sqrt(Math.Pow(world.CellX(p[i]) - world.CellX(p[i - 1]), 2) + Math.Pow(world.CellY(p[i]) - world.CellY(p[i - 1]), 2));
+                return d;
+            };
+            Assert.InRange(walk(s.Base0, "Plaza") - walk(s.Base1, "Plaza"), -15, 15);
+            Assert.InRange(walk(s.Base0, "Huerta") - walk(s.Base1, "Huerta"), -15, 15);
+            Assert.InRange(walk(s.Base0, "Estacion") - walk(s.Base1, "Masada"), -15, 15);
+            Assert.InRange(walk(s.Base0, "Bodega") - walk(s.Base1, "Era"), -15, 15);
+        }
+
         [Fact]
         public void ARotationThatIsNotAQuarterTurnIsRefused()
         {
