@@ -111,7 +111,8 @@ namespace Frente.Game
 
         public static bool HasSave()
         {
-            return File.Exists(SavePath());
+            // P6-06: también un .nuevo que quedó sin renombrar al cerrarse el juego; la carga lo recupera.
+            return SaveFile.Exists(SavePath());
         }
 
         /// <summary>Lee un escenario de disco y sus plantas relativas, sin permitir salidas de su carpeta.</summary>
@@ -321,15 +322,13 @@ namespace Frente.Game
             if (Sim == null || Sim.Finished || InMenu) return;
             try
             {
-                // Primero a un archivo aparte: un fallo a medias no estropea el guardado anterior.
+                // P6-06: primero a batalla.guardado.nuevo y después un reemplazo atómico: nunca falta una batalla válida.
                 string side = (Seat == null ? -1 : Seat.Side) + "\n";
-                string temporary = SavePath() + ".nuevo";
-                File.WriteAllText(temporary, side + SaveGame.Save(Scenario, Sim));
-                if (File.Exists(SavePath())) File.Delete(SavePath());
-                File.Move(temporary, SavePath());
+                SaveFile.Write(SavePath(), side + SaveGame.Save(Scenario, Sim));
                 Message = "Batalla guardada.";
             }
-            catch (IOException e)
+            // P6-06: una carpeta sin permiso de escritura da UnauthorizedAccessException, que no es IOException.
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
                 Message = "No se pudo guardar: " + e.Message;
             }
@@ -345,11 +344,17 @@ namespace Frente.Game
             string text;
             try
             {
-                text = File.ReadAllText(SavePath());
+                text = SaveFile.Read(SavePath(), SaveFile.Playable);
             }
-            catch (IOException e)
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
                 Message = "No se pudo leer el guardado: " + e.Message;
+                return;
+            }
+            if (text == null)
+            {
+                // Solo queda un .nuevo que no se puede cargar: se deja en disco, sin tocarlo.
+                Message = "El guardado está dañado.";
                 return;
             }
             int cut = text.IndexOf('\n');

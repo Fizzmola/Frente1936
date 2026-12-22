@@ -29,10 +29,39 @@ namespace Frente.Core.Tests
             LoadResult loaded = SaveGame.Load(text);
             Assert.Equal("", loaded.Error);
             Assert.Equal(600, loaded.Sim.Tick);
-            // El guardado no incluye quién controla a cada soldado: al cargar, el juego vuelve a ocupar la plaza.
+            // El guardado sí incluye quién controla a cada soldado (ControllerId); al cargar, GameSession devuelve
+            // a la IA al que llevaba el jugador y abre el despliegue para que vuelva a ocupar una plaza.
             // El formato 16 no trae pendiente: el soldado dispara como en la versión que lo guardó.
             Assert.False(loaded.Sim.Soldiers[2].Intent.HasAimSlope);
             Assert.Equal(Format16AtLoad, loaded.Sim.Checksum());
+            LoadResult twin = SaveGame.Load(text);
+            for (int t = 0; t < 200; t++)
+            {
+                loaded.Sim.Step();
+                twin.Sim.Step();
+            }
+            Assert.Equal(twin.Sim.Checksum(), loaded.Sim.Checksum());
+        }
+
+        /// <summary>
+        /// P6-06: generado con 5a487a6 (formato 17, el que escribía el juego hasta P6-06): tramo de la casa
+        /// aragonesa, semilla 1936, tic 300, soldado 0 llevado por el jugador (mando 7) con pendiente de mira.
+        /// Huella medida con ese mismo commit al cargarlo; tras 200 pasos daba 6821102180334042704.
+        /// </summary>
+        private const string Format17Save = "Saves/tramo_casa_f17.save";
+        private const long Format17AtLoad = 8156632038384677438L;
+
+        [Fact]
+        public void ASaveFrom5a487a6LoadsTheSameStateAndContinuesDeterministically()
+        {
+            string text = File.ReadAllText(Format17Save);
+            Assert.StartsWith("FRENTE-1936-BATALLA 17\n", text);
+            LoadResult loaded = SaveGame.Load(text);
+            Assert.Equal("", loaded.Error);
+            Assert.Equal(300, loaded.Sim.Tick);
+            Assert.True(loaded.Sim.Soldiers[0].Intent.HasAimSlope);
+            Assert.Equal(0.05, loaded.Sim.Soldiers[0].Intent.AimSlope);
+            Assert.Equal(Format17AtLoad, loaded.Sim.Checksum());
             LoadResult twin = SaveGame.Load(text);
             for (int t = 0; t < 200; t++)
             {
