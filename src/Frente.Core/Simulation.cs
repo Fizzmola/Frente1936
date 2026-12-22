@@ -593,6 +593,7 @@ namespace Frente.Core
             double oldX = s.Mind.ProgressX;
             double oldY = s.Mind.ProgressY;
             int oldTick = s.Mind.ProgressTick;
+            s.Mind.Settled = false;
             brain.Decide(s, view);
             Metrics.Decisions++;
             foreach (House h in World.Houses)
@@ -642,7 +643,8 @@ namespace Frente.Core
                 Metrics.TravelDecisions++;
                 double dx = s.X - oldX;
                 double dy = s.Y - oldY;
-                if (s.Mind.ProgressTick != oldTick && Tick - oldTick < 60 && dx * dx + dy * dy < 0.64)
+                // P1 · Plaza: quien ya está en su destino espera, no está atascado.
+                if (s.Mind.ProgressTick != oldTick && Tick - oldTick < 60 && dx * dx + dy * dy < 0.64 && !s.Mind.Settled)
                 {
                     Metrics.StuckDecisions += 40 / DecisionTicks;
                     if (StuckSample != null) StuckSample(s);

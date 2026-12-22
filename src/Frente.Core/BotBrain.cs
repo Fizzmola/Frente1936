@@ -953,6 +953,18 @@ namespace Frente.Core
             return count;
         }
 
+        /// <summary>Un compañero vivo está ya en ese punto (a menos de 0,8 m).</summary>
+        private bool GoalHeld(Soldier me, double x, double y)
+        {
+            foreach (Soldier f in friends)
+            {
+                if (f == me || !f.Alive) continue;
+                double dx = f.X - x, dy = f.Y - y;
+                if (dx * dx + dy * dy < 0.64) return true;
+            }
+            return false;
+        }
+
         /// <summary>Lo mismo que hace el bot para ir a un sitio, para quien le dirige desde fuera (el transporte).</summary>
         public void TravelTo(Soldier me, World world, double x, double y, bool run, int tick)
         {
@@ -984,6 +996,12 @@ namespace Frente.Core
             }
             mind.GoalX = world.CellX(cell);
             mind.GoalY = world.CellY(cell);
+            // P1 · Plaza: a menos de 1,5 m del destino y con un compañero ya en él, se da por llegado. Antes los dos se
+            // empujaban (Separate) sin asentarse nunca: el 41 % del atasco de la Plaza estaba a 0,5-1,5 m del destino.
+            double toGoal = Distance(me.X, me.Y, mind.GoalX, mind.GoalY);
+            // En plena calle no se queda a medio paso: seguiría expuesto (F02-013).
+            mind.Settled = toGoal < 0.5 || (toGoal < 1.5 && !world.IsStreet(world.CellAt(me.X, me.Y)) && GoalHeld(me, mind.GoalX, mind.GoalY));
+            if (mind.Settled && toGoal >= 0.5) return;
             // F03-041: solo se da por alcanzado un punto si desde aquí se ve libre el siguiente; si no, al doblar una
             // esquina sin pasar por el centro de la casilla, el soldado apuntaba en diagonal contra ella.
             while (mind.PathIndex < mind.Path.Length - 1

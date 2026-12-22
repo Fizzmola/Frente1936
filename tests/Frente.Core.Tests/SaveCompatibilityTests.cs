@@ -14,14 +14,15 @@ namespace Frente.Core.Tests
         /// <summary>
         /// Generado con 64fbbba (formato 16) por docs/evidence/p1-diagnostico/herramientas/guardado:
         /// Pueblo de la Vega · Ofensiva, semilla 1936, tic 600, jugador en el soldado 2.
-        /// Huellas medidas con ese mismo commit al cargarlo y tras 200 pasos más.
+        /// Huella medida con ese mismo commit al cargarlo. Tras 200 pasos daba 1120745831978862751 en 64fbbba,
+        /// y también aquí hasta que cambió la IA de llegada a destino (P1 · Plaza): seguir igual que la versión
+        /// antigua ya no es lo esperado; lo que se exige es cargar el mismo estado y seguir de forma determinista.
         /// </summary>
         private const string Format16Save = "Saves/vega_ofensiva_f16.save";
         private const long Format16AtLoad = 3919011438503699541L;
-        private const long Format16After200 = 1120745831978862751L;
 
         [Fact]
-        public void ASaveFrom64fbbbaLoadsAndContinuesAsInThatVersion()
+        public void ASaveFrom64fbbbaLoadsTheSameStateAndContinuesDeterministically()
         {
             string text = File.ReadAllText(Format16Save);
             Assert.StartsWith("FRENTE-1936-BATALLA 16\n", text);
@@ -32,8 +33,13 @@ namespace Frente.Core.Tests
             // El formato 16 no trae pendiente: el soldado dispara como en la versión que lo guardó.
             Assert.False(loaded.Sim.Soldiers[2].Intent.HasAimSlope);
             Assert.Equal(Format16AtLoad, loaded.Sim.Checksum());
-            for (int t = 0; t < 200; t++) loaded.Sim.Step();
-            Assert.Equal(Format16After200, loaded.Sim.Checksum());
+            LoadResult twin = SaveGame.Load(text);
+            for (int t = 0; t < 200; t++)
+            {
+                loaded.Sim.Step();
+                twin.Sim.Step();
+            }
+            Assert.Equal(twin.Sim.Checksum(), loaded.Sim.Checksum());
         }
 
         [Fact]

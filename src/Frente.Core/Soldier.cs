@@ -424,6 +424,8 @@ namespace Frente.Core
         public double ProgressX;
         public double ProgressY;
         public int ProgressTick;
+        /// <summary>P1 · Plaza: en esta decisión ya estaba en su destino. Solo para la métrica; no se guarda.</summary>
+        public bool Settled;
         public int ScanTick;
         /// <summary>Momento en que empezó la acción actual: da continuidad a las decisiones.</summary>
         public int ActionSince;

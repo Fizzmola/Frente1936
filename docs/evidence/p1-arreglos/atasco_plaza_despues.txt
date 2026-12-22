@@ -1,0 +1,11 @@
+﻿semilla 57: atasco 4.3 % · huella 3366428441994026499
+semilla 58: atasco 4.1 % · huella 5736337834266182464
+semilla 59: atasco 4.2 % · huella 602692789527573772
+semilla 60: atasco 4.5 % · huella -1393812857966865676
+semilla 61: atasco 4.7 % · huella -3280479313052592287
+semilla 62: atasco 5.5 % · huella 500627403049006711
+atasco total 4.7 % · muestras 1704 · en la Plaza 532
+clase;todas;%;con_compañero_a_1,4m;en_plaza;%;plaza_con_compañero
+llegado (<0,5 m del destino);0;0.0;0;0;0.0;0
+casi (0,5-1,5 m);127;7.5;103;44;8.3;42
+lejos (>1,5 m);1577;92.5;1033;488;91.7;425
