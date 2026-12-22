@@ -1,0 +1,102 @@
+Diagnóstico de bots (P5-01), solo observa. Escenario pueblo_de_la_vega.scenario · semilla 61 · segundos 278–306 · bot 4 · cada 4 s
+t_s;bot;bando;accion;motivo;desde_s;anterior;motivo_anterior;x;y;destino_x;destino_y;a_destino;ve;recuerda;objetivo;quieto_s;agrupados;orden;alerta
+decisión t=279.3s bot 4: Avanza -> Se cubre · busca una posición protegida (antes: avanza sin cobertura de los suyos, 1.4 s)
+280.0;4;0;Se cubre;busca una posición protegida;0.8;Avanza;avanza sin cobertura de los suyos;51.2;66.6;53.0;63.0;4.0;0;17;35;0;0;escuadra 0.0 → Era (ataque);¡VUELTAS!
+bot 4 · bando 0 · Rifleman · (51.2, 66.6) · salud 100 · moral 1.0 · supresión 0.0
+  estado: Se cubre desde hace 0.8 s · motivo: busca una posición protegida
+  último cambio: Avanza -> Se cubre (venía de: avanza sin cobertura de los suyos) · cambios 139
+  orden: escuadra 0.0 → Era (ataque) · destino (53.0, 63.0) a 4.0 m · ruta 1 casillas
+  percibe: ve 0 · recuerda 17 · objetivo 35 a 30.0 m (visto hace 3.9 s)
+  quieto 0 s · compañeros a menos de 2 m 0 ¡VUELTAS!
+decisión t=281.3s bot 4: Se cubre -> Mantiene · mantiene su puesto (antes: busca una posición protegida, 2.0 s)
+decisión t=282.5s bot 4: Mantiene -> Se cubre · busca una posición protegida (antes: mantiene su puesto, 1.2 s)
+decisión t=282.9s bot 4: Se cubre -> Mantiene · mantiene su puesto (antes: busca una posición protegida, 0.4 s)
+284.0;4;0;Mantiene;mantiene su puesto;1.2;Se cubre;busca una posición protegida;52.6;64.1;53.0;63.0;-;0;15;34;1;2;escuadra 0.0 → Era (ataque);
+bot 4 · bando 0 · Rifleman · (52.6, 64.1) · salud 100 · moral 1.0 · supresión 0.0
+  estado: Mantiene desde hace 1.2 s · motivo: mantiene su puesto
+  último cambio: Se cubre -> Mantiene (venía de: busca una posición protegida) · cambios 142
+  orden: escuadra 0.0 → Era (ataque) · sin destino de viaje
+  percibe: ve 0 · recuerda 15 · objetivo 34 a 14.5 m (visto hace 2.1 s)
+  quieto 1 s · compañeros a menos de 2 m 2
+decisión t=284.1s bot 4: Mantiene -> Investiga · comprueba la última posición conocida (antes: mantiene su puesto, 1.2 s)
+decisión t=286.1s bot 4: Investiga -> Se cubre · busca una posición protegida (antes: comprueba la última posición conocida, 2.0 s)
+decisión t=287.7s bot 4: Se cubre -> Avanza · avanza mientras le cubren (antes: busca una posición protegida, 1.6 s)
+288.0;4;0;Avanza;avanza mientras le cubren;0.4;Se cubre;busca una posición protegida;51.9;65.7;49.0;71.0;6.1;0;15;32;0;0;escuadra 0.0 → Era (ataque);¡VUELTAS!
+bot 4 · bando 0 · Rifleman · (51.9, 65.7) · salud 100 · moral 1.0 · supresión 0.0
+  estado: Avanza desde hace 0.4 s · motivo: avanza mientras le cubren
+  último cambio: Se cubre -> Avanza (venía de: busca una posición protegida) · cambios 145
+  orden: escuadra 0.0 → Era (ataque) · destino (49.0, 71.0) a 6.1 m · ruta 1 casillas
+  percibe: ve 0 · recuerda 15 · objetivo 32 a 13.5 m (visto hace 2.0 s)
+  quieto 0 s · compañeros a menos de 2 m 0 ¡VUELTAS!
+decisión t=289.1s bot 4: Avanza -> Se cubre · busca una posición protegida (antes: avanza mientras le cubren, 1.4 s)
+decisión t=290.5s bot 4: Se cubre -> Avanza · avanza sin cobertura de los suyos (antes: busca una posición protegida, 1.4 s)
+decisión t=290.9s bot 4: Avanza · motivo avanza sin cobertura de los suyos -> avanza mientras le cubren
+decisión t=291.7s bot 4: Avanza · motivo avanza mientras le cubren -> avanza bajo amenaza
+decisión t=291.9s bot 4: Avanza -> Se cubre · busca una posición protegida (antes: avanza bajo amenaza, 1.4 s)
+292.0;4;0;Se cubre;busca una posición protegida;0.2;Avanza;avanza bajo amenaza;50.1;68.9;53.0;63.0;6.6;0;16;34;0;0;escuadra 0.0 → Era (ataque);
+bot 4 · bando 0 · Rifleman · (50.1, 68.9) · salud 100 · moral 1.0 · supresión 0.0
+  estado: Se cubre desde hace 0.2 s · motivo: busca una posición protegida
+  último cambio: Avanza -> Se cubre (venía de: avanza bajo amenaza) · cambios 148
+  orden: escuadra 0.0 → Era (ataque) · destino (53.0, 63.0) a 6.6 m · ruta 1 casillas
+  percibe: ve 0 · recuerda 16 · objetivo 34 a 12.4 m (visto hace 1.0 s)
+  quieto 0 s · compañeros a menos de 2 m 0
+296.0;4;0;Se cubre;busca una posición protegida;4.2;Avanza;avanza bajo amenaza;52.3;64.3;53.0;63.0;1.5;0;15;37;3;2;escuadra 0.0 → Era (ataque);
+bot 4 · bando 0 · Rifleman · (52.3, 64.3) · salud 100 · moral 1.0 · supresión 0.0
+  estado: Se cubre desde hace 4.2 s · motivo: busca una posición protegida
+  último cambio: Avanza -> Se cubre (venía de: avanza bajo amenaza) · cambios 148
+  orden: escuadra 0.0 → Era (ataque) · destino (53.0, 63.0) a 1.5 m · ruta 1 casillas
+  percibe: ve 0 · recuerda 15 · objetivo 37 a 12.6 m (visto hace 2.0 s)
+  quieto 3 s · compañeros a menos de 2 m 2
+decisión t=297.7s bot 4: Se cubre -> Avanza · avanza mientras le cubren (antes: busca una posición protegida, 5.8 s)
+decisión t=297.9s bot 4: Avanza · motivo avanza mientras le cubren -> avanza sin cobertura de los suyos
+decisión t=299.1s bot 4: Avanza -> Se cubre · busca una posición protegida (antes: avanza sin cobertura de los suyos, 1.4 s)
+300.0;4;0;Se cubre;busca una posición protegida;1.0;Avanza;avanza sin cobertura de los suyos;51.8;65.3;53.0;63.0;2.6;0;18;37;0;1;escuadra 0.0 → Era (ataque);¡VUELTAS!
+bot 4 · bando 0 · Rifleman · (51.8, 65.3) · salud 100 · moral 1.0 · supresión 0.0
+  estado: Se cubre desde hace 1.0 s · motivo: busca una posición protegida
+  último cambio: Avanza -> Se cubre (venía de: avanza sin cobertura de los suyos) · cambios 150
+  orden: escuadra 0.0 → Era (ataque) · destino (53.0, 63.0) a 2.6 m · ruta 1 casillas
+  percibe: ve 0 · recuerda 18 · objetivo 37 a 12.5 m (visto hace 6.0 s)
+  quieto 0 s · compañeros a menos de 2 m 1 ¡VUELTAS!
+decisión t=300.5s bot 4: Se cubre -> Avanza · avanza hacia el sector (antes: busca una posición protegida, 1.4 s)
+decisión t=301.9s bot 4: Avanza -> Investiga · comprueba la última posición conocida (antes: avanza hacia el sector, 1.4 s)
+decisión t=302.3s bot 4: Investiga -> Avanza · avanza mientras le cubren (antes: comprueba la última posición conocida, 0.4 s)
+decisión t=302.5s bot 4: Avanza -> Se cubre · busca una posición protegida (antes: avanza mientras le cubren, 0.2 s)
+304.0;4;0;Se cubre;busca una posición protegida;1.6;Avanza;avanza mientras le cubren;52.1;64.2;53.0;63.0;1.5;0;21;39;0;1;escuadra 0.0 → Era (ataque);¡VUELTAS!
+bot 4 · bando 0 · Rifleman · (52.1, 64.2) · salud 100 · moral 1.0 · supresión 0.0
+  estado: Se cubre desde hace 1.6 s · motivo: busca una posición protegida
+  último cambio: Avanza -> Se cubre (venía de: avanza mientras le cubren) · cambios 154
+  orden: escuadra 0.0 → Era (ataque) · destino (53.0, 63.0) a 1.5 m · ruta 1 casillas
+  percibe: ve 0 · recuerda 21 · objetivo 39 a 35.7 m (visto hace 1.1 s)
+  quieto 0 s · compañeros a menos de 2 m 1 ¡VUELTAS!
+decisión t=305.1s bot 4: Se cubre -> Avanza · avanza hacia el sector (antes: busca una posición protegida, 2.6 s)
+decisión t=306.3s bot 4: Avanza -> Investiga · comprueba la última posición conocida (antes: avanza hacia el sector, 1.2 s)
+fin t=657.0s · ganador 0 · sin combatientes ni refuerzos · huella 416660733129370551
+semilla;tipo;soldado;bando;inicio_s;fin_s;duracion_s;x;y;destino_x;destino_y;accion;motivo;dato
+61;vueltas;4;0;45;56;11;116.7;66.4;117.0;67.0;Se cubre;busca una posición protegida;14
+61;vueltas;4;0;56;67;11;115.9;70.0;117.0;69.0;Se cubre;busca una posición protegida;15
+61;vueltas;4;0;71;82;11;119.3;74.5;119.0;75.0;Avanza;avanza mientras le cubren;26
+61;vueltas;4;0;83;94;11;118.5;76.3;119.0;75.0;Se cubre;busca una posición protegida;21
+61;vueltas;4;0;145;160;15;50.0;69.0;49.0;71.0;Avanza;avanza sin cobertura de los suyos;22
+61;vueltas;4;0;160;172;12;52.1;66.4;53.0;63.0;Se cubre;busca una posición protegida;25
+61;vueltas;4;0;172;182;10;52.4;64.5;53.0;63.0;Se cubre;busca una posición protegida;22
+61;vueltas;4;0;182;195;13;52.5;63.8;53.0;63.0;Se cubre;busca una posición protegida;19
+61;vueltas;4;0;195;207;12;50.1;69.1;53.0;65.0;Avanza;avanza mientras le cubren;14
+61;vueltas;4;0;207;214;7;50.6;67.9;49.0;71.0;Avanza;avanza mientras le cubren;24
+61;vueltas;4;0;215;226;11;51.6;70.8;49.0;71.0;Avanza;avanza sin cobertura de los suyos;25
+61;vueltas;4;0;228;239;11;52.6;63.8;53.0;63.0;Se cubre;busca una posición protegida;14
+61;vueltas;4;0;239;250;11;50.4;67.9;53.0;63.0;Se cubre;busca una posición protegida;23
+61;vueltas;4;0;261;272;11;49.9;69.3;53.0;63.0;Se cubre;busca una posición protegida;12
+61;vueltas;4;0;272;281;9;50.0;69.0;49.0;71.0;Avanza;avanza sin cobertura de los suyos;27
+61;vueltas;4;0;281;306;25;51.9;65.7;49.0;71.0;Avanza;avanza mientras le cubren;32
+61;vueltas;4;0;306;310;4;51.4;69.6;49.0;71.0;Avanza;avanza hacia el sector;32
+61;vueltas;4;0;395;407;12;52.5;64.2;53.0;63.0;Se cubre;busca una posición protegida;13
+61;vueltas;4;0;413;424;11;52.7;63.6;53.0;63.0;Se cubre;busca una posición protegida;16
+61;vueltas;4;0;424;437;13;50.8;67.7;49.0;73.0;Avanza;avanza sin cobertura de los suyos;40
+61;vueltas;4;0;449;463;14;52.5;64.2;53.0;63.0;Se cubre;busca una posición protegida;38
+61;vueltas;4;0;463;473;10;52.5;64.3;53.0;63.0;Se cubre;busca una posición protegida;32
+61;vueltas;4;0;489;500;11;49.2;72.4;49.0;73.0;Avanza;avanza sin cobertura de los suyos;17
+61;vueltas;4;0;500;504;4;49.2;72.5;49.0;73.0;Avanza;avanza hacia el sector;34
+61;vueltas;4;0;504;512;8;51.7;66.3;53.0;63.0;Se cubre;busca una posición protegida;32
+61;vueltas;4;0;512;525;13;52.0;65.4;49.0;73.0;Avanza;avanza sin cobertura de los suyos;26
+61;vueltas;4;0;526;537;11;52.7;63.9;53.0;63.0;Se cubre;busca una posición protegida;19
+61;vueltas;4;0;537;542;5;49.6;71.6;53.0;63.0;Se cubre;busca una posición protegida;18
