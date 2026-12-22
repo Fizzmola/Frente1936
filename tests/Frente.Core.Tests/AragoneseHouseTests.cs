@@ -132,3 +132,116 @@ namespace Frente.Core.Tests
         }
     }
 }
+
+namespace Frente.Core.Tests
+{
+    /// <summary>P3-04 y P3-05: el tramo de calle es un escenario aparte, con las huellas de las piezas de Blender.</summary>
+    public sealed class AragoneseStreetTests
+    {
+        private static Scenario Load()
+        {
+            string path = Path.GetFullPath("Scenarios/tramo_casa_aragonesa.scenario");
+            ScenarioResult read = Scenario.Read(File.ReadAllText(path), relative => File.ReadAllText(Path.Combine(Path.GetDirectoryName(path), relative)));
+            Assert.True(read.Scenario != null, read.Error);
+            return read.Scenario;
+        }
+
+        private static double[] Rect(JsonElement e)
+        {
+            return e.EnumerateArray().Select(v => v.GetDouble()).ToArray();
+        }
+
+        [Fact]
+        public void TheStreetUsesTheBlenderFootprints()
+        {
+            JsonElement root = JsonDocument.Parse(File.ReadAllText("Casas/medidas.json")).RootElement;
+            JsonElement casa = root.GetProperty("casa_aragonesa");
+            Scenario scenario = Load();
+            World world = scenario.CreateWorld();
+            Dressing house = Assert.Single(scenario.Dresses, d => d.Kind == "aragonesa");
+            House h = Assert.Single(world.Houses, x => x.X0 == house.X0 && x.Y0 == house.Y0 && x.X1 == house.X1 && x.Y1 == house.Y1);
+            double[] size = Rect(casa.GetProperty("footprint"));
+            Assert.Equal(size[0], h.X1 - h.X0, 6);
+            Assert.Equal(size[1], h.Y1 - h.Y0, 6);
+            foreach (JsonElement d in casa.GetProperty("doors").EnumerateArray())
+                Assert.Contains(h.Doors, door => House.EdgeNames[door.Edge] == d.GetProperty("edge").GetString()
+                    && Math.Abs(door.Offset - d.GetProperty("offset").GetDouble()) < 1e-6);
+            Assert.Equal(casa.GetProperty("doors").GetArrayLength(), h.Doors.Length);
+            foreach (var (key, tall) in new[] { ("stair_wall", true), ("hearth_cover", false) })
+            {
+                double[] r = Rect(casa.GetProperty("interior").GetProperty(key));
+                Assert.Contains(world.Obstacles, o => o.Tall == tall && Math.Abs(o.X0 - (h.X0 + r[0])) < 1e-6 && Math.Abs(o.Y0 - (h.Y0 + r[1])) < 1e-6
+                    && Math.Abs(o.X1 - o.X0 - r[2]) < 1e-6 && Math.Abs(o.Y1 - o.Y0 - r[3]) < 1e-6);
+            }
+            // Los dos pajares son fachadas cerradas de 8 × 8 m.
+            double[] barn = Rect(root.GetProperty("pajar_aragones").GetProperty("footprint"));
+            Assert.Equal(2, scenario.Dresses.Count(d => d.Kind == "pajar"));
+            foreach (Dressing d in scenario.Dresses.Where(d => d.Kind == "pajar"))
+            {
+                House p = Assert.Single(world.Houses, x => x.X0 == d.X0 && x.Y0 == d.Y0);
+                Assert.Empty(p.Doors);
+                Assert.Equal(barn[0], p.X1 - p.X0, 6);
+                Assert.Equal(barn[1], p.Y1 - p.Y0, 6);
+            }
+            // La fuente: pilón bajo con las medidas del modelo y pilar alto detrás.
+            JsonElement fuente = root.GetProperty("fuente_aragonesa");
+            Dressing f = Assert.Single(scenario.Dresses, d => d.Kind == "fuente");
+            double[] basin = Rect(fuente.GetProperty("basin"));
+            Obstacle pilon = Assert.Single(world.Obstacles, o => o.X0 == f.X0 && o.Y0 == f.Y0 && o.X1 == f.X1 && o.Y1 == f.Y1);
+            Assert.False(pilon.Tall);
+            Assert.Equal(basin[0], f.X1 - f.X0, 6);
+            Assert.Equal(basin[1], f.Y1 - f.Y0, 6);
+            double[] pillar = Rect(fuente.GetProperty("pillar_core"));
+            Assert.Contains(world.Obstacles, o => o.Tall && Math.Abs(o.X0 - (f.X0 + pillar[0])) < 1e-6 && Math.Abs(o.Y0 - (f.Y0 + pillar[1])) < 1e-6
+                && Math.Abs(o.X1 - o.X0 - pillar[2]) < 1e-6 && Math.Abs(o.Y1 - o.Y0 - pillar[3]) < 1e-6);
+        }
+
+        [Fact]
+        public void TheStreetLeadsThroughTheHouseAndTheFountainClosesTheView()
+        {
+            Scenario scenario = Load();
+            World world = scenario.CreateWorld();
+            Assert.Empty(Geometry.RoadProblems(world, world.Streets));
+            Assert.Empty(Geometry.DuplicateRoads(world.Streets));
+            foreach (StreetSegment s in world.Streets.Where(s => s.Area != "exterior"))
+            {
+                Assert.True(world.WalkableLine(s.Ax, s.Ay, s.Bx, s.By), s.Area + " no es transitable");
+                foreach (Obstacle o in world.Obstacles)
+                    Assert.False(s.Touches(o.X0, o.Y0, o.X1, o.Y1), s.Area + " toca " + Geometry.BlockLabel(o));
+            }
+            Pathfinder finder = new Pathfinder(world);
+            int west = world.NearestFree(2, 23.6, 1);
+            int hall = world.NearestFree(31, 16, 1);
+            int yard = world.NearestFree(31, 6, 1);
+            int fountain = world.NearestFree(57, 23.6, 1);
+            Assert.NotEmpty(finder.Find(west, hall, 1));
+            Assert.NotEmpty(finder.Find(hall, yard, 1));
+            Assert.NotEmpty(finder.Find(yard, fountain, 1));
+            // La calle va recta hasta la fuente: desde su arranque se ve el pilar al fondo del eje.
+            StreetSegment road = Assert.Single(world.Streets, s => s.Kind == "road");
+            Assert.Equal(road.Ay, road.By, 6);
+            Obstacle pillar = Assert.Single(world.Obstacles, o => o.Tall && o.X0 > road.Bx);
+            Assert.True(pillar.Y0 <= road.Ay + road.Width / 2.0 && pillar.Y1 >= road.Ay - road.Width / 2.0, "el pilar no remata la calle");
+            Assert.True(world.LineOfSight(road.Ax + 8.0, road.Ay, (pillar.X0 + pillar.X1) / 2.0 - 0.6, (pillar.Y0 + pillar.Y1) / 2.0));
+            Assert.Equal(4, scenario.Cameras.Count);
+            foreach (ScenarioCamera c in scenario.Cameras)
+                if (c.Height < 3) Assert.False(world.Collides(c.X, c.Y), c.Name + " está dentro de un muro");
+            Assert.True(world.Houses.Single(h => h.Doors.Length > 0).Inside(scenario.Cameras[2].X, scenario.Cameras[2].Y), "la cámara del zaguán no está dentro");
+        }
+
+        [Fact]
+        public void TheVillageDoesNotUseTheNewPieces()
+        {
+            // Mantener los cambios en el tramo: ni la Vega ni su Ofensiva colocan piezas aragonesas.
+            foreach (string name in new[] { "pueblo_de_la_vega.scenario", "pueblo_de_la_vega_ofensiva.scenario" })
+            {
+                string path = Path.GetFullPath("Scenarios/" + name);
+                Scenario vega = Scenario.Read(File.ReadAllText(path), r => File.ReadAllText(Path.Combine(Path.GetDirectoryName(path), r))).Scenario;
+                Assert.DoesNotContain(vega.Dresses, d => d.Kind == "aragonesa" || d.Kind == "pajar" || d.Kind == "fuente");
+            }
+            Assert.DoesNotContain("include", File.ReadAllText("Scenarios/tramo_casa_aragonesa.scenario").Split('\n').Select(l => l.Split(' ')[0]));
+            ScenarioResult again = Scenario.Read(Scenario.Write(Load()));
+            Assert.Equal("", again.Error);
+        }
+    }
+}

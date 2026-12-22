@@ -536,6 +536,8 @@ namespace Frente.Game
             {
                 // Los muros de las casas huecas se dibujan con House(): la misma planta que el núcleo.
                 if (o.Tall && IsHouseWall(o, houseWalls)) continue;
+                // P3: la escalera, la cadiera y la fuente vienen con su pieza de Blender.
+                if (DrawnByAragonese(o)) continue;
                 // Las barricadas tienen su propio objeto (BuildBarricades): no son una tapia estática.
                 if (IsBarricadeBody(world, o)) continue;
                 // F03-034: los sacos del Ingeniero también tienen el suyo (BuildSandbags): aparecen al levantarlos.
@@ -584,6 +586,7 @@ namespace Frente.Game
             Mesh table = village ? LoadPropMesh("KenneyTable") : null;
             foreach (House hs in world.Houses)
             {
+                if (AragoneseHouse(hs)) continue;
                 string role = vega ? LandmarkAt((hs.X0 + hs.X1) / 2.0, (hs.Y0 + hs.Y1) / 2.0) : "";
                 Material exterior = vega ? VegaFacade(hs, role) : houseExterior;
                 bool furnish = !vega || (role.Length == 0 && hs.Doors.Length > 0 && !VegaHasPassage(world, hs));
