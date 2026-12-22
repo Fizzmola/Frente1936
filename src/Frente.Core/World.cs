@@ -1,4 +1,5 @@
-﻿using System;
+﻿using System.Collections.Generic;
+using System;
 
 namespace Frente.Core
 {
@@ -764,6 +765,10 @@ namespace Frente.Core
         /// <summary>Margen plano alrededor de cada casa y ancho de la transición a la ladera, en metros.</summary>
         public const double TerraceMargin = 1.0, TerraceBlend = 3.0;
 
+        /// <summary>Huellas macizas (edificios de la galería) que asientan en terraza igual que las casas huecas.
+        /// Se asignan antes que <see cref="Houses"/>, que es quien recalcula las terrazas.</summary>
+        public Obstacle[] Pads = new Obstacle[0];
+
         /// <summary>
         /// Revisión 10: cada casa asienta en una terraza plana a la media de sus cuatro esquinas, con una transición
         /// corta a la ladera. Antes 12 de las 22 casas de la Vega quedaban sobre la rampa del casco (hasta 5 m entre
@@ -781,8 +786,11 @@ namespace Frente.Core
                     heights[row * stride + column] = (float)h;
                 }
             // Dos pasadas: primero las transiciones y después las plataformas, que mandan sobre la transición de una vecina.
+            List<Obstacle> plots = new List<Obstacle>();
+            foreach (House h in houses) plots.Add(new Obstacle(h.X0, h.Y0, h.X1, h.Y1, true));
+            if (Pads != null) plots.AddRange(Pads);
             for (int pass = 0; pass < 2; pass++)
-            foreach (House house in houses)
+            foreach (Obstacle house in plots)
             {
                 double level = 0.0;
                 foreach (double[] p in new[] { new[] { house.X0, house.Y0 }, new[] { house.X1, house.Y0 }, new[] { house.X1, house.Y1 }, new[] { house.X0, house.Y1 } })

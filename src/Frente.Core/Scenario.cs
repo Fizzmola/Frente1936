@@ -1137,6 +1137,12 @@ namespace Frente.Core
             world.SetRelief(mesas);
             world.Streets = Streets.ToArray();
             JoinStreets(world.Streets);
+            // Los edificios de la galería asientan en una terraza plana, con 0,3 m de vuelo del modelo sobre la huella.
+            List<Obstacle> pads = new List<Obstacle>();
+            foreach (Dressing d in Dresses)
+                if (d.Kind.StartsWith("edificio:", StringComparison.Ordinal))
+                    pads.Add(new Obstacle(d.X0 - 0.3, d.Y0 - 0.3, d.X1 + 0.3, d.Y1 + 0.3, true));
+            world.Pads = pads.ToArray();
             world.Houses = houses;
             world.Barricades = barricades;
             world.Sandbags = sandbags;

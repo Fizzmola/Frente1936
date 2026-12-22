@@ -198,7 +198,26 @@ def en_reserva(x0, y0, x1, y1):
     return False
 
 
-def libre(x0, y0, a, f, holgura=0.0, margen_calle=0.4, reserva=True):
+def toca_union(x0, y0, x1, y1, margen):
+    """El juego cierra cada unión de dos tramos con un disco de medio ancho (más la orilla en las carreteras)."""
+    for ax, ay, bx, by, w, tipo, ji, jf in calles:
+        if not jf:
+            continue
+        r = w / 2 + (0.3 if tipo == "road" else 0.0) + margen
+        dx = max(x0 - bx, 0.0, bx - x1)
+        dy = max(y0 - by, 0.0, by - y1)
+        if math.hypot(dx, dy) < r:
+            return True
+    return False
+
+
+def pisa_calle(x0, y0, x1, y1, margen):
+    b = caja(x0 - margen, y0 - margen, x1 + margen, y1 + margen)
+    return any(solapan(b, cinta(c)) for c in calles) or toca_union(x0, y0, x1, y1, margen)
+
+
+# Los modelos vuelan 0,3 m sobre su huella y las carreteras llevan 0,28 m de orilla: 0,8 m deja aire entre ambos.
+def libre(x0, y0, a, f, holgura=0.0, margen_calle=0.8, reserva=True):
     x1, y1 = x0 + a, y0 + f
     if x0 < 1 or y0 < 1 or x1 > ANCHO - 1 or y1 > ALTO - 1:
         return False
@@ -210,8 +229,7 @@ def libre(x0, y0, a, f, holgura=0.0, margen_calle=0.4, reserva=True):
         h = holgura if o == "edificio" else 0.5  # los decorados se respetan con medio metro
         if x0 < bx + ba + h and bx < x1 + h and y0 < by + bf + h and by < y1 + h:
             return False
-    b = caja(x0 - margen_calle, y0 - margen_calle, x1 + margen_calle, y1 + margen_calle)
-    return not any(solapan(b, cinta(c)) for c in calles)
+    return not pisa_calle(x0, y0, x1, y1, margen_calle)
 
 
 def pon(clave, x0, y0, giro=0, orden="edificio"):
@@ -229,7 +247,21 @@ def deco(clave, x0, y0, giro=0):
     for o, c, bx, by, ba, bf, _ in piezas:
         if o == "edificio" and x0 < bx + ba and bx < x0 + a and y0 < by + bf and by < y0 + f:
             sys.exit("el decorado %s pisa %s" % (clave, c))
+    if "puente" not in clave and pisa_calle(x0, y0, x0 + a, y0 + f, 0.3):
+        sys.exit("el decorado %s pisa una calle en %g,%g" % (clave, x0, y0))
     piezas.append(("decorado", clave, x0, y0, a, f, giro))
+
+
+def cerca(clave, x0, y0, giro=0, orden="edificio"):
+    """Busca el hueco libre más próximo (en pasos de 0,5 m) cuando el sitio pensado roza una calle."""
+    a, f = huella(clave, giro)
+    for r in [i * 0.5 for i in range(0, 41)]:
+        for dx, dy in [(0, 0)] if r == 0 else [(r, 0), (-r, 0), (0, r), (0, -r), (r, r), (-r, r), (r, -r), (-r, -r)]:
+            x, y = x0 + dx, y0 + dy
+            if libre(x, y, a, f, reserva=False) if orden == "edificio" else (
+                    libre(x, y, a, f, margen_calle=0.3, reserva=False)):
+                return (pon if orden == "edificio" else deco)(clave, x, y, giro)
+    sys.exit("%s no cabe cerca de %g,%g" % (clave, x0, y0))
 
 
 class Turno:
@@ -320,6 +352,44 @@ def relleno(intentos, holgura):
     return puestos
 
 
+campos = []  # (tipo, x, y, ancho, fondo): ropaje de suelo (cultivos y arboledas), no ocupa sitio en el núcleo
+
+
+def campo_libre(x0, y0, a, f):
+    x1, y1 = x0 + a, y0 + f
+    if x0 < 2 or y0 < 2 or x1 > ANCHO - 2 or y1 > ALTO - 2 or x0 < BASE0 + 14 or x1 > BASE1 - 14:
+        return False
+    for _, sx, sy, r in SECTORES:
+        cx, cy = min(max(sx, x0), x1), min(max(sy, y0), y1)
+        if math.hypot(cx - sx, cy - sy) < r + 3:
+            return False
+    for wx, wy, wa, wf in ARROYO:
+        if x0 < wx + wa + 1 and wx - 1 < x1 and y0 < wy + wf + 1 and wy - 1 < y1:
+            return False
+    for _, _, bx, by, ba, bf, _ in piezas:
+        if x0 < bx + ba + 1 and bx < x1 + 1 and y0 < by + bf + 1 and by < y1 + 1:
+            return False
+    for _, bx, by, ba, bf in campos:
+        if x0 < bx + ba + 1.5 and bx < x1 + 1.5 and y0 < by + bf + 1.5 and by < y1 + 1.5:
+            return False
+    return not pisa_calle(x0, y0, x1, y1, 0.6)
+
+
+def campiña():
+    """Huertos, viñas, olivares y campos de cereal en los huecos sin casas; después, arboledas en lo que sobra."""
+    tipos = ["field", "field", "vines", "olives", "orchard", "field"]
+    for _ in range(9000):
+        a, f = AZAR.uniform(10, 34), AZAR.uniform(8, 24)
+        x, y = AZAR.uniform(2, ANCHO - a - 2), AZAR.uniform(2, ALTO - f - 2)
+        if campo_libre(x, y, a, f):
+            campos.append((AZAR.choice(tipos), round(x, 1), round(y, 1), round(a, 1), round(f, 1)))
+    for _ in range(9000):
+        a, f = AZAR.uniform(5, 12), AZAR.uniform(5, 12)
+        x, y = AZAR.uniform(2, ANCHO - a - 2), AZAR.uniform(2, ALTO - f - 2)
+        if campo_libre(x, y, a, f):
+            campos.append(("trees", round(x, 1), round(y, 1), round(a, 1), round(f, 1)))
+
+
 def main():
     # ---- Calles ---------------------------------------------------------------------------------------------
     # La mayor, la Plaza y la mayor del este son una sola cadena: comparten extremos y se recortan en ellos.
@@ -342,7 +412,7 @@ def main():
     pon("Casas__casa_plaza_balcon", 190.0, 161.0)
     pon("Plaza_Era_Huerta__taberna", 226.0, 161.0)
     pon("Casas__casa_plaza_balcon", 220.0, 133.0, 180)
-    deco("Utileria_Equipo__utileria_aragonesa", 168.0, 154.0)
+    cerca("Utileria_Equipo__utileria_aragonesa", 168.0, 154.0, orden="decorado")
     # ---- Estación al noroeste --------------------------------------------------------------------------------
     pon("Estacion_Socorro__estacion_rural", 40.0, 276.0)
     deco("Estacion_Socorro__estacion_piezas", 48.0, 272.0)
@@ -363,7 +433,7 @@ def main():
     pon("Calles_Molino_Ruinas__molino_agua", 244.0, 38.0, 90)
     pon("Edificios_Rurales__lavadero", 186.0, 48.0)
     pon("Edificios_Rurales__paridera", 296.0, 4.0)
-    pon("Edificios_Rurales__bodega_excavada", 112.0, 66.0)
+    cerca("Edificios_Rurales__bodega_excavada", 112.0, 66.0)
     pon("Interiores_Paisaje__kit_patios_corrales", 150.0, 10.0)
     for x, y in [(120, 16), (250, 10), (330, 40), (60, 48)]:
         deco("Plaza_Era_Huerta__kit_huerta", x, y)
@@ -384,6 +454,7 @@ def main():
         for c in sorted(calles, key=lambda c: -c[4]):
             fachadas(c)
     traseras = relleno(14000, 1.9)
+    campiña()
 
 
     usados = {c for _, c, *_ in piezas}
@@ -421,6 +492,10 @@ def escribir(usados, traseras):
         w("water %g %g %g %g" % a)
     for b in PUENTES:
         w("dress %s %g %g %g %g" % b)
+    w("")
+    w("# Campiña: campos de cereal, viñas, olivares, frutales y arboledas en los huecos sin casas.")
+    for c in campos:
+        w("dress %s %g %g %g %g" % c)
     w("")
     w("# Calles: cada polilínea es una cadena; los ramales arrancan junto a otra calle.")
     for ax, ay, bx, by, ancho, tipo, _, _ in calles:

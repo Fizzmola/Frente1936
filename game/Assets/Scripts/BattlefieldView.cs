@@ -512,6 +512,7 @@ namespace Frente.Game
             land.AddComponent<MeshFilter>().sharedMesh = terrain;
             land.AddComponent<MeshRenderer>().sharedMaterial = mediterranean ? MediterraneanGround(terrain, world)
                 : vega ? VegaGround(terrain, world)
+                : IsGaleriaMap() ? GaleriaGround()
                 : world.Mesas.Length == 0 ? dryGrass : ground;
             // Sin relieve se mantiene la losa original; con relieve, la malla es el suelo de todos los objetos.
             if (world.Mesas.Length == 0)
@@ -581,6 +582,7 @@ namespace Frente.Game
             }
             GaleriaBuildings();
             Countryside(w, h);
+            if (IsGaleriaMap()) GaleriaCountryside(w, h);
             // L0-01: el campo de pruebas queda despejado, sin matorral, cráteres ni ropa tendida.
             if (!flatRange) Scrub(world);
             if (!mediterranean && !flatRange)

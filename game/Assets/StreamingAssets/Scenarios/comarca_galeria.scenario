@@ -3,7 +3,7 @@
 version 1
 name Comarca de la galería 32 contra 32
 map Comarca de la galería
-about Mapa grande de pruebas, 440 x 300 m: pueblo de 312 edificios con calle mayor que se tuerce
+about Mapa grande de pruebas, 440 x 300 m: pueblo de 307 edificios con calle mayor que se tuerce
 about hasta la Plaza, caminos a la estación, la era en su altozano, la huerta junto al arroyo y la masada.
 about Los edificios son macizos: se ven, tapan y protegen, pero no se entra.
 feature Calle mayor sinuosa, callejas y callejones entre corrales
@@ -24,6 +24,157 @@ water 270 28 170 8
 dress bridge 211.5 35 11 10
 dress footbridge 68 31 3 10
 dress footbridge 330 27 3 10
+
+# Campiña: campos de cereal, viñas, olivares, frutales y arboledas en los huecos sin casas.
+dress field 389.1 43.3 25 23.2
+dress field 325 266.1 20.1 22.3
+dress olives 387.4 235.3 28.9 8.3
+dress orchard 357.2 267.2 29.1 13.2
+dress field 48.3 3.6 23 8.6
+dress field 23 253.7 20 17.5
+dress field 407.1 254.1 11.9 20.7
+dress orchard 114.1 248.5 10.2 22.9
+dress olives 30.5 16.5 28.3 9.4
+dress field 373.6 4.8 13.2 10.5
+dress field 35 59.2 18.6 10.5
+dress orchard 284.8 245.5 21.3 13.7
+dress orchard 364.1 282.3 30.4 10.2
+dress olives 207.6 263.4 10.8 20.6
+dress field 237.1 261.3 11.7 11.6
+dress olives 362.3 199.5 23.7 19.5
+dress olives 266.3 276.2 30.1 15.3
+dress orchard 282.5 15.1 11.9 10.2
+dress vines 179.2 279 10.3 16.1
+dress field 162.1 281.3 11.1 14.6
+dress field 20.6 51.8 10.9 8
+dress vines 325.6 246 17.3 9.1
+dress vines 251.4 255.8 18.9 13.4
+dress field 86.9 5.3 23.9 18.1
+dress orchard 69.4 21.1 11.7 9.5
+dress olives 298.8 280.1 22.2 10.9
+dress field 43.1 46.6 15.8 10.3
+dress field 40.1 288.3 33.8 9.1
+dress vines 314.5 7.6 12.2 10.8
+dress field 367.2 38.3 20.2 12.2
+dress olives 22.5 205.2 13.4 16.8
+dress vines 328.7 2.2 12.5 8.8
+dress field 342.8 203.8 13.7 19.5
+dress orchard 264.2 48.7 15.8 12.9
+dress vines 328.1 226.8 16.4 13
+dress orchard 388.7 198.6 10.4 21.8
+dress field 119.3 2.9 23.6 11.7
+dress field 126.7 243.5 18.3 14.8
+dress olives 58.8 87.7 11.2 10.5
+dress olives 103.8 286.8 21.8 8.2
+dress field 352 12.6 11.7 9.5
+dress field 280.3 265.2 13.7 8.5
+dress olives 249.4 70.7 14.3 10.3
+dress vines 220.6 262.1 14.2 18.8
+dress trees 141.6 25.8 5.7 8
+dress trees 220.7 241.7 6.5 6.6
+dress trees 401.2 201.7 7 10.6
+dress trees 225.1 116.3 8.4 5
+dress trees 256.6 53.4 5.4 8.1
+dress trees 260.2 15.3 10.5 8.7
+dress trees 36.1 231.2 9 11.6
+dress trees 325.1 166.4 11.4 5.1
+dress trees 144.3 288.8 10.8 6.1
+dress trees 378.1 255.1 6.9 7.2
+dress trees 48.2 100.1 5.1 10.2
+dress trees 412.7 97.9 6.5 8.2
+dress trees 287 232.2 9.2 9.4
+dress trees 104.3 266 5.5 8.9
+dress trees 409.6 224.6 8.4 7.8
+dress trees 195.7 261.9 9.3 6.5
+dress trees 248.9 21.1 6.8 7.3
+dress trees 24.4 5.7 7.8 5.3
+dress trees 24.8 280.4 6.7 7.8
+dress trees 260 27.9 6.9 5.5
+dress trees 21.8 87.1 5.7 7.2
+dress trees 399.8 259.3 5.5 6.3
+dress trees 356.5 37 7.8 6.7
+dress trees 186.2 110.3 5.9 5.5
+dress trees 323.3 59.4 7.8 5.1
+dress trees 21.5 161.6 5.2 8.3
+dress trees 49.9 205.3 7 10.6
+dress trees 35.5 2.7 10.2 6.5
+dress trees 21.8 115.9 6 5.9
+dress trees 350.6 103 7 7.8
+dress trees 309.2 252.3 6.2 8.9
+dress trees 225.8 285 10.3 8.8
+dress trees 174.2 3.8 8 6.7
+dress trees 76.6 181.2 7.5 6.8
+dress trees 350.1 287.9 8.4 9.6
+dress trees 43.9 174.2 8.9 8.8
+dress trees 136.6 288 5.7 5.8
+dress trees 395.8 223.1 7.7 8.3
+dress trees 390.7 4.5 7.2 5.6
+dress trees 400.8 19 7 7.4
+dress trees 195.7 272.3 8.3 9.1
+dress trees 165.7 243 6.7 11.8
+dress trees 412.9 141.4 5.1 9.3
+dress trees 361.4 4 8.4 6.7
+dress trees 413.4 154.4 5.2 10.3
+dress trees 167.6 90.3 5.1 7.6
+dress trees 22.2 125.4 8.3 7.5
+dress trees 155 252.5 6.2 7.3
+dress trees 389 272.7 5.6 6.8
+dress trees 410.6 246.4 8.3 5.2
+dress trees 306.4 213.5 5.5 8
+dress trees 272.1 249.8 7.2 5.9
+dress trees 237.9 291.6 6.4 5.3
+dress trees 403.7 68.6 6.7 5.3
+dress trees 20.7 70.9 11.1 7.3
+dress trees 195.5 2.4 8.7 8.8
+dress trees 57.3 260.4 6.1 9.4
+dress trees 405.4 152.4 6.1 8.1
+dress trees 41.7 244.3 5.7 7.2
+dress trees 309.3 42.8 5.2 9.4
+dress trees 190.9 56.9 5.6 6.1
+dress trees 409.2 119.9 5 11.8
+dress trees 413.2 173 5.4 9.4
+dress trees 251.5 290.3 9.7 7.3
+dress trees 328.3 256.7 11.3 7.2
+dress trees 389.1 263.6 6.3 5.7
+dress trees 411.7 282.4 5.3 8
+dress trees 126.1 269 8.1 8.3
+dress trees 102.8 278.1 5.5 5.5
+dress trees 114.7 22 7.3 6.2
+dress trees 284.7 2.1 6.7 10.5
+dress trees 170.3 26.3 6.6 5.8
+dress trees 411.2 15.2 5.4 6.2
+dress trees 358.7 168 8.6 9.7
+dress trees 218.5 5.6 6 6.1
+dress trees 117.8 220.2 8 8.8
+dress trees 27.5 194.2 6.3 5.5
+dress trees 153.7 15.5 8.2 5.3
+dress trees 383.9 19 11.7 7.1
+dress trees 20.5 61.8 8.3 7.4
+dress trees 63.4 59.7 5.2 7.8
+dress trees 40.7 73.7 6.4 5.8
+dress trees 394.3 175.1 5.1 5.7
+dress trees 261.2 229 10.3 8.1
+dress trees 348.4 276.1 6 9.8
+dress trees 25.3 290.1 10.1 5.5
+dress trees 54.6 73.8 7.4 8.9
+dress trees 169.7 259.8 10.6 6.5
+dress trees 332.8 292.3 8.1 5.4
+dress trees 158.4 2.5 8.8 5.9
+dress trees 275.7 15.6 5 7.6
+dress trees 334.8 20 11.2 5.5
+dress trees 73.4 3.8 6.7 7.3
+dress trees 309.2 124.9 6.3 5.9
+dress trees 33.3 45.2 8.1 11.3
+dress trees 264.5 188 6.8 6.1
+dress trees 191.7 286.2 6.5 10.2
+dress trees 386.9 251.4 7.1 6.6
+dress trees 346.4 246.3 8.3 7.2
+dress trees 232.3 134.3 5.2 8.3
+dress trees 138.3 210.8 6.3 9.5
+dress trees 351.7 195.1 8.5 5.3
+dress trees 20.5 18.4 8 7.8
+dress trees 190.6 200.3 5.7 7.1
+dress trees 365.2 130.7 5.4 5.1
 
 # Calles: cada polilínea es una cadena; los ramales arrancan junto a otra calle.
 street -6 140 40 143 7 road
@@ -103,7 +254,7 @@ edificio Calles_Molino_Ruinas__ayuntamiento_soportales 194 131 16.1 12.66 180
 edificio Casas__casa_plaza_balcon 190 161 10.1 10.43 0
 edificio Plaza_Era_Huerta__taberna 226 161 6.5 11.13 0
 edificio Casas__casa_plaza_balcon 220 133 10.1 10.43 180
-decorado Utileria_Equipo__utileria_aragonesa 168 154 12.58 4.88 0
+decorado Utileria_Equipo__utileria_aragonesa 166 156 12.58 4.88 0
 edificio Estacion_Socorro__estacion_rural 40 276 33.4 9.76 0
 decorado Estacion_Socorro__estacion_piezas 48 272 16.28 2.92 0
 decorado Estacion_Socorro__kit_estacion 70 272.4 5.54 0.48 0
@@ -120,7 +271,7 @@ decorado Calles_Molino_Ruinas__puente_paso_acequia 214.3 31.3 5.4 17.5 90
 edificio Calles_Molino_Ruinas__molino_agua 244 38 15.4 9.3 90
 edificio Edificios_Rurales__lavadero 186 48 9.2 6.46 0
 edificio Edificios_Rurales__paridera 296 4 11.8 12.97 0
-edificio Edificios_Rurales__bodega_excavada 112 66 10.9 10.9 0
+edificio Edificios_Rurales__bodega_excavada 112.5 66 10.9 10.9 0
 edificio Interiores_Paisaje__kit_patios_corrales 150 10 21.48 3.32 0
 decorado Plaza_Era_Huerta__kit_huerta 120 16 22.83 2.88 0
 decorado Plaza_Era_Huerta__kit_huerta 250 10 22.83 2.88 0
@@ -149,207 +300,199 @@ decorado Interiores_Paisaje__vegetacion_bordes_camino 410 200 5.7 20.29 90
 decorado Interiores_Paisaje__vegetacion_bordes_camino 60 14 20.29 5.7 0
 decorado Interiores_Paisaje__vegetacion_bordes_camino 110 280 20.29 5.7 0
 edificio Casas__casa_escalonada 40.81 148.89 8.1 15.2 0
-edificio Edificios_Rurales__escuela_rural 61.46 152.57 14.1 7.58 0
-edificio Casas__casa_labranza_L 43.6 125.48 10.26 13.11 180
-edificio Edificios_Rurales__horno_pan 54.91 132.24 6.1 8.1 180
-edificio Casas__casa_baja_corral 62.81 127.82 8 13.06 180
-edificio Casas__casa_baja_corral 85.14 152.12 8 13.06 0
-edificio Casas__casa_baja_corral 101.86 151.43 8 13.06 0
-edificio Interiores_Paisaje__taller_carpinteria 111.51 149.61 7.5 9.66 0
-edificio Casas__casa_baja_corral 83.6 129.61 8 13.06 180
-edificio Casas__casa_baja_corral 92.98 127.81 8 13.06 180
-edificio Casas__casa_plaza_balcon 102.5 130.24 10.1 10.43 180
-edificio Estacion_Socorro__casa_socorro 113.83 130.36 5.5 9.66 180
-edificio Casas__casa_plaza_balcon 128.05 151.92 10.1 10.43 0
-edificio Casas__casa_galeria_madera 139.78 152.81 9.1 14.07 0
-edificio Casas__casa_estrecha_medianeras 150.91 154.46 5.5 9.66 0
-edificio Casas__casa_aragonesa 127.42 130.26 10.1 8.86 180
-edificio Casas__casa_esquina 144.79 132.59 9.1 9.86 180
-edificio Casas__casa_aragonesa 163.48 136.22 10.1 8.86 180
-edificio Casas__casa_estrecha_medianeras 175.69 137.3 5.5 9.66 180
-edificio Casas__casa_aragonesa 241.41 161 10.1 8.86 0
-edificio Plaza_Era_Huerta__taberna 238.18 138.15 6.5 11.13 180
-edificio Casas__casa_estrecha_medianeras 266.19 162.39 5.5 9.66 0
-edificio Casas__pajar_aragones 283.53 160.16 8 8.64 0
-edificio Edificios_Rurales__herreria 262.92 145.86 9.9 6.58 180
-edificio Casas__casa_esquina 273.66 141.13 9.1 9.86 180
-edificio Casas__casa_aragonesa 284.02 141.33 10.1 8.86 180
-edificio Plaza_Era_Huerta__taberna 304.42 158.58 6.5 11.13 0
-edificio Casas__casa_aragonesa 312.42 156.19 10.1 8.86 0
-edificio Casas__casa_aragonesa 324.06 154.04 10.1 8.86 0
-edificio Casas__casa_esquina 306.28 136.83 9.1 9.86 180
-edificio Casas__casa_escalonada 317.17 129.67 8.1 15.2 180
-edificio Casas__casa_estrecha_medianeras 353.87 148.96 5.5 9.66 0
-edificio Casas__casa_galeria_madera 361.92 147.07 9.1 14.07 0
-edificio Casas__casa_baja_corral 338.34 127.52 8 13.06 180
-edificio Edificios_Rurales__cuartel_rural 378.83 145.07 14.1 9.93 0
-edificio Casas__casa_aragonesa 393.82 142.85 10.1 8.86 0
-edificio Casas__casa_estrecha_medianeras 376.93 123.85 5.5 9.66 180
-edificio Casas__casa_pasadizo 386.04 129.5 3.8 4.46 180
-edificio Casas__casa_baja_corral 390.37 119.04 8 13.06 180
-edificio Casas__casa_estrecha_medianeras 125.87 162.76 9.66 5.5 270
-edificio Plaza_Era_Huerta__taberna 102.77 170.97 11.13 6.5 90
-edificio Casas__casa_esquina 98.79 180.37 9.86 9.1 90
-edificio Casas__casa_aragonesa 121.91 178.35 8.86 10.1 270
-edificio Casas__casa_aragonesa 89 200.86 8.86 10.1 90
-edificio Edificios_Rurales__horno_pan 83.61 214.34 8.1 6.1 90
-edificio Casas__casa_esquina 102.81 218.85 9.86 9.1 270
-edificio Casas__casa_estrecha_medianeras 95.14 229.49 9.66 5.5 270
-edificio Casas__casa_baja_corral 67.13 229.16 13.06 8 90
-edificio Casas__casa_aragonesa 85.73 241.76 8.86 10.1 270
-edificio Casas__casa_pasadizo 272.07 173 4.46 3.8 90
-edificio Casas__casa_aragonesa 272.15 179.97 8.86 10.1 90
-edificio Casas__casa_estrecha_medianeras 286.8 169.23 9.66 5.5 270
-edificio Casas__pajar_aragones 284.1 194.61 8 8.64 0
-edificio Casas__casa_esquina 292.44 203.32 9.1 9.86 0
-edificio Edificios_Rurales__herreria 296.69 180.97 9.9 6.58 180
-edificio Casas__casa_galeria_madera 313.27 217.65 9.1 14.07 0
-edificio Casas__casa_estrecha_medianeras 220.55 127.24 9.66 5.5 270
-edificio Casas__casa_escalonada 197.69 122.48 15.2 8.1 90
-edificio Casas__casa_estrecha_medianeras 221.82 109.58 9.66 5.5 270
-edificio Casas__pajar_aragones 218.49 99.95 8.64 8 270
-edificio Casas__casa_esquina 215.96 88.71 9.86 9.1 270
-edificio Casas__pajar_aragones 203.82 111.84 8.64 8 90
-edificio Casas__casa_baja_corral 196.93 101.99 13.06 8 90
-edificio Casas__casa_galeria_madera 191.87 73.97 14.07 9.1 90
-edificio Casas__casa_baja_corral 195.62 63.73 13.06 8 90
-edificio Casas__casa_estrecha_medianeras 220.44 49.42 9.66 5.5 270
-edificio Casas__casa_esquina 222.39 24.81 9.86 9.1 270
-edificio Casas__casa_baja_corral 224.75 15.8 13.06 8 270
-edificio Casas__casa_aragonesa 204.59 21.01 8.86 10.1 90
-edificio Casas__casa_plaza_balcon 360.81 104.37 10.1 10.43 180
-edificio Casas__casa_baja_corral 372.85 93.33 8 13.06 180
-edificio Casas__casa_estrecha_medianeras 80.39 123.64 9.66 5.5 270
-edificio Plaza_Era_Huerta__taberna 81.51 114.88 11.13 6.5 270
-edificio Casas__casa_estrecha_medianeras 87.86 105.7 9.66 5.5 270
-edificio Casas__casa_aragonesa 65.59 99.52 8.86 10.1 90
-edificio Casas__casa_aragonesa 74.59 89.16 8.86 10.1 90
-edificio Casas__casa_aragonesa 96.97 94.48 10.1 8.86 0
-edificio Casas__casa_estrecha_medianeras 92.15 77.62 5.5 9.66 180
-edificio Casas__casa_estrecha_medianeras 134.18 83.97 5.5 9.66 0
-edificio Casas__casa_plaza_balcon 140.97 86.44 10.1 10.43 0
-edificio Casas__casa_labranza_L 152.7 87.15 10.26 13.11 0
-edificio Casas__casa_baja_corral 165.85 88.63 8 13.06 0
+edificio Plaza_Era_Huerta__taberna 62.27 150.86 6.5 11.13 0
+edificio Casas__casa_baja_corral 70.26 151.99 8 13.06 0
+edificio Casas__casa_esquina 43.17 129.09 9.1 9.86 180
+edificio Casas__casa_baja_corral 54.08 126.28 8 13.06 180
+edificio Casas__casa_aragonesa 63.24 132.07 10.1 8.86 180
+edificio Casas__casa_estrecha_medianeras 84.82 152.15 5.5 9.66 0
+edificio Casas__casa_baja_corral 102.64 151.36 8 13.06 0
+edificio Casas__pajar_aragones 83.46 132.53 8 8.64 180
+edificio Casas__casa_estrecha_medianeras 92.58 131.48 5.5 9.66 180
+edificio Casas__casa_galeria_madera 99.29 127 9.1 14.07 180
+edificio Casas__casa_estrecha_medianeras 109.89 129.84 5.5 9.66 180
+edificio Edificios_Rurales__escuela_rural 128.12 151.38 14.1 7.58 0
+edificio Casas__casa_aragonesa 143.36 152.94 10.1 8.86 0
+edificio Casas__casa_labranza_L 127.93 126.59 10.26 13.11 180
+edificio Casas__casa_escalonada 146.9 127.14 8.1 15.2 180
+edificio Casas__casa_estrecha_medianeras 163.6 135.44 5.5 9.66 180
+edificio Casas__casa_aragonesa 170.83 135.84 10.1 8.86 180
+edificio Casas__casa_galeria_madera 243.12 161.64 9.1 14.07 0
+edificio Casas__casa_galeria_madera 239.43 134.52 9.1 14.07 180
+edificio Casas__casa_estrecha_medianeras 265.12 163.6 5.5 9.66 0
+edificio Edificios_Rurales__horno_pan 283.47 160.16 6.1 8.1 0
+edificio Casas__casa_esquina 290.87 159.79 9.1 9.86 0
+edificio Casas__casa_aragonesa 262.92 143.56 10.1 8.86 180
+edificio Casas__casa_estrecha_medianeras 274.09 141.16 5.5 9.66 180
+edificio Plaza_Era_Huerta__taberna 280.91 139.77 6.5 11.13 180
+edificio Casas__casa_esquina 304.19 158.62 9.1 9.86 0
+edificio Interiores_Paisaje__taller_carpinteria 315.6 156.52 7.5 9.66 0
+edificio Casas__pajar_aragones 324.6 154.35 8 8.64 0
+edificio Estacion_Socorro__casa_socorro 306.83 136.68 5.5 9.66 180
+edificio Casas__casa_esquina 314.63 134.38 9.1 9.86 180
+edificio Casas__casa_esquina 325.49 132.38 9.1 9.86 180
+edificio Casas__casa_aragonesa 354.31 148.88 10.1 8.86 0
+edificio Casas__casa_esquina 338.11 129.44 9.1 9.86 180
+edificio Casas__casa_aragonesa 378.79 145.68 10.1 8.86 0
+edificio Casas__casa_baja_corral 390.12 143.17 8 13.06 0
+edificio Edificios_Rurales__herreria 398.97 142.79 9.9 6.58 0
+edificio Casas__casa_aragonesa 377.03 125.74 10.1 8.86 180
+edificio Casas__pajar_aragones 388.06 124.27 8 8.64 180
+edificio Casas__casa_baja_corral 397.1 119.55 8 13.06 180
+edificio Casas__casa_galeria_madera 126.68 158.97 14.07 9.1 270
+edificio Casas__casa_aragonesa 102.34 169.79 8.86 10.1 90
+edificio Casas__casa_aragonesa 98.1 182.23 8.86 10.1 90
+edificio Casas__casa_escalonada 119.93 182.88 15.2 8.1 270
+edificio Casas__casa_aragonesa 87.71 200.09 8.86 10.1 90
+edificio Casas__casa_baja_corral 101.63 218.66 13.06 8 270
+edificio Casas__casa_labranza_L 65.13 227.45 13.11 10.26 90
+edificio Casas__casa_estrecha_medianeras 83.31 245.13 9.66 5.5 270
+edificio Casas__casa_estrecha_medianeras 269.13 175.6 9.66 5.5 90
+edificio Casas__casa_estrecha_medianeras 274.2 184.41 9.66 5.5 90
+edificio Casas__casa_estrecha_medianeras 289.95 173.39 9.66 5.5 270
+edificio Casas__casa_estrecha_medianeras 285.99 192.55 5.5 9.66 0
+edificio Casas__casa_esquina 292.48 203.36 9.1 9.86 0
+edificio Casas__casa_baja_corral 300.19 177.17 8 13.06 180
+edificio Casas__casa_escalonada 313.29 218.82 8.1 15.2 0
+edificio Casas__casa_estrecha_medianeras 220.52 127.44 9.66 5.5 270
+edificio Casas__casa_escalonada 198.14 122.13 15.2 8.1 90
+edificio Casas__casa_baja_corral 221.62 106.28 13.06 8 270
+edificio Edificios_Rurales__cuartel_rural 218.02 90.29 9.93 14.1 270
+edificio Casas__casa_escalonada 195.78 112.11 15.2 8.1 90
+edificio Casas__casa_pasadizo 204.7 100.32 4.46 3.8 90
+edificio Casas__pajar_aragones 198.19 76.26 8.64 8 90
+edificio Casas__casa_estrecha_medianeras 198.52 68.9 9.66 5.5 90
+edificio Casas__casa_estrecha_medianeras 200.39 61.63 9.66 5.5 90
+edificio Casas__casa_estrecha_medianeras 220.05 49.38 9.66 5.5 270
+edificio Edificios_Rurales__horno_pan 223 27.87 8.1 6.1 270
+edificio Casas__casa_plaza_balcon 223.55 16.75 10.43 10.1 270
+edificio Casas__casa_estrecha_medianeras 203.3 46.58 9.66 5.5 90
+edificio Casas__casa_baja_corral 200.21 25.01 13.06 8 90
+edificio Casas__casa_estrecha_medianeras 204.48 18.37 9.66 5.5 90
+edificio Casas__casa_estrecha_medianeras 389.43 112.16 5.5 9.66 0
+edificio Casas__casa_baja_corral 361.9 103.15 8 13.06 180
+edificio Casas__casa_esquina 374.19 95.42 9.1 9.86 180
+edificio Casas__casa_estrecha_medianeras 41.83 121.08 9.66 5.5 270
+edificio Casas__casa_pasadizo 30.25 133.97 4.46 3.8 90
+edificio Casas__casa_estrecha_medianeras 82.22 126.25 9.66 5.5 270
+edificio Casas__casa_aragonesa 83.2 112.44 8.86 10.1 270
+edificio Casas__casa_baja_corral 90.51 100.82 13.06 8 270
+edificio Plaza_Era_Huerta__taberna 63.71 102.55 11.13 6.5 90
+edificio Casas__casa_estrecha_medianeras 72.43 95.02 9.66 5.5 90
+edificio Edificios_Rurales__herreria 96.2 94.19 9.9 6.58 0
+edificio Casas__casa_galeria_madera 92 70.61 9.1 14.07 180
+edificio Casas__casa_esquina 135.85 85.1 9.1 9.86 0
+edificio Casas__casa_estrecha_medianeras 146.91 87.22 5.5 9.66 0
+edificio Casas__casa_aragonesa 153.82 88.79 10.1 8.86 0
 edificio Casas__casa_baja_corral 135.68 64.11 8 13.06 180
-edificio Plaza_Era_Huerta__taberna 145.27 67.75 6.5 11.13 180
-edificio Casas__casa_aragonesa 153.13 71.09 10.1 8.86 180
-edificio Casas__casa_estrecha_medianeras 164.69 71.47 5.5 9.66 180
-edificio Casas__casa_baja_corral 175.71 91.63 8 13.06 0
-edificio Casas__casa_aragonesa 186.42 97.48 10.1 8.86 0
-edificio Casas__casa_plaza_balcon 181.47 74.34 10.1 10.43 180
-edificio Plaza_Era_Huerta__taberna 150.2 164.73 11.13 6.5 90
-edificio Casas__casa_estrecha_medianeras 167.93 159.83 9.66 5.5 270
-edificio Plaza_Era_Huerta__taberna 164.98 185.47 6.5 11.13 0
-edificio Casas__casa_aragonesa 174.65 192.22 10.1 8.86 0
-edificio Casas__pajar_aragones 181.83 174.8 8 8.64 180
-edificio Casas__pajar_aragones 197.5 199.3 8 8.64 0
-edificio Casas__casa_aragonesa 205.8 200.4 10.1 8.86 0
-edificio Casas__pajar_aragones 216.2 199.3 8 8.64 0
-edificio Casas__casa_esquina 224.5 200.4 9.1 9.86 0
-edificio Casas__pajar_aragones 218.5 183.56 8 8.64 180
-edificio Plaza_Era_Huerta__taberna 226.8 181.97 6.5 11.13 180
-edificio Casas__casa_plaza_balcon 244.81 195.84 10.1 10.43 0
-edificio Casas__casa_aragonesa 236.16 178.76 10.1 8.86 180
-edificio Casas__casa_estrecha_medianeras 257.11 139.5 9.66 5.5 270
-edificio Casas__pajar_aragones 260.51 129.62 8.64 8 270
-edificio Casas__casa_aragonesa 241.13 127.81 8.86 10.1 90
-edificio Casas__casa_baja_corral 269.51 122 8 13.06 0
-edificio Casas__casa_escalonada 281.76 113.04 8.1 15.2 0
-edificio Casas__casa_estrecha_medianeras 255.4 107.34 5.5 9.66 180
-edificio Casas__casa_aragonesa 262.65 100.73 10.1 8.86 180
-edificio Casas__pajar_aragones 275.06 95.22 8 8.64 180
-edificio Casas__casa_estrecha_medianeras 291.04 107.74 5.5 9.66 0
-edificio Casas__casa_esquina 305.58 110.41 9.1 9.86 0
-edificio Casas__casa_plaza_balcon 295.51 91.34 10.1 10.43 180
+edificio Casas__casa_estrecha_medianeras 145.12 68.8 5.5 9.66 180
+edificio Casas__casa_escalonada 154.05 64.48 8.1 15.2 180
+edificio Casas__casa_esquina 163.76 70.03 9.1 9.86 180
+edificio Casas__casa_baja_corral 175.42 92.48 8 13.06 0
+edificio Casas__casa_esquina 186.71 96.61 9.1 9.86 0
+edificio Casas__casa_baja_corral 182.38 71.59 8 13.06 180
+edificio Casas__casa_baja_corral 146.74 162.57 13.06 8 90
+edificio Casas__pajar_aragones 164.87 185.65 8 8.64 0
+edificio Casas__casa_aragonesa 175.88 193.48 10.1 8.86 0
+edificio Casas__casa_plaza_balcon 183.36 173.52 10.1 10.43 180
+edificio Casas__casa_estrecha_medianeras 197.5 198.9 5.5 9.66 0
+edificio Casas__casa_esquina 203.3 198.9 9.1 9.86 0
+edificio Casas__casa_galeria_madera 212.7 198.9 9.1 14.07 0
+edificio Casas__casa_estrecha_medianeras 222.1 199.3 5.5 9.66 0
+edificio Casas__casa_estrecha_medianeras 231.4 198.9 5.5 9.66 0
+edificio Casas__casa_estrecha_medianeras 197.5 181.94 5.5 9.66 180
+edificio Casas__casa_aragonesa 218.3 184.24 10.1 8.86 180
+edificio Plaza_Era_Huerta__taberna 228.7 181.97 6.5 11.13 180
+edificio Casas__pajar_aragones 244.27 196.55 8 8.64 0
+edificio Casas__pajar_aragones 240.6 177.14 8 8.64 180
+edificio Casas__casa_baja_corral 259.3 134.45 13.06 8 270
+edificio Casas__pajar_aragones 243.42 126.15 8.64 8 90
+edificio Casas__pajar_aragones 267.2 122.73 8 8.64 0
+edificio Casas__casa_estrecha_medianeras 277.29 115.84 5.5 9.66 0
+edificio Casas__casa_aragonesa 254.1 106.07 10.1 8.86 180
+edificio Casas__casa_escalonada 266.99 93.64 8.1 15.2 180
+edificio Casas__casa_aragonesa 305.81 110.56 10.1 8.86 0
+edificio Casas__casa_esquina 296.09 91.58 9.1 9.86 180
+edificio Casas__casa_baja_corral 307.09 88.64 8 13.06 180
 edificio Casas__casa_estrecha_medianeras 319.4 115 5.5 9.66 0
-edificio Casas__casa_labranza_L 326.93 121.97 10.26 13.11 0
-edificio Casas__casa_galeria_madera 341.28 101.5 9.1 14.07 180
-edificio Casas__casa_esquina 43.81 164.59 9.86 9.1 90
-edificio Casas__casa_aragonesa 62.46 160.62 8.86 10.1 270
-edificio Casas__casa_estrecha_medianeras 61 173 9.66 5.5 270
-edificio Casas__casa_aragonesa 46.35 185.32 8.86 10.1 90
-edificio Casas__casa_estrecha_medianeras 50.28 197.63 9.66 5.5 90
-edificio Casas__casa_labranza_L 62.45 179.13 13.11 10.26 270
-edificio Casas__casa_estrecha_medianeras 66.81 195.22 9.66 5.5 270
-edificio Casas__pajar_aragones 60.13 214 8 8.64 0
-edificio Casas__pajar_aragones 74.39 201.43 8 8.64 180
-edificio Casas__casa_estrecha_medianeras 298.78 83.53 9.66 5.5 270
-edificio Casas__casa_labranza_L 276.27 83.66 13.11 10.26 90
-edificio Casas__casa_aragonesa 308.64 79.04 10.1 8.86 0
-edificio Casas__casa_plaza_balcon 321.05 75.39 10.1 10.43 0
-edificio Casas__casa_galeria_madera 295.97 60.5 9.1 14.07 180
-edificio Casas__casa_esquina 308.44 61.04 9.1 9.86 180
-edificio Casas__casa_estrecha_medianeras 320.06 58.88 5.5 9.66 180
-edificio Casas__casa_estrecha_medianeras 331.34 77.77 5.5 9.66 0
-edificio Casas__casa_escalonada 340.54 81.62 8.1 15.2 0
-edificio Casas__casa_labranza_L 337.5 57.47 10.26 13.11 180
-edificio Casas__casa_estrecha_medianeras 350.54 65.34 5.5 9.66 180
-edificio Casas__casa_galeria_madera 123.9 61.44 9.1 14.07 0
-edificio Casas__casa_plaza_balcon 114.41 44.52 10.1 10.43 180
-edificio Casas__casa_estrecha_medianeras 152.25 61.38 5.5 9.66 0
-edificio Casas__casa_aragonesa 145.43 45.89 10.1 8.86 180
-edificio Casas__casa_escalonada 131.48 185.1 15.2 8.1 90
-edificio Casas__casa_baja_corral 136.54 195.3 13.06 8 90
-edificio Casas__casa_escalonada 136.68 205.88 15.2 8.1 90
-edificio Casas__casa_estrecha_medianeras 153.97 181.74 9.66 5.5 270
-edificio Casas__casa_estrecha_medianeras 157.6 197.14 9.66 5.5 270
-edificio Casas__casa_estrecha_medianeras 159.65 205.3 9.66 5.5 270
-edificio Casas__casa_estrecha_medianeras 155.58 218.96 5.5 9.66 0
-edificio Casas__casa_baja_corral 163.6 223.29 8 13.06 0
-edificio Plaza_Era_Huerta__taberna 175.53 227.59 6.5 11.13 0
-edificio Casas__casa_aragonesa 169.43 207.37 10.1 8.86 180
-edificio Casas__casa_esquina 181.82 211.47 9.1 9.86 180
-edificio Casas__casa_aragonesa 192.45 230.46 10.1 8.86 0
-edificio Casas__casa_estrecha_medianeras 203.7 231.02 5.5 9.66 0
-edificio Casas__casa_estrecha_medianeras 210.14 228.98 5.5 9.66 0
-edificio Casas__casa_aragonesa 216.76 229.93 10.1 8.86 0
-edificio Casas__casa_estrecha_medianeras 191.16 214.22 5.5 9.66 180
-edificio Casas__casa_plaza_balcon 197.64 211.93 10.1 10.43 180
-edificio Casas__casa_esquina 209.53 212.69 9.1 9.86 180
-edificio Casas__casa_aragonesa 219.58 211.67 10.1 8.86 180
-edificio Casas__casa_estrecha_medianeras 244.35 224.4 5.5 9.66 0
-edificio Casas__casa_estrecha_medianeras 252.67 220.08 5.5 9.66 0
-edificio Casas__casa_estrecha_medianeras 262.07 215.69 5.5 9.66 0
-edificio Casas__pajar_aragones 236.43 208.44 8 8.64 180
-edificio Casas__casa_estrecha_medianeras 256.29 200.31 5.5 9.66 180
-edificio Casas__casa_estrecha_medianeras 290.53 135.23 9.66 5.5 90
-edificio Casas__casa_estrecha_medianeras 290.35 118.87 9.66 5.5 90
-edificio Casas__casa_galeria_madera 77.47 168.45 14.07 9.1 90
-edificio Casas__casa_estrecha_medianeras 337.9 153.66 9.66 5.5 90
-edificio Casas__casa_aragonesa 339.86 161.53 8.86 10.1 90
-edificio Plaza_Era_Huerta__taberna 356.58 162.34 11.13 6.5 270
-edificio Casas__casa_labranza_L 334.96 173.38 13.11 10.26 90
-edificio Casas__casa_aragonesa 355.36 182.19 8.86 10.1 270
-edificio Plaza_Era_Huerta__taberna 329.52 189.86 6.5 11.13 180
-edificio Casas__casa_aragonesa 147.22 122.14 8.86 10.1 270
-edificio Casas__casa_labranza_L 126.14 119.61 13.11 10.26 90
-edificio Casas__pajar_aragones 153.36 112.6 8 8.64 0
-edificio Casas__pajar_aragones 142.07 99.9 8 8.64 180
-edificio Plaza_Era_Huerta__taberna 377.93 155.52 11.13 6.5 270
-edificio Casas__casa_estrecha_medianeras 375.74 163.36 9.66 5.5 270
-edificio Casas__casa_estrecha_medianeras 361.39 176.51 9.66 5.5 90
-edificio Casas__casa_estrecha_medianeras 364.54 186.01 9.66 5.5 90
-edificio Casas__casa_plaza_balcon 379.33 169.33 10.43 10.1 270
-edificio Casas__casa_estrecha_medianeras 49.23 149.19 5.5 9.66 0
-edificio Casas__casa_estrecha_medianeras 251.7 162.53 5.5 9.66 0
-edificio Casas__casa_estrecha_medianeras 398.55 123.05 5.5 9.66 180
-edificio Casas__casa_estrecha_medianeras 95.9 190.02 9.66 5.5 90
-edificio Casas__casa_estrecha_medianeras 116.39 188.73 9.66 5.5 270
-edificio Casas__casa_baja_corral 196.6 55.21 13.06 8 90
-edificio Casas__casa_estrecha_medianeras 203.24 47.18 9.66 5.5 90
-edificio Casas__casa_estrecha_medianeras 363.79 131.23 9.66 5.5 270
-edificio Casas__pajar_aragones 26.2 129.14 8.64 8 90
-edificio Casas__casa_estrecha_medianeras 26.08 104.74 9.66 5.5 90
+edificio Casas__casa_aragonesa 327.75 121.8 10.1 8.86 0
+edificio Casas__casa_esquina 340.21 104.33 9.1 9.86 180
+edificio Casas__casa_estrecha_medianeras 351.03 112 5.5 9.66 180
+edificio Casas__casa_baja_corral 41.14 164.65 13.06 8 90
+edificio Casas__casa_esquina 61.88 165.51 9.86 9.1 270
+edificio Casas__pajar_aragones 46.17 185.39 8.64 8 90
+edificio Casas__pajar_aragones 50.07 195.53 8.64 8 90
+edificio Casas__casa_estrecha_medianeras 63.33 182 9.66 5.5 270
+edificio Casas__casa_aragonesa 68.15 191.61 8.86 10.1 270
+edificio Casas__casa_plaza_balcon 59.92 215.89 10.1 10.43 0
+edificio Casas__casa_estrecha_medianeras 77.16 203.19 5.5 9.66 180
+edificio Plaza_Era_Huerta__taberna 277.69 89.64 11.13 6.5 90
+edificio Casas__casa_estrecha_medianeras 281.58 80.98 9.66 5.5 90
+edificio Casas__casa_aragonesa 309.47 79.74 10.1 8.86 0
+edificio Casas__casa_estrecha_medianeras 323.07 75.22 5.5 9.66 0
+edificio Casas__casa_plaza_balcon 296.62 62.09 10.1 10.43 180
+edificio Casas__casa_aragonesa 309.19 60.59 10.1 8.86 180
+edificio Casas__casa_aragonesa 328.81 77.52 10.1 8.86 0
+edificio Casas__casa_aragonesa 340.77 83.1 10.1 8.86 0
+edificio Casas__casa_aragonesa 336.04 60.59 10.1 8.86 180
+edificio Casas__casa_estrecha_medianeras 349.07 65.32 5.5 9.66 180
+edificio Casas__casa_plaza_balcon 115.85 42.66 10.1 10.43 180
+edificio Casas__pajar_aragones 144.81 46.04 8 8.64 180
+edificio Casas__casa_estrecha_medianeras 137.55 184.64 9.66 5.5 90
+edificio Casas__casa_esquina 138.75 192.55 9.86 9.1 90
+edificio Casas__casa_estrecha_medianeras 140.95 203.91 9.66 5.5 90
+edificio Casas__casa_aragonesa 158.25 196.22 8.86 10.1 270
+edificio Casas__casa_galeria_madera 161.56 223.34 9.1 14.07 0
+edificio Casas__casa_estrecha_medianeras 175.1 227.43 5.5 9.66 0
+edificio Casas__casa_escalonada 172.78 202.41 8.1 15.2 180
+edificio Casas__casa_estrecha_medianeras 186.57 212.44 5.5 9.66 180
+edificio Casas__casa_estrecha_medianeras 192.51 230.45 5.5 9.66 0
+edificio Casas__casa_esquina 199.09 229.9 9.1 9.86 0
+edificio Casas__casa_baja_corral 209.58 229.93 8 13.06 0
+edificio Casas__casa_aragonesa 218.52 228.68 10.1 8.86 0
+edificio Plaza_Era_Huerta__taberna 192.43 213.47 6.5 11.13 180
+edificio Casas__casa_estrecha_medianeras 200.07 213.98 5.5 9.66 180
+edificio Casas__casa_aragonesa 207.23 214.2 10.1 8.86 180
+edificio Casas__casa_estrecha_medianeras 221.88 212.16 5.5 9.66 180
+edificio Casas__casa_galeria_madera 246.51 224.61 9.1 14.07 0
+edificio Casas__casa_estrecha_medianeras 257.49 218.27 5.5 9.66 0
+edificio Casas__pajar_aragones 236.64 208.9 8 8.64 180
+edificio Casas__casa_esquina 252.91 199.02 9.1 9.86 180
+edificio Casas__casa_estrecha_medianeras 288.51 139.08 9.66 5.5 90
+edificio Casas__casa_estrecha_medianeras 292.15 128.19 9.66 5.5 90
+edificio Casas__casa_estrecha_medianeras 290.14 122.58 9.66 5.5 90
+edificio Casas__casa_estrecha_medianeras 85.65 163.12 9.66 5.5 90
+edificio Casas__casa_esquina 81.06 168.81 9.86 9.1 90
+edificio Casas__casa_esquina 336.26 154.1 9.86 9.1 90
+edificio Casas__casa_aragonesa 340.77 164.94 8.86 10.1 90
+edificio Casas__casa_baja_corral 356.25 158.08 13.06 8 270
+edificio Plaza_Era_Huerta__taberna 337.95 175.3 11.13 6.5 90
+edificio Casas__casa_aragonesa 356.15 182.62 8.86 10.1 270
+edificio Casas__casa_estrecha_medianeras 329.84 189.96 5.5 9.66 180
+edificio Casas__casa_estrecha_medianeras 148.43 120.66 9.66 5.5 270
+edificio Plaza_Era_Huerta__taberna 129.1 118.45 11.13 6.5 90
+edificio Casas__casa_estrecha_medianeras 157.62 109.9 5.5 9.66 0
+edificio Casas__casa_aragonesa 376.8 155.66 8.86 10.1 270
+edificio Casas__casa_aragonesa 379.1 168.77 8.86 10.1 270
+edificio Casas__casa_estrecha_medianeras 252.69 162.7 5.5 9.66 0
+edificio Casas__casa_esquina 97.56 227.59 9.86 9.1 270
+edificio Plaza_Era_Huerta__taberna 198.48 104.16 11.13 6.5 90
 edificio Casas__casa_estrecha_medianeras 153.47 172.75 9.66 5.5 90
-edificio Casas__casa_estrecha_medianeras 189.84 177.86 5.5 9.66 180
-edificio Casas__casa_estrecha_medianeras 197.5 183.44 5.5 9.66 180
-edificio Casas__casa_estrecha_medianeras 307.92 93.66 5.5 9.66 180
-edificio Casas__casa_estrecha_medianeras 291.35 129.47 9.66 5.5 90
-edificio Casas__casa_estrecha_medianeras 98.36 75.34 5.5 9.66 180
-edificio Casas__casa_estrecha_medianeras 65.57 189.5 9.66 5.5 270
-edificio Casas__pajar_aragones 156.32 187.42 8.64 8 270
+edificio Casas__casa_esquina 283.53 112.53 9.1 9.86 0
+edificio Casas__casa_estrecha_medianeras 123.44 61.03 5.5 9.66 0
+edificio Casas__casa_estrecha_medianeras 181 210.8 5.5 9.66 180
+edificio Casas__casa_estrecha_medianeras 263.95 215.81 5.5 9.66 0
+edificio Casas__casa_estrecha_medianeras 336.25 183.14 9.66 5.5 90
+edificio Casas__casa_plaza_balcon 140.46 97.06 10.1 10.43 180
+edificio Casas__casa_estrecha_medianeras 381.53 179.44 9.66 5.5 270
+edificio Casas__casa_estrecha_medianeras 364.49 147 5.5 9.66 0
+edificio Casas__casa_estrecha_medianeras 200.48 55.18 9.66 5.5 90
+edificio Casas__casa_estrecha_medianeras 26.1 100.28 9.66 5.5 90
+edificio Casas__pajar_aragones 62.99 121.91 8.64 8 90
+edificio Casas__casa_estrecha_medianeras 168.41 161.57 9.66 5.5 270
+edificio Casas__pajar_aragones 155.94 188.1 8.64 8 270
+edificio Casas__pajar_aragones 365.39 183.95 8.64 8 90
 edificio Casas__casa_esquina 238.19 245.66 9.1 9.86 0
-edificio Casas__casa_aragonesa 193.21 16.63 8.86 10.1 90
 edificio Casas__casa_estrecha_medianeras 73.17 57.42 9.66 5.5 90
 edificio Casas__casa_aragonesa 268.33 197.45 10.1 8.86 180
 edificio Casas__casa_estrecha_medianeras 375.14 70.01 9.66 5.5 270
@@ -360,7 +503,7 @@ edificio Casas__casa_labranza_L 187.28 246.49 10.26 13.11 0
 edificio Casas__pajar_aragones 89.1 53.22 8.64 8 90
 edificio Casas__casa_estrecha_medianeras 45.38 256.76 9.66 5.5 90
 edificio Casas__casa_esquina 168.93 115.25 9.86 9.1 270
-edificio Casas__casa_aragonesa 42.04 205.15 8.86 10.1 90
+edificio Casas__casa_galeria_madera 182.04 20.91 14.07 9.1 90
 edificio Casas__casa_esquina 213.46 250.43 9.1 9.86 0
 edificio Casas__casa_baja_corral 238.17 59.61 13.06 8 270
 edificio Casas__casa_aragonesa 321.68 43.98 10.1 8.86 180
@@ -375,67 +518,70 @@ edificio Casas__casa_estrecha_medianeras 200.15 242.64 5.5 9.66 0
 edificio Casas__casa_baja_corral 360.19 65.85 8 13.06 180
 edificio Casas__casa_esquina 260.28 238.9 9.1 9.86 0
 edificio Casas__casa_aragonesa 157.13 25.52 10.1 8.86 180
-edificio Casas__casa_aragonesa 183.94 110.95 10.1 8.86 0
+edificio Casas__casa_aragonesa 363.39 83.7 8.86 10.1 270
 edificio Casas__casa_labranza_L 280.43 66.64 13.11 10.26 90
 edificio Casas__pajar_aragones 351.26 49.11 8 8.64 180
-edificio Casas__casa_esquina 160.4 238.33 9.1 9.86 0
+edificio Casas__casa_aragonesa 253.38 94.7 10.1 8.86 180
 edificio Casas__casa_esquina 84.37 259.39 9.86 9.1 270
-edificio Casas__casa_aragonesa 53.71 227.33 8.86 10.1 90
+edificio Casas__casa_aragonesa 49.55 238.37 8.86 10.1 90
+edificio Casas__casa_plaza_balcon 37.67 199.46 10.43 10.1 90
 edificio Casas__pajar_aragones 296.73 215.28 8 8.64 0
-edificio Casas__casa_baja_corral 179.7 64.01 13.06 8 270
-edificio Casas__casa_esquina 115.59 220.7 9.86 9.1 270
+edificio Casas__casa_aragonesa 127.01 199.36 8.86 10.1 90
+edificio Casas__casa_baja_corral 74.56 80.93 13.06 8 90
 edificio Casas__casa_estrecha_medianeras 400.51 92.72 9.66 5.5 270
 edificio Casas__casa_baja_corral 237.4 99.07 8 13.06 180
-edificio Casas__casa_aragonesa 68.42 73.54 8.86 10.1 90
-edificio Casas__casa_aragonesa 58.12 250.29 8.86 10.1 90
-edificio Casas__pajar_aragones 103.31 119.55 8 8.64 180
+edificio Casas__casa_labranza_L 174.93 58.34 13.11 10.26 270
+edificio Casas__casa_estrecha_medianeras 126.84 215.97 9.66 5.5 90
+edificio Plaza_Era_Huerta__taberna 181.75 117.15 6.5 11.13 180
 edificio Casas__casa_estrecha_medianeras 237.49 28.34 9.66 5.5 270
-edificio Casas__casa_escalonada 384.44 185.69 15.2 8.1 270
+edificio Casas__casa_plaza_balcon 97.77 112.49 10.43 10.1 270
 edificio Casas__pajar_aragones 374.63 82.57 8.64 8 270
-edificio Casas__casa_aragonesa 79.29 73.13 10.1 8.86 180
-edificio Casas__casa_estrecha_medianeras 265.46 85.56 5.5 9.66 180
 edificio Casas__casa_estrecha_medianeras 230.65 247.09 5.5 9.66 0
 edificio Casas__casa_aragonesa 285.59 217.7 8.86 10.1 270
 edificio Casas__casa_estrecha_medianeras 235.96 87.39 9.66 5.5 270
 edificio Casas__casa_baja_corral 29.32 155.58 8 13.06 0
-edificio Casas__casa_galeria_madera 313.25 235.81 9.1 14.07 0
-edificio Casas__casa_plaza_balcon 132.19 218.23 10.43 10.1 90
+edificio Casas__casa_aragonesa 238.69 14.07 8.86 10.1 270
 edificio Casas__casa_aragonesa 317.24 176.94 10.1 8.86 180
+edificio Casas__casa_baja_corral 74.87 65.17 8 13.06 180
 edificio Casas__pajar_aragones 130.28 41.63 8 8.64 180
-edificio Casas__casa_aragonesa 353.01 87.12 10.1 8.86 0
-edificio Casas__casa_plaza_balcon 39.33 243.09 10.43 10.1 90
-edificio Casas__casa_estrecha_medianeras 106.34 105.9 5.5 9.66 0
+edificio Casas__casa_baja_corral 112.55 114.16 8 13.06 180
+edificio Casas__casa_estrecha_medianeras 389.65 189.25 9.66 5.5 270
+edificio Casas__casa_aragonesa 65.73 254.43 10.1 8.86 0
 edificio Casas__casa_baja_corral 249.52 241.64 8 13.06 0
-edificio Plaza_Era_Huerta__taberna 28.86 173.94 11.13 6.5 90
-edificio Casas__casa_estrecha_medianeras 89.26 63.98 9.66 5.5 90
-edificio Plaza_Era_Huerta__taberna 72.37 254.79 6.5 11.13 0
+edificio Casas__casa_estrecha_medianeras 314.36 240 5.5 9.66 0
 edificio Casas__casa_estrecha_medianeras 57.27 112.76 9.66 5.5 90
 edificio Casas__casa_estrecha_medianeras 402.37 111.84 9.66 5.5 270
 edificio Casas__casa_aragonesa 281.95 47.05 10.1 8.86 180
-edificio Plaza_Era_Huerta__taberna 30.95 196.34 11.13 6.5 90
-edificio Casas__casa_estrecha_medianeras 60.2 240.56 9.66 5.5 90
-edificio Casas__casa_esquina 248.8 93.06 9.1 9.86 180
+edificio Casas__pajar_aragones 30.02 171.72 8.64 8 90
+edificio Casas__casa_estrecha_medianeras 189.61 13.01 9.66 5.5 90
+edificio Casas__casa_estrecha_medianeras 158.13 241.73 5.5 9.66 0
 edificio Casas__casa_estrecha_medianeras 234.79 116.96 9.66 5.5 90
 edificio Casas__casa_baja_corral 395.65 101.43 13.06 8 270
-edificio Casas__casa_baja_corral 115.26 114.98 8 13.06 180
-edificio Casas__casa_estrecha_medianeras 129.14 111.49 9.66 5.5 90
+edificio Casas__casa_estrecha_medianeras 129.02 229 9.66 5.5 90
 edificio Casas__casa_estrecha_medianeras 406.36 79.17 5.5 9.66 180
-edificio Casas__casa_estrecha_medianeras 82.93 189.02 5.5 9.66 0
 edificio Casas__casa_estrecha_medianeras 232.22 48.9 9.66 5.5 270
+edificio Casas__casa_estrecha_medianeras 76.24 265.22 5.5 9.66 0
 edificio Casas__casa_estrecha_medianeras 265.63 63.27 9.66 5.5 90
-edificio Casas__casa_aragonesa 260.14 227.59 10.1 8.86 0
 edificio Casas__casa_estrecha_medianeras 145.8 217.78 5.5 9.66 0
-edificio Casas__casa_estrecha_medianeras 185.97 127.25 5.5 9.66 180
+edificio Casas__casa_estrecha_medianeras 257.08 82.86 5.5 9.66 180
 edificio Casas__casa_estrecha_medianeras 206.02 9.11 9.66 5.5 90
+edificio Casas__casa_aragonesa 61.07 241.01 8.86 10.1 90
 edificio Casas__casa_estrecha_medianeras 43.94 80.88 5.5 9.66 180
 edificio Casas__casa_galeria_madera 146.67 236.5 9.1 14.07 0
 edificio Casas__casa_aragonesa 349.49 227.15 8.86 10.1 270
 edificio Casas__casa_galeria_madera 272.51 230.57 9.1 14.07 0
-edificio Casas__casa_estrecha_medianeras 242.2 17.57 9.66 5.5 270
-edificio Casas__casa_aragonesa 124.98 205.58 8.86 10.1 270
+edificio Casas__casa_aragonesa 234.02 231.1 10.1 8.86 0
+edificio Casas__casa_estrecha_medianeras 87.63 63.14 9.66 5.5 90
+edificio Casas__casa_estrecha_medianeras 63.28 72.99 9.66 5.5 90
+edificio Casas__casa_estrecha_medianeras 161.33 99.78 9.66 5.5 270
 edificio Casas__casa_estrecha_medianeras 104.85 44.26 5.5 9.66 180
-edificio Casas__casa_estrecha_medianeras 30.47 205.87 9.66 5.5 90
+edificio Casas__casa_estrecha_medianeras 53.34 229.44 9.66 5.5 90
+edificio Casas__casa_estrecha_medianeras 265.39 84.08 9.66 5.5 90
+edificio Casas__casa_estrecha_medianeras 278.3 127.95 5.5 9.66 0
 edificio Casas__casa_estrecha_medianeras 97.2 239.56 9.66 5.5 270
+edificio Casas__casa_estrecha_medianeras 226.29 8.46 9.66 5.5 270
+edificio Casas__casa_estrecha_medianeras 127.48 173.82 9.66 5.5 270
+edificio Casas__pajar_aragones 86.33 188.94 8 8.64 0
 edificio Casas__casa_estrecha_medianeras 339.04 44.86 5.5 9.66 180
 
 # Cobertura baja y sacos terreros junto a los sectores.

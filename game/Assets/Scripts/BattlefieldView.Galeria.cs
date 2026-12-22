@@ -47,21 +47,142 @@ namespace Frente.Game
             return false;
         }
 
-        /// <summary>Calles del escenario con su firme (carretera, camino o plaza) y orillas en las carreteras.</summary>
+        /// <summary>
+        /// Calles del escenario con su firme (carretera, camino o plaza) y orillas en las carreteras. Cada tramo se
+        /// recorta en sus uniones como lo hace el núcleo y la unión se cierra con un disco: así el firme no sobresale
+        /// por la parte exterior de una curva y no se mete en las casas de la esquina.
+        /// </summary>
         private void GaleriaStreets(World world)
         {
             streets.Clear();
-            Material verge = Paint(new Color(0.46f, 0.38f, 0.27f));
+            Material verge = Paint(new Color(0.40f, 0.36f, 0.24f));
             Material path = Paint(new Color(0.57f, 0.50f, 0.38f));
             foreach (StreetSegment segment in world.Streets)
             {
                 if (segment.Area == "interior") continue;
                 Material surface = segment.Kind == "plaza" ? square : segment.Kind == "path" ? path : road;
-                if (segment.Kind == "road")
-                    Static(Shapes.Ribbon(world, segment.Ax, segment.Ay, segment.Bx, segment.By, (float)segment.Width + 0.55f, 0.007f),
-                        Vector3.zero, Quaternion.identity, Vector3.one, verge);
-                Street(segment.Ax, segment.Ay, segment.Bx, segment.By, (float)segment.Width, surface, verge);
+                streets.Add(session.ToWorld(segment.Ax, segment.Ay));
+                streets.Add(session.ToWorld(segment.Bx, segment.By));
+                float orilla = segment.Kind == "road" ? 0.55f : 0f;
+                if (orilla > 0f)
+                {
+                    StreetSegment ancho = new StreetSegment(segment.Ax, segment.Ay, segment.Bx, segment.By, segment.Width + orilla, segment.Kind)
+                    { JoinStart = segment.JoinStart, JoinEnd = segment.JoinEnd };
+                    Static(Shapes.Ribbon(world, ancho, 0.007f), Vector3.zero, Quaternion.identity, Vector3.one, verge);
+                }
+                Static(Shapes.Ribbon(world, segment, 0.015f), Vector3.zero, Quaternion.identity, Vector3.one, surface);
+                if (segment.JoinEnd) StreetJoint(segment.Bx, segment.By, (float)segment.Width, surface);
             }
+        }
+
+        /// <summary>Disco que cierra la unión de dos tramos: radio de medio ancho, el mismo que comprueban las pruebas.</summary>
+        private void StreetJoint(double x, double y, float width, Material surface)
+        {
+            Vector3 at = session.ToWorld(x, y);
+            // Solo el firme, casi a ras de la cinta: con el disco de la orilla se leía como una glorieta.
+            Static(Shapes.Disc, at + Vector3.up * 0.011f, Quaternion.identity, new Vector3(width, 0.008f, width), surface);
+        }
+
+        /// <summary>Suelo verde de secano con regadío para los mapas de la galería, en lugar de la tierra parda.</summary>
+        private Material galeriaGrass;
+        private Material GaleriaGround()
+        {
+            if (galeriaGrass == null)
+                galeriaGrass = Textured("Pasto verde", new Color(0.40f, 0.47f, 0.25f), new Color(0.50f, 0.54f, 0.30f), 2.0f, 0.1f, 31);
+            return galeriaGrass;
+        }
+
+        /// <summary>
+        /// Campiña alrededor de los mapas de la galería: bosquetes, hileras de árboles y parcelas de cultivo en las
+        /// lomas de fuera del campo de batalla. Solo imagen; se agrupa por material como el resto del escenario.
+        /// </summary>
+        private void GaleriaCountryside(float w, float h)
+        {
+            Material trunk = Paint(new Color(0.30f, 0.24f, 0.18f));
+            Material crown = Paint(new Color(0.24f, 0.36f, 0.17f));
+            Material crownLight = Paint(new Color(0.33f, 0.43f, 0.20f));
+            Material cypress = Paint(new Color(0.15f, 0.25f, 0.14f));
+            Material olive = Paint(new Color(0.42f, 0.48f, 0.32f));
+            Material[] soils =
+            {
+                Paint(new Color(0.36f, 0.50f, 0.20f)),  // cereal verde
+                Paint(new Color(0.74f, 0.64f, 0.34f)),  // cereal maduro
+                Paint(new Color(0.45f, 0.34f, 0.22f)),  // barbecho arado
+                Paint(new Color(0.30f, 0.42f, 0.18f)),  // alfalfa
+            };
+            Material furrow = Paint(new Color(0.38f, 0.29f, 0.19f));
+            System.Func<float, float, Vector3> at = (x, z) => new Vector3(x, Shapes.TerrainHeight(w, h, x, z, 7), z);
+            System.Func<float, float, bool> inside = (x, z) => x > -10f && x < w + 10f && z > -10f && z < h + 10f;
+            // Parcelas: teselas de 2,5 m que siguen la loma, con surcos en el barbecho y cepas o olivos en algunas.
+            for (int f = 0; f < 90; f++)
+            {
+                float cx = Rand(-230f, w + 230f), cz = Rand(-200f, h + 200f);
+                float fw = Rand(18f, 46f), fd = Rand(12f, 30f), turn = Rand(-25f, 25f);
+                Quaternion q = Quaternion.Euler(0f, turn, 0f);
+                int kind = f % 6;
+                Material soil = soils[kind % soils.Length];
+                bool clash = false;
+                for (float u = -fw / 2f; u <= fw / 2f && !clash; u += fw / 4f)
+                    for (float v = -fd / 2f; v <= fd / 2f && !clash; v += fd / 4f)
+                    {
+                        Vector3 p = new Vector3(cx, 0f, cz) + q * new Vector3(u, 0f, v);
+                        if (inside(p.x, p.z)) clash = true;
+                    }
+                if (clash) continue;
+                for (float u = -fw / 2f; u < fw / 2f; u += 2.5f)
+                    for (float v = -fd / 2f; v < fd / 2f; v += 2.5f)
+                    {
+                        Vector3 p = new Vector3(cx, 0f, cz) + q * new Vector3(u + 1.25f, 0f, v + 1.25f);
+                        Vector3 g = at(p.x, p.z);
+                        Static(Shapes.Cube, g + Vector3.up * 0.01f, q, new Vector3(2.7f, 0.05f, 2.7f), soil);
+                        if (kind == 2) Static(Shapes.Cube, g + Vector3.up * 0.09f, q, new Vector3(2.6f, 0.06f, 0.35f), furrow);
+                        if (kind == 4 && Mathf.Repeat(u, 5f) < 2.5f && Mathf.Repeat(v, 5f) < 2.5f)
+                        {
+                            Static(Shapes.Hex, g + Vector3.up * 0.7f, Quaternion.identity, new Vector3(0.22f, 1.4f, 0.22f), trunk);
+                            Static(Shapes.Ico, g + Vector3.up * 1.7f, Quaternion.Euler(0f, Rand(0f, 360f), 0f), new Vector3(2.2f, 1.4f, 2.2f), olive);
+                        }
+                        else if (kind == 5)
+                            Static(Shapes.Cube, g + Vector3.up * 0.35f, q, new Vector3(2.4f, 0.6f, 0.45f), crown);
+                    }
+            }
+            // Bosquetes: grupos apretados de copas redondas y algún ciprés.
+            for (int c = 0; c < 140; c++)
+            {
+                float cx = Rand(-300f, w + 300f), cz = Rand(-280f, h + 280f);
+                if (inside(cx, cz)) continue;
+                int n = Mathf.RoundToInt(Rand(6f, 18f));
+                for (int i = 0; i < n; i++)
+                {
+                    float x = cx + Rand(-14f, 14f), z = cz + Rand(-14f, 14f);
+                    if (inside(x, z)) continue;
+                    Vector3 g = at(x, z) - Vector3.up * 0.1f;
+                    float s = Rand(0.8f, 1.4f);
+                    if (i % 7 == 6)
+                    {
+                        Static(Shapes.Ico, g + Vector3.up * 3.5f * s, Quaternion.identity, new Vector3(1.4f, 7.5f, 1.4f) * s, cypress);
+                        continue;
+                    }
+                    Static(Shapes.Hex, g + Vector3.up * 1.1f * s, Quaternion.identity, new Vector3(0.4f, 2.2f, 0.4f) * s, trunk);
+                    Static(Shapes.Ico, g + Vector3.up * 3.0f * s, Quaternion.Euler(0f, Rand(0f, 360f), 0f), new Vector3(3.6f, 3.0f, 3.4f) * s, i % 2 == 0 ? crown : crownLight);
+                }
+            }
+            // Hileras de chopos a lo largo del borde del campo, como lindes de camino.
+            // Tramos sueltos de 40 a 70 m con huecos entre ellos: una fila corrida parecía una tapia.
+            for (float x = -60f; x < w + 60f; x += 7f)
+                for (int side = 0; side < 2; side++)
+                {
+                    if (Mathf.Repeat(x + side * 55f, 110f) > 60f) continue;
+                    float z = (side == 0 ? -16f : h + 16f) + Rand(-1.5f, 1.5f);
+                    Vector3 g = at(x, z);
+                    Static(Shapes.Ico, g + Vector3.up * 4.0f, Quaternion.identity, new Vector3(1.8f, 8f, 1.8f), crownLight);
+                }
+        }
+
+        private bool IsGaleriaMap()
+        {
+            foreach (Dressing d in session.Scenario.Dresses)
+                if (d.Kind.StartsWith(GaleriaPrefix)) return true;
+            return false;
         }
 
         private void GaleriaBuildings()

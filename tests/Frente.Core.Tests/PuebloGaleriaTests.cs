@@ -144,6 +144,36 @@ namespace Frente.Core.Tests
             Assert.InRange(walk(s.Base0, "Bodega") - walk(s.Base1, "Era"), -15, 15);
         }
 
+        /// <summary>
+        /// Lo que dibuja el juego: el firme de cada tramo (con su orilla en las carreteras) y el disco de cada unión no
+        /// toca el modelo de ningún edificio (0,3 m de vuelo sobre la huella) ni los decorados, salvo el puente.
+        /// </summary>
+        [Theory]
+        [InlineData("pueblo_galeria")]
+        [InlineData("comarca_galeria")]
+        public void StreetsDoNotRunThroughBuildings(string file)
+        {
+            Scenario s = Load(file);
+            World world = s.CreateWorld();
+            foreach (Dressing d in s.Dresses)
+            {
+                bool edificio = d.Kind.StartsWith("edificio:");
+                if (!edificio && !(d.Kind.StartsWith("decorado:") && !d.Kind.Contains("puente"))) continue;
+                double m = edificio ? 0.3 : 0.0;
+                double x0 = d.X0 - m, y0 = d.Y0 - m, x1 = d.X1 + m, y1 = d.Y1 + m;
+                double[][] box = { new[] { x0, y0 }, new[] { x1, y0 }, new[] { x1, y1 }, new[] { x0, y1 } };
+                foreach (StreetSegment c in world.Streets)
+                {
+                    double orilla = c.Kind == "road" ? 0.55 : 0.0;
+                    StreetSegment firme = new StreetSegment(c.Ax, c.Ay, c.Bx, c.By, c.Width + orilla, c.Kind) { JoinStart = c.JoinStart, JoinEnd = c.JoinEnd };
+                    Assert.False(Geometry.ConvexOverlap(box, firme.Polygon()), d.Kind + " pisa la calle " + c.Ax + "," + c.Ay);
+                    if (!c.JoinEnd) continue;
+                    double dx = Math.Max(Math.Max(x0 - c.Bx, 0.0), c.Bx - x1), dy = Math.Max(Math.Max(y0 - c.By, 0.0), c.By - y1);
+                    Assert.True(Math.Sqrt(dx * dx + dy * dy) >= (c.Width + orilla) / 2.0, d.Kind + " pisa la unión " + c.Bx + "," + c.By);
+                }
+            }
+        }
+
         [Fact]
         public void ARotationThatIsNotAQuarterTurnIsRefused()
         {
