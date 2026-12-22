@@ -975,7 +975,7 @@ namespace Frente.Core
             }
             if (cell != mind.GoalCell || stuck || tick >= mind.RepathTick)
             {
-                int start = world.CellAt(me.X, me.Y);
+                int start = world.StandCell(me.X, me.Y, me.Side == 0 ? 1 : -1);
                 if (!world.IsFree(start)) start = world.NearestFree(me.X, me.Y, me.Side == 0 ? 1 : -1);
                 mind.Path = pathfinder.Find(start, cell, me.Side == 0 ? 1 : -1);
                 mind.PathIndex = 0;
@@ -1007,7 +1007,7 @@ namespace Frente.Core
                 tx = world.CellX(mind.Path[mind.PathIndex]);
                 ty = world.CellY(mind.Path[mind.PathIndex]);
             }
-            int here = world.CellAt(me.X, me.Y);
+            int here = world.StandCell(me.X, me.Y, me.Side == 0 ? 1 : -1);
             // F03-041: sin avanzar en dos segundos, primero vuelve al centro de su casilla, que está libre; desde ahí
             // el camino recién calculado ya no roza la esquina.
             if (stuck && world.IsFree(here) && Distance(me.X, me.Y, world.CellX(here), world.CellY(here)) > 0.3)

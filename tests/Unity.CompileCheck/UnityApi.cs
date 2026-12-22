@@ -36,6 +36,7 @@ namespace UnityEngine
         public T[] GetComponentsInChildren<T>(bool includeInactive) { return null; }
         public static GameObject CreatePrimitive(PrimitiveType type) { return null; }
     }
+    public sealed class TextAsset : Object { public byte[] bytes { get; } public string text { get { return null; } } }
     public static class Resources { public static T Load<T>(string path) where T : Object { return null; } }
     public enum PrimitiveType { Sphere, Capsule, Cylinder, Cube, Plane, Quad }
     public class Transform : Component
@@ -78,6 +79,7 @@ namespace UnityEngine
     {
         public Vector3[] vertices { get; set; }
         public Vector3[] normals { get; set; }
+        public Color[] colors { get; set; }
         public Vector2[] uv { get; set; }
         public int[] triangles { get; set; }
         public Rendering.IndexFormat indexFormat { get; set; }
@@ -214,6 +216,7 @@ namespace UnityEngine
         public static Vector3 zero { get { return default(Vector3); } }
         public static Vector3 one { get { return default(Vector3); } }
         public static Vector3 up { get { return default(Vector3); } }
+        public static Vector3 down { get { return default(Vector3); } }
         public static Vector3 right { get { return default(Vector3); } }
         public static Vector3 forward { get { return default(Vector3); } }
         public float sqrMagnitude { get { return 0f; } }
@@ -244,6 +247,17 @@ namespace UnityEngine
         public static float Distance(Vector2 a, Vector2 b) { return 0f; }
         public static Vector2 operator +(Vector2 a, Vector2 b) { return a; }
         public static Vector2 operator -(Vector2 a, Vector2 b) { return a; }
+        public static Vector2 right { get { return default(Vector2); } }
+        public float magnitude { get { return 0f; } }
+        public float sqrMagnitude { get { return 0f; } }
+        public Vector2 normalized { get { return this; } }
+        public static float Dot(Vector2 a, Vector2 b) { return 0f; }
+        public static Vector2 operator *(Vector2 a, float d) { return a; }
+        public static Vector2 operator /(Vector2 a, float d) { return a; }
+        public static bool operator ==(Vector2 a, Vector2 b) { return false; }
+        public static bool operator !=(Vector2 a, Vector2 b) { return true; }
+        public override bool Equals(object other) { return false; }
+        public override int GetHashCode() { return 0; }
     }
     public struct Vector2Int : IEquatable<Vector2Int>
     {

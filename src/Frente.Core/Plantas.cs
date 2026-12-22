@@ -1,0 +1,267 @@
+using System;
+using System.Collections.Generic;
+
+namespace Frente.Core
+{
+    /// <summary>
+    /// Edificio con su planta real, girada y con los lados que tenga ('solar', 'casa' y 'pasadizo' del escenario).
+    /// Macizo si no tiene puerta. Con puerta es una casa hueca: el núcleo ve sus muros, de 0,4 m hacia dentro.
+    /// Un pasadizo solo tiene volumen a la altura del primer piso: se dibuja, pero no estorba.
+    /// </summary>
+    public sealed class Planta
+    {
+        public const double WallThickness = 0.4;
+        /// <summary>Hueco de la puerta: caben dos cuerpos y queda margen para el buscador de caminos.</summary>
+        public const double DoorWidth = 1.9;
+        public static readonly string[] Styles = { "mamposteria", "revoco", "ocre", "blanco", "silleria", "campanario", "corral" };
+
+        /// <summary>solar, casa o pasadizo.</summary>
+        public readonly string Kind;
+        public readonly string Style;
+        public readonly double Eaves;
+        public readonly double[] Points;
+        /// <summary>Lado de la puerta (0 a n-1) y metros desde el primer vértice del lado hasta su centro. -1 si es maciza.</summary>
+        public readonly int DoorEdge;
+        public readonly double DoorOffset;
+        public readonly double X0, Y0, X1, Y1;
+
+        /// <summary>Los puntos quedan siempre con el interior a la izquierda de cada lado, en ejes x este e y sur.</summary>
+        public Planta(string kind, string style, double eaves, double[] points, int doorEdge, double doorOffset)
+        {
+            Kind = kind;
+            Style = style;
+            Eaves = eaves;
+            Points = points;
+            DoorEdge = doorEdge;
+            DoorOffset = doorOffset;
+            X0 = Y0 = double.MaxValue;
+            X1 = Y1 = double.MinValue;
+            for (int i = 0; i < points.Length; i += 2)
+            {
+                X0 = Math.Min(X0, points[i]);
+                X1 = Math.Max(X1, points[i]);
+                Y0 = Math.Min(Y0, points[i + 1]);
+                Y1 = Math.Max(Y1, points[i + 1]);
+            }
+        }
+
+        public bool Hollow { get { return DoorEdge >= 0; } }
+        public int Sides { get { return Points.Length / 2; } }
+
+        public bool Contains(double x, double y)
+        {
+            return x > X0 && x < X1 && y > Y0 && y < Y1 && Polygon.Contains(Points, x, y);
+        }
+
+        /// <summary>Extremos de un lado y su dirección unidad: ax, ay, ux, uy, largo.</summary>
+        public double[] Side(int i)
+        {
+            int j = (i + 1) % Sides;
+            double ax = Points[i * 2], ay = Points[i * 2 + 1];
+            double dx = Points[j * 2] - ax, dy = Points[j * 2 + 1] - ay;
+            double l = Math.Sqrt(dx * dx + dy * dy);
+            return new[] { ax, ay, dx / l, dy / l, l };
+        }
+
+        /// <summary>Punto junto a la puerta: 'depth' metros hacia dentro (o hacia fuera si es negativo).</summary>
+        public double[] AtDoor(double depth)
+        {
+            double[] s = Side(DoorEdge);
+            return new[] { s[0] + s[2] * DoorOffset - s[3] * depth, s[1] + s[3] * DoorOffset + s[2] * depth };
+        }
+
+        /// <summary>Lo que el núcleo ve: la planta entera, sus muros con el hueco de la puerta, o nada.</summary>
+        public Obstacle[] Bodies()
+        {
+            if (Kind.Equals("pasadizo")) return new Obstacle[0];
+            if (!Hollow) return new[] { new Obstacle(Points, true) };
+            List<Obstacle> walls = new List<Obstacle>();
+            for (int i = 0; i < Sides; i++)
+            {
+                double length = Side(i)[4];
+                if (i != DoorEdge)
+                {
+                    walls.Add(Wall(i, 0.0, length));
+                    continue;
+                }
+                double a = DoorOffset - DoorWidth / 2.0, b = DoorOffset + DoorWidth / 2.0;
+                if (a > 0.02) walls.Add(Wall(i, 0.0, a));
+                if (b < length - 0.02) walls.Add(Wall(i, b, length));
+            }
+            return walls.ToArray();
+        }
+
+        private Obstacle Wall(int side, double from, double to)
+        {
+            double[] s = Side(side);
+            double nx = -s[3] * WallThickness, ny = s[2] * WallThickness;
+            double ax = s[0] + s[2] * from, ay = s[1] + s[3] * from, bx = s[0] + s[2] * to, by = s[1] + s[3] * to;
+            return new Obstacle(new[] { ax, ay, bx, by, bx + nx, by + ny, ax + nx, ay + ny }, true);
+        }
+    }
+
+    /// <summary>Tapia de corral o murete: línea quebrada con su altura. Desde 1,5 m tapa la vista; por debajo, solo protege.</summary>
+    public sealed class Tapia
+    {
+        public const double Thickness = 0.45, TallFrom = 1.5;
+        public readonly double Height;
+        public readonly double[] Points;
+
+        public Tapia(double height, double[] points)
+        {
+            Height = height;
+            Points = points;
+        }
+
+        public Obstacle[] Bodies()
+        {
+            List<Obstacle> bodies = new List<Obstacle>();
+            for (int i = 0; i + 3 < Points.Length; i += 2)
+            {
+                double[] q = Polygon.Strip(Points[i], Points[i + 1], Points[i + 2], Points[i + 3], Thickness);
+                bodies.Add(new Obstacle(q, Height >= TallFrom));
+            }
+            return bodies.ToArray();
+        }
+    }
+
+    /// <summary>Mueble u objeto urbano: caja girada, siempre baja.</summary>
+    public sealed class Mueble
+    {
+        public static readonly string[] Kinds = { "mesa", "banco", "cama", "arcon", "tonel", "hogar", "altar", "fuente", "carro", "lena" };
+        public readonly string Kind;
+        public readonly double X, Y, Width, Depth;
+        /// <summary>Grados en el sentido de las agujas del reloj, vista la planta con el norte arriba.</summary>
+        public readonly double Turn;
+
+        public Mueble(string kind, double x, double y, double width, double depth, double turn)
+        {
+            Kind = kind;
+            X = x;
+            Y = y;
+            Width = width;
+            Depth = depth;
+            Turn = turn;
+        }
+
+        public Obstacle Body()
+        {
+            double a = Turn * Math.PI / 180.0, c = Math.Cos(a) * Width / 2.0, s = Math.Sin(a) * Width / 2.0;
+            return new Obstacle(Polygon.Strip(X - c, Y - s, X + c, Y + s, Depth), false);
+        }
+    }
+
+    /// <summary>
+    /// Terreno medido: cotas en decímetros cada 2 m (la rejilla del núcleo) y, aparte, la calle cada metro.
+    /// Sustituye a las mesetas: un escenario usa uno u otras.
+    /// </summary>
+    public sealed class Terreno
+    {
+        /// <summary>Filas de norte a sur, con Columns + 1 valores de oeste a este.</summary>
+        public readonly List<int[]> Levels = new List<int[]>();
+        /// <summary>Firme: una fila por metro de norte a sur, en tramos 'largo clase'. 0 tierra, 1 empedrado, 2 camino.</summary>
+        public readonly List<int[]> Paving = new List<int[]>();
+
+        public byte[] PavingGrid(int width, int height)
+        {
+            byte[] grid = new byte[width * height];
+            for (int row = 0; row < Paving.Count && row < height; row++)
+            {
+                int x = 0;
+                int[] runs = Paving[row];
+                for (int k = 0; k + 1 < runs.Length; k += 2)
+                    for (int n = 0; n < runs[k] && x < width; n++, x++) grid[row * width + x] = (byte)runs[k + 1];
+            }
+            return grid;
+        }
+    }
+
+    /// <summary>Cuentas de polígonos simples dados como x, y, x, y...</summary>
+    public static class Polygon
+    {
+        public static double SignedArea(double[] p)
+        {
+            double a = 0.0;
+            for (int i = 0, j = p.Length - 2; i < p.Length; j = i, i += 2) a += p[j] * p[i + 1] - p[i] * p[j + 1];
+            return a / 2.0;
+        }
+
+        public static bool Contains(double[] p, double x, double y)
+        {
+            bool inside = false;
+            for (int i = 0, j = p.Length - 2; i < p.Length; j = i, i += 2)
+            {
+                if (p[i + 1] > y == p[j + 1] > y) continue;
+                if (x < (p[j] - p[i]) * (y - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) inside = !inside;
+            }
+            return inside;
+        }
+
+        /// <summary>Distancia al polígono, 0 dentro.</summary>
+        public static double Distance(double[] p, double x, double y)
+        {
+            if (Contains(p, x, y)) return 0.0;
+            double best = double.MaxValue;
+            for (int i = 0, j = p.Length - 2; i < p.Length; j = i, i += 2)
+                best = Math.Min(best, ToSegment(x, y, p[j], p[j + 1], p[i], p[i + 1]));
+            return Math.Sqrt(best);
+        }
+
+        /// <summary>Cuadrado de la distancia de un punto a un segmento.</summary>
+        private static double ToSegment(double x, double y, double ax, double ay, double bx, double by)
+        {
+            double dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy;
+            double t = l < 1e-12 ? 0.0 : Math.Max(0.0, Math.Min(1.0, ((x - ax) * dx + (y - ay) * dy) / l));
+            double ex = x - ax - dx * t, ey = y - ay - dy * t;
+            return ex * ex + ey * ey;
+        }
+
+        /// <summary>Rectángulo girado alrededor de un eje.</summary>
+        public static double[] Strip(double ax, double ay, double bx, double by, double width)
+        {
+            double dx = bx - ax, dy = by - ay, l = Math.Max(1e-9, Math.Sqrt(dx * dx + dy * dy));
+            double nx = -dy / l * width / 2.0, ny = dx / l * width / 2.0;
+            return new[] { ax - nx, ay - ny, bx - nx, by - ny, bx + nx, by + ny, ax + nx, ay + ny };
+        }
+
+        /// <summary>Fracción del segmento a la que toca el polígono engordado 'margin', o 2 si no lo toca.</summary>
+        public static double Enter(double[] p, double ax, double ay, double bx, double by, double margin)
+        {
+            if (Contains(p, ax, ay)) return 0.0;
+            double best = 2.0;
+            for (int i = 0, j = p.Length - 2; i < p.Length; j = i, i += 2)
+            {
+                double px = p[j], py = p[j + 1], ex = p[i] - px, ey = p[i + 1] - py;
+                if (margin <= 0.0)
+                {
+                    best = Math.Min(best, Cross(ax, ay, bx, by, px, py, ex, ey));
+                    continue;
+                }
+                if (ToSegment(ax, ay, px, py, p[i], p[i + 1]) <= margin * margin) return 0.0;
+                double l = Math.Max(1e-9, Math.Sqrt(ex * ex + ey * ey)), nx = -ey / l * margin, ny = ex / l * margin;
+                best = Math.Min(best, Cross(ax, ay, bx, by, px + nx, py + ny, ex, ey));
+                best = Math.Min(best, Cross(ax, ay, bx, by, px - nx, py - ny, ex, ey));
+                best = Math.Min(best, Circle(ax, ay, bx, by, px, py, margin));
+            }
+            return best;
+        }
+
+        private static double Cross(double ax, double ay, double bx, double by, double px, double py, double ex, double ey)
+        {
+            double dx = bx - ax, dy = by - ay, det = dx * ey - dy * ex;
+            if (Math.Abs(det) < 1e-12) return 2.0;
+            double t = ((px - ax) * ey - (py - ay) * ex) / det, u = ((px - ax) * dy - (py - ay) * dx) / det;
+            return t >= 0.0 && t <= 1.0 && u >= 0.0 && u <= 1.0 ? t : 2.0;
+        }
+
+        private static double Circle(double ax, double ay, double bx, double by, double cx, double cy, double r)
+        {
+            double dx = bx - ax, dy = by - ay, fx = ax - cx, fy = ay - cy;
+            double a = dx * dx + dy * dy, b = fx * dx + fy * dy, c = fx * fx + fy * fy - r * r;
+            double d = b * b - a * c;
+            if (a < 1e-12 || d < 0.0) return 2.0;
+            double t = (-b - Math.Sqrt(d)) / a;
+            return t >= 0.0 && t <= 1.0 ? t : 2.0;
+        }
+    }
+}

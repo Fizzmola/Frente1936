@@ -75,8 +75,11 @@ namespace Frente.Game
                     }
                 }
             }
+            if (world.Plantas.Length > 0)
+                GUI.DrawTexture(new Rect(v.Area.x, v.Area.y, (float)world.Width * v.K, (float)world.Height * v.K), BattlefieldView.PuebloPlan(world));
             foreach (Obstacle o in world.Obstacles)
             {
+                if (o.Points != null) continue;
                 if (o.Open && !o.PedestrianOnly) continue;
                 Color tone = o.Water ? PlanWater : o.PedestrianOnly ? PlanBridge : o.Tall ? PlanTall : PlanLow;
                 Look.Fill(new Rect(v.X(o.X0), v.Y(o.Y0), Mathf.Max(minimum, (float)(o.X1 - o.X0) * v.K), Mathf.Max(minimum, (float)(o.Y1 - o.Y0) * v.K)), tone);
@@ -233,7 +236,7 @@ namespace Frente.Game
             entry(spectator ? "Sector de " + SideName[0] : "Sector propio", r => Look.Fill(r, new Color(Look.Side[own].r, Look.Side[own].g, Look.Side[own].b, 0.5f)));
             entry(spectator ? "Sector de " + SideName[1] : "Sector enemigo", r => Look.Fill(r, new Color(Look.Side[other].r, Look.Side[other].g, Look.Side[other].b, 0.5f)));
             entry("Sector disputado", r => Look.Frame(r, Look.Neutral, 2f));
-            if (session.Scenario.Mesas.Count > 0) entry("Relieve", r => Look.Fill(r, PlanRelief));
+            if (session.Sim.World.Mesas.Length > 0) entry("Relieve", r => Look.Fill(r, PlanRelief));
             if (session.Scenario.Dresses.Count > 0) entry("Agua / puente", r => { Look.Fill(new Rect(r.x, r.y + 3f, 10f, 5f), PlanWater); Look.Frame(r, PlanBridge, 1f); });
             entry("Paso cerrado", r => Look.Fill(new Rect(r.x, r.y + 3f, 10f, 4f), PlanClosed));
             entry("Paso abierto", r => Look.Frame(new Rect(r.x, r.y + 2f, 10f, 6f), PlanOpen, 1f));

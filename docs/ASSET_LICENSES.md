@@ -218,3 +218,19 @@ Proceden de las dos fuentes CC0 ya registradas arriba: `free-firearm-sound-libra
 | `ShellIn.wav` | `5d6dce4489209ba6f3f995ecc72c74493ed96c8f804c0a49cb9ab5cb07f33117` |
 
 **Aproximación:** ni la escopeta ni la carabina de palanca son armas documentadas de un bando concreto en 1936. Son invenciones jugables con sonido de modelos de la época (1912 y 1894). Los modelos 3D están hechos por código en `Gunsmith`, sin recursos externos.
+
+## `acabados-modelos` — texturas de edificios, soldados y utilería
+
+- **Archivos:** `game/Assets/Resources/Acabados/*.jpg`, 10 texturas de 1024 × 1024 que se repiten sin costura. Generadas por código en otra rama del proyecto; aquí solo van las que usa Arén.
+- **Diseño propio, calculadas por código sin imágenes ajenas:** `mamposteria`, `silleria`, `caliza`, y `tierra`.
+- **Derivadas de Poly Haven (CC0 1.0), ya registradas en este documento:** `cal_blanca`, `cal_ocre` y `cal_tierra` (de `PolyHavenPlaster`), `madera` (de `PolyHavenTimber`), `teja` (de `roof_09_diff_1k`) y `empedrado` (de `PolyHavenCobbles`). Se han corregido color y contraste, y en la madera se han regularizado las tablas.
+- **Uso:** el mapa `aren_real` (`BattlefieldView.Pueblo.cs`), con el sombreador propio `PuebloMediterraneo/PaisajeRural.shader`.
+
+## `aren-real` — cartografía del casco de Arén
+
+- **Archivos:** `aren_real.scenario`, `aren_real_casco.inc`, `aren_real_relieve.inc` y `game/Assets/Resources/Aren/valle.txt`, generados por `tools/escenario_aren_real.py`.
+- **Edificios, plantas, año, parcelas y vía pública:** Dirección General del Catastro. Datos descargados en diciembre de 2026 y modificados: recorte, simplificación, retirada de lo posterior a 1936 y alturas estimadas por número de plantas. No se incluyen números de portal ni referencias catastrales.
+- **Relieve:** modelo digital del terreno, CC BY 4.0 ign.es. Remuestreado cada 2 m en el pueblo y cada 40 m en el valle.
+- **Calles y caminos:** © colaboradores de OpenStreetMap, ODbL 1.0 (https://www.openstreetmap.org/copyright). Lo derivado de esos datos conserva esa licencia.
+- **No se ha usado** código de `noentiendox/pueblo-3d`, cuya licencia no permite uso comercial.
+- **Diseño propio:** el dibujo de fachadas, tejados, muebles y árboles, por código en `BattlefieldView.Pueblo.cs`, con las texturas de `acabados-modelos`.

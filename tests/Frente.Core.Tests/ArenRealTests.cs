@@ -1,0 +1,186 @@
+using System;
+using System.IO;
+using Frente.Core;
+using Xunit;
+
+namespace Frente.Core.Tests
+{
+    /// <summary>Arén con sus plantas reales: edificios girados, relieve medido, callejones y casas con puerta.</summary>
+    public class ArenRealTests
+    {
+        private static readonly Lazy<Scenario> Town = new Lazy<Scenario>(() => Read("aren_real.scenario"));
+
+        private static Scenario Read(string file)
+        {
+            string folder = AppContext.BaseDirectory;
+            while (!Directory.Exists(Path.Combine(folder, "game", "Assets"))) folder = Path.GetDirectoryName(folder);
+            folder = Path.Combine(folder, "game", "Assets", "StreamingAssets", "Scenarios");
+            ScenarioResult read = Scenario.Read(File.ReadAllText(Path.Combine(folder, file)), name => File.ReadAllText(Path.Combine(folder, name)));
+            Assert.Equal("", read.Error);
+            return read.Scenario;
+        }
+
+        private const string Base = "version 1\nname Prueba\nsize 60 60\nsector A 30 50 5\nforce 0 2 0\nforce 1 2 0\n";
+
+        [Fact]
+        public void EscribirYLeerConservaElPueblo()
+        {
+            string text = Scenario.Write(Town.Value);
+            ScenarioResult again = Scenario.Read(text);
+            Assert.Equal("", again.Error);
+            Assert.Equal(text, Scenario.Write(again.Scenario));
+            Assert.Equal(Town.Value.Plantas.Count, again.Scenario.Plantas.Count);
+            World a = Town.Value.CreateWorld(), b = again.Scenario.CreateWorld();
+            for (int cell = 0; cell < a.Columns * a.Rows; cell++) Assert.Equal(a.IsFree(cell), b.IsFree(cell));
+            Assert.Equal(a.Ground(210.3, 101.7), b.Ground(210.3, 101.7), 9);
+        }
+
+        [Fact]
+        public void SeLlegaATodasLasCallesDesdeLasDosBases()
+        {
+            World w = Town.Value.CreateWorld();
+            bool[] seen = new bool[w.Columns * w.Rows];
+            int[] queue = new int[seen.Length];
+            int head = 0, tail = 0;
+            queue[tail++] = w.NearestFree(w.BaseX[0], w.Height / 2.0, 1);
+            seen[queue[0]] = true;
+            while (head < tail)
+            {
+                int cell = queue[head++];
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        if ((dx == 0 && dy == 0) || !w.Linked(cell, dx, dy)) continue;
+                        int next = cell + dy * w.Columns + dx;
+                        if (seen[next]) continue;
+                        seen[next] = true;
+                        queue[tail++] = next;
+                    }
+            }
+            Assert.True(seen[w.NearestFree(w.BaseX[1], w.Height / 2.0, 1)], "las bases no se comunican");
+            int paved = 0, reached = 0;
+            string lost = "";
+            for (int cell = 0; cell < seen.Length; cell++)
+            {
+                if (!w.IsFree(cell) || w.Paving[(int)w.CellY(cell) * (int)w.Width + (int)w.CellX(cell)] == 0) continue;
+                paved++;
+                if (seen[cell]) reached++;
+                else lost += " " + w.CellX(cell).ToString("0") + "," + w.CellY(cell).ToString("0");
+            }
+            Assert.True(paved > 1500, "calle con paso: " + paved);
+            Assert.True(reached >= paved * 0.985, reached + " de " + paved + " casillas de calle; faltan" + lost);
+        }
+
+        [Fact]
+        public void LasCasasConPuertaTienenElSueloLlanoYSeEntraEnElPaso()
+        {
+            World w = Town.Value.CreateWorld();
+            int hollow = 0;
+            foreach (Planta p in w.Plantas)
+            {
+                if (!p.Hollow) continue;
+                hollow++;
+                double[] sill = p.AtDoor(0.2);
+                Assert.False(w.Collides(sill[0], sill[1]));
+                double low = 1e9, high = -1e9;
+                for (double y = p.Y0; y < p.Y1; y += 0.5)
+                    for (double x = p.X0; x < p.X1; x += 0.5)
+                    {
+                        if (!p.Contains(x, y)) continue;
+                        low = Math.Min(low, w.Ground(x, y));
+                        high = Math.Max(high, w.Ground(x, y));
+                    }
+                Assert.True(high - low < 0.35, "suelo en rampa junto a " + sill[0] + " " + sill[1] + ": " + (high - low));
+                double[] outside = p.AtDoor(-1.0), inside = p.AtDoor(1.0);
+                Assert.True(w.LineOfSight(outside[0], outside[1], inside[0], inside[1]));
+            }
+            Assert.True(hollow >= 20, "casas con puerta: " + hollow);
+        }
+
+        [Fact]
+        public void UnaPlantaRectaSeComportaComoUnaCaja()
+        {
+            Obstacle box = new Obstacle(10, 10, 20, 16, true), planta = new Obstacle(new double[] { 10, 10, 20, 10, 20, 16, 10, 16 }, true);
+            Random random = new Random(7);
+            for (int i = 0; i < 20000; i++)
+            {
+                double ax = random.NextDouble() * 30, ay = random.NextDouble() * 30, bx = random.NextDouble() * 30, by = random.NextDouble() * 30;
+                Assert.Equal(box.Enter(ax, ay, bx, by), planta.Enter(ax, ay, bx, by), 6);
+                Assert.Equal(box.Distance(ax, ay), planta.Distance(ax, ay), 6);
+                // Con margen solo cambian las esquinas: la caja las deja en punta y la planta, redondas.
+                if (planta.Enter(ax, ay, bx, by, 0.5) <= 1.0) Assert.True(box.Enter(ax, ay, bx, by, 0.5) <= 1.0);
+            }
+        }
+
+        [Fact]
+        public void LaVistaPorZonasEsLaDeRecorrerlosTodos()
+        {
+            World w = Town.Value.CreateWorld();
+            Random random = new Random(11);
+            int hidden = 0;
+            for (int i = 0; i < 4000; i++)
+            {
+                double ax = random.NextDouble() * w.Width, ay = random.NextDouble() * w.Height;
+                double bx = Math.Max(0, Math.Min(w.Width, ax + random.NextDouble() * 160 - 80)), by = Math.Max(0, Math.Min(w.Height, ay + random.NextDouble() * 160 - 80));
+                double nearest = 1.0;
+                foreach (Obstacle o in w.Obstacles)
+                    if (o.Tall && !o.Open) nearest = Math.Min(nearest, o.Enter(ax, ay, bx, by));
+                double length = Math.Sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+                Assert.Equal(nearest * length, w.Reach(ax, ay, (bx - ax) / length, (by - ay) / length, length), 6);
+                if (nearest < 1.0)
+                {
+                    hidden++;
+                    Assert.False(w.LineOfSight(ax, ay, bx, by));
+                }
+            }
+            Assert.InRange(hidden, 500, 3900);
+        }
+
+        [Fact]
+        public void EnOblicuoContraUnaFachadaGiradaSeResbala()
+        {
+            World w = Scenario.Read(Base + "solar revoco 6 20 30 30 20 40 30 30 40\n").Scenario.CreateWorld();
+            // Fachada a 45 grados: el empujón hacia el sur choca por los dos ejes, pero avanza a lo largo.
+            double[] slide = w.Slide(24.6, 24.7, 0.02, 0.15);
+            Assert.NotNull(slide);
+            Assert.True(Math.Sqrt(slide[0] * slide[0] + slide[1] * slide[1]) > 0.05);
+            Assert.False(w.Collides(24.6 + slide[0], 24.7 + slide[1]));
+        }
+
+        [Theory]
+        [InlineData("solar revoco 6 20 40 30 40 30 20 20 20", "sentido de las agujas")]
+        [InlineData("casa revoco 6 9@3 20 20 30 20 30 40 20 40", "lado que no existe")]
+        [InlineData("casa revoco 6 0@0.2 20 20 30 20 30 40 20 40", "no cabe")]
+        [InlineData("solar barro 6 20 20 30 20 30 40 20 40", "se esperaba")]
+        [InlineData("solar revoco 6 50 20 70 20 70 40 50 40", "fuera del mapa")]
+        [InlineData("tapia 2 10 10", "se esperaba")]
+        [InlineData("cotas 1 2 3", "filas de 'cotas'")]
+        [InlineData("symmetry 180\ntapia 2 10 10 20 10", "symmetry")]
+        public void ExplicaLosErrores(string order, string expected)
+        {
+            Assert.Contains(expected, Scenario.Read(Base + order + "\n").Error);
+        }
+
+        [Fact]
+        public void LasBanderasTienenSitioAlrededor()
+        {
+            World world = Read("aren_real.scenario").Start().World;
+            foreach (Sector q in world.Sectors)
+                foreach (Obstacle o in world.Obstacles)
+                    Assert.False(o.Near(q.X, q.Y, 2.0), "bandera de " + q.Name + " pegada a un muro");
+        }
+
+        [Fact]
+        public void LosBotsDisputanElPuebloSinAtascarse()
+        {
+            Scenario s = Read("aren_real.scenario");
+            s.Config.Seed = 3;
+            Simulation sim = s.Start();
+            while (!sim.Finished && sim.Tick < 6 * 60 * Simulation.TicksPerSecond) sim.Step();
+            int taken = 0;
+            foreach (Sector q in sim.World.Sectors) if (q.Owner >= 0) taken++;
+            Assert.True(taken >= 4, "sectores tomados a los 6 minutos: " + taken);
+            Assert.True(sim.Metrics.StuckDecisions < sim.Metrics.TravelDecisions * 0.16, sim.Metrics.StuckDecisions + " de " + sim.Metrics.TravelDecisions);
+        }
+    }
+}

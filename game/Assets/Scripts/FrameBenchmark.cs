@@ -63,7 +63,7 @@ namespace Frente.Game
                 return;
             }
             string file = Path.Combine(Application.streamingAssetsPath, "Scenarios", scenarioName + ".scenario");
-            ScenarioResult read = File.Exists(file) ? Scenario.Read(File.ReadAllText(file)) : null;
+            ScenarioResult read = File.Exists(file) ? Scenario.Read(File.ReadAllText(file), name => File.ReadAllText(Path.Combine(Path.GetDirectoryName(file), name))) : null;
             if (read == null || read.Scenario == null)
             {
                 Debug.LogError("Medida cancelada. " + (read == null ? "No existe " + file : read.Error));
