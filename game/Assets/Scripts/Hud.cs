@@ -128,6 +128,8 @@ namespace Frente.Game
         private PlayerInput input;
         private readonly List<Notice> notices = new List<Notice>();
         private bool diagnosis;
+        /// <summary>P5-01: observador de por qué decide cada bot. Solo existe con F1 activo y solo lee la simulación.</summary>
+        private BotWatch watch;
         private float hitUntil;
         private float killUntil;
         /// <summary>F03-040: vida de cada soldado en el fotograma anterior, para confirmar que un impacto hizo daño.</summary>
@@ -173,6 +175,12 @@ namespace Frente.Game
             if (session.Sim == null || session.InMenu || session.Benchmarking) return;
             RememberHealth();
             if (Input.GetKeyDown(KeyCode.F1)) diagnosis = !diagnosis;
+            if (!diagnosis) watch = null;
+            else
+            {
+                if (watch == null || watch.Simulation != session.Sim) watch = new BotWatch(session.Sim);
+                watch.Observe();
+            }
             if (Keys.Down(Act.Interface))
             {
                 Prefs.Hud = (Prefs.Hud + 1) % Prefs.HudNames.Length;
@@ -637,7 +645,7 @@ namespace Frente.Game
             }
         }
 
-        /// <summary>Con F1, qué intenta cada bot cercano. Jugando, solo se ven los del propio bando.</summary>
+        /// <summary>Con F1, qué intenta cada bot cercano y si está parado, dando vueltas o agrupado (P5-01). Jugando, solo se ven los del propio bando.</summary>
         private void Thoughts()
         {
             foreach (Soldier s in session.Sim.Soldiers)
@@ -646,7 +654,8 @@ namespace Frente.Game
                 if (session.Seat != null && s.Side != session.Seat.Side) continue;
                 Vector3 p = rig.OnScreen(session.PositionOf(s.Id) + Vector3.up * 2.5f);
                 if (p.z < 0f || p.z > 45f) continue;
-                Look.Text(new Rect(p.x / scale - 110f, p.y / scale - 12f, 260f, 20f), ClassName[s.Kind] + ": " + s.Mind.Reason, Look.Tiny, Look.Side[s.Side]);
+                string line = watch != null ? watch.Short(s) : s.Mind.Reason;
+                Look.Text(new Rect(p.x / scale - 110f, p.y / scale - 12f, 420f, 20f), ClassName[s.Kind] + " " + s.Id + " · " + line, Look.Tiny, Look.Side[s.Side]);
             }
         }
 
@@ -767,7 +776,12 @@ namespace Frente.Game
                 Look.Fill(new Rect(0f, 0f, width * 0.06f, height), dark);
                 Look.Fill(new Rect(width * 0.94f, 0f, width * 0.06f, height), dark);
             }
-            if (diagnosis && !mine) Look.Text(new Rect(24f, height - 124f, 600f, 22f), "IA: " + me.Mind.Reason, Look.Small, Color.yellow);
+            if (diagnosis && !mine)
+            {
+                // P5-01: ficha completa del bot que sigue la cámara: estado, último cambio, orden, percepción y atasco.
+                if (watch != null) Look.Text(new Rect(24f, height - 236f, 900f, 130f), watch.Describe(me), Look.Tiny, Color.yellow);
+                else Look.Text(new Rect(24f, height - 124f, 600f, 22f), "IA: " + me.Mind.Reason, Look.Small, Color.yellow);
+            }
             if (!mine || !Prefs.Hints) return;
             string hint = null;
             if (session.Sim.Tick < 30 * Simulation.TicksPerSecond)
