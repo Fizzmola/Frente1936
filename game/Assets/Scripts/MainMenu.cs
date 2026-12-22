@@ -539,25 +539,29 @@ namespace Frente.Game
             Look.Text(new Rect(r.x, r.y + 50f, r.width, 200f),
                 "Practica con tu escuadra entre dianas a 50, 100, 150 y 200 metros. Las dianas abatidas reaparecen por tandas.\n\nCompleta doce ejercicios de movimiento, puntería y mando. Empiezas herido para practicar el vendaje. El campo de tiro queda fuera del historial, las medallas y la experiencia.",
                 Look.Body, Look.Paper);
-            if (Look.Button(new Rect(r.x, r.y + 260f, 380f, 48f), "Entrar al campo de tiro", true))
-            {
-                Scenario drill = session.TrainingScenario();
-                if (drill != null)
-                {
-                    session.WantedSquad = 0;
-                    session.WantedKind = -1;
-                    session.WantLeader = true;
-                    session.TimeScale = 1f;
-                    page = Page.Home;
-                    session.StartBattle(drill, 0);
-                }
-            }
+            if (Look.Button(new Rect(r.x, r.y + 260f, 380f, 48f), "Entrar al campo de tiro", true)) StartDrill(session.TrainingScenario());
             if (Look.Button(new Rect(r.x, r.y + 322f, 380f, 44f), "Escaramuza de práctica (Recluta)"))
             {
                 Preset(0);
                 difficulty = 0;
                 Begin();
             }
+            // L0-01: campo llano con blancos a 50-200 m y una pista de medidas fijas; cámaras F6, F7, F8 y F10.
+            if (Look.Button(new Rect(r.x, r.y + 378f, 380f, 44f), "Campo de pruebas plano (L0)")) StartDrill(session.TrainingScenario(GameSession.FlatRangeFile));
+            Look.Text(new Rect(r.x + 396f, r.y + 378f, r.width - 396f, 44f),
+                "Muro, parapeto, escalón, ventana, puerta y rampa de medidas fijas detrás de la línea de tiro. " + Keys.Name(Act.Spectate) + " para observar y F6, F7, F8 o F10 para las cámaras.",
+                Look.Tiny, Look.PaperDim);
+        }
+
+        private void StartDrill(Scenario drill)
+        {
+            if (drill == null) return;
+            session.WantedSquad = 0;
+            session.WantedKind = -1;
+            session.WantLeader = true;
+            session.TimeScale = 1f;
+            page = Page.Home;
+            session.StartBattle(drill, 0);
         }
 
         private void Profile(Rect area)
