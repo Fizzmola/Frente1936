@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -69,7 +70,29 @@ public static class Program
             }
             return 0;
         }
-        Console.WriteLine("semilla;tiro_a_la_vista_al_aparecer;primera_entrada_ataque_s;defensor_en_era_s;primer_disparo_s;era_tomada_s;fase2_s;bajas_fase1;max_defensores_dentro/a_15m;ganador;segundos;atasco%;huella");
+        if (Environment.GetEnvironmentVariable("ERA_OCULTO") == "1")
+        {
+            // Rejilla del lado del ataque: cuántos de 25 puntos de la Era (y 6 m alrededor) se ven desde cada sitio.
+            // '.' = ninguno: desde ahí, quien aparece no ve la Era.
+            Simulation probe = Scenario.Read(text, rel => File.ReadAllText(Path.Combine(folder, rel))).Scenario.Start();
+            Sector era = probe.World.Sectors[probe.Offensive.Phases[0].Sectors[0]];
+            var marks = new List<(double X, double Y)>();
+            for (int i = -2; i <= 2; i++)
+            for (int j = -2; j <= 2; j++)
+                marks.Add((era.X + i * (era.Radius + 6) / 2.0, era.Y + j * (era.Radius + 6) / 2.0));
+            for (int y = 2; y <= 148; y += 4)
+            {
+                string row = y.ToString("000") + " ";
+                for (int x = 2; x <= 70; x += 2)
+                {
+                    int n = marks.Count(m => probe.World.LineOfSight(x, y, m.X, m.Y));
+                    row += probe.World.Collides(x, y) || probe.World.InsideHouse(x, y) ? "#" : n == 0 ? "." : n < 10 ? n.ToString() : "+";
+                }
+                Console.WriteLine(row);
+            }
+            return 0;
+        }
+        Console.WriteLine("semilla;tiro_a_la_vista_al_aparecer;primera_entrada_ataque_s;defensor_en_era_s;primer_disparo_s;era_tomada_s;fase2_s;bajas_fase1;max_defensores_dentro/a_15m;ganador;segundos;atasco%;huella;ambos_dentro_s;s_con_ambos_dentro;s_con_ambos_a_15m");
         foreach (long seed in seeds)
         {
             ScenarioResult read = Scenario.Read(text, rel => File.ReadAllText(Path.Combine(folder, rel)));
@@ -85,7 +108,7 @@ public static class Program
                 double dx = a.X - d.X, dy = a.Y - d.Y;
                 if (dx * dx + dy * dy <= 185.0 * 185.0 && sim.World.LineOfSight(a.X, a.Y, d.X, d.Y)) visible++;
             }
-            int entry = -1, defender = -1, shot = -1, taken = -1, phase2 = -1, deaths1 = 0, maxInside = 0, maxNear = 0;
+            int entry = -1, defender = -1, shot = -1, taken = -1, phase2 = -1, deaths1 = 0, maxInside = 0, maxNear = 0, both = -1, bothTicks = 0, closeTicks = 0;
             double near = era.Radius + 4.0;
             while (!sim.Finished && sim.Tick < 40 * 60 * tps)
             {
@@ -100,6 +123,7 @@ public static class Program
                         if (s.Side != off.Attacker && defender < 0 && d2 <= near * near) defender = sim.Tick;
                     }
                     if (taken < 0) { int inside = 0, close = 0; foreach (Soldier s in sim.Soldiers) { if (!s.Alive || s.Side == off.Attacker) continue; double ex = s.X - era.X, ey = s.Y - era.Y, e2 = ex * ex + ey * ey; if (e2 <= era.Radius * era.Radius) inside++; if (e2 <= (era.Radius + 15.0) * (era.Radius + 15.0)) close++; } maxInside = Math.Max(maxInside, inside); maxNear = Math.Max(maxNear, close); }
+                    if (taken < 0) { bool[] inn = new bool[2], cls = new bool[2]; foreach (Soldier s in sim.Soldiers) { if (!s.Alive) continue; double ex = s.X - era.X, ey = s.Y - era.Y, e2 = ex * ex + ey * ey; if (e2 <= era.Radius * era.Radius) inn[s.Side] = true; if (e2 <= (era.Radius + 15.0) * (era.Radius + 15.0)) cls[s.Side] = true; } if (inn[0] && inn[1]) { bothTicks++; if (both < 0) both = sim.Tick; } if (cls[0] && cls[1]) closeTicks++; }
                     if (shot < 0 && sim.Metrics.Shots > 0) shot = sim.Tick;
                     if (taken < 0 && era.Owner == off.Attacker) taken = sim.Tick;
                     deaths1 = sim.Metrics.Deaths;
@@ -110,7 +134,7 @@ public static class Program
             string S(int t) => t < 0 ? "-" : F(t / (double)tps);
             double stuck = m.TravelDecisions == 0 ? 0.0 : 100.0 * m.StuckDecisions / m.TravelDecisions;
             Console.WriteLine(seed + ";" + visible + ";" + S(entry) + ";" + S(defender) + ";" + S(shot) + ";" + S(taken) + ";" + S(phase2)
-                + ";" + deaths1 + ";" + maxInside + "/" + maxNear + ";" + (sim.Finished ? sim.Winner.ToString() : "sin_terminar") + ";" + S(sim.Tick) + ";" + F(stuck) + ";" + sim.Checksum());
+                + ";" + deaths1 + ";" + maxInside + "/" + maxNear + ";" + (sim.Finished ? sim.Winner.ToString() : "sin_terminar") + ";" + S(sim.Tick) + ";" + F(stuck) + ";" + sim.Checksum() + ";" + S(both) + ";" + F(bothTicks / (double)tps) + ";" + F(closeTicks / (double)tps));
         }
         return 0;
     }

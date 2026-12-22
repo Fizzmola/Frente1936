@@ -117,3 +117,29 @@ Con este cambio, la tabla de la Era de arriba (`era_despues.txt`) ya no es la fi
 ## Resultado final de la rama
 
 Los resultados de la suite del núcleo, CompileCheck y el runner están en el informe de cierre de la sesión y en `runner_57_62_plaza_*.txt`.
+## Era: aparición propia del ataque en la primera fase
+
+- **Por qué la guarnición no bastaba:** el escenario solo daba a cada fase una línea vertical de aparición (`phase x_base_0 x_base_1`). Las 4 escuadras del ataque salían repartidas a lo largo de esa línea, la más cercana a 29 m del borde de la Era. `ERA_OCULTO=1` dibuja desde qué sitios del lado del ataque se ve la Era: se ve desde toda la franja oeste (x de 2 a 70). Mover la línea no servía: ya está en x 8, junto al borde del mapa.
+- **Cambio:** una orden nueva y opcional, `phasespawn fase bando x y`. En esa fase, el bando aparece agrupado en ese punto, una escuadra por fila. Vale para el despliegue inicial y para los refuerzos de esa fase, y se escribe con el escenario y con los guardados. Solo la usa `pueblo_de_la_vega_ofensiva.scenario`: `phasespawn 1 0 8 118`, a unos 60 m de la Era. `vega_layout.inc`, la Conquista y las demás fases no cambian.
+- **Punto elegido:** se probaron (12, 14), (12, 136), (24, 12), (24, 138), (8, 30), (8, 40), (8, 105), (8, 118), (16, 124) y (8, 128), cada uno con las semillas 57–62 y 1936. Con (24, 12) el ataque no llega a tomar la Era en dos semillas. Con (12, 14), (8, 30), (8, 40) y (8, 128), el ataque gana 6 o 7 de 7. Con (8, 118) gana 4 de 7, igual que sin el cambio.
+
+**Antes y después** (`era_aparicion_antes.txt`, `era_aparicion_despues.txt`; semillas 57–62 y 1936):
+
+| | Antes | Después |
+|---|---|---|
+| Entrada del ataque en la Era | 5,8 s en todas | 13–17 s en cinco; 131 s en 58 y 1936 |
+| Máximo de defensores dentro de la Era | 0 en todas | 4 en 57, 60 y 61; 16–23 en 58, 59, 62 y 1936 |
+| Era tomada | 28–33 s | 35–40 s en 57, 60 y 61; 150–236 s en las otras cuatro |
+| Bajas en la fase 1 | 16–33 | 24–26 en las rápidas; 98–172 en las largas |
+| Victorias del ataque | 4 de 7 | 4 de 7 |
+| Atasco total, Ofensiva | 4,5 % | 3,8 % |
+
+Runner de 57–62 (`runner_57_62_era_aparicion.txt`): la Ofensiva pasa de 3–3 a 4–2. Vega Conquista y Pueblo Mediterráneo dan exactamente las mismas huellas que el commit anterior.
+
+**Qué es disputar aquí:** la defensa ocupa la Era antes de que llegue el ataque, y los dos bandos están a menos de 15 m del borde a la vez durante 12–50 s. Dentro del círculo coinciden poco (0–5 s): el tiroteo se decide en el borde, y el ataque entra cuando la defensa ha caído o se ha retirado.
+
+**Pruebas:** `PhaseSpawnTests` (4) comprueban:
+- que el ataque aparece agrupado y la Conquista sigue con su línea;
+- que con la semilla 57 hay al menos 3 defensores dentro y 10 s de disputa antes de que caiga la Era;
+- que la fase 2 vuelve a usar su línea;
+- que la orden se lee y se escribe igual, y que se rechazan los valores erróneos.

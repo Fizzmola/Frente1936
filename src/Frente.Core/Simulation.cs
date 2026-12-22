@@ -208,6 +208,11 @@ namespace Frente.Core
             lossTick = new int[world.Sectors.Length];
             lossSide = new int[world.Sectors.Length];
             for (int i = 0; i < lossTick.Length; i++) lossTick[i] = -1;
+            // P1 · Era: el despliegue inicial ya usa el punto de aparición de la primera fase.
+            foreach (Rule rule in rules)
+            {
+                if (rule is OffensiveRule) Offensive = (OffensiveRule)rule;
+            }
             foreach (Soldier s in Soldiers) Spawn(s);
             foreach (Squad q in Squads) q.Update(World, 0);
             // Cada partida abre con flancos distintos.
@@ -1445,6 +1450,18 @@ namespace Frente.Core
             s.Y = s.Side == 0 ? y : World.Height - y;
             // En el campo de entrenamiento, cada escuadra de blancos ocupa una distancia: 50, 100, 150 y 200 m.
             if (s.Side == dummySide) s.X = World.BaseX[0] + 50.0 * (1 + s.SquadIndex % 4) + offset;
+            // P1 · Era: la fase puede tener un punto de aparición propio para el bando; ahí aparece agrupado,
+            // una escuadra por fila, de espaldas al resto del mapa.
+            if (Offensive != null)
+            {
+                Phase phase = Offensive.Phases[Offensive.Current];
+                if (!double.IsNaN(phase.SpawnX[s.Side]))
+                {
+                    double back = phase.SpawnX[s.Side] < World.Width / 2.0 ? -1.0 : 1.0;
+                    s.X = phase.SpawnX[s.Side] + back * (s.SquadIndex % squads) * 2.5;
+                    s.Y = phase.SpawnY[s.Side] + (s.Member - 3.5) * 1.6;
+                }
+            }
             // F03-040: tampoco dentro de una casa: si no tiene puertas, no podría salir.
             if (World.Collides(s.X, s.Y) || World.InsideHouse(s.X, s.Y))
             {

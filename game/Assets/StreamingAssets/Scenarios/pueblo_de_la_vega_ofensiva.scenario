@@ -19,6 +19,9 @@ mode offensive attacker 0
 phase 8 165 Era
 phase 70 157 Plaza
 phase 56 165 Huerta
+# P1 · Era: en la primera fase el ataque aparece agrupado en el borde oeste (x 8, y 118), a unos 60 m de la Era, y no en toda la línea
+# de la base, a 29 m. Solo esta Ofensiva: el trazado y las apariciones de la Conquista no cambian.
+phasespawn 1 0 8 118
 # minutos por fase
 minutes 6
 # Cada objetivo se sostiene 45 s antes de pasar de fase.

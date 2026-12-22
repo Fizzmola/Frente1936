@@ -92,6 +92,9 @@ namespace Frente.Core
         public int[] Sectors = new int[0];
         public double Base0;
         public double Base1;
+        /// <summary>P1 · Era: punto de aparición propio de esta fase por bando (NaN = la línea de su base).</summary>
+        public readonly double[] SpawnX = { double.NaN, double.NaN };
+        public readonly double[] SpawnY = { double.NaN, double.NaN };
     }
 
     /// <summary>
@@ -658,6 +661,19 @@ namespace Frente.Core
                 Phases.Add(p);
                 return "";
             }
+            if (order.Equals("phasespawn"))
+            {
+                // phasespawn fase bando x y: en esa fase (1 = la primera), el bando aparece agrupado en ese punto.
+                const string usage = "se esperaba: phasespawn fase bando x y";
+                int phase;
+                if (w.Length != 5 || !int.TryParse(w[1], out phase) || (!w[2].Equals("0") && !w[2].Equals("1"))) return usage;
+                if (double.IsNaN(At(w, 3)) || double.IsNaN(At(w, 4))) return usage;
+                if (phase < 1 || phase > Phases.Count) return "phasespawn: no existe la fase " + w[1];
+                int side = w[2].Equals("0") ? 0 : 1;
+                Phases[phase - 1].SpawnX[side] = At(w, 3);
+                Phases[phase - 1].SpawnY[side] = At(w, 4);
+                return "";
+            }
             return "orden desconocida: " + order;
         }
 
@@ -951,6 +967,18 @@ namespace Frente.Core
             foreach (Phase p in Phases)
             {
                 if (p.Base0 < 4 || p.Base1 < 4 || p.Base0 > Width - 4 || p.Base1 > Width - 4) return "una base de fase se sale del mapa";
+                for (int side = 0; side < 2; side++)
+                {
+                    if (double.IsNaN(p.SpawnX[side])) continue;
+                    if (p.SpawnX[side] < 4 || p.SpawnY[side] < 4 || p.SpawnX[side] > Width - 4 || p.SpawnY[side] > Height - 4) return "un punto de aparición de fase se sale del mapa";
+                    int start = world.NearestFree(p.SpawnX[side], p.SpawnY[side], 1);
+                    foreach (int index in p.Sectors)
+                    {
+                        Sector q = Sectors[index];
+                        int goal = world.NearestFree(q.X, q.Y, 1);
+                        if (start != goal && finder.Find(start, goal, 1).Length == 0) return "no hay camino desde el punto de aparición del bando " + side + " hasta el sector " + q.Name;
+                    }
+                }
             }
             return "";
         }
@@ -1274,6 +1302,14 @@ namespace Frente.Core
                     }
                 }
                 o.Append("\n");
+            }
+            for (int k = 0; k < s.Phases.Count; k++)
+            {
+                for (int side = 0; side < 2; side++)
+                {
+                    if (double.IsNaN(s.Phases[k].SpawnX[side])) continue;
+                    o.Append("phasespawn ").Append(k + 1).Append(" ").Append(side).Append(" ").Append(Plain(s.Phases[k].SpawnX[side])).Append(" ").Append(Plain(s.Phases[k].SpawnY[side])).Append("\n");
+                }
             }
             foreach (House h in s.Houses)
             {
