@@ -153,13 +153,14 @@ namespace Frente.Game
             string key = cut >= 0 ? objectName.Substring(cut + 1) : objectName;
             Material m;
             if (aragoneseMaterials.TryGetValue(key, out m)) return m;
-            // Las mismas texturas CC0 que enlaza el .blend (docs/evidence/p3-casas/RECURSOS.md).
-            if (key == "cal") m = ImportedSurface("Cal aragonesa", "Belchite/PolyHavenPlaster", Color.white);
-            else if (key == "sillar") m = ImportedSurface("Sillar de la fuente", "Belchite/PolyHavenPlaster", new Color(0.92f, 0.88f, 0.8f));
-            else if (key == "piedra") m = ImportedSurface("Piedra aragonesa", "Vega/plastered_stone_wall_diff_1k", Color.white);
-            else if (key == "teja") m = ImportedSurface("Teja aragonesa", "Vega/roof_09_diff_1k", Color.white);
-            else if (key == "madera") m = ImportedSurface("Madera aragonesa", "PolyHavenTimber", Color.white);
-            else if (key == "suelo") m = ImportedSurface("Losas del zaguán", "Belchite/PolyHavenCobbles", Color.white);
+            // Los acabados de la galería (tools/blender/acabados.py; docs/ASSET_LICENSES.md, «acabados-modelos»).
+            if (key == "cal") m = ImportedSurface("Cal aragonesa", "Acabados/cal_blanca", Color.white);
+            else if (key == "caliza") m = ImportedSurface("Caliza labrada", "Acabados/caliza", Color.white);
+            else if (key == "silleria") m = ImportedSurface("Sillería", "Acabados/silleria", Color.white);
+            else if (key == "piedra") m = ImportedSurface("Mampostería aragonesa", "Acabados/mamposteria", Color.white);
+            else if (key == "teja") m = ImportedSurface("Teja aragonesa", "Acabados/teja", Color.white);
+            else if (key == "madera") m = ImportedSurface("Madera aragonesa", "Acabados/madera", Color.white);
+            else if (key == "suelo") m = ImportedSurface("Losas del zaguán", "Acabados/empedrado", Color.white);
             if (m == null) m = Paint(AragoneseColor(key));
             aragoneseMaterials[key] = m;
             return m;
@@ -174,7 +175,7 @@ namespace Frente.Game
             if (key == "lena") return new Color(0.77f, 0.67f, 0.53f);
             if (key == "agua") return new Color(0.16f, 0.30f, 0.33f);
             if (key == "oscuro") return new Color(0.08f, 0.07f, 0.06f);
-            if (key == "cal" || key == "sillar") return new Color(0.93f, 0.9f, 0.84f);
+            if (key == "cal" || key == "sillar" || key == "caliza" || key == "silleria") return new Color(0.93f, 0.9f, 0.84f);
             if (key == "teja") return new Color(0.62f, 0.36f, 0.24f);
             if (key == "madera") return new Color(0.42f, 0.3f, 0.2f);
             return new Color(0.55f, 0.53f, 0.5f);

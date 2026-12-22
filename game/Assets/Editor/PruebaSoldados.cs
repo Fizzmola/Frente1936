@@ -143,6 +143,8 @@ namespace Frente.Editor
             new[] { "Agachado_Reposo", "Pistola_Mira" }, new[] { "Agachado_Reposo", "Apoyo_Reposo" },
             new[] { "Paso_Fusil", "Fusil_Mira_Reposo" }, new[] { "Paso_Fusil", "Fusil_Recarga_Peine" },
             new[] { "Agachado_Paso", "Subfusil_Mira" }, new[] { "Agachado_Reposo", "Fusil_Cerrojo" },
+            new[] { "Paso_Lateral_Izq", "Fusil_Mira_Reposo" }, new[] { "Paso_Lateral_Der", "Fusil_Mira_Reposo" },
+            new[] { "Paso_Atras_Fusil", "Fusil_Mira_Reposo" }, new[] { "Carrera_Fusil", "Fusil_Mira_Reposo" },
         };
 
         private static void Mezclas(string path, GaleriaCatalogo cat)

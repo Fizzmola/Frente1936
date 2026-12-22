@@ -230,3 +230,17 @@ Proceden de las dos fuentes CC0 ya registradas arriba: `free-firearm-sound-libra
 | `ShellIn.wav` | `5d6dce4489209ba6f3f995ecc72c74493ed96c8f804c0a49cb9ab5cb07f33117` |
 
 **Aproximación:** ni la escopeta ni la carabina de palanca son armas documentadas de un bando concreto en 1936. Son invenciones jugables con sonido de modelos de la época (1912 y 1894). Los modelos 3D están hechos por código en `Gunsmith`, sin recursos externos.
+
+## `edificios-rurales` — doce edificios de diseño propio
+
+- **Autoría:** modelos originales del proyecto, generados por código con `tools/blender/edificios_rurales.py`. No parten de modelos de terceros.
+- **Archivos:** `art/edificios_rurales/*.blend` y `game/Assets/Resources/Galeria/Edificios/Edificios_Rurales__*.fbx`: escuela, ermita, horno de pan, herrería, lavadero, palomar, bodega excavada, cuartel rural, masada con torre, transformador, paridera y fortín.
+- **Texturas:** las de `acabados-modelos` (siguiente ficha).
+- **Uso:** solo en la Galería. Son edificios genéricos, no reproducciones de lugares concretos. Pendiente comprobar el aspecto en Unity.
+
+## `acabados-modelos` — texturas de edificios, soldados y utilería
+
+- **Archivos:** `game/Assets/Resources/Acabados/*.jpg`, 14 texturas de 1024 × 1024 que se repiten sin costura. Las genera `tools/blender/acabados.py`; las carpetas `.fbm` de la Galería llevan copias.
+- **Diseño propio, calculadas por código sin imágenes ajenas:** `mamposteria`, `silleria`, `caliza`, `tierra`, `hormigon`, `balasto` y `paja`.
+- **Derivadas de Poly Haven (CC0 1.0), ya registradas en este documento:** `cal_blanca`, `cal_ocre`, `cal_rosada` y `cal_tierra` (de `PolyHavenPlaster`), `madera` (de `PolyHavenTimber`), `teja` (de `roof_09_diff_1k`) y `empedrado` (de `PolyHavenCobbles`). Se han corregido color y contraste, y en la madera se han regularizado las tablas.
+- **Uso:** Galería y casas aragonesas de la partida (`BattlefieldView.Aragonesa.cs`). Pendiente comprobar el aspecto en Unity.

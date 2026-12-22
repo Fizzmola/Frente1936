@@ -305,6 +305,9 @@ namespace UnityEngine
         public static Quaternion Euler(float x, float y, float z) { return default(Quaternion); }
         public static float Angle(Quaternion a, Quaternion b) { return 0f; }
         public static Quaternion LookRotation(Vector3 f) { return default(Quaternion); }
+        public static Quaternion FromToRotation(Vector3 a, Vector3 b) { return default(Quaternion); }
+        public static Quaternion Inverse(Quaternion q) { return q; }
+        public static Quaternion AngleAxis(float angle, Vector3 axis) { return default(Quaternion); }
         public static Quaternion LookRotation(Vector3 f, Vector3 up) { return default(Quaternion); }
         public static Quaternion Slerp(Quaternion a, Quaternion b, float t) { return a; }
         public static Vector3 operator *(Quaternion q, Vector3 v) { return v; }
@@ -705,6 +708,14 @@ namespace UnityEditor
         public ModelImporterAnimationType animationType { get; set; }
         public bool importAnimation { get; set; }
         public bool addCollider { get; set; }
+    }
+    public class TextureImporter : AssetImporter
+    {
+        public bool mipmapEnabled { get; set; }
+        public UnityEngine.FilterMode filterMode { get; set; }
+        public UnityEngine.TextureWrapMode wrapMode { get; set; }
+        public int anisoLevel { get; set; }
+        public int maxTextureSize { get; set; }
     }
     public class AssetPostprocessor
     {

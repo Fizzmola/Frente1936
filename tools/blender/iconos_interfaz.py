@@ -9,7 +9,7 @@ Escribe en game/Assets/Resources/UI/:
   Heroes/<Clase>.png   soldado grande en color (Eevee, luz de recorte), para el menú y el despliegue
   ArmasColor/<arma>.png perfil del arma con sus materiales, para la tarjeta de equipo
   Iconos/<Clase>.png   icono de clase: el objeto típico de la clase en blanco sombreado
-Opciones tras la raíz: --solo-retratos, --solo-nuevos (héroes, armas en color e iconos).
+Opciones tras la raíz: --solo-armas (siluetas y armas en color), --solo-retratos, --solo-nuevos (héroes, armas en color e iconos).
 No guarda ningún .blend: abre, renderiza y descarta.
 """
 import bpy
@@ -25,18 +25,34 @@ OUT = os.path.join(ROOT, "game", "Assets", "Resources", "UI")
 # Clase del juego (Records.ClassNames) → soldado de la muestra de clases.
 CLASES = {"Fusilero": "Fusilero", "Apoyo": "Apoyo", "Asalto": "Asalto", "Sanitario": "Sanitario",
           "Ingeniero": "Ingeniero", "Francotirador": "Explorador", "Oficial": "Oficial"}
-# Arma del juego (Weapon.Name, sin tildes ni espacios) → modelo de art/.
+# Arma del juego (Weapon.Name, sin tildes ni espacios) → modelo de art/armas, el mismo que se ve en la mano.
 ARMAS = {
-    "pistola": "catalogo_armas_estacion/armas/pistola_compacta",
-    "fusil": "arsenal_herramientas/cerrojo/fusil_cerrojo_reglamentario",
-    "fusil_ametrallador": "arsenal_herramientas/armas_2/fusil_ametrallador",
-    "subfusil": "catalogo_armas_estacion/armas/subfusil_compacto",
-    "mosqueton": "arsenal_herramientas/cerrojo/mosqueton_corto",
-    "carabina": "equipo/carabina_tigre",
-    "fusil_con_visor": "catalogo_armas_estacion/armas/fusil_largo_visor",
-    "carabina_de_mando": "clases_armas_equipo/armas/fusil_cerrojo_corto",
-    "carabina_de_palanca": "arsenal_herramientas/armas_2/escopeta_palanca",
-    "escopeta_de_corredera": "arsenal_herramientas/armas_2/escopeta_corredera",
+    "ametralladora_de_cinta": "armas/ametralladora_cinta_ligera",
+    "carabina": "armas/carabina_cerrojo_bayoneta",
+    "carabina_de_caballeria": "armas/carabina_caballeria",
+    "carabina_de_mando": "armas/fusil_cerrojo_corto",
+    "carabina_de_palanca": "armas/escopeta_palanca",
+    "carabina_de_palanca_corta": "armas/carabina_tigre",
+    "carabina_de_pistolete": "armas/carabina_pistolete",
+    "carabina_plegable": "armas/carabina_plegable",
+    "escopeta_de_corredera": "armas/escopeta_corredera",
+    "escopeta_de_dos_canones": "armas/escopeta_dos_canones",
+    "escopeta_recortada": "armas/escopeta_recortada",
+    "fusil": "armas/fusil_cerrojo_reglamentario",
+    "fusil_ametrallador": "armas/fusil_ametrallador",
+    "fusil_ametrallador_lateral": "armas/arma_apoyo_lateral",
+    "fusil_con_visor": "armas/fusil_largo_visor",
+    "fusil_de_cerrojo_largo": "armas/fusil_cerrojo_antiguo",
+    "fusil_de_peine": "armas/fusil_cerrojo_peine",
+    "fusil_de_tirador": "armas/fusil_cerrojo_tirador",
+    "fusil_pesado": "armas/fusil_antitanque",
+    "fusil_semiautomatico": "armas/fusil_semiauto_ancho",
+    "mosqueton": "armas/mosqueton_corto",
+    "pistola": "armas/pistola_compacta",
+    "subfusil": "armas/subfusil_compacto",
+    "subfusil_de_tambor": "armas/subfusil_tambor",
+    "subfusil_plegable": "armas/subfusil_plegable",
+    "subfusil_tubular": "armas/subfusil_tubular",
 }
 
 
@@ -105,6 +121,7 @@ def retratos():
         cam = camara(sc, centro, (0.55, 1.0, 0.12), mx.z - mn.z, 320, 480, 1.04)
         sc.render.filepath = os.path.join(OUT, "Clases", clase + ".png")
         os.makedirs(os.path.dirname(sc.render.filepath), exist_ok=True)
+        bpy.context.scene.render.use_stamp_filename = False  # si no, el PNG lleva la ruta del .blend, con el usuario
         bpy.ops.render.render(write_still=True)
         bpy.data.objects.remove(cam)
         print("RETRATO", clase, len(suyos))
@@ -131,13 +148,14 @@ def siluetas():
         cam = camara(sc, centro, (1.0, 0.0, 0.0), max(alto, largo * 160 / 512), 512, 160, 1.06)
         sc.render.filepath = os.path.join(OUT, "Armas", clave + ".png")
         os.makedirs(os.path.dirname(sc.render.filepath), exist_ok=True)
+        bpy.context.scene.render.use_stamp_filename = False  # si no, el PNG lleva la ruta del .blend, con el usuario
         bpy.ops.render.render(write_still=True)
         print("SILUETA", clave)
 
 
 # Clase → objeto que la representa en su icono, y giro para que se lea de perfil.
 ICONOS = {
-    "Fusilero": ("arsenal_herramientas/cerrojo/fusil_cerrojo_reglamentario", None, 35),
+    "Fusilero": ("armas/fusil_cerrojo_reglamentario", None, 35),
     "Apoyo": ("clases_armas_equipo/equipo_clases", "Apoyo_Caja_Municion", 0),
     "Asalto": ("clases_armas_equipo/equipo_clases", "Asalto_Granada_Redonda", 0),
     "Sanitario": ("equipo/equipo_sanitario", "Sanitario_Botiquin", 0),
@@ -223,6 +241,7 @@ def heroes():
         sc.render.resolution_percentage = 100
         sc.render.filepath = os.path.join(OUT, "Heroes", clase + ".png")
         os.makedirs(os.path.dirname(sc.render.filepath), exist_ok=True)
+        bpy.context.scene.render.use_stamp_filename = False  # si no, el PNG lleva la ruta del .blend, con el usuario
         bpy.ops.render.render(write_still=True)
         bpy.data.objects.remove(cam)
         print("HEROE", clase)
@@ -245,6 +264,7 @@ def armas_color():
         camara(sc, centro, (1.0, 0.0, 0.0), max(alto, largo * 200 / 640), 640, 200, 1.06)
         sc.render.filepath = os.path.join(OUT, "ArmasColor", clave + ".png")
         os.makedirs(os.path.dirname(sc.render.filepath), exist_ok=True)
+        bpy.context.scene.render.use_stamp_filename = False  # si no, el PNG lleva la ruta del .blend, con el usuario
         bpy.ops.render.render(write_still=True)
         print("ARMA_COLOR", clave)
 
@@ -285,11 +305,15 @@ def iconos():
             cam = camara(sc, centro, (0.75, -1.0, 0.55), (mx - mn).length, 160, 160, 0.92)
         sc.render.filepath = os.path.join(OUT, "Iconos", clase + ".png")
         os.makedirs(os.path.dirname(sc.render.filepath), exist_ok=True)
+        bpy.context.scene.render.use_stamp_filename = False  # si no, el PNG lleva la ruta del .blend, con el usuario
         bpy.ops.render.render(write_still=True)
         print("ICONO", clase)
 
 
-if "--solo-nuevos" in sys.argv:
+if "--solo-armas" in sys.argv:
+    siluetas()
+    armas_color()
+elif "--solo-nuevos" in sys.argv:
     heroes()
     armas_color()
     iconos()

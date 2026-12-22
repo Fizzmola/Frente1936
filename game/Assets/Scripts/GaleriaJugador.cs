@@ -119,6 +119,7 @@ namespace Frente.Game
         private Transform vistaArma;
         private string vistaClave;
         private float vistaMira, vistaRecarga, vistaPaso, patada;
+        private float vistaOjo = -0.075f;
         private bool cuerpoOculto;
 
         private sealed class Proyectil
@@ -455,8 +456,7 @@ namespace Frente.Game
             AnimationState st = Muneco.Anim[clipPiernas];
             if (st != null && (clip == "Paso_Fusil" || clip == "Paso_Atras_Fusil" || clip.StartsWith("Paso_Lateral") || clip == "Agachado_Paso" || clip == "Tumbado_Arrastre"))
             {
-                float baseV = clip == "Agachado_Paso" ? 1.2f : clip == "Tumbado_Arrastre" ? 0.45f : 1.7f;
-                st.speed = Mathf.Clamp(rapidez / baseV, 0.5f, 1.6f);
+                st.speed = Mathf.Clamp(rapidez / FiguraAnimada.VelocidadNatural(clip), 0.5f, 2.2f);
             }
         }
 
@@ -1119,7 +1119,7 @@ namespace Frente.Game
             vistaPaso += dt * rapidez * 2.4f;
             float meneo = Mathf.Min(rapidez, 5f) * (1f - vistaMira * 0.8f);
             Vector3 cadera = new Vector3(0.17f, -0.2f, 0.34f);
-            Vector3 mira = new Vector3(0f, -0.075f, 0.24f);
+            Vector3 mira = new Vector3(0f, vistaOjo, 0.24f);
             Vector3 p = Vector3.Lerp(cadera, mira, vistaMira);
             p += new Vector3(Mathf.Sin(vistaPaso) * 0.006f, -Mathf.Abs(Mathf.Cos(vistaPaso)) * 0.008f, 0f) * meneo;
             p += new Vector3(0f, -0.12f, -0.04f) * vistaRecarga;
@@ -1150,9 +1150,15 @@ namespace Frente.Game
             float largo = Mathf.Max(0.15f, a.Largo);
             Material piel = Mundo.Pintura(new Color(0.8f, 0.62f, 0.5f));
             Material manga = Mundo.Pintura(new Color(0.36f, 0.35f, 0.24f));
-            Mano(new Vector3(0.0f, -0.05f, -0.03f), piel, manga, 1f);
-            if (!corta) Mano(new Vector3(-0.01f, -0.035f, Mathf.Min(0.42f, largo * 0.36f)), piel, manga, -1f);
-            else Mano(new Vector3(-0.025f, -0.06f, -0.02f), piel, manga, -1f);
+            // Con los puntos del catálogo (ejes del arma: x derecha, y arriba, z boca) las manos van a su sitio y
+            // al apuntar el alza queda bajo el ojo; sin ellos, posiciones fijas aproximadas.
+            GaleriaCatalogo.Puntos pt = a.Puntos;
+            vistaOjo = pt != null && pt.Alza.HasValue ? -pt.Alza.Value.y - 0.012f : -0.075f;
+            Vector3 der = pt != null && pt.Derecha.HasValue ? pt.Derecha.Value : new Vector3(0.0f, -0.05f, -0.03f);
+            Vector3 izq = pt != null && pt.Izquierda.HasValue ? pt.Izquierda.Value
+                : !corta ? new Vector3(-0.01f, -0.035f, Mathf.Min(0.42f, largo * 0.36f)) : new Vector3(-0.025f, -0.06f, -0.02f);
+            Mano(der, piel, manga, 1f);
+            Mano(izq, piel, manga, -1f);
         }
 
         private void Mano(Vector3 en, Material piel, Material manga, float lado)

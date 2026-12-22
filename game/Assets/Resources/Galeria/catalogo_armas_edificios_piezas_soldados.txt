@@ -53,86 +53,108 @@ PIEZA|Granada_Mango|04|04_Granada_Mango
 PIEZA|Herramienta_Cizalla_Alambre|04|04_Herramienta_Cizalla_Alambre
 PIEZA|Ingeniero_Martillo|04|04_Ingeniero_Martillo
 PIEZA|Sanitario_Vendaje|04|04_Sanitario_Vendaje
-ARMA|fusil_cerrojo_reglamentario|fusil|Fusil cerrojo reglamentario|1.163|0.208
-ARMA|fusil_cerrojo_antiguo|fusil|Fusil cerrojo antiguo|1.322|0.189
-ARMA|fusil_cerrojo_pistolete|fusil|Fusil cerrojo pistolete|1.115|0.186
-ARMA|mosqueton_corto|fusil|Mosqueton corto|1.015|0.192
-ARMA|fusil_cerrojo_tirador|fusil|Fusil cerrojo tirador|1.163|0.194
-ARMA|fusil_cerrojo_milicia|fusil|Fusil cerrojo milicia|1.233|0.263
-ARMA|carabina_cerrojo_bayoneta|fusil|Carabina cerrojo bayoneta|0.945|0.171
-ARMA|fusil_cerrojo_tubular|fusil|Fusil cerrojo tubular|1.293|0.191
-ARMA|fusil_cerrojo_peine|fusil|Fusil cerrojo peine|1.153|0.200
-ARMA|carabina_tigre|fusil|Carabina tigre|0.977|0.157
-ARMA|fusil_cerrojo_corto|fusil|Fusil cerrojo corto|0.953|0.156
-ARMA|fusil_semiauto_ancho|fusil|Fusil semiauto ancho|1.154|0.216
-ARMA|fusil_largo_visor|fusil|Fusil largo visor|1.403|0.221
-ARMA|fusil_largo_bayoneta|fusil|Fusil largo bayoneta|1.619|0.161
-ARMA|fusil_cargador_saliente|fusil|Fusil cargador saliente|1.163|0.170
-ARMA|carabina_caballeria|fusil|Carabina caballeria|0.822|0.130
-ARMA|carabina_plegable|fusil|Carabina plegable|0.871|0.142
-ARMA|fusil_antitanque|fusil|Fusil antitanque|1.990|0.391
-ARMA|subfusil_compacto|subfusil|Subfusil compacto|0.662|0.221
-ARMA|subfusil_tambor|subfusil|Subfusil tambor|0.812|0.180
-ARMA|subfusil_madera_largo|subfusil|Subfusil madera largo|0.853|0.194
-ARMA|subfusil_plegable|subfusil|Subfusil plegable|0.650|0.234
-ARMA|subfusil_tubular|subfusil|Subfusil tubular|0.742|0.145
-ARMA|carabina_pistolete|subfusil|Carabina pistolete|0.882|0.186
-ARMA|pistola_compacta|pistola|Pistola compacta|0.198|0.155
-ARMA|pistola_bolsillo|pistola|Pistola bolsillo|0.125|0.092
-ARMA|pistola_culata_funda|pistola|Pistola culata funda|0.640|0.247
-ARMA|pistola_senales|pistola|Pistola senales|0.242|0.176
-ARMA|revolver_servicio|revolver|Revolver servicio|0.242|0.153
-ARMA|escopeta_corredera|escopeta|Escopeta corredera|1.112|0.161
-ARMA|escopeta_joroba|escopeta|Escopeta joroba|1.262|0.183
-ARMA|escopeta_palanca|escopeta|Escopeta palanca|1.053|0.132
-ARMA|escopeta_dos_canones|escopeta2|Escopeta dos canones|1.163|0.168
-ARMA|escopeta_superpuesta|escopeta2|Escopeta superpuesta|1.172|0.174
-ARMA|escopeta_recortada|escopeta2|Escopeta recortada|0.462|0.157
-ARMA|escopeta_un_canon|escopeta2|Escopeta un canon|1.292|0.143
-ARMA|arma_apoyo_bipode|apoyo|Arma apoyo bipode|1.308|0.520
-ARMA|ametralladora_plato|apoyo|Ametralladora plato|1.193|0.354
-ARMA|ametralladora_cinta_ligera|apoyo|Ametralladora cinta ligera|1.233|0.378
-ARMA|fusil_ametrallador|apoyo|Fusil ametrallador|1.282|0.308
-ARMA|arma_apoyo_lateral|apoyo|Arma apoyo lateral|1.365|0.350
-ARMA|lanzallamas|apoyo|Lanzallamas|1.142|0.997
-ARMA|ametralladora_pesada|fija|Ametralladora pesada|1.124|0.590
-ARMA|mortero_ligero|fija|Mortero ligero|0.560|0.583
-EDIF|Casas__casa_aragonesa|Casas|-40.00|-48.00|-1.00|96.00|32.70|11.22
-EDIF|Casas__casa_plaza_balcon|Casas|-5.35|-5.70|-0.02|5.35|5.30|11.42
-EDIF|Casas__casa_escalonada|Casas|-4.35|-6.70|-0.02|4.35|9.07|10.41
-EDIF|Casas__casa_estrecha_medianeras|Casas|-3.05|-5.10|-0.02|3.05|5.10|10.42
-EDIF|Casas__casa_pasadizo|Casas|-2.20|-2.50|0.00|2.20|2.50|7.08
-EDIF|Casas__casa_labranza_L|Casas|-5.35|-6.08|-0.02|5.50|7.60|10.01
-EDIF|Casas__casa_galeria_madera|Casas|-4.85|-4.60|-0.02|4.85|10.04|10.42
-EDIF|Plaza_Era_Huerta__iglesia_campanario|Plaza_Era_Huerta|-5.80|-10.45|-0.02|9.80|10.45|25.65
-EDIF|Plaza_Era_Huerta__taberna|Plaza_Era_Huerta|-3.55|-6.10|-0.02|3.55|5.60|10.22
-EDIF|Plaza_Era_Huerta__granero|Plaza_Era_Huerta|-8.40|-5.60|-0.02|8.40|5.60|7.00
-EDIF|Plaza_Era_Huerta__kit_desniveles|Plaza_Era_Huerta|-1.00|-0.05|0.00|43.00|8.00|3.15
-EDIF|Plaza_Era_Huerta__kit_huerta|Plaza_Era_Huerta|-0.45|-1.49|-0.45|37.70|2.45|4.13
-EDIF|Calles_Molino_Ruinas__ayuntamiento_soportales|Calles_Molino_Ruinas|-8.35|-6.60|-0.02|8.35|6.60|13.02
+ARMA|fusil_cerrojo_reglamentario|fusil|Fusil cerrojo reglamentario|1.169|0.180
+ARMA|fusil_cerrojo_antiguo|fusil|Fusil cerrojo antiguo|1.329|0.169
+ARMA|fusil_cerrojo_pistolete|fusil|Fusil cerrojo pistolete|1.111|0.197
+ARMA|mosqueton_corto|fusil|Mosqueton corto|1.022|0.179
+ARMA|fusil_cerrojo_tirador|fusil|Fusil cerrojo tirador|1.169|0.219
+ARMA|fusil_cerrojo_milicia|fusil|Fusil cerrojo milicia|1.239|0.171
+ARMA|carabina_cerrojo_bayoneta|fusil|Carabina cerrojo bayoneta|0.952|0.183
+ARMA|fusil_cerrojo_tubular|fusil|Fusil cerrojo tubular|1.299|0.176
+ARMA|fusil_cerrojo_peine|fusil|Fusil cerrojo peine|1.159|0.180
+ARMA|carabina_tigre|fusil|Carabina tigre|0.983|0.164
+ARMA|fusil_cerrojo_corto|fusil|Fusil cerrojo corto|0.959|0.163
+ARMA|fusil_semiauto_ancho|fusil|Fusil semiauto ancho|1.153|0.200
+ARMA|fusil_largo_visor|fusil|Fusil largo visor|1.409|0.229
+ARMA|fusil_largo_bayoneta|fusil|Fusil largo bayoneta|1.624|0.187
+ARMA|fusil_cargador_saliente|fusil|Fusil cargador saliente|1.169|0.220
+ARMA|carabina_caballeria|fusil|Carabina caballeria|0.829|0.162
+ARMA|carabina_plegable|fusil|Carabina plegable|0.872|0.196
+ARMA|fusil_antitanque|fusil|Fusil antitanque|1.990|0.404
+ARMA|subfusil_compacto|subfusil|Subfusil compacto|0.667|0.236
+ARMA|subfusil_tambor|subfusil|Subfusil tambor|0.817|0.211
+ARMA|subfusil_madera_largo|subfusil|Subfusil madera largo|0.859|0.184
+ARMA|subfusil_plegable|subfusil|Subfusil plegable|0.652|0.276
+ARMA|subfusil_tubular|subfusil|Subfusil tubular|0.746|0.186
+ARMA|carabina_pistolete|subfusil|Carabina pistolete|0.887|0.239
+ARMA|pistola_compacta|pistola|Pistola compacta|0.211|0.162
+ARMA|pistola_bolsillo|pistola|Pistola bolsillo|0.129|0.098
+ARMA|pistola_culata_funda|pistola|Pistola culata funda|0.637|0.217
+ARMA|pistola_senales|pistola|Pistola senales|0.265|0.169
+ARMA|revolver_servicio|revolver|Revolver servicio|0.259|0.165
+ARMA|escopeta_corredera|escopeta|Escopeta corredera|1.119|0.178
+ARMA|escopeta_joroba|escopeta|Escopeta joroba|1.269|0.189
+ARMA|escopeta_palanca|escopeta|Escopeta palanca|1.059|0.172
+ARMA|escopeta_dos_canones|escopeta2|Escopeta dos canones|1.170|0.173
+ARMA|escopeta_superpuesta|escopeta2|Escopeta superpuesta|1.180|0.183
+ARMA|escopeta_recortada|escopeta2|Escopeta recortada|0.471|0.167
+ARMA|escopeta_un_canon|escopeta2|Escopeta un canon|1.299|0.152
+ARMA|arma_apoyo_bipode|apoyo|Arma apoyo bipode|1.314|0.492
+ARMA|ametralladora_plato|apoyo|Ametralladora plato|1.199|0.365
+ARMA|ametralladora_cinta_ligera|apoyo|Ametralladora cinta ligera|1.239|0.344
+ARMA|fusil_ametrallador|apoyo|Fusil ametrallador|1.289|0.346
+ARMA|arma_apoyo_lateral|apoyo|Arma apoyo lateral|1.365|0.365
+ARMA|lanzallamas|apoyo|Lanzallamas|1.240|0.168
+ARMA|ametralladora_pesada|fija|Ametralladora pesada|1.124|0.588
+ARMA|mortero_ligero|fija|Mortero ligero|0.562|0.584
+EDIF|Casas__casa_aragonesa|Casas|-5.35|-4.73|-0.02|5.35|4.73|11.02
+EDIF|Casas__casa_baja_corral|Casas|-4.30|-4.08|-0.02|4.30|9.58|7.41
+EDIF|Casas__casa_esquina|Casas|-4.85|-5.23|-0.02|4.85|5.23|11.22
+EDIF|Casas__pajar_aragones|Casas|-4.30|-4.62|-0.02|4.30|4.62|5.65
+EDIF|Casas__fuente_aragonesa|Casas|-2.00|-1.10|-0.02|2.00|2.10|3.89
+EDIF|Casas__casa_plaza_balcon|Casas|-5.35|-5.70|-0.02|5.35|5.33|11.42
+EDIF|Casas__casa_escalonada|Casas|-4.35|-6.73|-0.02|4.35|9.07|10.41
+EDIF|Casas__casa_estrecha_medianeras|Casas|-3.05|-5.13|-0.02|3.05|5.13|10.42
+EDIF|Casas__casa_pasadizo|Casas|-2.20|-2.53|0.00|2.20|2.53|7.08
+EDIF|Casas__casa_labranza_L|Casas|-5.35|-6.08|-0.02|5.51|7.63|10.01
+EDIF|Casas__casa_galeria_madera|Casas|-4.85|-4.63|-0.02|4.85|10.04|10.42
+EDIF|Edificios_Rurales__escuela_rural|Edificios_Rurales|-7.35|-4.09|-0.02|7.35|4.09|6.68
+EDIF|Edificios_Rurales__ermita|Edificios_Rurales|-4.10|-8.33|-0.02|4.10|8.46|9.35
+EDIF|Edificios_Rurales__horno_pan|Edificios_Rurales|-3.35|-3.09|-0.02|3.35|5.61|6.16
+EDIF|Edificios_Rurales__herreria|Edificios_Rurales|-4.35|-3.59|-0.02|6.15|3.59|6.46
+EDIF|Edificios_Rurales__lavadero|Edificios_Rurales|-4.90|-3.53|-0.05|4.90|3.53|4.46
+EDIF|Edificios_Rurales__palomar|Edificios_Rurales|-2.75|-2.85|-0.02|2.75|2.87|7.80
+EDIF|Edificios_Rurales__bodega_excavada|Edificios_Rurales|-5.75|-4.70|-0.05|5.75|6.80|5.26
+EDIF|Edificios_Rurales__cuartel_rural|Edificios_Rurales|-7.35|-5.45|-0.02|7.35|5.08|10.27
+EDIF|Edificios_Rurales__masada_torre|Edificios_Rurales|-4.85|-11.16|-0.05|9.45|4.58|10.57
+EDIF|Edificios_Rurales__transformador|Edificios_Rurales|-1.80|-1.99|-0.02|1.80|1.89|7.68
+EDIF|Edificios_Rurales__paridera|Edificios_Rurales|-6.20|-10.60|-0.05|6.20|2.97|3.42
+EDIF|Edificios_Rurales__fortin_hormigon|Edificios_Rurales|-5.33|-3.30|-0.05|5.33|4.90|3.62
+EDIF|Plaza_Era_Huerta__iglesia_campanario|Plaza_Era_Huerta|-5.80|-10.45|-0.02|9.88|10.45|25.65
+EDIF|Plaza_Era_Huerta__taberna|Plaza_Era_Huerta|-3.55|-6.10|-0.02|3.55|5.63|10.22
+EDIF|Plaza_Era_Huerta__granero|Plaza_Era_Huerta|-8.40|-5.64|-0.02|8.40|5.64|7.00
+EDIF|Plaza_Era_Huerta__kit_desniveles|Plaza_Era_Huerta|0.00|0.00|0.00|23.25|9.68|3.15
+EDIF|Plaza_Era_Huerta__kit_huerta|Plaza_Era_Huerta|-0.00|0.00|-0.45|23.43|2.88|4.13
+EDIF|Calles_Molino_Ruinas__ayuntamiento_soportales|Calles_Molino_Ruinas|-8.35|-6.63|-0.02|8.35|6.63|13.02
 EDIF|Calles_Molino_Ruinas__molino_agua|Calles_Molino_Ruinas|-4.35|-9.00|-0.45|5.55|7.00|6.60
 EDIF|Calles_Molino_Ruinas__puente_paso_acequia|Calles_Molino_Ruinas|-4.05|-3.00|-0.45|14.05|3.00|1.20
-EDIF|Calles_Molino_Ruinas__kit_calles|Calles_Molino_Ruinas|-2.60|0.00|-0.15|96.60|14.00|0.12
-EDIF|Calles_Molino_Ruinas__kit_ruinas_tapiales|Calles_Molino_Ruinas|0.00|-1.73|0.00|25.70|2.00|3.30
-EDIF|Interiores_Paisaje__taller_carpinteria|Interiores_Paisaje|-4.05|-5.10|-0.02|4.05|5.10|8.89
-EDIF|Interiores_Paisaje__kit_interiores_casa|Interiores_Paisaje|-0.44|-10.00|-0.02|40.52|1.00|3.30
-EDIF|Interiores_Paisaje__kit_patios_corrales|Interiores_Paisaje|-4.04|-14.09|-0.02|30.90|3.12|3.13
-EDIF|Interiores_Paisaje__era_campos_secano|Interiores_Paisaje|-12.70|-6.63|0.00|50.00|6.68|4.40
-EDIF|Interiores_Paisaje__vegetacion_bordes_camino|Interiores_Paisaje|-1.48|-3.15|0.00|35.94|3.15|7.80
-EDIF|Estacion_Socorro__estacion_rural|Estacion_Socorro|-12.00|-3.70|-0.75|48.00|6.63|7.21
-EDIF|Estacion_Socorro__casa_socorro|Estacion_Socorro|-3.05|-5.10|-0.02|3.05|5.10|10.42
-EDIF|Estacion_Socorro__kit_estacion|Estacion_Socorro|-0.90|-0.26|0.00|4.26|0.22|1.98
-EDIF|Estacion_Socorro__kit_ferroviario|Estacion_Socorro|-12.00|-18.50|-0.75|42.44|6.63|7.21
-EDIF|Estacion_Socorro__puestos_clase|Estacion_Socorro|-5.43|-5.10|-0.02|15.05|5.10|10.42
-EDIF|Utileria_Equipo__utileria_aragonesa|Utileria_Equipo|0.20|-1.56|0.00|13.38|3.92|2.21
+EDIF|Calles_Molino_Ruinas__kit_calles|Calles_Molino_Ruinas|-0.00|0.00|-0.15|25.60|23.20|0.12
+EDIF|Calles_Molino_Ruinas__kit_ruinas_tapiales|Calles_Molino_Ruinas|-0.00|0.00|0.00|19.91|3.73|3.30
+EDIF|Interiores_Paisaje__taller_carpinteria|Interiores_Paisaje|-4.05|-5.13|-0.02|4.05|5.13|8.89
+EDIF|Interiores_Paisaje__kit_interiores_casa|Interiores_Paisaje|-0.00|0.00|0.00|24.00|3.42|2.95
+EDIF|Interiores_Paisaje__muestra_cocina|Interiores_Paisaje|-0.44|-10.00|-0.02|4.01|-5.60|3.30
+EDIF|Interiores_Paisaje__muestra_dormitorio|Interiores_Paisaje|7.56|-10.00|-0.02|12.01|-5.60|3.30
+EDIF|Interiores_Paisaje__kit_patios_corrales|Interiores_Paisaje|0.00|-0.02|-0.00|22.08|3.90|3.22
+EDIF|Interiores_Paisaje__muestra_patio|Interiores_Paisaje|-4.04|-14.09|-0.02|4.93|-7.55|3.22
+EDIF|Interiores_Paisaje__era_campos_secano|Interiores_Paisaje|-0.00|0.00|0.00|21.96|16.79|4.40
+EDIF|Interiores_Paisaje__vegetacion_bordes_camino|Interiores_Paisaje|-0.00|0.00|0.00|20.89|6.30|7.80
+EDIF|Estacion_Socorro__estacion_rural|Estacion_Socorro|-12.00|-3.73|-0.75|22.00|6.63|7.21
+EDIF|Estacion_Socorro__estacion_piezas|Estacion_Socorro|0.00|0.00|-0.75|16.88|3.52|3.46
+EDIF|Estacion_Socorro__casa_socorro|Estacion_Socorro|-3.05|-5.13|-0.02|3.05|5.13|10.42
+EDIF|Estacion_Socorro__kit_estacion|Estacion_Socorro|0.00|0.00|0.00|6.14|0.48|1.02
+EDIF|Estacion_Socorro__kit_ferroviario|Estacion_Socorro|-0.00|0.00|-0.05|19.14|13.80|5.73
+EDIF|Estacion_Socorro__puestos_clase|Estacion_Socorro|-0.00|0.00|0.00|9.02|2.30|1.75
+EDIF|Utileria_Equipo__utileria_aragonesa|Utileria_Equipo|0.20|-1.56|0.00|13.38|3.92|2.30
 EDIF|Utileria_Equipo__equipo_campo|Utileria_Equipo|-0.07|-0.09|-0.22|0.79|0.06|0.37
 EDIF|Utileria_Equipo__equipo_sanitario|Utileria_Equipo|-0.18|-0.17|-0.00|1.03|0.06|0.80
-EDIF|Utileria_Equipo__equipo_clases|Utileria_Equipo|-0.12|-1.10|-0.14|8.82|1.12|1.80
+EDIF|Utileria_Equipo__equipo_clases|Utileria_Equipo|-0.00|0.00|-0.14|2.98|1.47|1.23
+EDIF|Utileria_Equipo__muestra_rollo_en_banco|Utileria_Equipo|7.77|-1.10|0.00|8.82|1.12|0.98
 EDIF|Utileria_Equipo__equipo_ingeniero|Utileria_Equipo|-0.11|-0.11|0.00|2.35|0.11|0.31
 EDIF|Utileria_Equipo__herramientas_zapador|Utileria_Equipo|0.00|-0.60|0.00|3.53|0.61|0.22
 EDIF|Utileria_Equipo__fortificacion_comunicaciones|Utileria_Equipo|-0.00|-0.40|-0.01|10.65|0.40|1.25
 EDIF|Utileria_Equipo__armas_blancas|Utileria_Equipo|-0.05|-0.48|-0.00|0.63|0.13|0.03
 EDIF|Utileria_Equipo__granadas_explosivos|Utileria_Equipo|-0.04|-0.08|-0.00|0.79|0.07|0.35
-EDIF|Soldados_Muestra__muestra_clases|Soldados_Muestra|-3.12|-1.11|-0.00|3.12|1.15|1.80
-EDIF|Soldados_Muestra__uniformes_base|Soldados_Muestra|-2.02|-0.21|-0.00|2.02|0.14|1.80
-EDIF|Soldados_Muestra__cabezas_tocados|Soldados_Muestra|-0.13|-0.15|1.53|1.29|0.14|2.16
+EDIF|Utileria_Equipo__deposito_lanzallamas|Utileria_Equipo|-0.17|-0.01|-0.00|0.17|0.20|0.62
+EDIF|Soldados_Muestra__muestra_clases|Soldados_Muestra|-3.11|-1.11|0.00|3.11|1.15|1.80
+EDIF|Soldados_Muestra__uniformes_base|Soldados_Muestra|-2.01|-0.21|0.00|2.01|0.14|1.80
+EDIF|Soldados_Muestra__cabezas_tocados|Soldados_Muestra|0.47|-0.15|1.53|1.29|0.14|2.16

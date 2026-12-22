@@ -33,6 +33,16 @@ namespace Frente.Game
         public Vector3 BoltHome;
         public Vector3 MagHome;
         public Vector3 BipodHome;
+        /// <summary>Cargador que se quita entero, aunque el arma sea de cerrojo.</summary>
+        public bool BoxMagazine;
+        /// <summary>Hacia dónde sale el cargador; cero, la dirección de siempre para ese modelo.</summary>
+        public Vector3 MagExit;
+        /// <summary>El cierre va y viene con cada disparo (semiautomáticas y automáticas).</summary>
+        public bool Cycles;
+        /// <summary>Malla del catálogo: la palanca baja hacia delante y la mano la sigue.</summary>
+        public bool Skinned;
+        /// <summary>No expulsa vaina al disparar (revólver, escopetas de cañones basculantes).</summary>
+        public bool KeepsCase;
     }
 
     /// <summary>
@@ -100,7 +110,7 @@ namespace Frente.Game
             if (mesh.StartsWith("subfusil") || mesh == "carabina_pistolete") return Naranjero;
             if (mesh.StartsWith("ametralladora")) return Degtyarev;
             if (mesh.StartsWith("arma_apoyo") || mesh == "fusil_ametrallador") return Zb26;
-            if (mesh.StartsWith("carabina") || mesh.StartsWith("mosqueton")) return Mosqueton;
+            if (mesh.StartsWith("carabina") || mesh.StartsWith("mosqueton") || mesh == "fusil_cerrojo_corto") return Mosqueton;
             if (mesh.StartsWith("pistola") || mesh.StartsWith("revolver")) return Pistol;
             if (mesh == "fusil_largo_bayoneta") return Mosin;
             return Mauser;
@@ -743,7 +753,7 @@ namespace Frente.Game
             if (reload >= 0f)
             {
                 tilt = new Vector3(-12f, 0f, 22f) * Ease(Mathf.Min(1f, Mathf.Min(reload, 1f - reload) * 6f));
-                if (g.BoltAction)
+                if (g.BoltAction && !g.BoxMagazine)
                 {
                     // Abrir el cerrojo, peine por arriba, empujar los cartuchos y cerrar.
                     open = reload < 0.15f ? reload / 0.15f : reload < 0.8f ? 1f : Mathf.Max(0f, 1f - (reload - 0.8f) / 0.1f);
@@ -762,13 +772,13 @@ namespace Frente.Game
                     else if (reload < 0.78f) left = Vector3.Lerp(guide, pushed, push);
                     else left = Vector3.Lerp(pushed, g.LeftHand, Ease((reload - 0.78f) / 0.1f));
                     // El peine sale de la cartuchera con la mano y baja con el pulgar; desaparece al vaciarse.
-                    clip = g.Model != ScopedRifle && reload > 0.19f && reload < 0.78f;
+                    clip = g.Clip != null && g.Model != ScopedRifle && reload > 0.19f && reload < 0.78f;
                     if (clip) g.Clip.localPosition = left - (guide - (g.MagHand - new Vector3(0f, 0.01f, 0f)));
                 }
                 else if (g.FixedMagazine)
                 {
                     if (reload > 0.22f && reload < 0.79f)
-                        left = g.MagHand + Vector3.up * (0.04f * (1f - Mathf.Clamp01((reload - 0.35f) / 0.35f)));
+                        left = g.MagHand + Vector3.up * ((g.MagHand.y < 0f ? -0.04f : 0.04f) * (1f - Mathf.Clamp01((reload - 0.35f) / 0.35f)));
                     if (reload < 0.2f || reload > 0.8f) right = g.BoltHand;
                 }
                 else
@@ -778,7 +788,8 @@ namespace Frente.Game
                     if (reload < 0.72f) left = g.MagHand + MagAway(g) * Ease(magOut);
                     if (reload > 0.72f && reload < 0.92f)
                     {
-                        right = g.BoltHand;
+                        if (!g.BoltAction) right = g.BoltHand;
+                        else reach = Ease(Mathf.Min((reload - 0.72f) / 0.05f, (0.92f - reload) / 0.05f));
                         open = Mathf.Sin((reload - 0.72f) / 0.2f * Mathf.PI);
                     }
                     if (reload > 0.33f && reload < 0.52f) left = new Vector3(-0.14f, -0.26f, -0.05f);
@@ -800,8 +811,9 @@ namespace Frente.Game
             if (g.Bolt != null && g.Lever)
             {
                 // La palanca baja hasta 50 grados y la mano derecha la acompaña.
-                g.Bolt.localRotation = Quaternion.Euler(open * 50f, 0f, 0f);
-                if (open > 0f) right = g.BoltHand + new Vector3(0f, -open * 0.045f, open * 0.03f);
+                g.Bolt.localRotation = Quaternion.Euler(open * (g.Skinned ? -50f : 50f), 0f, 0f);
+                if (open > 0f && g.Skinned) right = g.BoltHome + g.Bolt.localRotation * (g.BoltHand - g.BoltHome);
+                else if (open > 0f) right = g.BoltHand + new Vector3(0f, -open * 0.045f, open * 0.03f);
             }
             else if (g.Bolt != null && g.Pump)
             {
@@ -825,7 +837,7 @@ namespace Frente.Game
                 else
                 {
                     float travel = g.Model == Pistol ? 0.035f : 0.07f;
-                    float cycle = g.Model == Degtyarev && reload < 0f && sinceShot >= 0f && sinceShot < 0.1f
+                    float cycle = (g.Cycles || g.Model == Degtyarev) && reload < 0f && sinceShot >= 0f && sinceShot < 0.1f
                         ? Mathf.Sin(sinceShot * 10f * Mathf.PI) : open;
                     g.Bolt.localPosition = g.BoltHome + new Vector3(0f, 0f, -cycle * travel);
                     if (open > 0f) right = g.BoltHand + new Vector3(0f, 0f, -open * travel);
@@ -845,6 +857,7 @@ namespace Frente.Game
         /// <summary>Hacia dónde sale el cargador al quitarlo.</summary>
         private static Vector3 MagAway(GunModel g)
         {
+            if (g.MagExit != Vector3.zero) return g.MagExit;
             if (g.Model == Naranjero || g.Model == Mp28) return new Vector3(-0.12f, 0f, 0f);
             if (g.Model == Pistol) return new Vector3(0f, -0.1f, 0f);
             return new Vector3(0.05f, 0.14f, 0f);

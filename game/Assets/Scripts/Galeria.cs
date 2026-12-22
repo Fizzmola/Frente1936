@@ -13,7 +13,7 @@ namespace Frente.Game
         public static bool Activa { get; private set; }
 
         private static readonly Vector3 Origen = new Vector3(6000f, 0f, 6000f);
-        private const float Fila = 34f;
+        private const float Calle = 12f;
 
         private GameSession session;
         private GaleriaCatalogo cat;
@@ -186,16 +186,17 @@ namespace Frente.Game
         private void Edificios()
         {
             string grupo = null;
-            float x = 0f, z = 0f;
-            int fila = -1;
+            // borde = frente de la fila; fondo = lo más hondo que hay en ella: la siguiente empieza detrás, sin solaparse.
+            float x = 0f, borde = 4f, fondo = 0f;
             foreach (GaleriaCatalogo.Edificio e in cat.Edificios)
             {
                 if (e.Grupo != grupo)
                 {
+                    borde += grupo == null ? 0f : fondo + Calle;
+                    fondo = 0f;
                     grupo = e.Grupo;
-                    fila++;
                     x = -110f;
-                    z = 8f + fila * Fila;
+                    float z = borde;
                     Rotulo(Origen + new Vector3(-125f, 3f, z), grupo.Replace('_', ' ').ToUpperInvariant());
                 }
                 GameObject g = new GameObject(e.Clave);
@@ -205,12 +206,13 @@ namespace Frente.Game
                 Bounds b;
                 if (!Limites(g, out b)) { Destroy(g); continue; }
                 float ancho = Mathf.Max(2f, b.size.x);
-                Vector3 destino = Origen + new Vector3(x + ancho * 0.5f, 0f, z);
+                if (x > -110f && x + ancho > 150f) { borde += fondo + Calle; fondo = 0f; x = -110f; }
+                fondo = Mathf.Max(fondo, b.size.z);
+                Vector3 destino = Origen + new Vector3(x + ancho * 0.5f, 0f, borde + b.size.z * 0.5f);
                 g.transform.position += destino - new Vector3(b.center.x, b.min.y, b.center.z);
                 string titulo = e.Clave.Substring(e.Clave.IndexOf("__") + 2).Replace('_', ' ');
                 Rotulo(new Vector3(destino.x, b.size.y + 1.2f, destino.z - b.size.z * 0.5f - 1f), titulo);
                 x += ancho + 6f;
-                if (x > 150f) { fila++; x = -110f; z = 8f + fila * Fila; }
             }
         }
 

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Frente 1936 · Exporta a FBX todo lo necesario para la Galería jugable (sin abrir Unity).
 
-blender -b --factory-startup -P tools/blender/exportar_galeria.py -- <raíz del repositorio> [partes]
+blender -b --factory-startup -P tools/blender/exportar_galeria.py -- <raíz del repositorio> [partes] [grupos de edificios]
 partes (coma): soldados,clips,piezas,armas,edificios  (por defecto, todas)
 
 Escribe en game/Assets/Resources/Galeria/:
@@ -9,19 +9,24 @@ Escribe en game/Assets/Resources/Galeria/:
   Clips/<clip>.fbx        una toma por clip: rig + piezas animadas (las que no salen en el clip, a escala 0)
   Piezas/<lote>_<pieza>.fbx  mallas de las piezas animadas, con el pivote del nodo que mueven los clips
   Armas/<arma>.fbx        cada arma unida en una malla, origen en el disparador, reflejada en X como en los clips
-  Edificios/<grupo>__<archivo>.fbx  cada .blend de edificios, utilería o equipo, tal cual
-  catalogo.txt            índice que lee el juego (armas, familias, clips, eventos, edificios, soldados)
+  Edificios/<grupo>__<pieza>.fbx  un FBX por edificio, juego de piezas o muestra montada (los juegos, en filas compactas)
+  catalogo_*.txt          índice que lee el juego (armas, familias, clips, eventos, edificios, soldados)
 No modifica ningún .blend: abre cada uno, exporta y lo descarta.
 """
 import bpy
 import math
 import os
 import sys
+import time
 from mathutils import Matrix, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from acabados import acabar  # noqa: E402  (texturas, vetas y tejas)
 
 A = sys.argv[sys.argv.index("--") + 1:]
 ROOT = A[0]
 PARTS = set((A[1] if len(A) > 1 else "soldados,clips,piezas,armas,edificios").split(","))
+SOLO = A[2].split(",") if len(A) > 2 else None  # solo estos grupos de edificios
 ART = os.path.join(ROOT, "art")
 OUT = os.path.join(ROOT, "game", "Assets", "Resources", "Galeria")
 ANIM = os.path.join(ART, "animaciones_soldado")
@@ -90,6 +95,30 @@ def export(path, objs, anim=False, textures=True):
                              bake_anim=anim, bake_anim_use_all_actions=False, bake_anim_use_nla_strips=False,
                              bake_anim_force_startend_keying=True, bake_anim_step=1.0, bake_anim_simplify_factor=0.0,
                              path_mode="COPY" if textures else "AUTO", embed_textures=False, **FBX)
+    sin_ruta_personal(path)
+
+
+def sin_ruta_personal(path):
+    """El FBX guarda la ruta absoluta de cada textura, con el nombre de usuario: se tapa con el mismo número de letras
+    (el formato lleva las longitudes). Unity encuentra las texturas en la carpeta .fbm de al lado."""
+    usuario = os.path.basename(os.path.expanduser("~")).encode()
+    with open(path, "rb") as f:
+        b = f.read()
+    n = b
+    for barra in (b"\\", b"/"):
+        n = n.replace(b"Users" + barra + usuario, b"Users" + barra + b"_" * len(usuario))
+    if n != b:
+        with open(path, "wb") as f:
+            f.write(n)
+
+
+def limpiar_fbm(path):
+    """Quita de <modelo>.fbm las copias de texturas de exportaciones anteriores (los originales siguen en Resources)."""
+    d = path[:-4] + ".fbm"
+    if os.path.isdir(d):
+        for f in os.listdir(d):
+            if f.endswith(".jpg"):
+                os.remove(os.path.join(d, f))
 
 
 def set_action(o, act):
@@ -133,6 +162,8 @@ def soldados():
             for pb in r.pose.bones:
                 pb.matrix_basis = Matrix.Identity(4)
             bpy.context.view_layer.update()
+            acabar(kids, key)
+            limpiar_fbm(os.path.join(OUT, "Soldados", key + ".fbx"))
             export(os.path.join(OUT, "Soldados", key + ".fbx"), [r] + kids)
             r.location = loc
             r.name = "TMP_" + key
@@ -229,6 +260,11 @@ FAMILIA = {
 }
 
 
+# La lanza no estaba modelada con el gatillo en el origen, y la mochila salía flotando junto a la mano.
+GATILLO = {"lanzallamas": (0.45, -0.235, 0.10)}
+A_LA_ESPALDA = {"Lanzallamas_Depositos"}
+
+
 def armas():
     for fam, files in FAMILIA.items():
         for rel in files:
@@ -236,7 +272,7 @@ def armas():
             open_blend(os.path.join(ART, rel + ".blend"))
             fix_materials()
             ms = [o for o in bpy.data.objects if o.type == "MESH" and not any(c.name == "Render" for c in o.users_collection)
-                  and o.name not in ("Suelo", "SueloRev")]
+                  and o.name not in ("Suelo", "SueloRev") and o.name not in A_LA_ESPALDA]
             bpy.context.view_layer.update()
             for o in ms:
                 o.data = o.data.copy()
@@ -248,6 +284,8 @@ def armas():
             if len(ms) > 1:
                 bpy.ops.object.join()
             o = bpy.context.view_layer.objects.active
+            if key in GATILLO:
+                o.data.transform(Matrix.Translation(-Vector(GATILLO[key])))
             o.data.transform(Matrix.Scale(-1, 4, (1, 0, 0)))
             o.data.flip_normals()
             o.name = key
@@ -263,6 +301,8 @@ GRUPOS = [
     ("Casas", ["casas/casa_aragonesa", "casas/nuevas/casa_plaza_balcon", "casas/nuevas/casa_escalonada", "casas/nuevas/casa_estrecha_medianeras",
                "casas/pasadizo_labranza_galeria/casa_pasadizo", "casas/pasadizo_labranza_galeria/casa_labranza_L",
                "casas/pasadizo_labranza_galeria/casa_galeria_madera"]),
+    ("Edificios_Rurales", ["edificios_rurales/" + n for n in ("escuela_rural", "ermita", "horno_pan", "herreria", "lavadero", "palomar", "bodega_excavada",
+                                                              "cuartel_rural", "masada_torre", "transformador", "paridera", "fortin_hormigon")]),
     ("Plaza_Era_Huerta", ["plaza_era_huerta/" + n for n in ("iglesia_campanario", "taberna", "granero", "kit_desniveles", "kit_huerta")]),
     ("Calles_Molino_Ruinas", ["calles_molino_ruinas/" + n for n in ("ayuntamiento_soportales", "molino_agua", "puente_paso_acequia", "kit_calles", "kit_ruinas_tapiales")]),
     ("Interiores_Paisaje", ["interiores_paisaje_rural/" + n for n in ("taller_carpinteria", "kit_interiores_casa", "kit_patios_corrales", "era_campos_secano", "vegetacion_bordes_camino")]),
@@ -271,13 +311,74 @@ GRUPOS = [
     ("Utileria_Equipo", ["utileria/utileria_aragonesa", "equipo/equipo_campo", "equipo/equipo_sanitario", "clases_armas_equipo/equipo_clases",
                          "soldados_clases/equipo_ingeniero", "arsenal_herramientas/herramientas/herramientas_zapador",
                          "arsenal_herramientas/herramientas/fortificacion_comunicaciones", "arsenal_herramientas/armas/armas_blancas",
-                         "arsenal_herramientas/armas/granadas_explosivos"]),
+                         "arsenal_herramientas/armas/granadas_explosivos", "arsenal_herramientas/armas/lanzallamas"]),
     ("Soldados_Muestra", ["soldados_clases/muestra_clases", "soldados_clases/uniformes_base", "soldados_clases/cabezas_tocados"]),
 ]
 
 
+# Archivos que mezclan varias cosas: cada una sale en su FBX. clave -> prefijos de objeto o colecciones.
+PARTIR = {
+    "casa_aragonesa": [("casa_aragonesa", "obj", ("CasaAragonesa_",)), ("casa_baja_corral", "obj", ("CasaBajaAragonesa_",)),
+                       ("casa_esquina", "obj", ("CasaEsquinaAragonesa_",)), ("pajar_aragones", "obj", ("PajarAragones_",)),
+                       ("fuente_aragonesa", "obj", ("FuenteAragonesa_",))],
+    "estacion_rural": [("estacion_rural", "col", ("Edificio_Viajeros", "Muestra_Montada", "Muestra_Kit_Estacion")),
+                       ("estacion_piezas", "kit", ("Anden_Plataforma", "Anden_Rampa", "Marquesina_Cubierta", "Marquesina_Postes"))],
+    "lanzallamas": [("deposito_lanzallamas", "obj", ("Lanzallamas_Depositos",))],
+    "cabezas_tocados": [("cabezas_tocados", "col", ("Muestra_Vista",))],
+}
+# Montajes repetidos de otro archivo: no se vuelven a exportar.
+REPETIDAS = {"Muestra_Estacion_Via", "Muestra_Puesto_En_Casa_Socorro"}
+EMPAQUETAR = ("kit_", "era_campos", "vegetacion_", "puestos_clase")
+SUELTOS = {"Equipo_Oficial_Gorras"}  # colecciones cuyos objetos ocupan el mismo sitio
+
+
+def empaquetar(cols, ancho=26.0, hueco=1.2):
+    """Coloca cada pieza del juego en filas compactas, apoyada en el suelo (antes: una hilera de hasta 100 m)."""
+    grupos = []
+    for c in cols:
+        ms = [o for o in c.objects if o.type == "MESH"]
+        grupos += [[o] for o in ms] if c.name in SUELTOS else [ms]
+    med = []
+    for ms in grupos:
+        mn, mx = mesh_dims(ms)
+        med.append((ms, mn, mx))
+    med.sort(key=lambda t: -(t[2].y - t[1].y))
+    x = y = fondo = 0.0
+    for ms, mn, mx in med:
+        w, d = mx.x - mn.x, mx.y - mn.y
+        if x > 0 and x + w > ancho:
+            x, y, fondo = 0.0, y + fondo + hueco, 0.0
+        mov = Vector((x - mn.x, y - mn.y, -mn.z if mn.z > 0.05 else 0.0))
+        dentro = set(ms)
+        for o in ms:
+            if o.parent not in dentro:
+                m = o.matrix_world.copy()
+                m.translation += mov
+                o.matrix_world = m
+        x += w + hueco
+        fondo = max(fondo, d)
+    bpy.context.view_layer.update()
+
+
+def hornear(objs):
+    """Malla estática en la pose guardada: sin huesos, para que el equipo no se separe del cuerpo."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    out = []
+    for o in [o for o in objs if o.type == "MESH"]:
+        ev = o.evaluated_get(dg)
+        me = bpy.data.meshes.new_from_object(ev, depsgraph=dg)
+        me.transform(ev.matrix_world)
+        n = bpy.data.objects.new(o.name + "_fija", me)
+        bpy.context.scene.collection.objects.link(n)
+        out.append(n)
+    bpy.context.view_layer.update()
+    return out
+
+
 def edificios():
     for grp, files in GRUPOS:
+        if SOLO and grp not in SOLO:
+            continue
         for rel in files:
             path = os.path.join(ART, rel + ".blend")
             if not os.path.exists(path):
@@ -285,19 +386,41 @@ def edificios():
                 continue
             open_blend(path)
             fix_materials()
+            nom = os.path.basename(rel)
             vl = bpy.context.view_layer.objects
-            objs = [o for o in bpy.data.objects if o.name in vl and o.type in ("MESH", "ARMATURE") and not any(c.name in ("Render",) for c in o.users_collection)
+            objs = [o for o in bpy.data.objects if o.name in vl and o.type == "MESH" and not any(c.name in ("Render",) for c in o.users_collection)
                     and o.name not in ("Suelo", "SueloRev", "Suelo_Render")]
-            for o in objs:
-                if o.type == "ARMATURE" and o.animation_data:
-                    o.animation_data.action = None
-            if not objs:
-                continue
-            key = "%s__%s" % (grp, os.path.basename(rel))
-            mn, mx = mesh_dims(objs)
-            export(os.path.join(OUT, "Edificios", key + ".fbx"), objs)
-            CAT.append("EDIF|%s|%s|%.2f|%.2f|%.2f|%.2f|%.2f|%.2f" % (key, grp, mn.x, mn.y, mn.z, mx.x, mx.y, mx.z))
-            print("EDIF", key, len(objs))
+            cols = [c for c in bpy.data.collections if c.name not in REPETIDAS and c.name != "Render" and any(o in objs for o in c.objects)]
+            unidades = []
+            if nom in PARTIR:
+                for clave, modo, sel in PARTIR[nom]:
+                    if modo == "obj":
+                        unidades.append((clave, [o for o in objs if o.name.startswith(sel)]))
+                        continue
+                    cs = [c for c in cols if c.name in sel]
+                    if modo == "kit":
+                        empaquetar(cs)
+                    unidades.append((clave, [o for c in cs for o in c.objects if o in objs]))
+            else:
+                mues = [c for c in cols if c.name.startswith("Muestra_")]
+                piez = [c for c in cols if c not in mues]
+                if nom.startswith(EMPAQUETAR) or nom == "equipo_clases":
+                    empaquetar(piez, 26.0 if nom != "equipo_clases" else 3.0, 1.2 if nom != "equipo_clases" else 0.3)
+                unidades.append((nom, [o for c in piez for o in c.objects if o in objs]))
+                unidades += [(c.name.lower(), [o for o in c.objects if o in objs]) for c in mues]
+            if grp == "Soldados_Muestra":
+                unidades = [(k, hornear(v)) for k, v in unidades]
+            for clave, sel in unidades:
+                if not sel:
+                    print("VACIO", nom, clave)
+                    continue
+                key = "%s__%s" % (grp, clave)
+                acabar(sel, key)
+                mn, mx = mesh_dims(sel)
+                limpiar_fbm(os.path.join(OUT, "Edificios", key + ".fbx"))
+                export(os.path.join(OUT, "Edificios", key + ".fbx"), sel)
+                CAT.append("EDIF|%s|%s|%.2f|%.2f|%.2f|%.2f|%.2f|%.2f" % (key, grp, mn.x, mn.y, mn.z, mx.x, mx.y, mx.z))
+                print("EDIF", key, len(sel))
 
 
 if "soldados" in PARTS:
@@ -310,8 +433,36 @@ if "armas" in PARTS:
     armas()
 if "edificios" in PARTS:
     edificios()
+TIPO = {"soldados": "SOLD", "clips": "CLIP", "piezas": "PIEZA", "armas": "ARMA", "edificios": "EDIF"}
+
+
+def catalogo():
+    """Actualiza solo las líneas exportadas: el juego lee todos los .txt, así que no se crean catálogos parciales sueltos."""
+    os.makedirs(OUT, exist_ok=True)
+    for p in sorted(PARTS):
+        ruta = os.path.join(OUT, "catalogo_clips.txt" if p == "clips" else "catalogo_armas_edificios_piezas_soldados.txt")
+        viejas = open(ruta, encoding="utf-8").read().splitlines() if os.path.exists(ruta) else []
+        suyas = [x for x in CAT if x.startswith(TIPO[p] + "|")]
+        quedan = [x for x in viejas if x and not (x.startswith(TIPO[p] + "|") and (p != "edificios" or not SOLO or x.split("|")[2] in SOLO))]
+        lineas = quedan + suyas
+        if p == "edificios":  # orden fijo, dé igual qué grupo acabe antes
+            orden = [g for g, _ in GRUPOS]
+            otras = [x for x in lineas if not x.startswith("EDIF|")]
+            lineas = otras + sorted((x for x in lineas if x.startswith("EDIF|")), key=lambda x: orden.index(x.split("|")[2]) if x.split("|")[2] in orden else 99)
+        with open(ruta, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("\n".join(lineas) + "\n")
+        print("CATALOGO", ruta, len(suyas))
+
+
+cerrojo = os.path.join(OUT, ".catalogo.lock")  # varios Blender a la vez, uno por grupo
 os.makedirs(OUT, exist_ok=True)
-cat_path = os.path.join(OUT, "catalogo_%s.txt" % "_".join(sorted(PARTS)))
-with open(cat_path, "w", encoding="utf-8", newline="\n") as fh:
-    fh.write("\n".join(CAT) + "\n")
-print("CATALOGO", cat_path, len(CAT))
+for _ in range(600):
+    try:
+        os.mkdir(cerrojo)
+        break
+    except FileExistsError:
+        time.sleep(0.1)
+try:
+    catalogo()
+finally:
+    os.rmdir(cerrojo)

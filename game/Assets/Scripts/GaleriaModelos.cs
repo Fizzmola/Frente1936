@@ -27,6 +27,20 @@ namespace Frente.Game
             public string Familia;
             public string Nombre;
             public float Largo;
+            /// <summary>Miras, manos y piezas móviles de su malla; null si el catálogo no los trae.</summary>
+            public Puntos Puntos;
+        }
+
+        /// <summary>
+        /// Puntos de una malla de arma (catalogo_puntos_armas.txt, lo escribe tools/blender/armas.py), en los ejes del
+        /// arma: x derecha, y arriba, z hacia la boca, origen en el gatillo. En metros.
+        /// </summary>
+        public sealed class Puntos
+        {
+            public string Modo;
+            public string Agarre;
+            public string Apoyo;
+            public Vector3? Alza, Punto, Boca, Derecha, Izquierda, Cerrojo, Manilla, Cargador, Carga, Salida, Vaina;
         }
 
         public sealed class Edificio
@@ -43,6 +57,7 @@ namespace Frente.Game
         /// <summary>Nodo animado → recurso de su malla en Galeria/Piezas (se prefiere el lote 03, el de las familias de armas).</summary>
         public readonly Dictionary<string, string> Piezas = new Dictionary<string, string>();
         public readonly HashSet<string> Nodos = new HashSet<string>();
+        private readonly Dictionary<string, Puntos> puntos = new Dictionary<string, Puntos>();
 
         public bool Vacio { get { return Clips.Count == 0 || Soldados.Count == 0; } }
 
@@ -53,6 +68,7 @@ namespace Frente.Game
             if (files == null) return c;
             foreach (TextAsset f in files)
                 if (f != null && f.name.StartsWith("catalogo")) c.Leer(f.text);
+            foreach (Arma a in c.Armas) c.puntos.TryGetValue(a.Clave, out a.Puntos);
             return c;
         }
 
@@ -82,6 +98,15 @@ namespace Frente.Game
                         if (p.Length < 5) break;
                         Armas.Add(new Arma { Clave = p[1], Familia = p[2], Nombre = p[3], Largo = Real(p[4]) });
                         break;
+                    case "PUNTOS":
+                        if (p.Length < 16) break;
+                        puntos[p[1]] = new Puntos
+                        {
+                            Modo = p[2], Agarre = p[3], Alza = Vector(p[4]), Punto = Vector(p[5]), Boca = Vector(p[6]),
+                            Derecha = Vector(p[7]), Izquierda = Vector(p[8]), Cerrojo = Vector(p[9]), Manilla = Vector(p[10]),
+                            Cargador = Vector(p[11]), Carga = Vector(p[12]), Salida = Vector(p[13]), Vaina = Vector(p[14]), Apoyo = p[15],
+                        };
+                        break;
                     case "EDIF":
                         if (p.Length < 3) break;
                         Edificios.Add(new Edificio { Clave = p[1], Grupo = p[2] });
@@ -97,6 +122,13 @@ namespace Frente.Game
                         break;
                 }
             }
+        }
+
+        private static Vector3? Vector(string s)
+        {
+            string[] p = s.Split(',');
+            if (p.Length != 3) return null;
+            return new Vector3(Real(p[0]), Real(p[1]), Real(p[2]));
         }
 
         private static int Entero(string s)
@@ -132,6 +164,9 @@ namespace Frente.Game
         private readonly Transform cadera;
         private Matrix4x4 caderaRef = Matrix4x4.identity;
         private bool hayRef;
+        /// <summary>Centro de la palma en coordenadas del hueso de cada mano.</summary>
+        public Vector3 PalmaDer, PalmaIzq;
+        public bool HayPalmas;
         private readonly List<string> nombres = new List<string>();
 
         public GaleriaMuneco(GaleriaCatalogo catalogo, string soldado, Transform padre) : this(catalogo, soldado, padre, null) { }
@@ -178,8 +213,34 @@ namespace Frente.Game
                 pie.SampleAnimation(Modelo, 0f);
                 caderaRef = Modelo.transform.worldToLocalMatrix * cadera.localToWorldMatrix;
                 hayRef = true;
+                MedirPalmas();
             }
         }
+
+        /// <summary>
+        /// En Reposo_Fusil se sabe en qué punto del fusil está cada palma. De ahí sale su sitio en el hueso de la mano,
+        /// sin depender de cómo oriente los huesos el importador.
+        /// </summary>
+        private void MedirPalmas()
+        {
+            Transform fusil, der = Buscar(Modelo.transform, "RightHand"), izq = Buscar(Modelo.transform, "LeftHand");
+            if (der == null || izq == null || !Nodos.TryGetValue("Fusil", out fusil) || fusil.localScale.x < 0.01f) return;
+            PalmaDer = der.InverseTransformPoint(DelArma(fusil, new Vector3(0.026f, -0.078f, -0.06f)));
+            PalmaIzq = izq.InverseTransformPoint(DelArma(fusil, new Vector3(-0.042f, -0.023f, 0.163f)));
+            HayPalmas = true;
+        }
+
+        /// <summary>Punto del arma (z hacia la boca, y arriba) colgada de un nodo animado, en el mundo.</summary>
+        public static Vector3 DelArma(Transform nodo, Vector3 p) { return nodo.TransformPoint(new Vector3(p.x, -p.z, p.y)); }
+        /// <summary>Lo contrario: un punto del mundo, en los ejes del arma.</summary>
+        public static Vector3 EnElArma(Transform nodo, Vector3 mundo)
+        {
+            Vector3 v = nodo.InverseTransformPoint(mundo);
+            return new Vector3(v.x, v.z, -v.y);
+        }
+
+        /// <summary>Los clips se han muestreado en este fotograma: fuera de cámara los huesos conservan la postura anterior.</summary>
+        public bool Muestreado { get { return Visible(); } }
 
         // Los clips son recursos compartidos: se buscan una vez y sirven para todos los soldados.
         private static readonly Dictionary<string, AnimationClip> clipCache = new Dictionary<string, AnimationClip>();

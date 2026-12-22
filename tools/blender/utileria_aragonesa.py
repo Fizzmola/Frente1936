@@ -35,6 +35,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import casa_aragonesa as ca  # noqa: E402  (módulos, Geo, materiales y exportación compartidos)
 from casa_aragonesa import Geo  # noqa: E402
+from reparar_modelos import despegar, doble_cara, estirar_sacos  # noqa: E402
+from acabados import acabar, separar  # noqa: E402
 
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 RENDER = "--sin-render" not in ARGS
@@ -295,6 +297,11 @@ def main():
              "barriles": (1.0, -1.0), "sacos": (5.5, -1.0), "tinajas": (10.0, -1.0)}
     for kind, name, geo, info in pieces:
         objs = ca.split_by_material(name, geo, coll)
+        estirar_sacos(objs)  # los sacos apoyan unos en otros
+        despegar(objs)       # sin caras coplanares que parpadeen
+        doble_cara(objs)     # testas de leña visibles por los dos lados
+        acabar(objs)         # vetas y texturas nuevas
+        objs = separar(objs)
         ca.export_fbx(objs, os.path.join(OUT_FBX, name + ".fbx"))
         info["triangles"] = ca.triangles(objs)
         info["materials"] = sorted({m for m, _ in geo.polys})

@@ -205,10 +205,10 @@ namespace Frente.Core
                 // El sanitario lleva un mosquetón: fusil corto, algo menos preciso y de menos alcance.
                 Set(side, Medic, new Weapon("Mosquetón", 5, 60, 30, 0.016, 40.0, 90.0, 110.0).Handling(3.4, 0.6, 0.6, 0.4, 0.08));
                 // El Ingeniero también lleva arma corta de cerrojo: la pala y los sacos le ocupan.
-                Set(side, Engineer, new Weapon("Carabina", 5, 60, 30, 0.016, 40.0, 90.0, 110.0).Handling(3.4, 0.6, 0.6, 0.4, 0.08));
+                Set(side, Engineer, new Weapon("Carabina", 5, 60, 30, 0.016, 40.0, 90.0, 110.0).Handling(3.4, 0.6, 0.6, 0.4, 0.08).Shown("carabina_cerrojo_bayoneta"));
                 // Un impacto con visor deja al blanco fuera de combate casi siempre: el tiro cuesta, el resultado se nota.
                 Set(side, Sniper, new Weapon("Fusil con visor", 5, 76, 35, 0.006, 70.0, 100.0, 150.0).Handling(3.0, 0.3, 0.5, 0.3, 0.06));
-                Set(side, Officer, new Weapon("Carabina de mando", 5, 60, 30, 0.016, 40.0, 90.0, 110.0).Handling(3.4, 0.6, 0.6, 0.4, 0.08));
+                Set(side, Officer, new Weapon("Carabina de mando", 5, 60, 30, 0.016, 40.0, 90.0, 110.0).Handling(3.4, 0.6, 0.6, 0.4, 0.08).Shown("fusil_cerrojo_corto"));
                 foreach (int kind in SidearmKinds) SetSidearm(side, kind, Weapon.Pistol());
                 // F03-040: dos maneras distintas de jugar. Valores de juego; aproximaciones, no armas documentadas en 1936.
                 // Carabina de palanca: menos daño por impacto que el cerrojo, pero el doble de cadencia y siete balas.

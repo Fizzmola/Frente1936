@@ -34,6 +34,9 @@ import os
 import sys
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from reparar_modelos import despegar  # noqa: E402
+
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 RENDER = "--sin-render" not in ARGS
 
@@ -391,7 +394,7 @@ def mod_chimenea(z_base, h=1.6):
     g.box("piedra", -0.46, -0.41, z_base + h - 0.1, 0.46, 0.41, z_base + h)
     # Caperuza de teja a dos aguas sobre dos pies.
     for x in (-0.38, 0.3):
-        g.box("piedra", x, -0.3, z_base + h, x + 0.08, 0.3, z_base + h + 0.35)
+        g.box("piedra", x, -0.3, z_base + h, x + 0.08, 0.3, z_base + h + 0.47)
     g.prism_yz("teja", [(-0.5, z_base + h + 0.35), (0.0, z_base + h + 0.6), (0.5, z_base + h + 0.35), (0.5, z_base + h + 0.43), (0.0, z_base + h + 0.68), (-0.5, z_base + h + 0.43)][::-1], -0.5, 0.5)
     return g
 
@@ -1062,6 +1065,14 @@ def main():
     print("MEDIDA_ESQUINA", json.dumps(esquina_info["measured"], ensure_ascii=False))
     baja_objs = split_by_material("CasaBajaAragonesa", baja, pieces)
     esquina_objs = split_by_material("CasaEsquinaAragonesa", esquina, pieces)
+
+    # Caras coplanares de distinto material (parpadeaban en el juego): se separan unos milímetros, casa a casa.
+    # Después, los acabados (vetas, sillería, tablazón y tejas con relieve) y otra vez un objeto por material.
+    from acabados import acabar, separar
+    for piezas in (casa_objs, pajar_objs, fuente_objs, baja_objs, esquina_objs):
+        despegar(piezas)
+        acabar(piezas)
+        piezas[:] = separar(piezas)
 
     os.makedirs(OUT_FBX, exist_ok=True)
     os.makedirs(os.path.dirname(OUT_BLEND), exist_ok=True)
