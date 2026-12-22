@@ -81,29 +81,31 @@ namespace Frente.Game
             return c.Soldados.Count > 0 ? c.Soldados[0] : clase;
         }
 
-        // Arma del núcleo (Weapon.Name) → modelo de art/ exportado. Las que no estén aquí usan el fusil.
-        private static readonly Dictionary<string, string> ArmaModelo = new Dictionary<string, string>
+        // Modelo de Gunsmith (el mismo que eligen el sonido y la primera persona) → malla exportada de art/.
+        // Así un fusilero republicano con Mosin suena y se ve como Mosin, y el Degtyarev lleva su plato.
+        private static readonly Dictionary<int, string> ArmaModelo = new Dictionary<int, string>
         {
-            { "Pistola", "pistola_compacta" },
-            { "Fusil", "fusil_cerrojo_reglamentario" },
-            { "Fusil ametrallador", "fusil_ametrallador" },
-            { "Subfusil", "subfusil_compacto" },
-            { "Mosquetón", "mosqueton_corto" },
-            { "Carabina", "carabina_tigre" },
-            { "Fusil con visor", "fusil_largo_visor" },
-            { "Carabina de mando", "fusil_cerrojo_corto" },
-            { "Carabina de palanca", "escopeta_palanca" },
-            { "Escopeta de corredera", "escopeta_corredera" },
+            { Gunsmith.Mauser, "fusil_cerrojo_reglamentario" },
+            { Gunsmith.Mosin, "fusil_largo_bayoneta" },
+            { Gunsmith.Degtyarev, "ametralladora_plato" },
+            { Gunsmith.Zb26, "fusil_ametrallador" },
+            { Gunsmith.Naranjero, "subfusil_compacto" },
+            { Gunsmith.Mp28, "subfusil_madera_largo" },
+            { Gunsmith.Mosqueton, "mosqueton_corto" },
+            { Gunsmith.Pistol, "pistola_compacta" },
+            { Gunsmith.ScopedRifle, "fusil_largo_visor" },
+            { Gunsmith.LeverCarbine, "escopeta_palanca" },
+            { Gunsmith.Shotgun, "escopeta_corredera" },
         };
 
-        public static GaleriaCatalogo.Arma ArmaPara(Weapon w)
+        public static GaleriaCatalogo.Arma ArmaPara(int modelo)
         {
             GaleriaCatalogo c = Catalogo;
-            if (c == null || w == null) return null;
+            if (c == null) return null;
             string clave;
-            if (!ArmaModelo.TryGetValue(w.Name, out clave)) clave = w.Sidearm ? "pistola_compacta" : "fusil_cerrojo_reglamentario";
+            if (!ArmaModelo.TryGetValue(modelo, out clave)) clave = modelo == Gunsmith.Pistol ? "pistola_compacta" : "fusil_cerrojo_reglamentario";
             foreach (GaleriaCatalogo.Arma a in c.Armas) if (a.Clave == clave) return a;
-            foreach (GaleriaCatalogo.Arma a in c.Armas) if (a.Familia == (w.Sidearm ? "pistola" : "fusil")) return a;
+            foreach (GaleriaCatalogo.Arma a in c.Armas) if (a.Familia == (modelo == Gunsmith.Pistol ? "pistola" : "fusil")) return a;
             return null;
         }
 
@@ -153,7 +155,7 @@ namespace Frente.Game
 
         private GaleriaFamilia Familia(Soldier s, out GaleriaCatalogo.Arma arma)
         {
-            arma = ArmaPara(s.Slot == 1 && s.HasSidearm ? s.Secondary : s.Primary);
+            arma = ArmaPara(Gunsmith.ModelOf(s));
             GaleriaFamilia f;
             if (arma != null && GaleriaFamilia.Todas.TryGetValue(arma.Familia, out f)) return f;
             return GaleriaFamilia.Todas["fusil"];
@@ -351,6 +353,27 @@ namespace Frente.Game
                 armaMalla.transform.localRotation = Quaternion.identity;
                 armaMalla.transform.localScale = Vector3.one;
             }
+        }
+
+        /// <summary>
+        /// Boca del arma que se ve: el extremo de su malla hacia donde mira el soldado. Falso si no hay malla a la vista.
+        /// </summary>
+        public bool Boca(Vector3 forward, out Vector3 boca)
+        {
+            boca = Vector3.zero;
+            if (armaMalla == null || !armaMalla.activeInHierarchy) return false;
+            bool any = false;
+            Bounds b = new Bounds();
+            foreach (Renderer r in armaMalla.GetComponentsInChildren<Renderer>())
+            {
+                if (!any) { b = r.bounds; any = true; }
+                else b.Encapsulate(r.bounds);
+            }
+            if (!any) return false;
+            Vector3 e = b.extents;
+            float reach = Mathf.Abs(e.x * forward.x) + Mathf.Abs(e.y * forward.y) + Mathf.Abs(e.z * forward.z);
+            boca = b.center + forward.normalized * reach;
+            return true;
         }
 
         /// <summary>Cuerpo caído: el modelo del soldado con una de las tres muertes, quieto en su último fotograma.</summary>

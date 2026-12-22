@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Frente.Core;
 using UnityEngine;
 
@@ -2532,6 +2532,9 @@ namespace Frente.Game
         private Vector3 MuzzleOf(Soldier s)
         {
             Figure f = figures == null ? null : figures[s.Id];
+            // Soldado animado: el fogonazo y el trazador salen del arma que se ve, no de la figura de cubos oculta.
+            Vector3 visible;
+            if (f != null && f.Animated != null && f.Root.activeSelf && f.Animated.Boca(f.Root.transform.forward, out visible)) return visible;
             if (f != null && f.Gun != null && f.Root.activeSelf) return f.Weapon.position + f.Weapon.rotation * (f.Showing ?? f.Gun).Muzzle;
             float height = s.Prone ? 0.35f : s.Crouched ? 0.95f : 1.45f;
             return session.ToWorld(s.X, s.Y) + Vector3.up * height;

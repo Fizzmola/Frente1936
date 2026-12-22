@@ -31,12 +31,14 @@ namespace UnityEngine
         public string tag { get; set; }
         public int layer { get; set; }
         public bool activeSelf { get { return true; } }
+        public bool activeInHierarchy { get { return true; } }
         public void SetActive(bool value) { }
         public T AddComponent<T>() where T : Component { return null; }
         public T GetComponent<T>() { return default(T); }
         public T GetComponentInChildren<T>() { return default(T); }
         public T GetComponentInChildren<T>(bool includeInactive) { return default(T); }
         public T[] GetComponentsInChildren<T>(bool includeInactive) { return null; }
+        public T[] GetComponentsInChildren<T>() { return null; }
         public static GameObject CreatePrimitive(PrimitiveType type) { return null; }
     }
     public static class Resources
@@ -499,6 +501,7 @@ namespace UnityEngine
         public Bounds(Vector3 center, Vector3 size) { }
         public Vector3 center { get { return default(Vector3); } }
         public Vector3 size { get { return default(Vector3); } }
+        public Vector3 extents { get { return default(Vector3); } }
         public Vector3 min { get { return default(Vector3); } }
         public Vector3 max { get { return default(Vector3); } }
         public void Encapsulate(Bounds bounds) { }
