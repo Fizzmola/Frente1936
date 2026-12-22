@@ -1,0 +1,13 @@
+# P4-01 · zonas de la propuesta (docs/evidence/p4-01/PROPUESTA.md). ID x y ancho fondo texto, en metros del núcleo.
+# Solo se dibujan encima del plano con tools/plano_vega.py --zonas; los escenarios no cambian.
+Z1 174 70 8 8 pajar oeste de la entrada este
+Z1 182 70 10 8 casa aragonesa, portada y1@5 a la calle este
+Z1 192 70 8 8 pajar este de la entrada este
+Z2 33 66 3.2 1.4 fuente de pilar en la entrada oeste
+Z3 56.5 63.5 3 3 escalera ante la puerta oeste de la casa (60,59)
+Z3 56.2 57 0.6 5.5 pretil bajo sur
+Z3 56.2 67.5 0.6 3.5 pretil bajo norte
+Z4 76.5 30.4 3 2.6 escalera de la puerta sur de la escuela hasta el camino
+Z5 75.4 101.5 3 3 escalera de la puerta este de la casa (64,98)
+Z6 154 78 20 2 borde de la calle este junto a la casa (158,68), sin pieza
+Z7 146 122 10 8 casa aragonesa en lugar de la casa cerrada (146,120)

@@ -1,0 +1,15 @@
+pueblo_de_la_vega.scenario: 22 casas, 31 puertas, 103 calles, 3 objetivos
+Taludes de mas de 30 grados: 161 casillas en 13 zonas
+  x  72.0- 88.0  y  22.0- 34.0  13 casillas  max 50.4 grados  a menos de 1 m de una calle (path)
+  x  54.0- 72.0  y  82.0-112.0  24 casillas  max 50.3 grados  a menos de 1 m de una calle (path)
+  x  82.0- 98.0  y 114.0-122.0  12 casillas  max 48.6 grados  a menos de 1 m de una calle (path)
+  x 140.0-152.0  y  26.0- 36.0  11 casillas  max 48.5 grados  a menos de 1 m de una calle (path)
+  x 166.0-172.0  y  64.0- 82.0  12 casillas  max 48.4 grados  a menos de 1 m de una calle (road)
+  x 142.0-162.0  y  90.0-112.0  23 casillas  max 47.3 grados  a menos de 1 m de una calle (path)
+  x 124.0-138.0  y 120.0-124.0   8 casillas  max 47.0 grados  a menos de 1 m de una calle (path)
+  x  66.0- 78.0  y  80.0-106.0  16 casillas  max 42.8 grados  a menos de 1 m de una calle (path)
+  x 154.0-158.0  y  68.0- 82.0   7 casillas  max 35.2 grados  a menos de 1 m de una calle (road)
+  x  56.0- 60.0  y  56.0- 74.0  10 casillas  max 44.9 grados  a 0.8 m de una calle
+  x 144.0-160.0  y 104.0-118.0  13 casillas  max 38.7 grados  a 1.8 m de una calle
+  x  68.0- 70.0  y  16.0- 28.0   6 casillas  max 33.3 grados  a 3.4 m de una calle
+  x  72.0- 84.0  y  12.0- 14.0   6 casillas  max 33.5 grados  a 17.5 m de una calle
