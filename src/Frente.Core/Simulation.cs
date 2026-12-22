@@ -146,6 +146,26 @@ namespace Frente.Core
         private const int DecisionTicks = 4;
         private const int PerceptionTicks = 5;
 
+        /// <summary>
+        /// P2-07 · De tumbado a correr. Antes, al levantarse (Mayús con movimiento, Espacio, C o Z) el soldado
+        /// corría a 5,2 m/s en el mismo paso: 2,6 m en el primer medio segundo, mientras la vista aún lo
+        /// estaba levantando (BattlefieldView tarda 1/2,2 s). Cada regla se puede elegir para compararlas.
+        /// </summary>
+        public enum ProneRiseRule
+        {
+            /// <summary>Como antes de P2-07: se levanta y anda o corre en el mismo paso.</summary>
+            Original,
+            /// <summary>Variante B1: durante RiseTicks se mueve a la velocidad de tumbado y no corre.</summary>
+            Crawl,
+        }
+
+        /// <summary>0,45 s: lo que tarda la vista en poner de pie a un soldado tumbado.</summary>
+        public const int RiseTicks = 9;
+        /// <summary>Regla de toda partida nueva. Para comparar en Unity, cambia este valor.</summary>
+        public const ProneRiseRule DefaultProneRise = ProneRiseRule.Crawl;
+        /// <summary>Regla de esta partida. No se guarda: es una opción de prueba.</summary>
+        public ProneRiseRule ProneRise = DefaultProneRise;
+
         public readonly World World;
         public readonly Soldier[] Soldiers;
         public readonly Squad[] Squads;
@@ -712,11 +732,19 @@ namespace Frente.Core
 
             double length = Math.Sqrt(intent.MoveX * intent.MoveX + intent.MoveY * intent.MoveY);
             // Solo un jugador se tumba por ahora; la IA aún no sabe decidir cuándo conviene.
+            bool wasProne = s.Prone;
             s.Prone = intent.Prone && s.ControllerId != Soldier.AiController;
+            if (wasProne && !s.Prone) s.RiseTick = Tick;
             s.Crouched = (intent.Crouch || s.Prone) && !Airborne(s);
             bool crouchedForSpeed = CrouchedForSpeed(s);
             bool running = intent.Run && !crouchedForSpeed && !s.Winded;
             double limit = s.Prone ? 0.7 : crouchedForSpeed ? 1.5 : running ? 5.2 : 3.0;
+            int rising = Tick - s.RiseTick;
+            if (!s.Prone && rising < RiseTicks && ProneRise != ProneRiseRule.Original)
+            {
+                running = false;
+                limit = 0.7;
+            }
             bool aiming = intent.Aim && !running && s.ReloadUntil == 0;
             if (aiming) limit = Math.Min(limit, 1.4);
             double startX = s.X;

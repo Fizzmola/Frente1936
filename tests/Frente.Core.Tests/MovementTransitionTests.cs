@@ -99,6 +99,39 @@ namespace Frente.Core.Tests
         {
             var (sim, _) = Recruit(60.0, 30.0);
             Assert.Equal(Simulation.DefaultCrouchJump, sim.CrouchJump);
+            Assert.Equal(Simulation.DefaultProneRise, sim.ProneRise);
+        }
+
+        /// <summary>1 s tumbado y después Mayús con movimiento, como hace PlayerInput: devuelve lo recorrido al levantarse y después.</summary>
+        private static (double rising, double after) RiseAndRun(Simulation.ProneRiseRule rule)
+        {
+            var (sim, me) = Recruit(60.0, 30.0);
+            sim.ProneRise = rule;
+            Walk(sim, me, 20, prone: true);
+            Assert.True(me.Prone);
+            double rising = Walk(sim, me, Simulation.RiseTicks, run: true);
+            Assert.False(me.Prone);
+            double after = Walk(sim, me, 10, run: true);
+            return (rising, after);
+        }
+
+        private const double ProneStep = 0.7 / Simulation.TicksPerSecond;
+        private const double RunStep = 5.2 / Simulation.TicksPerSecond;
+
+        [Fact]
+        public void BeforeP207RisingFromProneRanAtFullSpeedAtOnce()
+        {
+            // El problema reproducido: 5,2 m/s desde el primer paso tras levantarse.
+            var (rising, _) = RiseAndRun(Simulation.ProneRiseRule.Original);
+            Assert.Equal(RunStep * Simulation.RiseTicks, rising, 3);
+        }
+
+        [Fact]
+        public void B1CrawlsWhileGettingUpAndThenRuns()
+        {
+            var (rising, after) = RiseAndRun(Simulation.ProneRiseRule.Crawl);
+            Assert.Equal(ProneStep * Simulation.RiseTicks, rising, 3);
+            Assert.Equal(RunStep * 10, after, 3);
         }
     }
 }

@@ -158,6 +158,8 @@ namespace Frente.Core
         public int JumpTick = -1000;
         /// <summary>P2-07: despegó agachado (Ctrl izq. mantenido). Como JumpTick, no se guarda.</summary>
         public bool JumpCrouched;
+        /// <summary>P2-07: paso en que dejó de estar tumbado. Como JumpTick, no se guarda: dura 0,45 s.</summary>
+        public int RiseTick = -1000;
         /// <summary>Franqueo en curso: del punto de despegue al de aterrizaje, por encima de un obstáculo bajo.</summary>
         public bool Vaulting;
         public double VaultFromX, VaultFromY, VaultToX, VaultToY;
