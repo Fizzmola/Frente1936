@@ -1,0 +1,166 @@
+{
+  "generator": "tools/blender/casa_aragonesa.py",
+  "blender": "5.3.1",
+  "units": "metros; x e y del núcleo desde la esquina (X0, Y0) de la huella",
+  "core": {
+    "wall_thickness": 0.4,
+    "door_width": 3.0,
+    "body_clearance": 0.45,
+    "stand_height": 1.8,
+    "unity_door_clear": 2.2
+  },
+  "casa_aragonesa": {
+    "footprint": [
+      10.0,
+      8.0
+    ],
+    "eave_height": 7.0,
+    "ridge_height": 8.876,
+    "floors": [
+      0.0,
+      3.3,
+      6.0
+    ],
+    "doors": [
+      {
+        "edge": "y1",
+        "offset": 5.0,
+        "width": 3.0,
+        "kind": "portada de medio punto",
+        "spring": 1.9,
+        "crown": 3.4,
+        "clear_height_walkable": 2.971
+      },
+      {
+        "edge": "y0",
+        "offset": 5.0,
+        "width": 3.0,
+        "kind": "puerta de corral adintelada",
+        "lintel": 2.5,
+        "clear_height_walkable": 2.5
+      }
+    ],
+    "windows": [
+      {
+        "wall": "y1",
+        "floor": 0,
+        "sill": 1.1,
+        "height": 1.2,
+        "closed": true
+      },
+      {
+        "wall": "y1",
+        "floor": 0,
+        "sill": 1.1,
+        "height": 1.2,
+        "closed": true
+      },
+      {
+        "wall": "y1",
+        "floor": 1,
+        "sill": 4.1,
+        "height": 1.3,
+        "closed": true
+      },
+      {
+        "wall": "y1",
+        "floor": 1,
+        "sill": 4.1,
+        "height": 1.3,
+        "closed": true
+      },
+      {
+        "wall": "y1",
+        "floor": 1,
+        "balcony": true,
+        "sill": 3.3,
+        "height": 2.2,
+        "closed": true
+      },
+      {
+        "wall": "y0",
+        "floor": 1,
+        "sill": 4.2,
+        "height": 1.0,
+        "closed": true
+      }
+    ],
+    "interior": {
+      "ceiling": 2.96,
+      "stair_wall": [
+        0.4,
+        0.4,
+        1.1,
+        6.0
+      ],
+      "hearth_cover": [
+        7.6,
+        3.0,
+        2.0,
+        2.0
+      ],
+      "passage": [
+        [
+          5.0,
+          8.0
+        ],
+        [
+          5.0,
+          0.0
+        ]
+      ]
+    },
+    "measured": {
+      "method": "BVHTree.ray_cast sobre la malla montada",
+      "wall_samples": 348,
+      "wall_mismatches": 0,
+      "door_clear_height": {
+        "y0@5": 2.5,
+        "y1@5": 3.084
+      },
+      "passage_free": true,
+      "problems": []
+    },
+    "triangles": 5380,
+    "materials": [
+      "cal",
+      "hierro",
+      "madera",
+      "oscuro",
+      "piedra",
+      "suelo",
+      "teja"
+    ]
+  },
+  "pajar_aragones": {
+    "footprint": [
+      8.0,
+      8.0
+    ],
+    "eave_height": 5.2,
+    "doors": [],
+    "sealed": true,
+    "roof": "un agua",
+    "note": "Portón y boca del pajar cerrados: es una fachada sin interior.",
+    "triangles": 1840
+  },
+  "fuente_aragonesa": {
+    "basin": [
+      3.2,
+      1.4
+    ],
+    "pillar": [
+      0.8,
+      0.8
+    ],
+    "pillar_height": 3.89,
+    "pillar_core": [
+      1.2,
+      -0.8,
+      0.8,
+      0.8
+    ],
+    "note": "pillar_core: x e y desde la esquina del pilón en el núcleo",
+    "triangles": 176
+  }
+}
