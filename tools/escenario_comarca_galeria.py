@@ -69,8 +69,8 @@ ARROYO = [(0, 32, 140, 8), (140, 36, 130, 8), (270, 28, 170, 8)]
 # Puentes del núcleo (cortan el cauce): el de carros en el camino de la huerta y dos pasarelas.
 PUENTES = [("bridge", 211.5, 35, 11, 10), ("footbridge", 68, 31, 3, 10), ("footbridge", 330, 27, 3, 10)]
 MESAS = [(370, 244, 20, 55, 7), (34, 92, 10, 40, 4)]  # la era en lo alto; las banderas quedan en llano  # la era sobre un altozano y la ermita en un cerrete
-SECTORES = [("Estacion", 112, 206, 10), ("Bodega", 124, 100, 10), ("Plaza", 218, 153, 11), ("Huerta", 231, 71, 10),
-            ("Era", 316, 200, 10), ("Masada", 328, 100, 10)]  # todas dentro del caserío, lejos de los inicios
+SECTORES = [("Estacion", 112, 206, 10), ("Bodega", 124, 100, 10), ("Plaza", 218, 153, 11), ("Huerta", 227, 71, 10),
+            ("Era", 316, 200, 10), ("Masada", 320, 100, 10)]  # todas dentro del caserío, lejos de los inicios
 
 
 def medidas():
@@ -187,8 +187,8 @@ def en_reserva(x0, y0, x1, y1):
     if x0 < BASE0 + 20 or x1 > BASE1 - 20:
         return True
     for _, sx, sy, r in SECTORES:
-        cx, cy = min(max(sx, x0), x1), min(max(sy, y0), y1)
-        if math.hypot(cx - sx, cy - sy) < r + 2:
+        m = r * 0.85 + 1
+        if x0 < sx + m and sx - m < x1 and y0 < sy + m and sy - m < y1:
             return True
     for wx, wy, wa, wf in ARROYO:
         if x0 < wx + wa + 1 and wx - 1 < x1 and y0 < wy + wf + 1.5 and wy - 1.5 < y1:
@@ -429,8 +429,8 @@ def campo_libre(x0, y0, a, f, aire=1.0):
     if x0 < 2 or y0 < 2 or x1 > ANCHO - 2 or y1 > ALTO - 2 or x0 < BASE0 + 14 or x1 > BASE1 - 14:
         return False
     for _, sx, sy, r in SECTORES:
-        cx, cy = min(max(sx, x0), x1), min(max(sy, y0), y1)
-        if math.hypot(cx - sx, cy - sy) < r + 3:
+        m = r * 0.85 + 2
+        if x0 < sx + m and sx - m < x1 and y0 < sy + m and sy - m < y1:
             return False
     for wx, wy, wa, wf in ARROYO:
         if x0 < wx + wa + 1 and wx - 1 < x1 and y0 < wy + wf + 1 and wy - 1 < y1:
@@ -486,6 +486,53 @@ def huecos():
         x, y = AZAR.uniform(2, ANCHO - 4), AZAR.uniform(2, ALTO - 4)
         if campo_libre(x, y, 2.0, 2.0, aire=0.6):
             campos.append(("trees", round(x, 1), round(y, 1), 2.0, 2.0))
+
+
+def hueco_bandera(sx, sy):
+    """Distancia del mástil al edificio o tapia más cercanos."""
+    d = 99.0
+    for o, _, bx, by, ba, bf, _ in piezas:
+        cx, cy = min(max(sx, bx), bx + ba), min(max(sy, by), by + bf)
+        d = min(d, math.hypot(cx - sx, cy - sy))
+    for x0, y0, x1, y1 in tapias:
+        cx, cy = min(max(sx, x0), x1), min(max(sy, y0), y1)
+        d = min(d, math.hypot(cx - sx, cy - sy))
+    return d
+
+
+def radio_bandera(sx, sy, r):
+    """La zona llega hasta las fachadas que la rodean: ni corta en mitad del hueco ni se mete en las casas."""
+    return round(min(14.0, max(7.0, hueco_bandera(sx, sy) + 1.5)), 1)
+
+
+def coberturas_banderas():
+    """Cinco o seis puestos por bandera, en corona alrededor del mástil, que no tapan las calles."""
+    lineas, puestos = [], []
+    for _, sx, sy, r in SECTORES:
+        rr = radio_bandera(sx, sy, r)
+        a0, n = AZAR.uniform(0, math.pi * 2), AZAR.choice((5, 6))
+        for k in range(n):
+            for _ in range(12):
+                ang = a0 + k * math.pi * 2 / n + AZAR.uniform(-0.3, 0.3)
+                d = rr * AZAR.uniform(0.38, 0.62)
+                px, py = sx + math.cos(ang) * d, sy + math.sin(ang) * d
+                # De través respecto al mástil: protege de quien viene de fuera.
+                tang = abs(math.cos(ang)) > abs(math.sin(ang))
+                saco = k % 2 == 0
+                largo = AZAR.choice((2.4, 3.0)) if saco else AZAR.choice((2.6, 3.4))
+                fondo = 1.0 if saco else 0.7
+                a, f = (fondo, largo) if tang else (largo, fondo)
+                x0, y0 = px - a / 2, py - f / 2
+                if math.hypot(px - sx, py - sy) < 2.5 or pisa_calle(x0, y0, x0 + a, y0 + f, 0.0):
+                    continue
+                if any(x0 < q[0] + q[2] + 1.2 and q[0] < x0 + a + 1.2 and y0 < q[1] + q[3] + 1.2 and q[1] < y0 + f + 1.2 for q in puestos):
+                    continue
+                if not libre(x0, y0, a, f, holgura=1.0, margen_calle=0.0, reserva=False):
+                    continue
+                puestos.append((x0, y0, a, f))
+                lineas.append("cover %g %g %g %g" % (round(x0, 2), round(y0, 2), a, f))
+                break
+    return lineas
 
 
 def main():
@@ -622,7 +669,11 @@ def escribir(usados, traseras):
     w("")
     for nombre, x, y, r in SECTORES:
         w("landmark %g %g %s" % (x, y, nombre))
-        w("sector %s %g %g %g" % (nombre, x, y, r))
+        w("sector %s %g %g %g" % (nombre, x, y, radio_bandera(x, y, r)))
+    w("")
+    w("# Coberturas en cada zona de bandera: sacos y murete bajo, a media distancia del mástil.")
+    for linea in coberturas_banderas():
+        w(linea)
     w("camera Plaza 210 149 1.7 90 0")
     w("camera General 220 4 120 0 40")
     w("")

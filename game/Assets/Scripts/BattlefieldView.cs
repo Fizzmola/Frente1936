@@ -537,7 +537,8 @@ namespace Frente.Game
             else if (!flatRange && HasGaleriaStreets(world)) GaleriaStreets(world);
             else if (!flatRange) Roads(world);
             if (vega) VegaSectorSurfaces(world);
-            else if (!importedVillage) CaptureZones(world, belchite || village ? belchitePaving : null);
+            // En los mapas de la galería la bandera se planta en el suelo del pueblo, sin disco ni mojones.
+            else if (!importedVillage && !galeriaMap) CaptureZones(world, belchite || village ? belchitePaving : null);
             List<Obstacle> houseWalls = new List<Obstacle>();
             foreach (House hs in world.Houses) houseWalls.AddRange(hs.Walls());
             foreach (Obstacle o in world.Obstacles)
@@ -1939,7 +1940,7 @@ namespace Frente.Game
             Vector3 at = session.ToWorld(s.X, s.Y);
             Static(Shapes.Hex, at + Vector3.up * 4.5f, Quaternion.identity, new Vector3(0.14f, 9f, 0.14f), Paint(new Color(0.3f, 0.22f, 0.16f)));
             Static(Shapes.Cube, at + Vector3.up * 0.25f, Quaternion.identity, new Vector3(1.4f, 0.5f, 1.4f), stone);
-            const int marks = 32;
+            int marks = galeriaMap ? 0 : 32;
             Material stake = Paint(new Color(0.85f, 0.82f, 0.74f));
             for (int i = 0; i < marks; i++)
             {
