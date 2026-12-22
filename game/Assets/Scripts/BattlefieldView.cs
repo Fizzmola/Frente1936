@@ -512,7 +512,7 @@ namespace Frente.Game
             land.AddComponent<MeshFilter>().sharedMesh = terrain;
             land.AddComponent<MeshRenderer>().sharedMaterial = mediterranean ? MediterraneanGround(terrain, world)
                 : vega ? VegaGround(terrain, world)
-                : IsGaleriaMap() ? GaleriaGround()
+                : IsGaleriaMap() ? CampoGround(terrain, world)
                 : world.Mesas.Length == 0 ? dryGrass : ground;
             // Sin relieve se mantiene la losa original; con relieve, la malla es el suelo de todos los objetos.
             if (world.Mesas.Length == 0)
@@ -520,6 +520,7 @@ namespace Frente.Game
                 Static(Shapes.Cube, new Vector3(w / 2f, -0.04f, h / 2f), Quaternion.identity, new Vector3(w + 2f, 0.1f, h + 2f), ground);
                 FrayedEdge(w, h);
             }
+            galeriaMap = IsGaleriaMap();
             ScenarioDressing(world);
             bool importedLandscape = mediterranean && DrawRuralLandscape(world);
             bool importedVillage = importedLandscape && DrawMediterraneanVillage(world);
@@ -547,6 +548,8 @@ namespace Frente.Game
                 if (DrawnByAragonese(o)) continue;
                 // Edificios de la galería: su modelo de Blender va encima de la huella (BattlefieldView.Galeria).
                 if (DrawnByGaleria(o)) continue;
+                // Tapias de corral de los mapas de la galería (BattlefieldView.Campo).
+                if (galeriaMap && System.Math.Min(o.X1 - o.X0, o.Y1 - o.Y0) < 1.0) { CampoTapia(o); continue; }
                 // L0-01: muro, parapeto, escalón y ventana de medidas fijas (BattlefieldView.FlatRange).
                 if (flatRange && DrawnByFlatRange(o)) continue;
                 // Las barricadas tienen su propio objeto (BuildBarricades): no son una tapia estática.
@@ -582,7 +585,11 @@ namespace Frente.Game
             }
             GaleriaBuildings();
             Countryside(w, h);
-            if (IsGaleriaMap()) GaleriaCountryside(w, h);
+            if (galeriaMap)
+            {
+                GaleriaCountryside(w, h);
+                CampoGreenery(world);
+            }
             // L0-01: el campo de pruebas queda despejado, sin matorral, cráteres ni ropa tendida.
             if (!flatRange) Scrub(world);
             if (!mediterranean && !flatRange)

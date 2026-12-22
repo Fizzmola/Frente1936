@@ -138,10 +138,11 @@ namespace Frente.Core.Tests
                     d += Math.Sqrt(Math.Pow(world.CellX(p[i]) - world.CellX(p[i - 1]), 2) + Math.Pow(world.CellY(p[i]) - world.CellY(p[i - 1]), 2));
                 return d;
             };
-            Assert.InRange(walk(s.Base0, "Plaza") - walk(s.Base1, "Plaza"), -15, 15);
-            Assert.InRange(walk(s.Base0, "Huerta") - walk(s.Base1, "Huerta"), -15, 15);
-            Assert.InRange(walk(s.Base0, "Estacion") - walk(s.Base1, "Masada"), -15, 15);
-            Assert.InRange(walk(s.Base0, "Bodega") - walk(s.Base1, "Era"), -15, 15);
+            foreach (string[] par in new[] { new[] { "Plaza", "Plaza" }, new[] { "Huerta", "Huerta" }, new[] { "Estacion", "Masada" }, new[] { "Bodega", "Era" } })
+            {
+                double rep = walk(s.Base0, par[0]), nac = walk(s.Base1, par[1]);
+                Assert.True(Math.Abs(rep - nac) <= 15, par[0] + " " + rep.ToString("0") + " m frente a " + par[1] + " " + nac.ToString("0") + " m");
+            }
         }
 
         /// <summary>

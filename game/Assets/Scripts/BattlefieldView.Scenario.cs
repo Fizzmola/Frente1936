@@ -110,6 +110,16 @@ namespace Frente.Game
                 Static(Shapes.Cube, session.ToWorld(cx, cy) + Vector3.up * 0.35f, turn, new Vector3(sx, 0.7f, sz), stone);
                 return;
             }
+            if (galeriaMap && (d.Kind == "field" || d.Kind == "vines" || d.Kind == "olives" || d.Kind == "orchard"))
+            {
+                CampoFarmland(world, d);
+                return;
+            }
+            if (galeriaMap && d.Kind == "trees")
+            {
+                CampoGrove(world, d);
+                return;
+            }
             if (d.Kind == "field" || d.Kind == "vines" || d.Kind == "beds" || d.Kind == "olives" || d.Kind == "orchard")
             {
                 Farmland(world, d);

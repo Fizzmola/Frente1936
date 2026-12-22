@@ -69,7 +69,7 @@ ARROYO = [(0, 32, 140, 8), (140, 36, 130, 8), (270, 28, 170, 8)]
 # Puentes del núcleo (cortan el cauce): el de carros en el camino de la huerta y dos pasarelas.
 PUENTES = [("bridge", 211.5, 35, 11, 10), ("footbridge", 68, 31, 3, 10), ("footbridge", 330, 27, 3, 10)]
 MESAS = [(370, 244, 20, 55, 7), (34, 92, 10, 40, 4)]  # la era en lo alto; las banderas quedan en llano  # la era sobre un altozano y la ermita en un cerrete
-SECTORES = [("Estacion", 112, 206, 10), ("Bodega", 124, 100, 10), ("Plaza", 218, 153, 11), ("Huerta", 222, 71, 10),
+SECTORES = [("Estacion", 112, 206, 10), ("Bodega", 124, 100, 10), ("Plaza", 218, 153, 11), ("Huerta", 231, 71, 10),
             ("Era", 316, 200, 10), ("Masada", 328, 100, 10)]  # todas dentro del caserío, lejos de los inicios
 
 
@@ -352,6 +352,67 @@ def relleno(intentos, holgura):
     return puestos
 
 
+corrales = []  # (x0, y0, x1, y1): patio cerrado con tapias detrás de una casa
+tapias = []    # (x, y, ancho, fondo): muro alto fino del núcleo; el juego lo dibuja como tapia de corral
+
+
+def corral_libre(x0, y0, x1, y1, casa):
+    if x0 < 2 or y0 < 2 or x1 > ANCHO - 2 or y1 > ALTO - 2 or en_reserva(x0, y0, x1, y1):
+        return False
+    if desnivel(x0, y0, x1, y1) > DESNIVEL_MAX:
+        return False
+    h = 1.3  # paso libre alrededor del corral, como entre casas
+    for p in piezas:
+        if p is casa:
+            continue
+        _, _, bx, by, ba, bf, _ = p
+        if x0 < bx + ba + h and bx < x1 + h and y0 < by + bf + h and by < y1 + h:
+            return False
+    for cx0, cy0, cx1, cy1 in corrales:
+        if x0 < cx1 + h and cx0 < x1 + h and y0 < cy1 + h and cy0 < y1 + h:
+            return False
+    return not pisa_calle(x0, y0, x1, y1, 0.8)
+
+
+def corrales_traseros():
+    """Detrás de muchas casas, un corral con tapias de 0,5 m y una puerta de 1,8 m; a veces con un frutal dentro."""
+    for casa in list(piezas):
+        orden, clave, x, y, a, f, giro = casa
+        if orden != "edificio" or clave not in VECINOS or AZAR.random() < 0.25:
+            continue
+        fondo = AZAR.uniform(4.0, 7.0)
+        if giro == 0:      # fachada al sur: corral al norte
+            r = (x, y + f, x + a, y + f + fondo)
+        elif giro == 180:
+            r = (x, y - fondo, x + a, y)
+        elif giro == 90:   # fachada al este: corral al oeste
+            r = (x - fondo, y, x, y + f)
+        else:
+            r = (x + a, y, x + a + fondo, y + f)
+        if not corral_libre(*r, casa):
+            continue
+        corrales.append(r)
+        x0, y0, x1, y1 = r
+        t = 0.5
+        puerta = 1.8
+        if giro in (0, 180):
+            lejos = y1 - t if giro == 0 else y0
+            tapias.append((x0, min(y0, y1 - t) if giro == 0 else y0, t, y1 - y0))
+            tapias.append((x1 - t, y0, t, y1 - y0))
+            m = (x0 + x1) / 2
+            tapias.append((x0 + t, lejos, m - puerta / 2 - x0 - t, t))
+            tapias.append((m + puerta / 2, lejos, x1 - t - m - puerta / 2, t))
+        else:
+            lejos = x0 if giro == 90 else x1 - t
+            tapias.append((x0, y0, x1 - x0, t))
+            tapias.append((x0, y1 - t, x1 - x0, t))
+            m = (y0 + y1) / 2
+            tapias.append((lejos, y0 + t, t, m - puerta / 2 - y0 - t))
+            tapias.append((lejos, m + puerta / 2, t, y1 - t - m - puerta / 2))
+        if AZAR.random() < 0.45:
+            campos.append(("trees", round((x0 + x1) / 2 - 1.5, 1), round((y0 + y1) / 2 - 1.5, 1), 3.0, 3.0))
+
+
 campos = []  # (tipo, x, y, ancho, fondo): ropaje de suelo (cultivos y arboledas), no ocupa sitio en el núcleo
 
 
@@ -369,6 +430,9 @@ def campo_libre(x0, y0, a, f):
     for _, _, bx, by, ba, bf, _ in piezas:
         if x0 < bx + ba + 1 and bx < x1 + 1 and y0 < by + bf + 1 and by < y1 + 1:
             return False
+    for cx0, cy0, cx1, cy1 in corrales:
+        if x0 < cx1 + 1 and cx0 < x1 + 1 and y0 < cy1 + 1 and cy0 < y1 + 1:
+            return False
     for _, bx, by, ba, bf in campos:
         if x0 < bx + ba + 1.5 and bx < x1 + 1.5 and y0 < by + bf + 1.5 and by < y1 + 1.5:
             return False
@@ -385,6 +449,12 @@ def campiña():
             campos.append((AZAR.choice(tipos), round(x, 1), round(y, 1), round(a, 1), round(f, 1)))
     for _ in range(9000):
         a, f = AZAR.uniform(5, 12), AZAR.uniform(5, 12)
+        x, y = AZAR.uniform(2, ANCHO - a - 2), AZAR.uniform(2, ALTO - f - 2)
+        if campo_libre(x, y, a, f):
+            campos.append(("trees", round(x, 1), round(y, 1), round(a, 1), round(f, 1)))
+    # Árboles sueltos en los huecos del casco: un par de copas entre casa y casa.
+    for _ in range(8000):
+        a, f = AZAR.uniform(2.5, 4.5), AZAR.uniform(2.5, 4.5)
         x, y = AZAR.uniform(2, ANCHO - a - 2), AZAR.uniform(2, ALTO - f - 2)
         if campo_libre(x, y, a, f):
             campos.append(("trees", round(x, 1), round(y, 1), round(a, 1), round(f, 1)))
@@ -454,6 +524,7 @@ def main():
         for c in sorted(calles, key=lambda c: -c[4]):
             fachadas(c)
     traseras = relleno(14000, 1.9)
+    corrales_traseros()
     campiña()
 
 
@@ -504,6 +575,11 @@ def escribir(usados, traseras):
     w("# Modelos de la galería: orden clave x y ancho fondo giro (fachada: 0 sur, 90 este, 180 norte, 270 oeste).")
     for orden, clave, x0, y0, a, f, giro in piezas:
         w("%s %s %g %g %g %g %d" % (orden, clave, x0, y0, a, f, giro))
+    w("")
+    w("# Tapias de los corrales traseros (muro alto de 0,5 m con puerta).")
+    for t in tapias:
+        if t[2] > 0.2 and t[3] > 0.2:
+            w("wall %g %g %g %g" % tuple(round(v, 2) for v in t))
     w("")
     w("# Cobertura baja y sacos terreros junto a los sectores.")
     for x, y, a, f in [(190, 164, 3, 1.2), (232, 142, 1.2, 3), (104, 210, 4, 1), (118, 198, 1, 4), (116, 104, 4, 1),

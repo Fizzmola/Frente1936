@@ -55,15 +55,19 @@ namespace Frente.Game
         private void GaleriaStreets(World world)
         {
             streets.Clear();
-            Material verge = Paint(new Color(0.40f, 0.36f, 0.24f));
-            Material path = Paint(new Color(0.57f, 0.50f, 0.38f));
+            // Empedrado de canto rodado en calles y plaza; tierra apisonada con orilla gastada en los caminos.
+            if (galeriaCobbles == null)
+                galeriaCobbles = ImportedSurface("Empedrado de la comarca", "Belchite/PolyHavenCobbles", new Color(0.97f, 0.90f, 0.78f)) ?? road;
+            if (galeriaDirt == null)
+                galeriaDirt = Textured("Camino de tierra", new Color(0.58f, 0.49f, 0.35f), new Color(0.49f, 0.41f, 0.29f), 1.4f, 0.12f, 47);
+            Material verge = Paint(new Color(0.47f, 0.42f, 0.30f));
             foreach (StreetSegment segment in world.Streets)
             {
                 if (segment.Area == "interior") continue;
-                Material surface = segment.Kind == "plaza" ? square : segment.Kind == "path" ? path : road;
+                Material surface = segment.Kind == "path" ? galeriaDirt : galeriaCobbles;
                 streets.Add(session.ToWorld(segment.Ax, segment.Ay));
                 streets.Add(session.ToWorld(segment.Bx, segment.By));
-                float orilla = segment.Kind == "road" ? 0.55f : 0f;
+                float orilla = 0.55f;
                 if (orilla > 0f)
                 {
                     StreetSegment ancho = new StreetSegment(segment.Ax, segment.Ay, segment.Bx, segment.By, segment.Width + orilla, segment.Kind)
@@ -82,6 +86,8 @@ namespace Frente.Game
             // Solo el firme, casi a ras de la cinta: con el disco de la orilla se leía como una glorieta.
             Static(Shapes.Disc, at + Vector3.up * 0.011f, Quaternion.identity, new Vector3(width, 0.008f, width), surface);
         }
+
+        private Material galeriaCobbles, galeriaDirt;
 
         /// <summary>Suelo verde de secano con regadío para los mapas de la galería, en lugar de la tierra parda.</summary>
         private Material galeriaGrass;
@@ -145,8 +151,8 @@ namespace Frente.Game
                             Static(Shapes.Cube, g + Vector3.up * 0.35f, q, new Vector3(2.4f, 0.6f, 0.45f), crown);
                     }
             }
-            // Bosquetes: grupos apretados de copas redondas y algún ciprés.
-            for (int c = 0; c < 140; c++)
+            // Bosquetes: grupos apretados de encinas con algún ciprés, pino o chopo.
+            for (int c = 0; c < 170; c++)
             {
                 float cx = Rand(-300f, w + 300f), cz = Rand(-280f, h + 280f);
                 if (inside(cx, cz)) continue;
@@ -155,18 +161,17 @@ namespace Frente.Game
                 {
                     float x = cx + Rand(-14f, 14f), z = cz + Rand(-14f, 14f);
                     if (inside(x, z)) continue;
-                    Vector3 g = at(x, z) - Vector3.up * 0.1f;
-                    float s = Rand(0.8f, 1.4f);
-                    if (i % 7 == 6)
-                    {
-                        Static(Shapes.Ico, g + Vector3.up * 3.5f * s, Quaternion.identity, new Vector3(1.4f, 7.5f, 1.4f) * s, cypress);
-                        continue;
-                    }
-                    Static(Shapes.Hex, g + Vector3.up * 1.1f * s, Quaternion.identity, new Vector3(0.4f, 2.2f, 0.4f) * s, trunk);
-                    Static(Shapes.Ico, g + Vector3.up * 3.0f * s, Quaternion.Euler(0f, Rand(0f, 360f), 0f), new Vector3(3.6f, 3.0f, 3.4f) * s, i % 2 == 0 ? crown : crownLight);
+                    float r = (float)random.NextDouble();
+                    CampoTree(at(x, z), r < 0.68f ? 0 : r < 0.8f ? 2 : r < 0.9f ? 3 : 1, Rand(0.8f, 1.4f));
                 }
             }
-            // Hileras de chopos a lo largo del borde del campo, como lindes de camino.
+            // Árboles sueltos por las lomas.
+            for (int i = 0; i < 500; i++)
+            {
+                float x = Rand(-300f, w + 300f), z = Rand(-280f, h + 280f);
+                if (inside(x, z)) continue;
+                CampoTree(at(x, z), random.NextDouble() < 0.6 ? 0 : 4, Rand(0.8f, 1.3f));
+            }
             // Tramos sueltos de 40 a 70 m con huecos entre ellos: una fila corrida parecía una tapia.
             for (float x = -60f; x < w + 60f; x += 7f)
                 for (int side = 0; side < 2; side++)
@@ -174,7 +179,7 @@ namespace Frente.Game
                     if (Mathf.Repeat(x + side * 55f, 110f) > 60f) continue;
                     float z = (side == 0 ? -16f : h + 16f) + Rand(-1.5f, 1.5f);
                     Vector3 g = at(x, z);
-                    Static(Shapes.Ico, g + Vector3.up * 4.0f, Quaternion.identity, new Vector3(1.8f, 8f, 1.8f), crownLight);
+                    CampoTree(g, 1, Rand(0.85f, 1.15f));
                 }
         }
 
