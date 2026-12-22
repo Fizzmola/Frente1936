@@ -136,6 +136,11 @@ namespace Frente.Game
         private Vector3 hurtFrom;
         private string shownMessage = "";
         private float messageUntil;
+        /// <summary>Aviso contextual de Fighter (jefe, sin munición, primeros segundos); lo dibuja HelpBlock con el resto de la ayuda.</summary>
+        private string contextHint;
+        /// <summary>El aviso es la ayuda general de los primeros segundos, que repite las líneas de controles.</summary>
+        private bool contextHintGeneric;
+        private GUIStyle helpStyle;
         private bool settingsOpen;
         private int lastOrder = -2;
         private int lastSquad = -1;
@@ -308,6 +313,8 @@ namespace Frente.Game
             width = Screen.width / scale;
             height = 900f;
             bool waiting = session.Seat != null && session.Seat.SoldierId < 0 && rig.Mode != ViewMode.Free && !session.Sim.Finished;
+            contextHint = null;
+            contextHintGeneric = false;
             if (session.AwaitingDeploy)
             {
                 Deployment(true);
@@ -324,7 +331,7 @@ namespace Frente.Game
                 if (diagnosis) Thoughts();
                 if (!waiting) Fighter();
                 if (Keys.Held(Act.Scoreboard) && !input.Busy && session.Seat != null) Scoreboard();
-                if (!waiting && !input.Busy) ControlsHelp();
+                if (!waiting) ControlsHelp();
                 if (full && !input.MapOpen) Map();
                 News();
                 Capture();
@@ -773,7 +780,9 @@ namespace Frente.Game
                 hint = "Mandas la escuadra · " + Keys.Name(Act.OrderSector) + ": al sector que miras · " + Keys.Name(Act.OrderFollow) + ": conmigo · " + Keys.Name(Act.OrderHold) + ": cubríos aquí · " + Keys.Name(Act.OrderPlan) + ": plan general";
             }
             else if (me.Rounds == 0 && !reloading) hint = "Sin munición en el arma: " + Keys.Name(Act.Reload) + " para recargar";
-            if (hint != null) Look.Text(new Rect(width / 2f - 500f, height - 40f, 1000f, 22f), hint, CenterTiny(), new Color(1f, 1f, 1f, 0.75f));
+            // Se dibuja en HelpBlock, apilado con las líneas de controles para que no se pisen.
+            contextHint = hint;
+            contextHintGeneric = hint != null && session.Sim.Tick < 30 * Simulation.TicksPerSecond;
         }
 
         /// <summary>Miembros de la escuadra con clase, salud y quién manda.</summary>
@@ -886,13 +895,21 @@ namespace Frente.Game
 
         /// <summary>
         /// Ayuda de controles con las teclas reales (reasignables). Completa: dos líneas; Reducida: una corta;
-        /// Inmersiva: nada. La tecla de interfaz cambia entre los tres modos.
+        /// Inmersiva: nada. La tecla de interfaz cambia entre los tres modos. El aviso contextual de Fighter
+        /// se apila encima en el mismo bloque (HelpBlock), también en Inmersiva.
         /// </summary>
         private void ControlsHelp()
         {
-            if (Prefs.Hud >= 2 || session.Seat == null || session.Seat.SoldierId < 0 || rig.Mode == ViewMode.Free) return;
+            bool controls = !input.Busy && Prefs.Hud < 2 && session.Seat != null && session.Seat.SoldierId >= 0 && rig.Mode != ViewMode.Free
+                            && session.Sim.Soldiers[session.Seat.SoldierId].Alive;
+            // La ayuda general de los primeros segundos repite las líneas de controles: con ellas en pantalla, sobra.
+            string hint = controls && contextHintGeneric ? null : contextHint;
+            if (!controls)
+            {
+                HelpBlock(hint, null, null, null);
+                return;
+            }
             Soldier me = session.Sim.Soldiers[session.Seat.SoldierId];
-            if (!me.Alive) return;
             string state = StanceName[input.Stance]
                 + (me.Riding < 0 && Keys.Held(Act.Run) && me.Speed > 3.5 ? " · corriendo" : "")
                 + (rig.Aiming ? " · apuntando" : "")
@@ -928,13 +945,38 @@ namespace Frente.Game
                       + Keys.Name(Act.Interface) + ": ayuda" + grenade
                       + " · " + Keys.Name(Act.Use) + ": usar y subir al camión";
             }
-            float w = Mathf.Min(width - 700f, 1100f);
+            HelpBlock(hint, state.ToUpper(), line1, line2);
+        }
+
+        /// <summary>
+        /// Ayuda inferior en un solo bloque, apilado de abajo arriba: aviso, estado y controles.
+        /// El texto salta de línea dentro de la franja libre entre los paneles de la izquierda (hasta x = 324)
+        /// y la munición (desde width - 264), y lleva fondo oscuro para leerse sobre suelo claro y en sombra.
+        /// </summary>
+        private void HelpBlock(string hint, string state, string line1, string line2)
+        {
+            if (hint == null && line1 == null) return;
+            if (helpStyle == null) helpStyle = new GUIStyle(Look.Tiny) { wordWrap = true, alignment = TextAnchor.UpperCenter };
+            float w = Mathf.Clamp(width - 680f, 300f, 1000f);
             float x = (width - w) / 2f;
-            float y = height - (line2 == null ? 58f : 78f);
-            Look.Text(new Rect(x, y, w, 18f), state.ToUpper(), Look.Tiny, new Color(Look.Gold.r, Look.Gold.g, Look.Gold.b, 0.9f));
-            Color c = new Color(1f, 1f, 1f, 0.7f);
-            Look.Text(new Rect(x, y + 16f, w, 18f), line1, Look.Tiny, c);
-            if (line2 != null) Look.Text(new Rect(x, y + 32f, w, 18f), line2, Look.Tiny, c);
+            string[] texts = { hint, state, line1, line2 };
+            Color[] colors = { Look.Gold, Look.Gold, Look.Paper, Look.Paper };
+            float[] heights = new float[texts.Length];
+            float total = 0f;
+            for (int i = 0; i < texts.Length; i++)
+            {
+                if (texts[i] == null) continue;
+                heights[i] = helpStyle.CalcHeight(new GUIContent(texts[i]), w);
+                total += heights[i] + 2f;
+            }
+            float y = height - 14f - total;
+            Look.Fill(new Rect(x - 12f, y - 6f, w + 24f, total + 10f), Look.InkSoft);
+            for (int i = 0; i < texts.Length; i++)
+            {
+                if (texts[i] == null) continue;
+                Look.Text(new Rect(x, y, w, heights[i]), texts[i], helpStyle, colors[i]);
+                y += heights[i] + 2f;
+            }
         }
 
         /// <summary>Contador de granadas junto a la munición y, apuntando, marca en el suelo de dónde caería la que se lanza.</summary>
