@@ -109,10 +109,25 @@ namespace Frente.Game
             }
             GUI.color = before;
             // Etiqueta del bloque instalado: permite saber a simple vista qué versión se está jugando.
-            string footer = "Alfa " + Application.version + " · Pueblo Mediterráneo · Conquista";
+            // P1 · menú: antes decía siempre «Pueblo Mediterráneo · Conquista», también al elegir otro mapa.
+            string footer = "Alfa " + Application.version + Playing();
             if (!string.IsNullOrEmpty(session.Message)) footer += " · " + session.Message;
             Look.Text(new Rect(40f, height - 34f, 900f, 24f), footer, Look.Tiny, Look.Pending);
             Look.EndFrame();
+        }
+
+        /// <summary>Lo que se jugará: en Partida personalizada, el mapa y el modo elegidos; si no, lo que abre JUGAR.</summary>
+        private string Playing()
+        {
+            LoadScenarios();
+            if (scenarios == null || scenarios.Count == 0) return "";
+            if (page == Page.Custom)
+            {
+                int index = Chosen();
+                return index < 0 ? "" : " · " + GameSession.MapName(scenarios[index]) + " · " + GameSession.ModeName(scenarios[index]);
+            }
+            Scenario quick = scenarios.Find(s => GameSession.MediterraneanVillage(s) && GameSession.ModeName(s) == "Conquista");
+            return quick == null ? "" : " · JUGAR: " + GameSession.MapName(quick) + " · " + GameSession.ModeName(quick);
         }
 
         private static Rect Inset(Rect r, float by)
