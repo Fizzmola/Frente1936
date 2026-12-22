@@ -2500,6 +2500,7 @@ namespace Frente.Game
 
         /// <summary>Soldado cuya cámara en primera persona está activa, o -1.</summary>
         private int firstPerson = -1;
+        private HeldWeapon held;
 
         private void ShowShot(GameEvent e)
         {
@@ -2515,8 +2516,16 @@ namespace Frente.Game
             float start = Mathf.Min(length * 0.3f, 8f);
             Flash(from + direction * (start + (length - start) * 0.5f), new Vector3(0.018f, 0.018f, (length - start) * 0.5f), facing, new Color(1f, 0.92f, 0.65f), 0.04f);
             // Fogonazo en estrella y humo de pólvora que se queda flotando.
-            Flash(from + direction * 0.08f, new Vector3(0.05f, 0.2f, 0.22f), facing * Quaternion.Euler(0f, 0f, e.Tick * 37f), new Color(1f, 0.78f, 0.38f), 0.05f);
-            Flash(from + direction * 0.08f, new Vector3(0.2f, 0.05f, 0.22f), facing * Quaternion.Euler(0f, 0f, e.Tick * 37f), new Color(1f, 0.78f, 0.38f), 0.05f);
+            // P2-05: en primera persona, HeldWeapon ya dibuja el fogonazo (con su luz) en la boca del arma que se ve.
+            // Este otro salía en la boca del cuerpo oculto, en otro sitio de la pantalla: dos fogonazos por disparo.
+            // Con el visor o los prismáticos el arma en mano no se ve y este fogonazo se mantiene.
+            if (held == null) held = GetComponent<HeldWeapon>();
+            bool ownFlash = shooter.Id == firstPerson && held != null && held.Visible;
+            if (!ownFlash)
+            {
+                Flash(from + direction * 0.08f, new Vector3(0.05f, 0.2f, 0.22f), facing * Quaternion.Euler(0f, 0f, e.Tick * 37f), new Color(1f, 0.78f, 0.38f), 0.05f);
+                Flash(from + direction * 0.08f, new Vector3(0.2f, 0.05f, 0.22f), facing * Quaternion.Euler(0f, 0f, e.Tick * 37f), new Color(1f, 0.78f, 0.38f), 0.05f);
+            }
             // P1 · humo: en primera persona, el humo opaco delante del cañón tapaba la mira y el blanco
             // durante más de un segundo. Para quien dispara desde sus propios ojos no se dibuja.
             if (shooter.Id != firstPerson) Puff(from + direction * 0.25f, new Color(0.78f, 0.76f, 0.72f), 0.22f, 1.2f, 3f);

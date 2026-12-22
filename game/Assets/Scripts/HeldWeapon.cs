@@ -56,6 +56,9 @@ namespace Frente.Game
         private float throwAt = -10f;
         private const float ThrowSeconds = 0.5f;
 
+        /// <summary>P2-05: el arma en primera persona está a la vista y dibuja su propio fogonazo.</summary>
+        public bool Visible { get { return holder != null && holder.gameObject.activeSelf; } }
+
         public void Setup(GameSession owner, CameraRig cameraRig)
         {
             session = owner;
@@ -140,7 +143,9 @@ namespace Frente.Game
             flashUntil = Time.time + 0.045f;
             flash.localPosition = guns[shown].Muzzle + new Vector3(0f, 0f, 0.05f);
             flash.localRotation = Quaternion.Euler(0f, 0f, e.Tick * 47f % 360f);
-            Eject(guns[shown].BoltAction ? 0.5f : 0.03f);
+            // P2-13: la vaina sale al abrirse la acción: cerrojo a 0,5 s; palanca y corredera a 0,35 s.
+            GunModel g = guns[shown];
+            Eject(g.BoltAction ? 0.5f : g.Lever || g.Pump ? 0.35f : 0.03f);
         }
 
         /// <summary>Vaina de latón que sale despedida a la derecha; en los fusiles, al abrir el cerrojo.</summary>
@@ -315,7 +320,7 @@ namespace Frente.Game
                         continue;
                     }
                     c.Item.gameObject.SetActive(true);
-                    c.Item.position = gunMount.position + gunMount.rotation * (guns[shown].Sight + new Vector3(0.02f, -0.01f, 0.06f));
+                    c.Item.position = gunMount.position + gunMount.rotation * guns[shown].Ejection;
                     c.Velocity = rig.CameraTransform.rotation * c.Velocity;
                     c.Until = Time.time + 0.7f;
                 }
