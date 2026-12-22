@@ -19,6 +19,7 @@ namespace Frente.Game
         private int step;
 
         private int variant;
+        private int kind = -1;
 
         private CameraRig rig;
         private GameObject control;
@@ -35,6 +36,7 @@ namespace Frente.Game
                 if (args[i] == "-pantallas") dir = args[i + 1];
                 if (args[i] == "-escenario") scenarioName = args[i + 1];
                 if (args[i] == "-variante") int.TryParse(args[i + 1], out variant);
+                if (args[i] == "-clase") int.TryParse(args[i + 1], out kind);
             }
             if (string.IsNullOrEmpty(dir)) enabled = false;
             else Directory.CreateDirectory(dir);
@@ -97,6 +99,8 @@ namespace Frente.Game
                     if (t < 3f) return;
                     // Con -variante N, todas las clases eligen su arma N antes de la captura del despliegue.
                     for (int k = 0; k < session.WantedVariants.Length; k++) session.WantedVariants[k] = variant;
+                    // Con -clase N, la clase queda elegida y el despliegue muestra su arma y el selector ‹ ›.
+                    if (kind >= 0) session.WantedKind = kind;
                     Shot("2_despliegue");
                     step++;
                     t = 0f;

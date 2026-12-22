@@ -1161,7 +1161,8 @@ namespace Frente.Game
             Look.Image(hero, heroImage, kind < 0 ? new Color(0.45f, 0.45f, 0.43f, 0.7f) : Color.white);
             Look.FadeUp(new Rect(heroX - 20f, bottom - 80f, heroW + 40f, 140f), 0.95f);
             Look.Text(new Rect(heroX, bottom - 66f, heroW, 44f), (kind < 0 ? "CUALQUIERA" : ClassName[kind].ToUpper()), Look.RightMid(Look.Title), Look.Paper);
-            Look.Text(new Rect(heroX, bottom - 24f, heroW, 20f), kind < 0 ? "Entras donde haya plaza" : ClassRole[kind], Look.RightMid(Look.Small), Look.Gold);
+            string role = kind < 0 ? "Entras donde haya plaza" : ClassRole[kind];
+            Look.Text(new Rect(heroX, bottom - 24f, heroW, 20f), role, Look.Fit(Look.RightMid(Look.Small), role, heroW), Look.Gold);
 
             // Franja inferior.
             Look.Glass(new Rect(30f, bottom + 2f, heroX - 30f - 16f, height - bottom - 16f), 16f, 0.82f);
@@ -1357,8 +1358,10 @@ namespace Frente.Game
             Rect c1 = new Rect(r.x, r.y, w1, r.height);
             Card(c1, "Arma principal");
             float imgW = c1.width * 0.6f;
-            Look.Image(new Rect(c1.x + 10f, c1.y + 26f, imgW - 10f, c1.height - 64f), Look.Icon("ArmasColor/" + IconKey(primary.Name)) ?? Look.WeaponIcon(primary.Name), Color.white);
-            Look.Text(new Rect(c1.x + 14f, c1.yMax - 36f, imgW, 30f), primary.Name.ToUpperInvariant(), Look.Mid(ClassStyle()), Look.Paper);
+            Look.Image(new Rect(c1.x + 10f, c1.y + 26f, imgW - 10f, c1.height - 64f), WeaponPicture(primary), Color.white);
+            string wname = primary.Name.ToUpperInvariant();
+            float nameW = imgW - (count > 1 ? 124f : 0f);
+            Look.Text(new Rect(c1.x + 14f, c1.yMax - 36f, nameW, 30f), wname, Look.Fit(Look.Mid(ClassStyle()), wname, nameW), Look.Paper);
             if (count > 1)
             {
                 Rect prev = new Rect(c1.x + imgW - 64f, c1.yMax - 36f, 28f, 28f);
@@ -1397,7 +1400,15 @@ namespace Frente.Game
             if (!string.IsNullOrEmpty(tool1)) y3 = GearSlot(c3.x + 10f, y3, c3.width - 20f, ToolKey(1), tool1);
             if (!string.IsNullOrEmpty(tool2)) y3 = GearSlot(c3.x + 10f, y3, c3.width - 20f, ToolKey(2), tool2);
             if (sample.Grenades > 0) y3 = GearSlot(c3.x + 10f, y3, c3.width - 20f, Keys.Name(Act.Grenade), "Granadas × " + sample.Grenades);
-            if (y3 + 30f < c3.yMax) Look.Text(new Rect(c3.x + 12f, y3 + 2f, c3.width - 24f, c3.yMax - y3 - 6f), ClassSpecial[kind], Look.Tiny, Look.PaperDim);
+            if (y3 + 30f < c3.yMax) Look.Text(new Rect(c3.x + 12f, y3 + 2f, c3.width - 24f, c3.yMax - y3 - 6f), ClassSpecial[kind], WrapTiny(), Look.PaperDim);
+        }
+
+        private static GUIStyle wrapTiny;
+
+        private static GUIStyle WrapTiny()
+        {
+            if (wrapTiny == null) wrapTiny = new GUIStyle(Look.Tiny) { wordWrap = true };
+            return wrapTiny;
         }
 
         private static void Card(Rect r, string label)
@@ -1405,6 +1416,25 @@ namespace Frente.Game
             Look.Round(r, new Color(1f, 1f, 1f, 0.05f), 12f);
             Look.Outline(r, new Color(1f, 1f, 1f, 0.08f), 12f);
             Look.Text(new Rect(r.x + 12f, r.y + 6f, r.width - 24f, 18f), label.ToUpperInvariant(), Look.Label, Look.PaperDim);
+        }
+
+        /// <summary>
+        /// Imagen del arma: la suya si existe y, si no (las armas del catálogo de Blender), la de su familia.
+        /// </summary>
+        private static Texture2D WeaponPicture(Weapon w)
+        {
+            Texture2D t = Look.Icon("ArmasColor/" + IconKey(w.Name));
+            if (t != null || string.IsNullOrEmpty(w.Model)) return t ?? Look.WeaponIcon(w.Name);
+            int m = Gunsmith.Closest(w.Model);
+            string family = m == Gunsmith.Degtyarev || m == Gunsmith.Zb26 ? "fusil_ametrallador"
+                : m == Gunsmith.Naranjero || m == Gunsmith.Mp28 ? "subfusil"
+                : m == Gunsmith.Mosqueton ? "mosqueton"
+                : m == Gunsmith.Pistol ? "pistola"
+                : m == Gunsmith.ScopedRifle ? "fusil_con_visor"
+                : m == Gunsmith.LeverCarbine ? "carabina_de_palanca"
+                : m == Gunsmith.Shotgun ? "escopeta_de_corredera"
+                : "fusil";
+            return Look.Icon("ArmasColor/" + family) ?? Look.WeaponIcon(w.Name);
         }
 
         private static string IconKey(string weaponName)
@@ -1457,7 +1487,10 @@ namespace Frente.Game
         {
             Look.Round(new Rect(x, y, w, 26f), new Color(1f, 1f, 1f, 0.05f), 6f);
             Look.Key(x + 3f, y + 2f, key);
-            Look.Text(new Rect(x + 44f, y, w - 50f, 26f), what, Look.Mid(Look.Small), Look.Paper);
+            // La tecla puede ser larga («3 Y CLIC»): el texto empieza donde acaba.
+            float kw = Mathf.Max(18f, Look.KeyCap.CalcSize(new GUIContent(key)).x + 12f);
+            float tx = x + 3f + kw + 10f;
+            Look.Text(new Rect(tx, y, x + w - tx - 6f, 26f), what, Look.Fit(Look.Mid(Look.Small), what, x + w - tx - 6f), Look.Paper);
             return y + 30f;
         }
 
