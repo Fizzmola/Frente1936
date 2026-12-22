@@ -54,6 +54,8 @@ namespace UnityEngine
         public Vector3 position { get; set; }
         public Vector3 TransformPoint(Vector3 point) { return point; }
         public Vector3 InverseTransformPoint(Vector3 position) { return position; }
+        public Vector3 lossyScale { get { return default(Vector3); } }
+        public void LookAt(Vector3 worldPosition) { }
         public bool IsChildOf(Transform parent) { return false; }
         public Matrix4x4 localToWorldMatrix { get { return default(Matrix4x4); } }
         public Matrix4x4 worldToLocalMatrix { get { return default(Matrix4x4); } }
@@ -76,6 +78,7 @@ namespace UnityEngine
     public class Shader : Object { public static Shader Find(string name) { return null; } }
     public class Material : Object
     {
+        public Shader shader { get; set; }
         public Material(Material source) { }
         public Material(Shader shader) { }
         public Color color { get; set; }
@@ -144,6 +147,9 @@ namespace UnityEngine
     public enum CameraClearFlags { Skybox = 1, SolidColor = 2 }
     public sealed class Camera : Behaviour
     {
+        public int cullingMask { get; set; }
+        public float depth { get; set; }
+        public static Camera[] allCameras { get { return new Camera[0]; } }
         public static Camera main { get { return null; } }
         public float nearClipPlane { get; set; }
         public float farClipPlane { get; set; }

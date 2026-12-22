@@ -22,6 +22,9 @@ namespace Frente.Game
         private Camera camaraJuego;
         private AudioListener oidoJuego;
         private GaleriaJugador jugador;
+        /// <summary>Galería abierta (para las capturas automáticas).</summary>
+        public static Galeria Instancia { get; private set; }
+        public GaleriaJugador Jugador { get { return jugador; } }
         private Material baseMaterial;
         private bool niebla;
         private bool pausaAntes;
@@ -55,6 +58,7 @@ namespace Frente.Game
         private void Construir()
         {
             Activa = true;
+            Instancia = this;
             pausaAntes = session.Paused;
             session.Paused = true;
             niebla = RenderSettings.fog;

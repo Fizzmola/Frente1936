@@ -114,6 +114,13 @@ namespace Frente.Game
         private float fogonazoHasta;
         private float retroceso;
 
+        // Primera persona: el arma y las manos van delante de la cámara; el cuerpo solo da sombra.
+        private GameObject vista;
+        private Transform vistaArma;
+        private string vistaClave;
+        private float vistaMira, vistaRecarga, vistaPaso, patada;
+        private bool cuerpoOculto;
+
         private sealed class Proyectil
         {
             public GameObject G;
@@ -129,7 +136,7 @@ namespace Frente.Game
         public GaleriaCatalogo.Arma Arma { get { return armas.Count == 0 ? null : armas[conSecundaria ? secundaria : primaria]; } }
         public GaleriaFamilia Familia { get { GaleriaCatalogo.Arma a = Arma; GaleriaFamilia f; return a != null && GaleriaFamilia.Todas.TryGetValue(a.Familia, out f) ? f : null; } }
         public int Municion { get { GaleriaCatalogo.Arma a = Arma; int n; return a != null && municion.TryGetValue(a.Clave, out n) ? n : 0; } }
-        public bool PrimeraPersona { get { return primeraPersona; } }
+        public bool PrimeraPersona { get { return primeraPersona; } set { primeraPersona = value; } }
         public bool Apuntando { get { return apuntando; } }
         public string PosturaNombre { get { return muerto ? "Abatido" : puestoClip != null ? "En el puesto" : postura == Postura.Pie ? "De pie" : postura == Postura.Agachado ? "Agachado" : "Cuerpo a tierra"; } }
         public string GranadaNombre { get { return Granadas[tipoGranada].Split('|')[2]; } }
@@ -184,6 +191,7 @@ namespace Frente.Game
             giroModelo = guardaGiro > 90f ? 180f : 0f;
             if (Muneco != null) Destroy(Muneco.Raiz);
             Muneco = new GaleriaMuneco(Cat, Soldado, transform);
+            cuerpoOculto = false;
             Muneco.Raiz.transform.localEulerAngles = new Vector3(0f, guardaGiro, 0f);
             foreach (string n in Cat.Nodos)
                 if (!EsNodoArma(n)) Muneco.PiezaEnNodo(n);
@@ -674,6 +682,7 @@ namespace Frente.Game
             if (a != null && a.Clave.Contains("palanca")) s = "Lever";
             if (a == null || !a.Clave.Contains("lanzallamas")) Sonar(s + "Near" + (Random.value < 0.5f ? "1" : "2"));
             retroceso = f.Automatica ? 0.6f : f.Id == "pistola" || f.Id == "revolver" ? 2.2f : 3.4f;
+            patada = 1f;
             Transform boca = armaMalla != null ? armaMalla.transform : transform;
             fogonazo.transform.position = boca.position + Cam.transform.forward * 0.5f;
             fogonazo.intensity = 3.5f;
@@ -1022,6 +1031,8 @@ namespace Frente.Game
                     ? Resources.Load<GameObject>("Galeria/Piezas/" + recurso)
                     : Resources.Load<GameObject>("Galeria/Armas/" + a.Clave);
                 if (prefab != null) armaMalla = GaleriaMuneco.Colgar(prefab, transform);
+                if (armaMalla != null && cuerpoOculto)
+                    foreach (Renderer r in armaMalla.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
                 foreach (GaleriaFamilia o in GaleriaFamilia.Todas.Values)
                     foreach (string p in o.Partes) Muneco.VaciarNodo(p);
                 if (referencia) foreach (string p in f.Partes) Muneco.PiezaEnNodo(p);
@@ -1042,8 +1053,8 @@ namespace Frente.Game
         private void Camara()
         {
             bool fp = primeraPersona && !muerto;
-            foreach (Renderer r in Muneco.RenderCabeza)
-                if (r != null) r.shadowCastingMode = fp ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly : UnityEngine.Rendering.ShadowCastingMode.On;
+            OcultarCuerpo(fp && puestoClip == null);
+            Vista(fp && puestoClip == null);
             Quaternion mira = Quaternion.Euler(pitch, yaw, 0f);
             float fov = apuntando ? (fp ? 42f : 50f) : 65f;
             Cam.fieldOfView = Mathf.Lerp(Cam.fieldOfView, fov, Mathf.Clamp01(Time.deltaTime * 12f));
@@ -1064,6 +1075,107 @@ namespace Frente.Game
             if (Physics.Raycast(foco, hacia.normalized, out hit, hacia.magnitude + 0.2f)) deseada = foco + hacia.normalized * Mathf.Max(0.3f, hit.distance - 0.2f);
             Cam.transform.position = deseada;
             Cam.transform.rotation = mira;
+        }
+
+        /// <summary>
+        /// En primera persona el cuerpo propio solo proyecta sombra: con la cámara en la cabeza, el pecho, los
+        /// brazos y el arma animados quedan por debajo o atraviesan la vista. Se dibuja aparte el arma de la mano.
+        /// </summary>
+        private void OcultarCuerpo(bool ocultar)
+        {
+            if (ocultar == cuerpoOculto) return;
+            cuerpoOculto = ocultar;
+            UnityEngine.Rendering.ShadowCastingMode modo = ocultar ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly : UnityEngine.Rendering.ShadowCastingMode.On;
+            foreach (Renderer r in Muneco.Modelo.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = modo;
+            if (armaMalla != null) foreach (Renderer r in armaMalla.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = modo;
+        }
+
+        /// <summary>
+        /// Arma de primera persona: la misma malla del arma elegida, colgada de la cámara. De cadera abajo a la
+        /// derecha; al apuntar, centrada con el lomo bajo el ojo. Patea al disparar, baja al recargar y se mece al
+        /// andar. Dos manos sencillas la sujetan por la empuñadura y el guardamanos.
+        /// </summary>
+        private void Vista(bool activa)
+        {
+            GaleriaCatalogo.Arma a = Arma;
+            if (!activa || a == null)
+            {
+                if (vista != null && vista.activeSelf) vista.SetActive(false);
+                return;
+            }
+            if (vista == null)
+            {
+                vista = new GameObject("Arma en primera persona");
+                vista.transform.SetParent(Cam.transform, false);
+            }
+            if (vistaClave != a.Clave) MontarVista(a);
+            if (!vista.activeSelf) vista.SetActive(true);
+            float dt = Time.deltaTime;
+            bool recargando = torsoUnico != null && (torsoUnico.Contains("Recarga") || torsoUnico.Contains("Bala"));
+            vistaMira = Mathf.MoveTowards(vistaMira, apuntando && !recargando ? 1f : 0f, dt * 7f);
+            vistaRecarga = Mathf.MoveTowards(vistaRecarga, recargando ? 1f : 0f, dt * 5f);
+            patada = Mathf.MoveTowards(patada, 0f, dt * 7f);
+            float rapidez = new Vector3(velocidad.x, 0f, velocidad.z).magnitude;
+            vistaPaso += dt * rapidez * 2.4f;
+            float meneo = Mathf.Min(rapidez, 5f) * (1f - vistaMira * 0.8f);
+            Vector3 cadera = new Vector3(0.17f, -0.2f, 0.34f);
+            Vector3 mira = new Vector3(0f, -0.075f, 0.24f);
+            Vector3 p = Vector3.Lerp(cadera, mira, vistaMira);
+            p += new Vector3(Mathf.Sin(vistaPaso) * 0.006f, -Mathf.Abs(Mathf.Cos(vistaPaso)) * 0.008f, 0f) * meneo;
+            p += new Vector3(0f, -0.12f, -0.04f) * vistaRecarga;
+            p += new Vector3(0f, 0.01f, -0.05f) * patada;
+            vista.transform.localPosition = p;
+            vista.transform.localRotation = Quaternion.Euler(-6f * patada + 25f * vistaRecarga, 0f, -20f * vistaRecarga);
+        }
+
+        private void MontarVista(GaleriaCatalogo.Arma a)
+        {
+            vistaClave = a.Clave;
+            for (int i = vista.transform.childCount - 1; i >= 0; i--) Destroy(vista.transform.GetChild(i).gameObject);
+            GameObject prefab = Resources.Load<GameObject>("Galeria/Armas/" + a.Clave);
+            if (prefab == null) return;
+            // Blender: cañón hacia -Y y arriba +Z. Se gira para que el cañón mire hacia delante de la cámara.
+            GameObject giro = new GameObject("Giro");
+            giro.transform.SetParent(vista.transform, false);
+            giro.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+            GameObject m = GaleriaMuneco.Colgar(prefab, giro.transform);
+            vistaArma = giro.transform;
+            foreach (Renderer r in m.GetComponentsInChildren<Renderer>(true))
+            {
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+            }
+            // Manos: derecha en la empuñadura (el pivote de las armas exportadas) y la izquierda en el guardamanos.
+            bool corta = a.Familia == "pistola" || a.Familia == "revolver";
+            float largo = Mathf.Max(0.15f, a.Largo);
+            Material piel = Mundo.Pintura(new Color(0.8f, 0.62f, 0.5f));
+            Material manga = Mundo.Pintura(new Color(0.36f, 0.35f, 0.24f));
+            Mano(new Vector3(0.0f, -0.05f, -0.03f), piel, manga, 1f);
+            if (!corta) Mano(new Vector3(-0.01f, -0.035f, Mathf.Min(0.42f, largo * 0.36f)), piel, manga, -1f);
+            else Mano(new Vector3(-0.025f, -0.06f, -0.02f), piel, manga, -1f);
+        }
+
+        private void Mano(Vector3 en, Material piel, Material manga, float lado)
+        {
+            GameObject h = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(h.GetComponent<Collider>());
+            h.transform.SetParent(vista.transform, false);
+            h.transform.localPosition = en;
+            h.transform.localScale = new Vector3(0.05f, 0.05f, 0.08f);
+            h.GetComponent<Renderer>().sharedMaterial = piel;
+            GameObject b = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(b.GetComponent<Collider>());
+            b.transform.SetParent(vista.transform, false);
+            // Antebrazo hacia abajo y hacia la cámara, como si saliera del borde de la pantalla.
+            b.transform.localPosition = en + new Vector3(0.05f * lado, -0.09f, -0.15f);
+            b.transform.localRotation = Quaternion.Euler(-35f, -12f * lado, 0f);
+            b.transform.localScale = new Vector3(0.07f, 0.07f, 0.3f);
+            b.GetComponent<Renderer>().sharedMaterial = manga;
+            foreach (Renderer r in new[] { h.GetComponent<Renderer>(), b.GetComponent<Renderer>() })
+            {
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+            }
         }
 
         private void Sonar(string clip, float vol = 0.8f)

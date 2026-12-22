@@ -71,6 +71,7 @@ namespace Frente.Game
         private float menuRestart;
         private BattlefieldView view;
         private CameraRig rig;
+        public CameraRig Rig { get { return rig; } }
         private PlayerInput input;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
