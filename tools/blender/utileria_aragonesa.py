@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-P3-06 · Utilería aragonesa low-poly, en Blender sin interfaz.
+P3-06 · Utilería aragonesa low-poly, en Blender sin interfaz. Renders de P3-07 (variantes) y P3-08 (tramo).
 
 Diseño original de Frente 1936. Reutiliza la geometría mínima, los materiales, la exportación FBX y los módulos
 de tools/blender/casa_aragonesa.py (se importa, no se copia). Sin recursos externos: la madera usa la textura CC0
@@ -14,7 +14,8 @@ Salida:
     art/utileria/medidas.json                             huella, altura real y cobertura que leen las pruebas
     game/Assets/Resources/UtileriaAragonesa/*.fbx         una por pieza, un objeto por material
     docs/evidence/p3-utileria/render_*.png                renders de Blender (no son capturas de Unity): la utilería
-                                                          y, desde P3-07, las variantes de casa de casa_aragonesa.py
+                                                          y, desde P3-07, las variantes de casa de casa_aragonesa.py;
+                                                          desde P3-08, el tramo tramo_utileria_aragonesa.scenario
 
 Convenciones: las de casa_aragonesa.py. Metros, Z arriba, origen en el centro de la huella del núcleo y suelo en
 z = 0; X_blender = x del núcleo, Y_blender = -y. El ancho de la huella va en X y el fondo en Y.
@@ -354,6 +355,61 @@ def render(objs_by_kind, length):
     scene.render.filepath = os.path.join(OUT_RENDER, "render_utileria.png")
     bpy.ops.render.render(write_still=True)
     render_variantes()
+    render_tramo()
+
+
+SCENARIO = os.path.join(ROOT, "game", "Assets", "StreamingAssets", "Scenarios", "tramo_utileria_aragonesa.scenario")
+
+
+def render_tramo():
+    """
+    P3-08: el tramo leído del escenario. Cada 'dress' se coloca en el centro de su huella, girado como en Unity
+    (el núcleo gira en sentido antihorario; con Y_blender = -y, en Blender es el giro opuesto). Solo para el render.
+    """
+    scene = bpy.context.scene
+    for o in bpy.data.objects:
+        if o.type == "MESH":
+            o.hide_render = True
+    coll = bpy.data.collections.new("RenderTramo")
+    scene.collection.children.link(coll)
+    builders = {"aragonesa": ca.casa_aragonesa, "pajar": ca.pajar_aragones, "fuente": ca.fuente_aragonesa,
+                "casabaja": ca.casa_baja_corral, "esquina": ca.casa_esquina}
+    builders.update({kind: make for kind, _, make in PIECES})
+    cache = {}
+    ground, road = Geo(), Geo()
+    ground.box("suelo", -6, -48, -0.06, 96, 0, -0.01)
+    with open(SCENARIO, encoding="utf-8") as f:
+        for line in f:
+            w = line.split()
+            if not w or w[0].startswith("#"):
+                continue
+            if w[0] == "street":
+                ax, ay, bx, by, width = (float(v) for v in w[1:6])
+                if ay == by:   # el tramo solo tiene calles rectas este-oeste o norte-sur
+                    x0, x1, y0, y1 = min(ax, bx), max(ax, bx), ay - width / 2.0, ay + width / 2.0
+                else:
+                    x0, x1, y0, y1 = ax - width / 2.0, ax + width / 2.0, min(ay, by), max(ay, by)
+                road.box("piedra" if w[6] == "road" else "suelo", x0, -y1, -0.01, x1, -y0, 0.0 if w[6] == "road" else -0.005)
+            if w[0] != "dress" or w[1] not in builders:
+                continue
+            kind = w[1]
+            x, y, dw, dd = (float(v) for v in w[2:6])
+            turn = float(w[6]) if len(w) > 6 else 0.0
+            if kind not in cache:
+                cache[kind] = builders[kind]()[0]
+            for o in ca.split_by_material("Tramo_" + kind, cache[kind], coll):
+                o.location = (x + dw / 2.0, -(y + dd / 2.0), 0.0)
+                o.rotation_euler = (0.0, 0.0, math.radians(-turn))
+    ca.to_object("TramoSuelo", ground, coll, ["suelo"])
+    for m in sorted({m for m, _ in road.polys}):
+        ca.to_object("TramoCalle_" + m, road, coll, [m])
+    shots = (("render_tramo_utileria.png", (2.0, -26.0, 1.7), (40.0, -21.0, 2.2), 24),        # cámara Calle, algo a la izquierda
+             ("render_tramo_utileria_aereo.png", (32.0, -64.0, 32.0), (34.0, -16.0, 0.0), 28),
+             ("render_tramo_utileria_corral.png", (14.0, -2.5, 1.7), (14.0, -13.0, 1.5), 40))  # cámara Corral
+    for filename, loc, target, lens in shots:
+        scene.camera = ca.camera("Cam_" + filename, loc, target, lens)
+        scene.render.filepath = os.path.join(OUT_RENDER, filename)
+        bpy.ops.render.render(write_still=True)
 
 
 def render_variantes():
