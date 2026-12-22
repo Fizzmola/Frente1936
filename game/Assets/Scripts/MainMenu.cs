@@ -107,7 +107,7 @@ namespace Frente.Game
             Rect content = new Rect(60f + (1f - t) * 24f, 124f, Mathf.Min(1140f, width - 120f), 690f);
             switch (page)
             {
-                case Page.Home: Home(width); break;
+                case Page.Home: Home(width, height); break;
                 case Page.Custom: Custom(content); break;
                 case Page.Maps: Maps(content); break;
                 case Page.Training: Training(content); break;
@@ -206,11 +206,38 @@ namespace Frente.Game
         /// Portada: partida rápida grande a la izquierda, accesos a los otros modos debajo, el parte a la
         /// derecha y, abajo, la escuadra formada con un soldado de cada clase.
         /// </summary>
-        private void Home(float width)
+        private void Home(float width, float height)
         {
             LoadScenarios();
             Scenario quick = scenarios == null ? null : scenarios.Find(s => GameSession.MediterraneanVillage(s) && GameSession.ModeName(s) == "Conquista");
             if (quick == null && scenarios != null && scenarios.Count > 0) quick = scenarios.Find(s => !s.Config.Training);
+
+            // El soldado, a toda altura a la derecha, como el personaje de portada de un Battlefield. Pasar el ratón por
+            // los iconos de clase lo cambia; si no, se queda el de la clase más jugada.
+            int shown = previewClass >= 0 ? previewClass : Mathf.Max(0, Records.FavouriteClass());
+            float heroH = height - 150f;
+            float heroW = heroH * 0.64f;
+            Rect figure = new Rect(width - heroW - 40f, 92f, heroW, heroH);
+            if (figure.x > 740f)
+            {
+                Look.Image(figure, Look.Icon("Heroes/" + Records.ClassNames[shown]), Color.white);
+                Look.FadeUp(new Rect(figure.x - 120f, height - 330f, width - figure.x + 120f, 330f), 1f);
+                float nx = figure.x - 140f;
+                Look.Text(new Rect(nx, height - 214f, width - nx - 60f, 20f), "CLASE", Look.Label, Look.Gold);
+                Look.Text(new Rect(nx, height - 200f, width - nx - 60f, 70f), Records.ClassNames[shown].ToUpperInvariant(), Look.Mid(Look.Huge), Look.Paper);
+                Look.Text(new Rect(nx, height - 134f, width - nx - 60f, 22f), ClassLine[shown], Look.Small, Look.PaperDim);
+                int over = -1;
+                for (int i = 0; i < Records.ClassNames.Length; i++)
+                {
+                    Rect ic = new Rect(nx + i * 52f, height - 100f, 46f, 46f);
+                    bool on = ic.Contains(Event.current.mousePosition);
+                    if (on) over = i;
+                    Look.Fill(ic, i == shown ? new Color(1f, 1f, 1f, 0.16f) : new Color(0f, 0f, 0f, 0.4f));
+                    Look.Frame(ic, i == shown ? Look.Accent : Look.Line, 1f);
+                    Look.Image(new Rect(ic.x + 5f, ic.y + 5f, 36f, 36f), Look.Icon("Iconos/" + Records.ClassNames[i]), i == shown ? Color.white : new Color(1f, 1f, 1f, 0.6f));
+                }
+                if (Event.current.type == EventType.Repaint) previewClass = over;
+            }
 
             // Partida rápida.
             Rect hero = new Rect(60f, 130f, 640f, 300f);
@@ -264,24 +291,23 @@ namespace Frente.Game
                 }
             }
 
-            // Parte de guerra y guardado, a la derecha.
-            float rx = Mathf.Max(hero.xMax + 40f, width - 440f);
-            Rect news = new Rect(rx, 130f, width - rx - 60f, 190f);
-            if (news.width > 260f)
+            // Parte de guerra y, debajo, guardado y salida.
+            Rect news = new Rect(hero.x, hero.yMax + 132f, hero.width, 150f);
+            Look.Panel(news);
+            Look.Section(new Rect(news.x + 22f, news.y + 16f, news.width - 44f, 20f), "Parte de guerra", Look.Gold);
+            Look.Text(new Rect(news.x + 22f, news.y + 44f, news.width - 44f, 100f),
+                "Mapas y uniformes todavía son provisionales. El primer escenario histórico será Belchite (agosto-septiembre de 1937); está en fase de documentación. Detrás de este menú combaten bots de verdad.",
+                Look.Small, Look.PaperDim);
+            float bw = (hero.width - 12f) / 2f;
+            float by = news.yMax + 12f;
+            if (GameSession.HasSave())
             {
-                Look.Panel(news);
-                Look.Section(new Rect(news.x + 22f, news.y + 18f, news.width - 44f, 20f), "Parte de guerra", Look.Gold);
-                Look.Text(new Rect(news.x + 22f, news.y + 48f, news.width - 44f, 130f),
-                    "Mapas y uniformes todavía son provisionales. El primer escenario histórico será Belchite (agosto-septiembre de 1937); está en fase de documentación.\n\nDetrás de este menú combaten bots de verdad.",
-                    Look.Small, Look.PaperDim);
-                float ny = news.yMax + 12f;
-                if (GameSession.HasSave() && Look.Button(new Rect(news.x, ny, news.width, 46f), "Cargar batalla guardada", false, false, Look.Small)) session.LoadBattle();
-                if (GameSession.HasSave()) ny += 54f;
-                if (Look.Button(new Rect(news.x, ny, news.width, 46f), "Salir del juego", false, false, Look.Small)) Application.Quit();
+                if (Look.Button(new Rect(hero.x, by, bw, 44f), "Cargar batalla guardada", false, false, Look.Small)) session.LoadBattle();
             }
-
-            Squad(new Rect(60f, 560f, Mathf.Min(width - 120f, 1100f), 280f));
+            if (Look.Button(new Rect(hero.x + bw + 12f, by, bw, 44f), "Salir del juego", false, false, Look.Small)) Application.Quit();
         }
+
+        private int previewClass = -1;
 
         private GUIStyle heroStyle;
         private string heroText;
@@ -307,26 +333,6 @@ namespace Frente.Game
             bool pressed = GUI.Button(r, "", GUIStyle.none);
             if (pressed) Look.PlayClick();
             return pressed;
-        }
-
-        /// <summary>La escuadra formada: un soldado de cada clase, con su nombre y su función. Al pasar se ilumina.</summary>
-        private void Squad(Rect area)
-        {
-            Look.Section(new Rect(area.x, area.y, area.width, 20f), "Clases de la escuadra");
-            int n = Records.ClassNames.Length;
-            float w = Mathf.Min(150f, area.width / n);
-            int favourite = Records.FavouriteClass();
-            for (int i = 0; i < n; i++)
-            {
-                Rect slot = new Rect(area.x + i * w, area.y + 28f, w - 8f, area.height - 32f);
-                bool over = slot.Contains(Event.current.mousePosition);
-                if (over) Look.Fill(slot, new Color(1f, 1f, 1f, 0.06f));
-                Texture2D portrait = Look.Icon("Clases/" + Records.ClassNames[i]);
-                Look.Image(new Rect(slot.x, slot.y, slot.width, slot.height - 48f), portrait, over ? Color.white : new Color(0.82f, 0.82f, 0.8f, 0.92f));
-                Look.Fill(new Rect(slot.x + 6f, slot.yMax - 46f, slot.width - 12f, 1f), over ? Look.Accent : Look.Line);
-                Look.Text(new Rect(slot.x, slot.yMax - 42f, slot.width, 22f), Records.ClassNames[i].ToUpperInvariant() + (i == favourite ? "  ★" : ""), Look.Mid(Look.Label), over ? Color.white : Look.Paper);
-                Look.Text(new Rect(slot.x, slot.yMax - 22f, slot.width, 20f), ClassLine[i], Look.Tiny, Look.PaperDim);
-            }
         }
 
         private void QuickBattle()
