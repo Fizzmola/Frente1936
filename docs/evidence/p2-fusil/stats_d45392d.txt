@@ -1,0 +1,12 @@
+modelo;nombre;triangulos;madera;acero;oscuro;laton;largo_m;alto_m;ancho_m;piezas_moviles
+0;Fusil Mauser modelo 1893;504;72;260;72;100;1.236;0.176;0.052;cerrojo+peine
+1;Fusil Mosin-Nagant 1891;508;60;276;72;100;1.301;0.176;0.052;cerrojo+peine
+2;Fusil ametrallador Degtiariov DP;760;28;360;372;0;1.260;0.221;0.061;cerrojo+cargador+bípode
+3;Fusil ametrallador ZB vz. 26;532;44;428;60;0;1.160;0.203;0.066;cerrojo+cargador+bípode
+4;Subfusil «Naranjero» (copia del MP 28);344;36;152;156;0;0.810;0.165;0.070;cerrojo+cargador
+5;Subfusil Bergmann MP 28;356;36;164;156;0;0.810;0.165;0.071;cerrojo+cargador
+6;Mosquetón del sanitario (fusil corto);504;72;260;72;100;1.051;0.176;0.052;cerrojo+peine
+7;Pistola;212;12;48;152;0;0.203;0.159;0.027;cerrojo+cargador
+8;Fusil de cerrojo con visor (provisional);700;60;412;128;100;1.301;0.255;0.055;cerrojo+peine
+9;Carabina de palanca (aproximación);304;32;212;60;0;0.961;0.157;0.044;cerrojo
+10;Escopeta de corredera (aproximación);448;68;124;244;12;1.161;0.165;0.044;cerrojo
