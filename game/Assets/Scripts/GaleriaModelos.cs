@@ -1,0 +1,264 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Frente.Game
+{
+    /// <summary>
+    /// Galería de modelos: lee el índice que escribe tools/blender/exportar_galeria.py
+    /// (Resources/Galeria/catalogo_*.txt) con los clips, armas, piezas, soldados y edificios exportados.
+    /// </summary>
+    public sealed class GaleriaCatalogo
+    {
+        public sealed class Clip
+        {
+            public string Nombre;
+            public string Lote;
+            public int Fotogramas;
+            public bool Bucle;
+            public bool Torso;
+            public readonly List<KeyValuePair<int, string>> Eventos = new List<KeyValuePair<int, string>>();
+            public readonly List<string> Nodos = new List<string>();
+            public float Duracion { get { return Mathf.Max(1, Fotogramas) / 30f; } }
+        }
+
+        public sealed class Arma
+        {
+            public string Clave;
+            public string Familia;
+            public string Nombre;
+            public float Largo;
+        }
+
+        public sealed class Edificio
+        {
+            public string Clave;
+            public string Grupo;
+        }
+
+        public readonly Dictionary<string, Clip> Clips = new Dictionary<string, Clip>();
+        public readonly List<Clip> OrdenClips = new List<Clip>();
+        public readonly List<Arma> Armas = new List<Arma>();
+        public readonly List<Edificio> Edificios = new List<Edificio>();
+        public readonly List<string> Soldados = new List<string>();
+        /// <summary>Nodo animado → recurso de su malla en Galeria/Piezas (se prefiere el lote 03, el de las familias de armas).</summary>
+        public readonly Dictionary<string, string> Piezas = new Dictionary<string, string>();
+        public readonly HashSet<string> Nodos = new HashSet<string>();
+
+        public bool Vacio { get { return Clips.Count == 0 || Soldados.Count == 0; } }
+
+        public static GaleriaCatalogo Cargar()
+        {
+            GaleriaCatalogo c = new GaleriaCatalogo();
+            TextAsset[] files = Resources.LoadAll<TextAsset>("Galeria");
+            if (files == null) return c;
+            foreach (TextAsset f in files)
+                if (f != null && f.name.StartsWith("catalogo")) c.Leer(f.text);
+            return c;
+        }
+
+        private void Leer(string text)
+        {
+            foreach (string raw in text.Split('\n'))
+            {
+                string line = raw.Trim();
+                if (line.Length == 0) continue;
+                string[] p = line.Split('|');
+                switch (p[0])
+                {
+                    case "CLIP":
+                        if (p.Length < 8) break;
+                        Clip clip = new Clip { Nombre = p[1], Lote = p[2], Fotogramas = Entero(p[3]), Bucle = p[4] == "1", Torso = p[5] == "torso" };
+                        foreach (string ev in p[6].Split(','))
+                        {
+                            int colon = ev.IndexOf(':');
+                            if (colon > 0) clip.Eventos.Add(new KeyValuePair<int, string>(Entero(ev.Substring(0, colon)), ev.Substring(colon + 1)));
+                        }
+                        foreach (string n in p[7].Split(';'))
+                            if (n.Length > 0) { clip.Nodos.Add(n); Nodos.Add(n); }
+                        if (!Clips.ContainsKey(clip.Nombre)) OrdenClips.Add(clip);
+                        Clips[clip.Nombre] = clip;
+                        break;
+                    case "ARMA":
+                        if (p.Length < 5) break;
+                        Armas.Add(new Arma { Clave = p[1], Familia = p[2], Nombre = p[3], Largo = Real(p[4]) });
+                        break;
+                    case "EDIF":
+                        if (p.Length < 3) break;
+                        Edificios.Add(new Edificio { Clave = p[1], Grupo = p[2] });
+                        break;
+                    case "SOLD":
+                        if (p.Length >= 2 && !Soldados.Contains(p[1])) Soldados.Add(p[1]);
+                        break;
+                    case "PIEZA":
+                        if (p.Length < 4) break;
+                        string prev;
+                        if (!Piezas.TryGetValue(p[1], out prev) || p[2] == "03") Piezas[p[1]] = p[3];
+                        Nodos.Add(p[1]);
+                        break;
+                }
+            }
+        }
+
+        private static int Entero(string s)
+        {
+            int v;
+            return int.TryParse(s, out v) ? v : 0;
+        }
+
+        private static float Real(string s)
+        {
+            float v;
+            return float.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v) ? v : 0f;
+        }
+    }
+
+    /// <summary>
+    /// Un soldado exportado con sus clips de Blender. Los clips usan animación «Legacy»: cada uno mueve el rig
+    /// (Fusilero_Rig/…) y los nodos de atrezo hermanos (Fusil, Peine, Pistola…). Un nodo que el clip activo no
+    /// mueve se oculta, para que no quede a la vista lo que dejó el clip anterior.
+    /// </summary>
+    public sealed class GaleriaMuneco
+    {
+        public readonly GameObject Raiz;
+        public readonly GameObject Modelo;
+        public readonly Animation Anim;
+        public readonly Transform Cabeza;
+        public readonly Transform Columna;
+        public readonly Dictionary<string, Transform> Nodos = new Dictionary<string, Transform>();
+        public readonly List<Renderer> RenderCabeza = new List<Renderer>();
+        private readonly GaleriaCatalogo cat;
+        private readonly HashSet<string> movidos = new HashSet<string>();
+        private readonly List<string> nombres = new List<string>();
+
+        public GaleriaMuneco(GaleriaCatalogo catalogo, string soldado, Transform padre)
+        {
+            cat = catalogo;
+            Raiz = new GameObject("Soldado " + soldado);
+            Raiz.transform.SetParent(padre, false);
+            GameObject prefab = Resources.Load<GameObject>("Galeria/Soldados/" + soldado);
+            Modelo = prefab != null ? Object.Instantiate(prefab, Raiz.transform) : new GameObject("Sin modelo");
+            if (prefab == null) Modelo.transform.SetParent(Raiz.transform, false);
+            Modelo.transform.localPosition = Vector3.zero;
+            Modelo.transform.localRotation = Quaternion.identity;
+            Cabeza = Buscar(Modelo.transform, "Head");
+            Columna = Buscar(Modelo.transform, "Spine");
+            foreach (Renderer r in Modelo.GetComponentsInChildren<Renderer>(true))
+            {
+                string n = r.gameObject.name;
+                if (n.Contains("Cabeza") || n.Contains("Tocado") || n.Contains("Casco") || n.Contains("Gorr")) RenderCabeza.Add(r);
+            }
+            foreach (string nodo in cat.Nodos)
+            {
+                GameObject g = new GameObject(nodo);
+                g.transform.SetParent(Modelo.transform, false);
+                g.transform.localScale = Vector3.zero;
+                Nodos[nodo] = g.transform;
+            }
+            Anim = Modelo.GetComponent<Animation>();
+            if (Anim == null) Anim = Modelo.AddComponent<Animation>();
+            Anim.playAutomatically = false;
+            Anim.cullingType = AnimationCullingType.AlwaysAnimate;
+            foreach (GaleriaCatalogo.Clip c in cat.OrdenClips) Anadir(c);
+        }
+
+        /// <summary>Pone en un nodo la malla de su pieza exportada (balas, peines, granadas, herramientas…).</summary>
+        public void PiezaEnNodo(string nodo)
+        {
+            Transform t;
+            string recurso;
+            if (!Nodos.TryGetValue(nodo, out t) || !cat.Piezas.TryGetValue(nodo, out recurso)) return;
+            if (t.childCount > 0) return;
+            Colgar(Resources.Load<GameObject>("Galeria/Piezas/" + recurso), t);
+        }
+
+        public void VaciarNodo(string nodo)
+        {
+            Transform t;
+            if (!Nodos.TryGetValue(nodo, out t)) return;
+            for (int i = t.childCount - 1; i >= 0; i--) Object.Destroy(t.GetChild(i).gameObject);
+        }
+
+        /// <summary>
+        /// Cuelga un modelo exportado de un nodo animado. Blender guarda la conversión de ejes en los objetos raíz
+        /// del FBX; dentro de un nodo que ya la lleva por la animación, esos hijos van en identidad.
+        /// </summary>
+        public static GameObject Colgar(GameObject prefab, Transform nodo)
+        {
+            if (prefab == null) return null;
+            GameObject g = Object.Instantiate(prefab, nodo);
+            g.transform.localPosition = Vector3.zero;
+            g.transform.localRotation = Quaternion.identity;
+            g.transform.localScale = Vector3.one;
+            for (int i = 0; i < g.transform.childCount; i++)
+            {
+                Transform k = g.transform.GetChild(i);
+                k.localPosition = Vector3.zero;
+                k.localRotation = Quaternion.identity;
+                k.localScale = Vector3.one;
+            }
+            foreach (Collider c in g.GetComponentsInChildren<Collider>(true)) Object.Destroy(c);
+            return g;
+        }
+
+        private void Anadir(GaleriaCatalogo.Clip c)
+        {
+            AnimationClip clip = null;
+            AnimationClip[] found = Resources.LoadAll<AnimationClip>("Galeria/Clips/" + c.Nombre);
+            if (found != null)
+                foreach (AnimationClip a in found)
+                    if (a != null && !a.name.StartsWith("__preview")) { clip = a; break; }
+            if (clip == null) return;
+            clip.legacy = true;
+            Anim.AddClip(clip, c.Nombre);
+            AnimationState st = Anim[c.Nombre];
+            if (st == null) return;
+            st.wrapMode = c.Bucle ? WrapMode.Loop : WrapMode.ClampForever;
+            if (c.Torso)
+            {
+                st.layer = 1;
+                if (Columna != null) st.AddMixingTransform(Columna, true);
+                foreach (string n in c.Nodos)
+                {
+                    Transform t;
+                    if (Nodos.TryGetValue(n, out t)) st.AddMixingTransform(t, true);
+                }
+            }
+            nombres.Add(c.Nombre);
+        }
+
+        public bool Tiene(string clip) { return clip != null && Anim[clip] != null; }
+
+        /// <summary>Oculta lo que ningún clip activo mueve. Se llama en LateUpdate, después del muestreo.</summary>
+        public void Ocultar()
+        {
+            movidos.Clear();
+            foreach (string n in nombres)
+            {
+                AnimationState st = Anim[n];
+                if (st == null || !st.enabled || st.weight <= 0.001f) continue;
+                GaleriaCatalogo.Clip c;
+                if (cat.Clips.TryGetValue(n, out c)) foreach (string nodo in c.Nodos) movidos.Add(nodo);
+            }
+            foreach (KeyValuePair<string, Transform> kv in Nodos)
+                if (!movidos.Contains(kv.Key)) kv.Value.localScale = Vector3.zero;
+        }
+
+        public bool Visible(string nodo)
+        {
+            Transform t;
+            return nodo != null && Nodos.TryGetValue(nodo, out t) && t.localScale.x > 0.01f;
+        }
+
+        public static Transform Buscar(Transform t, string nombre)
+        {
+            if (t == null) return null;
+            if (t.name == nombre) return t;
+            for (int i = 0; i < t.childCount; i++)
+            {
+                Transform r = Buscar(t.GetChild(i), nombre);
+                if (r != null) return r;
+            }
+            return null;
+        }
+    }
+}

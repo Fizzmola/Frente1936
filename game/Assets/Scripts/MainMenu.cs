@@ -65,7 +65,7 @@ namespace Frente.Game
 
         private void Update()
         {
-            if (!session.InMenu) return;
+            if (!session.InMenu || Galeria.Activa) return;
             if (Input.GetKeyDown(KeyCode.Escape) && page != Page.Home && !SettingsPanel.Capturing)
             {
                 Look.PlayBack();
@@ -76,6 +76,7 @@ namespace Frente.Game
         private void OnGUI()
         {
             if (!session.InMenu && session.Sim != null) return;
+            if (Galeria.Activa) return;
             Look.Styles();
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
@@ -550,6 +551,15 @@ namespace Frente.Game
             if (Look.Button(new Rect(r.x, r.y + 378f, 380f, 44f), "Campo de pruebas plano (L0)")) StartDrill(session.TrainingScenario(GameSession.FlatRangeFile));
             Look.Text(new Rect(r.x + 396f, r.y + 378f, r.width - 396f, 44f),
                 "Muro, parapeto, escalón, ventana, puerta y rampa de medidas fijas detrás de la línea de tiro. " + Keys.Name(Act.Spectate) + " para observar y F6, F7, F8 o F10 para las cámaras.",
+                Look.Tiny, Look.PaperDim);
+            // Galería: llano sin enemigos con los edificios, soldados, armas y animaciones exportados de Blender.
+            if (Look.Button(new Rect(r.x, r.y + 434f, 380f, 44f), "Galería de modelos (sin enemigos)"))
+            {
+                string error = Galeria.Abrir(session);
+                if (error != null) session.Say(error);
+            }
+            Look.Text(new Rect(r.x + 396f, r.y + 434f, r.width - 396f, 44f),
+                "Todas las armas, soldados, edificios y animaciones en un llano. F1 muestra los controles y Esc vuelve aquí.",
                 Look.Tiny, Look.PaperDim);
         }
 
