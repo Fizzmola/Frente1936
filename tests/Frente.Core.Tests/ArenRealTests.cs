@@ -195,6 +195,19 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
+        public void SePasaPorDebajoDelArcoEntreLaIglesiaYLaCalleDelSol()
+        {
+            World w = Town.Value.CreateWorld();
+            int[] path = new Pathfinder(w).Find(w.NearestFree(291, 301, 1), w.NearestFree(299, 315, 1), 1);
+            Assert.NotEmpty(path);
+            // En línea recta son 16 m; rodeando la manzana, bastante más del doble.
+            double walked = 0;
+            for (int i = 1; i < path.Length; i++)
+                walked += Math.Sqrt(Math.Pow(w.CellX(path[i]) - w.CellX(path[i - 1]), 2) + Math.Pow(w.CellY(path[i]) - w.CellY(path[i - 1]), 2));
+            Assert.True(walked < 30, "el pasadizo no se cruza: rodeo de " + walked + " m");
+        }
+
+        [Fact]
         public void LasCallesNoTienenEscalones()
         {
             World w = Town.Value.CreateWorld();

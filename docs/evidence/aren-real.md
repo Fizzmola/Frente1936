@@ -17,6 +17,7 @@ El año del Catastro es aproximado en las casas antiguas: muchas figuran con la 
 - **Calles:** el relieve de 5 m dejaba jorobas y escalones, y las casas con puerta metían su suelo llano en la calle. Ahora la calle se alisa a lo largo y se descartan las casas que dejarían más de 1,05 m de salto. El firme ya no cambia a trozos: casco empedrado y carretera de tierra.
 - **Castillo:** dos zonas sobre la cresta, como las describe J. Bolòs en la [Catalunya Romànica](https://www.enciclopedia.cat/catalunya-romanica/castell-dareny-de-noguera): recinto de poniente con torre de 10,5 × 5,5 m y cisterna, y muralla de levante con bestorre junto a San Martín, del que queda el muro de poniente. Medidas y grosores, de esa fuente; posición, leída en la ortofoto; alturas trozo a trozo y pasos abiertos, inventados. Según la fuente, hacia 1875 ya estaba destruido.
 - **Ladera y afueras:** roca, bosque y campos salen de la ortofoto PNOA actual; los bancales de poniente y los campos donde hoy hay barrios nuevos, del vuelo de 1956. No hay foto aérea de 1936: el bosque de entonces era seguramente menor.
+- **Pasadizo de la Calle del Sol:** la boca sur estaba tapiada por un cuerpo bajo del Catastro; ahora se cruza. Se detectó comparando a ojo con Street View (solo consulta: no se copia ni se calca nada de Google).
 - **Sexto sector, Castillo.** Para equilibrarlo, los bandos despliegan en x = 40 y x = 440.
 
 ## Qué cambia en el núcleo
@@ -29,9 +30,9 @@ El año del Catastro es aproximado en las casas antiguas: muchas figuran con la 
 
 ## Comprobado
 
-- Pruebas del núcleo: 330/330 (23 de `ArenRealTests`). CompileCheck: 0 errores y 0 avisos.
+- Pruebas del núcleo: 331/331 (24 de `ArenRealTests`). CompileCheck: 0 errores y 0 avisos.
 - Compilación con Unity 6000.3.23f1: 0 errores. Partida abierta sin excepciones, con capturas de calles, plazas, iglesia e interiores.
-- 32 batallas de bots, semillas 1 a 32: 16–15 y un empate. Atasco medio del 9 %. Todas acaban por tiempo.
+- 32 batallas de bots, semillas 1 a 32: 19–13. Atasco medio del 9 %. Todas acaban por tiempo.
 - 1920 × 1080, primera persona, 30 s, RTX 4080 SUPER: 6,6 ms de media y 11,6 ms el p99 (antes de la revisión, 6,1 y 10,4). La Vega, igual: 8,3 y 13,0 ms.
 
 ## Pendiente

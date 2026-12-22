@@ -31,6 +31,7 @@ PASO = 2                     # rejilla del núcleo
 PLANTA, BAJA = 2.9, 3.3      # altura estimada por piso
 CASAS = 26
 CERRADAS = [(70.35, 161.7), (358.6, 315.95), (184.406, 212.838)]  # puertas a las que no se llega andando, según el núcleo
+BAJO_ARCO = [(296.3, 311.1)]   # cuerpos del Catastro que en realidad se cruzan por debajo: la boca sur del pasadizo a la Calle del Sol
 PUERTA = 1.9
 LLANO = 2.85                 # diagonal de una casilla: así ningún punto de dentro interpola con la ladera
 DESTINO = Path(__file__).resolve().parent.parent / "game/Assets/StreamingAssets/Scenarios"
@@ -290,7 +291,7 @@ def main():
             continue
         pisos = e["plantas"] or 0
         alt = [cota(x, y) - cero for x, y in p]
-        tipo = e.get("especial") or ("pasadizo" if e.get("pasadizo") else "")
+        tipo = e.get("especial") or ("pasadizo" if e.get("pasadizo") or any(math.dist(q, (sum(x for x, _ in p) / len(p), sum(y for _, y in p) / len(p))) < 0.5 for q in BAJO_ARCO) else "")
         alza = 7.5 if tipo == "iglesia" and pisos < 2 else 9.0 if tipo == "iglesia" else 18.5 if tipo == "campanario" else 2.6 if pisos < 1 else BAJA + (pisos - 1) * PLANTA
         q = azar.random()
         estilo = "silleria" if tipo == "iglesia" else "campanario" if tipo == "campanario" else "corral" if pisos < 1 or (area(p) < 40 and pisos < 2) \
