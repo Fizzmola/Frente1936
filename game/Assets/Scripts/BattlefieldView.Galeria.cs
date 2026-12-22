@@ -67,24 +67,36 @@ namespace Frente.Game
                 Material surface = segment.Kind == "path" ? galeriaDirt : galeriaCobbles;
                 streets.Add(session.ToWorld(segment.Ax, segment.Ay));
                 streets.Add(session.ToWorld(segment.Bx, segment.By));
-                float orilla = 0.55f;
-                if (orilla > 0f)
-                {
-                    StreetSegment ancho = new StreetSegment(segment.Ax, segment.Ay, segment.Bx, segment.By, segment.Width + orilla, segment.Kind)
-                    { JoinStart = segment.JoinStart, JoinEnd = segment.JoinEnd };
-                    Static(Shapes.Ribbon(world, ancho, 0.007f), Vector3.zero, Quaternion.identity, Vector3.one, verge);
-                }
-                Static(Shapes.Ribbon(world, segment, 0.015f), Vector3.zero, Quaternion.identity, Vector3.one, surface);
-                if (segment.JoinEnd) StreetJoint(segment.Bx, segment.By, (float)segment.Width, surface);
+                // Sin disco en las uniones: cada tramo llega hasta la unión y se alarga lo justo para cerrar
+                // la esquina de fuera del codo (medio ancho por la tangente de medio ángulo).
+                double ux = segment.Bx - segment.Ax, uy = segment.By - segment.Ay, len = System.Math.Max(0.01, System.Math.Sqrt(ux * ux + uy * uy));
+                ux /= len; uy /= len;
+                double e0 = segment.JoinStart ? JointReach(world, segment, true, ux, uy) : 0.0;
+                double e1 = segment.JoinEnd ? JointReach(world, segment, false, ux, uy) : 0.0;
+                double ax = segment.Ax - ux * e0, ay = segment.Ay - uy * e0, bx = segment.Bx + ux * e1, by = segment.By + uy * e1;
+                StreetSegment ancho = new StreetSegment(ax, ay, bx, by, segment.Width + 0.55, segment.Kind);
+                Static(Shapes.Ribbon(world, ancho, 0.007f), Vector3.zero, Quaternion.identity, Vector3.one, verge);
+                StreetSegment firme = new StreetSegment(ax, ay, bx, by, segment.Width, segment.Kind);
+                Static(Shapes.Ribbon(world, firme, 0.015f), Vector3.zero, Quaternion.identity, Vector3.one, surface);
             }
         }
 
-        /// <summary>Disco que cierra la unión de dos tramos: radio de medio ancho, el mismo que comprueban las pruebas.</summary>
-        private void StreetJoint(double x, double y, float width, Material surface)
+        /// <summary>Cuánto alargar un tramo en una unión para cerrar el codo con el tramo vecino de la cadena.</summary>
+        private static double JointReach(World world, StreetSegment s, bool start, double ux, double uy)
         {
-            Vector3 at = session.ToWorld(x, y);
-            // Solo el firme, casi a ras de la cinta: con el disco de la orilla se leía como una glorieta.
-            Static(Shapes.Disc, at + Vector3.up * 0.011f, Quaternion.identity, new Vector3(width, 0.008f, width), surface);
+            double jx = start ? s.Ax : s.Bx, jy = start ? s.Ay : s.By;
+            foreach (StreetSegment o in world.Streets)
+            {
+                if (o == s) continue;
+                bool other = start ? (System.Math.Abs(o.Bx - jx) < 0.01 && System.Math.Abs(o.By - jy) < 0.01)
+                                   : (System.Math.Abs(o.Ax - jx) < 0.01 && System.Math.Abs(o.Ay - jy) < 0.01);
+                if (!other) continue;
+                double vx = o.Bx - o.Ax, vy = o.By - o.Ay, l = System.Math.Max(0.01, System.Math.Sqrt(vx * vx + vy * vy));
+                double cos = System.Math.Max(-1.0, System.Math.Min(1.0, (ux * vx + uy * vy) / l));
+                double half = System.Math.Acos(cos) / 2.0;
+                return System.Math.Min(s.Width / 2.0, s.Width / 2.0 * System.Math.Tan(half) + 0.1);
+            }
+            return 0.0;
         }
 
         private Material galeriaCobbles, galeriaDirt;
