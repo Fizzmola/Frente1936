@@ -1,0 +1,21 @@
+== Expulsión de la vaina (primera persona, fusiles) ==
+Antes de P2-13, HeldWeapon la sacaba en Sight + (0,02; -0,01; 0,06). El cajón (acero) acaba en z = 0,13.
+Fusil Mauser modelo 1893                      antes (0.020, 0.029, 0.240) a 3.5° de la línea de mira | ahora (0.020, 0.029, 0.240) a 3.5° | sobre el cajón: NO
+Fusil Mosin-Nagant 1891                       antes (0.020, 0.029, 0.240) a 3.5° de la línea de mira | ahora (0.020, 0.029, 0.240) a 3.5° | sobre el cajón: NO
+Mosquetón del sanitario (fusil corto)         antes (0.020, 0.029, 0.240) a 3.5° de la línea de mira | ahora (0.020, 0.029, 0.240) a 3.5° | sobre el cajón: NO
+Fusil de cerrojo con visor (provisional)      antes (0.020, 0.029, 0.240) a 3.5° de la línea de mira | ahora (0.020, 0.029, 0.240) a 3.5° | sobre el cajón: NO
+Carabina de palanca (aproximación)            antes (0.020, 0.024, 0.220) a 3.7° de la línea de mira | ahora (0.020, 0.024, 0.220) a 3.7° | sobre el cajón: NO
+Escopeta de corredera (aproximación)          antes (0.020, 0.023, 0.160) a 4.4° de la línea de mira | ahora (0.020, 0.023, 0.160) a 4.4° | sobre el cajón: NO
+
+== Mano derecha sobre la bola de la manilla durante el ciclo del cerrojo ==
+Fusil Mauser modelo 1893                      con el cerrojo en marcha, a 28.6 mm de la bola como mucho (0.783 s); salto mayor de la mano en un fotograma a 60 Hz: 78.1 mm (0.233 s)  (> 5 mm o salto > 20 mm)
+Fusil Mosin-Nagant 1891                       con el cerrojo en marcha, a 28.6 mm de la bola como mucho (0.783 s); salto mayor de la mano en un fotograma a 60 Hz: 78.1 mm (0.233 s)  (> 5 mm o salto > 20 mm)
+Mosquetón del sanitario (fusil corto)         con el cerrojo en marcha, a 28.6 mm de la bola como mucho (0.783 s); salto mayor de la mano en un fotograma a 60 Hz: 78.1 mm (0.233 s)  (> 5 mm o salto > 20 mm)
+Fusil de cerrojo con visor (provisional)      con el cerrojo en marcha, a 28.6 mm de la bola como mucho (0.783 s); salto mayor de la mano en un fotograma a 60 Hz: 78.1 mm (0.233 s)  (> 5 mm o salto > 20 mm)
+
+== Peine de cinco cartuchos (recarga al 55 %) ==
+Fusil Mauser modelo 1893                      latón 0.010 (x) × 0.055 (y) × 0.050 (z) m → cartuchos DE PIE; mano izquierda -4.0 mm sobre el peine al 30 %
+Fusil Mosin-Nagant 1891                       latón 0.010 (x) × 0.055 (y) × 0.050 (z) m → cartuchos DE PIE; mano izquierda -4.0 mm sobre el peine al 30 %
+Mosquetón del sanitario (fusil corto)         latón 0.010 (x) × 0.055 (y) × 0.050 (z) m → cartuchos DE PIE; mano izquierda -4.0 mm sobre el peine al 30 %
+
+RESULTADO: 13 comprobaciones fuera de lo esperado

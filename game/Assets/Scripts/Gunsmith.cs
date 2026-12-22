@@ -17,6 +17,8 @@ namespace Frente.Game
         public Vector3 Muzzle;
         /// <summary>Punto del alza por el que se apunta, en coordenadas del arma.</summary>
         public Vector3 Sight;
+        /// <summary>P2-13: ventana de expulsión, en coordenadas del arma. De aquí sale la vaina en primera persona.</summary>
+        public Vector3 Ejection;
         public Vector3 RightHand;
         public Vector3 LeftHand;
         /// <summary>Donde agarra la mano para cargar: cargador, peine o palanca.</summary>
@@ -304,6 +306,8 @@ namespace Frente.Game
                 default: Smg(plan, model == Mp28); break;
             }
             plan.Points.Model = model;
+            // P2-13: los modelos sin ventana propia conservan el punto de antes, junto al alza.
+            if (plan.Points.Ejection == Vector3.zero) plan.Points.Ejection = plan.Points.Sight + new Vector3(0.02f, -0.01f, 0.06f);
             plans[model] = plan;
             return plan;
         }
@@ -365,6 +369,9 @@ namespace Frente.Game
             g.BoltAction = true;
             g.Muzzle = new Vector3(0f, 0.014f, muzzle);
             g.Sight = new Vector3(0f, 0.039f, 0.18f);
+            // P2-13: la vaina sale por arriba y a la derecha del cajón, delante de la cara del cerrojo abierto
+            // (z = -0,025) y detrás de la recámara. Antes salía 21 cm más adelante, sobre el alza y el guardamanos.
+            g.Ejection = new Vector3(0.014f, 0.028f, 0.03f);
             g.RightHand = new Vector3(0.01f, -0.045f, -0.085f);
             g.LeftHand = new Vector3(0f, -0.03f, carbine ? 0.24f : 0.29f);
             g.BoltHand = new Vector3(0.066f, 0.002f, -0.061f);
@@ -401,6 +408,8 @@ namespace Frente.Game
             g.Lever = true;
             g.Muzzle = new Vector3(0f, 0.012f, 0.56f);
             g.Sight = new Vector3(0f, 0.034f, 0.16f);
+            // P2-13: expulsión por arriba del cajón.
+            g.Ejection = new Vector3(0.006f, 0.03f, 0.03f);
             g.RightHand = new Vector3(0.01f, -0.05f, -0.075f);
             g.LeftHand = new Vector3(0f, -0.03f, 0.24f);
             g.BoltHand = new Vector3(0f, -0.068f, -0.035f);
@@ -433,6 +442,8 @@ namespace Frente.Game
             g.Pump = true;
             g.Muzzle = new Vector3(0f, 0.016f, 0.74f);
             g.Sight = new Vector3(0f, 0.033f, 0.1f);
+            // P2-13: ventana en el costado derecho del cajón.
+            g.Ejection = new Vector3(0.024f, 0.012f, 0.05f);
             g.RightHand = new Vector3(0.01f, -0.05f, -0.085f);
             g.LeftHand = new Vector3(0f, -0.04f, 0.32f);
             g.BoltHand = new Vector3(0.024f, 0.004f, 0.03f);
@@ -614,6 +625,7 @@ namespace Frente.Game
             g.Model = model;
             g.Muzzle = p.Muzzle;
             g.Sight = p.Sight;
+            g.Ejection = p.Ejection;
             g.RightHand = p.RightHand;
             g.LeftHand = p.LeftHand;
             g.MagHand = p.MagHand;
