@@ -225,8 +225,8 @@ namespace Frente.Game
         {
             Transform fusil, der = Buscar(Modelo.transform, "RightHand"), izq = Buscar(Modelo.transform, "LeftHand");
             if (der == null || izq == null || !Nodos.TryGetValue("Fusil", out fusil) || fusil.localScale.x < 0.01f) return;
-            PalmaDer = der.InverseTransformPoint(DelArma(fusil, new Vector3(0.026f, -0.078f, -0.06f)));
-            PalmaIzq = izq.InverseTransformPoint(DelArma(fusil, new Vector3(-0.042f, -0.023f, 0.163f)));
+            PalmaDer = der.InverseTransformPoint(DelArma(fusil, new Vector3(0.026f, -0.063f, -0.044f)));
+            PalmaIzq = izq.InverseTransformPoint(DelArma(fusil, new Vector3(0.002f, -0.049f, 0.202f)));
             HayPalmas = true;
         }
 
