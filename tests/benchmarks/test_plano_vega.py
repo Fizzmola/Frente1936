@@ -89,6 +89,22 @@ class Dibujo(unittest.TestCase):
         crudo = zlib.decompress(datos[41:41 + largo])
         self.assertEqual(len(crudo), alto * (1 + ancho * 3))
 
+    def test_zonas_de_la_propuesta(self):
+        lista = pv.leer_zonas(str(RAIZ / "docs" / "evidence" / "p4-01" / "zonas_propuesta.txt"))
+        self.assertEqual(sorted({z[0] for z in lista}), ["Z1", "Z2", "Z3", "Z4", "Z5", "Z6", "Z7"])
+        escena = pv.Escena(pv.leer(str(CONQUISTA)))
+        # Las casas nuevas de Z1 y la fuente de Z2 caen en terreno libre: ni casas ni calles debajo.
+        for ident, x, y, sx, sy, _ in lista:
+            if ident not in ("Z1", "Z2"):
+                continue
+            for c in escena.casas:
+                self.assertFalse(c[0] < x + sx and c[2] > x and c[1] < y + sy and c[3] > y, (ident, x, y, c[:4]))
+            for ax, ay, bx, by, anchura, _, _ in escena.calles:
+                for i in range(21):
+                    px, py = ax + (bx - ax) * i / 20, ay + (by - ay) * i / 20
+                    fuera = max(x - px, 0, px - x - sx) + max(y - py, 0, py - y - sy)
+                    self.assertGreater(fuera, anchura / 2, (ident, x, y, ax, ay, bx, by))
+
     def test_texto_sin_acentos(self):
         self.assertEqual(pv.plano("Pasaje de la Labor · Huerta Ñ"), "PASAJE DE LA LABOR   HUERTA N")
 

@@ -1,12 +1,14 @@
 """Plano de trabajo de Pueblo de la Vega (P4-01), generado desde el escenario.
 
-Uso: py -3 -I tools/plano_vega.py <escenario> <salida.png> [--titulo TEXTO]
+Uso: py -3 -I tools/plano_vega.py <escenario> <salida.png> [--titulo TEXTO] [--zonas ARCHIVO]
 
 Lee el escenario y sus 'include' (vega_layout.inc) y dibuja, norte arriba y a escala:
 - calles con su anchura real (calzada, caminos, umbrales e interiores), casas con sus puertas y muros;
 - objetivos, líneas de despliegue, fases y apariciones de la Ofensiva, camiones y desembarcos;
 - curvas de nivel cada metro y, en rojo rayado, las casillas de la rejilla de 2 m del núcleo con más de 30°;
-- los puntos conflictivos conocidos (PUNTOS), numerados, y la puerta movida en P3-09.
+- los puntos conflictivos conocidos (PUNTOS), numerados, y la puerta movida en P3-09;
+- con --zonas, rectángulos de propuesta discontinuos ('ID x y ancho fondo texto' por línea, # comenta). Son un
+  dibujo encima del plano: el escenario no cambia.
 
 El relieve se recalcula con el mismo algoritmo que World.SetRelief y World.TerraceHouses: mesetas combinadas por
 el máximo y una terraza plana por casa, guardada en float32. No admite 'symmetry'. Imprime en la salida estándar
@@ -41,7 +43,7 @@ COL = {
     "cover": (206, 204, 196), "barricada": (200, 40, 30), "sacos": (150, 110, 40),
     "breakable": (226, 124, 36), "valla": (226, 204, 60), "talud": (205, 32, 32),
     "objetivo": (112, 56, 146), "bando0": (176, 46, 36), "bando1": (36, 62, 140),
-    "ruta": (24, 24, 24), "panel": (224, 219, 200), "aviso": (180, 28, 28),
+    "ruta": (24, 24, 24), "panel": (224, 219, 200), "aviso": (180, 28, 28), "zona": (0, 112, 64),
 }
 
 FONT = {
@@ -631,6 +633,33 @@ def marcas(lz):
         lz.etiqueta(*xy(x, y), nombre, COL["road"] if nombre in ("RONDA", "CALLE ESTE") else COL["muted"], 1, COL["path"])
 
 
+def leer_zonas(ruta):
+    """Zonas de propuesta: 'ID x y ancho fondo texto libre' por línea."""
+    out = []
+    with open(ruta, encoding="utf-8-sig") as f:
+        for raw in f.read().splitlines():
+            w = raw.split("#")[0].split()
+            if w:
+                out.append((w[0], float(w[1]), float(w[2]), float(w[3]), float(w[4]), " ".join(w[5:])))
+    return out
+
+
+def dibujar_zonas(lz, lista):
+    for ident, x, y, sx, sy, _ in lista:
+        x0, y0 = xy(x, y)
+        x1, y1 = xy(x + sx, y + sy)
+        x1, y1 = max(x1, x0 + 3), max(y1, y0 + 3)
+        for a, b, c, d in ((x0, y0, x1, y0), (x0, y1, x1, y1), (x0, y0, x0, y1), (x1, y0, x1, y1)):
+            lz.linea(a, b, c, d, COL["zona"], 2, 4)
+    vistos = set()
+    for ident, x, y, sx, sy, _ in lista:
+        if ident in vistos:
+            continue
+        vistos.add(ident)
+        cx, cy = xy(x + sx / 2, y)
+        lz.etiqueta(cx, cy - 9, ident, COL["zona"], 1, (255, 255, 255))
+
+
 def marco_mapa(lz, escena):
     w, h = escena.ancho, escena.alto
     lz.marco(MX - 2, MY - 2, MX + w * K + 2, MY + h * K + 2, COL["ink"], 2)
@@ -711,7 +740,7 @@ def panel(lz, escena, grupos_talud, tal, titulo):
     lz.texto(x, y + 24, "TOOLS/PLANO_VEGA.PY", COL["muted"])
 
 
-def dibujar(ruta, salida, titulo=None):
+def dibujar(ruta, salida, titulo=None, zonas_propuesta=None):
     escena = Escena(leer(ruta))
     relieve = Relieve(escena)
     tal, zonas = resumen_taludes(escena, relieve)
@@ -737,6 +766,9 @@ def dibujar(ruta, salida, titulo=None):
     recorridos(lz, escena)
     sectores(lz, escena)
     marcas(lz)
+    if zonas_propuesta:
+        dibujar_zonas(lz, zonas_propuesta)
+        lz.texto(MX - 10, 84, "EN VERDE DISCONTINUO: ZONAS DE LA PROPUESTA P4-01. EL ESCENARIO NO CAMBIA.", COL["zona"])
     marco_mapa(lz, escena)
     panel(lz, escena, zonas, tal, titulo)
     lz.png(salida)
@@ -748,8 +780,9 @@ def main(argv=None):
     p.add_argument("escenario")
     p.add_argument("salida")
     p.add_argument("--titulo")
+    p.add_argument("--zonas", help="archivo de zonas de propuesta, dibujadas encima sin tocar el escenario")
     a = p.parse_args(argv)
-    escena, _, tal, zonas = dibujar(a.escenario, a.salida, a.titulo)
+    escena, _, tal, zonas = dibujar(a.escenario, a.salida, a.titulo, leer_zonas(a.zonas) if a.zonas else None)
     print("%s: %d casas, %d puertas, %d calles, %d objetivos" % (
         os.path.basename(a.escenario), len(escena.casas), sum(len(c[4]) for c in escena.casas), len(escena.calles), len(escena.sectores)))
     print("Taludes de mas de %d grados: %d casillas en %d zonas" % (UMBRAL_TALUD, len(tal), len(zonas)))
