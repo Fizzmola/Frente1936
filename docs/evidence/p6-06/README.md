@@ -9,6 +9,9 @@ Rama `task/P6-06-guardado`, creada desde `5a487a6` (candidata P2). Sin push ni i
 | `90a9fee` | Prueba de ida y vuelta en 15 combinaciones de escenario y semilla, y guardado de referencia del formato 17 (`tests/Frente.Core.Tests/Saves/tramo_casa_f17.save`, generado con `5a487a6`) |
 | `a65a3f7` | Formato 18: la huella cubre también el escenario, se rechazan datos sobrantes tras el estado, se aceptan saltos de línea CRLF y una versión desconocida se rechaza con su motivo |
 | `91f87d4` | `GameSession`: los errores de permiso al guardar o cargar muestran el aviso en lugar de lanzar una excepción en `Update` |
+| `0cb1576` | `SaveFile` (núcleo, sin Unity): reemplazo atómico del archivo y recuperación de un `.nuevo` válido, con `SaveFileTests` |
+| `0864dcc` | `GameSession` usa `SaveFile`: F5 ya no borra el guardado antes de renombrar el nuevo; F9 y el menú recuperan el `.nuevo` |
+| `00f324e` | Corrige el comentario de `SaveCompatibilityTests` sobre quién controla a cada soldado |
 
 ## 1. Cómo funciona el guardado
 
@@ -22,7 +25,7 @@ Rama `task/P6-06-guardado`, creada desde `5a487a6` (candidata P2). Sin push ni i
 - No se guarda:
   - el historial de sucesos (`Sim.Events`), por diseño;
   - `Intent.Jump`, que es una pulsación. En el juego `SubmitIntent` va justo antes de `Step`, así que entre dos pasos nunca queda un salto pendiente;
-  - quién controla a cada soldado sí se guarda (`ControllerId`), pero el juego lo devuelve a la IA al cargar y abre el despliegue. El comentario de `SaveCompatibilityTests` que dice lo contrario es inexacto;
+  - quién controla a cada soldado sí se guarda (`ControllerId`), pero el juego lo devuelve a la IA al cargar y abre el despliegue. El comentario de `SaveCompatibilityTests` que decía lo contrario está corregido en `00f324e`;
   - en el juego, la línea previa con el bando del jugador sí se guarda, pero el recuento de la partida (`Tally`: bajas, disparos y aciertos del jugador) empieza de cero al cargar. El historial registra solo lo ocurrido después de cargar. Queda anotado, no se ha cambiado.
 - Pruebas que ya existían: `SaveCompatibilityTests` (formato 16 de `64fbbba`), `ScenarioTests.DamagedOrForeignSavesAreRejected`, y guardados a mitad de vendaje, granada, barricada, munición, camión, ingeniero o cambio de arma en otras clases de prueba.
 
@@ -78,11 +81,11 @@ En las versiones `x` y `18 ` falla la sustitución, porque la cabecera aún era 
 
 `ScenarioTests.DamagedOrForeignSavesAreRejected` esperaba `otra versión del juego` para el formato siguiente. Ahora espera `una versión más nueva del juego`. El guardado se sigue rechazando.
 
-## Salida de las pruebas después de los cambios (`91f87d4`)
+## Salida de las pruebas después de los cambios (`00f324e`)
 
 ```
 > dotnet test tests/Frente.Core.Tests -c Release
-Correctas! - Con error:     0, Superado:   258, Omitido:     0, Total:   258, Duración: 16 s - Frente.Core.Tests.dll (net10.0)
+Correctas! - Con error:     0, Superado:   264, Omitido:     0, Total:   264, Duración: 17 s - Frente.Core.Tests.dll (net10.0)
 
 > dotnet build tests/Unity.CompileCheck -c Release
     0 Advertencia(s)
@@ -107,12 +110,13 @@ tramo_casa_aragonesa.scenario 1936 1
   - en el menú principal (`MainMenu.cs`), «Cargar batalla guardada», solo si existe el archivo.
 - **Ruta:** `Application.persistentDataPath/batalla.guardado`. Con `companyName: DefaultCompany` y `productName: game`, en Windows es `%USERPROFILE%\AppData\LocalLow\DefaultCompany\game\batalla.guardado`. Solo hay una ranura.
   - La primera línea es el bando del jugador (`-1`, `0` o `1`) y después va el texto de `SaveGame.Save`.
-  - Se escribe primero `batalla.guardado.nuevo` y después se borra el anterior y se renombra.
+  - `SaveFile.Write` escribe primero `batalla.guardado.nuevo` y lo cambia por el principal con `File.Replace`, o con `File.Move` si aún no existe. Nunca hay un instante sin guardado.
+  - `HasSave` también cuenta un `.nuevo` suelto. `SaveFile.Read` usa el principal si existe; si falta y el `.nuevo` pasa `SaveFile.Playable` (bando válido y `SaveGame.Load` sin error), lo carga y lo deja como principal. Un `.nuevo` inválido se deja en disco y aparece «El guardado está dañado.».
 - **Al cargar:**
   - el soldado del jugador vuelve a la IA y aparece la pantalla de despliegue;
   - el recuento de la partida empieza de cero;
   - la batalla sale de la pausa.
-- **Riesgo sin corregir:** entre `File.Delete` y `File.Move` hay un instante sin guardado. Si el juego se cierra justo ahí, solo queda el `.nuevo` y `LoadBattle` no lo busca. No se ha cambiado porque no se puede reproducir sin Unity.
+- **Riesgo corregido (`0cb1576`, `0864dcc`):** antes se hacía `File.Delete` y después `File.Move`. Si el juego se cerraba entre los dos, solo quedaba el `.nuevo` y `LoadBattle` no lo buscaba. `SaveFileTests` reproduce ese estado en disco (solo el `.nuevo`) y comprueba que se recupera, que uno inválido no se usa, que el principal manda sobre un `.nuevo` a medias y que no queda `.nuevo` tras guardar. La lógica vive en `src/Frente.Core/SaveFile.cs`, fuera de Unity; `GameSession` solo la llama.
 
 ## Para probar en Unity (pendiente, no hecho)
 
@@ -124,4 +128,5 @@ Abre la carpeta `game` de este worktree: `C:\Users\34659\Documents\Frente1936-p6
 4. Vuelve al menú principal y pulsa «Cargar batalla guardada».
 5. Repítelo en `tramo_casa_aragonesa` con el jugador dentro de la casa.
 6. Compatibilidad: si tienes un `batalla.guardado` anterior a esta rama (formato 17 o anterior), debe seguir cargando. Si se edita a mano la línea `seed` o `size` de un guardado nuevo, debe aparecer «No se pudo cargar: el archivo está dañado.».
-7. Opcional: marca la carpeta del guardado como de solo lectura y pulsa `F5`. Debe aparecer «No se pudo guardar: …» sin errores en la consola.
+7. Recuperación: con el juego cerrado, renombra `batalla.guardado` a `batalla.guardado.nuevo` en `%USERPROFILE%\AppData\LocalLow\DefaultCompany\game`. Abre el juego: debe salir «Cargar batalla guardada» en el menú principal, cargar la batalla y volver a quedar solo `batalla.guardado`.
+8. Opcional: marca la carpeta del guardado como de solo lectura y pulsa `F5`. Debe aparecer «No se pudo guardar: …» sin errores en la consola.
