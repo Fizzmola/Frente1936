@@ -3,7 +3,7 @@
 version 1
 name Comarca de la galería 32 contra 32
 map Comarca de la galería
-about Mapa grande de pruebas, 440 x 300 m: pueblo de 306 edificios con calle mayor que se tuerce
+about Mapa grande de pruebas, 440 x 300 m: pueblo de 307 edificios con calle mayor que se tuerce
 about hasta la Plaza, caminos a la estación, la era en su altozano, la huerta junto al arroyo y la masada.
 about Se entra en las casas por sus puertas, en los patios, corrales y pasadizos; las paredes salen de los modelos.
 feature Calle mayor sinuosa, callejas y callejones entre corrales
@@ -41,14 +41,12 @@ dress trees 183.1 69.5 3 3
 dress trees 321.5 127.5 3 3
 dress trees 261.9 232.4 3 3
 dress trees 177.3 239.9 3 3
-dress trees 227.7 82.8 3 3
-dress trees 190.9 260.4 3 3
-dress trees 178.1 24 3 3
-dress trees 216.5 260.8 3 3
-dress trees 35.3 218.7 3 3
-dress trees 301.7 239.6 3 3
-dress trees 201.4 253.5 3 3
-dress trees 81.8 279.8 3 3
+dress trees 88.8 193.6 3 3
+dress trees 124.1 234.8 3 3
+dress trees 190.9 260.9 3 3
+dress trees 41.2 258 3 3
+dress trees 176.6 259 3 3
+dress trees 317.1 242.6 3 3
 dress trees 163.4 249.1 3 3
 dress trees 133.4 226.3 3 3
 dress trees 185.9 11.7 3 3
@@ -67,1590 +65,1594 @@ dress olives 319.1 266.5 11.3 20.9
 dress vines 124.2 251.8 30.7 8.2
 dress field 360.3 204.2 21.8 12.3
 dress vines 297.8 246.8 8.2 11.8
-dress vines 312.6 246.2 33.3 14.4
-dress orchard 23.8 48.6 24.3 7.4
-dress orchard 387.5 7.5 12.1 17.8
-dress olives 390.1 233.8 19 12.7
-dress field 268.3 2.8 21.4 12.5
-dress vines 115.5 263.1 22.8 11.6
-dress field 24.4 111.5 7.3 14.6
-dress olives 158.6 10 23.7 7.2
-dress field 170.4 270.4 22.8 9.6
-dress field 20.5 2.1 21.7 10.9
-dress olives 260.5 258.1 7.6 10.9
-dress field 283 243.1 12.3 10.6
-dress olives 80.3 8.9 23 14.7
-dress olives 136 239 15.7 8.8
-dress orchard 335.4 268.8 33.3 14
-dress orchard 312.7 18.5 13.7 7.1
-dress field 277 266.8 19.2 6.8
-dress orchard 204.8 272.2 24.7 7.2
+dress field 36.3 4.3 7.6 14.7
+dress vines 287.4 266.3 10.4 8
+dress vines 405.8 38.4 11.7 10.4
+dress field 91.2 13.5 15.3 15.9
+dress field 256.7 268.1 28.4 11.4
+dress orchard 26.1 59.4 28.8 15.7
+dress field 357.8 6.5 12.5 18.5
+dress orchard 336.9 241.6 13.2 21.8
+dress olives 390.2 223.2 13.9 14.5
+dress field 182.7 266.6 16.8 10.1
+dress field 221.6 276.2 12.9 7.3
 dress field 409.6 277.5 10.3 6.3
 dress vines 280.3 257 14.9 6.6
-dress field 21 268.1 15.7 18.8
-dress olives 397.7 40.6 18.2 11.9
-dress orchard 284.7 20 22.1 6.5
-dress field 99.6 266.8 7.4 16.2
-dress field 63.7 43.4 8.2 8.1
-dress field 24.5 58.4 17.8 18.6
-dress orchard 112.5 4.2 16.3 10.4
-dress field 352.3 14.8 28.9 8
-dress field 404 57.4 9.7 16.1
-dress field 41.1 14.3 8.5 7.3
-dress orchard 374.4 37.5 8.8 9.1
-dress field 133.9 13.6 11.3 14.1
-dress field 372.4 270.6 8.8 6.9
-dress field 50.6 86.6 9.7 23.2
-dress vines 329.6 230.4 10.5 13.9
-dress orchard 394.9 208.3 7.1 22.6
-dress vines 265.1 275.7 15.1 9.7
-dress olives 79.1 180.2 8.7 15.4
-dress orchard 262 53 8.2 7.4
+dress vines 388.7 238.9 30.1 10.8
+dress olives 339.8 268 30.1 17.7
+dress olives 121.2 265.7 23.2 11.6
+dress orchard 107.6 20.5 18.3 8.2
+dress field 326.6 229.6 7.4 18.1
+dress orchard 79.1 7.7 9.6 15.5
+dress field 282.6 232.6 11.9 15
+dress vines 20.7 13.8 11.6 17.1
+dress orchard 229.4 267.9 15.6 6.1
+dress field 400.6 50.4 10.2 14
+dress field 389.5 37.2 8.7 6.9
+dress field 98.8 272 12.9 10.4
+dress field 395.4 208 11.2 13.7
+dress field 362.4 217.9 8.8 7.8
+dress field 32.1 231 10.4 8.1
+dress olives 266.6 13.9 9.1 7.7
+dress field 368 37.6 7.7 6.3
+dress olives 379 275.9 10.5 12.6
+dress vines 134.3 8.5 11.7 6.4
+dress orchard 347.6 210.9 8.2 8.9
+dress field 308.8 12.2 11.6 7.2
+dress field 20.5 255 12.6 15.4
+dress field 54.7 93.5 7.8 11.9
 dress olives 210.5 3.8 7.2 7.9
 dress orchard 291 280.5 22.2 6.3
 dress field 407.3 159.8 11 7
-dress vines 382.7 274 14.3 12.5
-dress field 340.5 207.4 13.4 11.8
-dress orchard 240.3 262.9 9.3 6.4
-dress orchard 110.6 19.8 13.9 8.7
-dress vines 144.8 279.5 9.1 7.2
-dress olives 238.4 272.7 11.1 8
-dress field 139.6 265.7 13.4 10.1
-dress field 57.1 240.5 8.2 6.8
-dress olives 51.8 4.2 26.6 8.9
-dress vines 347.6 199.1 9.2 6.8
-dress field 343 2.6 12.3 7.2
-dress field 24.5 259.6 7.3 7.3
-dress trees 408.8 118.7 5.3 5.7
-dress trees 54 263.8 5.9 5.9
-dress trees 251.2 75 7.1 8.1
-dress trees 108.7 43.3 7 5.5
-dress trees 361.3 194.7 5.1 6.9
-dress trees 370.9 279.8 9.5 6.3
-dress trees 413 74.7 5.5 6.5
-dress trees 133.5 278.8 8.2 5.5
-dress trees 366.7 45.9 6 8.9
-dress trees 319.8 7.7 8.3 6.1
-dress trees 44.2 65.2 6.2 9.2
-dress trees 23.8 214.7 6.2 10.6
-dress trees 383.9 241.9 5.2 8.9
-dress trees 384.3 223.5 8 8.3
-dress trees 143.3 216.6 7.4 7
-dress trees 53.6 210.2 5.3 6.2
-dress trees 25.4 129.7 8.4 6.6
-dress trees 411.7 91.4 7.8 11.8
-dress trees 375 194.9 8.7 7.8
-dress trees 255.3 16.4 11 5
-dress trees 383.8 208.3 7.4 9.2
-dress trees 62.7 57.4 5.8 5.6
-dress trees 129.8 174.2 8.5 5.8
-dress trees 52.4 60.6 5.3 11.9
-dress trees 147.6 15.1 5.1 11
-dress trees 174.4 125.5 6.2 8.6
-dress trees 27 17 11.6 6.7
-dress trees 186 130.8 5.9 5.4
-dress trees 41.6 231.4 6 6.6
-dress trees 356.5 218.8 6.7 6
-dress trees 51.4 18.5 5.7 5.2
-dress trees 207 258.5 5.3 8.6
-dress trees 231.6 264.8 5.6 9.7
-dress trees 245 2.1 6 5.3
-dress trees 169.3 25.6 5.8 6.1
-dress trees 130.6 4.4 7.7 7.1
-dress trees 66.2 65.5 5.3 7
-dress trees 71.6 20.4 7.1 7.5
-dress trees 194.9 277.2 5.6 7.3
-dress trees 352.5 87.9 5.9 7.6
-dress trees 44 208 5.7 6.1
-dress trees 409.7 20.7 6.4 5.9
-dress trees 209 241.9 10.1 6.6
-dress trees 288.9 230.6 7.7 6.9
-dress trees 407.7 222.6 10 8.9
-dress trees 95.8 58 5.2 6.8
-dress trees 397 61.3 5.6 11.4
-dress trees 387.9 92.7 5.2 7.2
-dress trees 282 281.3 6.2 7.9
-dress trees 307.7 261.9 9.2 6.4
-dress trees 411.3 239.3 6.9 6.1
-dress trees 73.9 44.2 5.5 5.1
-dress trees 118.2 223.3 8.4 5.3
-dress trees 378.1 2.9 6 6.8
-dress trees 21.3 92.7 5.2 6.5
-dress trees 20 156.1 8 6.5
-dress trees 163 108.6 9.4 5.1
-dress trees 343.5 220.4 5.4 5.6
-dress trees 368 185.4 5.8 10.1
-dress trees 306.3 180.6 5.3 8.1
-dress trees 184.9 234 5.7 7.7
-dress trees 174.5 282 8.3 6.4
-dress trees 267.6 20.2 7.1 5.8
-dress trees 223.8 116.1 8.5 5.4
-dress trees 125 242.5 7.7 5.3
-dress trees 82.6 75.6 7.9 7.7
-dress trees 45.2 111.8 11 6.8
-dress trees 383.8 203.9 4.3 3
-dress trees 104.9 11.4 4 4.3
-dress trees 416 195.5 3.9 2.6
-dress trees 96.9 125.8 4 3.1
-dress trees 96.5 251.2 3.2 3.9
-dress trees 221.1 266.5 4.3 3.6
-dress trees 257.4 273.3 4.3 4.4
-dress trees 375.2 122 2.6 2.6
-dress trees 247.9 100.2 3.3 4.3
-dress trees 368.5 88.2 4.4 3.9
-dress trees 74.9 285.2 3.3 2.6
-dress trees 234.9 82.5 3.7 2.5
-dress trees 54.1 219 3.9 4.4
-dress trees 319 41 4 3.4
-dress trees 20.1 167.1 2.5 3.7
-dress trees 313.8 123.6 3.1 2.9
-dress trees 336 263.5 2.7 2.9
-dress trees 307.8 215.5 4.3 3.6
-dress trees 237.4 285.6 3.7 3.7
-dress trees 295.3 39.2 2.5 3.2
-dress trees 389.3 68.3 3.8 4.4
-dress trees 153.2 239.4 2.5 3.7
-dress trees 180.7 46.5 3.8 3.3
-dress trees 284.9 276.5 2.6 3.6
-dress trees 342 22.8 4.3 3.9
-dress trees 92.5 193.3 2.7 3.5
-dress trees 229.6 175.2 3.1 4.4
-dress trees 86.7 25.8 4.3 3.6
-dress trees 274.2 42.8 3.4 3.1
-dress trees 241.7 54.3 2.6 3.9
-dress trees 414.6 185.6 3.9 4.4
-dress trees 343.9 96.3 3.6 3.8
-dress trees 272.7 172.6 3.2 3.4
-dress trees 191.7 2.4 3 3.7
-dress trees 259.3 70.4 4.1 3.4
-dress trees 416.9 5.9 2.8 2.5
-dress trees 251.6 30.6 3.4 4.4
-dress trees 24.8 250.1 4.2 3.3
-dress trees 188.4 284.9 3.9 2.7
-dress trees 378.5 218 3.5 4.2
-dress trees 230.6 281.1 4.3 3.6
-dress trees 279.8 98.8 4.2 2.8
-dress trees 414.7 150.1 3.5 3.3
-dress trees 185.9 138.3 2.6 3.9
-dress trees 89.4 250.7 3.9 3.9
-dress trees 135 110.3 2.8 3.2
-dress trees 76.8 173 2.6 2.7
-dress trees 129.7 210.4 3.9 4.2
-dress trees 314.1 6 3.4 4.2
-dress trees 275.3 82.8 3.1 2.9
-dress trees 184.3 196 3.9 3
-dress trees 155.9 2.8 3.9 4.3
-dress trees 142.9 2.2 4.2 2.9
-dress trees 332.2 62.4 3.3 2.8
-dress trees 369.8 6.7 4.2 2.6
-dress trees 27.8 254.5 3.5 3.5
-dress trees 33.5 256.7 4.1 3.1
-dress trees 28.6 235.7 3.3 3.5
-dress trees 248.6 51.4 4.5 2.8
-dress trees 337.6 22.4 3.4 2.7
-dress trees 88.6 56.2 3 3.3
-dress trees 192.9 200.9 3.5 4.3
-dress trees 367.6 37.5 3.8 3.9
-dress trees 252.1 5.3 3.7 2.9
-dress trees 141.2 47.5 2.8 3.6
-dress trees 24.1 170.3 3.5 3.8
-dress trees 388.3 37.6 2.8 4.2
-dress trees 176.3 109.5 3 3.8
-dress trees 398.5 2.7 2.7 3.1
-dress trees 237.9 30.7 3.8 4.1
-dress trees 92.6 2.8 3.8 2.6
-dress trees 170.3 257.1 2.7 4.4
-dress trees 250.8 116.3 2.6 2.7
-dress trees 240.3 231.3 2.8 2.8
-dress trees 225.2 255.6 3.8 4.1
-dress trees 127.7 27.2 4.4 2.9
-dress trees 397.5 180.6 3.5 4.1
-dress trees 414.9 267.2 4.4 3
-dress trees 356 63.2 3.2 2.5
-dress trees 34.9 213.1 4.3 2.6
-dress trees 347.6 262.3 3.4 4.4
-dress trees 415.2 144.5 3.5 2.5
-dress trees 291.1 46.5 3.9 3.7
-dress trees 36.3 224.1 4.2 3
-dress trees 263.7 6.2 3.3 2.6
-dress trees 370.5 125.9 3 3.7
-dress trees 332.3 57.2 3.1 3.9
-dress trees 99.7 3.5 4.2 3.9
-dress trees 348.5 246.2 4.3 3.3
-dress trees 74.5 273.2 3.7 4.2
-dress trees 249.3 286.2 4.3 2.9
-dress trees 163.4 115.3 2.7 4.3
-dress trees 211.1 217.3 2.6 4.5
-dress trees 389.9 199.8 3.9 3.2
-dress trees 272.1 269.8 2.7 3.6
-dress trees 34 237.4 3.7 3.8
-dress trees 343.7 232.5 3.1 3.6
-dress trees 191.2 58.6 4.5 3.5
-dress trees 274.8 71.4 4.3 2.8
-dress trees 413.6 285.4 3.7 3.5
-dress trees 241.2 239 3.8 2.8
-dress trees 392.8 110.5 3 3.5
-dress trees 350.6 256.5 3.5 3.2
-dress trees 303.4 223.7 3.6 4.5
-dress trees 59 80.4 3.2 2.7
-dress trees 265 73.3 3.8 3
-dress trees 335.4 3.8 3.8 2.8
-dress trees 44.8 264.5 4.3 3.8
-dress trees 185.1 3.1 2.9 3.7
-dress trees 23.5 82.8 2.9 2.9
-dress trees 109.6 108.9 3.5 3.2
-dress trees 112.2 153 2.8 3
-dress trees 279.4 20.6 2.9 3.9
-dress trees 21.1 245.6 2.6 4.4
-dress trees 270.1 223.6 4.2 3.2
-dress trees 53.6 76.2 3.3 4
-dress trees 260.4 22.9 3.4 3.4
-dress trees 91.2 237.7 2.7 3.6
-dress trees 288.2 239.1 3.4 2.5
-dress trees 336.6 210 2.8 4.4
-dress trees 97.7 25.2 3.8 2.8
-dress trees 382.4 117.2 3.6 3
-dress trees 315.8 11.7 2.8 4.4
-dress trees 224.1 245.2 4 3.3
-dress trees 248.8 111.8 3.7 3.3
-dress trees 374.4 258.5 3.5 2.6
-dress trees 109.3 52.5 3.4 2.7
-dress trees 212.1 281.7 4.5 2.6
-dress trees 198.2 19.6 3.6 2.6
-dress trees 39.1 264.3 3.1 2.5
-dress trees 40.1 82 2.7 3.8
-dress trees 412.5 199.7 3.1 2.8
-dress trees 364 84.7 2.6 2.9
-dress trees 188.8 201.3 2.9 2.9
-dress trees 256.4 86.8 2.5 4.4
-dress trees 415.1 273.5 3.4 2.5
-dress trees 70.2 200.6 4.1 3.2
-dress trees 64.6 89.1 3.2 2.7
-dress trees 330.4 226.2 3 3.1
-dress trees 365 171.2 3.3 3.9
-dress trees 81 284.5 2.7 2.9
-dress trees 251 207.1 4.4 3.2
-dress trees 82.3 225 3.6 3.2
-dress trees 225.2 88.2 4.2 2.7
-dress trees 274.1 99.3 2.7 4.1
-dress trees 247.9 122.5 3.4 2.7
-dress trees 20.2 130.2 2.6 3.8
-dress trees 350.6 39.4 3.7 2.5
-dress trees 64.3 223.3 3.3 3.1
-dress trees 25 88.1 3.8 3.4
-dress trees 97.4 69.3 3.2 3.5
-dress trees 160 207.9 3.4 3.7
-dress trees 45.1 8.5 4.3 3.9
-dress trees 298.7 163.4 2.7 3.2
-dress trees 47.1 183.3 4.1 3.7
-dress trees 50.5 54.9 3.7 2.6
-dress trees 354.5 106.6 4.3 2.8
-dress trees 212.7 187.7 4.2 2.5
-dress trees 365.7 3.5 3 3.6
-dress trees 240.7 81.2 3.9 2.9
-dress trees 374.5 264.8 4 3.9
-dress trees 208.9 13.5 4.4 3.2
-dress trees 171 236.3 2.6 2.8
-dress trees 396.5 115.5 2.6 3.3
-dress trees 415.3 249.8 2.9 4.1
-dress trees 91.2 47.7 2.6 2.8
-dress trees 177.2 215.7 2.6 3.2
-dress trees 357.6 284.4 4 3.5
-dress trees 180.4 51.7 3.5 3.7
-dress trees 21.4 25.2 3.2 3.7
-dress trees 103.4 26.6 3 4.4
-dress trees 332.2 167.7 3.4 2.8
-dress trees 69.3 136.2 2.5 3.4
-dress trees 243 19.1 3.6 3.3
-dress trees 122.4 86.3 3.1 2.8
-dress trees 343.3 286.2 3.2 2.6
-dress trees 190.5 207.5 3.2 4.1
-dress trees 85.4 260.1 2.9 4.4
-dress trees 368.5 69.7 3.2 4.1
-dress trees 171.5 242.1 3.2 3.4
-dress trees 195.2 268.5 2.5 3.2
-dress trees 251.4 273.8 3.5 3.1
-dress trees 262.6 185.7 4 4.2
-dress trees 258.8 254.3 3.8 2.6
-dress trees 246.6 117 2.8 3.1
-dress trees 404.9 194.9 3.6 3.3
-dress trees 150.1 226.4 3 2.7
-dress trees 139 216.8 3.1 3.2
-dress trees 320.7 262 4.4 3.4
-dress trees 169.3 264.4 3.6 2.7
-dress trees 35.7 42.3 2.9 4.4
-dress trees 246 69.7 3.3 2.6
-dress trees 413.5 169.7 3.8 3.2
-dress trees 64.5 21.6 3.7 4.1
-dress trees 284.1 233.8 3.3 3
-dress trees 348.6 252.5 4 2.8
-dress trees 139.6 173.6 3.2 3.6
-dress trees 307.7 251.5 2.9 4.2
-dress trees 409.6 271.1 4.3 3.8
-dress trees 237.3 124 4 2.6
-dress trees 46.6 75.6 4.2 3.9
-dress trees 119.1 247.2 3.9 2.6
-dress trees 105.6 124.7 4.4 3.6
-dress trees 272.5 257.9 4.4 2.9
-dress trees 395.8 90.3 3.2 4.4
-dress trees 264.8 45.7 4 3.1
-dress trees 298.2 272.7 2.6 3.8
-dress trees 105.7 284.3 3.9 3.3
-dress trees 136.4 234.2 4.4 2.8
-dress trees 312.6 269.4 3.1 3.1
-dress trees 250.6 106.6 3.6 4
-dress trees 168 2.3 3.3 4.4
-dress trees 414.9 154.8 4.2 2.7
-dress trees 126.6 111 3 3.4
-dress trees 384.2 235 3.8 2.7
-dress trees 174.7 165.7 4.3 3
-dress trees 184.2 286 2.9 2.6
-dress trees 95.1 286.3 2.6 2.9
-dress trees 301.2 264.3 4.4 3
-dress trees 415.2 61.3 4 3.2
-dress trees 86.1 85.1 3.3 3.1
-dress trees 21.8 105.6 2.7 2.8
-dress trees 54.9 44.9 2.6 3.3
-dress trees 272.7 133.1 2.8 4.1
-dress trees 32.8 151.2 2.7 3.1
-dress trees 415.3 116.7 2.7 4.4
-dress trees 307.2 257.4 3.1 2.8
-dress trees 28.3 197.5 3.4 2.8
-dress trees 105.6 5.2 4 4.4
-dress trees 159.7 231.9 3.1 3.7
-dress trees 347.5 19.2 3.6 4
-dress trees 51 251.4 4.2 4.3
-dress trees 94.9 96.8 2.8 2.7
-dress trees 375.9 89.5 3 2.8
-dress trees 200.8 265.5 3.2 3.1
-dress trees 389.1 43.2 3.8 3.7
-dress trees 415.6 111.2 3 4.5
-dress trees 22.6 203 3.5 4.1
-dress trees 330.9 43.4 3.1 3.1
-dress trees 116.9 286.5 3.7 2.5
-dress trees 213.9 267.1 3.1 4.1
-dress trees 39 89.1 2.8 3.2
-dress trees 74.9 264.3 2.6 2.9
-dress trees 407.1 248.4 3.7 2.9
-dress trees 44.7 105.3 2.6 4.1
-dress trees 261.2 281.7 2.7 3.1
-dress trees 111.5 166 4.2 2.9
-dress trees 415.8 56.4 3.6 3.4
-dress trees 271.5 264.4 3.9 3.1
-dress trees 181.1 144.4 2.6 2.6
-dress trees 91.8 41.5 3.2 2.6
-dress trees 324.7 236.8 3.3 3.2
-dress trees 210.6 19.7 3.9 2.5
-dress trees 205.3 19.2 3.7 3.9
-dress trees 121.8 277 4.3 2.8
-dress trees 237.4 295.1 4 2.7
-dress trees 403.9 208.8 3.4 3.5
-dress trees 275.2 37.3 2.7 2.5
-dress trees 397 247.5 2.6 3.6
-dress trees 329 23.7 3.2 2.7
-dress trees 162.8 102.9 3.2 3.2
-dress trees 251.1 266.7 2.7 3
-dress trees 409.1 3 3.9 3.6
-dress trees 274.5 49.2 2.7 3.5
-dress trees 59.7 25 3.7 3.1
-dress trees 255.7 268.1 2.6 3.8
-dress trees 75.1 51 3.8 2.7
-dress trees 258.1 207 3.1 2.6
-dress trees 257.1 148.7 3 3
-dress trees 238.5 45.8 4.2 4.5
-dress trees 46.3 270.6 2.8 2.8
-dress trees 151.1 28.1 3.9 3.5
-dress trees 71.9 224.7 2.9 2.8
-dress trees 139.5 7.5 2.7 3.3
-dress trees 80.5 42.4 3 2.6
-dress trees 330.6 91.7 3.3 3.4
-dress trees 411.9 8.7 2.6 2.5
-dress trees 395.9 97.4 3.4 2.9
-dress trees 221.4 166.6 2.7 2.7
-dress trees 45.3 201.1 2.5 2.5
-dress trees 383.3 90 2.9 2.9
-dress trees 219.8 8 3.6 3.8
-dress trees 239.3 2.5 3.7 3.8
-dress trees 257.1 49.6 3.3 3.1
-dress trees 51.1 124.2 4.4 2.8
-dress trees 196.2 189.7 2.8 2.6
-dress trees 377.4 252.6 4 4.1
-dress trees 350.1 284.9 2.9 3.8
-dress trees 21.8 237.7 3.9 3
-dress trees 114.4 257.6 3.6 3.9
-dress trees 251.1 178.6 3.9 2.7
-dress trees 229 3.9 2.9 3.6
-dress trees 99.4 284.1 4 3.9
-dress trees 149 101.3 2.9 3.4
-dress trees 370.3 217.6 4 3.3
-dress trees 287.5 61.4 4.3 3.1
-dress trees 34.3 229.9 3.2 3.7
-dress trees 309.1 125.8 2.5 3.3
-dress beds 354.2 43.5 4.2 3.4
-dress beds 257.7 193.9 2.9 2.7
-dress beds 131.1 69.4 2.8 4.5
-dress beds 77.4 223.7 2.8 3.8
-dress beds 123.9 135 2.9 3.1
-dress beds 215.7 89.4 2.7 3.2
-dress beds 415.6 67.8 3.8 5.7
-dress beds 351 190.6 2.7 5.2
-dress beds 51.2 119.9 5.4 2.7
-dress trees 202.3 188.3 2.6 3.5
-dress beds 408.4 126.2 6.8 2.7
-dress beds 337.9 193.2 3.4 3.4
-dress trees 164.4 63.6 4.7 2.6
-dress beds 271.8 210 4.3 2.9
-dress beds 344.4 51 2.8 2.9
-dress beds 342.9 238.2 4.6 5
-dress trees 127.9 192 3 5.9
-dress beds 294 179.1 3.6 3.5
-dress beds 313.2 179 2.7 4.6
-dress beds 254.9 173.6 4.9 3.8
-dress trees 54.9 271.6 4.7 2.8
-dress trees 412.5 178.1 3.8 4.4
-dress trees 21.7 150.9 5.5 3.1
-dress beds 271.8 57.6 5.2 2.8
-dress trees 108.4 266.4 2.6 4.4
-dress trees 237.5 201.8 5.6 3.4
-dress beds 347.1 131.7 2.5 3.6
-dress beds 256.3 198.9 3.1 3.8
-dress trees 201 85.5 3 3.7
-dress beds 208.7 249.8 2.9 5.6
-dress trees 123.4 208.5 4.8 5.6
-dress beds 205.9 7 3.6 2.9
-dress trees 123.8 174.7 4.1 3
-dress beds 81.3 154.2 2.7 5
-dress trees 243.3 31 4.1 2.8
-dress beds 367.8 198 5 3.9
-dress trees 39.9 267.9 2.9 2.5
-dress beds 408.8 209.4 3.9 5
-dress beds 223.5 54.7 6.9 4.2
-dress trees 29.1 78.4 5.7 3.3
-dress beds 291.2 8.3 3.3 3.7
-dress beds 317.6 46.6 5.2 4.6
-dress trees 51.9 241.6 3.5 2.6
-dress beds 180.6 265.4 6.8 2.9
-dress beds 71 220 2.6 3.3
-dress trees 328.8 186.3 4.8 2.9
-dress trees 359 170.8 3.7 3.7
-dress trees 148.5 2.7 3.3 5.1
-dress trees 232.4 140.1 3.1 2.7
-dress trees 34.5 198.1 5.7 3.5
-dress trees 269.8 215 4 5.3
-dress beds 84.8 56.4 2.7 4.2
-dress beds 261.8 28.5 6.4 5.6
-dress beds 50.6 82.5 2.7 2.8
-dress beds 170.6 61.7 3.3 3
-dress beds 21.2 178.4 3.1 2.5
-dress beds 260.2 165.7 2.6 3.5
-dress beds 358.5 116.5 3.9 4.7
-dress beds 368.8 222.2 5.9 2.7
-dress beds 200.1 260 3.5 3.7
-dress trees 234.2 65 2.8 5.9
-dress beds 310.5 9.4 2.5 5.2
-dress trees 352.4 118.4 4.7 4.5
-dress beds 371.6 131 5.8 2.8
-dress beds 414.7 84.9 5.3 2.8
-dress beds 83.9 251 2.9 3.3
-dress trees 260.6 126.7 4.7 3.9
-dress beds 411.9 105.1 3 4.9
-dress trees 96.2 193.4 3.2 3.3
-dress beds 286.5 113.1 2.7 2.6
-dress beds 92.8 124 3 3.5
-dress beds 225.1 260.8 3.3 3.2
-dress beds 280.3 61.8 5.8 3.2
-dress beds 350 220.9 5.2 3.3
-dress trees 146.2 9.3 2.7 3.9
-dress beds 28.8 147.6 3 4.6
-dress beds 115.2 241.6 4.7 4
-dress trees 324.9 228.6 2.6 3.3
-dress beds 289.4 54.6 2.9 4.7
-dress beds 363.4 75.8 3.3 4.9
-dress beds 322.9 224.1 6.2 3.2
-dress beds 169.8 20 4.2 4.6
-dress trees 257.9 189.2 2.5 3.1
-dress beds 23.5 193 3.1 5
-dress beds 99.9 225.2 3.2 3.3
-dress beds 387.7 181.7 4.5 2.7
-dress beds 149 232.1 4.6 2.8
-dress trees 179.7 202 3.4 3
-dress beds 186.7 31.3 4.1 3.7
-dress trees 274.2 77.1 4 3.4
-dress beds 140.8 178.5 4 2.9
-dress beds 297.2 167.7 4.3 2.6
-dress trees 221.6 2.7 5.4 3.5
-dress trees 152.2 217 3.7 2.7
-dress beds 356.6 102.1 3.6 2.5
-dress beds 182.8 248.9 3.1 3.2
-dress trees 122.8 128.1 3.5 3.9
-dress beds 308.9 173.7 3.6 3.6
-dress trees 367 153.9 4.2 2.5
-dress trees 249 18.2 2.7 2.9
-dress beds 192.4 117.1 2.5 3.1
-dress trees 89.6 259.6 2.7 5.9
-dress beds 165.5 254 3.2 3.4
+dress olives 378.6 16.3 23.8 6.8
+dress orchard 126.9 21.9 20.8 8.5
+dress orchard 377.5 3.5 10.4 8.2
+dress field 170.1 278.2 13 9.9
+dress field 106.6 4.8 19.6 6.3
+dress field 237 50.9 18.8 7.6
+dress olives 277.6 3.1 16.2 20.9
+dress field 53.7 238.7 14 6.6
+dress vines 59.5 3.6 10.9 8.4
+dress olives 260.5 282.4 10.5 6.5
+dress vines 140.5 241.2 16.3 8.5
+dress field 48.9 3.9 9.2 7.5
+dress field 63 58.6 7.6 13.2
+dress trees 126.3 242.8 10.7 5.1
+dress trees 40.9 46.6 9.9 9.9
+dress trees 406.1 15.7 6.5 5.2
+dress trees 201.5 271.9 5.9 7.2
+dress trees 270.7 70.6 8.1 7.6
+dress trees 307.6 252 11.1 10.7
+dress trees 169.2 2.5 9.3 7.4
+dress trees 259.2 257.2 8 8.2
+dress trees 20.1 113.3 6.4 9.7
+dress trees 25.3 273.3 9.3 10
+dress trees 248.8 72.6 5.1 9.7
+dress trees 21.9 49.7 11.7 7.8
+dress trees 412 228.7 7.2 8.5
+dress trees 28.4 128.1 5.5 5.4
+dress trees 47 108.7 7.2 10.7
+dress trees 144.1 216.5 6.2 7.4
+dress trees 25.4 216.5 5.3 5.3
+dress trees 52 77.3 7.4 7.1
+dress trees 148.2 279.5 5 5.3
+dress trees 260.9 50.2 11.8 10.8
+dress trees 269.1 258.4 7.9 8.5
+dress trees 411.5 143.3 7.6 11.3
+dress trees 328.9 250.3 5.9 8.3
+dress trees 187.7 278.2 10.3 5.7
+dress trees 369 191.4 11.1 8.6
+dress trees 20.2 88.6 7.7 10.8
+dress trees 136.4 278.5 5.4 9.3
+dress trees 137.4 175.2 6.2 5.8
+dress trees 341 227.6 6.8 9.2
+dress trees 327.2 2.6 5.7 5.5
+dress trees 279.8 281.5 5.7 5
+dress trees 376.9 218.1 8 5.2
+dress trees 388.5 200.4 5.2 10.2
+dress trees 47.1 266.2 9 8.3
+dress trees 413.7 17.2 5.6 6.6
+dress trees 98.9 57.6 5.9 5.4
+dress trees 290.7 39.5 5.4 10.2
+dress trees 344.4 2.4 9.2 5.4
+dress trees 216.6 239.9 5.6 7.1
+dress trees 406.6 3.1 9.2 6.1
+dress trees 308.9 177.6 6.6 7.4
+dress trees 63.7 22 6.7 6
+dress trees 156.6 10.2 11.2 7
+dress trees 170.4 165.4 6.9 5.3
+dress trees 337.5 208.1 8.9 6.2
+dress trees 22.1 166 5 6.1
+dress trees 390.8 280 11.3 5.2
+dress trees 61.8 41.2 9 5.2
+dress trees 183.9 197.2 5.4 6.8
+dress trees 25.2 196.7 11.3 6
+dress trees 163.7 108 10.6 6.2
+dress trees 183.3 137.1 9.1 6
+dress trees 371.5 267.5 9.6 5.4
+dress trees 322 19.5 11.2 5.6
+dress trees 37.1 264.4 7.7 8.8
+dress trees 320.1 248.8 7.2 11.2
+dress trees 414.2 66.9 5.3 5.8
+dress trees 169.6 24.7 5.3 5.6
+dress trees 72 43.6 8.3 5.5
+dress trees 149.2 269.9 5.8 7.5
+dress trees 247 267.8 5.5 10.2
+dress trees 129.8 234.2 9.6 6.9
+dress trees 365.3 67.6 5.1 9.8
+dress trees 91.8 124.1 6.7 5.8
+dress trees 391.7 3.1 7.1 5.1
+dress trees 212.2 268.8 8.1 11.1
+dress trees 246.5 112.2 5.2 9.7
+dress trees 306.8 213.8 6.8 5.2
+dress trees 170.1 11.2 11.1 6
+dress trees 235.6 230.3 9.1 8.6
+dress trees 350.7 38.2 5.4 9.8
+dress trees 412.5 51.6 5.4 7.1
+dress trees 50.4 210.2 6.8 11.7
+dress trees 49.1 14.7 7.5 8.1
+dress trees 275.3 280.8 3 4
+dress trees 170 260.4 2.7 2.8
+dress trees 116.7 243.7 2.7 3.3
+dress trees 276.5 100.4 4.5 2.8
+dress trees 20.3 204.9 4.1 3.2
+dress trees 414.4 104 3.5 3.7
+dress trees 397 65.6 4 3.5
+dress trees 112.5 261.4 3.3 2.9
+dress trees 133.5 3 4.4 3.5
+dress trees 137.9 214.7 4.4 3.8
+dress trees 100.7 267 3.9 3.7
+dress trees 33.1 226.4 4.1 3.5
+dress trees 73.1 27.8 3.8 3
+dress trees 160.5 206 2.8 3.3
+dress trees 160.4 255.3 4.3 3.2
+dress trees 39.4 80.2 2.5 4.4
+dress trees 394.5 111.5 4.2 2.7
+dress trees 75 223.6 4.4 4.4
+dress trees 314.7 5.5 4.2 3
+dress trees 355.6 113.4 4.4 2.6
+dress trees 148.8 101.4 2.6 3.4
+dress trees 390 214.3 2.9 4.3
+dress trees 34.7 78.2 3 3.9
+dress trees 379.1 43.3 4.2 3.9
+dress trees 215.3 88.8 4.5 2.7
+dress trees 374.8 253.8 3.2 4
+dress trees 246.7 101.3 3.2 3.2
+dress trees 416.6 270.5 3.1 4.5
+dress trees 72.3 9.1 2.8 2.8
+dress trees 373.5 124.9 3.9 3
+dress trees 331 259.8 4 3.4
+dress trees 324.3 224.2 3.6 3.4
+dress trees 28.8 249.1 2.8 4.1
+dress trees 411.2 208.3 3.3 2.6
+dress trees 309.7 239.3 2.9 3.7
+dress trees 52.4 49.8 3.5 3.9
+dress trees 412.2 95.2 3.7 2.6
+dress trees 125.5 175 3.5 3.7
+dress trees 332.1 278.8 3.2 4.4
+dress trees 119.1 259.8 3.4 4.5
+dress trees 200.6 86.6 3.1 3.1
+dress trees 307.4 275.9 2.8 2.7
+dress trees 50.4 121.7 2.5 3.9
+dress trees 209.6 243.6 3 4.4
+dress trees 282.2 188.7 3.1 3.3
+dress trees 312.6 20.6 2.8 4.2
+dress trees 91.1 43.4 4.1 4.4
+dress trees 20.8 285.2 3.6 3.4
+dress trees 78.8 179.5 3.2 2.9
+dress trees 92.5 234.6 2.8 3.9
+dress trees 344.6 51.6 3.6 3.3
+dress trees 150.5 231 3 2.7
+dress trees 307.5 264.7 3.3 3.5
+dress trees 389 91.2 2.9 2.6
+dress trees 94.8 95.9 3.1 3
+dress trees 70.3 218.7 2.8 3.6
+dress trees 414.9 179.1 4.1 4.2
+dress trees 149.5 261.5 3.4 2.5
+dress trees 291.1 250.7 4.2 3.1
+dress trees 30.7 6.9 4.4 3.3
+dress trees 85.1 183.1 2.8 3.6
+dress trees 341.2 21 3.7 2.7
+dress trees 414.7 195.7 3.4 2.8
+dress trees 366.3 45.8 2.9 3.1
+dress trees 178 268.9 2.9 4.3
+dress trees 395.9 9.9 4.3 3.2
+dress trees 384 209.3 2.5 3.6
+dress trees 95.7 4.7 3.3 4
+dress trees 259.1 15.3 3.2 4
+dress trees 25.9 80 2.9 3.3
+dress trees 351.2 197.7 3.8 3
+dress trees 159.9 233.4 2.8 3.8
+dress trees 260.7 30.9 2.6 2.6
+dress trees 109.3 266.5 2.7 2.9
+dress trees 47.2 101.2 4.4 3.3
+dress trees 32 148.9 3.6 3.9
+dress trees 68.1 50.2 4.3 3.3
+dress trees 351.6 15.6 2.8 3.6
+dress trees 354.6 90.3 3.3 3.8
+dress trees 46.3 92.5 3.2 2.6
+dress trees 275 210.9 2.6 2.9
+dress trees 265.6 23.1 4.1 3
+dress trees 237.9 285 3.2 3.2
+dress trees 249.4 210.6 3.2 2.9
+dress trees 111.7 43.1 3.2 4.2
+dress trees 70.1 132 4.1 3.8
+dress trees 237.9 94.7 2.9 3.2
+dress trees 274.2 204.7 3.3 3.5
+dress trees 389.7 271 4.4 3.7
+dress trees 254.9 284 3.4 3.9
+dress trees 177.7 78.4 3 3.3
+dress trees 21.2 132 4.4 3.9
+dress trees 380 38.1 3.5 2.5
+dress trees 228 88.1 3.7 2.9
+dress trees 415.8 116.8 2.7 3.5
+dress trees 383.7 243.9 2.7 4.3
+dress trees 203.3 266.5 3 2.8
+dress trees 319.8 49.2 4.4 2.6
+dress trees 347.3 130.6 2.6 4.4
+dress trees 23 2.5 3.6 3.1
+dress trees 196.5 286.8 4.4 2.6
+dress trees 72.9 22.9 4.1 3.5
+dress trees 101.5 7.5 3.1 3.2
+dress trees 73.6 3.4 3.4 3.4
+dress trees 414.3 202.9 3.8 3
+dress trees 184.2 3.4 4.4 3
+dress trees 356 105.8 3.1 3.8
+dress trees 73.2 173.4 2.7 3.6
+dress trees 73.7 55.1 3.8 3
+dress trees 318.8 39.4 4.2 2.5
+dress trees 358.3 170.7 3.4 4.2
+dress trees 139.6 50 4 2.7
+dress trees 373.7 278.7 3.2 3.3
+dress trees 118.3 285.2 2.8 3.1
+dress trees 372.7 219.7 2.7 4.5
+dress trees 124.5 223.4 3.8 3.7
+dress trees 76.1 283.6 3.5 4
+dress trees 257.5 75.3 4.2 3
+dress trees 272.9 39.2 2.6 3.9
+dress trees 399.1 45.1 4.2 2.6
+dress trees 403.3 66 3.2 2.8
+dress trees 222 54.3 3.7 4.1
+dress trees 244.3 17.9 3.2 3.2
+dress trees 208.7 282.4 3.5 4.3
+dress trees 407.1 154.3 3.2 4.1
+dress trees 132.7 194.6 3.6 2.7
+dress trees 132.2 66.4 3.9 3.6
+dress trees 388 194.9 4.2 3
+dress trees 229.9 2 3.7 2.6
+dress trees 112.9 51 3.4 4.4
+dress trees 127.6 206.5 2.6 3.4
+dress trees 249.9 17.3 3.5 3.7
+dress trees 133.3 111.1 2.6 2.9
+dress trees 85.3 88 3.3 3.2
+dress trees 47.9 181.7 3 4
+dress trees 247.9 3.9 3.2 4.4
+dress trees 241.1 276.1 3.2 3
+dress trees 149.9 15.3 2.6 4.2
+dress trees 182.4 258.8 3.5 4.2
+dress trees 208.4 13.9 4.4 3.9
+dress trees 88 251.9 4 2.9
+dress trees 409.5 123.5 4.2 2.6
+dress trees 20.2 58.7 2.9 2.9
+dress trees 340.3 152.8 3 3.6
+dress trees 299.9 267.5 3.1 3
+dress trees 256.2 144.8 3.9 2.7
+dress trees 262.6 4.9 4.5 2.8
+dress trees 208.6 257.1 3.6 3.2
+dress trees 175.4 132.1 4.2 3.5
+dress trees 415.6 123.6 3.1 4.1
+dress trees 149.4 32.2 4.1 2.6
+dress trees 52.1 246.8 4.1 4
+dress trees 135.1 261.2 2.9 2.8
+dress trees 311.4 276.7 3.4 2.7
+dress trees 415.6 256.8 4.2 4
+dress trees 371.6 52.2 4.2 3.1
+dress trees 322.7 173.2 3.1 2.6
+dress trees 299 22.6 2.8 4
+dress trees 21.6 273.3 2.6 2.7
+dress trees 249.5 106.6 4 2.5
+dress trees 81.6 226.8 3 3
+dress trees 330.7 56.7 3.3 2.8
+dress trees 95.8 251.5 3.7 3.5
+dress trees 401.7 179.6 2.9 3.8
+dress trees 297.2 275.8 2.7 3.6
+dress trees 354.5 248.5 3.2 2.5
+dress trees 235.8 279.5 3.4 4.1
+dress trees 34.6 44 4.4 3.6
+dress trees 170.3 199 3.1 2.7
+dress trees 22.5 174.2 4.3 3.9
+dress trees 235.9 82.5 2.6 2.5
+dress trees 114.1 153.8 3.1 3.8
+dress trees 362.1 194.7 2.6 3.2
+dress trees 299.2 260.4 3.3 3.4
+dress trees 277.2 42 3.1 3.6
+dress trees 100.3 223.4 3.9 3.5
+dress trees 302.9 18.3 3.5 3.5
+dress trees 403.3 194.8 4.2 2.9
+dress trees 349.3 22.5 3.3 2.5
+dress trees 201.9 262 3.3 3.1
+dress trees 234.6 2.8 3.3 4.3
+dress trees 392.5 96.6 4.4 2.5
+dress trees 373.5 46.1 3.1 3.6
+dress trees 372.2 8.1 2.7 3.5
+dress trees 231.1 56.2 3.3 3.4
+dress trees 334.7 4.9 2.6 3.3
+dress trees 412.8 271.5 2.6 3.3
+dress trees 131.9 283 2.6 4.3
+dress trees 329.7 166.7 2.8 4.5
+dress trees 260.6 169.3 2.7 2.6
+dress trees 412.6 61 3.3 2.6
+dress trees 176.4 109.3 2.5 3.4
+dress trees 177.5 48.9 2.8 2.7
+dress trees 110 102.9 3.2 3.6
+dress trees 86.9 260.3 2.6 4.2
+dress trees 232.6 286.5 3.3 2.8
+dress trees 347.3 60.5 4.4 2.9
+dress trees 374.4 274.7 2.6 2.7
+dress trees 21.7 191.6 4 3.4
+dress trees 234.3 141.7 2.5 3.7
+dress trees 354.4 201.9 4.5 3.9
+dress trees 254.4 16.7 2.8 2.6
+dress trees 137.4 129.7 2.6 3.1
+dress trees 240.8 69.4 2.8 3
+dress trees 220.5 10.5 2.9 2.6
+dress trees 249.3 284.6 4.5 2.7
+dress trees 268.5 4.1 3.1 3.9
+dress trees 410.2 197.9 2.7 3.6
+dress trees 130.4 84.8 3.7 3.9
+dress trees 25.7 150.2 4.4 3.9
+dress trees 249.4 95.6 2.8 3.7
+dress trees 401.3 2.8 4.3 3.3
+dress trees 33.7 20 4.2 2.6
+dress trees 223.8 260.6 4.1 3.5
+dress trees 43.6 183.1 2.8 3.1
+dress trees 219.6 170 3.4 3.6
+dress trees 307.8 245.2 3.2 4.3
+dress trees 209 216.1 3.7 3.3
+dress trees 166.2 254.7 3.8 3.5
+dress trees 407.1 228.5 3.3 4.3
+dress trees 296.9 137.5 3.2 2.7
+dress trees 23.7 245.7 2.9 3.4
+dress trees 192.9 242 4.3 3.2
+dress trees 20.2 65.5 4.1 2.7
+dress trees 415.7 211.4 3.5 4
+dress trees 359.9 2.1 3.9 2.9
+dress trees 20.4 41.4 4.3 3.5
+dress trees 162.8 118 2.9 2.6
+dress trees 415.2 80 4 3.8
+dress trees 415.7 173.5 2.9 3.9
+dress trees 368.1 148.1 2.6 3.1
+dress trees 228.3 176.6 2.7 3.5
+dress trees 150.6 117.5 2.8 2.6
+dress trees 170 46.9 3.9 2.8
+dress trees 83.7 280.7 3.5 3.6
+dress trees 84.6 27.4 3.3 3.4
+dress trees 349.6 221.7 2.8 3.8
+dress trees 243.2 82.4 3.7 3.8
+dress trees 222.7 3.2 3.1 3.3
+dress trees 273.8 58.1 2.6 2.9
+dress trees 36.5 51.7 3 4.2
+dress trees 331.5 61.5 4.1 2.7
+dress trees 86.3 83 3.8 2.8
+dress trees 21.1 102.4 3.8 2.5
+dress trees 314.1 247.8 2.6 2.6
+dress trees 237.6 262.6 3.2 3.4
+dress trees 304.6 222 3.1 4.3
+dress trees 62.3 88.2 2.9 3.9
+dress trees 105 285.4 4 3.9
+dress trees 136.8 16.8 3.4 2.8
+dress trees 248.1 31.2 4 2.7
+dress trees 144.4 279.7 2.7 3.2
+dress trees 373 13.6 2.5 3.7
+dress trees 368.2 129.3 3.8 3
+dress trees 191.9 200.2 3.4 4.5
+dress trees 222.9 117.3 2.8 3.7
+dress trees 60.6 79.1 3.6 2.9
+dress trees 289.3 56.8 2.5 4
+dress trees 20.4 149 2.7 2.8
+dress trees 117 222 4.5 3.5
+dress trees 28.6 122.5 4.5 3.4
+dress trees 90.9 8 3.8 4.2
+dress trees 308.2 122.9 3.3 3
+dress trees 271.3 222.3 2.8 3.7
+dress trees 395.8 59 3.7 3.2
+dress trees 369.4 89.2 4 3.3
+dress trees 287.4 62.1 3.7 2.6
+dress trees 95.8 69.8 2.6 3.4
+dress trees 21.9 295.1 4 2.8
+dress trees 269.9 217.6 3.3 3.4
+dress trees 269.7 210 2.5 3.9
+dress trees 364.5 52.8 2.7 3.3
+dress trees 395.3 55.1 3 2.7
+dress trees 79.7 186.1 3.9 3.9
+dress trees 23.5 7.6 2.6 3.1
+dress trees 21.8 80.9 3.1 4.1
+dress trees 116.5 276.7 3.5 2.9
+dress trees 356.2 221.5 3 3.7
+dress trees 46.5 239.1 2.6 2.8
+dress trees 263.4 45.3 3.5 3.6
+dress trees 191.5 3.1 2.8 4
+dress trees 66.2 224.1 3.2 3.4
+dress trees 209.3 18.9 3.6 3.1
+dress trees 21 218.6 3.2 3.2
+dress trees 373.7 261.2 3.1 3.7
+dress trees 338.7 6.6 3.4 2.7
+dress trees 123.5 278.3 3.1 4
+dress trees 57.1 265.8 3.7 3.7
+dress trees 333.6 210.8 2.6 3
+dress trees 147.3 235.8 2.9 2.6
+dress trees 20.2 127.7 3.6 2.9
+dress trees 402.8 80 2.5 3.3
+dress trees 158.2 3.7 3.5 2.8
+dress trees 173.7 271.5 3.2 2.7
+dress trees 80.9 249.9 4.3 3.2
+dress trees 140.3 111 2.6 3.2
+dress trees 395.8 286.5 2.7 2.6
+dress trees 112.8 162.6 4.1 3.7
+dress trees 158.8 126.1 4.1 4.1
+dress trees 153.3 21.8 2.8 3.9
+dress trees 21 236.5 4.1 3.4
+dress trees 332.4 43.8 3.2 3.1
+dress trees 224.4 254.6 3.9 2.5
+dress trees 199.8 281.5 3.9 2.6
+dress trees 43.6 232.4 3.6 3.5
+dress trees 122.6 132.7 3.7 5.6
+dress trees 46.4 207.2 2.7 4.7
+dress beds 243 94.4 4.3 3.7
+dress beds 351.1 119.1 3 2.9
+dress trees 20.6 159.3 6.3 4.9
+dress beds 99.9 65.8 2.9 3.3
+dress trees 29.9 109.7 3 5.7
+dress trees 351.3 257.7 3 4.6
+dress beds 210.4 189.4 4 3.3
+dress beds 354.1 61.4 4 4
+dress trees 208.2 262.2 2.6 5.1
+dress beds 221.2 166.2 2.7 2.8
+dress beds 256.7 193 2.6 4.7
+dress beds 34.3 254.3 4.1 4.4
+dress beds 389.3 68.6 3.5 3.7
+dress trees 55.4 87.8 5 3.1
+dress trees 385.6 231.1 2.5 5.8
+dress trees 75 266.6 3.2 5.1
+dress beds 21.9 210.2 5.2 3.4
+dress trees 329.6 185 2.9 3.9
+dress beds 390.2 181.1 3.7 2.9
+dress trees 136.4 103.1 4 4.9
+dress trees 342.3 96.3 4.7 3.4
+dress beds 286.7 113 2.8 2.9
+dress beds 91 57.3 3.6 3.3
+dress beds 302.5 52.8 3.5 3.2
+dress trees 186.6 237.5 3 4
+dress trees 152.5 2.1 4.4 2.9
+dress trees 265.2 73 3.3 3.5
+dress beds 355.5 100.3 4.5 3.6
+dress beds 374.9 88 3.8 5.1
+dress trees 68.6 201.3 4.9 3.1
+dress trees 300.6 84.6 2.6 3
+dress trees 40.2 224.3 4 3
+dress beds 263.6 184.6 4.2 5.3
+dress beds 82.7 193 2.7 3.8
+dress trees 131.6 72 3.4 4.7
+dress trees 232.6 137.1 3.1 2.7
+dress trees 274.7 81.6 3.4 3.2
+dress trees 225.2 244.5 2.8 2.6
+dress beds 141.5 4 5.9 3
+dress beds 69.5 138.4 5.6 2.9
+dress beds 262.3 126.8 4.9 3.8
+dress trees 232 177.1 2.7 3.1
+dress trees 232.6 65.9 3.4 3
+dress trees 299.4 161.4 2.8 5.7
+dress trees 181.8 31.1 5.1 3.5
+dress trees 79.4 56.3 3.3 4.1
+dress beds 342.6 219.4 3.7 3.9
+dress beds 184.5 232.4 5.9 3.8
+dress trees 309.9 6.8 3.3 3.8
+dress beds 141.7 16.1 3.8 4.5
+dress trees 368 95.8 3.7 5.4
+dress beds 85.4 73.6 5.3 4.9
+dress beds 177.3 125.4 3.4 5.3
+dress beds 254.4 206.7 6.3 3
+dress beds 60.1 107.5 4.7 3.7
+dress beds 270.7 133.6 5.2 5.2
+dress beds 75.1 276 2.7 2.6
+dress beds 189.7 56.1 5.5 3.5
+dress beds 190.5 206.7 4.6 3.6
+dress beds 363 81.8 4.5 4.4
+dress trees 374 63.8 3 3.4
+dress beds 413.2 156 3 2.6
+dress beds 252.2 84.5 6.7 3
+dress trees 84.5 56.4 4.3 3.9
+dress trees 273.9 252.5 3.6 4.8
+dress beds 254.2 3.1 4.1 5.4
+dress beds 355.5 118.4 4.1 4
+dress trees 252.5 176.5 5.2 3.8
+dress beds 273.2 45 2.8 2.9
+dress trees 24.2 155.5 3.3 2.5
+dress beds 104.5 124.1 5.1 4.5
+dress trees 389.6 111.4 2.6 4.4
+dress beds 412.9 98.8 4.2 3.2
+dress trees 151.5 28.2 3.4 2.9
+dress beds 78 192.6 2.6 4.5
+dress beds 394.1 195.1 3.4 3
+dress beds 320 43.4 2.8 3.6
+dress trees 393.2 91.3 5.1 3.4
+dress beds 200.9 257.5 2.6 2.6
+dress trees 240.6 5.6 3.1 3.1
+dress beds 279.3 61.9 4.9 3.2
+dress beds 209.2 251.7 2.8 4.4
+dress trees 21 73.4 3.9 5
+dress trees 362.2 198.9 3.4 2.7
+dress trees 238.2 46 4.2 3
+dress beds 232.9 103.9 2.6 3.8
+dress trees 412.9 87.1 3.8 5.6
+dress beds 44.3 200.5 2.9 4.2
+dress beds 350.5 193.8 3.8 2.9
+dress trees 199.9 189.7 2.8 2.9
+dress beds 31.9 284.6 4.2 2.6
 dress beds 233.1 109.9 2.6 3.3
-dress trees 324.3 241.4 3.1 2.5
-dress beds 131.1 234.7 2.6 3.8
-dress trees 154.2 244.8 4.8 5.9
-dress beds 255.5 54.2 3.4 4.2
-dress beds 103 56.8 2.6 5.3
-dress beds 308.2 244.8 3.2 4.3
-dress beds 195 241.9 2.7 2.9
-dress beds 248.5 94.3 3.5 2.7
-dress beds 21 210.3 2.7 3.3
-dress trees 207.2 187.3 4.5 5.5
-dress beds 139.5 110.9 3.1 3.5
-dress beds 202.1 2.1 7 2.5
-dress beds 132.2 60.6 3 4.8
-dress beds 178.3 74.9 2.5 5.7
-dress beds 74.6 279.9 3.5 2.7
-dress trees 43.1 43.7 2 2
-dress trees 276.4 64.1 2 2
-dress trees 21.1 234.1 2 2
-dress trees 324.3 3.2 2 2
-dress trees 109.9 278 2 2
-dress trees 402.3 37.7 2 2
-dress trees 248.7 211.8 2 2
-dress trees 153.4 15.2 2 2
-dress trees 355.3 39.7 2 2
-dress trees 405.9 295.2 2 2
-dress trees 297.6 132.5 2 2
-dress trees 34.4 295.9 2 2
-dress trees 144.7 175.1 2 2
-dress trees 277.6 16.4 2 2
-dress trees 21.7 79.2 2 2
-dress trees 373.2 12.1 2 2
-dress trees 310.6 4.3 2 2
-dress trees 264.9 91.5 2 2
-dress trees 60.5 208.9 2 2
-dress trees 326.2 173 2 2
-dress trees 355.9 195.1 2 2
-dress trees 329.6 18.2 2 2
-dress trees 237.5 282.3 2 2
-dress trees 303.9 210.9 2 2
-dress trees 255.3 232.6 2 2
-dress trees 395.8 194.9 2 2
-dress trees 370.1 98.1 2 2
-dress trees 234.8 114.2 2 2
-dress trees 404.7 5.2 2 2
-dress trees 383.8 12 2 2
-dress trees 200.1 286.7 2 2
-dress trees 184.7 280.6 2 2
-dress trees 127.5 277 2 2
-dress trees 20.9 17 2 2
-dress trees 51.3 272.7 2 2
-dress trees 308.1 123.1 2 2
-dress trees 332.1 4.5 2 2
-dress trees 101.2 192.8 2 2
-dress trees 57.6 121.9 2 2
-dress trees 170.3 253.2 2 2
-dress trees 398.1 287.7 2 2
-dress trees 354.9 285.2 2 2
-dress trees 270.6 16.3 2 2
-dress trees 417.3 260.5 2 2
-dress trees 24.8 254.3 2 2
-dress trees 315.1 228.2 2 2
-dress trees 272.1 202.8 2 2
-dress trees 366.8 96.5 2 2
-dress trees 22.3 287.7 2 2
-dress trees 57.3 119.1 2 2
-dress trees 45 179.6 2 2
-dress trees 144.9 170.6 2 2
-dress trees 112.4 160.8 2 2
-dress trees 270 48 2 2
-dress trees 354 11 2 2
-dress trees 170.5 45.1 2 2
-dress trees 80.6 28.8 2 2
-dress trees 413 215.1 2 2
-dress trees 68.6 15.9 2 2
-dress trees 94.2 25 2 2
-dress trees 406.3 21.8 2 2
-dress trees 271 193.5 2 2
-dress trees 251.7 175 2 2
-dress trees 252.3 294.8 2 2
-dress trees 46.5 4.9 2 2
-dress trees 107.3 20.5 2 2
-dress trees 113.1 125.4 2 2
-dress trees 182.9 258.9 2 2
-dress trees 326.6 261.4 2 2
-dress trees 250.6 127.9 2 2
-dress trees 67.9 255.8 2 2
-dress trees 257.1 6.8 2 2
-dress trees 109 105.5 2 2
-dress trees 286.2 96.9 2 2
-dress trees 292.4 4.4 2 2
-dress trees 409.5 199.4 2 2
-dress trees 177.4 70.8 2 2
-dress trees 193.5 71.9 2 2
-dress trees 385.1 82.1 2 2
-dress trees 256.5 143.9 2 2
-dress trees 62.1 64.1 2 2
-dress trees 291.5 296 2 2
-dress trees 43.1 3.1 2 2
-dress trees 104.6 2.3 2 2
-dress trees 415.9 125.4 2 2
-dress trees 395.2 198 2 2
-dress trees 117.1 283.3 2 2
-dress trees 384.9 6.5 2 2
-dress trees 234.6 55.6 2 2
-dress trees 251.4 56.6 2 2
-dress trees 26 26 2 2
-dress trees 126.4 19.6 2 2
-dress trees 340.6 126 2 2
-dress trees 32 225.9 2 2
-dress trees 227.7 268.2 2 2
-dress trees 284.2 237.9 2 2
-dress trees 66.4 177.2 2 2
-dress trees 363.9 46.7 2 2
-dress trees 289.7 212.6 2 2
-dress trees 410.9 233.7 2 2
-dress trees 131.8 85.4 2 2
-dress trees 56.6 295 2 2
-dress trees 356.3 97.6 2 2
-dress trees 356.2 209.2 2 2
-dress trees 397.8 283.2 2 2
-dress trees 197.1 295.3 2 2
-dress trees 337.3 16.7 2 2
-dress trees 95.1 240.2 2 2
-dress trees 195.6 272.7 2 2
-dress trees 87.8 43.3 2 2
-dress trees 194.1 107.5 2 2
-dress trees 155.9 255.1 2 2
-dress trees 68.2 220 2 2
-dress trees 69.1 114.3 2 2
-dress trees 69.6 59.6 2 2
-dress trees 271.3 199.1 2 2
-dress trees 62 90.1 2 2
-dress trees 172.3 50.1 2 2
-dress trees 48.9 41 2 2
-dress trees 324.3 15.3 2 2
-dress trees 172.3 2.6 2 2
-dress trees 310.5 63 2 2
-dress trees 181.9 56.6 2 2
-dress trees 273.2 206.8 2 2
-dress trees 50.8 216.6 2 2
-dress trees 360.9 250.1 2 2
-dress trees 384 95.9 2 2
-dress trees 301.5 268.7 2 2
-dress trees 62.2 86 2 2
-dress trees 369 75.1 2 2
-dress trees 410.3 17.1 2 2
-dress trees 390 270.9 2 2
-dress trees 161.6 254.6 2 2
-dress trees 54.1 247.9 2 2
-dress trees 203.5 283.8 2 2
-dress trees 121.6 253.3 2 2
-dress trees 182.3 229.5 2 2
-dress trees 233.5 143.9 2 2
-dress trees 146.3 213.3 2 2
-dress trees 117 63.2 2 2
-dress trees 335.8 135.2 2 2
-dress trees 24 189.9 2 2
-dress trees 24.3 165.2 2 2
-dress trees 21.5 62.6 2 2
-dress trees 117.3 16.2 2 2
-dress trees 21.5 255.2 2 2
-dress trees 264.7 94.2 2 2
-dress trees 309.5 53.8 2 2
-dress trees 394.2 69.8 2 2
-dress trees 63.2 273.1 2 2
-dress trees 116.3 52 2 2
-dress trees 210.2 285.9 2 2
-dress trees 270.9 76.1 2 2
-dress trees 375 168.4 2 2
-dress trees 299.1 159.8 2 2
-dress trees 307.5 22.9 2 2
-dress trees 322.4 65.3 2 2
-dress trees 313.1 39.1 2 2
-dress trees 20.5 172.6 2 2
-dress trees 160.9 47 2 2
-dress trees 332.4 285.2 2 2
-dress trees 353.9 247.6 2 2
-dress trees 283.7 213.8 2 2
-dress trees 400.5 248.1 2 2
-dress trees 352 263.8 2 2
-dress trees 116.1 150.6 2 2
-dress trees 159.1 107 2 2
-dress trees 392.3 196.2 2 2
-dress trees 365.1 24.4 2 2
-dress trees 327.2 4.2 2 2
-dress trees 405 270.6 2 2
-dress trees 23.3 127 2 2
-dress trees 66.9 96.2 2 2
-dress trees 136 126.4 2 2
-dress trees 235 94.8 2 2
-dress trees 378.1 192 2 2
-dress trees 341.9 153.2 2 2
-dress trees 188.9 5.3 2 2
-dress trees 310 235.3 2 2
-dress trees 236.7 52.5 2 2
-dress trees 314 184.2 2 2
-dress trees 62.2 176.3 2 2
-dress trees 369.2 295.4 2 2
-dress trees 150.7 117.9 2 2
-dress trees 310.8 58.9 2 2
-dress trees 181.8 158 2 2
-dress trees 118.9 277.9 2 2
-dress trees 225.5 252.9 2 2
-dress trees 91.3 189.2 2 2
-dress trees 31 42.4 2 2
-dress trees 313.9 281.1 2 2
-dress trees 385.4 271.2 2 2
-dress trees 338 56.1 2 2
-dress trees 295.3 65.9 2 2
-dress trees 107.6 26.6 2 2
-dress trees 83.5 3.2 2 2
-dress trees 353.9 110.8 2 2
-dress trees 339.2 287 2 2
-dress trees 403.6 155.1 2 2
-dress trees 378.2 296 2 2
-dress trees 26.9 239.9 2 2
-dress trees 404 205.4 2 2
-dress trees 352.2 96.5 2 2
-dress trees 405.6 217.9 2 2
-dress trees 165.2 208.9 2 2
-dress trees 89.9 210.6 2 2
-dress trees 230.2 277.4 2 2
-dress trees 394.3 54.2 2 2
-dress trees 68.3 245.5 2 2
-dress trees 392.1 100.7 2 2
-dress trees 268.7 206.8 2 2
-dress trees 404.3 213.6 2 2
-dress trees 20.6 67 2 2
-dress trees 417.4 182.3 2 2
-dress trees 255.2 69.2 2 2
-dress trees 226.9 285.5 2 2
-dress trees 337.3 11.7 2 2
-dress trees 285.6 128.4 2 2
-dress trees 415.7 129.6 2 2
-dress trees 132.2 248.6 2 2
-dress trees 30.4 13.7 2 2
-dress trees 82 163.5 2 2
-dress trees 222.5 88.7 2 2
-dress trees 151.3 114.6 2 2
-dress trees 74 294.9 2 2
-dress trees 176.7 266.3 2 2
-dress trees 72.1 52.7 2 2
-dress trees 61.8 74.9 2 2
-dress trees 326.2 64.9 2 2
-dress trees 343 263.5 2 2
-dress trees 416.4 53.5 2 2
-dress trees 401.1 280.9 2 2
-dress trees 282.5 161.7 2 2
-dress trees 199 172.1 2 2
-dress trees 157.5 286.6 2 2
-dress trees 404.9 278.6 2 2
-dress trees 237.2 217.2 2 2
-dress trees 259.4 145.5 2 2
-dress trees 189.2 267.2 2 2
-dress trees 110.7 282.1 2 2
-dress trees 26.3 178.6 2 2
-dress trees 37.6 273.2 2 2
-dress trees 324.4 49.1 2 2
-dress trees 393.8 295.8 2 2
-dress trees 41.7 226.6 2 2
-dress trees 379.3 261.7 2 2
-dress trees 270.4 253.8 2 2
-dress trees 366.1 55.6 2 2
-dress trees 397.6 55.8 2 2
-dress trees 173.5 188.7 2 2
-dress trees 375.5 222.9 2 2
-dress trees 269.7 261.8 2 2
-dress trees 392.7 40.4 2 2
-dress trees 122.9 295.5 2 2
-dress trees 281.4 202 2 2
-dress trees 266.6 214.8 2 2
-dress trees 398 295.7 2 2
-dress trees 274.2 253.9 2 2
-dress trees 185 295.8 2 2
-dress trees 156 11.9 2 2
-dress trees 353.3 251.8 2 2
-dress trees 320.2 4.4 2 2
-dress trees 70.5 129.1 2 2
-dress trees 390.5 89.9 2 2
-dress trees 224 284.1 2 2
-dress trees 390.1 113.5 2 2
-dress trees 130.2 284.7 2 2
-dress trees 272.9 91.7 2 2
-dress trees 339.9 4.8 2 2
-dress trees 407.6 286.3 2 2
-dress trees 365.1 131.3 2 2
-dress trees 21.7 72.4 2 2
-dress trees 33.9 264.9 2 2
-dress trees 358.9 23.9 2 2
-dress trees 338.3 111.6 2 2
-dress trees 174.9 89.3 2 2
-dress trees 102.5 63.1 2 2
-dress trees 31.5 25.7 2 2
-dress trees 387.9 2 2 2
-dress trees 408.3 205.7 2 2
-dress trees 21.4 21.7 2 2
-dress trees 162.5 66.9 2 2
-dress trees 283.1 191.8 2 2
-dress trees 210.5 267.9 2 2
-dress trees 411.1 150.2 2 2
-dress trees 153.6 118 2 2
-dress trees 320.6 14.7 2 2
-dress trees 298 264.2 2 2
-dress trees 181.6 178.7 2 2
-dress trees 305 268.5 2 2
-dress trees 283.4 189 2 2
-dress trees 137.4 213.8 2 2
-dress trees 273.7 227.7 2 2
-dress trees 93 45 2 2
-dress trees 373.6 54.3 2 2
-dress trees 379.8 89.6 2 2
-dress trees 233.9 137.4 2 2
-dress trees 332.6 38.1 2 2
-dress trees 41.7 181.8 2 2
-dress trees 346.9 10.5 2 2
-dress trees 171 174.3 2 2
-dress trees 170.2 248.8 2 2
-dress trees 401.7 181.7 2 2
-dress trees 299.9 126.8 2 2
-dress trees 265.7 255 2 2
-dress trees 121.7 111.5 2 2
-dress trees 51.3 48.9 2 2
-dress trees 20.2 112.1 2 2
-dress trees 169.8 32.5 2 2
-dress trees 24.8 200 2 2
-dress trees 415 15.1 2 2
-dress trees 136.8 295.3 2 2
-dress trees 255.2 228.8 2 2
-dress trees 246.7 282.2 2 2
-dress trees 73 268.5 2 2
-dress trees 278.8 183.7 2 2
-dress trees 188.9 118.3 2 2
-dress trees 206.4 283.1 2 2
-dress trees 280.8 38 2 2
-dress trees 44.2 239.4 2 2
-dress trees 303.2 54 2 2
-dress trees 251.6 262.7 2 2
-dress trees 272 72.2 2 2
-dress trees 394.5 44.3 2 2
-dress trees 383.5 17 2 2
-dress trees 38.4 286.6 2 2
-dress trees 315.5 285.7 2 2
-dress trees 38.7 189.8 2 2
-dress trees 236.2 144.6 2 2
-dress trees 380.1 123.5 2 2
-dress trees 378.6 257.8 2 2
-dress trees 53.6 15.1 2 2
-dress trees 402.9 77.1 2 2
-dress trees 264.7 9.5 2 2
-dress trees 20.1 52.3 2 2
-dress trees 311.4 276.2 2 2
-dress trees 205.3 294.8 2 2
-dress trees 309 227 2 2
-dress trees 81.2 47.6 2 2
-dress trees 133.7 194.8 2 2
-dress trees 133.9 296 2 2
-dress trees 259.6 278.6 2 2
-dress trees 163.9 46.6 2 2
-dress trees 299.5 259.3 2 2
-dress trees 190.3 138.5 2 2
-dress trees 107.3 16.7 2 2
-dress trees 21.6 264.3 2 2
-dress trees 366.8 42.9 2 2
-dress trees 392.4 203.8 2 2
-dress trees 384.6 127.3 2 2
-dress trees 143.8 5.7 2 2
-dress trees 67.2 119 2 2
-dress trees 101.3 53.3 2 2
-dress trees 270 287.8 2 2
-dress trees 348.4 55.6 2 2
-dress trees 266.7 271.2 2 2
-dress trees 52.8 41.2 2 2
-dress trees 331.3 120.4 2 2
-dress trees 276.2 263.7 2 2
-dress trees 343.3 17.2 2 2
-dress trees 269.8 230.6 2 2
-dress trees 248.9 31.5 2 2
-dress trees 125.4 229.4 2 2
-dress trees 177.6 51.5 2 2
-dress trees 337.6 19.8 2 2
-dress trees 243.6 295.6 2 2
-dress trees 340.4 294.6 2 2
-dress trees 399.7 277.2 2 2
-dress trees 364.6 223.4 2 2
-dress trees 165.8 222.2 2 2
-dress trees 240.8 234.8 2 2
-dress trees 416.1 295.6 2 2
-dress trees 198.5 272.5 2 2
-dress trees 234.4 287.2 2 2
-dress trees 335.8 284.4 2 2
-dress trees 329.4 200.4 2 2
-dress trees 364.1 134.3 2 2
-dress trees 253.5 277.9 2 2
-dress trees 241.9 94.8 2 2
-dress trees 29.8 108.9 2 2
-dress trees 189.1 72.2 2 2
-dress trees 21.7 89.9 2 2
-dress trees 373.4 294.7 2 2
-dress trees 295.7 70.6 2 2
-dress trees 373.8 3.9 2 2
-dress trees 302.7 260.5 2 2
-dress trees 297.4 140.6 2 2
-dress trees 107.9 23.1 2 2
-dress trees 369.4 267.6 2 2
-dress trees 307.8 212.8 2 2
-dress trees 363.7 265 2 2
-dress trees 402.5 53.4 2 2
-dress trees 316.6 2.7 2 2
-dress trees 376.6 241.3 2 2
-dress trees 75.7 103.3 2 2
-dress trees 246.7 238.1 2 2
-dress trees 180 6.9 2 2
-dress trees 404.6 169.1 2 2
-dress trees 383.4 218.4 2 2
-dress trees 269.7 69.4 2 2
-dress trees 417.9 179.2 2 2
-dress trees 226.5 173.1 2 2
-dress trees 316 40 2 2
-dress trees 54.9 81.9 2 2
-dress trees 183.3 130.8 2 2
-dress trees 273.4 53.9 2 2
-dress trees 81.7 229.6 2 2
-dress trees 410.5 285.7 2 2
-dress trees 295.2 238.2 2 2
-dress trees 374.6 253.4 2 2
-dress trees 253.3 87.1 2 2
-dress trees 177.9 245.3 2 2
-dress trees 375.7 62.9 2 2
-dress trees 158.2 162.8 2 2
-dress trees 253.2 282.1 2 2
-dress trees 356.9 215.4 2 2
-dress trees 250.4 12.9 2 2
-dress trees 157.1 192.4 2 2
-dress trees 409.5 196.4 2 2
-dress trees 406.7 155.8 2 2
-dress trees 255 264.8 2 2
-dress trees 412.2 194.5 2 2
-dress trees 363.5 38.1 2 2
-dress trees 404.6 180 2 2
-dress trees 251.5 211.3 2 2
-dress trees 61.6 103.6 2 2
-dress trees 296.4 201.7 2 2
-dress trees 166.6 182.6 2 2
-dress trees 400.7 20.6 2 2
-dress trees 414 3.9 2 2
-dress trees 240.1 226.1 2 2
-dress trees 24.7 175.2 2 2
-dress trees 363.1 54.4 2 2
-dress trees 235.9 239 2 2
-dress trees 122.3 282 2 2
-dress trees 108.5 2.4 2 2
-dress trees 137.2 221.1 2 2
-dress trees 127.5 87.1 2 2
-dress trees 360.3 7.4 2 2
-dress trees 358.4 3.9 2 2
-dress trees 259.8 13.8 2 2
-dress trees 50.5 267.2 2 2
-dress trees 121.6 259.2 2 2
-dress trees 352.3 59.5 2 2
-dress trees 232.2 88.7 2 2
-dress trees 141.5 194.1 2 2
-dress trees 381.7 184.6 2 2
-dress trees 301 83.6 2 2
-dress trees 159.5 99.7 2 2
-dress trees 220.6 56.9 2 2
-dress trees 167.6 46.4 2 2
-dress trees 385.3 287.1 2 2
-dress trees 62.5 97.4 2 2
-dress trees 20.1 120.3 2 2
-dress trees 357.6 6.9 2 2
-dress trees 71.4 85.1 2 2
-dress trees 268.8 174.5 2 2
-dress trees 242.3 270.1 2 2
-dress trees 161.8 295.4 2 2
-dress trees 409.1 89.5 2 2
-dress trees 202.6 161.5 2 2
-dress trees 187.9 184 2 2
-dress trees 281 277.1 2 2
-dress trees 368.3 66.8 2 2
-dress trees 110.7 172 2 2
-dress trees 394 2.4 2 2
-dress trees 289.5 40.5 2 2
-dress trees 236 230.6 2 2
-dress trees 399.4 271.4 2 2
-dress trees 170.4 282.9 2 2
-dress trees 171.2 198.3 2 2
-dress trees 97.3 203.3 2 2
-dress trees 145 29.3 2 2
-dress trees 153.3 23 2 2
-dress trees 226.4 14.6 2 2
-dress trees 416.8 49.8 2 2
-dress trees 95.2 73.6 2 2
-dress trees 302.3 218.6 2 2
-dress trees 111.1 258.1 2 2
-dress trees 189.9 142 2 2
-dress trees 410.6 145.4 2 2
-dress trees 411.9 157 2 2
-dress trees 148.9 248.7 2 2
-dress trees 67.7 252.2 2 2
-dress trees 158.9 253.7 2 2
-dress trees 352 24.3 2 2
-dress trees 315.7 187 2 2
-dress trees 283.1 17 2 2
-dress trees 379.8 238.8 2 2
-dress trees 138.3 100.8 2 2
-dress trees 87.4 2.9 2 2
-dress trees 70 286.5 2 2
-dress trees 162.8 221.9 2 2
-dress trees 414.4 235.7 2 2
-dress trees 400.5 283.5 2 2
-dress trees 131.5 112.4 2 2
-dress trees 121.8 244.2 2 2
-dress trees 141.4 260.8 2 2
-dress trees 195.2 287.6 2 2
-dress trees 239.9 174.1 2 2
-dress trees 127.5 287.6 2 2
-dress trees 348.1 117.4 2 2
-dress trees 334.5 24.7 2 2
-dress trees 39.7 118.9 2 2
-dress trees 380.2 242.3 2 2
-dress trees 365.1 217.7 2 2
-dress trees 232.7 4.9 2 2
-dress trees 345.6 55.5 2 2
-dress trees 415.6 37.3 2 2
-dress trees 417.7 233.3 2 2
-dress trees 348.2 97 2 2
-dress trees 59.6 295.4 2 2
-dress trees 44.5 57.6 2 2
-dress trees 277.7 67.7 2 2
-dress trees 344.5 228 2 2
-dress trees 370.2 9.9 2 2
-dress trees 305.1 144.6 2 2
-dress trees 384 43.6 2 2
-dress trees 233.6 134.3 2 2
-dress trees 33.2 254 2 2
-dress trees 103.3 294.8 2 2
-dress trees 377.2 125.8 2 2
-dress trees 364.7 286.6 2 2
-dress trees 342.6 55.1 2 2
-dress trees 192.3 266.3 2 2
-dress trees 356.5 124.1 2 2
-dress trees 323.1 174 2 2
-dress trees 161 126.6 2 2
-dress trees 265.3 70.5 2 2
-dress trees 179.9 295.4 2 2
-dress trees 374.9 191.1 2 2
-dress trees 125 179.2 2 2
-dress trees 158.1 165.6 2 2
-dress trees 193.8 173.2 2 2
-dress trees 135.6 287.6 2 2
-dress trees 247.4 208 2 2
-dress trees 50.1 295.1 2 2
-dress trees 300.3 87 2 2
-dress trees 296.2 143.7 2 2
-dress trees 384.1 238.5 2 2
-dress trees 129.8 20.5 2 2
-dress trees 65.2 52.6 2 2
-dress trees 62.3 106.5 2 2
-dress trees 132 207.6 2 2
-dress trees 44 61.7 2 2
-dress trees 25.1 246.1 2 2
-dress trees 54.9 53.2 2 2
-dress trees 89.1 194.4 2 2
-dress trees 260.3 286 2 2
-dress trees 267.3 187.4 2 2
-dress trees 71.2 295.5 2 2
-dress trees 187 166.7 2 2
-dress trees 61.1 52.4 2 2
-dress trees 257.6 238.2 2 2
-dress trees 245 95.2 2 2
-dress trees 255.7 13.6 2 2
-dress trees 20.9 123.1 2 2
-dress trees 205.8 10.8 2 2
-dress trees 314 216.6 2 2
-dress trees 369.6 24.8 2 2
-dress trees 59.8 28.9 2 2
-dress trees 34.1 234.2 2 2
-dress trees 251.8 193.2 2 2
-dress trees 24.1 14.7 2 2
-dress trees 379.7 249.8 2 2
-dress trees 39 239.8 2 2
-dress trees 319.5 228.3 2 2
-dress trees 104.7 22.2 2 2
-dress trees 86.1 106.5 2 2
-dress trees 211.3 121.8 2 2
-dress trees 337.2 8.8 2 2
-dress trees 277.2 286.6 2 2
-dress trees 245.4 81 2 2
-dress trees 68.3 224 2 2
-dress trees 348.3 43.3 2 2
-dress trees 357.5 60.2 2 2
-dress trees 116 247 2 2
-dress trees 357.2 296 2 2
-dress trees 114.5 275.3 2 2
-dress trees 27.5 82.4 2 2
-dress trees 140.5 213.9 2 2
-dress trees 346.2 82.3 2 2
-dress trees 143.2 294.8 2 2
-dress trees 278.6 40.8 2 2
-dress trees 86 294.7 2 2
-dress trees 251.1 182.7 2 2
-dress trees 143.4 213.3 2 2
-dress trees 195.1 211.5 2 2
-dress trees 322.8 87.3 2 2
-dress trees 283.1 228.7 2 2
-dress trees 268.2 295.5 2 2
-dress trees 136.6 129.2 2 2
-dress trees 279.9 46.9 2 2
-dress trees 290.8 77.6 2 2
-dress trees 237.2 236.2 2 2
-dress trees 398.5 53.1 2 2
-dress trees 111.1 274.2 2 2
-dress trees 164.1 54.1 2 2
-dress trees 198.6 3.3 2 2
-dress trees 256.8 204.3 2 2
-dress trees 405.7 17 2 2
-dress trees 176.7 3.9 2 2
-dress trees 266.3 123.9 2 2
-dress trees 85.6 90.3 2 2
-dress trees 385.3 194.6 2 2
-dress trees 97 65.9 2 2
-dress trees 144 287.8 2 2
-dress trees 81.9 84.5 2 2
-dress trees 310 230 2 2
-dress trees 366.6 10.3 2 2
-dress trees 47.1 254.1 2 2
-dress trees 400 205.5 2 2
-dress trees 97.3 53.4 2 2
-dress trees 360.8 295.1 2 2
-dress trees 64.8 190.8 2 2
-dress trees 205.6 239.9 2 2
-dress trees 337.7 79 2 2
-dress trees 56.2 14.6 2 2
-dress trees 63.2 100.9 2 2
-dress trees 273.5 17.2 2 2
-dress trees 118.5 217.7 2 2
-dress trees 101 221.8 2 2
-dress trees 25.8 108.3 2 2
-dress trees 408.4 14 2 2
-dress trees 340 69.2 2 2
-dress trees 289.6 209.6 2 2
-dress trees 389.6 195.5 2 2
-dress trees 70.8 111.3 2 2
-dress trees 145.7 261.7 2 2
-dress trees 361.5 134.7 2 2
-dress trees 384.5 201 2 2
-dress trees 360.9 264.3 2 2
-dress trees 353.9 101.6 2 2
-dress trees 80.6 221 2 2
-dress trees 329.3 170.9 2 2
-dress trees 94.6 27.9 2 2
-dress trees 282.5 185.9 2 2
-dress trees 388 219.5 2 2
-dress trees 122.5 125.1 2 2
-dress trees 162.1 121 2 2
-dress trees 52.7 160.2 2 2
-dress trees 23.3 45.8 2 2
-dress trees 154 166.1 2 2
-dress trees 115.7 78.8 2 2
-dress trees 192.4 212.4 2 2
-dress trees 262.6 296 2 2
-dress trees 291.4 277 2 2
-dress trees 163.1 69.7 2 2
-dress trees 385.1 39.9 2 2
-dress trees 332.2 274 2 2
-dress trees 376.2 57.2 2 2
-dress trees 373.5 106.7 2 2
-dress trees 205.9 15.7 2 2
-dress trees 183.1 136 2 2
-dress trees 201.4 275.4 2 2
-dress trees 286 38.2 2 2
-dress trees 161.8 285.3 2 2
-dress trees 369.4 274.3 2 2
-dress trees 291.4 43.3 2 2
-dress trees 161 226.2 2 2
-dress trees 260.2 7.2 2 2
-dress trees 282 295.6 2 2
-dress trees 160.3 191.4 2 2
-dress trees 232.5 60.2 2 2
-dress trees 252.7 238.5 2 2
-dress trees 127.3 72.9 2 2
-dress trees 308.4 19.1 2 2
-dress trees 138.7 105.9 2 2
-dress trees 52.6 150 2 2
-dress trees 318.8 38.3 2 2
-dress trees 293.7 201.3 2 2
-dress trees 275.7 295.2 2 2
-dress trees 83.5 197.1 2 2
-dress trees 198.4 85 2 2
-dress trees 116.8 46.3 2 2
-dress trees 42.8 185.6 2 2
-dress trees 372.2 65.8 2 2
-dress trees 413.6 257.2 2 2
-dress trees 90.6 295.3 2 2
-dress trees 65.8 28.4 2 2
-dress trees 300.9 295.5 2 2
-dress trees 35.7 81.2 2 2
-dress trees 90.6 286 2 2
-dress trees 237.6 56.3 2 2
-dress trees 392.2 160.7 2 2
-dress trees 42 295.9 2 2
-dress trees 100.4 250.9 2 2
-dress trees 366 147.3 2 2
-dress trees 382.2 181.4 2 2
-dress trees 311 68.3 2 2
-dress trees 128.7 23.7 2 2
-dress trees 42.8 271.5 2 2
-dress trees 332.4 277.7 2 2
-dress trees 54.7 50.1 2 2
-dress trees 271.5 189.2 2 2
-dress trees 391.8 218.4 2 2
-dress trees 409.5 54.7 2 2
-dress trees 80.5 115.4 2 2
-dress trees 48.4 58.6 2 2
-dress trees 355.6 114.5 2 2
-dress trees 363.3 68.6 2 2
-dress trees 27.1 186 2 2
-dress trees 45.3 226.7 2 2
-dress trees 183.9 243.9 2 2
-dress trees 158.2 46 2 2
-dress trees 265 2.8 2 2
-dress trees 279.7 254.1 2 2
-dress trees 299 136.2 2 2
-dress trees 223.6 295.8 2 2
-dress trees 413.7 260.1 2 2
-dress trees 128.6 227.4 2 2
-dress trees 400.5 195.4 2 2
-dress trees 314.8 242.5 2 2
-dress trees 31 294.9 2 2
-dress trees 347.7 259.5 2 2
-dress trees 222.3 240.1 2 2
-dress trees 416.4 202.5 2 2
-dress trees 330.3 295 2 2
-dress trees 72.2 205.6 2 2
-dress trees 397.5 112.6 2 2
-dress trees 38.2 168.4 2 2
-dress trees 27.4 201.1 2 2
-dress trees 361.7 10.2 2 2
-dress trees 168.3 295 2 2
-dress trees 255.6 2.5 2 2
-dress trees 416.8 218.6 2 2
-dress trees 234.9 275.2 2 2
-dress trees 331.2 270.9 2 2
-dress trees 46.8 44.5 2 2
-dress trees 251.4 70.7 2 2
-dress trees 405 37.6 2 2
-dress trees 20.5 215.1 2 2
-dress trees 133.4 239.2 2 2
-dress trees 96.8 181.7 2 2
-dress trees 187.6 57.3 2 2
-dress trees 417.7 191.5 2 2
-dress trees 373.7 49.7 2 2
-dress trees 207.7 216.3 2 2
-dress trees 350.6 295 2 2
-dress trees 244.2 123.1 2 2
-dress trees 206.2 287.7 2 2
-dress trees 49.1 4.1 2 2
-dress trees 97.6 198.6 2 2
-dress trees 95.9 43.6 2 2
-dress trees 130.7 275.6 2 2
-dress trees 414 205.9 2 2
-dress trees 315.8 129.2 2 2
-dress trees 333.4 87.6 2 2
-dress trees 308.6 220.4 2 2
-dress trees 149.3 236.1 2 2
-dress trees 398.4 274.1 2 2
-dress trees 245.8 51 2 2
-dress trees 78.9 196.8 2 2
-dress trees 221.6 173.8 2 2
-dress trees 64 236.4 2 2
-dress trees 50.2 222.6 2 2
-dress trees 185.9 170.3 2 2
-dress trees 82.5 160.4 2 2
-dress trees 309.5 241 2 2
-dress trees 109.5 116.9 2 2
-dress trees 115.6 228.9 2 2
-dress trees 376.6 287.5 2 2
-dress trees 275.1 104.6 2 2
-dress trees 381.7 24.8 2 2
-dress trees 233.7 79.8 2 2
-dress trees 309 223.6 2 2
-dress trees 315.9 295.9 2 2
-dress trees 52.4 155.5 2 2
-dress trees 417.9 205.7 2 2
-dress trees 146.7 191.9 2 2
-dress trees 345.4 61 2 2
-dress trees 74.3 221.9 2 2
-dress trees 301.9 47 2 2
-dress trees 233.7 130.2 2 2
-dress trees 170 163.4 2 2
-dress trees 363.1 42.4 2 2
-dress trees 141.6 248.4 2 2
-dress trees 41.6 114.2 2 2
-dress trees 171 166.7 2 2
-dress trees 170.4 286.8 2 2
-dress trees 86.5 222.4 2 2
-dress trees 125.8 125 2 2
-dress trees 413 113.3 2 2
-dress trees 48.7 238.1 2 2
-dress trees 28.7 287.7 2 2
-dress trees 165.8 121.5 2 2
-dress trees 163.3 7.1 2 2
-dress trees 343.8 68.6 2 2
-dress trees 260.8 91.5 2 2
-dress trees 273.2 137.9 2 2
-dress trees 359.5 233 2 2
-dress trees 161 130.3 2 2
-dress trees 414.2 191.9 2 2
-dress trees 289.8 15.9 2 2
-dress trees 95 114.2 2 2
-dress trees 72.4 133.4 2 2
-dress trees 416.4 175 2 2
-dress trees 67.7 249.1 2 2
-dress trees 46.7 101 2 2
-dress trees 107.7 57.4 2 2
-dress trees 394.5 48.2 2 2
-dress trees 182.4 255.6 2 2
-dress trees 141.3 30.6 2 2
-dress trees 136 104.6 2 2
-dress trees 135.2 199.3 2 2
-dress trees 27.2 181.6 2 2
-dress trees 180.9 31.7 2 2
-dress trees 300.5 277.6 2 2
-dress trees 415.6 263.3 2 2
-dress trees 23.2 101.7 2 2
-dress trees 282.3 216.7 2 2
-dress trees 412.3 142.5 2 2
-dress trees 181.6 262.8 2 2
-dress trees 27.2 98.7 2 2
-dress trees 263 170.9 2 2
-dress trees 254.1 48.6 2 2
-dress trees 276.7 19.5 2 2
-dress trees 319.3 243.6 2 2
-dress trees 281.8 219.6 2 2
-dress trees 214.1 295.9 2 2
-dress trees 25.9 147.7 2 2
-dress trees 168.6 50.8 2 2
-dress trees 193.7 31.5 2 2
-dress trees 367.5 93 2 2
-dress trees 269.6 91 2 2
-dress trees 195.1 265 2 2
-dress trees 289.7 205.7 2 2
-dress trees 278.5 214.2 2 2
-dress trees 417.2 88.8 2 2
-dress trees 227.5 249.1 2 2
-dress trees 162.4 178 2 2
-dress trees 124.1 73.2 2 2
-dress trees 296.9 267.4 2 2
-dress trees 358.8 12.1 2 2
-dress trees 68.5 216 2 2
-dress trees 177.7 47.9 2 2
-dress trees 315.6 173.1 2 2
-dress trees 152.3 262 2 2
-dress trees 384.6 77.8 2 2
-dress trees 390.5 249.4 2 2
-dress trees 155.3 233.6 2 2
-dress trees 146.2 295.5 2 2
-dress trees 39.4 41.3 2 2
-dress trees 240.9 51.2 2 2
-dress trees 341 235.3 2 2
-dress trees 39.9 174 2 2
-dress trees 147.4 225.9 2 2
-dress trees 294.2 43.2 2 2
-dress trees 62.5 94.3 2 2
-dress trees 248.1 55.8 2 2
-dress trees 253 120.8 2 2
-dress trees 410.6 169.8 2 2
-dress trees 385.4 114.5 2 2
-dress trees 121.6 241 2 2
-dress trees 247.4 84.1 2 2
-dress trees 65.4 295.7 2 2
-dress trees 109.2 119.8 2 2
-dress trees 331.3 40.7 2 2
-dress trees 121.1 41 2 2
-dress trees 367.3 128.4 2 2
-dress trees 352.3 74.9 2 2
-dress trees 394.9 57.1 2 2
-dress trees 20.1 242.1 2 2
-dress trees 380.9 246.1 2 2
-dress trees 261.6 45.7 2 2
-dress trees 66.8 92.7 2 2
-dress trees 349.8 11.6 2 2
-dress trees 162.8 76.7 2 2
-dress trees 113.5 287.6 2 2
-dress trees 383.8 130.4 2 2
-dress trees 294.7 274.9 2 2
-dress trees 62 18.9 2 2
-dress trees 318.7 172.7 2 2
-dress trees 255.2 117 2 2
-dress trees 200.3 295.1 2 2
-dress trees 138.8 126.2 2 2
-dress trees 20.8 225.5 2 2
-dress trees 350.1 46 2 2
-dress trees 388.7 295.2 2 2
-dress trees 148.4 30 2 2
-dress trees 242.6 70.4 2 2
-dress trees 194.8 101.4 2 2
-dress trees 328.2 117.5 2 2
-dress trees 128 295.9 2 2
-dress trees 125.6 280.7 2 2
-dress trees 63.2 109.3 2 2
-dress trees 104 18.1 2 2
-dress trees 218.9 171.9 2 2
-dress trees 288.3 110.4 2 2
-dress trees 326.3 132.6 2 2
-dress trees 255.7 31.6 2 2
-dress trees 160.6 133.7 2 2
-dress trees 172.3 59 2 2
-dress trees 138.7 286.5 2 2
-dress trees 221.6 280.4 2 2
-dress trees 416.4 215.6 2 2
-dress trees 162.4 258 2 2
-dress trees 411.2 13 2 2
-dress trees 369 150.9 2 2
-dress trees 231.2 286.6 2 2
-dress trees 301.6 72.3 2 2
-dress trees 62.4 71.5 2 2
-dress trees 60.3 272.8 2 2
-dress trees 75.7 100.3 2 2
-dress trees 333.6 210.6 2 2
-dress trees 361.3 83.6 2 2
-dress trees 381.1 295 2 2
-dress trees 365.4 71.8 2 2
-dress trees 20.2 83.8 2 2
-dress trees 208.9 280.4 2 2
-dress trees 396.2 37.4 2 2
-dress trees 132.6 190.7 2 2
-dress trees 150.6 98.7 2 2
-dress trees 151.3 220.5 2 2
-dress trees 278.9 102.3 2 2
-dress trees 162.2 2.3 2 2
-dress trees 204.3 45 2 2
-dress trees 324 295.8 2 2
-dress trees 80.6 24.3 2 2
-dress trees 411.2 295.2 2 2
-dress trees 42.4 92 2 2
-dress trees 74.7 41.5 2 2
-dress trees 305.8 51.9 2 2
-dress trees 233.4 106.5 2 2
-dress trees 359.3 113.3 2 2
-dress trees 38.8 236.5 2 2
-dress trees 115.3 296 2 2
-dress trees 390.9 2.4 2 2
-dress trees 286.5 190.2 2 2
-dress trees 59 218 2 2
-dress trees 39.8 44.8 2 2
-dress trees 282.8 114.5 2 2
-dress trees 333 264.1 2 2
-dress trees 187.7 144.8 2 2
-dress trees 340.9 231.1 2 2
-dress trees 252.4 91.2 2 2
-dress trees 293.3 287.5 2 2
-dress trees 345.3 295 2 2
-dress trees 158.2 123 2 2
-dress trees 102 125.3 2 2
-dress trees 174.4 295.9 2 2
-dress trees 405.5 7.8 2 2
-dress trees 79.2 99.2 2 2
-dress trees 310 15.7 2 2
-dress trees 370.6 42.9 2 2
-dress trees 359.5 228.1 2 2
-dress trees 107 296 2 2
-dress trees 172 170.6 2 2
-dress trees 218 280.7 2 2
-dress trees 252.6 84.2 2 2
-dress trees 65.4 85.1 2 2
-dress trees 234.5 278.5 2 2
-dress trees 417.5 40.2 2 2
-dress trees 140.2 221.3 2 2
-dress trees 268.8 257.4 2 2
-dress trees 180.6 245.1 2 2
-dress trees 58.4 126 2 2
-dress trees 310.1 37.2 2 2
-dress trees 24.5 210.6 2 2
-dress trees 59.2 221.6 2 2
-dress trees 340.4 266.2 2 2
-dress trees 114.3 15.4 2 2
-dress trees 173.6 267.1 2 2
-dress trees 20.2 100.3 2 2
-dress trees 403.6 89.9 2 2
-dress trees 384.2 20.9 2 2
-dress trees 189.4 295.3 2 2
-dress trees 307.5 275.7 2 2
-dress trees 400.2 14.5 2 2
-dress trees 48.2 180.1 2 2
-dress trees 416.9 23.6 2 2
-dress trees 203 280.5 2 2
-dress trees 152.9 2.2 2 2
-dress trees 278.8 44.3 2 2
-dress trees 43 41 2 2
-dress trees 93.5 55.1 2 2
-dress trees 44.8 295.5 2 2
-dress trees 66.6 240.7 2 2
-dress trees 35.9 77.8 2 2
-dress trees 318.5 186.8 2 2
-dress trees 47.9 91.8 2 2
-dress trees 271.3 38.6 2 2
-dress trees 165 3.6 2 2
-dress trees 264 271.7 2 2
-dress trees 59.5 14.3 2 2
-dress trees 130.6 12.5 2 2
-dress trees 348.3 195.6 2 2
-dress trees 219.6 87.8 2 2
-dress trees 70.1 28.6 2 2
-dress trees 113.4 281.1 2 2
-dress trees 29.8 45.2 2 2
-dress trees 303.4 174.7 2 2
-dress trees 216.8 294.7 2 2
-dress trees 254.8 220.8 2 2
-dress trees 20.2 44.3 2 2
-dress trees 296 48.9 2 2
-dress trees 179.6 3.7 2 2
-dress trees 183 93 2 2
-dress trees 393.8 249.3 2 2
-dress trees 303.2 189.5 2 2
-dress trees 89.9 6.2 2 2
-dress trees 328.7 181.4 2 2
-dress trees 24.9 80 2 2
-dress trees 92.7 212.2 2 2
-dress trees 234.4 29.2 2 2
-dress trees 24.9 287.6 2 2
-dress trees 36.1 149.3 2 2
-dress trees 325.4 187.2 2 2
-dress trees 170.8 201.6 2 2
-dress trees 206.4 219.2 2 2
-dress trees 144.9 32.9 2 2
-dress trees 404.1 285.3 2 2
-dress trees 232.8 103.6 2 2
-dress trees 128.4 51.4 2 2
-dress trees 239 7.1 2 2
-dress trees 94.3 117.1 2 2
-dress trees 132.9 51 2 2
-dress trees 309.9 294.7 2 2
-dress trees 302.2 39.4 2 2
-dress trees 193 55.7 2 2
-dress trees 315.2 143.5 2 2
-dress trees 326.2 233.4 2 2
-dress trees 379.8 11.6 2 2
-dress trees 286.8 41 2 2
-dress trees 130 230.2 2 2
-dress trees 412.7 54.4 2 2
-dress trees 101.5 255.5 2 2
-dress trees 353.6 187.8 2 2
-dress trees 361.6 2.2 2 2
-dress trees 95.9 255.9 2 2
-dress trees 97.2 178.3 2 2
-dress trees 403.4 80 2 2
-dress trees 89.1 197.1 2 2
-dress trees 333.9 20.3 2 2
-dress trees 341.2 203.9 2 2
-dress trees 130.4 66.5 2 2
-dress trees 408.9 191.3 2 2
-dress trees 343.9 37.2 2 2
-dress trees 124.1 287.6 2 2
-dress trees 67.9 258.5 2 2
-dress trees 118.6 185.9 2 2
-dress trees 157.7 238.1 2 2
-dress trees 348 52.6 2 2
-dress trees 184.8 200 2 2
-dress trees 85.1 287.3 2 2
-dress trees 76 176.6 2 2
+dress trees 219 2.5 2.6 4.5
+dress beds 402.7 71.2 2.5 2.5
+dress beds 260.5 164.7 2.7 3.2
+dress beds 237.2 199.9 6.3 5.2
+dress beds 366.2 171.8 4.1 4
+dress trees 309 2 3.2 3.2
+dress trees 204.8 8.6 4.5 2.5
+dress trees 158.8 47.9 3.1 3.1
+dress beds 410.6 168.6 2.6 2.9
+dress beds 182.1 129.9 4.6 3.1
+dress beds 374.1 106.4 4 3.2
+dress trees 386.7 96.4 2 2
+dress trees 50.4 91.6 2 2
+dress trees 182.4 255 2 2
+dress trees 60.7 23.9 2 2
+dress trees 79.4 24.4 2 2
+dress trees 33.8 295.2 2 2
+dress trees 167.9 64.3 2 2
+dress trees 339.4 215.5 2 2
+dress trees 236.2 294.7 2 2
+dress trees 272.4 187 2 2
+dress trees 177.9 74.2 2 2
+dress trees 56.8 59.3 2 2
+dress trees 266.1 110.9 2 2
+dress trees 151.2 224.4 2 2
+dress trees 385.5 273.2 2 2
+dress trees 132.8 176 2 2
+dress trees 290.2 295 2 2
+dress trees 405.1 205.4 2 2
+dress trees 273.9 119.2 2 2
+dress trees 37.4 200.1 2 2
+dress trees 204.1 210.7 2 2
+dress trees 123.3 129.2 2 2
+dress trees 383.4 23.9 2 2
+dress trees 146.9 191.8 2 2
+dress trees 393.7 45.6 2 2
+dress trees 383 166.5 2 2
+dress trees 348.8 96.2 2 2
+dress trees 411.2 294.8 2 2
+dress trees 163.8 101.6 2 2
+dress trees 50.8 241.7 2 2
+dress trees 263.1 27.6 2 2
+dress trees 253.7 278.9 2 2
+dress trees 252.2 92 2 2
+dress trees 81.3 28.2 2 2
+dress trees 197 189.3 2 2
+dress trees 225.4 295.2 2 2
+dress trees 169.7 159.7 2 2
+dress trees 132.3 61.5 2 2
+dress trees 275.3 174.9 2 2
+dress trees 338.9 191.1 2 2
+dress trees 352.2 10.6 2 2
+dress trees 315.1 2.7 2 2
+dress trees 367.9 51.5 2 2
+dress trees 243.1 32.7 2 2
+dress trees 385.6 201.1 2 2
+dress trees 335.5 24.5 2 2
+dress trees 369.9 46.3 2 2
+dress trees 99.5 199.6 2 2
+dress trees 205.5 15 2 2
+dress trees 63.1 15.8 2 2
+dress trees 122.5 124.7 2 2
+dress trees 396.4 71.3 2 2
+dress trees 174.8 264.8 2 2
+dress trees 38.9 240.1 2 2
+dress trees 254.1 13.8 2 2
+dress trees 300.6 274.4 2 2
+dress trees 51.3 252.2 2 2
+dress trees 20.8 154.1 2 2
+dress trees 324.2 9.3 2 2
+dress trees 40.6 92.3 2 2
+dress trees 399.8 295.4 2 2
+dress trees 270.6 192 2 2
+dress trees 301.9 41.3 2 2
+dress trees 359.4 218.7 2 2
+dress trees 212.4 240.5 2 2
+dress trees 41.5 228 2 2
+dress trees 316.6 47.1 2 2
+dress trees 305.1 173.2 2 2
+dress trees 295.4 63.3 2 2
+dress trees 20.3 248.1 2 2
+dress trees 410.8 104.6 2 2
+dress trees 320.4 112.7 2 2
+dress trees 349.1 204.7 2 2
+dress trees 325.7 12.9 2 2
+dress trees 335.2 269.9 2 2
+dress trees 284.7 131 2 2
+dress trees 242.9 261.2 2 2
+dress trees 257.4 202.4 2 2
+dress trees 384.7 128.3 2 2
+dress trees 384.9 13.6 2 2
+dress trees 146.1 295.2 2 2
+dress trees 254.3 221.6 2 2
+dress trees 281.2 253.7 2 2
+dress trees 188.4 133 2 2
+dress trees 143.5 169.6 2 2
+dress trees 52.6 160.1 2 2
+dress trees 371.6 283.2 2 2
+dress trees 304 261.4 2 2
+dress trees 86.8 285.4 2 2
+dress trees 332 91.6 2 2
+dress trees 344.1 204.3 2 2
+dress trees 181.7 45.3 2 2
+dress trees 244 124.3 2 2
+dress trees 149.5 286.1 2 2
+dress trees 177.7 244.7 2 2
+dress trees 92.6 4.9 2 2
+dress trees 326.9 50.4 2 2
+dress trees 64.9 55 2 2
+dress trees 230.7 264.1 2 2
+dress trees 74.5 52 2 2
+dress trees 320 3.5 2 2
+dress trees 111.2 158.3 2 2
+dress trees 51.7 56.3 2 2
+dress trees 358.9 61.8 2 2
+dress trees 78.6 295.3 2 2
+dress trees 96.4 238.1 2 2
+dress trees 51.7 46.1 2 2
+dress trees 109.6 48.2 2 2
+dress trees 317.9 21.8 2 2
+dress trees 44.7 10.8 2 2
+dress trees 372.2 20.7 2 2
+dress trees 156.6 231.4 2 2
+dress trees 258.6 72.7 2 2
+dress trees 194.2 31.5 2 2
+dress trees 270.8 174.7 2 2
+dress trees 211.3 220.1 2 2
+dress trees 62.4 246.5 2 2
+dress trees 404.7 89.5 2 2
+dress trees 410.3 212.1 2 2
+dress trees 370.8 187.7 2 2
+dress trees 354.9 265.3 2 2
+dress trees 29.5 238.2 2 2
+dress trees 284 114.3 2 2
+dress trees 367.8 55 2 2
+dress trees 167 287.1 2 2
+dress trees 206.5 20 2 2
+dress trees 63.7 295.6 2 2
+dress trees 348.5 117.6 2 2
+dress trees 274.2 24.3 2 2
+dress trees 38.7 188.6 2 2
+dress trees 22.1 69.9 2 2
+dress trees 203.4 20.1 2 2
+dress trees 157.8 249.9 2 2
+dress trees 235.4 63 2 2
+dress trees 344 68.9 2 2
+dress trees 172.1 245 2 2
+dress trees 242.4 239.6 2 2
+dress trees 28.6 295.7 2 2
+dress trees 124.7 209.4 2 2
+dress trees 248.1 239.3 2 2
+dress trees 311 272.6 2 2
+dress trees 137.9 248.6 2 2
+dress trees 259.8 2.4 2 2
+dress trees 163.5 65.3 2 2
+dress trees 162.8 73.5 2 2
+dress trees 287 38.3 2 2
+dress trees 234.1 123.9 2 2
+dress trees 286.8 281.3 2 2
+dress trees 82.5 84.5 2 2
+dress trees 45.3 213.9 2 2
+dress trees 22.8 106.3 2 2
+dress trees 86.7 107.1 2 2
+dress trees 96.1 180 2 2
+dress trees 266.5 32.6 2 2
+dress trees 375.7 24.2 2 2
+dress trees 100.9 252.6 2 2
+dress trees 174 188.8 2 2
+dress trees 276.5 39.3 2 2
+dress trees 367 187.3 2 2
+dress trees 187.2 287 2 2
+dress trees 128.7 212.7 2 2
+dress trees 226.4 265.9 2 2
+dress trees 308.7 295.8 2 2
+dress trees 54.7 224.4 2 2
+dress trees 390.5 45 2 2
+dress trees 92.3 48.5 2 2
+dress trees 178.9 264 2 2
+dress trees 67.1 88.4 2 2
+dress trees 394.9 276.3 2 2
+dress trees 109.5 108.9 2 2
+dress trees 130.7 111.6 2 2
+dress trees 263.8 91.8 2 2
+dress trees 313.5 185.7 2 2
+dress trees 283.3 77.8 2 2
+dress trees 130.7 173 2 2
+dress trees 58.5 246.2 2 2
+dress trees 416.6 221 2 2
+dress trees 246.7 122.8 2 2
+dress trees 401.2 271.3 2 2
+dress trees 310 63.1 2 2
+dress trees 388.8 10.3 2 2
+dress trees 83.2 80.1 2 2
+dress trees 138 219.2 2 2
+dress trees 25.1 125.3 2 2
+dress trees 220.6 295.1 2 2
+dress trees 213.7 244.4 2 2
+dress trees 22.4 85.8 2 2
+dress trees 26 237.8 2 2
+dress trees 416.1 114.2 2 2
+dress trees 275.7 54.9 2 2
+dress trees 224.7 269.5 2 2
+dress trees 88.4 23.8 2 2
+dress trees 27.8 118.3 2 2
+dress trees 267.9 45.6 2 2
+dress trees 270.1 252.8 2 2
+dress trees 204.2 5 2 2
+dress trees 337.7 235.1 2 2
+dress trees 119.4 111 2 2
+dress trees 76.8 102.7 2 2
+dress trees 68.4 256.4 2 2
+dress trees 178 68.7 2 2
+dress trees 306.4 187.1 2 2
+dress trees 55.7 12 2 2
+dress trees 386.3 227 2 2
+dress trees 336.8 170 2 2
+dress trees 346.6 265.2 2 2
+dress trees 357.3 195.1 2 2
+dress trees 183 244.1 2 2
+dress trees 109.2 15.9 2 2
+dress trees 339.4 238.7 2 2
+dress trees 161.7 191.4 2 2
+dress trees 182.9 229.5 2 2
+dress trees 239.2 239.8 2 2
+dress trees 52.1 182.6 2 2
+dress trees 412.2 176.2 2 2
+dress trees 77.5 99.5 2 2
+dress trees 357.5 42.6 2 2
+dress trees 148.7 228.1 2 2
+dress trees 140.9 295.5 2 2
+dress trees 331.8 295 2 2
+dress trees 131.4 8.6 2 2
+dress trees 119.3 123.8 2 2
+dress trees 35.7 41 2 2
+dress trees 128.4 195.1 2 2
+dress trees 361.7 71.5 2 2
+dress trees 336.2 276.2 2 2
+dress trees 40.2 77.4 2 2
+dress trees 372 287 2 2
+dress trees 399.4 195.7 2 2
+dress trees 81.8 49 2 2
+dress trees 68.1 295.9 2 2
+dress trees 91.1 260.7 2 2
+dress trees 286.6 228.9 2 2
+dress trees 409.2 127.3 2 2
+dress trees 355.4 3.3 2 2
+dress trees 384.7 44.9 2 2
+dress trees 116.2 150.2 2 2
+dress trees 408.2 273.7 2 2
+dress trees 410.2 195.1 2 2
+dress trees 235.5 242.2 2 2
+dress trees 96.9 66.3 2 2
+dress trees 273.9 88.4 2 2
+dress trees 392.9 100.1 2 2
+dress trees 281 38.6 2 2
+dress trees 151.1 266.2 2 2
+dress trees 273.6 6.7 2 2
+dress trees 81.1 221.8 2 2
+dress trees 314.1 267.2 2 2
+dress trees 393.3 295.2 2 2
+dress trees 153.4 285.7 2 2
+dress trees 361.8 118.5 2 2
+dress trees 416.7 75.1 2 2
+dress trees 27.5 84 2 2
+dress trees 308.9 23.1 2 2
+dress trees 408.4 204.9 2 2
+dress trees 115.1 264.9 2 2
+dress trees 203.8 2.2 2 2
+dress trees 96.1 58.4 2 2
+dress trees 116.4 228.6 2 2
+dress trees 288.5 110.3 2 2
+dress trees 190.9 31.4 2 2
+dress trees 129.7 226.8 2 2
+dress trees 116.5 63.7 2 2
+dress trees 263.6 18.7 2 2
+dress trees 381.5 118.3 2 2
+dress trees 264.4 98.4 2 2
+dress trees 71.6 251.1 2 2
+dress trees 192.4 118.8 2 2
+dress trees 403.5 16.1 2 2
+dress trees 253.2 89 2 2
+dress trees 65.9 94.6 2 2
+dress trees 275.4 78.9 2 2
+dress trees 197.8 3.5 2 2
+dress trees 254.4 69.6 2 2
+dress trees 50.9 41.8 2 2
+dress trees 127.6 5.4 2 2
+dress trees 402.3 85.3 2 2
+dress trees 59.8 271 2 2
+dress trees 410 24.7 2 2
+dress trees 111.5 172.7 2 2
+dress trees 348.6 176.7 2 2
+dress trees 295 66.7 2 2
+dress trees 169.9 52.1 2 2
+dress trees 306.6 53.3 2 2
+dress trees 156.9 100.2 2 2
+dress trees 127.5 113 2 2
+dress trees 89.4 285.7 2 2
+dress trees 373.8 129.4 2 2
+dress trees 209.2 240.4 2 2
+dress trees 379.9 235.2 2 2
+dress trees 294 274.9 2 2
+dress trees 195.5 211.9 2 2
+dress trees 20.5 201 2 2
+dress trees 331.2 272.6 2 2
+dress trees 295.5 241.8 2 2
+dress trees 283.4 250.6 2 2
+dress trees 65.7 72.6 2 2
+dress trees 103.2 4.6 2 2
+dress trees 205.7 189.8 2 2
+dress trees 283.7 295.9 2 2
+dress trees 302 218.7 2 2
+dress trees 297.4 131.6 2 2
+dress trees 226.4 118.6 2 2
+dress trees 27.6 287.7 2 2
+dress trees 120.6 63 2 2
+dress trees 310.3 230.9 2 2
+dress trees 345.9 199.9 2 2
+dress trees 83.2 247.1 2 2
+dress trees 109.6 55.1 2 2
+dress trees 190.5 295.1 2 2
+dress trees 151.5 219.3 2 2
+dress trees 205.5 295 2 2
+dress trees 89.1 240.1 2 2
+dress trees 204.5 280.7 2 2
+dress trees 387.5 166.3 2 2
+dress trees 326.8 261.5 2 2
+dress trees 309.9 127.4 2 2
+dress trees 338.3 228.2 2 2
+dress trees 162.9 6.3 2 2
+dress trees 303.2 38.5 2 2
+dress trees 36.8 281.2 2 2
+dress trees 230.8 5.4 2 2
+dress trees 131.9 262.7 2 2
+dress trees 416.2 251.4 2 2
+dress trees 299.7 124.7 2 2
+dress trees 158.8 140.8 2 2
+dress trees 366.6 89.4 2 2
+dress trees 27.1 134.7 2 2
+dress trees 172.4 251.5 2 2
+dress trees 408.9 223.4 2 2
+dress trees 51 295.7 2 2
+dress trees 117.7 11.8 2 2
+dress trees 314.7 217 2 2
+dress trees 183.9 281.7 2 2
+dress trees 342 53.7 2 2
+dress trees 342.1 287.1 2 2
+dress trees 380.4 180.8 2 2
+dress trees 157.3 191.5 2 2
+dress trees 351 251.5 2 2
+dress trees 200.8 122.2 2 2
+dress trees 386.7 70.2 2 2
+dress trees 95.4 63.4 2 2
+dress trees 26.5 76 2 2
+dress trees 241.5 20.6 2 2
+dress trees 36.2 274.5 2 2
+dress trees 259.3 173 2 2
+dress trees 344.7 12.4 2 2
+dress trees 25 223.6 2 2
+dress trees 167.3 50.7 2 2
+dress trees 45.9 17.4 2 2
+dress trees 385.3 180.7 2 2
+dress trees 283.8 24.7 2 2
+dress trees 287.2 287.5 2 2
+dress trees 28.6 2.4 2 2
+dress trees 399.7 117.5 2 2
+dress trees 269.1 295.1 2 2
+dress trees 337.2 137.1 2 2
+dress trees 377.9 261 2 2
+dress trees 183 239.1 2 2
+dress trees 187.3 168.6 2 2
+dress trees 58.5 119.6 2 2
+dress trees 160 105.4 2 2
+dress trees 185.1 56.1 2 2
+dress trees 106.9 2.1 2 2
+dress trees 416.3 285.7 2 2
+dress trees 405.1 168.4 2 2
+dress trees 347 295.2 2 2
+dress trees 338.2 55.7 2 2
+dress trees 368.4 250 2 2
+dress trees 334.3 18.5 2 2
+dress trees 50.2 106 2 2
+dress trees 339.1 110.1 2 2
+dress trees 359.8 227.3 2 2
+dress trees 331.9 37.9 2 2
+dress trees 284 203.8 2 2
+dress trees 232.2 120.2 2 2
+dress trees 164.4 208.5 2 2
+dress trees 45 6.7 2 2
+dress trees 145.1 176.5 2 2
+dress trees 313.8 294.7 2 2
+dress trees 414.2 129.7 2 2
+dress trees 190 71.9 2 2
+dress trees 262.8 11.3 2 2
+dress trees 80.2 163.6 2 2
+dress trees 204.8 257.3 2 2
+dress trees 146.8 261.9 2 2
+dress trees 389.2 13.2 2 2
+dress trees 183.8 263.9 2 2
+dress trees 346.7 57.1 2 2
+dress trees 217.1 281.5 2 2
+dress trees 163.4 221.2 2 2
+dress trees 323.3 261.2 2 2
+dress trees 136.4 51 2 2
+dress trees 100.1 70.7 2 2
+dress trees 99.7 54.6 2 2
+dress trees 161.6 140.4 2 2
+dress trees 261.4 24.2 2 2
+dress trees 81.1 160.5 2 2
+dress trees 223.5 265.7 2 2
+dress trees 127.7 85.6 2 2
+dress trees 75 272.5 2 2
+dress trees 122.1 295.6 2 2
+dress trees 392.8 11.3 2 2
+dress trees 325.6 187.2 2 2
+dress trees 339.6 24.4 2 2
+dress trees 157 258.1 2 2
+dress trees 302 223.7 2 2
+dress trees 408 215 2 2
+dress trees 308.7 225 2 2
+dress trees 129.4 224.1 2 2
+dress trees 120.2 280.8 2 2
+dress trees 162.5 296 2 2
+dress trees 294.7 200.7 2 2
+dress trees 259.3 198.7 2 2
+dress trees 45 179.5 2 2
+dress trees 223 240.6 2 2
+dress trees 151 295.8 2 2
+dress trees 405.4 222.5 2 2
+dress trees 27.3 9.8 2 2
+dress trees 417.2 267.2 2 2
+dress trees 296.7 49.2 2 2
+dress trees 416.6 62.3 2 2
+dress trees 144.1 32 2 2
+dress trees 331.9 53.7 2 2
+dress trees 126.4 262.4 2 2
+dress trees 336.3 272.8 2 2
+dress trees 170.2 270.3 2 2
+dress trees 62.9 48.4 2 2
+dress trees 196.6 84.5 2 2
+dress trees 367.4 265.1 2 2
+dress trees 320.5 7.9 2 2
+dress trees 144.7 287.5 2 2
+dress trees 105.2 269.4 2 2
+dress trees 329.1 224.5 2 2
+dress trees 43.6 43.3 2 2
+dress trees 109.5 119.1 2 2
+dress trees 406.1 21.9 2 2
+dress trees 92.7 54 2 2
+dress trees 300.5 127.5 2 2
+dress trees 164.9 104.6 2 2
+dress trees 338 294.9 2 2
+dress trees 62.8 223 2 2
+dress trees 68.2 114.6 2 2
+dress trees 182 134.4 2 2
+dress trees 350.7 254.4 2 2
+dress trees 58.4 220.5 2 2
+dress trees 415.5 186.3 2 2
+dress trees 310.2 58.9 2 2
+dress trees 413.8 76.4 2 2
+dress trees 97.8 256.2 2 2
+dress trees 82 75.7 2 2
+dress trees 167.9 32.7 2 2
+dress trees 146.5 267.7 2 2
+dress trees 163.4 211.5 2 2
+dress trees 399 181.4 2 2
+dress trees 207.3 5 2 2
+dress trees 150.4 98.6 2 2
+dress trees 171.6 241.7 2 2
+dress trees 53.5 156.1 2 2
+dress trees 286.2 249.3 2 2
+dress trees 345 238.7 2 2
+dress trees 361.8 287.5 2 2
+dress trees 336.4 238 2 2
+dress trees 84.1 178.9 2 2
+dress trees 72.3 264.1 2 2
+dress trees 181.3 2 2 2
+dress trees 310.9 175 2 2
+dress trees 40.6 19.9 2 2
+dress trees 374.4 5.4 2 2
+dress trees 237.1 32.3 2 2
+dress trees 257.3 69.5 2 2
+dress trees 320.2 263.6 2 2
+dress trees 247.3 279.5 2 2
+dress trees 386.6 215.3 2 2
+dress trees 361.2 148.1 2 2
+dress trees 55.8 43.4 2 2
+dress trees 88.4 41.4 2 2
+dress trees 353.1 207.6 2 2
+dress trees 51.8 152.7 2 2
+dress trees 157.5 244.9 2 2
+dress trees 313.8 123.9 2 2
+dress trees 252 295.4 2 2
+dress trees 355.8 97 2 2
+dress trees 395.8 115 2 2
+dress trees 41.5 112.9 2 2
+dress trees 328.2 118.7 2 2
+dress trees 123 86.6 2 2
+dress trees 358.2 179.2 2 2
+dress trees 127.5 10 2 2
+dress trees 282.8 163.3 2 2
+dress trees 413.1 225.1 2 2
+dress trees 408.5 202.2 2 2
+dress trees 371.3 105.4 2 2
+dress trees 187.5 243.4 2 2
+dress trees 353.3 21.4 2 2
+dress trees 179.4 113.8 2 2
+dress trees 270.8 196.6 2 2
+dress trees 122.5 286.1 2 2
+dress trees 61.1 84.9 2 2
+dress trees 71.3 271.1 2 2
+dress trees 67.5 54.4 2 2
+dress trees 123.1 243.3 2 2
+dress trees 414.2 266.3 2 2
+dress trees 172.5 60.2 2 2
+dress trees 369.4 133.2 2 2
+dress trees 130.5 191 2 2
+dress trees 142.4 231.3 2 2
+dress trees 153.7 238.4 2 2
+dress trees 280.8 264.5 2 2
+dress trees 397.5 277.2 2 2
+dress trees 328.8 201.5 2 2
+dress trees 361.3 78 2 2
+dress trees 171.6 171.6 2 2
+dress trees 285.1 98.9 2 2
+dress trees 417 168.4 2 2
+dress trees 99.9 2.4 2 2
+dress trees 166.5 46.8 2 2
+dress trees 114.2 283 2 2
+dress trees 75.6 20.2 2 2
+dress trees 289.3 212.7 2 2
+dress trees 89.6 49.3 2 2
+dress trees 178.4 164.6 2 2
+dress trees 396 49.2 2 2
+dress trees 404.5 275.5 2 2
+dress trees 146.3 271.3 2 2
+dress trees 369.6 2.4 2 2
+dress trees 28.4 186.9 2 2
+dress trees 111.7 257.5 2 2
+dress trees 229.3 287.7 2 2
+dress trees 120.2 245.8 2 2
+dress trees 380.7 125.9 2 2
+dress trees 258.7 91.5 2 2
+dress trees 256.5 79.7 2 2
+dress trees 409.4 99.3 2 2
+dress trees 252.8 30.6 2 2
+dress trees 148.6 27 2 2
+dress trees 20.2 231.6 2 2
+dress trees 93.5 2 2 2
+dress trees 371.1 110.6 2 2
+dress trees 181.5 295.4 2 2
+dress trees 356.8 295.4 2 2
+dress trees 254.6 294.9 2 2
+dress trees 116.4 41 2 2
+dress trees 182.3 247.5 2 2
+dress trees 43.6 108.1 2 2
+dress trees 81.7 155.8 2 2
+dress trees 206.2 287.3 2 2
+dress trees 35.4 48.5 2 2
+dress trees 353.3 87.2 2 2
+dress trees 297.8 295 2 2
+dress trees 120.7 228.2 2 2
+dress trees 222.7 88.2 2 2
+dress trees 94.6 285.3 2 2
+dress trees 31.8 43.4 2 2
+dress trees 394.3 204.6 2 2
+dress trees 40 116.6 2 2
+dress trees 232.1 294.7 2 2
+dress trees 356.9 37.2 2 2
+dress trees 313.4 37.5 2 2
+dress trees 133.4 278.2 2 2
+dress trees 365.4 130.9 2 2
+dress trees 206.5 220.6 2 2
+dress trees 244.7 29.7 2 2
+dress trees 60.3 12.7 2 2
+dress trees 182.9 144.3 2 2
+dress trees 172.5 54.1 2 2
+dress trees 43.8 208.3 2 2
+dress trees 306 179.3 2 2
+dress trees 305.5 295.1 2 2
+dress trees 381.3 122.2 2 2
+dress trees 123.7 247.5 2 2
+dress trees 114 294.9 2 2
+dress trees 314.6 280.6 2 2
+dress trees 224.1 272.7 2 2
+dress trees 417.8 224.6 2 2
+dress trees 274.1 48.8 2 2
+dress trees 272.3 214.6 2 2
+dress trees 367.2 286.4 2 2
+dress trees 180.3 8.5 2 2
+dress trees 56.7 67.7 2 2
+dress trees 282.9 227.9 2 2
+dress trees 65.9 247.4 2 2
+dress trees 52.1 186.1 2 2
+dress trees 118.5 265.7 2 2
+dress trees 322.8 14.8 2 2
+dress trees 285 213.4 2 2
+dress trees 392.7 220.2 2 2
+dress trees 386.2 99.6 2 2
+dress trees 121.8 12.9 2 2
+dress trees 312.2 263.4 2 2
+dress trees 314.5 286.3 2 2
+dress trees 126 73.7 2 2
+dress trees 227.3 56.1 2 2
+dress trees 42.2 295.1 2 2
+dress trees 374.6 188.4 2 2
+dress trees 101.1 123.7 2 2
+dress trees 148.5 213.6 2 2
+dress trees 127.9 2.6 2 2
+dress trees 363.7 46.4 2 2
+dress trees 293.4 197.9 2 2
+dress trees 152.1 114.4 2 2
+dress trees 21.6 277.1 2 2
+dress trees 198.6 295.4 2 2
+dress trees 25 110.5 2 2
+dress trees 358.8 58.9 2 2
+dress trees 25.9 147.4 2 2
+dress trees 68.9 235.4 2 2
+dress trees 336.5 166.3 2 2
+dress trees 81.2 3.1 2 2
+dress trees 367.9 155.1 2 2
+dress trees 68.1 251.4 2 2
+dress trees 273.6 93.2 2 2
+dress trees 407.9 118.4 2 2
+dress trees 254.8 118.9 2 2
+dress trees 404.1 154.6 2 2
+dress trees 82.8 197.6 2 2
+dress trees 357.5 210 2 2
+dress trees 253.7 239.1 2 2
+dress trees 417.5 190.5 2 2
+dress trees 119.9 219.2 2 2
+dress trees 342.1 224.3 2 2
+dress trees 380.5 252.2 2 2
+dress trees 45.8 227 2 2
+dress trees 114 273 2 2
+dress trees 256.6 56.3 2 2
+dress trees 169.6 265.8 2 2
+dress trees 391.6 163.2 2 2
+dress trees 196.1 173.4 2 2
+dress trees 163.7 286.4 2 2
+dress trees 293.3 179.9 2 2
+dress trees 109.6 287.2 2 2
+dress trees 156.8 255.2 2 2
+dress trees 118.5 269.4 2 2
+dress trees 299.6 17.8 2 2
+dress trees 114.7 269 2 2
+dress trees 310 69.4 2 2
+dress trees 319.1 187.3 2 2
+dress trees 307.1 38.7 2 2
+dress trees 32.5 213.1 2 2
+dress trees 296.3 144.3 2 2
+dress trees 103.7 54 2 2
+dress trees 258.2 190.2 2 2
+dress trees 188.5 45.2 2 2
+dress trees 45.4 295.7 2 2
+dress trees 215.5 187.1 2 2
+dress trees 271.8 9.9 2 2
+dress trees 407.1 285.7 2 2
+dress trees 37.3 223.6 2 2
+dress trees 403.8 287.1 2 2
+dress trees 282.2 218.8 2 2
+dress trees 20.2 214.8 2 2
+dress trees 256.5 30.2 2 2
+dress trees 257.6 52 2 2
+dress trees 91.8 169.9 2 2
+dress trees 363.4 38.8 2 2
+dress trees 323.3 5.8 2 2
+dress trees 57 295.1 2 2
+dress trees 50 224.4 2 2
+dress trees 128.8 12.6 2 2
+dress trees 225.2 248.5 2 2
+dress trees 271.4 22.2 2 2
+dress trees 270.6 90.8 2 2
+dress trees 84.4 222.8 2 2
+dress trees 354.3 24.5 2 2
+dress trees 33.2 15.9 2 2
+dress trees 334.5 287.5 2 2
+dress trees 269.1 9.3 2 2
+dress trees 281.2 195.4 2 2
+dress trees 256.7 237 2 2
+dress trees 331.2 268.7 2 2
+dress trees 339.9 2.9 2 2
+dress trees 136.3 294.7 2 2
+dress trees 20.5 185.3 2 2
+dress trees 41.2 88.5 2 2
+dress trees 287.7 204.2 2 2
+dress trees 117.9 273.8 2 2
+dress trees 354.3 6.7 2 2
+dress trees 262.7 8.7 2 2
+dress trees 406.2 294.7 2 2
+dress trees 166.9 53.5 2 2
+dress trees 133.2 178.9 2 2
+dress trees 188.4 144.4 2 2
+dress trees 147.1 233.1 2 2
+dress trees 282.7 224.4 2 2
+dress trees 381.6 249.6 2 2
+dress trees 286.7 278.4 2 2
+dress trees 173.8 127.5 2 2
+dress trees 91.1 295.5 2 2
+dress trees 316.6 173.4 2 2
+dress trees 382.6 271 2 2
+dress trees 277.6 258.2 2 2
+dress trees 339.8 264.9 2 2
+dress trees 69.1 13.8 2 2
+dress trees 319.9 295.2 2 2
+dress trees 224.9 203 2 2
+dress trees 140.3 45.2 2 2
+dress trees 239.9 28.3 2 2
+dress trees 294.3 130.2 2 2
+dress trees 71.7 295.2 2 2
+dress trees 113.3 11.9 2 2
+dress trees 236.3 216.3 2 2
+dress trees 252.5 48 2 2
+dress trees 173.1 294.7 2 2
+dress trees 82.9 295.7 2 2
+dress trees 166 295.7 2 2
+dress trees 156 285.4 2 2
+dress trees 256.6 173.8 2 2
+dress trees 92.5 210.7 2 2
+dress trees 294.9 20.2 2 2
+dress trees 20.7 243.3 2 2
+dress trees 364.2 264.5 2 2
+dress trees 256.9 48.5 2 2
+dress trees 264.2 95.4 2 2
+dress trees 228.8 15.5 2 2
+dress trees 394.5 200.1 2 2
+dress trees 410.2 66.4 2 2
+dress trees 34.5 260.1 2 2
+dress trees 272.3 286.3 2 2
+dress trees 71.4 84.8 2 2
+dress trees 413.1 287.7 2 2
+dress trees 379 12.5 2 2
+dress trees 77.2 280.4 2 2
+dress trees 199.1 262.9 2 2
+dress trees 192.9 115.9 2 2
+dress trees 58.2 215.9 2 2
+dress trees 162.7 179.8 2 2
+dress trees 134.2 18.2 2 2
+dress trees 183.7 251.5 2 2
+dress trees 268.4 214.5 2 2
+dress trees 344.3 18.3 2 2
+dress trees 59.6 27.2 2 2
+dress trees 271.7 283.6 2 2
+dress trees 79 211.4 2 2
+dress trees 276.4 63.5 2 2
+dress trees 258.1 60.6 2 2
+dress trees 346.2 22.3 2 2
+dress trees 53.9 122.6 2 2
+dress trees 127.5 294.8 2 2
+dress trees 336.4 282.7 2 2
+dress trees 335.1 77.6 2 2
+dress trees 153.7 295.4 2 2
+dress trees 408 208.8 2 2
+dress trees 380.9 90.5 2 2
+dress trees 386 239.5 2 2
+dress trees 244.3 295 2 2
+dress trees 326 295 2 2
+dress trees 141.9 194 2 2
+dress trees 338.2 20.6 2 2
+dress trees 400.6 276.7 2 2
+dress trees 169 20.2 2 2
+dress trees 70 28.7 2 2
+dress trees 174.4 201.7 2 2
+dress trees 233.4 70.2 2 2
+dress trees 280.6 184.2 2 2
+dress trees 414 262.6 2 2
+dress trees 352.2 190.6 2 2
+dress trees 364.6 133.8 2 2
+dress trees 20.6 240.5 2 2
+dress trees 116.7 44.2 2 2
+dress trees 45.6 76.4 2 2
+dress trees 383.3 195.7 2 2
+dress trees 160.6 102.3 2 2
+dress trees 347.4 19.6 2 2
+dress trees 126.6 287.6 2 2
+dress trees 302.7 189.4 2 2
+dress trees 281.9 213.8 2 2
+dress trees 376.4 284.8 2 2
+dress trees 233.1 82 2 2
+dress trees 369.8 185 2 2
+dress trees 408.2 70 2 2
+dress trees 20.9 62.7 2 2
+dress trees 177.1 46.2 2 2
+dress trees 264.4 215.4 2 2
+dress trees 201.1 162.9 2 2
+dress trees 383.8 204.4 2 2
+dress trees 170.7 248.9 2 2
+dress trees 405.8 234 2 2
+dress trees 63.4 101.8 2 2
+dress trees 56.2 64.4 2 2
+dress trees 135.8 126.6 2 2
+dress trees 144.6 284 2 2
+dress trees 164.4 2.8 2 2
+dress trees 284.8 137 2 2
+dress trees 413 115.4 2 2
+dress trees 276.5 105.2 2 2
+dress trees 161 137.8 2 2
+dress trees 113.1 167.1 2 2
+dress trees 314 271.9 2 2
+dress trees 223.1 284.3 2 2
+dress trees 131.6 51 2 2
+dress trees 377.3 39.2 2 2
+dress trees 205.7 121.8 2 2
+dress trees 355 58.5 2 2
+dress trees 337.6 286.8 2 2
+dress trees 187.2 220.6 2 2
+dress trees 233.3 128.4 2 2
+dress trees 172 235.6 2 2
+dress trees 43.3 236.6 2 2
+dress trees 42.1 214.6 2 2
+dress trees 296.7 162.4 2 2
+dress trees 306 210.7 2 2
+dress trees 92.7 255 2 2
+dress trees 101.3 286.1 2 2
+dress trees 55.5 72.1 2 2
+dress trees 409.3 234.5 2 2
+dress trees 163 54 2 2
+dress trees 114.8 111.2 2 2
+dress trees 338.6 79 2 2
+dress trees 385.6 294.9 2 2
+dress trees 226.7 4.7 2 2
+dress trees 44 21.4 2 2
+dress trees 269.7 187.5 2 2
+dress trees 252.4 262.3 2 2
+dress trees 143.6 110.4 2 2
+dress trees 62.6 209.5 2 2
+dress trees 342.8 9.6 2 2
+dress trees 61.8 54 2 2
+dress trees 390.8 166.5 2 2
+dress trees 91.7 73.6 2 2
+dress trees 48.3 98.1 2 2
+dress trees 95.1 294.8 2 2
+dress trees 269.3 232.4 2 2
+dress trees 229.3 119.9 2 2
+dress trees 146.9 13.8 2 2
+dress trees 390.6 287.3 2 2
+dress trees 99.6 41.2 2 2
+dress trees 38.4 86.6 2 2
+dress trees 55.9 55.6 2 2
+dress trees 405 279.7 2 2
+dress trees 113 125.1 2 2
+dress trees 181.6 54.1 2 2
+dress trees 25.1 206 2 2
+dress trees 191.3 133 2 2
+dress trees 109.9 11.9 2 2
+dress trees 365.2 78.9 2 2
+dress trees 288.8 172.1 2 2
+dress trees 352.3 96.2 2 2
+dress trees 29.7 222.6 2 2
+dress trees 225.1 208.2 2 2
+dress trees 40.1 172.8 2 2
+dress trees 70.8 287 2 2
+dress trees 29.6 78.6 2 2
+dress trees 90.8 165.7 2 2
+dress trees 60.2 294.6 2 2
+dress trees 400.6 42 2 2
+dress trees 58.1 122.9 2 2
+dress trees 216.1 295.3 2 2
+dress trees 115.2 48.2 2 2
+dress trees 151.3 216 2 2
+dress trees 171.7 162.8 2 2
+dress trees 412.6 109.4 2 2
+dress trees 306.1 183.3 2 2
+dress trees 342.9 264.7 2 2
+dress trees 410.4 285.4 2 2
+dress trees 25.5 188.8 2 2
+dress trees 380.4 244.4 2 2
+dress trees 158.4 45.2 2 2
+dress trees 54.3 46.3 2 2
+dress trees 203.3 160 2 2
+dress trees 126.4 248.9 2 2
+dress trees 130.8 295.9 2 2
+dress trees 379.7 237.8 2 2
+dress trees 141.9 260.9 2 2
+dress trees 46 3.7 2 2
+dress trees 178.2 294.7 2 2
+dress trees 364.8 3.9 2 2
+dress trees 69.8 112 2 2
+dress trees 20.4 281.1 2 2
+dress trees 237.4 124.7 2 2
+dress trees 327.6 65.2 2 2
+dress trees 305 22.5 2 2
+dress trees 62.6 76.1 2 2
+dress trees 162 176.7 2 2
+dress trees 280.8 296 2 2
+dress trees 221 174.4 2 2
+dress trees 385.6 218.4 2 2
+dress trees 265.7 29.7 2 2
+dress trees 94.1 111 2 2
+dress trees 38.7 214.5 2 2
+dress trees 373.1 60.9 2 2
+dress trees 260.1 28 2 2
+dress trees 172.2 63.8 2 2
+dress trees 310.8 186.4 2 2
+dress trees 416.2 199.9 2 2
+dress trees 83.3 259.8 2 2
+dress trees 198.1 20.4 2 2
+dress trees 260.2 296 2 2
+dress trees 179.2 203.2 2 2
+dress trees 266.2 123.3 2 2
+dress trees 21 226 2 2
+dress trees 399.5 90 2 2
+dress trees 162.5 70.2 2 2
+dress trees 246.6 109.4 2 2
+dress trees 175.8 214.7 2 2
+dress trees 223.3 257.7 2 2
+dress trees 293.3 228.5 2 2
+dress trees 250.4 124.4 2 2
+dress trees 261.6 70.8 2 2
+dress trees 76.8 173.2 2 2
+dress trees 329.2 74.2 2 2
+dress trees 67 190.1 2 2
+dress trees 153.7 100.6 2 2
+dress trees 79.8 116.2 2 2
+dress trees 237.7 275.2 2 2
+dress trees 200.6 5.1 2 2
+dress trees 72.8 19.9 2 2
+dress trees 389 4.9 2 2
+dress trees 355.4 161.3 2 2
+dress trees 59 211.2 2 2
+dress trees 163.1 45.2 2 2
+dress trees 412.9 127.1 2 2
+dress trees 344.5 152.9 2 2
+dress trees 287 190.7 2 2
+dress trees 110.3 52.5 2 2
+dress trees 92 187.8 2 2
+dress trees 381.4 190.7 2 2
+dress trees 52.7 85.4 2 2
+dress trees 335.5 53.5 2 2
+dress trees 402.7 37.5 2 2
+dress trees 81.1 43 2 2
+dress trees 87 188.8 2 2
+dress trees 235 94.1 2 2
+dress trees 376.7 248.9 2 2
+dress trees 373.9 132.5 2 2
+dress trees 21.1 222.7 2 2
+dress trees 110.1 227.3 2 2
+dress trees 177.3 52.2 2 2
+dress trees 172.5 238.4 2 2
+dress trees 94.4 120.2 2 2
+dress trees 108 41.2 2 2
+dress trees 417.7 93.5 2 2
+dress trees 237 113 2 2
+dress trees 254.5 228.4 2 2
+dress trees 255.2 148.5 2 2
+dress trees 37.2 295.6 2 2
+dress trees 311.9 228 2 2
+dress trees 42.4 179.2 2 2
+dress trees 247.5 265 2 2
+dress trees 372.8 24.9 2 2
+dress trees 204.2 187.1 2 2
+dress trees 33.3 3.7 2 2
+dress trees 95.9 240.9 2 2
+dress trees 333.3 166.5 2 2
+dress trees 135.2 201.8 2 2
+dress trees 191 212.8 2 2
+dress trees 88.1 79.3 2 2
+dress trees 260.8 187.8 2 2
+dress trees 102.3 218.8 2 2
+dress trees 141.3 32.3 2 2
+dress trees 411.2 11.2 2 2
+dress trees 361.5 134.8 2 2
+dress trees 107.5 51.2 2 2
+dress trees 336.8 37 2 2
+dress trees 75.7 296 2 2
+dress trees 181.8 158.1 2 2
+dress trees 385.8 93.2 2 2
+dress trees 349 207.6 2 2
+dress trees 159.5 286.7 2 2
+dress trees 247.5 207.9 2 2
+dress trees 417.6 121 2 2
+dress trees 233.8 14.9 2 2
+dress trees 176.8 31.4 2 2
+dress trees 338.5 11.6 2 2
+dress trees 253.7 192.6 2 2
+dress trees 363.4 174.3 2 2
+dress trees 286.7 284.2 2 2
+dress trees 332 88.3 2 2
+dress trees 191.3 285.4 2 2
+dress trees 194.7 294.8 2 2
+dress trees 200.3 269.3 2 2
+dress trees 411.4 119.9 2 2
+dress trees 234.7 99.2 2 2
+dress trees 136 198.6 2 2
+dress trees 243.8 112.7 2 2
+dress trees 253.7 116.2 2 2
+dress trees 42.9 78.2 2 2
+dress trees 54.7 251.6 2 2
+dress trees 414.3 168.9 2 2
+dress trees 48.9 263 2 2
+dress trees 290.1 275.2 2 2
+dress trees 316.9 87.2 2 2
+dress trees 132.4 213.2 2 2
+dress trees 128.2 229.5 2 2
+dress trees 289.1 209.8 2 2
+dress trees 282.7 221.7 2 2
+dress trees 157.9 295.7 2 2
+dress trees 86.2 3.8 2 2
+dress trees 335.1 228.3 2 2
+dress trees 271.4 203.2 2 2
+dress trees 40.1 200.6 2 2
+dress trees 344.3 294.9 2 2
+dress trees 298 169.5 2 2
+dress trees 80.3 285.6 2 2
+dress trees 201.5 144.3 2 2
+dress trees 174.8 171.4 2 2
+dress trees 317.9 227.6 2 2
+dress trees 350.5 201.9 2 2
+dress trees 96.7 109.4 2 2
+dress trees 111.5 154.7 2 2
+dress trees 347.7 40.6 2 2
+dress trees 208.1 272.2 2 2
+dress trees 271.6 199.3 2 2
+dress trees 125 212.5 2 2
+dress trees 284.8 127.2 2 2
+dress trees 60 177.2 2 2
+dress trees 206.3 245.6 2 2
+dress trees 340.9 204.9 2 2
+dress trees 416.4 217.4 2 2
+dress trees 246.5 283.3 2 2
+dress trees 353.9 286.9 2 2
+dress trees 299.5 108.7 2 2
+dress trees 183.9 286.1 2 2
+dress trees 242.4 227 2 2
+dress trees 388.3 24.8 2 2
+dress trees 273.6 51.8 2 2
+dress trees 118.9 295.1 2 2
+dress trees 395.2 270.7 2 2
+dress trees 272.4 227.2 2 2
+dress trees 153.5 6.1 2 2
+dress trees 76.4 60.6 2 2
+dress trees 382.7 237.4 2 2
+dress trees 224.8 173.8 2 2
+dress trees 348.7 8.8 2 2
+dress trees 161.5 133.6 2 2
+dress trees 71.6 224.4 2 2
+dress trees 156.8 7.2 2 2
+dress trees 402.8 74.7 2 2
+dress trees 121.2 256.4 2 2
+dress trees 200.4 2.2 2 2
+dress trees 116.5 218.2 2 2
+dress trees 386.3 37.2 2 2
+dress trees 272.1 172 2 2
+dress trees 286.8 295.1 2 2
+dress trees 232.5 114 2 2
+dress trees 131.4 13.2 2 2
+dress trees 351.8 263.2 2 2
+dress trees 206.8 248.9 2 2
+dress trees 243.1 264.6 2 2
+dress trees 408.9 270.9 2 2
+dress trees 279.1 214.5 2 2
+dress trees 275.6 97.4 2 2
+dress trees 298.1 243.8 2 2
+dress trees 378.7 200.7 2 2
+dress trees 295.2 69.6 2 2
+dress trees 68.9 129 2 2
+dress trees 349 287 2 2
+dress trees 337.9 195.2 2 2
+dress trees 391.4 157 2 2
+dress trees 403.2 22.5 2 2
+dress trees 27.2 234.8 2 2
+dress trees 391.3 277.3 2 2
+dress trees 309.8 233.9 2 2
 
 # Calles: cada polilínea es una cadena; los ramales arrancan junto a otra calle.
 street -6 140 40 143 9 road
@@ -1730,7 +1732,10 @@ edificio Calles_Molino_Ruinas__ayuntamiento_soportales 194 131 16.1 12.66 180 hu
 edificio Casas__casa_plaza_balcon 190 161 10.1 10.43 0 hueco
 edificio Plaza_Era_Huerta__taberna 226 161 6.5 11.13 0 hueco
 edificio Casas__casa_plaza_balcon 221 133 10.1 10.43 180 hueco
-decorado Utileria_Equipo__utileria_aragonesa 168 157.5 12.58 4.88 0
+decorado Utileria_Equipo__utileria_aragonesa#Abrevadero_ 168.5 158 3 0.8 0
+decorado Utileria_Equipo__utileria_aragonesa#Carro_ 172.5 159.98 4.2 1.84 0
+decorado Utileria_Equipo__utileria_aragonesa#Tinajas_ 178.13 157.91 1.54 0.78 0
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 179.04 160.36 1.12 1.68 90
 edificio Estacion_Socorro__estacion_rural 40 276 33.4 9.76 0 hueco
 decorado Estacion_Socorro__kit_ferroviario#Via_Recta_6m_ 1 290.4 6 3.6 0
 decorado Estacion_Socorro__kit_ferroviario#Via_Recta_6m_ 7 290.4 6 3.6 0
@@ -1811,7 +1816,9 @@ decorado Estacion_Socorro__estacion_piezas#Anden_Plataforma_4m 55 286.64 4 3.52 
 decorado Estacion_Socorro__estacion_piezas#Anden_Plataforma_4m 59 286.64 4 3.52 0
 decorado Estacion_Socorro__estacion_piezas#Anden_Rampa_Extremo 44 286.67 3 3.45 0
 decorado Estacion_Socorro__estacion_piezas#Anden_Rampa_Extremo 63 286.67 3 3.45 180
-decorado Estacion_Socorro__puestos_clase 84 256 8.42 2.3 0
+decorado Utileria_Equipo__utileria_aragonesa#Lenera_ 84.32 256.64 2.36 1.12 0
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 87.94 256.43 1.92 0.94 0
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 89.94 256.83 1.92 0.94 180
 decorado Interiores_Paisaje__era_campos_secano#Era_Era_ 359.02 236.04 13.36 13.31 0
 decorado Interiores_Paisaje__era_campos_secano#Era_Paja_Almiar_Alto 375.25 236.84 3.5 3.33 0
 decorado Interiores_Paisaje__era_campos_secano#Era_Paja_Monton_Bajo 375.86 244.9 2.28 3.2 90
@@ -2188,6 +2195,7 @@ edificio Casas__casa_estrecha_medianeras 176.09 229.56 5.5 9.66 0 hueco
 edificio Casas__casa_estrecha_medianeras 335.17 184.6 9.66 5.5 90 hueco
 edificio Casas__casa_estrecha_medianeras 141.38 99.59 5.5 9.66 180 hueco
 edificio Casas__casa_estrecha_medianeras 252.47 162.77 5.5 9.66 0 hueco
+edificio Casas__casa_estrecha_medianeras 93.78 192.37 9.66 5.5 90 hueco
 edificio Casas__casa_estrecha_medianeras 216.1 81.51 9.66 5.5 270 hueco
 edificio Casas__casa_estrecha_medianeras 197.33 72.49 9.66 5.5 90 hueco
 edificio Casas__casa_baja_corral 196.75 54.94 13.06 8 90 hueco
@@ -2278,6 +2286,127 @@ edificio Casas__casa_estrecha_medianeras 278.3 127.95 5.5 9.66 0 hueco
 edificio Casas__casa_estrecha_medianeras 293.25 52.81 5.5 9.66 180 hueco
 edificio Casas__casa_estrecha_medianeras 226.29 8.46 9.66 5.5 270 hueco
 edificio Casas__casa_estrecha_medianeras 104.18 250.91 9.66 5.5 270 hueco
+decorado Estacion_Socorro__puestos_clase#Puesto_Sanitario_ 296.32 144.03 2.06 2.3 0
+decorado Estacion_Socorro__puestos_clase#Puesto_Apoyo_ 368.89 149.4 3.45 1.47 0
+decorado Estacion_Socorro__puestos_clase#Puesto_Ingeniero_ 238.43 141.78 1.2 0.97 0
+decorado Utileria_Equipo__utileria_aragonesa#Carro_ 31.63 120.83 1.84 4.2 270
+decorado Utileria_Equipo__utileria_aragonesa#Carro_ 329.91 74.9 4.2 1.84 180
+decorado Utileria_Equipo__utileria_aragonesa#Carro_ 80.97 248.04 1.84 4.2 90
+decorado Utileria_Equipo__utileria_aragonesa#Carro_ 352.98 85.66 4.2 1.84 0
+decorado Utileria_Equipo__utileria_aragonesa#Carro_ 28.58 135.45 4.2 1.84 0
+decorado Utileria_Equipo__utileria_aragonesa#Carro_ 304.28 112.94 1.84 4.2 270
+decorado Utileria_Equipo__utileria_aragonesa#Carro_ 87.02 179.16 1.84 4.2 90
+decorado Utileria_Equipo__utileria_aragonesa#Carro_ 251.91 124.65 1.84 4.2 270
+decorado Utileria_Equipo__utileria_aragonesa#Carro_ 284.74 110.77 4.2 1.84 180
+decorado Utileria_Equipo__utileria_aragonesa#Carro_ 219.26 60.06 1.84 4.2 90
+decorado Utileria_Equipo__utileria_aragonesa#Carro_ 183.76 220.67 4.2 1.84 180
+decorado Utileria_Equipo__utileria_aragonesa#Carro_ 333.05 208.96 4.2 1.84 0
+decorado Utileria_Equipo__utileria_aragonesa#Carro_ 373.49 184.25 1.84 4.2 270
+decorado Utileria_Equipo__utileria_aragonesa#Carro_ 336.75 68.33 4.2 1.84 180
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 180.33 177.05 1.12 1.68 90
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 119.58 61.53 1.68 1.12 0
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 381.46 116.46 1.68 1.12 0
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 149.91 201.36 1.12 1.68 90
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 316.03 203.54 1.68 1.12 180
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 332.65 214.02 1.68 1.12 180
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 128.3 84.19 1.68 1.12 180
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 117.58 187.38 1.12 1.68 90
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 93.26 232.92 1.12 1.68 270
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 115.41 192.34 1.12 1.68 270
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 356.91 169.18 1.12 1.68 90
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 118.15 154.88 1.12 1.68 270
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 137.07 151.05 1.68 1.12 0
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 147.92 190.1 1.12 1.68 270
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 303.47 73.37 1.68 1.12 180
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 276.3 173.74 1.12 1.68 90
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 319.07 68.79 1.68 1.12 0
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 364 131.08 1.12 1.68 270
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 248.29 144.54 1.12 1.68 90
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 115.95 165.15 1.12 1.68 270
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 191.38 94.8 1.68 1.12 0
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 249.89 213.57 1.68 1.12 0
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 152.62 153.21 1.68 1.12 180
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 192.31 87.21 1.68 1.12 180
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 418.71 130.64 1.68 1.12 180
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 245.12 187.18 1.68 1.12 0
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 72.26 140.74 1.68 1.12 0
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 347.48 81.92 1.68 1.12 180
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 280.66 180.52 1.12 1.68 90
+decorado Utileria_Equipo__utileria_aragonesa#Barriles_ 324.54 154.51 1.68 1.12 0
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 157.92 207.45 0.94 1.92 90
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 87.98 222.87 0.94 1.92 90
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 93.76 140.79 1.92 0.94 0
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 376.94 150.32 0.94 1.92 90
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 308.68 210.39 1.92 0.94 0
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 306.98 133.54 0.94 1.92 90
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 59.95 180.82 0.94 1.92 90
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 331.82 224.92 1.92 0.94 180
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 349.18 75.03 1.92 0.94 0
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 167.83 222.58 1.92 0.94 180
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 376.69 109.01 1.92 0.94 0
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 366.41 128.56 0.94 1.92 90
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 180.82 146.26 1.92 0.94 180
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 106.97 210.06 0.94 1.92 270
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 116.46 138.62 1.92 0.94 180
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 274.5 170.66 0.94 1.92 270
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 54.95 155.92 0.94 1.92 270
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 372.85 180.4 0.94 1.92 270
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 100.76 163.39 0.94 1.92 90
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 68.22 213.96 1.92 0.94 180
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 201.53 90.46 1.92 0.94 0
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 150.14 78.56 1.92 0.94 0
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 306.37 136.2 0.94 1.92 90
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 192.38 159.45 1.92 0.94 180
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 148.96 60.7 1.92 0.94 0
+decorado Utileria_Equipo__utileria_aragonesa#Sacos_ 153.45 86.16 1.92 0.94 0
+decorado Utileria_Equipo__utileria_aragonesa#Tinajas_ 182.54 183.06 1.54 0.78 180
+decorado Utileria_Equipo__utileria_aragonesa#Tinajas_ 181.84 174.55 0.78 1.54 90
+decorado Utileria_Equipo__utileria_aragonesa#Tinajas_ 57.54 193.55 0.78 1.54 270
+decorado Utileria_Equipo__utileria_aragonesa#Tinajas_ 371.86 113.17 1.54 0.78 0
+decorado Utileria_Equipo__utileria_aragonesa#Tinajas_ 259.27 131.1 0.78 1.54 90
+decorado Utileria_Equipo__utileria_aragonesa#Tinajas_ 136.01 76.79 1.54 0.78 180
+decorado Utileria_Equipo__utileria_aragonesa#Tinajas_ 2.45 134.81 1.54 0.78 180
+decorado Utileria_Equipo__utileria_aragonesa#Tinajas_ 31.39 147.5 1.54 0.78 180
+decorado Utileria_Equipo__utileria_aragonesa#Tinajas_ 167.54 163.72 0.78 1.54 90
+decorado Utileria_Equipo__utileria_aragonesa#Tinajas_ 189.96 187.83 1.54 0.78 180
+decorado Utileria_Equipo__utileria_aragonesa#Tinajas_ 301.17 203.11 1.54 0.78 180
+decorado Utileria_Equipo__utileria_aragonesa#Tinajas_ 72.57 127.01 0.78 1.54 270
+decorado Utileria_Equipo__utileria_aragonesa#Tinajas_ 233.87 169.77 0.78 1.54 90
+decorado Utileria_Equipo__utileria_aragonesa#Tinajas_ 219.7 228.23 1.54 0.78 0
+decorado Utileria_Equipo__utileria_aragonesa#Tinajas_ 355.65 164.62 0.78 1.54 90
+decorado Utileria_Equipo__utileria_aragonesa#Tinajas_ 358.27 137.17 1.54 0.78 180
+decorado Utileria_Equipo__utileria_aragonesa#Tinajas_ 434.25 141.28 1.54 0.78 0
+decorado Utileria_Equipo__utileria_aragonesa#Tinajas_ 43.65 105.58 0.78 1.54 270
+decorado Utileria_Equipo__utileria_aragonesa#Tinajas_ 311.15 102.89 1.54 0.78 180
+decorado Utileria_Equipo__utileria_aragonesa#Tinajas_ 177.55 170.3 0.78 1.54 90
+decorado Utileria_Equipo__utileria_aragonesa#Tinajas_ 348.38 182.41 0.78 1.54 270
+decorado Utileria_Equipo__utileria_aragonesa#Tinajas_ 288.87 191.76 1.54 0.78 0
+decorado Utileria_Equipo__utileria_aragonesa#Lenera_ 89.08 101.4 1.12 2.36 90
+decorado Utileria_Equipo__utileria_aragonesa#Lenera_ 346.45 152.91 1.12 2.36 90
+decorado Utileria_Equipo__utileria_aragonesa#Lenera_ 211.22 131.53 1.12 2.36 90
+decorado Utileria_Equipo__utileria_aragonesa#Lenera_ 78.48 235.24 1.12 2.36 90
+decorado Utileria_Equipo__utileria_aragonesa#Lenera_ 84.72 107.7 1.12 2.36 90
+decorado Utileria_Equipo__utileria_aragonesa#Lenera_ 219.13 105.86 1.12 2.36 90
+decorado Utileria_Equipo__utileria_aragonesa#Lenera_ 96.67 227.23 1.12 2.36 90
+decorado Utileria_Equipo__utileria_aragonesa#Lenera_ 178.94 190.06 2.36 1.12 0
+decorado Utileria_Equipo__utileria_aragonesa#Lenera_ 36.91 101.41 1.12 2.36 270
+decorado Utileria_Equipo__utileria_aragonesa#Lenera_ 131.4 138.91 2.36 1.12 0
+decorado Utileria_Equipo__utileria_aragonesa#Lenera_ 110.81 74.84 1.12 2.36 270
+decorado Utileria_Equipo__utileria_aragonesa#Lenera_ 306.99 146.13 2.36 1.12 0
+decorado Utileria_Equipo__utileria_aragonesa#Lenera_ 69.77 204.83 2.36 1.12 180
+decorado Utileria_Equipo__utileria_aragonesa#Lenera_ 200.3 191.93 2.36 1.12 0
+decorado Utileria_Equipo__utileria_aragonesa#Lenera_ 221.03 44.87 1.12 2.36 90
+decorado Utileria_Equipo__utileria_aragonesa#Lenera_ 428.71 141.43 2.36 1.12 180
+decorado Utileria_Equipo__utileria_aragonesa#Lenera_ 264.66 123.32 2.36 1.12 180
+decorado Utileria_Equipo__utileria_aragonesa#Lenera_ 277.15 105.96 2.36 1.12 0
+decorado Utileria_Equipo__utileria_aragonesa#Abrevadero_ 342.65 139.76 3 0.8 0
+decorado Utileria_Equipo__utileria_aragonesa#Abrevadero_ 241.59 225.31 3 0.8 0
+decorado Utileria_Equipo__utileria_aragonesa#Abrevadero_ 355.73 78.23 3 0.8 0
+decorado Utileria_Equipo__utileria_aragonesa#Abrevadero_ 188.21 196.43 3 0.8 0
+decorado Utileria_Equipo__utileria_aragonesa#Abrevadero_ 154.91 61.44 3 0.8 0
+decorado Utileria_Equipo__utileria_aragonesa#Abrevadero_ 33.13 112.06 0.8 3 90
+decorado Utileria_Equipo__utileria_aragonesa#Abrevadero_ 209.55 105.69 0.8 3 90
+decorado Utileria_Equipo__utileria_aragonesa#Abrevadero_ 170.77 81.51 3 0.8 180
 
 # Paredes reales de los edificios huecos, sacadas de sus modelos: se entra por puertas, patios y pasadizos.
 pared 207.45 186.1 10.25 0.25
@@ -9272,6 +9401,42 @@ pared_baja 256.67 165.73 1 0.25
 pared_baja 256.67 165.23 0.25 0.5
 pared_baja 256.92 165.23 0.75 0.25
 pared_baja 252.92 162.98 2.75 0.5
+pared 93.98 192.07 0.25 1.75
+pared 93.98 196.57 0.25 1.75
+pared 94.23 192.07 9 0.25
+pared 94.23 193.07 0.5 0.25
+pared 94.23 193.57 0.5 0.25
+pared 94.23 196.57 6 0.25
+pared 94.23 197.07 0.5 0.25
+pared 94.23 198.07 9 0.25
+pared 94.48 192.32 0.25 0.75
+pared 94.48 193.32 0.25 0.25
+pared 94.48 196.82 0.25 0.25
+pared 94.48 197.32 0.25 0.75
+pared 94.73 192.32 8 0.25
+pared 94.73 197.57 8.5 0.25
+pared 95.23 196.82 0.25 0.75
+pared 95.73 196.82 0.5 0.75
+pared 96.48 196.82 0.25 0.75
+pared 96.98 196.82 0.5 0.75
+pared 97.73 196.82 0.25 0.75
+pared 98.23 196.82 0.5 0.75
+pared 98.98 196.82 0.25 0.75
+pared 99.48 196.82 0.75 0.75
+pared 102.48 192.57 0.75 0.25
+pared 102.48 195.57 0.25 2
+pared 102.48 197.82 0.25 0.25
+pared 102.73 195.57 0.5 0.25
+pared 102.73 196.07 0.5 0.25
+pared 102.73 196.57 0.5 1
+pared 102.98 192.32 0.25 0.25
+pared 102.98 195.82 0.25 0.25
+pared 102.98 196.32 0.25 0.25
+pared 102.98 197.82 0.25 0.25
+pared_baja 100.23 196.57 0.25 1
+pared_baja 100.48 196.57 0.5 0.25
+pared_baja 100.73 196.82 0.25 0.75
+pared_baja 102.73 192.82 0.5 2.75
 pared 225.31 85.56 0.25 1.75
 pared 225.31 81.06 0.25 1.75
 pared 216.31 87.06 9 0.25
@@ -12345,66 +12510,66 @@ wall 176.09 239.22 0.5 4.33
 wall 181.09 239.22 0.5 4.33
 wall 176.59 243.05 1.35 0.5
 wall 179.74 243.05 1.35 0.5
-wall 225.76 81.51 6.91 0.5
-wall 225.76 86.51 6.91 0.5
-wall 232.17 82.01 0.5 1.35
-wall 232.17 85.16 0.5 1.35
-wall 123.26 232.31 5.29 0.5
-wall 123.26 239.81 5.29 0.5
-wall 128.05 232.81 0.5 2.6
-wall 128.05 237.21 0.5 2.6
-wall 187.28 259.6 0.5 4.66
-wall 197.04 259.6 0.5 4.66
-wall 187.78 263.76 3.73 0.5
-wall 193.31 263.76 3.73 0.5
-wall 40.84 256.76 4.54 0.5
-wall 40.84 261.76 4.54 0.5
-wall 40.84 257.26 0.5 1.35
-wall 40.84 260.41 0.5 1.35
-wall 177.19 20.91 4.85 0.5
-wall 177.19 29.51 4.85 0.5
-wall 177.19 21.41 0.5 3.15
-wall 177.19 26.36 0.5 3.15
-wall 213.46 260.29 0.5 4.07
-wall 222.06 260.29 0.5 4.07
-wall 213.96 263.86 3.15 0.5
-wall 218.91 263.86 3.15 0.5
-wall 251.23 59.61 6.77 0.5
-wall 251.23 67.11 6.77 0.5
-wall 257.5 60.11 0.5 2.6
-wall 257.5 64.51 0.5 2.6
-wall 34.01 217.4 5.64 0.5
-wall 34.01 222.4 5.64 0.5
-wall 34.01 217.9 0.5 1.35
-wall 34.01 221.05 0.5 1.35
-wall 175.35 257.7 0.5 6.32
-wall 180.35 257.7 0.5 6.32
-wall 175.85 263.52 1.35 0.5
-wall 179 263.52 1.35 0.5
-wall 298.17 238.62 0.5 4.96
-wall 307.77 238.62 0.5 4.96
-wall 298.67 243.08 3.65 0.5
-wall 304.12 243.08 3.65 0.5
-wall 200.15 252.3 0.5 5.41
-wall 205.15 252.3 0.5 5.41
-wall 200.65 257.21 1.35 0.5
-wall 203.8 257.21 1.35 0.5
-wall 260.28 248.76 0.5 4
-wall 268.88 248.76 0.5 4
-wall 260.78 252.26 3.15 0.5
-wall 265.73 252.26 3.15 0.5
-wall 157.13 19.13 0.5 6.39
-wall 166.73 19.13 0.5 6.39
-wall 157.63 19.13 3.65 0.5
-wall 163.08 19.13 3.65 0.5
-wall 72.81 56.39 0.5 6.92
-wall 81.41 56.39 0.5 6.92
-wall 73.31 56.39 3.15 0.5
-wall 78.26 56.39 3.15 0.5
-wall 79.27 279.27 0.5 4.04
-wall 86.77 279.27 0.5 4.04
-wall 79.77 282.81 2.6 0.5
-wall 84.17 282.81 2.6 0.5
+wall 86.87 192.37 6.91 0.5
+wall 86.87 197.37 6.91 0.5
+wall 86.87 192.87 0.5 1.35
+wall 86.87 196.02 0.5 1.35
+wall 225.76 81.51 6.54 0.5
+wall 225.76 86.51 6.54 0.5
+wall 231.8 82.01 0.5 1.35
+wall 231.8 85.16 0.5 1.35
+wall 123.26 232.31 4.66 0.5
+wall 123.26 239.81 4.66 0.5
+wall 127.42 232.81 0.5 2.6
+wall 127.42 237.21 0.5 2.6
+wall 187.28 259.6 0.5 5.62
+wall 197.04 259.6 0.5 5.62
+wall 187.78 264.72 3.73 0.5
+wall 193.31 264.72 3.73 0.5
+wall 40.1 256.76 5.28 0.5
+wall 40.1 261.76 5.28 0.5
+wall 40.1 257.26 0.5 1.35
+wall 40.1 260.41 0.5 1.35
+wall 176.47 20.91 5.57 0.5
+wall 176.47 29.51 5.57 0.5
+wall 176.47 21.41 0.5 3.15
+wall 176.47 26.36 0.5 3.15
+wall 213.46 260.29 0.5 5.92
+wall 222.06 260.29 0.5 5.92
+wall 213.96 265.71 3.15 0.5
+wall 218.91 265.71 3.15 0.5
+wall 251.23 59.61 5.29 0.5
+wall 251.23 67.11 5.29 0.5
+wall 256.02 60.11 0.5 2.6
+wall 256.02 64.51 0.5 2.6
+wall 33.1 217.4 6.55 0.5
+wall 33.1 222.4 6.55 0.5
+wall 33.1 217.9 0.5 1.35
+wall 33.1 221.05 0.5 1.35
+wall 175.35 257.7 0.5 5.7
+wall 180.35 257.7 0.5 5.7
+wall 175.85 262.9 1.35 0.5
+wall 179 262.9 1.35 0.5
+wall 298.17 238.62 0.5 4.11
+wall 307.77 238.62 0.5 4.11
+wall 298.67 242.23 3.65 0.5
+wall 304.12 242.23 3.65 0.5
+wall 200.15 252.3 0.5 4
+wall 205.15 252.3 0.5 4
+wall 200.65 255.8 1.35 0.5
+wall 203.8 255.8 1.35 0.5
+wall 260.28 248.76 0.5 6.39
+wall 268.88 248.76 0.5 6.39
+wall 260.78 254.65 3.15 0.5
+wall 265.73 254.65 3.15 0.5
+wall 157.13 18.6 0.5 6.92
+wall 166.73 18.6 0.5 6.92
+wall 157.63 18.6 3.65 0.5
+wall 163.08 18.6 3.65 0.5
+wall 314.02 241.5 0.5 5.15
+wall 322.62 241.5 0.5 5.15
+wall 314.52 246.15 3.15 0.5
+wall 319.47 246.15 3.15 0.5
 wall 260.2 79.48 4 0.5
 wall 260.2 89.08 4 0.5
 wall 260.2 79.98 0.5 3.65
@@ -12526,42 +12691,43 @@ sandbags 204 160 1 2
 sandbags 126 94 1 2
 sandbags 218 78 1 2
 
-landmark 112 206 Estacion
-sector Estacion 112 206 12
+landmark 113 206 Estacion
+sector Estacion 113 206 8
 landmark 124 100 Bodega
 sector Bodega 124 100 11
 landmark 218 153 Plaza
 sector Plaza 218 153 10.4
 landmark 222 71 Huerta
-sector Huerta 222 71 12
+sector Huerta 222 71 8.3
 landmark 316 200 Era
-sector Era 316 200 11.3
+sector Era 316 200 7
 landmark 320 100 Masada
-sector Masada 320 100 12.2
+sector Masada 320 100 9.4
 
 # Coberturas en cada zona de bandera: sacos y murete bajo, a media distancia del mástil.
-cover 117.61 201.65 1 2.4
-cover 116.49 205.98 0.7 3.4
-cover 110.28 210.59 2.4 1
-cover 117.95 97.95 1 2.4
-cover 124.02 93.8 3.4 0.7
-cover 129.53 95.83 1 3
-cover 125.95 104.02 2.6 0.7
-cover 120.95 103.75 2.4 1
-cover 218.52 65.65 3.4 0.7
-cover 223.12 66.36 3 1
-cover 226.74 72.28 0.7 3.4
-cover 221.81 76.24 3 1
-cover 216.55 76.97 3.4 0.7
-cover 318.08 203.57 3 1
-cover 310.24 196.97 1 2.4
-cover 314.19 193.82 2.6 0.7
-cover 320.91 196.93 1 3
-cover 315.65 93.13 3 1
-cover 325.01 93.86 0.7 2.6
-cover 324.51 100.63 1 2.4
-cover 318.69 104.32 3.4 0.7
-cover 314.8 100.81 1 3
+cover 111.48 201.27 2.4 1
+cover 116.39 203.11 0.7 3.4
+cover 114.77 208.95 2.4 1
+cover 110.79 210.08 2.6 0.7
+cover 109.32 206.39 1 2.4
+cover 121.91 106.05 3 1
+cover 119.28 99.42 0.7 2.6
+cover 119.16 94.72 1 3
+cover 124.67 93.32 2.6 0.7
+cover 127.87 98.45 1 3
+cover 224.61 68.33 1 3
+cover 223.03 73.49 3.4 0.7
+cover 217.89 73.06 1 2.4
+cover 218.25 66.78 0.7 3.4
+cover 220.48 66.09 3 1
+cover 316.24 201.58 3 1
+cover 312.98 197.49 1 3
+cover 318.11 196.3 1 3
+cover 323.7 101.61 1 2.4
+cover 318.04 103.5 3.4 0.7
+cover 314.45 99.32 1 3
+cover 316.36 96.38 3.4 0.7
+cover 322.19 96.31 1 2.4
 camera Plaza 210 149 1.7 90 0
 camera General 220 4 120 0 40
 

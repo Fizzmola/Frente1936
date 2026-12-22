@@ -72,7 +72,7 @@ ARROYO = [(0, 32, 140, 8), (140, 36, 130, 8), (270, 28, 170, 8)]
 # Puentes del núcleo (cortan el cauce): el de carros en el camino de la huerta y dos pasarelas.
 PUENTES = [("bridge", 211.5, 35, 11, 10), ("footbridge", 68, 31, 3, 10), ("footbridge", 330, 27, 3, 10)]
 MESAS = [(370, 244, 20, 55, 7), (34, 92, 10, 40, 4)]  # la era en lo alto; las banderas quedan en llano  # la era sobre un altozano y la ermita en un cerrete
-SECTORES = [("Estacion", 112, 206, 10), ("Bodega", 124, 100, 10), ("Plaza", 218, 153, 11), ("Huerta", 222, 71, 10),
+SECTORES = [("Estacion", 113, 206, 10), ("Bodega", 124, 100, 10), ("Plaza", 218, 153, 11), ("Huerta", 222, 71, 10),
             ("Era", 316, 200, 10), ("Masada", 320, 100, 10)]  # todas dentro del caserío, lejos de los inicios
 
 
@@ -215,6 +215,11 @@ def huella(clave, giro):
     return round(a, 2), round(f, 2)
 
 
+# Sitios de las antiguas filas de muestrario (rincón de la plaza y muelle de la estación): se guardan con su medida
+# para que el resto del pueblo salga igual; dentro van piezas sueltas.
+RESERVAS = [("decorado", "", 168.0, 157.5, 12.58, 4.88, 0), ("decorado", "", 84.0, 256.0, 8.42, 2.3, 0)]
+
+
 def en_reserva(x0, y0, x1, y1):
     if x0 < BASE0 + 20 or x1 > BASE1 - 20:
         return True
@@ -257,7 +262,7 @@ def libre(x0, y0, a, f, holgura=0.0, margen_calle=0.8, reserva=True):
         return False
     if desnivel(x0, y0, x1, y1) > DESNIVEL_MAX:
         return False
-    for o, _, bx, by, ba, bf, _ in piezas:
+    for o, _, bx, by, ba, bf, _ in RESERVAS + piezas:
         h = holgura if o == "edificio" else 0.5  # los decorados se respetan con medio metro
         if x0 < bx + ba + h and bx < x1 + h and y0 < by + bf + h and by < y1 + h:
             return False
@@ -320,6 +325,15 @@ KITS = {
     "escombros_bajo": ("Calles_Molino_Ruinas__kit_ruinas_tapiales", "Ruina_Escombros_Bajo", 2.29, 1.69),
     "hueco_paso": ("Calles_Molino_Ruinas__kit_ruinas_tapiales", "Ruina_Hueco_Paso", 4.0, 0.88),
     "cobertizo": ("Interiores_Paisaje__kit_patios_corrales", "Patio_Cobertizo_", 4.5, 3.92),
+    "abrevadero": ("Utileria_Equipo__utileria_aragonesa", "Abrevadero_", 3.0, 0.8),
+    "barriles": ("Utileria_Equipo__utileria_aragonesa", "Barriles_", 1.68, 1.12),
+    "carro": ("Utileria_Equipo__utileria_aragonesa", "Carro_", 4.2, 1.84),
+    "lenera": ("Utileria_Equipo__utileria_aragonesa", "Lenera_", 2.36, 1.12),
+    "sacos": ("Utileria_Equipo__utileria_aragonesa", "Sacos_", 1.92, 0.94),
+    "tinajas": ("Utileria_Equipo__utileria_aragonesa", "Tinajas_", 1.54, 0.78),
+    "puesto_sanitario": ("Estacion_Socorro__puestos_clase", "Puesto_Sanitario_", 2.06, 2.3),
+    "puesto_apoyo": ("Estacion_Socorro__puestos_clase", "Puesto_Apoyo_", 3.45, 1.47),
+    "puesto_ingeniero": ("Estacion_Socorro__puestos_clase", "Puesto_Ingeniero_", 1.2, 0.97),
 }
 paredes_extra = []  # (alto, x, y, ancho, fondo): paredes de piezas sueltas con hueco de paso
 
@@ -369,6 +383,46 @@ def matas(x0, y0, ancho, fondo, cuantas):
             break
         if pieza(AZAR.choice(surtido), AZAR.uniform(x0, x0 + ancho), AZAR.uniform(y0, y0 + fondo), AZAR.choice((0, 90, 180, 270))):
             puestas += 1
+
+
+def atrezo():
+    """Utillaje suelto arrimado a las fachadas: carros, barriles, sacos, tinajas, leñeras y abrevaderos."""
+    cuantos = {"carro": 14, "barriles": 30, "sacos": 26, "tinajas": 22, "lenera": 18, "abrevadero": 8}
+    tramos = [c for c in calles if math.hypot(c[2] - c[0], c[3] - c[1]) > 6]
+    for nombre, n in cuantos.items():
+        puestas = 0
+        for _ in range(n * 60):
+            if puestas >= n:
+                break
+            ax, ay, bx, by, w = AZAR.choice(tramos)[:5]
+            L = math.hypot(bx - ax, by - ay)
+            dx, dy = (bx - ax) / L, (by - ay) / L
+            lado = AZAR.choice((1, -1))
+            nx, ny = -dy * lado, dx * lado
+            giro = 0 if abs(dx) >= abs(dy) else 90
+            a, f = KITS[nombre][2:4]
+            if giro:
+                a, f = f, a
+            fondo = (a * abs(nx) + f * abs(ny)) / 2  # medio fondo medido hacia la fachada
+            t = AZAR.uniform(3, L - 3)
+            d = w / 2 + 0.45 + fondo
+            if pieza(nombre, ax + dx * t + nx * d, ay + dy * t + ny * d, giro + (180 if AZAR.random() < 0.5 else 0)):
+                puestas += 1
+
+
+def junto_a(clave, nombre):
+    """Pone una pieza lo más cerca posible del primer edificio 'clave' ya colocado (anillos de 0,5 m)."""
+    b = next(((x0, y0, a, f) for o, c, x0, y0, a, f, g in piezas if c == clave), None)
+    if b is None:
+        return False
+    x0, y0, a, f = b
+    pa, pf = KITS[nombre][2:4]
+    for r in [i * 0.5 for i in range(0, 40)]:
+        for cx, cy in [(x0 - pa / 2 - 0.5 - r, y0 + f / 2), (x0 + a + pa / 2 + 0.5 + r, y0 + f / 2),
+                       (x0 + a / 2, y0 - pf / 2 - 0.5 - r), (x0 + a / 2, y0 + f + pf / 2 + 0.5 + r)]:
+            if pieza(nombre, cx, cy):
+                return True
+    return False
 
 
 def ruina(x, y, giro=0):
@@ -704,11 +758,18 @@ def main():
     pon("Casas__casa_plaza_balcon", 190.0, 161.0)
     pon("Plaza_Era_Huerta__taberna", 226.0, 161.0)
     pon("Casas__casa_plaza_balcon", 220.0, 133.0, 180)
-    cerca("Utileria_Equipo__utileria_aragonesa", 168.0, 154.0, orden="decorado")
+    # Rincón de la plaza (ocupa el sitio de 12,6 x 4,9 m que tenía la fila de muestra): abrevadero, carro y tinajas.
+    pieza("abrevadero", 170.0, 158.4, comprobar=False)
+    pieza("carro", 174.6, 160.9, comprobar=False)
+    pieza("tinajas", 178.9, 158.3, comprobar=False)
+    pieza("barriles", 179.6, 161.2, 90, comprobar=False)
     # ---- Estación al noroeste --------------------------------------------------------------------------------
     pon("Estacion_Socorro__estacion_rural", 40.0, 276.0)
     via_y_anden()
-    deco("Estacion_Socorro__puestos_clase", 84.0, 256.0)
+    # Muelle de carga delante de la estación: leñera y sacos (donde estaba la fila de los puestos).
+    pieza("lenera", 85.5, 257.2, comprobar=False)
+    pieza("sacos", 88.9, 256.9, comprobar=False)
+    pieza("sacos", 90.9, 257.3, 180, comprobar=False)
     # ---- Era en el altozano del noreste ----------------------------------------------------------------------
     pieza("era", 365.7, 242.7, comprobar=False)
     pieza("almiar", 377.0, 238.5, comprobar=False)
@@ -751,6 +812,13 @@ def main():
     corrales_traseros()
     campiña()
     huecos()
+    # ---- Puestos de clase junto a su edificio y utillaje por las calles --------------------------------------
+    for clave, nombre in [("Estacion_Socorro__casa_socorro", "puesto_sanitario"),
+                          ("Edificios_Rurales__cuartel_rural", "puesto_apoyo"),
+                          ("Interiores_Paisaje__taller_carpinteria", "puesto_ingeniero")]:
+        if not junto_a(clave, nombre):
+            sys.exit("sin sitio para %s junto a %s" % (nombre, clave))
+    atrezo()
 
 
     usados = {c.split("#")[0] for _, c, *_ in piezas}
