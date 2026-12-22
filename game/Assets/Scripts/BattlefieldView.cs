@@ -2498,6 +2498,9 @@ namespace Frente.Game
             return session.ToWorld(s.X, s.Y) + Vector3.up * height;
         }
 
+        /// <summary>Soldado cuya cámara en primera persona está activa, o -1.</summary>
+        private int firstPerson = -1;
+
         private void ShowShot(GameEvent e)
         {
             if (effects.Count > 160) return;
@@ -2514,9 +2517,11 @@ namespace Frente.Game
             // Fogonazo en estrella y humo de pólvora que se queda flotando.
             Flash(from + direction * 0.08f, new Vector3(0.05f, 0.2f, 0.22f), facing * Quaternion.Euler(0f, 0f, e.Tick * 37f), new Color(1f, 0.78f, 0.38f), 0.05f);
             Flash(from + direction * 0.08f, new Vector3(0.2f, 0.05f, 0.22f), facing * Quaternion.Euler(0f, 0f, e.Tick * 37f), new Color(1f, 0.78f, 0.38f), 0.05f);
-            Puff(from + direction * 0.25f, new Color(0.78f, 0.76f, 0.72f), 0.22f, 1.2f, 3f);
-            // Polvo donde pega la bala.
-            Vector3 ground = new Vector3(to.x, 0.1f, to.z);
+            // P1 · humo: en primera persona, el humo opaco delante del cañón tapaba la mira y el blanco
+            // durante más de un segundo. Para quien dispara desde sus propios ojos no se dibuja.
+            if (shooter.Id != firstPerson) Puff(from + direction * 0.25f, new Color(0.78f, 0.76f, 0.72f), 0.22f, 1.2f, 3f);
+            // Polvo donde pega la bala, sobre el relieve de ese punto (antes, a 0,1 m de altura fija).
+            Vector3 ground = session.ToWorld(e.X, e.Y) + Vector3.up * 0.1f;
             Puff(ground, new Color(0.66f, 0.58f, 0.45f), 0.25f, 0.6f, 3f);
             Puff(ground + Vector3.up * 0.2f, new Color(0.6f, 0.53f, 0.42f), 0.15f, 0.8f, 4f);
         }
@@ -3218,6 +3223,7 @@ namespace Frente.Game
 
         public void HideForFirstPerson(int soldierId)
         {
+            firstPerson = soldierId;
             if (figures == null) return;
             for (int i = 0; i < figures.Length; i++)
             {
