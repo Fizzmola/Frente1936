@@ -75,6 +75,11 @@ namespace Frente.Game
             }
             // La Vega dibuja su pozo y sus bancales junto a las otras piezas de la Plaza y la Huerta.
             if (vegaPalette && (d.Kind == "well" || d.Kind == "beds")) return;
+            if (IsFlatRangeKind(d.Kind))
+            {
+                FlatRangePiece(d);
+                return;
+            }
             if (d.Kind == "steps")
             {
                 // Escalones visuales estrechos para el atajo peatonal. La rejilla del núcleo

@@ -165,6 +165,50 @@ namespace Frente.Core
     }
 
     /// <summary>
+    /// L0-01 · Piezas de medida del campo de pruebas plano. El núcleo solo distingue muro alto (tapa la vista, no se
+    /// franquea) y cobertura baja (protege, deja ver y se salta); estas alturas son las que Unity dibuja sobre esas
+    /// huellas, y las pruebas comprueban que encajan con las reglas del núcleo (ojos, cuerpo y arco del franqueo).
+    /// </summary>
+    public static class FlatRange
+    {
+        /// <summary>Muro de pruebas: más alto que un soldado de pie, no se franquea.</summary>
+        public const double WallHeight = 2.4;
+        /// <summary>Parapeto: cobertura baja por debajo de los ojos de un soldado agachado.</summary>
+        public const double LowCoverHeight = 1.0;
+        /// <summary>Escalón de franqueo: el obstáculo bajo más pequeño que se cruza con Espacio.</summary>
+        public const double StepHeight = 0.5;
+        /// <summary>Ventana estándar: alféizar a 0,9 m y hueco de 1,2 por 1,2 m (dintel a 2,1 m).</summary>
+        public const double WindowSill = 0.9;
+        public const double WindowTop = 2.1;
+        public const double WindowWidth = 1.2;
+        /// <summary>Paso libre bajo el dintel de las puertas de las casas (BattlefieldView.DoorClear).</summary>
+        public const double DoorClear = 2.2;
+        /// <summary>Distancias a la línea de tiro: el núcleo coloca cada escuadra de blancos a 50 m más que la anterior.</summary>
+        public static readonly double[] TargetDistances = { 50.0, 100.0, 150.0, 200.0 };
+        /// <summary>Ropajes de cuerpo bajo (sobre un 'cover') y alto (sobre un 'wall').</summary>
+        public static readonly string[] LowKinds = { "parapeto", "escalon", "ventana" };
+        public static readonly string[] TallKinds = { "muro" };
+
+        public static bool IsPiece(string kind)
+        {
+            return Array.IndexOf(LowKinds, kind) >= 0 || Array.IndexOf(TallKinds, kind) >= 0;
+        }
+
+        /// <summary>Altura de la pieza en metros; la ventana devuelve la del alféizar.</summary>
+        public static double Height(string kind)
+        {
+            switch (kind)
+            {
+                case "muro": return WallHeight;
+                case "parapeto": return LowCoverHeight;
+                case "escalon": return StepHeight;
+                case "ventana": return WindowSill;
+                default: return double.NaN;
+            }
+        }
+    }
+
+    /// <summary>
     /// Escenario leído de un texto sencillo, una orden por línea. Se valida entero antes de jugar:
     /// un escenario imposible se rechaza con el motivo.
     /// </summary>
@@ -202,7 +246,9 @@ namespace Frente.Core
         public string About = "";
         public readonly List<string> Features = new List<string>();
         /// <summary>Ropaje a ras de suelo: no ocupa sitio en el núcleo y puede ir en cualquier parte.</summary>
-        public static readonly string[] GroundDress = { "road", "path", "rails", "platform", "field", "vines", "olives", "orchard", "plaza", "bridge", "railbridge", "footbridge", "rocks", "trees", "beds", "steps" };
+        public static readonly string[] GroundDress = { "road", "path", "rails", "platform", "field", "vines", "olives", "orchard", "plaza", "bridge", "railbridge", "footbridge", "rocks", "trees", "beds", "steps",
+            // L0-01: franja pintada en el suelo (línea de tiro, marcas de distancia, zona del soldado de referencia).
+            "marca" };
         /// <summary>Pasos fluviales: además de dibujarse, abren la única franja transitable del agua que cruzan.</summary>
         public static bool IsBridge(string kind)
         {
@@ -211,7 +257,9 @@ namespace Frente.Core
         /// <summary>Ropaje de un cuerpo: debe coincidir con un 'wall', un 'cover' o una casa del escenario.</summary>
         public static readonly string[] SolidDress = { "station", "locomotive", "wagon", "factory", "chimney", "mill", "watermill", "warehouse", "castle", "tower", "citywall", "hospital", "chapel", "workshop", "sawmill", "tank", "stable", "tall", "ruin", "tent", "crates", "machinery", "well",
             // P3: piezas de Blender sobre una casa (aragonesa, pajar) o sobre el pilón de una fuente.
-            "aragonesa", "pajar", "fuente" };
+            "aragonesa", "pajar", "fuente",
+            // L0-01: piezas de medida del campo de pruebas (FlatRange).
+            "muro", "parapeto", "escalon", "ventana" };
         /// <summary>Barricadas rompibles, sin reflejar.</summary>
         public readonly List<Obstacle> Barricades = new List<Obstacle>();
         public const int MaxBarricades = 16;
@@ -886,7 +934,14 @@ namespace Frente.Core
                 if (d.X0 < -40 || d.Y0 < -40 || d.X1 > Width + 40 || d.Y1 > Height + 40) return "hay un ropaje " + d.Kind + " fuera del mapa";
                 if (Array.IndexOf(SolidDress, d.Kind) < 0) continue;
                 bool body = false;
-                foreach (Obstacle p in Pieces) body |= !p.Water && p.X0 == d.X0 && p.Y0 == d.Y0 && p.X1 == d.X1 && p.Y1 == d.Y1;
+                foreach (Obstacle p in Pieces)
+                {
+                    if (p.Water || p.X0 != d.X0 || p.Y0 != d.Y0 || p.X1 != d.X1 || p.Y1 != d.Y1) continue;
+                    // L0-01: la altura dibujada debe ser la del tipo de cuerpo que lee el núcleo.
+                    if (Array.IndexOf(FlatRange.LowKinds, d.Kind) >= 0 && p.Tall) return "el ropaje " + d.Kind + " es bajo: va sobre un 'cover', no sobre un 'wall'";
+                    if (Array.IndexOf(FlatRange.TallKinds, d.Kind) >= 0 && !p.Tall) return "el ropaje " + d.Kind + " es alto: va sobre un 'wall', no sobre un 'cover'";
+                    body = true;
+                }
                 foreach (House h in Houses) body |= h.X0 == d.X0 && h.Y0 == d.Y0 && h.X1 == d.X1 && h.Y1 == d.Y1;
                 if (!body) return "el ropaje " + d.Kind + " en " + Plain(d.X0) + " " + Plain(d.Y0) + " no coincide con ningún muro, cobertura ni casa";
             }

@@ -147,14 +147,23 @@ namespace Frente.Game
         /// <summary>Escenario del campo de entrenamiento, o null si falta o no es válido.</summary>
         public Scenario TrainingScenario()
         {
-            string file = Path.Combine(ScenarioFolder(), "training.scenario");
+            return TrainingScenario("training.scenario");
+        }
+
+        /// <summary>L0-01: el campo de pruebas plano es otro escenario en modo entrenamiento.</summary>
+        public const string FlatRangeFile = "campo_de_pruebas.scenario";
+
+        /// <summary>Un escenario en modo entrenamiento de la carpeta de datos, o null si falta o no es válido.</summary>
+        public Scenario TrainingScenario(string name)
+        {
+            string file = Path.Combine(ScenarioFolder(), name);
             if (!File.Exists(file))
             {
-                Message = "Falta training.scenario en la carpeta de escenarios.";
+                Message = "Falta " + name + " en la carpeta de escenarios.";
                 return null;
             }
             ScenarioResult read = ReadScenario(file);
-            if (read.Scenario == null) Message = "training.scenario: " + read.Error;
+            if (read.Scenario == null) Message = name + ": " + read.Error;
             return read.Scenario;
         }
 

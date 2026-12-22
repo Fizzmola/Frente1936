@@ -494,6 +494,7 @@ namespace Frente.Game
             bool mediterranean = GameSession.MediterraneanVillage(session.Scenario);
             bool village = vega || session.Scenario.Name.StartsWith("Pueblo de pruebas", System.StringComparison.Ordinal);
             vegaPalette = vega || mediterranean;
+            flatRange = IsFlatRange(session.Scenario);
             if (vega) VegaMaterials();
             if (belchite || village)
             {
@@ -527,7 +528,8 @@ namespace Frente.Game
             // La Vega tiene su propio trazado (calles mayores, callejones y caminos); los demás, un camino por los sectores.
             if (vega) VegaRoadsAndFields();
             else if (mediterranean) DrawMediterraneanStreets(world);
-            else Roads(world);
+            // L0-01: el campo de pruebas no lleva camino entre sectores.
+            else if (!flatRange) Roads(world);
             if (vega) VegaSectorSurfaces(world);
             else if (!importedVillage) CaptureZones(world, belchite || village ? belchitePaving : null);
             List<Obstacle> houseWalls = new List<Obstacle>();
@@ -538,6 +540,8 @@ namespace Frente.Game
                 if (o.Tall && IsHouseWall(o, houseWalls)) continue;
                 // P3: la escalera, la cadiera y la fuente vienen con su pieza de Blender.
                 if (DrawnByAragonese(o)) continue;
+                // L0-01: muro, parapeto, escalón y ventana de medidas fijas (BattlefieldView.FlatRange).
+                if (flatRange && DrawnByFlatRange(o)) continue;
                 // Las barricadas tienen su propio objeto (BuildBarricades): no son una tapia estática.
                 if (IsBarricadeBody(world, o)) continue;
                 // F03-034: los sacos del Ingeniero también tienen el suyo (BuildSandbags): aparecen al levantarlos.
@@ -570,8 +574,9 @@ namespace Frente.Game
                 else if (!o.Tall && !SolidDressingAt(cx, cy)) Cover(o);
             }
             Countryside(w, h);
-            Scrub(world);
-            if (!mediterranean)
+            // L0-01: el campo de pruebas queda despejado, sin matorral, cráteres ni ropa tendida.
+            if (!flatRange) Scrub(world);
+            if (!mediterranean && !flatRange)
             {
                 Dressing(world);
                 if (!vega) Cobbles(world);
@@ -1302,7 +1307,8 @@ namespace Frente.Game
         // ---- casas huecas (F03-018) ------------------------------------------------
 
         private const float HouseWallHeight = 3.6f;
-        private const float DoorClear = 2.2f;
+        /// <summary>Paso libre bajo el dintel; el valor vive en el núcleo para que las pruebas lo comparen.</summary>
+        private const float DoorClear = (float)FlatRange.DoorClear;
 
         private static bool IsHouseWall(Obstacle o, List<Obstacle> walls)
         {
