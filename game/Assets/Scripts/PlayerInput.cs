@@ -34,8 +34,11 @@ namespace Frente.Game
 
         /// <summary>Panel para elegir soldado abierto: el ratón queda libre y la batalla sigue.</summary>
         public bool Deploying { get; private set; }
-        /// <summary>Postura que pide el jugador: 0 de pie, 1 agachado, 2 tumbado.</summary>
-        public int Stance { get { return prone ? 2 : crouched ? 1 : 0; } }
+        /// <summary>
+        /// Postura que pide el jugador: 0 de pie, 1 agachado, 2 tumbado. P2-12: cuenta también Ctrl izq.
+        /// mantenido, igual que SubmitIntent; antes el HUD decía «De pie» con el soldado agachado.
+        /// </summary>
+        public int Stance { get { return prone ? 2 : crouched || Keys.Held(Act.CrouchHold) ? 1 : 0; } }
 
         /// <summary>F03-031: mapa táctico abierto. Como el despliegue: ratón libre, el soldado se queda quieto y la batalla sigue.</summary>
         public bool MapOpen { get; private set; }

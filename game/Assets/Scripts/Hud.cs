@@ -910,7 +910,8 @@ namespace Frente.Game
                 return;
             }
             Soldier me = session.Sim.Soldiers[session.Seat.SoldierId];
-            string state = StanceName[input.Stance]
+            // Montado, la postura no cuenta (Ctrl izq. mantenido ya no debe decir «Agachado»): lo mismo que el panel de salud.
+            string state = (me.Riding >= 0 ? (me.Seat == 0 ? "Conduciendo" : "Pasajero") : StanceName[input.Stance])
                 + (me.Riding < 0 && Keys.Held(Act.Run) && me.Speed > 3.5 ? " · corriendo" : "")
                 + (rig.Aiming ? " · apuntando" : "")
                 + (me.Winded ? " · sin aliento" : "");
