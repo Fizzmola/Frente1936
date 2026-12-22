@@ -1351,18 +1351,21 @@ namespace Frente.Game
             float w1 = r.width * 0.54f, w2 = r.width * 0.2f, w3 = r.width - w1 - w2 - 2f * gap;
 
             // Arma principal.
-            Weapon alternative = sim.Arsenal.GetAlternative(side, kind);
-            Weapon primary = session.WantedVariant == 1 && alternative != null ? alternative : sim.Arsenal.Get(side, kind);
+            int count = sim.Arsenal.LongCount(side, kind);
+            int chosen = session.WantedVariants[kind] % count;
+            Weapon primary = sim.Arsenal.Long(side, kind, chosen);
             Rect c1 = new Rect(r.x, r.y, w1, r.height);
             Card(c1, "Arma principal");
             float imgW = c1.width * 0.6f;
             Look.Image(new Rect(c1.x + 10f, c1.y + 26f, imgW - 10f, c1.height - 64f), Look.Icon("ArmasColor/" + IconKey(primary.Name)) ?? Look.WeaponIcon(primary.Name), Color.white);
             Look.Text(new Rect(c1.x + 14f, c1.yMax - 36f, imgW, 30f), primary.Name.ToUpperInvariant(), Look.Mid(ClassStyle()), Look.Paper);
-            if (alternative != null)
+            if (count > 1)
             {
                 Rect prev = new Rect(c1.x + imgW - 64f, c1.yMax - 36f, 28f, 28f);
                 Rect next = new Rect(c1.x + imgW - 32f, c1.yMax - 36f, 28f, 28f);
-                if (Look.Button(prev, "‹", false, false, Look.Body) || Look.Button(next, "›", false, false, Look.Body)) session.WantedVariant = 1 - session.WantedVariant;
+                Look.Text(new Rect(c1.x + imgW - 110f, c1.yMax - 36f, 42f, 28f), (chosen + 1) + "/" + count, Look.Mid(Look.Tiny), Look.PaperDim);
+                if (Look.Button(prev, "‹", false, false, Look.Body)) session.WantedVariants[kind] = (chosen + count - 1) % count;
+                if (Look.Button(next, "›", false, false, Look.Body)) session.WantedVariants[kind] = (chosen + 1) % count;
             }
             float sx = c1.x + imgW + 14f, sw = c1.xMax - sx - 14f;
             float[] stats = Stats(sim, primary);
@@ -1422,7 +1425,7 @@ namespace Frente.Game
                 foreach (Soldier s in sim.Soldiers)
                 {
                     Accumulate(s.Primary);
-                    Accumulate(sim.Arsenal.GetAlternative(s.Side, s.Kind));
+                    for (int v = 1; v < sim.Arsenal.LongCount(s.Side, s.Kind); v++) Accumulate(sim.Arsenal.Long(s.Side, s.Kind, v));
                 }
             }
             float[] raw = Raw(w);

@@ -98,6 +98,26 @@ namespace Frente.Game
             { Gunsmith.Shotgun, "escopeta_corredera" },
         };
 
+        /// <summary>
+        /// Malla de la galería del arma que el soldado tiene en la mano: la del arma larga elegida si trae una;
+        /// si no, la de su modelo. La usan la tercera persona y la primera, para que se vea la misma.
+        /// </summary>
+        public static GaleriaCatalogo.Arma MallaEnMano(Soldier s)
+        {
+            GaleriaCatalogo.Arma arma = null;
+            bool larga = !(s.Slot == 1 && s.HasSidearm);
+            if (larga && s.Primary != null && !string.IsNullOrEmpty(s.Primary.Model)) arma = ArmaPorClave(s.Primary.Model);
+            return arma ?? ArmaPara(Gunsmith.ModelOf(s));
+        }
+
+        public static GaleriaCatalogo.Arma ArmaPorClave(string clave)
+        {
+            GaleriaCatalogo c = Catalogo;
+            if (c == null) return null;
+            foreach (GaleriaCatalogo.Arma a in c.Armas) if (a.Clave == clave) return a;
+            return null;
+        }
+
         public static GaleriaCatalogo.Arma ArmaPara(int modelo)
         {
             GaleriaCatalogo c = Catalogo;
@@ -133,7 +153,9 @@ namespace Frente.Game
             cat = Catalogo;
             M = new GaleriaMuneco(cat, ModeloPara(s.Side, s.Kind), padre, ClipsBatalla());
             M.Raiz.transform.localEulerAngles = new Vector3(0f, Giro, 0f);
-            M.Anim.cullingType = AnimationCullingType.BasedOnRenderers;
+            // Siempre animado: Recolocar suma un desplazamiento a las armas cada fotograma y, sin muestreo nuevo,
+            // lo acumularía (el soldado propio en primera persona tiene los renderizadores apagados).
+            M.Anim.cullingType = AnimationCullingType.AlwaysAnimate;
             // Granadas, balas, peines y herramientas que mueven los clips; las armas van aparte (ColocarArma).
             foreach (string n in cat.Nodos) if (!NodoDeArma(n)) M.PiezaEnNodo(n);
             ultimoDisparo = s.LastShotTick;
@@ -155,7 +177,7 @@ namespace Frente.Game
 
         private GaleriaFamilia Familia(Soldier s, out GaleriaCatalogo.Arma arma)
         {
-            arma = ArmaPara(Gunsmith.ModelOf(s));
+            arma = MallaEnMano(s);
             GaleriaFamilia f;
             if (arma != null && GaleriaFamilia.Todas.TryGetValue(arma.Familia, out f)) return f;
             return GaleriaFamilia.Todas["fusil"];

@@ -83,9 +83,27 @@ namespace Frente.Game
         /// <summary>F03-040: arma larga del soldado, teniendo en cuenta la alternativa elegida.</summary>
         public static int ModelFor(Soldier s)
         {
-            if (s.Variant == 1 && s.Kind == 0) return LeverCarbine;
-            if (s.Variant == 1 && s.Kind == Arsenal.Assault) return Shotgun;
+            if (s.Primary != null && !string.IsNullOrEmpty(s.Primary.Model)) return Closest(s.Primary.Model);
             return ModelFor(s.Side, s.Kind, s.Id);
+        }
+
+        /// <summary>
+        /// Modelo propio (sonido y arma en primera persona) más parecido a una malla de la galería: las armas del
+        /// catálogo de Blender reutilizan el sonido y la vista de la familia que les corresponde.
+        /// </summary>
+        public static int Closest(string mesh)
+        {
+            if (mesh == "escopeta_palanca" || mesh == "carabina_tigre") return LeverCarbine;
+            if (mesh.StartsWith("escopeta")) return Shotgun;
+            if (mesh == "fusil_largo_visor") return ScopedRifle;
+            if (mesh.StartsWith("subfusil_madera") || mesh == "subfusil_tambor") return Mp28;
+            if (mesh.StartsWith("subfusil") || mesh == "carabina_pistolete") return Naranjero;
+            if (mesh.StartsWith("ametralladora")) return Degtyarev;
+            if (mesh.StartsWith("arma_apoyo") || mesh == "fusil_ametrallador") return Zb26;
+            if (mesh.StartsWith("carabina") || mesh.StartsWith("mosqueton")) return Mosqueton;
+            if (mesh.StartsWith("pistola") || mesh.StartsWith("revolver")) return Pistol;
+            if (mesh == "fusil_largo_bayoneta") return Mosin;
+            return Mauser;
         }
 
         // ---- montaje --------------------------------------------------------

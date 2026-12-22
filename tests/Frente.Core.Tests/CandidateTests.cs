@@ -158,7 +158,12 @@ namespace Frente.Core.Tests
                 Assert.True(lever.Rounds > bolt.Rounds);
                 Assert.False(lever.Automatic(), "la palanca es tiro a tiro");
                 Assert.Equal(8, shotgun.Pellets);
-                Assert.Null(arsenal.GetAlternative(side, Arsenal.Medic));
+                // Cada clase puede elegir entre varias armas largas; cada una con su malla de la galería.
+                for (int kind = 0; kind < Arsenal.Classes.Length; kind++)
+                {
+                    Assert.True(arsenal.LongCount(side, kind) >= 3, "clase " + kind + " sin elección de arma");
+                    for (int v = 1; v < arsenal.LongCount(side, kind); v++) Assert.NotEqual("", arsenal.Long(side, kind, v).Model);
+                }
             }
             // Disparo real de la carabina: un impacto a 30 m hace el daño de su tabla.
             double damage = FirstShotDamage(0, 1, 30.0, out int hits);
@@ -177,7 +182,8 @@ namespace Frente.Core.Tests
             Assert.Equal("", sim.ChooseWeapon(7, me.Id, 1));
             Assert.Equal("Escopeta de corredera", me.Primary.Name);
             Assert.Equal(me.Primary.Rounds, me.Rounds);
-            Assert.NotEqual("", sim.ChooseWeapon(7, me.Id, 2));
+            Assert.NotEqual("", sim.ChooseWeapon(7, me.Id, sim.Arsenal.LongCount(me.Side, me.Kind)));
+            Assert.NotEqual("", sim.ChooseWeapon(7, me.Id, -1));
             Assert.NotEqual("", sim.ChooseWeapon(Soldier.AiController, me.Id, 0));
             // Un bot fusilero de cada cuatro lleva la carabina; ningún bot lleva la escopeta.
             Assert.Contains(sim.Soldiers, s => s.ControllerId == Soldier.AiController && s.Variant == 1 && s.Kind == 0);

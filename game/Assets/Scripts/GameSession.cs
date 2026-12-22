@@ -60,7 +60,8 @@ namespace Frente.Game
         public int WantedSquad = -1;
         public int WantedKind = -1;
         /// <summary>F03-040: 0 el arma larga de la clase; 1 la alternativa (carabina de palanca o escopeta).</summary>
-        public int WantedVariant;
+        /// <summary>Arma larga elegida para cada clase al desplegar (0 la de la clase).</summary>
+        public readonly int[] WantedVariants = new int[Arsenal.Classes.Length];
         private int armedSoldier = -1;
         private int armedDeaths = -1;
         private const int RespawnDelay = 5 * Simulation.TicksPerSecond;
@@ -294,7 +295,8 @@ namespace Frente.Game
             if (!s.Alive || (armedSoldier == s.Id && armedDeaths == s.Deaths)) return;
             armedSoldier = s.Id;
             armedDeaths = s.Deaths;
-            int variant = Sim.Arsenal.GetAlternative(s.Side, s.Kind) != null ? WantedVariant : 0;
+            int variant = WantedVariants[s.Kind];
+            if (variant >= Sim.Arsenal.LongCount(s.Side, s.Kind)) variant = 0;
             Sim.ChooseWeapon(PlayerId, s.Id, variant);
         }
 

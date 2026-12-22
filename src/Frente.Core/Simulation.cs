@@ -1403,7 +1403,11 @@ namespace Frente.Core
         private static int AiVariant(Arsenal arsenal, int side, int kind, int id)
         {
             if (arsenal.GetAlternative(side, kind) == null) return 0;
-            if (kind == 0) return id % 4 == 3 ? 1 : 0;
+            int n = arsenal.LongCount(side, kind);
+            // Algo de variedad visible en los bots con armas de su mismo papel; las escopetas siguen siendo del jugador.
+            if (kind == 0) return id % 4 == 3 ? 1 : (id % 8 == 1 && n > 3) ? 3 : 0;
+            if (kind == 1) return id % 3 == 2 && n > 2 ? 2 : 0;
+            if (kind == Arsenal.Assault) return id % 4 == 1 && n > 2 ? 2 : 0;
             // La escopeta es solo del jugador: un bot con ella cruza calles al descubierto para llegar a 25 m
             // (expuestos en calle 83,7 por mil frente al límite de 80 en el Pueblo de pruebas).
             return 0;
@@ -1417,7 +1421,7 @@ namespace Frente.Core
         {
             Soldier s = Soldiers[soldierId];
             if (controllerId == Soldier.AiController || s.ControllerId != controllerId) return "no controlas a ese soldado";
-            if (variant != 0 && (variant != 1 || arsenal.GetAlternative(s.Side, s.Kind) == null)) return "esa clase no tiene otra arma";
+            if (variant < 0 || variant >= arsenal.LongCount(s.Side, s.Kind)) return "esa clase no tiene esa arma";
             if (variant == s.Variant) return "";
             s.Variant = variant;
             s.Primary = arsenal.Long(s.Side, s.Kind, variant);

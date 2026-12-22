@@ -33,6 +33,10 @@ namespace Frente.Game
         private CameraRig rig;
         private BattlefieldView view;
         private Transform holder;
+        /// <summary>Mallas de Blender ya montadas sobre el arma propia, por clave; la que se ve y su arma.</summary>
+        private readonly Dictionary<string, GameObject> skins = new Dictionary<string, GameObject>();
+        private string skinKey;
+        private int skinGun = -1;
         private Transform gunMount;
         private GunModel[] guns;
         private int shown = -1;
@@ -194,6 +198,7 @@ namespace Frente.Game
                 }
             }
             GunModel g = guns[shown];
+            Skin(me, g);
             float now = session.Sim.Tick + session.Blend;
             float reload = me.ReloadUntil > 0 ? Mathf.Clamp01(1f - (me.ReloadUntil - now) / me.Weapon.ReloadTicks) : -1f;
             float sinceShot = (now - me.LastShotTick) / Simulation.TicksPerSecond;
@@ -266,6 +271,101 @@ namespace Frente.Game
 
             bool lit = Time.time < flashUntil;
             if (flash.gameObject.activeSelf != lit) flash.gameObject.SetActive(lit);
+        }
+
+        /// <summary>
+        /// Pone encima del arma propia la malla de Blender que los demás ven en la mano del soldado y oculta la de
+        /// cubos. Se conservan las manos, el alza y la boca del arma propia; la malla se escala a su largo y se
+        /// alinea por la boca y por arriba. Sin catálogo o con «Soldados animados» apagado, queda la de siempre.
+        /// </summary>
+        private void Skin(Soldier me, GunModel g)
+        {
+            GaleriaCatalogo.Arma a = FiguraAnimada.Disponible ? FiguraAnimada.MallaEnMano(me) : null;
+            string key = a != null ? a.Clave : null;
+            if (key == skinKey && skinGun == g.Model) return;
+            if (skinKey != null && skins.ContainsKey(skinKey)) skins[skinKey].SetActive(false);
+            if (skinGun >= 0) SetGunVisible(guns[skinGun], true);
+            skinKey = key;
+            skinGun = g.Model;
+            if (key == null) return;
+            GameObject skin;
+            if (!skins.TryGetValue(key, out skin))
+            {
+                skin = Build(key, g);
+                skins[key] = skin;
+            }
+            if (skin == null) return;
+            skin.transform.SetParent(g.Root.transform, false);
+            Fit(skin.transform, g);
+            skin.SetActive(true);
+            SetGunVisible(g, false);
+        }
+
+        private static GameObject Build(string key, GunModel g)
+        {
+            GameObject prefab = Resources.Load<GameObject>("Galeria/Armas/" + key);
+            if (prefab == null) return null;
+            GameObject holderGo = new GameObject("Malla " + key);
+            // Blender: cañón hacia -Y y arriba +Z. Se gira para que el cañón mire a +Z, como el arma propia.
+            GameObject inner = new GameObject("Giro");
+            inner.transform.SetParent(holderGo.transform, false);
+            inner.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+            GameObject m = GaleriaMuneco.Colgar(prefab, inner.transform);
+            foreach (Renderer r in m.GetComponentsInChildren<Renderer>(true))
+            {
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+            }
+            return holderGo;
+        }
+
+        /// <summary>Escala y coloca la malla para que su boca y su lomo coincidan con los del arma propia.</summary>
+        private static void Fit(Transform skin, GunModel g)
+        {
+            skin.localPosition = Vector3.zero;
+            skin.localRotation = Quaternion.identity;
+            skin.localScale = Vector3.one;
+            Bounds mine = LocalBounds(g.Root.transform, g.Root.transform, skin);
+            Bounds theirs = LocalBounds(skin, g.Root.transform, null);
+            if (theirs.size.z <= 0.001f || mine.size.z <= 0.001f) return;
+            float k = mine.size.z / theirs.size.z;
+            skin.localScale = Vector3.one * k;
+            // Tras escalar: la boca (z máxima) en la boca del arma propia y el lomo a la altura de su alza.
+            float muzzleZ = g.Muzzle.z;
+            float topY = Mathf.Min(mine.max.y, g.Sight.y);
+            skin.localPosition = new Vector3(-theirs.center.x * k, topY - theirs.max.y * k, muzzleZ - theirs.max.z * k);
+        }
+
+        /// <summary>Caja de las mallas bajo «root», en coordenadas de «space». «skip» se deja fuera.</summary>
+        private static Bounds LocalBounds(Transform root, Transform space, Transform skip)
+        {
+            bool any = false;
+            Bounds b = new Bounds();
+            foreach (MeshFilter f in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (skip != null && f.transform.IsChildOf(skip)) continue;
+                if (f.sharedMesh == null) continue;
+                Bounds mb = f.sharedMesh.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 c = mb.center + Vector3.Scale(mb.extents, new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f));
+                    Vector3 p = space.InverseTransformPoint(f.transform.TransformPoint(c));
+                    if (!any) { b = new Bounds(p, Vector3.zero); any = true; }
+                    else b.Encapsulate(p);
+                }
+            }
+            return b;
+        }
+
+        private void SetGunVisible(GunModel g, bool visible)
+        {
+            foreach (Renderer r in g.Root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.transform.IsChildOf(flash)) continue;
+                bool isSkin = false;
+                foreach (GameObject s in skins.Values) if (s != null && r.transform.IsChildOf(s.transform)) { isSkin = true; break; }
+                if (!isSkin) r.enabled = visible;
+            }
         }
 
         private static float AimSpeed(int model)

@@ -53,6 +53,10 @@ namespace UnityEngine
     {
         public Vector3 position { get; set; }
         public Vector3 TransformPoint(Vector3 point) { return point; }
+        public Vector3 InverseTransformPoint(Vector3 position) { return position; }
+        public bool IsChildOf(Transform parent) { return false; }
+        public Matrix4x4 localToWorldMatrix { get { return default(Matrix4x4); } }
+        public Matrix4x4 worldToLocalMatrix { get { return default(Matrix4x4); } }
         public Vector3 localPosition { get; set; }
         public Vector3 localScale { get; set; }
         public Vector3 eulerAngles { get; set; }
@@ -86,6 +90,7 @@ namespace UnityEngine
         public bool enabled { get; set; }
         public Material sharedMaterial { get; set; }
         public Rendering.ShadowCastingMode shadowCastingMode { get; set; }
+        public bool receiveShadows { get; set; }
         public Bounds bounds { get { return default(Bounds); } }
     }
     public sealed class MeshRenderer : Renderer { }
@@ -93,6 +98,7 @@ namespace UnityEngine
     public sealed class Mesh : Object
     {
         public Vector3[] vertices { get; set; }
+        public Bounds bounds { get; set; }
         public Vector3[] normals { get; set; }
         public Color[] colors { get; set; }
         public Vector2[] uv { get; set; }
@@ -253,6 +259,7 @@ namespace UnityEngine
         public static float Distance(Vector3 a, Vector3 b) { return 0f; }
         public static float Dot(Vector3 a, Vector3 b) { return 0f; }
         public static Vector3 Cross(Vector3 a, Vector3 b) { return a; }
+        public static Vector3 Scale(Vector3 a, Vector3 b) { return a; }
         public static Vector3 Lerp(Vector3 a, Vector3 b, float t) { return a; }
         public static Vector3 Normalize(Vector3 v) { return v; }
         public static Vector3 Reflect(Vector3 inDirection, Vector3 inNormal) { return inDirection; }
@@ -302,6 +309,9 @@ namespace UnityEngine
         public static Matrix4x4 Scale(Vector3 v) { return default(Matrix4x4); }
         public static Matrix4x4 TRS(Vector3 pos, Quaternion q, Vector3 s) { return default(Matrix4x4); }
         public static Matrix4x4 operator *(Matrix4x4 left, Matrix4x4 right) { return default(Matrix4x4); }
+        public Matrix4x4 inverse { get { return default(Matrix4x4); } }
+        public Quaternion rotation { get { return default(Quaternion); } }
+        public Vector3 MultiplyPoint3x4(Vector3 point) { return point; }
     }
     public struct Color : IEquatable<Color>
     {
@@ -492,6 +502,7 @@ namespace UnityEngine
         public void Stop() { }
         public void Stop(string name) { }
         public bool IsPlaying(string name) { return false; }
+        public void Sample() { }
     }
     [Flags] public enum CollisionFlags { None = 0, Sides = 1, Above = 2, Below = 4 }
     public sealed class CharacterController : Collider
@@ -524,6 +535,8 @@ namespace UnityEngine
         public Vector3 min { get { return default(Vector3); } }
         public Vector3 max { get { return default(Vector3); } }
         public void Encapsulate(Bounds bounds) { }
+        public float SqrDistance(Vector3 point) { return 0f; }
+        public void Encapsulate(Vector3 point) { }
     }
     public enum RuntimeInitializeLoadType { AfterSceneLoad, BeforeSceneLoad }
     public sealed class RuntimeInitializeOnLoadMethodAttribute : Attribute

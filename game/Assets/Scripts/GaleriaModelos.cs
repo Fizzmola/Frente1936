@@ -128,6 +128,10 @@ namespace Frente.Game
         public readonly List<Renderer> RenderCabeza = new List<Renderer>();
         private readonly GaleriaCatalogo cat;
         private readonly HashSet<string> movidos = new HashSet<string>();
+        private readonly HashSet<string> deTorso = new HashSet<string>();
+        private readonly Transform cadera;
+        private Matrix4x4 caderaRef = Matrix4x4.identity;
+        private bool hayRef;
         private readonly List<string> nombres = new List<string>();
 
         public GaleriaMuneco(GaleriaCatalogo catalogo, string soldado, Transform padre) : this(catalogo, soldado, padre, null) { }
@@ -144,6 +148,7 @@ namespace Frente.Game
             Modelo.transform.localPosition = Vector3.zero;
             Modelo.transform.localRotation = Quaternion.identity;
             Cabeza = Buscar(Modelo.transform, "Head");
+            cadera = Buscar(Modelo.transform, "Hips");
             Columna = Buscar(Modelo.transform, "Spine");
             foreach (Renderer r in Modelo.GetComponentsInChildren<Renderer>(true))
             {
@@ -166,6 +171,14 @@ namespace Frente.Game
             Anim.cullingType = AnimationCullingType.AlwaysAnimate;
             foreach (GaleriaCatalogo.Clip c in cat.OrdenClips)
                 if (soloClips == null || soloClips.Contains(c.Nombre)) Anadir(c);
+            // Cadera de pie, de referencia: los clips de torso se animaron con el soldado de pie.
+            AnimationClip pie = CargarClip("Reposo_Fusil");
+            if (pie != null && cadera != null)
+            {
+                pie.SampleAnimation(Modelo, 0f);
+                caderaRef = Modelo.transform.worldToLocalMatrix * cadera.localToWorldMatrix;
+                hayRef = true;
+            }
         }
 
         // Los clips son recursos compartidos: se buscan una vez y sirven para todos los soldados.
@@ -247,19 +260,53 @@ namespace Frente.Game
 
         public bool Tiene(string clip) { return clip != null && Anim[clip] != null; }
 
-        /// <summary>Oculta lo que ningún clip activo mueve. Se llama en LateUpdate, después del muestreo.</summary>
+        /// <summary>
+        /// Oculta lo que ningún clip activo mueve y recoloca lo que mueve el torso. Se llama en LateUpdate, después
+        /// del muestreo.
+        /// </summary>
         public void Ocultar()
         {
             movidos.Clear();
+            deTorso.Clear();
+            float torso = 0f;
             foreach (string n in nombres)
             {
                 AnimationState st = Anim[n];
                 if (st == null || !st.enabled || st.weight <= 0.001f) continue;
                 GaleriaCatalogo.Clip c;
-                if (cat.Clips.TryGetValue(n, out c)) foreach (string nodo in c.Nodos) movidos.Add(nodo);
+                if (!cat.Clips.TryGetValue(n, out c)) continue;
+                foreach (string nodo in c.Nodos) movidos.Add(nodo);
+                if (c.Torso)
+                {
+                    torso += st.weight;
+                    foreach (string nodo in c.Nodos) deTorso.Add(nodo);
+                }
             }
             foreach (KeyValuePair<string, Transform> kv in Nodos)
                 if (!movidos.Contains(kv.Key)) kv.Value.localScale = Vector3.zero;
+            Recolocar(Mathf.Clamp01(torso));
+        }
+
+        /// <summary>
+        /// Las armas y el atrezo cuelgan de la raíz del modelo, no de los huesos, y los clips de torso los colocan
+        /// como si el soldado estuviera de pie. Agachado o andando, la cadera está en otro sitio: sin esto el fusil
+        /// se queda a la altura de pie, por encima de la cabeza, y las manos apuntan al aire. Se les aplica el mismo
+        /// desplazamiento y giro que tiene la cadera respecto a la de pie.
+        /// </summary>
+        private void Recolocar(float peso)
+        {
+            if (!hayRef || peso <= 0.001f || deTorso.Count == 0) return;
+            Matrix4x4 ahora = Modelo.transform.worldToLocalMatrix * cadera.localToWorldMatrix;
+            Matrix4x4 d = ahora * caderaRef.inverse;
+            Quaternion giro = d.rotation;
+            foreach (string n in deTorso)
+            {
+                Transform t;
+                if (!Nodos.TryGetValue(n, out t)) continue;
+                Vector3 p = t.localPosition;
+                t.localPosition = Vector3.Lerp(p, d.MultiplyPoint3x4(p), peso);
+                t.localRotation = Quaternion.Slerp(t.localRotation, giro * t.localRotation, peso);
+            }
         }
 
         public bool Visible(string nodo)

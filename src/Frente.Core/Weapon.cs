@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Frente.Core
 {
     /// <summary>
@@ -42,6 +44,11 @@ namespace Frente.Core
         public int Pellets = 1;
         /// <summary>Apertura de cada perdigón respecto al primero, en radianes.</summary>
         public double PelletSpread;
+        /// <summary>
+        /// Malla de la galería con que se dibuja (p. ej. "subfusil_tambor"). Vacío: la presentación elige el modelo
+        /// por bando y clase, como antes. La simulación no lo usa.
+        /// </summary>
+        public string Model = "";
 
         public Weapon(string name, int rounds, int reloadTicks, int intervalTicks, double spread, double damageMin, double damageMax, double range)
         {
@@ -84,6 +91,12 @@ namespace Frente.Core
             KickRecover = recover;
             SteadyKeep = keep;
             SteadyGain = gain;
+            return this;
+        }
+
+        public Weapon Shown(string model)
+        {
+            Model = model ?? "";
             return this;
         }
 
@@ -169,13 +182,14 @@ namespace Frente.Core
         private readonly Weapon[] weapons = new Weapon[2 * Classes.Length];
         /// <summary>F03-032: arma de reserva por bando y clase; null si no lleva.</summary>
         private readonly Weapon[] sidearms = new Weapon[2 * Classes.Length];
-        /// <summary>F03-040: segunda arma larga que puede elegirse al desplegar; null si la clase no tiene.</summary>
-        private readonly Weapon[] alternatives = new Weapon[2 * Classes.Length];
+        /// <summary>F03-040: otras armas largas que pueden elegirse al desplegar, en orden; vacía si la clase no tiene.</summary>
+        private readonly List<Weapon>[] alternatives = new List<Weapon>[2 * Classes.Length];
         /// <summary>Clases que llevan pistola: Apoyo y Sanitario.</summary>
         public static readonly int[] SidearmKinds = { 1, Medic };
 
         public Arsenal()
         {
+            for (int i = 0; i < alternatives.Length; i++) alternatives[i] = new List<Weapon>();
             for (int side = 0; side < 2; side++)
             {
                 // Cerrojo: patada seca que vuelve casi entera; cada tiro exige volver a encarar.
@@ -203,24 +217,100 @@ namespace Frente.Core
                 // Escopeta de corredera: ocho perdigones, letal en un patio o un interior e inútil a media distancia.
                 SetAlternative(side, Assault, new Weapon("Escopeta de corredera", 5, 90, 18, 0.02, 9.0, 16.0, 25.0) { Pellets = 8, PelletSpread = 0.065 }
                     .Handling(4.5, 0.7, 0.55, 0.3, 0.07).Falloff(8.0, 30.0, 0.3));
+                Options(side);
             }
         }
 
+        /// <summary>
+        /// Armas del catálogo de Blender que se pueden elegir al desplegar. Valores de juego para que cada una
+        /// se juegue distinto; nombres genéricos, sin modelos históricos concretos.
+        /// </summary>
+        private void Options(int side)
+        {
+            // Las dos de F03-040 ya existían; se les pone su malla.
+            GetAlternative(side, 0).Shown("escopeta_palanca");
+            GetAlternative(side, Assault).Shown("escopeta_corredera");
+
+            // Fusilero: el cerrojo, en tres maneras de jugarlo, y un semiautomático.
+            AddAlternative(side, 0, new Weapon("Fusil de cerrojo largo", 5, 66, 34, 0.009, 45.0, 95.0, 160.0)
+                .Handling(3.3, 0.35, 0.55, 0.35, 0.07).Shown("fusil_cerrojo_antiguo"));
+            AddAlternative(side, 0, new Weapon("Fusil de peine", 10, 84, 30, 0.013, 38.0, 85.0, 140.0)
+                .Handling(3.0, 0.45, 0.6, 0.4, 0.08).Shown("fusil_cerrojo_peine"));
+            AddAlternative(side, 0, new Weapon("Fusil semiautomático", 8, 70, 14, 0.018, 32.0, 60.0, 120.0)
+                .Handling(2.6, 0.6, 0.5, 0.6, 0.08).Falloff(70.0, 130.0, 0.8).Shown("fusil_semiauto_ancho"));
+
+            // Apoyo: cinta (mucha munición, poca precisión) o un arma lenta y certera.
+            AddAlternative(side, 1, new Weapon("Ametralladora de cinta", 50, 140, 7, 0.05, 35.0, 80.0, 150.0)
+                .Handling(1.0, 0.55, 0.3, 0.88, 0.06).Falloff(80.0, 150.0, 0.8).Shown("ametralladora_cinta_ligera"));
+            AddAlternative(side, 1, new Weapon("Fusil ametrallador lateral", 25, 90, 10, 0.032, 42.0, 90.0, 150.0)
+                .Handling(1.1, 0.4, 0.4, 0.85, 0.08).Falloff(90.0, 160.0, 0.85).Shown("arma_apoyo_lateral"));
+
+            // Asalto: tambor, tubular de cadencia alta y recortada de dos cañones.
+            AddAlternative(side, Assault, new Weapon("Subfusil de tambor", 50, 100, 3, 0.06, 22.0, 36.0, 40.0)
+                .Handling(0.6, 0.4, 0.45, 0.85, 0.1).Falloff(25.0, 55.0, 0.65).Shown("subfusil_tambor"));
+            AddAlternative(side, Assault, new Weapon("Subfusil tubular", 20, 50, 2, 0.06, 20.0, 34.0, 35.0)
+                .Handling(0.5, 0.45, 0.5, 0.86, 0.12).Falloff(20.0, 50.0, 0.65).Shown("subfusil_tubular"));
+            AddAlternative(side, Assault, new Weapon("Escopeta recortada", 2, 70, 8, 0.03, 10.0, 18.0, 18.0) { Pellets = 9, PelletSpread = 0.09 }
+                .Handling(5.5, 0.9, 0.5, 0.3, 0.08).Falloff(6.0, 22.0, 0.25).Shown("escopeta_recortada"));
+
+            // Sanitario: carabinas ligeras.
+            AddAlternative(side, Medic, new Weapon("Carabina plegable", 5, 56, 28, 0.02, 38.0, 80.0, 90.0)
+                .Handling(3.0, 0.6, 0.65, 0.45, 0.1).Shown("carabina_plegable"));
+            AddAlternative(side, Medic, new Weapon("Carabina de pistolete", 10, 70, 15, 0.024, 28.0, 50.0, 80.0)
+                .Handling(1.8, 0.5, 0.6, 0.65, 0.1).Falloff(50.0, 100.0, 0.75).Shown("carabina_pistolete"));
+
+            // Ingeniero: dos cañones para los interiores o carabina corta.
+            AddAlternative(side, Engineer, new Weapon("Escopeta de dos cañones", 2, 75, 10, 0.022, 10.0, 17.0, 25.0) { Pellets = 9, PelletSpread = 0.06 }
+                .Handling(5.0, 0.8, 0.5, 0.3, 0.07).Falloff(8.0, 30.0, 0.3).Shown("escopeta_dos_canones"));
+            AddAlternative(side, Engineer, new Weapon("Carabina de caballería", 5, 54, 28, 0.02, 38.0, 82.0, 100.0)
+                .Handling(3.2, 0.6, 0.65, 0.42, 0.09).Shown("carabina_caballeria"));
+
+            // Francotirador: tirador sin visor más rápido o el pesado de un solo tiro.
+            AddAlternative(side, Sniper, new Weapon("Fusil de tirador", 5, 66, 30, 0.008, 55.0, 95.0, 150.0)
+                .Handling(3.0, 0.35, 0.55, 0.35, 0.07).Shown("fusil_cerrojo_tirador"));
+            AddAlternative(side, Sniper, new Weapon("Fusil pesado", 1, 70, 40, 0.005, 95.0, 120.0, 180.0)
+                .Handling(6.0, 0.6, 0.4, 0.2, 0.05).Shown("fusil_antitanque"));
+
+            // Oficial: palanca o subfusil plegable.
+            AddAlternative(side, Officer, new Weapon("Carabina de palanca corta", 7, 66, 15, 0.018, 33.0, 60.0, 100.0)
+                .Handling(2.3, 0.5, 0.6, 0.55, 0.09).Falloff(60.0, 110.0, 0.8).Shown("carabina_tigre"));
+            AddAlternative(side, Officer, new Weapon("Subfusil plegable", 25, 56, 3, 0.058, 21.0, 36.0, 38.0)
+                .Handling(0.6, 0.4, 0.5, 0.86, 0.11).Falloff(22.0, 55.0, 0.65).Shown("subfusil_plegable"));
+        }
+
+        /// <summary>Pone o cambia la primera alternativa (F03-040); null las quita todas.</summary>
         public void SetAlternative(int side, int kind, Weapon weapon)
         {
-            alternatives[side * Classes.Length + kind] = weapon;
+            List<Weapon> l = alternatives[side * Classes.Length + kind];
+            if (weapon == null) l.Clear();
+            else if (l.Count == 0) l.Add(weapon);
+            else l[0] = weapon;
         }
 
+        public void AddAlternative(int side, int kind, Weapon weapon)
+        {
+            if (weapon != null) alternatives[side * Classes.Length + kind].Add(weapon);
+        }
+
+        /// <summary>Primera alternativa, o null si la clase no tiene.</summary>
         public Weapon GetAlternative(int side, int kind)
         {
-            return alternatives[side * Classes.Length + kind];
+            List<Weapon> l = alternatives[side * Classes.Length + kind];
+            return l.Count > 0 ? l[0] : null;
         }
 
-        /// <summary>Arma larga de esa variante: 0 la de la clase, 1 la alternativa si existe.</summary>
+        /// <summary>Cuántas armas largas puede elegir esa clase: la suya más las alternativas.</summary>
+        public int LongCount(int side, int kind)
+        {
+            return 1 + alternatives[side * Classes.Length + kind].Count;
+        }
+
+        /// <summary>Arma larga de esa variante: 0 la de la clase, 1 en adelante las alternativas, en orden.</summary>
         public Weapon Long(int side, int kind, int variant)
         {
-            Weapon alt = variant == 1 ? GetAlternative(side, kind) : null;
-            return alt ?? Get(side, kind);
+            List<Weapon> l = alternatives[side * Classes.Length + kind];
+            if (variant >= 1 && variant <= l.Count) return l[variant - 1];
+            return Get(side, kind);
         }
 
         public void SetSidearm(int side, int kind, Weapon weapon)

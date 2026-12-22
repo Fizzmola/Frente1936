@@ -130,7 +130,86 @@ namespace Frente.Editor
                 "Granada_Lanzar", "Sanitario_Curar", "Impacto_Frente", "Muerte_Atras", "Muerte_Frente", "Muerte_Rodillas",
                 "Subfusil_Mira", "Pistola_Mira", "Apoyo_Reposo", "Escopeta_Disparo_Bombeo", "Revolver_Mira",
             }, 135f);
+            Mezclas(dir + "/unity_mezclas.png", cat);
             return Fin(dir);
+        }
+
+        // Piernas (capa 0) + torso (capa 1) mezclados por el componente Animation, como en el juego.
+        private static readonly string[][] Combos =
+        {
+            new[] { "Reposo_Fusil", "Fusil_Mira_Reposo" }, new[] { "Agachado_Reposo", "Fusil_Mira_Reposo" },
+            new[] { "Agachado_Paso", "Fusil_Mira_Reposo" }, new[] { "Agachado_Reposo", "Fusil_Recarga_Peine" },
+            new[] { "Agachado_Reposo", "Fusil_Disparo_Mira" }, new[] { "Agachado_Reposo", "Subfusil_Mira" },
+            new[] { "Agachado_Reposo", "Pistola_Mira" }, new[] { "Agachado_Reposo", "Apoyo_Reposo" },
+            new[] { "Paso_Fusil", "Fusil_Mira_Reposo" }, new[] { "Paso_Fusil", "Fusil_Recarga_Peine" },
+            new[] { "Agachado_Paso", "Subfusil_Mira" }, new[] { "Agachado_Reposo", "Fusil_Cerrojo" },
+        };
+
+        private static void Mezclas(string path, GaleriaCatalogo cat)
+        {
+            const int W = 220, H = 300;
+            int cols = 6, rows = (Combos.Length + cols - 1) / cols;
+            Texture2D sheet = new Texture2D(cols * W, rows * H, TextureFormat.RGB24, false);
+            RenderTexture rt = new RenderTexture(W, H, 24);
+            GameObject camGo = new GameObject("Cam");
+            Camera cam = camGo.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.33f, 0.34f, 0.33f);
+            cam.fieldOfView = 30f;
+            cam.targetTexture = rt;
+            GameObject sun = new GameObject("Sol");
+            Light l = sun.AddComponent<Light>();
+            l.type = LightType.Directional;
+            sun.transform.rotation = Quaternion.Euler(40f, 150f, 0f);
+            for (int k = 0; k < Combos.Length; k++)
+            {
+                string[] c = Combos[k];
+                GameObject root = new GameObject("M");
+                GaleriaMuneco m = new GaleriaMuneco(cat, "Fusilero", root.transform, new HashSet<string>(c));
+                string fam = c[1].Split('_')[0];
+                string[] arma;
+                if (!NodoDeClip.TryGetValue(fam, out arma)) arma = new[] { "Fusil", "fusil_cerrojo_reglamentario" };
+                Colgar(cat, m, arma[0], arma[1]);
+                foreach (string nodo in cat.Nodos) if (nodo.Contains("Peine") || nodo.Contains("Bala")) m.PiezaEnNodo(nodo);
+                foreach (string n in c)
+                {
+                    AnimationState st = m.Anim[n];
+                    if (st == null) { Linea("mezcla sin clip " + n); continue; }
+                    st.enabled = true;
+                    st.weight = 1f;
+                    st.time = st.length * 0.4f;
+                }
+                m.Anim.Sample();
+                m.Ocultar();
+                // Distancia de las manos al arma: la mano derecha debería estar sobre ella.
+                Transform mano = GaleriaMuneco.Buscar(m.Modelo.transform, "RightHand");
+                Bounds b = Caja(m.Modelo, null);
+                Transform nodoArma;
+                float sep = -1f;
+                if (mano != null && m.Nodos.TryGetValue(arma[0], out nodoArma) && nodoArma.childCount > 0)
+                {
+                    Bounds ba = Caja(nodoArma.gameObject, null);
+                    sep = Mathf.Sqrt(ba.SqrDistance(mano.position));
+                }
+                Linea(string.Format("mezcla · {0} + {1}: mano derecha a {2:0.00} m del arma", c[0], c[1], sep));
+                Quaternion q = Quaternion.Euler(8f, 125f, 0f);
+                cam.transform.position = b.center - q * Vector3.forward * 4.2f;
+                cam.transform.rotation = q;
+                cam.Render();
+                RenderTexture.active = rt;
+                Texture2D tile = new Texture2D(W, H, TextureFormat.RGB24, false);
+                tile.ReadPixels(new Rect(0, 0, W, H), 0, 0);
+                tile.Apply();
+                sheet.SetPixels((k % cols) * W, (rows - 1 - k / cols) * H, W, H, tile.GetPixels());
+                Object.DestroyImmediate(tile);
+                Object.DestroyImmediate(root);
+            }
+            RenderTexture.active = null;
+            sheet.Apply();
+            File.WriteAllBytes(path, sheet.EncodeToPNG());
+            Object.DestroyImmediate(camGo);
+            Object.DestroyImmediate(sun);
+            rt.Release();
         }
 
         private static int Fin(string dir)
