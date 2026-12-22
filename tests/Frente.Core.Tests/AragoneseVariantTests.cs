@@ -133,14 +133,16 @@ namespace Frente.Core.Tests
             Assert.Contains(house.Doors, d => House.EdgeNames[d.Edge] == "x1");
             Pathfinder finder = new Pathfinder(world);
             double cx = (house.X0 + house.X1) / 2.0, cy = (house.Y0 + house.Y1) / 2.0;
-            int street = world.NearestFree(house.X0 + 4.5, house.Y1 + 3.0, 1);
+            double front = house.X0 + house.Doors.Single(d => House.EdgeNames[d.Edge] == "y1").Offset;
+            double side = house.Y0 + house.Doors.Single(d => House.EdgeNames[d.Edge] == "x1").Offset;
+            int street = world.NearestFree(front, house.Y1 + 3.0, 1);
             int inside = world.NearestFree(cx, cy, 1);
-            int lane = world.NearestFree(house.X1 + 3.0, house.Y0 + 4.5, 1);
+            int lane = world.NearestFree(house.X1 + 3.0, side, 1);
             Assert.True(house.Inside(world.CellX(inside), world.CellY(inside)));
             Assert.NotEmpty(finder.Find(street, inside, 1));
             Assert.NotEmpty(finder.Find(inside, lane, 1));
-            Assert.True(world.WalkableLine(house.X0 + 4.5, house.Y1 + 1.5, house.X0 + 4.5, cy));
-            Assert.True(world.WalkableLine(house.X1 + 1.5, house.Y0 + 4.5, cx, house.Y0 + 4.5));
+            Assert.True(world.WalkableLine(front, house.Y1 + 1.5, front, side));
+            Assert.True(world.WalkableLine(front, side, house.X1 + 1.5, side));
             // La medianera (x0) y la trasera (y0) son ciegas.
             Assert.DoesNotContain(house.Doors, d => House.EdgeNames[d.Edge] == "x0" || House.EdgeNames[d.Edge] == "y0");
             Assert.False(world.LineOfSight(house.X0 - 2.0, cy, cx, cy));

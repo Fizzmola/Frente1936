@@ -160,8 +160,12 @@ def mod_muro(w, h, base=0.0, zocalo=True, mat="cal"):
 
 
 @modulo
-def mod_vano_portada(w, h, spring=1.9, mat="cal"):
-    """Portada de carro de medio punto con dovelas, centrada en el paño. Hueco de DOOR_W, como el núcleo."""
+def mod_vano_portada(w, h, spring=1.9, mat="cal", hojas="dentro"):
+    """
+    Portada de carro de medio punto con dovelas, centrada en el paño. Hueco de DOOR_W, como el núcleo.
+    hojas: "dentro" (abiertas a 90°, pegadas a las jambas: la casa de labor de P3), "pared" (abatidas contra la cara
+    interior del muro: no sobresalen más de 8 cm, dentro del radio del cuerpo) o None.
+    """
     g = Geo()
     r = DOOR_W / 2.0
     a = (w - DOOR_W) / 2.0
@@ -187,11 +191,21 @@ def mod_vano_portada(w, h, spring=1.9, mat="cal"):
     for x0, x1 in ((a - 0.3, a), (b, b + 0.3)):
         g.box("piedra", x0, -0.05, 0, x1, T, spring)
         g.box("piedra", x0 - 0.05, -0.08, spring - 0.12, x1 + 0.05, T, spring)
-    # Umbral de piedra y hojas abiertas hacia dentro, pegadas a las jambas: no estrechan el paso.
+    # Umbral de piedra y hojas abiertas hacia dentro: no estrechan el paso.
     g.box("piedra", a, 0, -0.02, b, T, 0.03)
-    for x in (a, b - 0.08):
-        g.box("madera", x, T, 0.05, x + 0.08, T + 1.45, spring - 0.05)
+    door_leaves(g, a, b, spring - 0.05, hojas)
     return g
+
+
+def door_leaves(g, a, b, top, hojas):
+    """Hojas de una puerta de hueco [a, b]: ver mod_vano_portada."""
+    if hojas == "dentro":
+        for x in (a, b - 0.08):
+            g.box("madera", x, T, 0.05, x + 0.08, T + 1.45, top)
+    elif hojas == "pared":
+        leaf = (b - a) / 2.0
+        g.box("madera", a - leaf, T, 0.05, a, T + 0.08, top)
+        g.box("madera", b, T, 0.05, b + leaf, T + 0.08, top)
 
 
 def portada_altura_libre(spring=1.9):
@@ -202,8 +216,8 @@ def portada_altura_libre(spring=1.9):
 
 
 @modulo
-def mod_vano_corral(w, h, lintel=2.5, mat="cal"):
-    """Puerta trasera de corral con dintel de madera, del mismo ancho que el hueco del núcleo."""
+def mod_vano_corral(w, h, lintel=2.5, mat="cal", hojas="dentro"):
+    """Puerta trasera de corral con dintel de madera, del mismo ancho que el hueco del núcleo. hojas: ver portada."""
     g = Geo()
     a = (w - DOOR_W) / 2.0
     b = a + DOOR_W
@@ -214,8 +228,7 @@ def mod_vano_corral(w, h, lintel=2.5, mat="cal"):
     g.box("piedra", 0, -0.04, 0, a, 0, ZOCALO)
     g.box("piedra", b, -0.04, 0, w, 0, ZOCALO)
     g.box("piedra", a, 0, -0.02, b, T, 0.03)
-    for x in (a, b - 0.08):
-        g.box("madera", x, T, 0.05, x + 0.08, T + 1.45, lintel - 0.05)
+    door_leaves(g, a, b, lintel - 0.05, hojas)
     return g
 
 
@@ -611,10 +624,10 @@ def casa_baja_corral():
     Z1, Z3 = 3.0, 4.0
     g = Geo()
     yf, yb = -D / 2.0, D / 2.0
-    facade(g, [(2, mod_vano_ventana(2, Z1)), (4, mod_vano_corral(4, Z1, lintel=2.4)), (2, mod_vano_ventana(2, Z1))], yf, 0, W)
+    facade(g, [(2, mod_vano_ventana(2, Z1)), (4, mod_vano_corral(4, Z1, lintel=2.4, hojas="pared")), (2, mod_vano_ventana(2, Z1))], yf, 0, W)
     facade(g, [(2, mod_ventanuco(2, Z3 - Z1, Z1)) for _ in range(4)], yf, 0, W)
     g.add(mod_imposta(W, Z1), place(-W / 2.0, yf))
-    facade(g, [(2, mod_muro(2, Z1)), (4, mod_vano_corral(4, Z1, lintel=2.4)), (2, mod_muro(2, Z1))], yb, 180, W)
+    facade(g, [(2, mod_muro(2, Z1)), (4, mod_vano_corral(4, Z1, lintel=2.4, hojas="pared")), (2, mod_muro(2, Z1))], yb, 180, W)
     facade(g, [(8, mod_muro(8, Z3 - Z1, Z1))], yb, 180, W)
     side = D - 2 * T
     g.add(mod_muro(side, Z3), place(-W / 2.0, yb - T, 0, -90))
@@ -672,21 +685,22 @@ def casa_baja_corral():
 
 def casa_esquina():
     """
-    Casa de esquina de dos plantas y falsa, 9 × 9 m: portada de medio punto a la calle (borde y1) y puerta
-    adintelada al callejón (borde x1). El lateral del callejón tiene huecos; el otro es medianera.
+    Casa de esquina de dos plantas y falsa, 9 × 9 m: portada de medio punto a la calle (borde y1, a 3 m de la
+    medianera) y puerta adintelada al callejón (borde x1). El lateral del callejón tiene huecos; el otro es medianera.
     """
     W, D = 9.0, 9.0
     Z1, Z2, Z3 = 3.3, 6.0, 7.0
     up = Z2 - Z1
     g = Geo()
     yf, yb = -D / 2.0, D / 2.0
-    facade(g, [(0.5, mod_muro(0.5, Z1)), (2, mod_vano_ventana(2, Z1)), (4, mod_vano_portada(4, Z1)),
-               (2, mod_vano_ventana(2, Z1)), (0.5, mod_muro(0.5, Z1))], yf, 0, W)
-    facade(g, [(0.5, mod_muro(0.5, up, Z1)), (2, mod_vano_ventana(2, up, Z1, ww=0.9, wh=1.3, sill=0.8, reja=False)),
+    # Fachada asimétrica, para no repetir la de la casa de labor: portada a un lado (y1@3), dos ventanas con reja
+    # hacia la esquina, dos balcones sobre ellas y la falsa ciega, con un solo ventanuco sobre la portada.
+    facade(g, [(1, mod_muro(1, Z1)), (4, mod_vano_portada(4, Z1, hojas="pared")), (2, mod_vano_ventana(2, Z1)),
+               (2, mod_vano_ventana(2, Z1))], yf, 0, W)
+    facade(g, [(1, mod_muro(1, up, Z1)), (2, mod_vano_ventana(2, up, Z1, ww=0.9, wh=1.3, sill=0.8, reja=False)),
                (1, mod_muro(1, up, Z1)), (2, mod_vano_balcon(2, up, Z1)), (1, mod_muro(1, up, Z1)),
-               (2, mod_vano_ventana(2, up, Z1, ww=0.9, wh=1.3, sill=0.8, reja=False)), (0.5, mod_muro(0.5, up, Z1))], yf, 0, W)
-    facade(g, [(0.5, mod_muro(0.5, Z3 - Z2, Z2))] + [(2, mod_ventanuco(2, Z3 - Z2, Z2)) for _ in range(4)]
-           + [(0.5, mod_muro(0.5, Z3 - Z2, Z2))], yf, 0, W)
+               (2, mod_vano_balcon(2, up, Z1))], yf, 0, W)
+    facade(g, [(2, mod_muro(2, Z3 - Z2, Z2)), (2, mod_ventanuco(2, Z3 - Z2, Z2)), (5, mod_muro(5, Z3 - Z2, Z2))], yf, 0, W)
     g.add(mod_imposta(W, Z1), place(-W / 2.0, yf))
     g.add(mod_imposta(W, Z2), place(-W / 2.0, yf))
     # Fachada trasera ciega, con una ventana alta.
@@ -697,7 +711,7 @@ def casa_esquina():
     # Lateral del callejón (x1, +X en Blender): puerta centrada, ventanas arriba y ventanucos en la falsa.
     side = D - 2 * T
     s2 = (side - 4.0) / 2.0
-    side_facade(g, [(s2, mod_muro(s2, Z1)), (4, mod_vano_corral(4, Z1)), (s2, mod_muro(s2, Z1))], W / 2.0, 90, yf + T, side)
+    side_facade(g, [(s2, mod_muro(s2, Z1)), (4, mod_vano_corral(4, Z1, hojas="pared")), (s2, mod_muro(s2, Z1))], W / 2.0, 90, yf + T, side)
     s3 = (side - 6.0) / 2.0
     side_facade(g, [(s3, mod_muro(s3, up, Z1)), (2, mod_vano_ventana(2, up, Z1, ww=0.9, wh=1.3, sill=0.8, reja=False)),
                     (2, mod_muro(2, up, Z1)), (2, mod_vano_ventana(2, up, Z1, ww=0.9, wh=1.3, sill=0.8, reja=False)),
@@ -724,7 +738,7 @@ def casa_esquina():
     info = {
         "footprint": [W, D], "eave_height": Z3, "ridge_height": round(z_ridge + 0.14, 3), "floors": [0.0, Z1, Z2],
         "doors": [
-            {"edge": "y1", "offset": 4.5, "width": DOOR_W, "kind": "portada de medio punto a la calle", "spring": 1.9},
+            {"edge": "y1", "offset": 3.0, "width": DOOR_W, "kind": "portada de medio punto a la calle", "spring": 1.9},
             {"edge": "x1", "offset": 4.5, "width": DOOR_W, "kind": "puerta adintelada al callejón", "lintel": 2.5},
         ],
         "interior": {"ceiling": Z1 - 0.34},

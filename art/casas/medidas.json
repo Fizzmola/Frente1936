@@ -300,7 +300,7 @@
     "doors": [
       {
         "edge": "y1",
-        "offset": 4.5,
+        "offset": 3.0,
         "width": 3.0,
         "kind": "portada de medio punto a la calle",
         "spring": 1.9
@@ -337,11 +337,11 @@
       "wall_mismatches": 0,
       "door_clear_height": {
         "x1@4.5": 2.5,
-        "y1@4.5": 2.955
+        "y1@3": 2.955
       },
       "passage_free": true,
       "problems": []
     },
-    "triangles": 5164
+    "triangles": 5188
   }
 }

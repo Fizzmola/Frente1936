@@ -35,7 +35,9 @@ Las genera `tools/blender/casa_aragonesa.py` (el script de P3), con los módulos
 | Pieza | `dress` | FBX | Huella (m) | Puertas del núcleo | Triángulos |
 |---|---|---|---|---|---|
 | Casa baja de una planta y falsa, con corral tapiado de 8 × 6 m (tapia de 2 m) y portón de 3 m | `casabaja` | `game/Assets/Resources/CasaAragonesa/CasaBajaAragonesa.fbx` | 8 × 7 (+ corral) | `y1@4`, `y0@4` y el portón | 3.532 |
-| Casa de esquina de dos plantas y falsa, portada a la calle y puerta al callejón | `esquina` | `.../CasaEsquinaAragonesa.fbx` | 9 × 9 | `y1@4.5`, `x1@4.5` | 5.164 |
+| Casa de esquina de dos plantas y falsa, fachada asimétrica: portada a un lado, dos balcones y falsa ciega; puerta al callejón | `esquina` | `.../CasaEsquinaAragonesa.fbx` | 9 × 9 | `y1@3`, `x1@4.5` | 5.188 |
+
+Las puertas de las variantes llevan las hojas abatidas contra la cara interior del muro (`hojas="pared"` en `mod_vano_portada` y `mod_vano_corral`): sobresalen 8 cm, menos que el radio del cuerpo. Las de la casa de labor de P3 siguen abiertas a 90° (`hojas="dentro"`, el valor por defecto, para no cambiar su FBX).
 
 Mismas texturas que la casa de labor (tabla de `docs/evidence/p3-casas/RECURSOS.md`): `cal`, `piedra`, `teja`, `madera`, `suelo`, más `hierro` y `oscuro` en color plano. **Aproximación plausible**, sin fuente histórica concreta en el repositorio. El portón sin dintel y las tapias de 2 m son **decisión de juego**: el portón mide lo mismo que una puerta del núcleo y la tapia supera la altura de un hombre de pie, así que es un muro alto para el núcleo.
 
