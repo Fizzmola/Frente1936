@@ -29,7 +29,10 @@ AZAR = random.Random(1936)
 FUERA = ("Utileria_Equipo__equipo_", "Utileria_Equipo__armas_", "Utileria_Equipo__granadas_", "Utileria_Equipo__deposito_",
          "Utileria_Equipo__herramientas_", "Utileria_Equipo__fortificacion_", "Utileria_Equipo__muestra_",
          "Soldados_Muestra__", "Interiores_Paisaje__muestra_cocina", "Interiores_Paisaje__muestra_dormitorio",
-         "Interiores_Paisaje__kit_interiores_casa")
+         "Interiores_Paisaje__kit_interiores_casa",
+         # Muestrarios de piezas sueltas que no se pueden montar tal cual (calles, escaleras, reloj y tablón de pared):
+         # puestos enteros parecían un almacén de piezas tiradas.
+         "Plaza_Era_Huerta__kit_desniveles", "Calles_Molino_Ruinas__kit_calles", "Estacion_Socorro__kit_estacion")
 VECINOS = ["Casas__casa_estrecha_medianeras"] * 4 + ["Casas__casa_aragonesa"] * 3 + [
     "Casas__casa_esquina", "Casas__casa_esquina", "Casas__casa_plaza_balcon", "Casas__casa_galeria_madera",
     "Casas__casa_escalonada", "Casas__casa_labranza_L", "Casas__casa_baja_corral", "Casas__casa_baja_corral",
@@ -69,7 +72,7 @@ ARROYO = [(0, 32, 140, 8), (140, 36, 130, 8), (270, 28, 170, 8)]
 # Puentes del núcleo (cortan el cauce): el de carros en el camino de la huerta y dos pasarelas.
 PUENTES = [("bridge", 211.5, 35, 11, 10), ("footbridge", 68, 31, 3, 10), ("footbridge", 330, 27, 3, 10)]
 MESAS = [(370, 244, 20, 55, 7), (34, 92, 10, 40, 4)]  # la era en lo alto; las banderas quedan en llano  # la era sobre un altozano y la ermita en un cerrete
-SECTORES = [("Estacion", 112, 206, 10), ("Bodega", 124, 100, 10), ("Plaza", 218, 153, 11), ("Huerta", 227, 71, 10),
+SECTORES = [("Estacion", 112, 206, 10), ("Bodega", 124, 100, 10), ("Plaza", 218, 153, 11), ("Huerta", 222, 71, 10),
             ("Era", 316, 200, 10), ("Masada", 320, 100, 10)]  # todas dentro del caserío, lejos de los inicios
 
 
@@ -287,6 +290,121 @@ def deco(clave, x0, y0, giro=0):
     if "puente" not in clave and pisa_calle(x0, y0, x0 + a, y0 + f, 0.3):
         sys.exit("el decorado %s pisa una calle en %g,%g" % (clave, x0, y0))
     piezas.append(("decorado", clave, x0, y0, a, f, giro))
+
+
+# Piezas sueltas de los kits de Blender (cada kit trae sus piezas separadas como un muestrario): medidas en planta
+# de la pieza sin girar (x, y) y prefijos de los objetos que la forman. La vista monta solo esos objetos.
+KITS = {
+    "via": ("Estacion_Socorro__kit_ferroviario", "Via_Recta_6m_", 6.0, 3.6),
+    "paso_nivel": ("Estacion_Socorro__kit_ferroviario", "Paso_Nivel_Balasto+Paso_Nivel_Carriles+Paso_Nivel_Traviesas+Paso_Nivel_Tablero", 6.0, 3.6),
+    "anden": ("Estacion_Socorro__estacion_piezas", "Anden_Plataforma_4m", 4.0, 3.52),
+    "anden_rampa": ("Estacion_Socorro__estacion_piezas", "Anden_Rampa_Extremo", 3.0, 3.45),
+    "acequia": ("Plaza_Era_Huerta__kit_huerta", "Huerta_Acequia_Recta", 0.9, 2.0),
+    "bancal": ("Plaza_Era_Huerta__kit_huerta", "Huerta_Bancal", 4.0, 2.0),
+    "frutal_a": ("Plaza_Era_Huerta__kit_huerta", "Huerta_Arbol_Frutal_A", 2.38, 2.38),
+    "frutal_b": ("Plaza_Era_Huerta__kit_huerta", "Huerta_Arbol_Frutal_B", 3.0, 2.88),
+    "puente_carros": ("Calles_Molino_Ruinas__puente_paso_acequia", "Puente_Carros_", 8.1, 4.9),
+    "pino": ("Interiores_Paisaje__vegetacion_bordes_camino", "Planta_Pino_Copa_Ancha", 6.21, 6.3),
+    "olivo": ("Interiores_Paisaje__vegetacion_bordes_camino", "Planta_Olivo", 3.2, 2.47),
+    "cipres": ("Interiores_Paisaje__vegetacion_bordes_camino", "Planta_Cipres", 1.5, 1.5),
+    "matorral": ("Interiores_Paisaje__vegetacion_bordes_camino", "Planta_Matorral_Redondo", 1.53, 1.15),
+    "espino": ("Interiores_Paisaje__vegetacion_bordes_camino", "Planta_Matorral_Espinoso", 0.84, 0.89),
+    "hierbas": ("Interiores_Paisaje__vegetacion_bordes_camino", "Planta_Hierbas_Secas", 1.61, 1.17),
+    "era": ("Interiores_Paisaje__era_campos_secano", "Era_Era_", 13.36, 13.31),
+    "almiar": ("Interiores_Paisaje__era_campos_secano", "Era_Paja_Almiar_Alto", 3.5, 3.33),
+    "monton": ("Interiores_Paisaje__era_campos_secano", "Era_Paja_Monton_Bajo", 3.2, 2.28),
+    "gavilla": ("Interiores_Paisaje__era_campos_secano", "Era_Gavilla_Grande", 0.67, 0.67),
+    "tapial": ("Calles_Molino_Ruinas__kit_ruinas_tapiales", "Ruina_Tapial_Entero", 2.0, 0.46),
+    "esquina_caida": ("Calles_Molino_Ruinas__kit_ruinas_tapiales", "Ruina_Esquina_Caida", 3.42, 3.73),
+    "escombros_alto": ("Calles_Molino_Ruinas__kit_ruinas_tapiales", "Ruina_Escombros_Alto", 3.4, 2.44),
+    "escombros_bajo": ("Calles_Molino_Ruinas__kit_ruinas_tapiales", "Ruina_Escombros_Bajo", 2.29, 1.69),
+    "hueco_paso": ("Calles_Molino_Ruinas__kit_ruinas_tapiales", "Ruina_Hueco_Paso", 4.0, 0.88),
+    "cobertizo": ("Interiores_Paisaje__kit_patios_corrales", "Patio_Cobertizo_", 4.5, 3.92),
+}
+paredes_extra = []  # (alto, x, y, ancho, fondo): paredes de piezas sueltas con hueco de paso
+
+
+def pieza(nombre, cx, cy, giro=0, orden="decorado", comprobar=True, margen_calle=0.3, cadena=False):
+    """Pone una pieza suelta de un kit centrada en (cx, cy). Con 'comprobar', solo si el sitio está libre."""
+    kit, prefijo, a, f = KITS[nombre]
+    if giro % 180:
+        a, f = f, a
+    x0, y0 = round(cx - a / 2, 2), round(cy - f / 2, 2)
+    # En cadena (acequias) se mira sin los extremos: el tramo anterior toca este y los decorados piden medio metro.
+    cy0, cf = (y0 + 0.6, f - 1.2) if cadena else (y0, f)
+    if comprobar and not libre(x0, cy0, a, cf, holgura=0.3, margen_calle=margen_calle, reserva=False):
+        return False
+    piezas.append((orden, kit + "#" + prefijo, x0, y0, round(a, 2), round(f, 2), giro))
+    return True
+
+
+def via_y_anden():
+    """Vía única de lado a lado por detrás de la estación, con andén elevado y pasos a nivel en las calles."""
+    y0 = 290.4
+    for i in range(int((ANCHO - 2) / 6)):
+        x0 = 1 + 6 * i
+        cruce = pisa_calle(x0, y0, x0 + 6, y0 + 3.6, 0.0)
+        pieza("paso_nivel" if cruce else "via", x0 + 3, y0 + 1.8, comprobar=False)
+    for k in range(4):
+        pieza("anden", 49 + 4 * k, 288.4, comprobar=False)
+    pieza("anden_rampa", 45.5, 288.4, comprobar=False)
+    pieza("anden_rampa", 64.5, 288.4, 180, comprobar=False)
+
+
+def acequias():
+    """Acequias rectas que salen de la orilla norte del arroyo y suben entre los huertos, de 2 en 2 m."""
+    for x, largo in [(60, 36), (120, 44), (176, 34), (300, 38), (362, 32)]:
+        orilla = next(wy + wf for wx, wy, wa, wf in ARROYO if wx <= x < wx + wa)
+        for k in range(int(largo / 2)):
+            if not pieza("acequia", x, orilla + 1 + 2 * k, margen_calle=0.5, cadena=True):
+                break
+
+
+def matas(x0, y0, ancho, fondo, cuantas):
+    """Arbolado variado repartido al azar en un rectángulo, sin filas de muestrario."""
+    surtido = ["pino", "olivo", "olivo", "cipres", "matorral", "matorral", "espino", "hierbas"]
+    puestas = 0
+    for _ in range(cuantas * 8):
+        if puestas >= cuantas:
+            break
+        if pieza(AZAR.choice(surtido), AZAR.uniform(x0, x0 + ancho), AZAR.uniform(y0, y0 + fondo), AZAR.choice((0, 90, 180, 270))):
+            puestas += 1
+
+
+def ruina(x, y, giro=0):
+    """Casa arruinada de 8 x 6 m montada con las piezas del kit: tapiales, esquina caída, hueco de paso y escombros."""
+    def at(px, py):
+        k = int(giro) // 90 % 4
+        for _ in range(k):
+            px, py = -py, px
+        return x + px, y + py
+    def g(extra=0):
+        return (giro + extra) % 360
+    # Muros macizos: el núcleo los trata como edificios pequeños; el hueco de paso, como decorado con sus jambas.
+    for px, py, nombre, extra in [(-2, 3, "tapial", 0), (2, 3, "tapial", 0), (4, -1, "tapial", 90), (4, 1.2, "tapial", 90)]:
+        cx, cy = at(px, py)
+        pieza(nombre, cx, cy, g(extra), orden="edificio", comprobar=False)
+    cx, cy = at(-2.8, 0.6)
+    pieza("esquina_caida", cx, cy, g(), orden="edificio", comprobar=False)
+    cx, cy = at(0, -3)
+    pieza("hueco_paso", cx, cy, g(), comprobar=False)
+    for px in (-1.5, 1.5):
+        jx, jy = at(px, -3)
+        a, f = (1.0, 0.44) if giro % 180 == 0 else (0.44, 1.0)
+        paredes_extra.append((True, round(jx - a / 2, 2), round(jy - f / 2, 2), a, f))
+    cx, cy = at(0.8, 0.4)
+    pieza("escombros_alto", cx, cy, g(), comprobar=False)
+    cx, cy = at(6.2, -2.6)
+    pieza("escombros_bajo", cx, cy, g(), comprobar=False)
+
+
+def sitio_ruina(x, y):
+    """Primer hueco libre para una ruina de 14 x 10 m cerca de (x, y)."""
+    for r in [i * 1.0 for i in range(0, 20)]:
+        for dx, dy in [(0, 0), (r, 0), (-r, 0), (0, r), (0, -r), (r, r), (-r, -r), (r, -r), (-r, r)]:
+            if libre(x + dx - 5, y + dy - 5, 13, 10, holgura=0.5, reserva=False):
+                return x + dx, y + dy
+    sys.exit("sin sitio para la ruina junto a %g,%g" % (x, y))
 
 
 def cerca(clave, x0, y0, giro=0, orden="edificio"):
@@ -589,40 +707,42 @@ def main():
     cerca("Utileria_Equipo__utileria_aragonesa", 168.0, 154.0, orden="decorado")
     # ---- Estación al noroeste --------------------------------------------------------------------------------
     pon("Estacion_Socorro__estacion_rural", 40.0, 276.0)
-    deco("Estacion_Socorro__estacion_piezas", 48.0, 272.0)
-    deco("Estacion_Socorro__kit_estacion", 70.0, 272.4)
-    pon("Estacion_Socorro__kit_ferroviario", 80.0, 280.0)
+    via_y_anden()
     deco("Estacion_Socorro__puestos_clase", 84.0, 256.0)
     # ---- Era en el altozano del noreste ----------------------------------------------------------------------
-    deco("Interiores_Paisaje__era_campos_secano", 359.0, 236.0)
+    pieza("era", 365.7, 242.7, comprobar=False)
+    pieza("almiar", 377.0, 238.5, comprobar=False)
+    pieza("monton", 377.0, 246.5, 90, comprobar=False)
+    for gx, gy in [(373.8, 249.5), (375.2, 250.6), (373.3, 251.4)]:
+        pieza("gavilla", gx, gy, comprobar=False)
     pon("Plaza_Era_Huerta__granero", 356.0, 253.0)
     pon("Casas__pajar_aragones", 374.0, 226.0)
     pon("Edificios_Rurales__palomar", 352.0, 240.0)
     pon("Interiores_Paisaje__muestra_patio", 362.5, 227.0)
-    # Depósito de obras al norte, junto a la estación: piezas sueltas de calle y de escalera apiladas.
-    deco("Calles_Molino_Ruinas__kit_calles", 136.0, 262.0)
-    deco("Plaza_Era_Huerta__kit_desniveles", 164.0, 268.0)
     # ---- Huerta y arroyo al sur: molino en la orilla, lavadero, puente, acequias -----------------------------
-    deco("Calles_Molino_Ruinas__puente_paso_acequia", 214.3, 31.3, 90)
+    pieza("puente_carros", 217.0, 40.0, 90, comprobar=False)
+    acequias()
     pon("Calles_Molino_Ruinas__molino_agua", 244.0, 38.0, 90)
     pon("Edificios_Rurales__lavadero", 186.0, 48.0)
     pon("Edificios_Rurales__paridera", 296.0, 4.0)
     cerca("Edificios_Rurales__bodega_excavada", 112.0, 66.0)
-    pon("Interiores_Paisaje__kit_patios_corrales", 150.0, 10.0)
-    for x, y in [(120, 16), (250, 10), (330, 40), (60, 48)]:
-        deco("Plaza_Era_Huerta__kit_huerta", x, y)
+    pieza("cobertizo", 152.25, 11.96, orden="edificio")
+    for x, y in [(120, 16), (250, 10), (330, 50), (80, 52)]:
+        pieza("bancal", x + 2, y + 1)
+        pieza("frutal_a", x + 6.5, y + 1.2)
+        pieza("frutal_b", x + 10, y + 1.4)
     # ---- Masada, fortín, transformador y ruinas en el frente este; ermita al oeste --------------------------
     pon("Edificios_Rurales__masada_torre", 388.0, 74.0)
     pon("Edificios_Rurales__fortin_hormigon", 396.0, 160.0, 90)
     pon("Edificios_Rurales__transformador", 384.0, 122.0)
-    pon("Calles_Molino_Ruinas__kit_ruinas_tapiales", 406.0, 178.0, 90)
-    pon("Calles_Molino_Ruinas__kit_ruinas_tapiales", 360.0, 60.0)
+    ruina(*sitio_ruina(410.0, 186.0), giro=90)
+    ruina(*sitio_ruina(368.0, 62.0))
     pon("Edificios_Rurales__ermita", 30.2, 83.9)
     # ---- Arbolado: orillas del arroyo, caminos y bordes ------------------------------------------------------
     for x, y, g in [(10, 44, 0), (80, 46, 0), (160, 50, 0), (270, 40, 0), (330, 12, 0), (400, 8, 0),
                     (20, 180, 90), (24, 230, 90), (140, 230, 0), (204, 286, 0), (240, 280, 0), (300, 270, 0),
                     (400, 270, 90), (410, 200, 90), (60, 14, 0), (110, 280, 0)]:
-        deco("Interiores_Paisaje__vegetacion_bordes_camino", x, y, g)
+        matas(x, y, 20 if g == 0 else 7, 7 if g == 0 else 20, 4)
     # ---- Casas: primero de cara a las calles, luego traseras -------------------------------------------------
     for _ in range(3):  # varias pasadas: cada una tapa los huecos que dejó la anterior
         for c in sorted(calles, key=lambda c: -c[4]):
@@ -633,7 +753,7 @@ def main():
     huecos()
 
 
-    usados = {c for _, c, *_ in piezas}
+    usados = {c.split("#")[0] for _, c, *_ in piezas}
     faltan = [c for c in M if c not in usados and not c.startswith(FUERA)]
     if faltan:
         sys.exit("modelos de pueblo sin usar: " + ", ".join(faltan))
@@ -686,7 +806,7 @@ def escribir(usados, traseras):
             paredes.extend(paredes_de(clave, x0, y0, a, f, giro))
     w("")
     w("# Paredes reales de los edificios huecos, sacadas de sus modelos: se entra por puertas, patios y pasadizos.")
-    for alto, x, y, a, f in paredes:
+    for alto, x, y, a, f in paredes + paredes_extra:
         w("%s %g %g %g %g" % ("pared" if alto else "pared_baja", x, y, a, f))
     w("")
     w("# Tapias de los corrales traseros (muro alto de 0,5 m con puerta).")

@@ -20,10 +20,43 @@ namespace Frente.Game
         {
             GameObject model;
             if (galeriaModels.TryGetValue(clave, out model)) return model;
-            model = Resources.Load<GameObject>("Galeria/Edificios/" + clave);
-            if (model != null) model = SinHojas(clave, model);
+            int pieza = clave.IndexOf('#');
+            model = Resources.Load<GameObject>("Galeria/Edificios/" + (pieza < 0 ? clave : clave.Substring(0, pieza)));
+            if (model != null) model = pieza < 0 ? SinHojas(clave, model) : SoloPiezas(model, clave.Substring(pieza + 1).Split('+'));
             galeriaModels[clave] = model;
             return model;
+        }
+
+        private Transform Plantillas()
+        {
+            if (galeriaPlantillas == null)
+            {
+                GameObject h = new GameObject("Plantillas de la galería");
+                h.transform.SetParent(root.transform, false);
+                h.SetActive(false);
+                galeriaPlantillas = h.transform;
+            }
+            return galeriaPlantillas;
+        }
+
+        /// <summary>
+        /// Plantilla con solo las piezas de un kit cuyo nombre empieza por alguno de los prefijos ('clave#Via_Recta_6m_'):
+        /// los kits de Blender traen sus piezas separadas como en un muestrario y el mapa las monta una a una.
+        /// </summary>
+        private GameObject SoloPiezas(GameObject prefab, string[] prefijos)
+        {
+            GameObject copia = Instantiate(prefab, Plantillas());
+            copia.name = prefab.name;
+            List<GameObject> fuera = new List<GameObject>();
+            foreach (Renderer r in copia.GetComponentsInChildren<Renderer>(true))
+            {
+                bool vale = false;
+                for (Transform t = r.transform; t != null && t != copia.transform && !vale; t = t.parent)
+                    foreach (string p in prefijos) if (p.Length > 0 && t.name.StartsWith(p, System.StringComparison.Ordinal)) { vale = true; break; }
+                if (!vale) fuera.Add(r.gameObject);
+            }
+            foreach (GameObject g in fuera) DestroyImmediate(g);
+            return copia;
         }
 
         private Dictionary<string, List<Bounds>> galeriaHojas;
@@ -58,18 +91,12 @@ namespace Frente.Game
             }
             List<Bounds> hojas;
             if (!galeriaHojas.TryGetValue(clave, out hojas)) return prefab;
-            if (galeriaPlantillas == null)
-            {
-                GameObject h = new GameObject("Plantillas de la galería");
-                h.transform.SetParent(root.transform, false);
-                h.SetActive(false);
-                galeriaPlantillas = h.transform;
-            }
-            GameObject copia = Instantiate(prefab, galeriaPlantillas);
+            GameObject copia = Instantiate(prefab, Plantillas());
             copia.name = prefab.name;
             Transform raiz = copia.transform;
             foreach (MeshFilter mf in copia.GetComponentsInChildren<MeshFilter>(true))
             {
+                if (mf == null) continue;
                 Mesh m = mf.sharedMesh;
                 if (m == null || !m.isReadable) continue;
                 Vector3[] v = m.vertices;
@@ -92,8 +119,17 @@ namespace Frente.Game
                     nueva.SetTriangles(quedan, sub);
                 }
                 if (!cambia) { Destroy(nueva); continue; }
-                mf.sharedMesh = nueva;
                 MeshCollider mc = mf.GetComponent<MeshCollider>();
+                bool vacia = true;
+                for (int sub = 0; sub < nueva.subMeshCount && vacia; sub++) vacia = nueva.GetTriangles(sub).Length == 0;
+                if (vacia)
+                {
+                    // La pieza era solo la hoja: fuera entera (un colisionador sin triángulos da error en PhysX).
+                    Destroy(nueva);
+                    DestroyImmediate(mf.gameObject);
+                    continue;
+                }
+                mf.sharedMesh = nueva;
                 if (mc != null) mc.sharedMesh = nueva;
             }
             return copia;
@@ -299,7 +335,11 @@ namespace Frente.Game
                 float suelo = Mathf.Min(Mathf.Min(session.ToWorld(d.X0, d.Y0).y, session.ToWorld(d.X1, d.Y1).y),
                     Mathf.Min(session.ToWorld(d.X0, d.Y1).y, session.ToWorld(d.X1, d.Y0).y));
                 Vector3 centro = session.ToWorld(cx, cy);
-                holder.transform.position += new Vector3(centro.x - b.center.x, suelo - b.min.y, centro.z - b.center.z);
+                // Las piezas sueltas de un kit (acequias, andén, puente) bajan del suelo de Blender: se hunden como
+                // mucho 15 cm, para que el cauce no quede encima del terreno como un cajón ni desaparezca bajo él.
+                float apoyo = b.min.y;
+                if (clave.IndexOf('#') >= 0) apoyo = Mathf.Min(holder.transform.position.y, b.min.y + 0.15f);
+                holder.transform.position += new Vector3(centro.x - b.center.x, suelo - apoyo, centro.z - b.center.z);
                 foreach (Renderer r in holder.GetComponentsInChildren<Renderer>(true))
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             }

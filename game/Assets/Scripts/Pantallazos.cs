@@ -43,6 +43,7 @@ namespace Frente.Game
                 if (args[i] == "-escenario") scenarioName = args[i + 1];
                 if (args[i] == "-variante") int.TryParse(args[i + 1], out variant);
                 if (args[i] == "-clase") int.TryParse(args[i + 1], out kind);
+                if (args[i] == "-mirar") miradas.Add(args[i + 1]);
             }
             foreach (string a in args) if (a == "-vistas") vistas = true;
             if (string.IsNullOrEmpty(dir)) enabled = false;
@@ -77,10 +78,24 @@ namespace Frente.Game
         }
 
         /// <summary>Vista cenital, una oblicua y, por sector, una a pie de calle y otra elevada mirando al centro.</summary>
+        /// <summary>Vistas a medida: -mirar nombre:x:y:alto:tx:ty (coordenadas del escenario; mira a 1 m del suelo).</summary>
+        private readonly List<string> miradas = new List<string>();
+
         private void PrepararVistas()
         {
             poses.Clear();
             Scenario sc = session.Scenario;
+            foreach (string m in miradas)
+            {
+                string[] p = m.Split(':');
+                if (p.Length != 6) continue;
+                float[] v = new float[5];
+                bool ok = true;
+                for (int i = 0; i < 5; i++) ok &= float.TryParse(p[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v[i]);
+                if (!ok) continue;
+                poses.Add(new KeyValuePair<string, Vector3[]>("m_" + p[0], new[] { session.ToWorld(v[0], v[1]) + Vector3.up * v[2], session.ToWorld(v[3], v[4]) + Vector3.up }));
+            }
+            if (miradas.Count > 0) return;
             float w = (float)sc.Width, h = (float)sc.Height;
             Vector3 centro = session.ToWorld(w / 2, h / 2);
             float alto = Mathf.Max(w, h) * 0.62f;
