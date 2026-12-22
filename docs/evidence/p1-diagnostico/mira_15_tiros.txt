@@ -1,0 +1,19 @@
+﻿caso;intento;semilla;pitch_camara;vector_camara_3d(x,y,z);intencion_nucleo(LookX,LookY);dispara;resultado;victima;esperado;huella
+1 a nivel;1;1936;0.00;(1.00,0.00,-0.00);(1.00,0.00);sí;IMPACTO;blanco;impacto;-5775547990656427620
+1 a nivel;2;1937;0.00;(1.00,0.00,-0.00);(1.00,0.00);sí;IMPACTO;blanco;impacto;-7584443228095751822
+1 a nivel;3;1938;0.00;(1.00,0.00,-0.00);(1.00,0.00);sí;FALLO;-;impacto;-7768982404650587694
+2 arriba (blanco +10 m, mira +11,3°);1;1936;11.31;(0.98,0.20,-0.00);(1.00,0.00);sí;IMPACTO;blanco;impacto si la altura contara; aquí no cuenta;-5775547990656427620
+2 arriba (blanco +10 m, mira +11,3°);2;1937;11.31;(0.98,0.20,-0.00);(1.00,0.00);sí;IMPACTO;blanco;impacto si la altura contara; aquí no cuenta;-7584443228095751822
+2 arriba (blanco +10 m, mira +11,3°);3;1938;11.31;(0.98,0.20,-0.00);(1.00,0.00);sí;FALLO;-;impacto si la altura contara; aquí no cuenta;-7768982404650587694
+3 abajo (blanco -10 m, mira -11,3°);1;1936;-11.31;(0.98,-0.20,-0.00);(1.00,0.00);sí;IMPACTO;blanco;impacto si la altura contara; aquí no cuenta;-5775547990656427620
+3 abajo (blanco -10 m, mira -11,3°);2;1937;-11.31;(0.98,-0.20,-0.00);(1.00,0.00);sí;IMPACTO;blanco;impacto si la altura contara; aquí no cuenta;-7584443228095751822
+3 abajo (blanco -10 m, mira -11,3°);3;1938;-11.31;(0.98,-0.20,-0.00);(1.00,0.00);sí;FALLO;-;impacto si la altura contara; aquí no cuenta;-7768982404650587694
+4 al aire (mira +30°, mismo rumbo);1;1936;30.00;(0.87,0.50,-0.00);(1.00,0.00);sí;IMPACTO;blanco;FALLO: la bala va al cielo;-5775547990656427620
+4 al aire (mira +30°, mismo rumbo);2;1937;30.00;(0.87,0.50,-0.00);(1.00,0.00);sí;IMPACTO;blanco;FALLO: la bala va al cielo;-7584443228095751822
+4 al aire (mira +30°, mismo rumbo);3;1938;30.00;(0.87,0.50,-0.00);(1.00,0.00);sí;FALLO;-;FALLO: la bala va al cielo;-7768982404650587694
+5 tras muro alto (wall 168 50 4 6);1;1936;0.00;(1.00,0.00,-0.00);(1.00,0.00);sí;FALLO;-;fallo: el muro tapa;4783936085563524335
+5 tras muro alto (wall 168 50 4 6);2;1937;0.00;(1.00,0.00,-0.00);(1.00,0.00);sí;FALLO;-;fallo: el muro tapa;4784052753028380355
+5 tras muro alto (wall 168 50 4 6);3;1938;0.00;(1.00,0.00,-0.00);(1.00,0.00);sí;FALLO;-;fallo: el muro tapa;-659248620238693412
+extra tras parapeto bajo, blanco agachado (cover 22 30 2 10);1;1936;0.00;(-1.00,0.00,-0.00);(-1.00,0.00);sí;FALLO;-;depende de la altura del parapeto; el núcleo sortea 70 %;-6364855577820849857
+extra tras parapeto bajo, blanco agachado (cover 22 30 2 10);2;1937;0.00;(-1.00,0.00,-0.00);(-1.00,0.00);sí;FALLO;-;depende de la altura del parapeto; el núcleo sortea 70 %;-6364820290916580767
+extra tras parapeto bajo, blanco agachado (cover 22 30 2 10);3;1938;0.00;(-1.00,0.00,-0.00);(-1.00,0.00);sí;FALLO;-;depende de la altura del parapeto; el núcleo sortea 70 %;6638595673640443400

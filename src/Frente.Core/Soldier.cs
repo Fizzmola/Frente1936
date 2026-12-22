@@ -67,6 +67,12 @@ namespace Frente.Core
         public bool Jump;
         /// <summary>Revisión 5: el Apoyo deja su caja de munición aquí. Es una pulsación.</summary>
         public bool Supply;
+        /// <summary>
+        /// P1-04: pendiente de la mira del jugador, en metros que sube por metro que avanza en planta.
+        /// Sin ella (IA, entradas antiguas) el disparo no mira la altura, como siempre.
+        /// </summary>
+        public bool HasAimSlope;
+        public double AimSlope;
 
         public void Sync(StateCodec c)
         {
@@ -95,6 +101,11 @@ namespace Frente.Core
             }
             if (c.FormatVersion >= 11) SwitchWeapon = c.Flag(SwitchWeapon);
             if (c.FormatVersion >= 14) Supply = c.Flag(Supply);
+            if (c.FormatVersion >= 17)
+            {
+                HasAimSlope = c.Flag(HasAimSlope);
+                AimSlope = c.Real(AimSlope);
+            }
         }
 
         public void Stop()

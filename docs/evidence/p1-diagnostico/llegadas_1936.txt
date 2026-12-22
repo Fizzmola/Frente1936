@@ -1,0 +1,4 @@
+﻿semilla;fase;objetivo;inicio_s;primera_llegada_s;llegada_tras_inicio_s;tomado_s;avance_s;fin_s;ganador;motivo;huella
+1936;1;Era;0;5;5;25;70;416;0;objetivos tomados;5516605571489256820
+1936;2;Plaza;70;220;149;243;288;416;0;objetivos tomados;5516605571489256820
+1936;3;Huerta;288;347;59;371;-;416;0;objetivos tomados;5516605571489256820
