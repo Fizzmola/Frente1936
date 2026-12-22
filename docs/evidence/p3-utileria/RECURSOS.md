@@ -28,6 +28,17 @@ Son **aproximaciones plausibles** de utillaje rural, no reproducciones de objeto
 | Regla de altura: baja de 0,70 a 1,52 m, alta desde 1,80 m | **Decisión de juego**, tomada de los cuerpos del núcleo (`Simulation.EyeHeight` y `BodyHeight`). Ver el README. |
 | Banco de madera y poyo de piedra | **Descartados**: el poyo (0,5 m) queda por debajo de la cobertura baja mínima y el banco no protege, pero el núcleo no tiene un obstáculo que corte el paso sin dar cobertura. Anotado en `medidas.json` (`discarded`). |
 
+## P3-07 · Variantes de casa: mismos módulos
+
+Las genera `tools/blender/casa_aragonesa.py` (el script de P3), con los módulos de su biblioteca y uno nuevo, `mod_forjado` (vigas y entablado), compartido por las dos. Ninguna copia geometría de la casa de labor. El script registra qué módulos usa cada pieza (`modules` en `art/casas/medidas.json`) y la lista completa de la biblioteca (`module_library`).
+
+| Pieza | `dress` | FBX | Huella (m) | Puertas del núcleo | Triángulos |
+|---|---|---|---|---|---|
+| Casa baja de una planta y falsa, con corral tapiado de 8 × 6 m (tapia de 2 m) y portón de 3 m | `casabaja` | `game/Assets/Resources/CasaAragonesa/CasaBajaAragonesa.fbx` | 8 × 7 (+ corral) | `y1@4`, `y0@4` y el portón | 3.532 |
+| Casa de esquina de dos plantas y falsa, portada a la calle y puerta al callejón | `esquina` | `.../CasaEsquinaAragonesa.fbx` | 9 × 9 | `y1@4.5`, `x1@4.5` | 5.164 |
+
+Mismas texturas que la casa de labor (tabla de `docs/evidence/p3-casas/RECURSOS.md`): `cal`, `piedra`, `teja`, `madera`, `suelo`, más `hierro` y `oscuro` en color plano. **Aproximación plausible**, sin fuente histórica concreta en el repositorio. El portón sin dintel y las tapias de 2 m son **decisión de juego**: el portón mide lo mismo que una puerta del núcleo y la tapia supera la altura de un hombre de pie, así que es un muro alto para el núcleo.
+
 ## Texturas: CC0, ya en el repositorio
 
 Ninguna se modifica. El `.blend` las enlaza con rutas relativas. El FBX va **sin texturas** y sin metadatos; Unity asigna los materiales por el sufijo de cada objeto (`BattlefieldView.Aragonesa.cs`), igual que en P3.

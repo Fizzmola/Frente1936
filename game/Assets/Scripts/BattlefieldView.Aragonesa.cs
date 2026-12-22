@@ -7,6 +7,7 @@ namespace Frente.Game
     /// <summary>
     /// P3-01 a P3-05: casa aragonesa, pajar y fuente modelados en Blender (tools/blender/casa_aragonesa.py).
     /// P3-06: utilería (carro, barriles, sacos, abrevadero, leñera y tinajas) de tools/blender/utileria_aragonesa.py.
+    /// P3-07: variantes 'casabaja' (una planta con corral tapiado) y 'esquina' (puertas a la calle y al callejón).
     /// El núcleo sigue mandando: cada pieza se coloca sobre la huella de su casa o de su pilón, que el escenario
     /// marca con 'dress aragonesa|pajar|fuente'. Si falta el FBX, se dibuja lo procedural de siempre.
     /// Sin comprobar en Unity: la orientación y la escala de importación del FBX se miran en Play.
@@ -28,13 +29,52 @@ namespace Frente.Game
         /// <summary>Piezas que van sobre una casa del núcleo: se colocan en el bucle de casas, no con el ropaje.</summary>
         private static bool IsAragoneseBuilding(string kind)
         {
-            return kind == "aragonesa" || kind == "pajar";
+            return kind == "aragonesa" || kind == "pajar" || kind == "casabaja" || kind == "esquina";
+        }
+
+        /// <summary>
+        /// P3-07: fondo del corral de la casa baja, por detrás de su borde y0 (art/casas/medidas.json). Sus tapias son
+        /// 'wall' del escenario fuera de la huella de la casa y las dibuja la pieza.
+        /// </summary>
+        private const double AragoneseCorralDepth = 6.0;
+
+        /// <summary>
+        /// Rectángulo del núcleo que ocupa toda la pieza: su huella, el pilar de la fuente (1 m alrededor) o el corral
+        /// de la casa baja. El corral se gira con la pieza: Unity gira el modelo y, en el núcleo, eso es un giro
+        /// antihorario (ToWorld invierte y).
+        /// </summary>
+        private static void AragoneseReach(Dressing d, out double x0, out double y0, out double x1, out double y1)
+        {
+            double margin = d.Kind == "fuente" ? 1.0 : 0.0;
+            x0 = d.X0 - margin;
+            y0 = d.Y0 - margin;
+            x1 = d.X1 + margin;
+            y1 = d.Y1 + margin;
+            if (d.Kind != "casabaja") return;
+            double cx = (d.X0 + d.X1) / 2.0, cy = (d.Y0 + d.Y1) / 2.0;
+            double hx = (d.X1 - d.X0) / 2.0, hy = (d.Y1 - d.Y0) / 2.0;
+            double angle = d.Turn * System.Math.PI / 180.0;
+            double cos = System.Math.Cos(angle), sin = System.Math.Sin(angle);
+            double[] lx = { -hx, hx, -hx, hx };
+            double[] ly = { -hy - AragoneseCorralDepth, -hy - AragoneseCorralDepth, hy, hy };
+            x0 = y0 = double.MaxValue;
+            x1 = y1 = double.MinValue;
+            for (int i = 0; i < 4; i++)
+            {
+                double rx = cx + lx[i] * cos - ly[i] * sin, ry = cy + lx[i] * sin + ly[i] * cos;
+                x0 = System.Math.Min(x0, rx);
+                y0 = System.Math.Min(y0, ry);
+                x1 = System.Math.Max(x1, rx);
+                y1 = System.Math.Max(y1, ry);
+            }
         }
 
         private static string AragoneseResource(string kind)
         {
             int prop = System.Array.IndexOf(AragoneseProps, kind);
             if (prop >= 0) return "UtileriaAragonesa/" + AragonesePropFiles[prop];
+            if (kind == "casabaja") return "CasaAragonesa/CasaBajaAragonesa";
+            if (kind == "esquina") return "CasaAragonesa/CasaEsquinaAragonesa";
             return kind == "aragonesa" ? "CasaAragonesa/CasaAragonesa"
                 : kind == "pajar" ? "CasaAragonesa/PajarAragones" : "CasaAragonesa/FuenteAragonesa";
         }
@@ -64,15 +104,17 @@ namespace Frente.Game
 
         /// <summary>
         /// Cuerpos del núcleo que ya dibuja una pieza: la escalera y la cadiera dentro de la casa, el pilón y el
-        /// pilar de la fuente (a menos de 1 m del pilón) y la utilería sobre su huella. Solo si el FBX se ha cargado.
+        /// pilar de la fuente (a menos de 1 m del pilón), la utilería sobre su huella y las tapias del corral de la casa
+        /// baja. Solo si el FBX se ha cargado.
         /// </summary>
         private bool DrawnByAragonese(Obstacle o)
         {
             foreach (Dressing d in session.Scenario.Dresses)
             {
                 if (!IsAragoneseKind(d.Kind) || AragoneseModel(d.Kind) == null) continue;
-                double margin = d.Kind == "fuente" ? 1.0 : 0.0;
-                if (o.X0 >= d.X0 - margin && o.X1 <= d.X1 + margin && o.Y0 >= d.Y0 - margin && o.Y1 <= d.Y1 + margin) return true;
+                double x0, y0, x1, y1;
+                AragoneseReach(d, out x0, out y0, out x1, out y1);
+                if (o.X0 >= x0 - 1e-6 && o.X1 <= x1 + 1e-6 && o.Y0 >= y0 - 1e-6 && o.Y1 <= y1 + 1e-6) return true;
             }
             return false;
         }

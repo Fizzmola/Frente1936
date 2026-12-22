@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 P3-01, P3-02, P3-03 y P3-05 · Casa aragonesa de referencia, pajar y fuente, en Blender sin interfaz.
+P3-07 · Variantes con los mismos módulos: casa baja con corral y casa de esquina.
 
 Diseño original de Frente 1936. Low-poly, sin recursos externos salvo las texturas CC0 que ya están en el
 repositorio (ver docs/evidence/p3-casas/RECURSOS.md). Todo se genera con este script: no hay modelado a mano.
@@ -11,7 +12,8 @@ Uso, desde la raíz del repositorio:
 Salida:
     art/casas/casa_aragonesa.blend                      biblioteca de módulos y las tres piezas montadas
     art/casas/medidas.json                              medidas que leen las pruebas del núcleo
-    game/Assets/Resources/CasaAragonesa/*.fbx           CasaAragonesa, PajarAragones y FuenteAragonesa
+    game/Assets/Resources/CasaAragonesa/*.fbx           CasaAragonesa, PajarAragones y FuenteAragonesa; y, desde P3-07,
+                                                        las variantes CasaBajaAragonesa y CasaEsquinaAragonesa
     docs/evidence/p3-casas/render_*.png                 renders de Blender (no son capturas de Unity)
 
 Convenciones:
@@ -120,7 +122,35 @@ def place(x, y, z=0.0, turn=0.0):
 
 ZOCALO = 0.8
 
+# P3-07: registro de los módulos que usa cada pieza (medidas.json -> "modules"). No cambia la geometría.
+_TRACK = []
+MODULES = []   # todos los módulos de la biblioteca, en orden de definición
 
+
+def modulo(fn):
+    MODULES.append(fn.__name__)
+    def wrapper(*args, **kwargs):
+        for used in _TRACK:
+            used.add(fn.__name__)
+        return fn(*args, **kwargs)
+    wrapper.__name__ = fn.__name__
+    wrapper.__doc__ = fn.__doc__
+    return wrapper
+
+
+def tracked(build):
+    """Ejecuta un constructor de pieza y devuelve (geo, info) con la lista de módulos que ha usado."""
+    used = set()
+    _TRACK.append(used)
+    try:
+        geo, info = build()
+    finally:
+        _TRACK.remove(used)
+    info["modules"] = sorted(used)
+    return geo, info
+
+
+@modulo
 def mod_muro(w, h, base=0.0, zocalo=True, mat="cal"):
     g = Geo()
     g.box(mat, 0, 0, base, w, T, base + h)
@@ -129,6 +159,7 @@ def mod_muro(w, h, base=0.0, zocalo=True, mat="cal"):
     return g
 
 
+@modulo
 def mod_vano_portada(w, h, spring=1.9, mat="cal"):
     """Portada de carro de medio punto con dovelas, centrada en el paño. Hueco de DOOR_W, como el núcleo."""
     g = Geo()
@@ -170,6 +201,7 @@ def portada_altura_libre(spring=1.9):
     return spring + math.sqrt(r * r - d * d)
 
 
+@modulo
 def mod_vano_corral(w, h, lintel=2.5, mat="cal"):
     """Puerta trasera de corral con dintel de madera, del mismo ancho que el hueco del núcleo."""
     g = Geo()
@@ -187,6 +219,7 @@ def mod_vano_corral(w, h, lintel=2.5, mat="cal"):
     return g
 
 
+@modulo
 def mod_vano_ventana(w, h, base=0.0, ww=1.0, wh=1.2, sill=1.1, reja=True, mat="cal"):
     """Ventana con alféizar, postigos interiores cerrados (el núcleo no deja disparar por ella) y reja."""
     g = Geo()
@@ -217,6 +250,7 @@ def mod_vano_ventana(w, h, base=0.0, ww=1.0, wh=1.2, sill=1.1, reja=True, mat="c
     return g
 
 
+@modulo
 def mod_ventanuco(w, h, base, size=0.45):
     """Hueco pequeño de la falsa (granero bajo cubierta), con el fondo oscuro."""
     g = Geo()
@@ -232,6 +266,7 @@ def mod_ventanuco(w, h, base, size=0.45):
     return g
 
 
+@modulo
 def mod_vano_balcon(w, h, base, dw=1.1, dh=2.2):
     """Puerta balconera cerrada con losa volada de piedra y barandilla de hierro."""
     g = Geo()
@@ -257,12 +292,14 @@ def mod_vano_balcon(w, h, base, dw=1.1, dh=2.2):
     return g
 
 
+@modulo
 def mod_imposta(w, z):
     g = Geo()
     g.box("piedra", 0, -0.07, z - 0.1, w, 0.0, z + 0.04)
     return g
 
 
+@modulo
 def mod_esquinal(height, z0=0.0):
     """Sillares de esquina alternos, en el marco de la esquina: caras exteriores en x = 0 (-X) e y = 0 (-Y)."""
     g = Geo()
@@ -279,6 +316,7 @@ def mod_esquinal(height, z0=0.0):
     return g
 
 
+@modulo
 def mod_alero(w, z, depth=0.62):
     """Alero de canecillos de madera bajo el vuelo de la teja, cada 0,55 m, sobre una tabla corrida."""
     g = Geo()
@@ -291,6 +329,7 @@ def mod_alero(w, z, depth=0.62):
     return g
 
 
+@modulo
 def mod_tejado_dos_aguas(W, D, z_eave, pitch, ov=0.7, gable_ov=0.3, thick=0.14):
     """Tejado a dos aguas con la cumbrera paralela a la fachada. Marco de casa: centro en el origen."""
     g = Geo()
@@ -311,6 +350,7 @@ def mod_tejado_dos_aguas(W, D, z_eave, pitch, ov=0.7, gable_ov=0.3, thick=0.14):
     return g, z_ridge
 
 
+@modulo
 def mod_pinon(D, z_eave, z_ridge, mat="cal"):
     """Hastial triangular del muro lateral, en el marco del muro (x a lo largo del muro, grueso hacia +y)."""
     g = Geo()
@@ -318,6 +358,7 @@ def mod_pinon(D, z_eave, z_ridge, mat="cal"):
     return g
 
 
+@modulo
 def mod_tejado_un_agua(W, D, z_front, z_back, ov=0.6, gable_ov=0.25, thick=0.14):
     """Tejado a un agua: alto en la fachada (-Y) y vertiendo hacia atrás (+Y)."""
     g = Geo()
@@ -330,6 +371,7 @@ def mod_tejado_un_agua(W, D, z_front, z_back, ov=0.6, gable_ov=0.25, thick=0.14)
     return g
 
 
+@modulo
 def mod_chimenea(z_base, h=1.6):
     g = Geo()
     g.box("cal", -0.4, -0.35, z_base - 1.0, 0.4, 0.35, z_base + h)
@@ -525,6 +567,264 @@ def fuente_aragonesa():
     info = {"basin": [L, Wd], "pillar": [0.8, 0.8], "pillar_height": 3.89,
             "pillar_core": [round(L / 2.0 + px0, 3), round(-0.8, 3), 0.8, 0.8], "note": "pillar_core: x e y desde la esquina del pilón en el núcleo"}
     return g, info
+
+
+# ==== P3-07 · Variantes con los mismos módulos ==================================================================
+# Cada variante se monta solo con los módulos de arriba (más mod_forjado, nuevo y compartido). Ninguna copia
+# geometría de la casa de labor: si un módulo cambia, cambian todas. medidas.json guarda qué módulos usa cada una.
+CORRAL_D = 6.0     # fondo del corral de la casa baja, por detrás de su borde y0
+TAPIA_H = 2.0      # tapia del corral: más alta que un hombre de pie, muro alto para el núcleo
+PORTON_W = 3.0     # hueco del portón del corral, el mismo que una puerta del núcleo
+
+
+@modulo
+def mod_forjado(x0, y0, x1, y1, z, n=None):
+    """Forjado de vigas que salvan la luz en Y y entablado encima. La cara inferior de las vigas queda en z."""
+    g = Geo()
+    n = n or max(2, int((x1 - x0) / 0.85) + 1)
+    for i in range(n):
+        x = x0 + 0.45 + (x1 - x0 - 0.9) * i / max(1, n - 1)
+        g.box("madera", x - 0.09, y0, z, x + 0.09, y1, z + 0.22)
+    g.box("madera", x0, y0, z + 0.22, x1, y1, z + 0.32)
+    return g
+
+
+def side_facade(g, bays, x_wall, turn, y_from, length):
+    """Fila de paños en un muro lateral (x0 con turn = -90, x1 con turn = 90), de y_from a y_from + length."""
+    y = 0.0
+    for w, piece in bays:
+        if turn == 90:
+            m = place(x_wall, y_from + y, 0, 90)
+        else:
+            m = place(x_wall, y_from + length - y, 0, -90)
+        g.add(piece, m)
+        y += w
+    assert abs(y - length) < 1e-6, (y, length)
+
+
+def casa_baja_corral():
+    """
+    Casa de una planta y falsa, 8 × 7 m, con la puerta a la calle, otra al corral y un corral tapiado detrás
+    (8 × 6 m, tapia de 2 m) con un portón de 3 m al fondo. Interior diáfano bajo un forjado de vigas.
+    """
+    W, D = 8.0, 7.0
+    Z1, Z3 = 3.0, 4.0
+    g = Geo()
+    yf, yb = -D / 2.0, D / 2.0
+    facade(g, [(2, mod_vano_ventana(2, Z1)), (4, mod_vano_corral(4, Z1, lintel=2.4)), (2, mod_vano_ventana(2, Z1))], yf, 0, W)
+    facade(g, [(2, mod_ventanuco(2, Z3 - Z1, Z1)) for _ in range(4)], yf, 0, W)
+    g.add(mod_imposta(W, Z1), place(-W / 2.0, yf))
+    facade(g, [(2, mod_muro(2, Z1)), (4, mod_vano_corral(4, Z1, lintel=2.4)), (2, mod_muro(2, Z1))], yb, 180, W)
+    facade(g, [(8, mod_muro(8, Z3 - Z1, Z1))], yb, 180, W)
+    side = D - 2 * T
+    g.add(mod_muro(side, Z3), place(-W / 2.0, yb - T, 0, -90))
+    g.add(mod_muro(side, Z3), place(W / 2.0, yf + T, 0, 90))
+    g.add(mod_esquinal(Z3), place(-W / 2.0, yf, 0, 0))
+    g.add(mod_esquinal(Z3), place(W / 2.0, yf, 0, 90))
+    g.add(mod_esquinal(Z3), place(W / 2.0, yb, 0, 180))
+    g.add(mod_esquinal(Z3), place(-W / 2.0, yb, 0, 270))
+    roof, z_ridge = mod_tejado_dos_aguas(W, D, Z3 + 0.12, 22.0, ov=0.55, gable_ov=0.25)
+    g.add(roof, Matrix.Identity(4))
+    g.add(mod_alero(W, Z3, depth=0.5), place(-W / 2.0, yf))
+    g.add(mod_alero(W, Z3, depth=0.5), place(W / 2.0, yb, 0, 180))
+    g.add(mod_pinon(D, Z3, z_ridge + 0.05), place(-W / 2.0, yb, 0, -90))
+    g.add(mod_pinon(D, Z3, z_ridge + 0.05), place(W / 2.0, yf, 0, 90))
+    g.add(mod_chimenea(z_ridge, h=1.2), place(-2.0, 0.0))
+    xi0, xi1, yi0, yi1 = -W / 2.0 + T, W / 2.0 - T, yf + T, yb - T
+    g.add(mod_forjado(xi0, yi0, xi1, yi1, Z1 - 0.34), Matrix.Identity(4))
+    # ---- Corral: tapias laterales y del fondo, con el portón centrado frente a la puerta trasera ----
+    yc = yb + CORRAL_D                      # cara exterior de la tapia del fondo (Blender)
+    side_len = CORRAL_D - T
+    g.add(mod_muro(side_len, TAPIA_H), place(-W / 2.0, yb + side_len, 0, -90))
+    g.add(mod_muro(side_len, TAPIA_H), place(W / 2.0, yb, 0, 90))
+    tramo = (W - PORTON_W) / 2.0
+    facade(g, [(tramo, mod_muro(tramo, TAPIA_H)), (PORTON_W, Geo()), (tramo, mod_muro(tramo, TAPIA_H))], yc, 180, W)
+    for x in (-W / 2.0, W / 2.0):
+        g.add(mod_esquinal(TAPIA_H), place(x, yc, 0, 180 if x > 0 else 270))
+    # Albardilla de teja sobre las tapias: el mismo tejado a dos aguas, estrecho.
+    for x0, x1, y0, y1 in ((-W / 2.0, -W / 2.0 + T, yb, yc), (W / 2.0 - T, W / 2.0, yb, yc),
+                           (-W / 2.0, -W / 2.0 + tramo, yc - T, yc), (W / 2.0 - tramo, W / 2.0, yc - T, yc)):
+        along_x = (x1 - x0) > (y1 - y0)
+        length, width = (x1 - x0, y1 - y0) if along_x else (y1 - y0, x1 - x0)
+        cap, _ = mod_tejado_dos_aguas(length, width, TAPIA_H + 0.02, 25.0, ov=0.08, gable_ov=0.0, thick=0.06)
+        g.add(cap, place((x0 + x1) / 2.0, (y0 + y1) / 2.0, 0, 0 if along_x else 90))
+    g.box("suelo", xi0, yi0, -0.02, xi1, yi1, 0.03)
+
+    def rect(x0, y0, x1, y1):
+        return [x0, y0, round(x1 - x0, 3), round(y1 - y0, 3)]
+    info = {
+        "footprint": [W, D], "eave_height": Z3, "ridge_height": round(z_ridge + 0.14, 3), "floors": [0.0],
+        "doors": [
+            {"edge": "y1", "offset": 4.0, "width": DOOR_W, "kind": "puerta adintelada a la calle", "lintel": 2.4},
+            {"edge": "y0", "offset": 4.0, "width": DOOR_W, "kind": "puerta adintelada al corral", "lintel": 2.4},
+        ],
+        "interior": {"ceiling": Z1 - 0.34},
+        # Tapias del corral en coordenadas del núcleo desde la esquina (X0, Y0) de la casa: muros altos.
+        "corral": {
+            "depth": CORRAL_D, "wall_height": TAPIA_H,
+            "walls": [rect(0.0, -CORRAL_D + T, T, 0.0), rect(W - T, -CORRAL_D + T, W, 0.0),
+                      rect(0.0, -CORRAL_D, tramo, -CORRAL_D + T), rect(W - tramo, -CORRAL_D, W, -CORRAL_D + T)],
+            "gate": {"edge": "y0", "offset": W / 2.0, "width": PORTON_W, "kind": "portón sin dintel"},
+        },
+    }
+    return g, info
+
+
+def casa_esquina():
+    """
+    Casa de esquina de dos plantas y falsa, 9 × 9 m: portada de medio punto a la calle (borde y1) y puerta
+    adintelada al callejón (borde x1). El lateral del callejón tiene huecos; el otro es medianera.
+    """
+    W, D = 9.0, 9.0
+    Z1, Z2, Z3 = 3.3, 6.0, 7.0
+    up = Z2 - Z1
+    g = Geo()
+    yf, yb = -D / 2.0, D / 2.0
+    facade(g, [(0.5, mod_muro(0.5, Z1)), (2, mod_vano_ventana(2, Z1)), (4, mod_vano_portada(4, Z1)),
+               (2, mod_vano_ventana(2, Z1)), (0.5, mod_muro(0.5, Z1))], yf, 0, W)
+    facade(g, [(0.5, mod_muro(0.5, up, Z1)), (2, mod_vano_ventana(2, up, Z1, ww=0.9, wh=1.3, sill=0.8, reja=False)),
+               (1, mod_muro(1, up, Z1)), (2, mod_vano_balcon(2, up, Z1)), (1, mod_muro(1, up, Z1)),
+               (2, mod_vano_ventana(2, up, Z1, ww=0.9, wh=1.3, sill=0.8, reja=False)), (0.5, mod_muro(0.5, up, Z1))], yf, 0, W)
+    facade(g, [(0.5, mod_muro(0.5, Z3 - Z2, Z2))] + [(2, mod_ventanuco(2, Z3 - Z2, Z2)) for _ in range(4)]
+           + [(0.5, mod_muro(0.5, Z3 - Z2, Z2))], yf, 0, W)
+    g.add(mod_imposta(W, Z1), place(-W / 2.0, yf))
+    g.add(mod_imposta(W, Z2), place(-W / 2.0, yf))
+    # Fachada trasera ciega, con una ventana alta.
+    facade(g, [(9, mod_muro(9, Z1))], yb, 180, W)
+    facade(g, [(3.5, mod_muro(3.5, up, Z1)), (2, mod_vano_ventana(2, up, Z1, ww=0.8, wh=1.0, sill=0.9, reja=False)),
+               (3.5, mod_muro(3.5, up, Z1))], yb, 180, W)
+    facade(g, [(9, mod_muro(9, Z3 - Z2, Z2))], yb, 180, W)
+    # Lateral del callejón (x1, +X en Blender): puerta centrada, ventanas arriba y ventanucos en la falsa.
+    side = D - 2 * T
+    s2 = (side - 4.0) / 2.0
+    side_facade(g, [(s2, mod_muro(s2, Z1)), (4, mod_vano_corral(4, Z1)), (s2, mod_muro(s2, Z1))], W / 2.0, 90, yf + T, side)
+    s3 = (side - 6.0) / 2.0
+    side_facade(g, [(s3, mod_muro(s3, up, Z1)), (2, mod_vano_ventana(2, up, Z1, ww=0.9, wh=1.3, sill=0.8, reja=False)),
+                    (2, mod_muro(2, up, Z1)), (2, mod_vano_ventana(2, up, Z1, ww=0.9, wh=1.3, sill=0.8, reja=False)),
+                    (s3, mod_muro(s3, up, Z1))], W / 2.0, 90, yf + T, side)
+    side_facade(g, [(s3, mod_muro(s3, Z3 - Z2, Z2)), (2, mod_ventanuco(2, Z3 - Z2, Z2)), (2, mod_muro(2, Z3 - Z2, Z2)),
+                    (2, mod_ventanuco(2, Z3 - Z2, Z2)), (s3, mod_muro(s3, Z3 - Z2, Z2))], W / 2.0, 90, yf + T, side)
+    g.add(mod_imposta(side, Z1), place(W / 2.0, yf + T, 0, 90))
+    # Medianera (x0).
+    g.add(mod_muro(side, Z3), place(-W / 2.0, yb - T, 0, -90))
+    g.add(mod_esquinal(Z3), place(-W / 2.0, yf, 0, 0))
+    g.add(mod_esquinal(Z3), place(W / 2.0, yf, 0, 90))
+    g.add(mod_esquinal(Z3), place(W / 2.0, yb, 0, 180))
+    g.add(mod_esquinal(Z3), place(-W / 2.0, yb, 0, 270))
+    roof, z_ridge = mod_tejado_dos_aguas(W, D, Z3 + 0.12, 22.0)
+    g.add(roof, Matrix.Identity(4))
+    g.add(mod_alero(W, Z3), place(-W / 2.0, yf))
+    g.add(mod_alero(W, Z3), place(W / 2.0, yb, 0, 180))
+    g.add(mod_pinon(D, Z3, z_ridge + 0.05), place(-W / 2.0, yb, 0, -90))
+    g.add(mod_pinon(D, Z3, z_ridge + 0.05), place(W / 2.0, yf, 0, 90))
+    g.add(mod_chimenea(z_ridge), place(-3.0, 0.0))
+    xi0, xi1, yi0, yi1 = -W / 2.0 + T, W / 2.0 - T, yf + T, yb - T
+    g.add(mod_forjado(xi0, yi0, xi1, yi1, Z1 - 0.34), Matrix.Identity(4))
+    g.box("suelo", xi0, yi0, -0.02, xi1, yi1, 0.03)
+    info = {
+        "footprint": [W, D], "eave_height": Z3, "ridge_height": round(z_ridge + 0.14, 3), "floors": [0.0, Z1, Z2],
+        "doors": [
+            {"edge": "y1", "offset": 4.5, "width": DOOR_W, "kind": "portada de medio punto a la calle", "spring": 1.9},
+            {"edge": "x1", "offset": 4.5, "width": DOOR_W, "kind": "puerta adintelada al callejón", "lintel": 2.5},
+        ],
+        "interior": {"ceiling": Z1 - 0.34},
+    }
+    return g, info
+
+
+def measure_variant(geo, info):
+    """
+    Como measure_against_core, pero para cualquier casa con puertas en cualquier borde y con tapias: lanza rayos
+    contra la malla a través de cada muro del núcleo (House.Walls() y las tapias del corral) a 0,3, 1,0 y 1,7 m,
+    cada 0,25 m. Donde el núcleo pone muro, la malla tapa; en la banda de paso de cada hueco, está libre. Mide la
+    altura libre real de cada hueco y el recorrido de cada puerta hasta el centro de la casa.
+    """
+    from mathutils.bvhtree import BVHTree
+    verts, polys, index = [], [], {}
+    for _, pts in geo.polys:
+        f = []
+        for p in pts:
+            key = (round(p.x, 5), round(p.y, 5), round(p.z, 5))
+            if key not in index:
+                index[key] = len(verts)
+                verts.append(Vector(key))
+            f.append(index[key])
+        polys.append(f)
+    tree = BVHTree.FromPolygons(verts, polys)
+    W, D = info["footprint"]
+
+    def blender(x, y, z=0.0):
+        return Vector((x - W / 2.0, D / 2.0 - y, z))
+
+    out_dir = {"x0": (-1, 0), "x1": (1, 0), "y0": (0, -1), "y1": (0, 1)}   # hacia fuera, en el núcleo
+    # Muros del núcleo: (eje, coordenada fija de la cara exterior, desde, hasta, borde, huecos[(centro, ancho)])
+    lines = []
+    for edge in ("x0", "x1", "y0", "y1"):
+        along_y = edge in ("x0", "x1")
+        fixed = {"x0": 0.0, "x1": W, "y0": 0.0, "y1": D}[edge]
+        a, b = (0.0, D) if along_y else (T, W - T)
+        gaps = [(d["offset"], d["width"], "%s@%g" % (edge, d["offset"])) for d in info["doors"] if d["edge"] == edge]
+        lines.append((edge, fixed, a, b, gaps))
+    corral = info.get("corral")
+    if corral:
+        cd = corral["depth"]
+        gate = corral["gate"]
+        lines.append(("x0", 0.0, -cd + T, 0.0, []))
+        lines.append(("x1", W, -cd + T, 0.0, []))
+        lines.append(("y0", -cd, 0.0, W, [(gate["offset"], gate["width"], "porton@%g" % gate["offset"])]))
+    samples = mismatches = 0
+    problems = []
+    clear = {}
+    for edge, fixed, a, b, gaps in lines:
+        ox, oy = out_dir[edge]
+        s = a + 0.3
+        while s <= b - 0.3 + 1e-6:
+            gap = None
+            for off, width, key in gaps:
+                if abs(s - off) <= width / 2.0 + 0.15:
+                    gap = (off, width, key)
+            band = gap is not None and abs(s - gap[0]) <= gap[1] / 2.0 - BODY
+            if gap is None or band:
+                x, y = (fixed, s) if edge in ("x0", "x1") else (s, fixed)
+                for h in (0.3, 1.0, 1.7):
+                    # Desde 0,3 m fuera: una tapia o un muro desplazados más de 0,3 m dan discrepancia.
+                    origin = blender(x + ox * 0.3, y + oy * 0.3, h)
+                    direction = Vector((-ox, oy, 0.0))      # hacia dentro, en Blender (Y = -y)
+                    hit = tree.ray_cast(origin, direction, 0.3 + T + 0.05)[0] is not None
+                    samples += 1
+                    if hit != (gap is None):
+                        mismatches += 1
+                        problems.append("%s s=%.2f h=%.1f %s" % (edge, s, h, "tapa el paso" if hit else "hueco sin muro"))
+                if band:
+                    mid = blender(x - ox * T / 2.0, y - oy * T / 2.0, 0.05)
+                    up = tree.ray_cast(mid, Vector((0, 0, 1)), 20.0)
+                    z = up[0].z if up[0] is not None else 99.0
+                    clear[gap[2]] = round(min(clear.get(gap[2], 99.0), z), 3)
+            s += 0.25
+    # De cada puerta al centro de la casa (y del portón a la puerta del corral), libre a tres alturas y tres carriles.
+    free = True
+    routes = [(d["edge"], d["offset"], 0.0) for d in info["doors"]]
+    if corral:
+        routes.append(("y0", corral["gate"]["offset"], -corral["depth"]))
+    for edge, off, base in routes:
+        ox, oy = out_dir[edge]
+        if edge in ("x0", "x1"):
+            start = ({"x0": 0.0, "x1": W}[edge] + ox * 1.0, off)
+        else:
+            start = (off, {"y0": base, "y1": D}[edge] + oy * 1.0)
+        end = (W / 2.0, D / 2.0) if base == 0.0 else (off, 0.5)
+        for lateral in (-(DOOR_W / 2.0 - BODY), 0.0, DOOR_W / 2.0 - BODY):
+            lx, ly = (0.0, lateral) if edge in ("x0", "x1") else (lateral, 0.0)
+            for h in (0.3, 1.0, 1.7):
+                o = blender(start[0] + lx, start[1] + ly, h)
+                e = blender(end[0] + lx, end[1] + ly, h)
+                d = e - o
+                if tree.ray_cast(o, d.normalized(), d.length)[0] is not None:
+                    free = False
+                    problems.append("recorrido %s@%g tapado (carril %.2f, h=%.1f)" % (edge, off, lateral, h))
+    info["measured"] = {"method": "BVHTree.ray_cast sobre la malla montada", "wall_samples": samples,
+                        "wall_mismatches": mismatches, "door_clear_height": clear, "passage_free": free,
+                        "problems": problems[:20]}
 
 
 # ==== Medida de la geometría real frente a la planta del núcleo (P3-03) ===========================================
@@ -723,7 +1023,7 @@ def main():
         ("MOD_vano_balcon", mod_vano_balcon(2, 2.7, 0.0)), ("MOD_ventanuco", mod_ventanuco(2, 1.0, 0.0)),
         ("MOD_alero_2m", mod_alero(2, 0.3)), ("MOD_esquinal", mod_esquinal(3.3)),
         ("MOD_tejado_dos_aguas", roof2), ("MOD_tejado_un_agua", mod_tejado_un_agua(4, 4, 3.8, 3.0)),
-        ("MOD_chimenea", mod_chimenea(0.0)),
+        ("MOD_chimenea", mod_chimenea(0.0)), ("MOD_forjado", mod_forjado(-2, -2, 2, 2, 2.6)),
     ]
     x = -40.0
     for name, geo in library:
@@ -731,7 +1031,7 @@ def main():
         o.location = (x, 30.0, 0.0)
         x += 6.0
 
-    casa, casa_info = casa_aragonesa()
+    casa, casa_info = tracked(casa_aragonesa)
     measure_against_core(casa, casa_info)
     print("MEDIDA", json.dumps(casa_info["measured"], ensure_ascii=False))
     pajar, pajar_info = pajar_aragones()
@@ -739,6 +1039,15 @@ def main():
     casa_objs = split_by_material("CasaAragonesa", casa, pieces)
     pajar_objs = split_by_material("PajarAragones", pajar, pieces)
     fuente_objs = split_by_material("FuenteAragonesa", fuente, pieces)
+    # P3-07: variantes montadas con los mismos módulos.
+    baja, baja_info = tracked(casa_baja_corral)
+    measure_variant(baja, baja_info)
+    print("MEDIDA_BAJA", json.dumps(baja_info["measured"], ensure_ascii=False))
+    esquina, esquina_info = tracked(casa_esquina)
+    measure_variant(esquina, esquina_info)
+    print("MEDIDA_ESQUINA", json.dumps(esquina_info["measured"], ensure_ascii=False))
+    baja_objs = split_by_material("CasaBajaAragonesa", baja, pieces)
+    esquina_objs = split_by_material("CasaEsquinaAragonesa", esquina, pieces)
 
     os.makedirs(OUT_FBX, exist_ok=True)
     os.makedirs(os.path.dirname(OUT_BLEND), exist_ok=True)
@@ -746,19 +1055,26 @@ def main():
     export_fbx(casa_objs, os.path.join(OUT_FBX, "CasaAragonesa.fbx"))
     export_fbx(pajar_objs, os.path.join(OUT_FBX, "PajarAragones.fbx"))
     export_fbx(fuente_objs, os.path.join(OUT_FBX, "FuenteAragonesa.fbx"))
+    export_fbx(baja_objs, os.path.join(OUT_FBX, "CasaBajaAragonesa.fbx"))
+    export_fbx(esquina_objs, os.path.join(OUT_FBX, "CasaEsquinaAragonesa.fbx"))
 
     casa_info["triangles"] = triangles(casa_objs)
     pajar_info["triangles"] = triangles(pajar_objs)
     fuente_info["triangles"] = triangles(fuente_objs)
+    baja_info["triangles"] = triangles(baja_objs)
+    esquina_info["triangles"] = triangles(esquina_objs)
     casa_info["materials"] = sorted({m for m, _ in casa.polys})
     measures = {
         "generator": "tools/blender/casa_aragonesa.py",
         "blender": bpy.app.version_string,
         "units": "metros; x e y del núcleo desde la esquina (X0, Y0) de la huella",
         "core": {"wall_thickness": T, "door_width": DOOR_W, "body_clearance": BODY, "stand_height": STAND, "unity_door_clear": DOOR_CLEAR},
+        "module_library": sorted(MODULES),
         "casa_aragonesa": casa_info,
         "pajar_aragones": pajar_info,
         "fuente_aragonesa": fuente_info,
+        "casa_baja_corral": baja_info,
+        "casa_esquina": esquina_info,
     }
     with open(OUT_JSON, "w", encoding="utf-8", newline="\n") as f:
         json.dump(measures, f, ensure_ascii=False, indent=2)
@@ -782,7 +1098,7 @@ def main():
 
     if RENDER:
         render_all(casa_objs, pajar_objs, fuente_objs)
-    print("CASA_ARAGONESA_OK", json.dumps({k: measures[k].get("triangles") for k in ("casa_aragonesa", "pajar_aragones", "fuente_aragonesa")}))
+    print("CASA_ARAGONESA_OK", json.dumps({k: measures[k].get("triangles") for k in ("casa_aragonesa", "pajar_aragones", "fuente_aragonesa", "casa_baja_corral", "casa_esquina")}))
 
 
 # ==== Tramo de calle y renders ==================================================================================

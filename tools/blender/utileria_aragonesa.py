@@ -13,7 +13,8 @@ Salida:
     art/utileria/utileria_aragonesa.blend                 las piezas, cada una sobre su huella
     art/utileria/medidas.json                             huella, altura real y cobertura que leen las pruebas
     game/Assets/Resources/UtileriaAragonesa/*.fbx         una por pieza, un objeto por material
-    docs/evidence/p3-utileria/render_utileria.png         render de Blender (no es una captura de Unity)
+    docs/evidence/p3-utileria/render_*.png                renders de Blender (no son capturas de Unity): la utilería
+                                                          y, desde P3-07, las variantes de casa de casa_aragonesa.py
 
 Convenciones: las de casa_aragonesa.py. Metros, Z arriba, origen en el centro de la huella del núcleo y suelo en
 z = 0; X_blender = x del núcleo, Y_blender = -y. El ancho de la huella va en X y el fondo en Y.
@@ -352,6 +353,27 @@ def render(objs_by_kind, length):
     scene.camera = cam
     scene.render.filepath = os.path.join(OUT_RENDER, "render_utileria.png")
     bpy.ops.render.render(write_still=True)
+    render_variantes()
+
+
+def render_variantes():
+    """P3-07: las dos variantes de casa, montadas por casa_aragonesa.py con sus módulos, lejos de la utilería."""
+    scene = bpy.context.scene
+    coll = bpy.data.collections.new("RenderVariantes")
+    scene.collection.children.link(coll)
+    ground = Geo()
+    ground.box("suelo", 28, -24, -0.05, 72, 24, 0.0)
+    ca.to_object("SueloVariantes", ground, coll, ["suelo"])
+    for builder, name, x in ((ca.casa_baja_corral, "CasaBajaAragonesa", 40.0), (ca.casa_esquina, "CasaEsquinaAragonesa", 52.0)):
+        geo, _ = builder()
+        for o in ca.split_by_material(name, geo, coll):
+            o.location = (x, 0.0, 0.0)
+    shots = (("render_variantes.png", (66.0, -24.0, 5.0), (46.0, 0.0, 3.0)),          # calle: fachadas y lateral del callejón
+             ("render_variantes_corral.png", (30.0, 24.0, 10.0), (41.0, 5.0, 1.0)))   # por detrás: corral y portón
+    for filename, loc, target in shots:
+        scene.camera = ca.camera("Cam_" + filename, loc, target, 30)
+        scene.render.filepath = os.path.join(OUT_RENDER, filename)
+        bpy.ops.render.render(write_still=True)
 
 
 if __name__ == "__main__":
