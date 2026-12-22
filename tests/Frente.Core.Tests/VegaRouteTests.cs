@@ -286,6 +286,44 @@ namespace Frente.Core.Tests
             Assert.NotEmpty(finder.Find(inside, exit, 1));
         }
 
+        /// <summary>
+        /// P3-09: cada puerta de la Vega tiene un umbral transitable. A 1,5 m a cada lado del muro el suelo no salta
+        /// más de 0,8 m, la casilla de fuera llega a la Plaza y la de dentro queda dentro de la casa. La puerta este
+        /// de la casa de la era sur (58,84) daba a un talud de 1,85 m en 2 m contra la terraza de (73,84).
+        /// </summary>
+        [Fact]
+        public void EveryDoorHasALevelReachableThreshold()
+        {
+            World world = Load().CreateWorld();
+            Pathfinder finder = new Pathfinder(world);
+            int plaza = world.NearestFree(111, 76, 1);
+            int doors = 0;
+            foreach (House h in world.Houses)
+            {
+                foreach (Door d in h.Doors)
+                {
+                    double nx = d.Edge == 0 ? -1 : d.Edge == 1 ? 1 : 0;
+                    double ny = d.Edge == 2 ? -1 : d.Edge == 3 ? 1 : 0;
+                    double wx = d.Edge == 0 ? h.X0 : d.Edge == 1 ? h.X1 : h.X0 + d.Offset;
+                    double wy = d.Edge == 2 ? h.Y0 : d.Edge == 3 ? h.Y1 : h.Y0 + d.Offset;
+                    string label = "casa (" + h.X0 + "," + h.Y0 + ") puerta " + House.EdgeNames[d.Edge] + "@" + d.Offset;
+                    double step = Math.Abs(world.Ground(wx + nx * 1.5, wy + ny * 1.5) - world.Ground(wx - nx * 1.5, wy - ny * 1.5));
+                    Assert.True(step <= 0.8, label + ": el umbral salva " + step.ToString("F2") + " m");
+                    Assert.False(world.Collides(wx, wy), label + " no tiene hueco");
+                    int outside = world.NearestFree(wx + nx * 1.5, wy + ny * 1.5, 1, true);
+                    int inside = world.NearestFree(wx - nx * 1.5, wy - ny * 1.5, 1);
+                    Assert.True(h.Inside(world.CellX(inside), world.CellY(inside)), label + ": sin casilla interior");
+                    Assert.NotEmpty(finder.Find(outside, inside, 1));
+                    Assert.NotEmpty(finder.Find(outside, plaza, 1));
+                    doors++;
+                }
+            }
+            Assert.True(doors >= 30, doors + " puertas");
+            House eraSur = Assert.Single(world.Houses, h => h.X0 == 58 && h.Y0 == 84);
+            Assert.DoesNotContain(eraSur.Doors, d => d.Edge == 1);
+            Assert.Equal(2, eraSur.Doors.Length);
+        }
+
         [Fact]
         public void ChurchAlleyOpensAReachableShortcut()
         {

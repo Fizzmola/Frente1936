@@ -175,7 +175,8 @@ breakable 128 62 0.8 5 fence
 # Un pajar y dos viviendas bordean la era; el centro queda libre para carros y soldados.
 house 60 59 11 12 y1@5 x0@6
 house 74 61 8 10
-house 58 84 12 10 y0@6 x1@5
+# P3-09: la puerta este (x1@5) daba a un talud de 1,85 m en 2 m contra la terraza de (73,84). Pasa al muro sur, a nivel.
+house 58 84 12 10 y0@6 y1@6
 house 73 84 7 9
 # Vivienda de esquina entre la era y el patio, con acceso desde el Callejón Bajo.
 house 82 84 7 10 y0@3.5 x0@5
