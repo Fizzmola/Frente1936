@@ -32,6 +32,39 @@ namespace Frente.Core
             built = tall;
         }
 
+        /// <summary>Planta real (x, y, x, y...), o null si es una caja recta. X0..Y1 son entonces su contorno recto.</summary>
+        public readonly double[] Points;
+
+        public Obstacle(double[] points, bool tall)
+        {
+            Points = points;
+            X0 = Y0 = double.MaxValue;
+            X1 = Y1 = double.MinValue;
+            for (int i = 0; i < points.Length; i += 2)
+            {
+                X0 = Math.Min(X0, points[i]);
+                X1 = Math.Max(X1, points[i]);
+                Y0 = Math.Min(Y0, points[i + 1]);
+                Y1 = Math.Max(Y1, points[i + 1]);
+            }
+            built = tall;
+        }
+
+        /// <summary>El punto está dentro o a menos de 'margin'.</summary>
+        public bool Near(double x, double y, double margin)
+        {
+            if (!(x > X0 - margin && x < X1 + margin && y > Y0 - margin && y < Y1 + margin)) return false;
+            return Points == null || Polygon.Distance(Points, x, y) < Math.Max(margin, 1e-9);
+        }
+
+        /// <summary>Distancia al cuerpo, 0 dentro.</summary>
+        public double Distance(double x, double y)
+        {
+            if (Points != null) return Polygon.Distance(Points, x, y);
+            double dx = Math.Max(0.0, Math.Max(X0 - x, x - X1)), dy = Math.Max(0.0, Math.Max(Y0 - y, y - Y1));
+            return Math.Sqrt(dx * dx + dy * dy);
+        }
+
         /// <summary>Fracción del segmento en la que entra en la caja, o 2 si no la toca.</summary>
         public double Enter(double ax, double ay, double bx, double by)
         {
@@ -46,6 +79,7 @@ namespace Frente.Core
             double bottom = Y1 + margin;
             // La mayoría de las cajas están lejos: se descartan sin dividir.
             if ((ax < left && bx < left) || (ax > right && bx > right) || (ay < top && by < top) || (ay > bottom && by > bottom)) return 2.0;
+            if (Points != null) return Polygon.Enter(Points, ax, ay, bx, by, margin);
             double dx = bx - ax;
             double dy = by - ay;
             double t0 = 0.0;
@@ -516,12 +550,24 @@ namespace Frente.Core
             nearObstacle = new bool[Columns * Rows];
             street = new bool[Columns * Rows];
             truckFree = new bool[Columns * Rows];
+            foreach (Obstacle o in obstacles) fine |= o.Points != null;
+            if (fine)
+            {
+                spotX = new double[Columns * Rows];
+                spotY = new double[Columns * Rows];
+                links = new byte[Columns * Rows];
+            }
             Recompute(0, 0, Columns - 1, Rows - 1);
         }
 
         /// <summary>Rehace paso, cobertura y calle en un rectángulo de celdas (incluido).</summary>
         private void Recompute(int c0, int r0, int c1, int r1)
         {
+            if (fine)
+            {
+                RecomputeFine(c0, r0, c1, r1);
+                return;
+            }
             for (int row = r0; row <= r1; row++)
             {
                 for (int column = c0; column <= c1; column++)
@@ -566,6 +612,156 @@ namespace Frente.Core
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Mapa con plantas reales: las calles no siguen la rejilla y los callejones miden de 2 a 3 m. El centro de la
+        /// casilla cae a menudo en un muro, así que cada casilla usa su punto más despejado y anota a qué vecinas se
+        /// llega de verdad en línea recta. Sin plantas reales nada de esto se usa y la rejilla es la de siempre.
+        /// </summary>
+        private readonly bool fine;
+        private readonly double[] spotX;
+        private readonly double[] spotY;
+        private readonly byte[] links;
+        /// <summary>Holgura mínima de un punto de paso: la misma que exige WalkableLine.</summary>
+        private const double FineClearance = BodyRadius + 0.1;
+
+        public bool Fine { get { return fine; } }
+
+        /// <summary>Se puede ir en línea recta de una casilla a su vecina (dx, dy de -1 a 1). Solo con plantas reales.</summary>
+        public bool Linked(int cell, int dx, int dy)
+        {
+            int k = (dy + 1) * 3 + dx + 1;
+            return (links[cell] & (1 << (k > 4 ? k - 1 : k))) != 0;
+        }
+
+        private void RecomputeFine(int c0, int r0, int c1, int r1)
+        {
+            for (int row = r0; row <= r1; row++)
+            {
+                for (int column = c0; column <= c1; column++)
+                {
+                    int cell = row * Columns + column;
+                    double x = (column + 0.5) * CellSize, y = (row + 0.5) * CellSize;
+                    Obstacle[] near = zones[Zone(x, y)];
+                    double bestX = x, bestY = y, best = -1.0;
+                    for (int k = 0; k < 25; k++)
+                    {
+                        // Primero el centro: si está despejado no se mira más.
+                        int n = (k + 12) % 25;
+                        double px = x + (n % 5 - 2) * 0.4, py = y + (n / 5 - 2) * 0.4;
+                        double room = Math.Min(1.0, Math.Min(Math.Min(px, Width - px), Math.Min(py, Height - py)));
+                        foreach (Obstacle o in near)
+                        {
+                            if (o.Open || o.PedestrianOnly || !o.Near(px, py, room)) continue;
+                            room = o.Distance(px, py);
+                        }
+                        foreach (Vehicle v in Vehicles)
+                            if (v.Parked) room = Math.Min(room, v.DistanceTo(px, py) - ParkedMargin + FineClearance);
+                        double score = room - 0.05 * (Math.Abs(px - x) + Math.Abs(py - y));
+                        if (room < FineClearance + 0.02 || score <= best) continue;
+                        best = score;
+                        bestX = px;
+                        bestY = py;
+                        if (k == 0 && room >= 1.0) break;
+                    }
+                    blocked[cell] = best < 0.0;
+                    spotX[cell] = bestX;
+                    spotY[cell] = bestY;
+                    bool close = false, roomy = x >= TruckClearance && y >= TruckClearance && x <= Width - TruckClearance && y <= Height - TruckClearance;
+                    foreach (Obstacle o in near)
+                    {
+                        if (o.Open && !o.PedestrianOnly) continue;
+                        if (!o.PedestrianOnly && !o.Water && o.Near(bestX, bestY, 2.6)) close = true;
+                        if (o.Near(x, y, TruckClearance)) roomy = false;
+                    }
+                    nearObstacle[cell] = close;
+                    truckFree[cell] = roomy;
+                    street[cell] = false;
+                    if (blocked[cell] || close) continue;
+                    foreach (Obstacle o in tall)
+                    {
+                        if (o.Open || o.Lowered || !o.Near(bestX, bestY, StreetReach)) continue;
+                        street[cell] = true;
+                        break;
+                    }
+                }
+            }
+            // Los enlaces del borde dependen de casillas de fuera del rectángulo: se rehace una más.
+            for (int row = Math.Max(0, r0 - 1); row <= Math.Min(Rows - 1, r1 + 1); row++)
+                for (int column = Math.Max(0, c0 - 1); column <= Math.Min(Columns - 1, c1 + 1); column++)
+                {
+                    int cell = row * Columns + column;
+                    links[cell] = 0;
+                    if (blocked[cell]) continue;
+                    for (int k = 0; k < 9; k++)
+                    {
+                        int i = column + k % 3 - 1, j = row + k / 3 - 1;
+                        if (k == 4 || i < 0 || j < 0 || i >= Columns || j >= Rows || blocked[j * Columns + i]) continue;
+                        int next = j * Columns + i;
+                        if (Passes(spotX[cell], spotY[cell], spotX[next], spotY[next], FineClearance)) links[cell] |= (byte)(1 << (k > 4 ? k - 1 : k));
+                    }
+                }
+        }
+
+        /// <summary>Paso recto corto (menos de 5 m) con esa holgura.</summary>
+        private bool Passes(double ax, double ay, double bx, double by, double margin)
+        {
+            foreach (Obstacle o in zones[Zone((ax + bx) / 2.0, (ay + by) / 2.0)])
+                if (!o.Open && !o.PedestrianOnly && o.Enter(ax, ay, bx, by, margin) <= 1.0) return false;
+            return true;
+        }
+
+        /// <summary>
+        /// Casilla desde la que echa a andar quien está en ese punto. Con plantas reales una casilla puede tener un
+        /// muro en medio: se toma la más cercana cuyo punto de paso se alcanza desde aquí.
+        /// </summary>
+        public int StandCell(double x, double y, int mirror)
+        {
+            int cell = CellAt(x, y);
+            if (!fine) return cell;
+            int best = -1;
+            double nearest = double.MaxValue;
+            int cx = cell % Columns, cy = cell / Columns;
+            for (int dj = -1; dj <= 1; dj++)
+                for (int di = -1; di <= 1; di++)
+                {
+                    int i = cx + di * mirror, j = cy + dj * mirror;
+                    if (i < 0 || j < 0 || i >= Columns || j >= Rows) continue;
+                    int next = j * Columns + i;
+                    if (blocked[next]) continue;
+                    double dx = spotX[next] - x, dy = spotY[next] - y, d = dx * dx + dy * dy;
+                    if (d >= nearest || !Passes(x, y, spotX[next], spotY[next], BodyRadius - 0.05)) continue;
+                    nearest = d;
+                    best = next;
+                }
+            return best >= 0 ? best : cell;
+        }
+
+        /// <summary>
+        /// Paso a lo largo de una fachada girada: quien empuja en oblicuo contra ella resbala en vez de quedarse clavado.
+        /// Devuelve el desplazamiento proyectado sobre el lado más cercano, o null si no hay tal fachada.
+        /// </summary>
+        public double[] Slide(double x, double y, double dx, double dy)
+        {
+            if (!fine) return null;
+            Obstacle wall = Blocking(x + dx, y + dy);
+            if (wall == null || wall.Points == null) return null;
+            double best = double.MaxValue, tx = 0.0, ty = 0.0;
+            double[] p = wall.Points;
+            for (int i = 0, j = p.Length - 2; i < p.Length; j = i, i += 2)
+            {
+                double ex = p[i] - p[j], ey = p[i + 1] - p[j + 1], l = Math.Sqrt(ex * ex + ey * ey);
+                if (l < 1e-6) continue;
+                double t = Math.Max(0.0, Math.Min(1.0, ((x - p[j]) * ex + (y - p[j + 1]) * ey) / (l * l)));
+                double qx = x - p[j] - ex * t, qy = y - p[j + 1] - ey * t, d = qx * qx + qy * qy;
+                if (d >= best) continue;
+                best = d;
+                tx = ex / l;
+                ty = ey / l;
+            }
+            double along = dx * tx + dy * ty;
+            return new[] { tx * along, ty * along };
         }
 
         /// <summary>Celdas que rehizo el último cambio de barricada, para las pruebas: c0, r0, c1, r1.</summary>
@@ -633,7 +829,7 @@ namespace Frente.Core
 
         private static bool Inside(Obstacle o, double x, double y, double margin)
         {
-            return x > o.X0 - margin && x < o.X1 + margin && y > o.Y0 - margin && y < o.Y1 + margin;
+            return o.Near(x, y, margin);
         }
 
         public int CellAt(double x, double y)
@@ -645,11 +841,13 @@ namespace Frente.Core
 
         public double CellX(int cell)
         {
+            if (fine) return spotX[cell];
             return (cell % Columns + 0.5) * CellSize;
         }
 
         public double CellY(int cell)
         {
+            if (fine) return spotY[cell];
             return (cell / Columns + 0.5) * CellSize;
         }
 
@@ -681,7 +879,7 @@ namespace Frente.Core
         public bool Collides(double x, double y)
         {
             if (x < BodyRadius || y < BodyRadius || x > Width - BodyRadius || y > Height - BodyRadius) return true;
-            foreach (Obstacle o in Obstacles)
+            foreach (Obstacle o in fine ? zones[Zone(x, y)] : Obstacles)
             {
                 if (!o.Open && !o.PedestrianOnly && Inside(o, x, y, BodyRadius)) return true;
             }
@@ -691,7 +889,7 @@ namespace Frente.Core
         /// <summary>Primer obstáculo cerrado que toca un cuerpo en ese punto, o null.</summary>
         public Obstacle Blocking(double x, double y)
         {
-            foreach (Obstacle o in Obstacles)
+            foreach (Obstacle o in fine ? zones[Zone(x, y)] : Obstacles)
             {
                 if (!o.Open && !o.PedestrianOnly && Inside(o, x, y, BodyRadius)) return o;
             }
@@ -702,7 +900,7 @@ namespace Frente.Core
         public bool Touches(double x, double y, double radius)
         {
             if (x < radius || y < radius || x > Width - radius || y > Height - radius) return true;
-            foreach (Obstacle o in Obstacles)
+            foreach (Obstacle o in fine && radius <= 3.0 ? zones[Zone(x, y)] : Obstacles)
             {
                 if ((!o.Open || o.PedestrianOnly) && Inside(o, x, y, radius)) return true;
             }
@@ -712,6 +910,7 @@ namespace Frente.Core
         /// <summary>Distancia hasta el primer muro en una dirección, con un máximo.</summary>
         public double Reach(double x, double y, double ux, double uy, double limit)
         {
+            if (fine) return SweepTall(x, y, x + ux * limit, y + uy * limit, true) * limit;
             double nearest = 1.0;
             foreach (Obstacle o in Obstacles)
             {
@@ -720,8 +919,39 @@ namespace Frente.Core
             return nearest * limit;
         }
 
+        /// <summary>
+        /// Primer muro alto en un segmento (fracción, 1 si no hay). Recorre las zonas por donde pasa en vez del millar
+        /// de cuerpos de un pueblo entero: cada zona conoce lo que tiene a 3,1 m, así que basta un punto cada 5 m.
+        /// </summary>
+        private double SweepTall(double ax, double ay, double bx, double by, bool first)
+        {
+            double length = Math.Sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+            int steps = (int)(length / 5.0) + 1;
+            double nearest = 1.0;
+            int last = -1;
+            for (int i = 0; i <= steps; i++)
+            {
+                double t = i / (double)steps;
+                int zone = Zone(ax + (bx - ax) * t, ay + (by - ay) * t);
+                if (zone == last) continue;
+                last = zone;
+                foreach (Obstacle o in zones[zone])
+                {
+                    if (!o.Tall || o.Open) continue;
+                    double hit = o.Enter(ax, ay, bx, by, 0.0);
+                    if (hit > 1.0) continue;
+                    if (!first) return 0.0;
+                    nearest = Math.Min(nearest, hit);
+                }
+                // Lo que aparezca más adelante queda ya detrás de este muro.
+                if (nearest * length < t * length - 8.0) break;
+            }
+            return nearest;
+        }
+
         public bool LineOfSight(double ax, double ay, double bx, double by)
         {
+            if (fine) return SweepTall(ax, ay, bx, by, false) >= 1.0 && TerrainClear(ax, ay, bx, by);
             foreach (Obstacle o in tall)
             {
                 if (!o.Open && !o.Lowered && o.Enter(ax, ay, bx, by) <= 1.0) return false;
@@ -776,7 +1006,8 @@ namespace Frente.Core
         /// </summary>
         private void TerraceHouses()
         {
-            if (heights == null || Mesas == null) return;
+            // Las cotas medidas traen ya la terraza de cada casa con puerta.
+            if (heights == null || Mesas == null || Mesas.Length == 0) return;
             int stride = Columns + 1;
             for (int row = 0; row <= Rows; row++)
                 for (int column = 0; column <= Columns; column++)
@@ -839,6 +1070,31 @@ namespace Frente.Core
             }
         }
 
+        /// <summary>Hay relieve, de mesetas o medido.</summary>
+        public bool HasRelief { get { return heights != null; } }
+
+        /// <summary>Relieve medido: filas de norte a sur en decímetros, una cota por esquina de casilla. Trae ya las terrazas.</summary>
+        public void SetLevels(List<int[]> levels)
+        {
+            Mesas = new Mesa[0];
+            heights = new float[(Columns + 1) * (Rows + 1)];
+            highest = 0.0;
+            for (int row = 0; row <= Rows; row++)
+                for (int column = 0; column <= Columns; column++)
+                {
+                    float h = levels[row][column] / 10f;
+                    heights[row * (Columns + 1) + column] = h;
+                    highest = Math.Max(highest, h);
+                }
+        }
+
+        /// <summary>Edificios con planta real, tapias y muebles del escenario, para dibujarlos. Sus cuerpos ya están en Obstacles.</summary>
+        public Planta[] Plantas = new Planta[0];
+        public Tapia[] Tapias = new Tapia[0];
+        public Mueble[] Muebles = new Mueble[0];
+        /// <summary>Clase de firme por metro cuadrado, o null.</summary>
+        public byte[] Paving;
+
         /// <summary>Altura del suelo: interpolación de la rejilla de 2 m. La misma para el núcleo y para Unity.</summary>
         public double Ground(double x, double y)
         {
@@ -891,7 +1147,8 @@ namespace Frente.Core
         /// <summary>Indica si un cuerpo cabe en línea recta entre dos puntos.</summary>
         public bool WalkableLine(double ax, double ay, double bx, double by)
         {
-            foreach (Obstacle o in Obstacles)
+            bool near = fine && (bx - ax) * (bx - ax) + (by - ay) * (by - ay) < 25.0;
+            foreach (Obstacle o in near ? zones[Zone((ax + bx) / 2.0, (ay + by) / 2.0)] : Obstacles)
             {
                 if (!o.Open && !o.PedestrianOnly && o.Enter(ax, ay, bx, by, BodyRadius + 0.1) <= 1.0) return false;
             }
@@ -920,6 +1177,8 @@ namespace Frente.Core
         {
             foreach (House h in Houses)
                 if (h.Inside(x, y)) return true;
+            foreach (Planta p in Plantas)
+                if (p.Hollow && p.Contains(x, y)) return true;
             return false;
         }
 

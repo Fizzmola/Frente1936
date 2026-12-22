@@ -94,10 +94,37 @@ namespace Frente.Game
                 // A pie: a un radio y medio del centro del sector, del lado del centro del mapa, mirando al sector.
                 double ox = q.X + dx / d * q.Radius * 1.5, oy = q.Y + dy / d * q.Radius * 1.5;
                 int libre = session.Sim.World.NearestFree(ox, oy, 1);
+                if (session.Sim.World.Plantas.Length > 0)
+                {
+                    // En un casco apretado ese punto suele mirar a una pared: se busca el más alejado que vea el sector.
+                    double lejos = 0;
+                    for (int k = 0; k < 32; k++)
+                        for (double r = q.Radius * 2.2; r > 5 && r > lejos; r -= 1)
+                        {
+                            double a = k * Math.PI / 16, x = q.X + Math.Cos(a) * r, y = q.Y + Math.Sin(a) * r;
+                            if (x < 1 || y < 1 || x > w - 1 || y > h - 1 || session.Sim.World.Collides(x, y) || session.Sim.World.InsideHouse(x, y) || !session.Sim.World.LineOfSight(x, y, q.X, q.Y)) continue;
+                            lejos = r;
+                            libre = session.Sim.World.CellAt(x, y);
+                        }
+                }
                 Vector3 pie = session.ToWorld(session.Sim.World.CellX(libre), session.Sim.World.CellY(libre)) + Vector3.up * 1.7f;
                 poses.Add(new KeyValuePair<string, Vector3[]>((n++).ToString("00") + "_" + q.Name + "_a_pie", new[] { pie, p + Vector3.up * 1.5f }));
                 poses.Add(new KeyValuePair<string, Vector3[]>((n++).ToString("00") + "_" + q.Name + "_elevada",
                     new[] { session.ToWorld(q.X + dx / d * 45, q.Y + dy / d * 45) + Vector3.up * 30f, p }));
+            }
+            foreach (ScenarioCamera c in sc.Cameras)
+            {
+                Vector3 p = session.ToWorld(c.X, c.Y) + Vector3.up * (float)c.Height;
+                poses.Add(new KeyValuePair<string, Vector3[]>((n++).ToString("00") + "_camara_" + c.Name, new[] { p, p + Quaternion.Euler((float)c.Pitch, 180f - (float)c.Heading, 0f) * Vector3.forward }));
+            }
+            int interiores = 0;
+            foreach (Planta q in session.Sim.World.Plantas)
+            {
+                if (!q.Hollow || (q.Style != "silleria" && interiores >= 4)) continue;
+                double[] fuera = q.AtDoor(-3.5), dentro = q.AtDoor(0.9), fondo = q.AtDoor(4);
+                poses.Add(new KeyValuePair<string, Vector3[]>((n++).ToString("00") + "_puerta", new[] { session.ToWorld(fuera[0], fuera[1]) + Vector3.up * 1.7f, session.ToWorld(dentro[0], dentro[1]) + Vector3.up * 1.6f }));
+                poses.Add(new KeyValuePair<string, Vector3[]>((n++).ToString("00") + "_dentro", new[] { session.ToWorld(dentro[0], dentro[1]) + Vector3.up * 1.7f, session.ToWorld(fondo[0], fondo[1]) + Vector3.up * 1.2f }));
+                interiores++;
             }
         }
 
@@ -121,7 +148,7 @@ namespace Frente.Game
                 case 1:
                     if (t < 1f) return;
                     string file = Path.Combine(Application.streamingAssetsPath, "Scenarios", scenarioName + ".scenario");
-                    ScenarioResult read = File.Exists(file) ? Scenario.Read(File.ReadAllText(file)) : null;
+                    ScenarioResult read = File.Exists(file) ? Scenario.Read(File.ReadAllText(file), name => File.ReadAllText(Path.Combine(Path.GetDirectoryName(file), name))) : null;
                     if (read == null || read.Scenario == null) { Debug.LogError("Pantallazos: no se pudo leer " + file); Application.Quit(1); enabled = false; return; }
                     session.StartBattle(read.Scenario, 0);
                     step++;

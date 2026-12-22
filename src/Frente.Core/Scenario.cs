@@ -239,6 +239,12 @@ namespace Frente.Core
         public readonly List<Mesa> Mesas = new List<Mesa>();
         /// <summary>Revisión 6: ropaje visual (vías, puentes, fábricas...) sin reflejar. Unity lo dibuja; el núcleo no lo usa.</summary>
         public readonly List<Dressing> Dresses = new List<Dressing>();
+        /// <summary>Pueblo con plantas reales: edificios girados, tapias, muebles, arbolado (x, y, radio de copa) y terreno medido.</summary>
+        public readonly List<Planta> Plantas = new List<Planta>();
+        public readonly List<Tapia> Tapias = new List<Tapia>();
+        public readonly List<Mueble> Muebles = new List<Mueble>();
+        public readonly List<double[]> Trees = new List<double[]>();
+        public readonly Terreno Terreno = new Terreno();
         /// <summary>Calles declaradas una sola vez, en X/Y del escenario, no rectángulos ambiguos.</summary>
         public readonly List<StreetSegment> Streets = new List<StreetSegment>();
         /// <summary>Revisión 6: ficha del mapa para el menú. MapName agrupa los escenarios de un mismo mapa.</summary>
@@ -431,6 +437,93 @@ namespace Frente.Core
             return TextTools.Number(w[i]);
         }
 
+        private static double[] Coordinates(string[] w, int from)
+        {
+            double[] points = new double[w.Length - from];
+            for (int i = 0; i < points.Length; i++) points[i] = At(w, from + i);
+            return points;
+        }
+
+        /// <summary>solar|pasadizo estilo alero x y ... y casa estilo alero lado@metros x y ... (la puerta).</summary>
+        private string ReadPlanta(string[] w)
+        {
+            bool hollow = w[0].Equals("casa");
+            int from = hollow ? 4 : 3;
+            string usage = "se esperaba: " + w[0] + " " + string.Join("|", Planta.Styles) + " alero" + (hollow ? " lado@metros" : "") + " x y x y x y ...";
+            if (w.Length < from + 6 || (w.Length - from) % 2 != 0 || !Numbers(w, from, w.Length - from) || Array.IndexOf(Planta.Styles, w[1]) < 0) return usage;
+            double eaves = At(w, 2);
+            if (!(eaves >= 2.0 && eaves <= 40.0)) return "el alero debe estar entre 2 y 40 m";
+            double[] points = Coordinates(w, from);
+            for (int i = 0, j = points.Length - 2; i < points.Length; j = i, i += 2)
+                if (Math.Abs(points[i] - points[j]) + Math.Abs(points[i + 1] - points[j + 1]) < 0.02) return "la planta repite un punto";
+            if (Polygon.SignedArea(points) < 1.0) return "la planta debe recorrerse en el sentido de las agujas del reloj y medir más de 1 m2";
+            int edge = -1;
+            double offset = 0.0;
+            if (hollow)
+            {
+                string[] door = TextTools.Cut(w[3], "@");
+                if (door.Length != 2) return usage;
+                double side = TextTools.Number(door[0]);
+                offset = TextTools.Number(door[1]);
+                if (double.IsNaN(side) || double.IsNaN(offset) || side < 0 || side >= points.Length / 2) return "la puerta está en un lado que no existe";
+                edge = (int)side;
+            }
+            Planta made = new Planta(w[0], w[1], eaves, points, edge, offset);
+            if (hollow && (offset - Planta.DoorWidth / 2.0 < 0.0 || offset + Planta.DoorWidth / 2.0 > made.Side(edge)[4])) return "la puerta no cabe en su lado";
+            Plantas.Add(made);
+            return "";
+        }
+
+        /// <summary>Lo que se comprueba antes de crear el mundo: medidas del terreno y todo dentro del mapa.</summary>
+        private string ValidateTown()
+        {
+            bool any = Plantas.Count + Tapias.Count + Muebles.Count + Terreno.Levels.Count + Terreno.Paving.Count > 0;
+            if (!any) return "";
+            if (Mirror) return "un pueblo con plantas reales no admite 'symmetry'";
+            int columns = (int)(Width / World.CellSize), rows = (int)(Height / World.CellSize);
+            if (Terreno.Levels.Count > 0)
+            {
+                if (Mesas.Count > 0) return "el relieve se da con 'cotas' o con 'mesa', no con las dos";
+                if (Terreno.Levels.Count != rows + 1) return "hacen falta " + (rows + 1) + " filas de 'cotas' y hay " + Terreno.Levels.Count;
+                foreach (int[] row in Terreno.Levels)
+                    if (row.Length != columns + 1) return "cada fila de 'cotas' lleva " + (columns + 1) + " valores y una tiene " + row.Length;
+            }
+            if (Terreno.Paving.Count > 0)
+            {
+                if (Terreno.Paving.Count != (int)Height) return "hacen falta " + (int)Height + " filas de 'firme' y hay " + Terreno.Paving.Count;
+                foreach (int[] row in Terreno.Paving)
+                {
+                    int total = 0;
+                    for (int k = 0; k < row.Length; k += 2) total += row[k];
+                    if (total != (int)Width) return "una fila de 'firme' suma " + total + " m y no " + (int)Width;
+                }
+            }
+            foreach (Planta p in Plantas)
+                if (p.X0 < 0 || p.Y0 < 0 || p.X1 > Width || p.Y1 > Height) return "hay un edificio fuera del mapa: " + Plain(p.X0) + " " + Plain(p.Y0);
+            foreach (Tapia t in Tapias)
+                for (int i = 0; i < t.Points.Length; i += 2)
+                    if (t.Points[i] < 0 || t.Points[i + 1] < 0 || t.Points[i] > Width || t.Points[i + 1] > Height) return "hay una tapia fuera del mapa";
+            foreach (Mueble m in Muebles)
+                if (m.X < 0 || m.Y < 0 || m.X > Width || m.Y > Height) return "hay un mueble fuera del mapa";
+            return "";
+        }
+
+        /// <summary>Toda casa con puerta se alcanza andando desde la base del bando 0. Devuelve las que no.</summary>
+        public static List<Planta> Unreachable(World world)
+        {
+            List<Planta> lost = new List<Planta>();
+            Pathfinder finder = new Pathfinder(world);
+            int start = world.NearestFree(world.BaseX[0], world.Height / 2.0, 1);
+            foreach (Planta p in world.Plantas)
+            {
+                if (!p.Hollow) continue;
+                double[] inside = p.AtDoor(1.4);
+                int goal = world.StandCell(inside[0], inside[1], 1);
+                if (!world.IsFree(goal) || !p.Contains(world.CellX(goal), world.CellY(goal)) || finder.Find(start, goal, 1).Length == 0) lost.Add(p);
+            }
+            return lost;
+        }
+
         private int SectorIndex(string name)
         {
             int i = 0;
@@ -470,6 +563,42 @@ namespace Frente.Core
                 Obstacle river = new Obstacle(At(w, 1), At(w, 2), At(w, 1) + At(w, 3), At(w, 2) + At(w, 4), false);
                 river.Water = true;
                 Pieces.Add(river);
+                return "";
+            }
+            if (order.Equals("solar") || order.Equals("casa") || order.Equals("pasadizo")) return ReadPlanta(w);
+            if (order.Equals("tapia"))
+            {
+                if (w.Length < 6 || w.Length % 2 != 0 || !Numbers(w, 1, w.Length - 1) || At(w, 1) < 0.3 || At(w, 1) > 6.0) return "se esperaba: tapia alto(0,3 a 6) x y x y ...";
+                double[] route = Coordinates(w, 2);
+                for (int i = 0; i + 3 < route.Length; i += 2)
+                    if (Math.Abs(route[i] - route[i + 2]) + Math.Abs(route[i + 1] - route[i + 3]) < 0.05) return "la tapia repite un punto";
+                Tapias.Add(new Tapia(At(w, 1), route));
+                return "";
+            }
+            if (order.Equals("mueble"))
+            {
+                if (w.Length != 7 || !Numbers(w, 2, 5) || Array.IndexOf(Mueble.Kinds, w[1]) < 0) return "se esperaba: mueble " + string.Join("|", Mueble.Kinds) + " x y ancho fondo giro";
+                if (At(w, 4) < 0.2 || At(w, 5) < 0.2 || At(w, 4) > 8 || At(w, 5) > 8) return "medidas de mueble imposibles";
+                Muebles.Add(new Mueble(w[1], At(w, 2), At(w, 3), At(w, 4), At(w, 5), At(w, 6)));
+                return "";
+            }
+            if (order.Equals("arbol"))
+            {
+                if (!Numbers(w, 1, 3) || At(w, 3) < 0.3 || At(w, 3) > 12) return "se esperaba: arbol x y radio_de_copa";
+                Trees.Add(new[] { At(w, 1), At(w, 2), At(w, 3) });
+                return "";
+            }
+            if (order.Equals("cotas") || order.Equals("firme"))
+            {
+                if (w.Length < 2 || !Numbers(w, 1, w.Length - 1)) return "se esperaba: " + order + " seguido de números enteros";
+                int[] row = new int[w.Length - 1];
+                for (int i = 0; i < row.Length; i++)
+                {
+                    row[i] = (int)Math.Round(At(w, i + 1));
+                    if (row[i] < 0 || row[i] > 9000) return "valor fuera de 0 a 9000 en " + order;
+                }
+                if (order.Equals("firme") && row.Length % 2 != 0) return "se esperaba: firme largo clase largo clase ...";
+                (order.Equals("cotas") ? Terreno.Levels : Terreno.Paving).Add(row);
                 return "";
             }
             if (order.Equals("mesa"))
@@ -989,7 +1118,16 @@ namespace Frente.Core
                 }
                 if (crossings == 0) return "hay un tramo de río sin ningún puente que lo cruce";
             }
+            string town = ValidateTown();
+            if (!town.Equals("")) return town;
             World world = CreateWorld();
+            List<Planta> lost = Unreachable(world);
+            if (lost.Count > 0)
+            {
+                string doors = "";
+                foreach (Planta p in lost) doors += (doors.Length > 0 ? "; " : "") + Plain(p.AtDoor(0.0)[0]) + " " + Plain(p.AtDoor(0.0)[1]);
+                return "no se llega andando a las casas con puerta en " + doors;
+            }
             if (Streets.Count > 0)
             {
                 string[] crossings = Geometry.RoadProblems(world, world.Streets);
@@ -1114,6 +1252,9 @@ namespace Frente.Core
             }
             // Casas y estructuras usan exactamente la misma instancia que el resto de la simulación.
             geometry.AddRange(walls);
+            foreach (Planta p in Plantas) geometry.AddRange(p.Bodies());
+            foreach (Tapia t in Tapias) geometry.AddRange(t.Bodies());
+            foreach (Mueble m in Muebles) geometry.Add(m.Body());
             foreach (Barricade b in barricades) geometry.Add(b.Body);
             foreach (Sandbags b in sandbags) geometry.Add(b.Body);
             foreach (Breakable b in breakables) geometry.Add(b.Body);
@@ -1135,6 +1276,11 @@ namespace Frente.Core
                 if (Mirror) mesas[Mesas.Count + m] = new Mesa(Width - a.X, Height - a.Y, a.Top, a.Base, a.Height);
             }
             world.SetRelief(mesas);
+            if (Terreno.Levels.Count > 0) world.SetLevels(Terreno.Levels);
+            if (Terreno.Paving.Count > 0) world.Paving = Terreno.PavingGrid((int)Width, (int)Height);
+            world.Plantas = Plantas.ToArray();
+            world.Tapias = Tapias.ToArray();
+            world.Muebles = Muebles.ToArray();
             world.Streets = Streets.ToArray();
             JoinStreets(world.Streets);
             // Los edificios de la galería asientan en una terraza plana, con 0,3 m de vuelo del modelo sobre la huella.
@@ -1320,6 +1466,7 @@ namespace Frente.Core
             foreach (string f in s.Features) o.Append("feature ").Append(f).Append("\n");
             foreach (Mesa m in s.Mesas)
                 o.Append("mesa ").Append(Plain(m.X)).Append(" ").Append(Plain(m.Y)).Append(" ").Append(Plain(m.Top)).Append(" ").Append(Plain(m.Base)).Append(" ").Append(Plain(m.Height)).Append("\n");
+            WriteTown(o, s);
             foreach (Dressing d in s.Dresses)
             {
                 if (d.Kind.StartsWith("edificio:") || d.Kind.StartsWith("decorado:"))
@@ -1438,6 +1585,46 @@ namespace Frente.Core
             foreach (var landmark in s.Landmarks)
                 o.Append("landmark ").Append(Plain(landmark.X)).Append(" ").Append(Plain(landmark.Y)).Append(" ").Append(landmark.Name).Append("\n");
             return o.ToString();
+        }
+
+        private static void WriteTown(StringBuilder o, Scenario s)
+        {
+            foreach (int[] row in s.Terreno.Levels) WriteRow(o, "cotas", row);
+            foreach (int[] row in s.Terreno.Paving) WriteRow(o, "firme", row);
+            foreach (Planta p in s.Plantas)
+            {
+                o.Append(p.Kind).Append(" ").Append(p.Style).Append(" ").Append(Plain(p.Eaves));
+                if (p.Hollow) o.Append(" ").Append(p.DoorEdge).Append("@").Append(Plain(p.DoorOffset));
+                WritePoints(o, p.Points);
+            }
+            foreach (Tapia t in s.Tapias)
+            {
+                o.Append("tapia ").Append(Plain(t.Height));
+                WritePoints(o, t.Points);
+            }
+            foreach (Mueble m in s.Muebles)
+            {
+                o.Append("mueble ").Append(m.Kind);
+                WritePoints(o, new[] { m.X, m.Y, m.Width, m.Depth, m.Turn });
+            }
+            foreach (double[] t in s.Trees)
+            {
+                o.Append("arbol");
+                WritePoints(o, t);
+            }
+        }
+
+        private static void WritePoints(StringBuilder o, double[] values)
+        {
+            foreach (double v in values) o.Append(" ").Append(Plain(v));
+            o.Append("\n");
+        }
+
+        private static void WriteRow(StringBuilder o, string order, int[] row)
+        {
+            o.Append(order);
+            foreach (int v in row) o.Append(" ").Append(v);
+            o.Append("\n");
         }
 
         /// <summary>Hasta tres decimales, con punto en cualquier idioma.</summary>

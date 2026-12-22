@@ -505,6 +505,15 @@ namespace Frente.Game
             }
 
             Sky();
+            if (IsPuebloReal(world))
+            {
+                PuebloReal(world);
+                galeriaMap = true;
+                flags = new GameObject[world.Sectors.Length][];
+                for (int i = 0; i < world.Sectors.Length; i++) Flagpole(i, world.Sectors[i]);
+                FinishBuild(world);
+                return;
+            }
             GameObject land = new GameObject("Terreno");
             land.transform.SetParent(root.transform, false);
             Mesh terrain = world.Mesas.Length == 0 ? Shapes.Terrain(w, h, TerrainMargin, 9f, 7)
@@ -643,6 +652,12 @@ namespace Frente.Game
                     Static(bench, session.ToWorld(vega ? 111 : 128.8, vega ? 67 : 71.6), alongWall, benchSize, wood);
             }
             if (belchite) BelchitePatio();
+            FinishBuild(world);
+        }
+
+        /// <summary>Lo común a todos los mapas: mallas agrupadas, piezas que cambian en la partida y soldados.</summary>
+        private void FinishBuild(World world)
+        {
             Flush();
             BuildBarricades(world);
             BuildSandbags(world);
@@ -785,7 +800,7 @@ namespace Frente.Game
             streets.Add(b);
             Vector3 mid = (a + b) / 2f;
             float length = Vector3.Distance(a, b);
-            if (session.Sim.World.Mesas.Length > 0)
+            if (session.Sim.World.HasRelief)
             {
                 Static(Shapes.Ribbon(session.Sim.World, ax, ay, bx, by, width, 0.015f), Vector3.zero, Quaternion.identity, Vector3.one, surface);
                 return;
@@ -1361,13 +1376,13 @@ namespace Frente.Game
         private void Slab(double x0, double y0, double x1, double y1, float from, float to, Material m)
         {
             if (to <= from || x1 <= x0 || y1 <= y0) return;
-            if (session.Sim.World.Mesas.Length > 0 && !float.IsNaN(houseLevel))
+            if (session.Sim.World.HasRelief && !float.IsNaN(houseLevel))
             {
                 Static(Shapes.LevelFootprint(session.Sim.World, x0, y0, x1, y1, from, to, houseLevel, from <= 0.05f), Vector3.zero, Quaternion.identity, Vector3.one, m);
                 return;
             }
             // En pendiente el suelo y los zócalos siguen cada esquina, no solo el centro.
-            if (session.Sim.World.Mesas.Length > 0)
+            if (session.Sim.World.HasRelief)
             {
                 Static(Shapes.Footprint(session.Sim.World, x0, y0, x1, y1, from, to), Vector3.zero, Quaternion.identity, Vector3.one, m);
                 return;

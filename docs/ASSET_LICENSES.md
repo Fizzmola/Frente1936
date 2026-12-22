@@ -244,3 +244,12 @@ Proceden de las dos fuentes CC0 ya registradas arriba: `free-firearm-sound-libra
 - **Diseño propio, calculadas por código sin imágenes ajenas:** `mamposteria`, `silleria`, `caliza`, `tierra`, `hormigon`, `balasto` y `paja`.
 - **Derivadas de Poly Haven (CC0 1.0), ya registradas en este documento:** `cal_blanca`, `cal_ocre`, `cal_rosada` y `cal_tierra` (de `PolyHavenPlaster`), `madera` (de `PolyHavenTimber`), `teja` (de `roof_09_diff_1k`) y `empedrado` (de `PolyHavenCobbles`). Se han corregido color y contraste, y en la madera se han regularizado las tablas.
 - **Uso:** Galería y casas aragonesas de la partida (`BattlefieldView.Aragonesa.cs`). Pendiente comprobar el aspecto en Unity.
+
+## `aren-real` — cartografía del casco de Arén
+
+- **Archivos:** `aren_real.scenario`, `aren_real_casco.inc`, `aren_real_relieve.inc` y `game/Assets/Resources/Aren/valle.txt`, generados por `tools/escenario_aren_real.py`.
+- **Edificios, plantas, año, parcelas y vía pública:** Dirección General del Catastro. Datos descargados en diciembre de 2026 y modificados: recorte, simplificación, retirada de lo posterior a 1936 y alturas estimadas por número de plantas. No se incluyen números de portal ni referencias catastrales.
+- **Relieve:** modelo digital del terreno, CC BY 4.0 ign.es. Remuestreado cada 2 m en el pueblo y cada 40 m en el valle.
+- **Calles y caminos:** © colaboradores de OpenStreetMap, ODbL 1.0 (https://www.openstreetmap.org/copyright). Lo derivado de esos datos conserva esa licencia.
+- **No se ha usado** código de `noentiendox/pueblo-3d`, cuya licencia no permite uso comercial.
+- **Diseño propio:** el dibujo de fachadas, tejados, muebles y árboles, por código en `BattlefieldView.Pueblo.cs`, con las texturas de `acabados-modelos`.
