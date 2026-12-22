@@ -179,7 +179,9 @@ namespace Frente.Game
 
         private void CrearMuneco()
         {
-            float guardaGiro = Muneco != null ? Muneco.Raiz.transform.localEulerAngles.y : 0f;
+            // El giro elegido con F9 se guarda: la batalla coloca los soldados nuevos igual.
+            float guardaGiro = Muneco != null ? Muneco.Raiz.transform.localEulerAngles.y : FiguraAnimada.Giro;
+            giroModelo = guardaGiro > 90f ? 180f : 0f;
             if (Muneco != null) Destroy(Muneco.Raiz);
             Muneco = new GaleriaMuneco(Cat, Soldado, transform);
             Muneco.Raiz.transform.localEulerAngles = new Vector3(0f, guardaGiro, 0f);
@@ -247,7 +249,9 @@ namespace Frente.Game
             {
                 giroModelo = giroModelo == 0f ? 180f : 0f;
                 Muneco.Raiz.transform.localEulerAngles = new Vector3(0f, giroModelo, 0f);
-                Avisar(giroModelo == 0f ? "Modelo sin girar." : "Modelo girado 180°.");
+                PlayerPrefs.SetInt(FiguraAnimada.ClaveGiro, giroModelo == 0f ? 0 : 1);
+                PlayerPrefs.Save();
+                Avisar(giroModelo == 0f ? "Modelo sin girar (se usa también en batalla)." : "Modelo girado 180° (se usa también en batalla).");
             }
             if (Input.GetKeyDown(KeyCode.P))
             {

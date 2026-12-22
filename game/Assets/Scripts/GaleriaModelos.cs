@@ -130,7 +130,10 @@ namespace Frente.Game
         private readonly HashSet<string> movidos = new HashSet<string>();
         private readonly List<string> nombres = new List<string>();
 
-        public GaleriaMuneco(GaleriaCatalogo catalogo, string soldado, Transform padre)
+        public GaleriaMuneco(GaleriaCatalogo catalogo, string soldado, Transform padre) : this(catalogo, soldado, padre, null) { }
+
+        /// <summary>Con <paramref name="soloClips"/> se añaden solo esos clips (la batalla no necesita los gestos de la galería).</summary>
+        public GaleriaMuneco(GaleriaCatalogo catalogo, string soldado, Transform padre, HashSet<string> soloClips)
         {
             cat = catalogo;
             Raiz = new GameObject("Soldado " + soldado);
@@ -158,7 +161,25 @@ namespace Frente.Game
             if (Anim == null) Anim = Modelo.AddComponent<Animation>();
             Anim.playAutomatically = false;
             Anim.cullingType = AnimationCullingType.AlwaysAnimate;
-            foreach (GaleriaCatalogo.Clip c in cat.OrdenClips) Anadir(c);
+            foreach (GaleriaCatalogo.Clip c in cat.OrdenClips)
+                if (soloClips == null || soloClips.Contains(c.Nombre)) Anadir(c);
+        }
+
+        // Los clips son recursos compartidos: se buscan una vez y sirven para todos los soldados.
+        private static readonly Dictionary<string, AnimationClip> clipCache = new Dictionary<string, AnimationClip>();
+
+        private static AnimationClip CargarClip(string nombre)
+        {
+            AnimationClip clip;
+            if (clipCache.TryGetValue(nombre, out clip) && clip != null) return clip;
+            clip = null;
+            AnimationClip[] found = Resources.LoadAll<AnimationClip>("Galeria/Clips/" + nombre);
+            if (found != null)
+                foreach (AnimationClip a in found)
+                    if (a != null && !a.name.StartsWith("__preview")) { clip = a; break; }
+            if (clip != null) clip.legacy = true;
+            clipCache[nombre] = clip;
+            return clip;
         }
 
         /// <summary>Pone en un nodo la malla de su pieza exportada (balas, peines, granadas, herramientas…).</summary>
@@ -202,13 +223,8 @@ namespace Frente.Game
 
         private void Anadir(GaleriaCatalogo.Clip c)
         {
-            AnimationClip clip = null;
-            AnimationClip[] found = Resources.LoadAll<AnimationClip>("Galeria/Clips/" + c.Nombre);
-            if (found != null)
-                foreach (AnimationClip a in found)
-                    if (a != null && !a.name.StartsWith("__preview")) { clip = a; break; }
+            AnimationClip clip = CargarClip(c.Nombre);
             if (clip == null) return;
-            clip.legacy = true;
             Anim.AddClip(clip, c.Nombre);
             AnimationState st = Anim[c.Nombre];
             if (st == null) return;

@@ -38,6 +38,8 @@ namespace Frente.Game
             public float Flinch;
             /// <summary>Instante (Time.time) del último lanzamiento de granada, para el gesto del brazo.</summary>
             public float ThrowAt = -10f;
+            /// <summary>Modelo de Blender animado que se ve en lugar de los cubos; null si se usan los cubos.</summary>
+            public FiguraAnimada Animated;
         }
 
         private sealed class Effect
@@ -2188,7 +2190,29 @@ namespace Frente.Game
             f.Weapon = Pivot("Arma", f.Torso, new Vector3(0.12f, 0.3f, 0.3f));
             f.Gun = Gunsmith.Build(Gunsmith.ModelFor(s), f.Weapon, this, true);
             f.Showing = f.Gun;
+            if (FiguraAnimada.Disponible) Animar(f, s);
             return f;
+        }
+
+        /// <summary>
+        /// Pone encima el soldado de Blender con sus clips y apaga los cubos. La figura de cubos sigue moviéndose
+        /// oculta: de ella salen la boca del arma (fogonazo, trazadores) y la vista en primera persona.
+        /// </summary>
+        private void Animar(Figure f, Soldier s)
+        {
+            try
+            {
+                f.Animated = new FiguraAnimada(f.Root.transform, s);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("Soldado animado no disponible, se usan los cubos: " + e.Message);
+                f.Animated = null;
+                return;
+            }
+            f.Pose.gameObject.SetActive(false);
+            for (int i = 0; i < f.Arms.Length; i++) f.Arms[i].gameObject.SetActive(false);
+            f.ArmsVisible = false;
         }
 
         private const float ThrowSeconds = 0.5f;
@@ -2246,6 +2270,7 @@ namespace Frente.Game
                     f.Root.transform.position = seatAt;
                     f.Root.transform.rotation = Quaternion.Euler(0f, truckYaw, 0f);
                     if (f.Gun != null) Animate(f, s, dt, now);
+                    if (f.Animated != null) f.Animated.Actualizar(s, now, false, f.ThrowAt, f.Flinch);
                     continue;
                 }
                 f.Root.transform.position = session.PositionOf(s.Id);
@@ -2253,6 +2278,11 @@ namespace Frente.Game
                 Vector3 look = new Vector3((float)s.LookX, 0f, -(float)s.LookY);
                 if (look.sqrMagnitude > 0.001f) f.Root.transform.rotation = Quaternion.Slerp(f.Root.transform.rotation, Quaternion.LookRotation(look), dt * 12f);
                 Animate(f, s, dt, now);
+                if (f.Animated != null)
+                {
+                    bool treating = s.IsMedic && s.BandageTarget >= 0 && s.BandageTarget != s.Id && s.BandageProgress > 0;
+                    f.Animated.Actualizar(s, now, treating, f.ThrowAt, f.Flinch);
+                }
             }
             for (int i = 0; i < flags.Length; i++)
             {
@@ -3128,6 +3158,29 @@ namespace Frente.Game
         private void ShowFallen(GameEvent e)
         {
             Soldier s = session.Sim.Soldiers[e.A];
+            if (FiguraAnimada.Disponible)
+            {
+                // Soldado nuevo: cae con una de las tres muertes animadas y se queda en su último fotograma.
+                GameObject dead = null;
+                try
+                {
+                    dead = FiguraAnimada.Caido(root.transform, s, session.ToWorld(e.X, e.Y), Quaternion.Euler(0f, e.A * 67f % 360f, 0f), e.A + e.Tick);
+                }
+                catch (System.Exception ex)
+                {
+                    Debug.LogWarning("Caído animado no disponible: " + ex.Message);
+                }
+                if (dead != null)
+                {
+                    fallen.Add((e.A, dead));
+                    if (fallen.Count > 50)
+                    {
+                        Destroy(fallen[0].Model);
+                        fallen.RemoveAt(0);
+                    }
+                    return;
+                }
+            }
             Figure body = CreateFigure(s);
             body.Root.name = "Caído " + s.Id;
             Transform t = body.Root.transform;

@@ -72,6 +72,9 @@ namespace Frente.Game
                 y += h + gap;
                 float far = Look.Slider(new Rect(x, y, w, h), "Distancia de dibujado", Prefs.DrawDistance, 250f, 1500f, (int)Prefs.DrawDistance + " m");
                 if (Mathf.Abs(far - Prefs.DrawDistance) > 1f) { Prefs.DrawDistance = Mathf.Round(far / 10f) * 10f; changed = true; }
+                y += h + gap;
+                bool animated = Look.Toggle(new Rect(x, y, w, h), "Soldados animados (modelos nuevos)", Prefs.NewSoldiers);
+                if (animated != Prefs.NewSoldiers) { Prefs.NewSoldiers = animated; changed = true; }
                 y += h + gap + 8f;
                 Look.Text(new Rect(x, y, w, 80f), "La calidad cambia el suavizado de bordes, el filtrado de texturas y la resolución y el alcance de las sombras.", Look.Small, Look.PaperDim);
             }

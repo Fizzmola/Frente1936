@@ -35,6 +35,8 @@ namespace Frente.Game
         public static float DrawDistance = 650f;
         public static int Fps;
         public static bool VSync = true;
+        /// <summary>Soldados con los modelos y animaciones de Blender; si no, los muñecos de cubos de siempre.</summary>
+        public static bool NewSoldiers = true;
         public static float Fov = 75f;
         public static float Sensitivity = 1f;
         // Revisión 4: 1,0 por defecto. El giro ya se reduce en proporción al aumento (campo de visión), como el
@@ -97,6 +99,7 @@ namespace Frente.Game
             DrawDistance = PlayerPrefs.GetFloat("distancia", 650f);
             Fps = PlayerPrefs.GetInt("fps", 0);
             VSync = PlayerPrefs.GetInt("vsync", 1) == 1;
+            NewSoldiers = PlayerPrefs.GetInt("soldados_nuevos", 1) == 1;
             Fov = PlayerPrefs.GetFloat("campo_vision", 75f);
             Sensitivity = PlayerPrefs.GetFloat("sensibilidad", 1f);
             AimSensitivity = PlayerPrefs.GetFloat("sensibilidad_apuntando", 1f);
@@ -146,6 +149,7 @@ namespace Frente.Game
             PlayerPrefs.SetFloat("distancia", DrawDistance);
             PlayerPrefs.SetInt("fps", Fps);
             PlayerPrefs.SetInt("vsync", VSync ? 1 : 0);
+            PlayerPrefs.SetInt("soldados_nuevos", NewSoldiers ? 1 : 0);
             PlayerPrefs.SetFloat("campo_vision", Fov);
             PlayerPrefs.SetFloat("sensibilidad", Sensitivity);
             PlayerPrefs.SetFloat("sensibilidad_apuntando", AimSensitivity);
