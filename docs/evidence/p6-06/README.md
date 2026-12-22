@@ -120,7 +120,7 @@ tramo_casa_aragonesa.scenario 1936 1
 
 ## Para probar en Unity (pendiente, no hecho)
 
-Abre la carpeta `game` de este worktree: `C:\Users\34659\Documents\Frente1936-p6-guardado\game`.
+Abre la carpeta `game` de este worktree: `C:\Users\<usuario>\Documents\Frente1936-p6-guardado\game`.
 
 1. Inicia La Vega · Ofensiva, despliega y juega unos segundos. Pulsa `F5` y comprueba el aviso «Batalla guardada.».
 2. Muévete, pulsa `F9` y comprueba «Batalla cargada.». La pantalla de despliegue debe abrirse, y soldados, camiones y sectores deben volver a donde estaban al guardar.

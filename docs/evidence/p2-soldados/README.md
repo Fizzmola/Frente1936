@@ -1,8 +1,8 @@
 # P2 · Línea C · Soldados (P2-09 → P2-10)
 
-Fecha: 22-12-2026. Worktree `C:\Users\34659\Documents\Frente1936-p2-soldados`, rama `task/P2-soldados`, base `d45392d`. Coste: 0 €. No se descargó ni instaló nada.
+Fecha: 22-12-2026. Worktree `C:\Users\<usuario>\Documents\Frente1936-p2-soldados`, rama `task/P2-soldados`, base `d45392d`. Coste: 0 €. No se descargó ni instaló nada.
 
-**Herramientas:** Blender 5.3.1 en `C:\Users\34659\Herramientas\blender-5.3.1-windows-x64\blender.exe`, comprobado con `--version`. Se ejecutó solo en modo `-b`.
+**Herramientas:** Blender 5.3.1 en `C:\Users\<usuario>\Herramientas\blender-5.3.1-windows-x64\blender.exe`, comprobado con `--version`. Se ejecutó solo en modo `-b`.
 
 **Unity:** no se ha ejecutado, ni el editor ni en batch (ADR 0005). Ninguna comprobación de esta carpeta es una validación en Unity.
 
@@ -66,14 +66,14 @@ Fecha: 22-12-2026. Worktree `C:\Users\34659\Documents\Frente1936-p2-soldados`, r
 
 | Archivo | Ruta |
 |---|---|
-| `.blend` | `C:\Users\34659\Documents\Frente1936-p2-soldados\art\soldados\SoldadoReferencia.blend` |
-| FBX | `C:\Users\34659\Documents\Frente1936-p2-soldados\game\Assets\Art\Soldados\SoldadoReferencia.fbx` |
-| Render frente | `C:\Users\34659\Documents\Frente1936-p2-soldados\docs\evidence\p2-soldados\render_frente.png` |
-| Render perfil | `C:\Users\34659\Documents\Frente1936-p2-soldados\docs\evidence\p2-soldados\render_perfil.png` |
-| Render tres cuartos | `C:\Users\34659\Documents\Frente1936-p2-soldados\docs\evidence\p2-soldados\render_tres_cuartos.png` |
-| Render pose T | `C:\Users\34659\Documents\Frente1936-p2-soldados\docs\evidence\p2-soldados\render_pose_t.png` |
-| Comparación de cascos | `C:\Users\34659\Documents\Frente1936-p2-soldados\docs\evidence\p2-soldados\render_casco_variante.png` |
-| Hoja de clips | `C:\Users\34659\Documents\Frente1936-p2-soldados\docs\evidence\p2-soldados\hoja_clips.png` |
+| `.blend` | `C:\Users\<usuario>\Documents\Frente1936-p2-soldados\art\soldados\SoldadoReferencia.blend` |
+| FBX | `C:\Users\<usuario>\Documents\Frente1936-p2-soldados\game\Assets\Art\Soldados\SoldadoReferencia.fbx` |
+| Render frente | `C:\Users\<usuario>\Documents\Frente1936-p2-soldados\docs\evidence\p2-soldados\render_frente.png` |
+| Render perfil | `C:\Users\<usuario>\Documents\Frente1936-p2-soldados\docs\evidence\p2-soldados\render_perfil.png` |
+| Render tres cuartos | `C:\Users\<usuario>\Documents\Frente1936-p2-soldados\docs\evidence\p2-soldados\render_tres_cuartos.png` |
+| Render pose T | `C:\Users\<usuario>\Documents\Frente1936-p2-soldados\docs\evidence\p2-soldados\render_pose_t.png` |
+| Comparación de cascos | `C:\Users\<usuario>\Documents\Frente1936-p2-soldados\docs\evidence\p2-soldados\render_casco_variante.png` |
+| Hoja de clips | `C:\Users\<usuario>\Documents\Frente1936-p2-soldados\docs\evidence\p2-soldados\hoja_clips.png` |
 | Datos de generación / validación | `generacion.json`, `validacion.json` en esta carpeta |
 
 Regenerar todo desde la raíz del worktree, en este orden:

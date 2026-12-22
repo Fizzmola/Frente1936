@@ -1,6 +1,6 @@
 # P3-06 a P3-08 · Utilería y casas (rama `task/P3-06-08-utileria-casas`, desde `5a487a6`)
 
-Fecha: 22-12-2026. Copia `C:\Users\34659\Documents\Frente1936-p3-utileria`. Un commit local por cambio. Sin push, sin integrar en develop. Coste: **0 €**. No se ha descargado ni instalado nada. **Ningún agente ha abierto Unity** (ADR 0005). Las pruebas de .NET, la compilación contra firmas mínimas, la simulación sin interfaz y Blender sin interfaz no validan nada en Unity.
+Fecha: 22-12-2026. Copia `C:\Users\<usuario>\Documents\Frente1936-p3-utileria`. Un commit local por cambio. Sin push, sin integrar en develop. Coste: **0 €**. No se ha descargado ni instalado nada. **Ningún agente ha abierto Unity** (ADR 0005). Las pruebas de .NET, la compilación contra firmas mínimas, la simulación sin interfaz y Blender sin interfaz no validan nada en Unity.
 
 Los identificadores P3-06, P3-07 y P3-08 no están en `docs/BACKLOG.json`; la especificación vino en el encargo de la sesión.
 
@@ -50,8 +50,8 @@ Los identificadores P3-06, P3-07 y P3-08 no están en `docs/BACKLOG.json`; la es
 Para regenerar, desde la raíz:
 
 ```
-C:\Users\34659\Herramientas\blender-5.3.1-windows-x64\blender.exe -b --factory-startup -P tools/blender/casa_aragonesa.py -- --sin-render
-C:\Users\34659\Herramientas\blender-5.3.1-windows-x64\blender.exe -b --factory-startup -P tools/blender/utileria_aragonesa.py
+C:\Users\<usuario>\Herramientas\blender-5.3.1-windows-x64\blender.exe -b --factory-startup -P tools/blender/casa_aragonesa.py -- --sin-render
+C:\Users\<usuario>\Herramientas\blender-5.3.1-windows-x64\blender.exe -b --factory-startup -P tools/blender/utileria_aragonesa.py
 py -I tools/plano_escenario.py game/Assets/StreamingAssets/Scenarios/tramo_utileria_aragonesa.scenario docs/evidence/p3-utileria/plano_tramo_utileria.png 8
 ```
 
@@ -109,7 +109,7 @@ Los bots usan la utilería como cobertura (de 28,6 a 35,7 % de decisiones a cubi
 
 ## Qué mirar en Unity
 
-Abre **`C:\Users\34659\Documents\Frente1936-p3-utileria\game`** en Unity 6000.3.23f1 (o la candidata que reúna las ramas, si existe). Deja que importe los ocho FBX nuevos y comprueba que Console no da errores. Desactiva **Gizmos**.
+Abre **`C:\Users\<usuario>\Documents\Frente1936-p3-utileria\game`** en Unity 6000.3.23f1 (o la candidata que reúna las ramas, si existe). Deja que importe los ocho FBX nuevos y comprueba que Console no da errores. Desactiva **Gizmos**.
 
 Partida personalizada → Conquista → mapa **«Tramo con utilería aragonesa (P3-08)»**.
 

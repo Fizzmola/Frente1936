@@ -1,6 +1,6 @@
 # P4-01 · Plano de trabajo de La Vega (rama `task/P4-01-plano-vega`, desde `5a487a6`)
 
-Fecha: 22-12-2026. Copia `C:\Users\34659\Documents\Frente1936-p4-plano-vega`. Un commit local por cambio. Sin push y sin integrar en develop. Coste: **0 €**. No se ha descargado ni instalado nada. **Ningún agente ha abierto Unity** (ADR 0005). Los planos se generan desde los datos y **no son capturas de Unity**. Es un plano de trabajo y no sustituye al pueblo definitivo, que tiene su propia fase.
+Fecha: 22-12-2026. Copia `C:\Users\<usuario>\Documents\Frente1936-p4-plano-vega`. Un commit local por cambio. Sin push y sin integrar en develop. Coste: **0 €**. No se ha descargado ni instalado nada. **Ningún agente ha abierto Unity** (ADR 0005). Los planos se generan desde los datos y **no son capturas de Unity**. Es un plano de trabajo y no sustituye al pueblo definitivo, que tiene su propia fase.
 
 ## Commits
 

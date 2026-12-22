@@ -93,7 +93,7 @@ No se ha tocado Python, así que no se ha ejecutado `py -m unittest discover -s 
 
 ## Cómo llegar al mapa en Unity
 
-1. Abre en Unity Hub la carpeta **`C:\Users\34659\Documents\Frente1936-l0-mapa-plano\game`**, o la candidata que reúna esta rama. Espera a que importe y comprueba que la consola no da errores.
+1. Abre en Unity Hub la carpeta **`C:\Users\<usuario>\Documents\Frente1936-l0-mapa-plano\game`**, o la candidata que reúna esta rama. Espera a que importe y comprueba que la consola no da errores.
 2. Pulsa Play. En el menú principal, entra en **Campo de entrenamiento**.
 3. Pulsa **«Campo de pruebas plano (L0)»**, el tercer botón. Apareces en la línea de tiro (x 80), con la galería al este y la pista detrás, al oeste.
 4. Pulsa **F** (Observar la batalla; mira la tecla en Ajustes si la cambiaste) para pasar a la cámara libre. Después:

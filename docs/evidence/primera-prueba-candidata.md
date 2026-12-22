@@ -1,6 +1,6 @@
 # Primera prueba en Unity · rama `task/galeria-jugable`
 
-Proyecto: `C:\Users\34659\Documents\Frente1936-candidata-2\game` (Unity 6000.3.23f1).
+Proyecto: `C:\Users\<usuario>\Documents\Frente1936-candidata-2\game` (Unity 6000.3.23f1).
 Nadie ha pulsado Play en esta rama todavía (ADR 0005). Esta hoja ordena qué mirar primero y cómo salir de cada fallo.
 
 ## Qué reúne la rama

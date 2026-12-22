@@ -67,7 +67,7 @@ Fecha: 20-12-2026. Rama: `task/vega-casas-rehechas`, sobre `e805f86` (`task/vega
 
 ## Ruta de Play
 
-Abre `C:\Users\34659\Documents\Frente1936-vega\game` en Unity 6000.3.23f1, en la Conquista de la Vega.
+Abre `C:\Users\<usuario>\Documents\Frente1936-vega\game` en Unity 6000.3.23f1, en la Conquista de la Vega.
 
 1. **F7, vista general:** la silueta con casas de una y dos plantas, la iglesia y el ayuntamiento por encima. Los tejados no deben tener aristas inclinadas.
 2. **Era, desde la base oeste:** las casas (58, 84) y (60, 59) asentadas en sus terrazas, con zócalo visible en el lado bajo y aleros horizontales.

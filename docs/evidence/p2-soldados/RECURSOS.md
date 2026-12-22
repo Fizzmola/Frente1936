@@ -54,7 +54,7 @@ Licencias según `docs/ASSET_LICENSES.md`. No se han vuelto a verificar en líne
 | Nombre | Soldado de referencia low-poly (P2-09/P2-10) |
 | Autor | Proyecto Frente 1936. Lo genera el script `tools/blender/soldado_referencia.py`, escrito por un agente de Claude Code en esta rama |
 | Fuente | El propio script. **No parte de ningún modelo, rig, textura ni animación externos**, ni de otros juegos |
-| Herramienta | Blender 5.3.1 (`C:\Users\34659\Herramientas\blender-5.3.1-windows-x64\blender.exe`), en modo `-b` |
+| Herramienta | Blender 5.3.1 (`C:\Users\<usuario>\Herramientas\blender-5.3.1-windows-x64\blender.exe`), en modo `-b` |
 | Licencia | Sin licencia de terceros, porque es una creación propia. El repositorio **no tiene archivo `LICENSE`**: la licencia de distribución del proyecto la decide el usuario y aquí no se inventa |
 | Fecha | 22-12-2026 |
 | Archivos | `art/soldados/SoldadoReferencia.blend`, `game/Assets/Art/Soldados/SoldadoReferencia.fbx`, `docs/evidence/p2-soldados/render_*.png`, `hoja_clips.png` |

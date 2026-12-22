@@ -1,6 +1,6 @@
 # P3 · Casas de La Vega (rama `task/P3-casas-vega`, desde `d45392d`)
 
-Fecha: 22-12-2026. Copia `C:\Users\34659\Documents\Frente1936-p3-casas`. Un commit local por paso. Sin push, sin integrar en develop. Coste: **0 €**. No se ha descargado ni instalado nada. **Ningún agente ha abierto Unity** (ADR 0005). Las pruebas de .NET, la compilación contra firmas mínimas, la simulación sin interfaz y Blender sin interfaz no validan nada en Unity.
+Fecha: 22-12-2026. Copia `C:\Users\<usuario>\Documents\Frente1936-p3-casas`. Un commit local por paso. Sin push, sin integrar en develop. Coste: **0 €**. No se ha descargado ni instalado nada. **Ningún agente ha abierto Unity** (ADR 0005). Las pruebas de .NET, la compilación contra firmas mínimas, la simulación sin interfaz y Blender sin interfaz no validan nada en Unity.
 
 ## Commits
 
@@ -34,7 +34,7 @@ Fecha: 22-12-2026. Copia `C:\Users\34659\Documents\Frente1936-p3-casas`. Un comm
 | Escenario del tramo | `game/Assets/StreamingAssets/Scenarios/tramo_casa_aragonesa.scenario` |
 | Código de Unity | `game/Assets/Scripts/BattlefieldView.Aragonesa.cs` (+ ganchos en `BattlefieldView.cs` y `BattlefieldView.Scenario.cs`) |
 
-Para regenerar todo: `C:\Users\34659\Herramientas\blender-5.3.1-windows-x64\blender.exe -b --factory-startup -P tools/blender/casa_aragonesa.py`. Tarda unos 6 s. Con `-- --sin-render` no rehace los PNG. El FBX va sin metadatos ni fecha. Ningún archivo generado guarda la carpeta del usuario.
+Para regenerar todo: `C:\Users\<usuario>\Herramientas\blender-5.3.1-windows-x64\blender.exe -b --factory-startup -P tools/blender/casa_aragonesa.py`. Tarda unos 6 s. Con `-- --sin-render` no rehace los PNG. El FBX va sin metadatos ni fecha. Ningún archivo generado guarda la carpeta del usuario.
 
 ## Salida real de las comprobaciones (en `589fe75`)
 
@@ -69,7 +69,7 @@ Todas las partidas terminan con motivo.
 
 ## Qué mirar en Unity
 
-Abre **`C:\Users\34659\Documents\Frente1936-p3-casas\game`** en Unity 6000.3.23f1 (o la candidata que reúna las ramas, si existe). Deja que importe los tres FBX y comprueba que Console no da errores. Desactiva **Gizmos**.
+Abre **`C:\Users\<usuario>\Documents\Frente1936-p3-casas\game`** en Unity 6000.3.23f1 (o la candidata que reúna las ramas, si existe). Deja que importe los tres FBX y comprueba que Console no da errores. Desactiva **Gizmos**.
 
 **Tramo de la casa:** Partida personalizada → Conquista → mapa **«Tramo de calle aragonesa (P3)»**.
 

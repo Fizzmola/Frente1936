@@ -61,7 +61,7 @@ Fecha: 20-12-2026. Rama: `task/vega-mapa-completo`, sobre el pase visual del usu
 
 ## Ruta corta de Play (para capturas comparables)
 
-Abre `C:\Users\34659\Documents\Frente1936-vega\game` en Unity 6000.3.23f1. Usa la Conquista de la Vega para las vistas y la Ofensiva (botón JUGAR) para las fases.
+Abre `C:\Users\<usuario>\Documents\Frente1936-vega\game` en Unity 6000.3.23f1. Usa la Conquista de la Vega para las vistas y la Ofensiva (botón JUGAR) para las fases.
 
 | # | Punto | Cámara | Qué comparar |
 |---|---|---|---|

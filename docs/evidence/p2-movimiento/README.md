@@ -1,6 +1,6 @@
 # P2 · Línea B · Movimiento (P2-07 y P2-12)
 
-Rama `task/P2-movimiento`, creada desde `d45392d`. Carpeta de Unity: `C:\Users\34659\Documents\Frente1936-p2-movimiento\game`.
+Rama `task/P2-movimiento`, creada desde `d45392d`. Carpeta de Unity: `C:\Users\<usuario>\Documents\Frente1936-p2-movimiento\game`.
 
 Según el ADR 0005, aquí no se ha ejecutado Unity. Lo comprobado son las pruebas del núcleo (`dotnet test`), la compilación de `game/` contra firmas mínimas (`tests/Unity.CompileCheck`) y las baterías sin interfaz. **Eso no valida nada en Unity**: todo lo visual queda pendiente para Play.
 

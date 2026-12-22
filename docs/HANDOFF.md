@@ -14,7 +14,7 @@
 - **Anterior: F03-041, atascos de la Vega.** Puertas transitables en la rejilla, fachadas cerradas macizas, coberturas sin amontonarse; atasco Conquista 6,3 % y Ofensiva 9,1 %, ambas 3–3 en 6 semillas. [Detalle](evidence/f03-041-atascos-vega.md).
 - **Anterior: F03-040, CANDIDATA.** Vega en Ofensiva, combate, escuadras y dos armas. Implementada y probada en .NET; **pendiente de Unity**.
   - **Rama:** `task/F03-040-candidata-enlisted`, desde `286da36`. El commit de referencia es el último de la rama.
-  - **Para jugarla:** abre `C:\Users\34659\Documents\Frente1936-vega\game`. El menú debe decir **Alfa 0.5.0 · CANDIDATA F03-040**.
+  - **Para jugarla:** abre `C:\Users\<usuario>\Documents\Frente1936-vega\game`. El menú debe decir **Alfa 0.5.0 · CANDIDATA F03-040**.
   - **Evidencia, resultados y ruta en Unity:** [f03-040-candidata.md](evidence/f03-040-candidata.md).
   - **Pruebas:** 168/168, CompileCheck 0 avisos. Seis pruebas dirigidas en `CandidateTests.cs`. Batallas cortas: Conquista 2–1 y Ofensiva 1–2, con atasco del 12 al 15 %.
   - **Decisiones:** la escopeta es solo del jugador; las casas sin función son fachadas cerradas; las apariciones nunca caen dentro de una casa (cambio del núcleo).
