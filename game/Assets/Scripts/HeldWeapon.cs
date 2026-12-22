@@ -56,6 +56,9 @@ namespace Frente.Game
         private float throwAt = -10f;
         private const float ThrowSeconds = 0.5f;
 
+        /// <summary>P2-05: el arma en primera persona está a la vista y dibuja su propio fogonazo.</summary>
+        public bool Visible { get { return holder != null && holder.gameObject.activeSelf; } }
+
         public void Setup(GameSession owner, CameraRig cameraRig)
         {
             session = owner;
