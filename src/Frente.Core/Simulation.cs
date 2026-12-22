@@ -767,6 +767,15 @@ namespace Frente.Core
                 if (!Collides(nx, s.Y)) s.X = nx;
                 if (!Collides(s.X, ny)) s.Y = ny;
                 if (s.X == startX && s.Y == startY) SlideAlongTruck(s, intent.MoveX / length * step, intent.MoveY / length * step);
+                if (s.X == startX && s.Y == startY)
+                {
+                    double[] slide = World.Slide(s.X, s.Y, intent.MoveX / length * step, intent.MoveY / length * step);
+                    if (slide != null && !Collides(s.X + slide[0], s.Y + slide[1]))
+                    {
+                        s.X += slide[0];
+                        s.Y += slide[1];
+                    }
+                }
             }
             double mx = s.X - startX;
             double my = s.Y - startY;

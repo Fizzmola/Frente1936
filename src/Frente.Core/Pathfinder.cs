@@ -63,7 +63,11 @@ namespace Frente.Core
                         if (!Free(next)) continue;
                         bool diagonal = dx != 0 && dy != 0;
                         // Sin cortar esquinas.
-                        if (diagonal && (!Free(cy * columns + nx) || !Free(ny * columns + cx))) continue;
+                        if (!truck && world.Fine)
+                        {
+                            if (!world.Linked(current, dx * mirror, dy * mirror)) continue;
+                        }
+                        else if (diagonal && (!Free(cy * columns + nx) || !Free(ny * columns + cx))) continue;
                         // Cruzar calle abierta cuesta más que ir pegado a las fachadas (F02-013).
                         double g = cost[current] + (diagonal ? 1.41421356 : 1.0) * (!truck && world.IsStreet(next) ? StreetCost : 1.0);
                         if (stamp[next] != search || g < cost[next] - 1e-9) Open(next, current, g, goal);

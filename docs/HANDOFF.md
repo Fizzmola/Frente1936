@@ -2,6 +2,8 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
+- **Arén real, mapa nuevo. CANDIDATA** en `task/mapa-aren-real` (sobre `c7a1857`): el casco con plantas, calles y relieve medidos. Verificado en .NET y en Unity con capturas; pendiente el recorrido a mano. [Detalle](evidence/aren-real.md).
+
 - **Vega, rutas e interiores de escala multijugador.** Continuación local sobre F03-044. Dos flanqueos y tres interiores transitables. Pendiente el recorrido visual en Play. [Detalle](VEGA_RECORRIDO.md#segunda-pasada--calles-e-interiores-de-escala-multijugador).
 
 - **Pase visual de la Vega completa.** Era, Plaza, Ronda, Huerta, corrales y accesos en Conquista y Ofensiva. Verificados .NET y ensamblados de Unity 6000.3.23f1. Pendiente el recorrido visual en Play. [Detalle](VEGA_RECORRIDO.md#pase-visual-de-la-vega-completa).

@@ -1,0 +1,39 @@
+# Generado por tools/escenario_aren_real.py: no editar a mano.
+# Plantas, pisos, año y vía pública: Dirección General del Catastro. Relieve: MDT, CC BY 4.0 ign.es.
+# Calles y caminos: © colaboradores de OpenStreetMap, ODbL.
+version 1
+name Arén real 32 contra 32
+map Arén (pueblo real)
+about El casco de Arén con sus calles, plantas y cuestas verdaderas, 420 x 270 m.
+about Sin los edificios que el Catastro fecha después de 1936. Fachadas, puertas e interiores son inventados;
+about la batalla también: no representa un combate documentado.
+feature Callejones de 2 y 3 m, travesías y plazas en su sitio
+feature 26 edificios en los que se entra, con la iglesia
+feature Ladera real: 113 m de desnivel
+feature F6 Plaza de la Iglesia · F7 Vista aérea
+size 420 270
+side 0 Republicanos
+side 1 Nacionales
+base 10 410
+include aren_real_relieve.inc
+include aren_real_casco.inc
+sector Poniente 81 85.5 12
+sector Cruce 155.5 124.5 11
+sector Mayor 205 105 11
+sector Iglesia 309 181 13
+sector Sol 372 229 13
+landmark 309 177 Plaza de la Iglesia
+landmark 205 103 Plaza Mayor
+landmark 281 162 Iglesia de San Martín
+camera Plaza 323 182 1.7 250 -8
+camera General 265 264 95 180 32
+squadsize 8
+squad officer support rifle rifle rifle rifle medic assault
+squadvariant officer support rifle rifle rifle rifle engineer rifle
+squadvariant officer support rifle rifle rifle rifle medic assault
+squadvariant officer support rifle rifle rifle rifle sniper rifle
+fieldkits
+mode conquest
+minutes 20
+force 0 32 200
+force 1 32 200

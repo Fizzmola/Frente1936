@@ -12,6 +12,7 @@ Cada `.scenario` de `game/Assets/StreamingAssets/Scenarios/` aparece solo en el 
 | `offensive_32` | Ofensiva en tres fases |
 | `assault_10` | Asalto: una sola fase |
 | `aren` | Arén, diseño provisional no histórico: río, relieve, cinco sectores y tres puentes. Su planta compartida es `aren_layout.inc` |
+| `aren_real` | El casco de Arén con calles, plantas y relieve medidos, 420 × 270 m. Conquista 32 contra 32. Generado por `tools/escenario_aren_real.py`: no se edita a mano. [Detalle](evidence/aren-real.md) |
 
 ## Plantas compartidas
 
@@ -34,6 +35,23 @@ Un puente debe cruzar el cauce longitudinalmente y compartir una franja transita
 `steps` declara un atajo peatonal de escalones o pasaje estrecho fuera de un río: bloquea la rejilla y el cuerpo del camión, pero no el del soldado. No crea agua ni abre un cauce. Se dibuja siguiendo el relieve compartido. `beds` marca bancales agrícolas.
 
 Campo de pruebas (L0-01, `campo_de_pruebas.scenario`): `marca` es una franja de cal en el suelo, sin cuerpo. `muro` va sobre un `wall` y `parapeto`, `escalon` y `ventana` sobre un `cover`; el escenario se rechaza si no coinciden. Unity los dibuja con las alturas fijas de `FlatRange` (`src/Frente.Core/Scenario.cs`): muro 2,4 m, parapeto 1,0 m, escalón 0,5 m y ventana con alféizar a 0,9 m y dintel a 2,1 m. Un escenario con alguna de estas piezas se dibuja despejado, sin camino entre sectores, matorral ni cráteres.
+
+## Pueblos con plantas reales
+
+Para edificios girados o de contorno irregular. Los puntos van en metros, `x y x y…`, y no se combinan con `symmetry`.
+
+| Orden | Significado |
+|---|---|
+| `solar estilo alero x y…` | Edificio macizo. Estilos: `mamposteria`, `revoco`, `ocre`, `blanco`, `silleria`, `campanario` y `corral`. `alero` es la altura sobre el punto más bajo del terreno |
+| `casa estilo alero lado@metros x y…` | Edificio en el que se entra: puerta de 1,9 m en ese lado, a esos metros de su esquina. El suelo se allana solo |
+| `pasadizo estilo alero x y…` | Paso cubierto: se dibuja encima de la calle y no estorba |
+| `tapia alto x y…` | Muro por tramos. Desde 1,5 m tapa la vista |
+| `mueble clase x y ancho fondo giro` | `mesa`, `banco`, `cama`, `arcon`, `tonel`, `hogar`, `altar`, `fuente`, `carro` o `lena`. Da cobertura baja |
+| `arbol x y radio` | Solo se dibuja |
+| `cotas d d d…` | Una fila del relieve cada 2 m, en decímetros |
+| `firme metros clase…` | Una fila del suelo cada metro: 0 campo, 1 empedrado, 2 camino de tierra |
+
+Si a una puerta no se puede llegar andando, el escenario se rechaza y dice cuál.
 
 ## Órdenes
 

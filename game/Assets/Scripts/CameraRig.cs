@@ -512,6 +512,7 @@ namespace Frente.Game
             foreach (Obstacle o in world.Obstacles)
             {
                 if (o.Open || !o.Tall) continue;
+                if (o.Points != null && !o.Near(ex, ey, EaveMargin)) continue;
                 if (ex < o.X0 - EaveMargin || ex > o.X1 + EaveMargin || ey < o.Y0 - EaveMargin || ey > o.Y1 + EaveMargin) continue;
                 result.y = Mathf.Min(result.y, (float)world.Ground(ex, ey) + EaveCameraHeight);
             }
@@ -520,6 +521,10 @@ namespace Frente.Game
             foreach (House h in world.Houses)
             {
                 if (h.Inside(result.x, ry)) result.y = Mathf.Min(result.y, (float)world.Ground(result.x, ry) + 2.6f);
+            }
+            foreach (Planta p in world.Plantas)
+            {
+                if (p.Hollow && p.Contains(result.x, ry)) result.y = Mathf.Min(result.y, (float)world.Ground(result.x, ry) + 2.6f);
             }
             return result;
         }
