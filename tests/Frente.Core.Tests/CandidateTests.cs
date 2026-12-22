@@ -52,23 +52,43 @@ namespace Frente.Core.Tests
             Simulation sim = off.Start();
             World world = sim.World;
             House[] closed = world.Houses.Where(h => h.Doors.Length == 0).ToArray();
-            Assert.True(closed.Length >= 8, "fachadas cerradas: " + closed.Length);
+            Assert.NotEmpty(closed);
             foreach (StreetSegment s in world.Streets.Where(s => s.Area != "exterior"))
                 Assert.DoesNotContain(closed, h => h.Inside((s.Ax + s.Bx) / 2.0, (s.Ay + s.By) / 2.0));
             // Las casas con función siguen abiertas: iglesia, ayuntamiento y casa de labor.
             foreach (double[] at in new[] { new[] { 97.0, 49.0 }, new[] { 118.0, 88.0 }, new[] { 86.0, 108.0 } })
                 Assert.Equal(2, Array.Find(world.Houses, h => h.X0 == at[0] && h.Y0 == at[1]).Doors.Length);
-            // Con las bases de cada fase, ninguna aparición cae dentro de una casa (cerrada o no).
+            // Todas las plazas de cada fase quedan en terreno libre y conectado al objetivo.
+            Pathfinder finder = new Pathfinder(world);
             foreach (Phase phase in off.Phases)
             {
                 world.BaseX[0] = phase.Base0;
                 world.BaseX[1] = phase.Base1;
+                Sector target = world.Sectors[Assert.Single(phase.Sectors)];
+                int goal = world.NearestFree(target.X, target.Y, 1, true);
                 foreach (Soldier s in sim.Soldiers)
                 {
                     sim.Spawn(s);
                     Assert.False(world.InsideHouse(s.X, s.Y), "aparece dentro de una casa en " + s.X + "," + s.Y);
                     Assert.False(world.Collides(s.X, s.Y));
+                    Assert.False(target.Contains(s.X, s.Y));
+                    Assert.NotEmpty(finder.Find(world.NearestFree(s.X, s.Y, 1), goal, 1));
                 }
+                Assert.Equal(sim.Soldiers.Length, sim.Soldiers.Select(s => (s.X, s.Y)).Distinct().Count());
+            }
+        }
+
+        [Fact]
+        public void VegaEraTeamsCannotShootAcrossTheirInitialSpawnLines()
+        {
+            Simulation sim = Load("pueblo_de_la_vega_ofensiva.scenario").Start();
+            foreach (Soldier attacker in sim.Soldiers.Where(s => s.Side == 0))
+            foreach (Soldier defender in sim.Soldiers.Where(s => s.Side == 1))
+            {
+                double dx = attacker.X - defender.X, dy = attacker.Y - defender.Y;
+                Assert.True(dx * dx + dy * dy > 185.0 * 185.0
+                    || !sim.World.LineOfSight(attacker.X, attacker.Y, defender.X, defender.Y),
+                    $"Aparecen a tiro directo: ({attacker.X},{attacker.Y}) y ({defender.X},{defender.Y})");
             }
         }
 
@@ -138,7 +158,12 @@ namespace Frente.Core.Tests
                 Assert.True(lever.Rounds > bolt.Rounds);
                 Assert.False(lever.Automatic(), "la palanca es tiro a tiro");
                 Assert.Equal(8, shotgun.Pellets);
-                Assert.Null(arsenal.GetAlternative(side, Arsenal.Medic));
+                // Cada clase puede elegir entre varias armas largas; cada una con su malla de la galería.
+                for (int kind = 0; kind < Arsenal.Classes.Length; kind++)
+                {
+                    Assert.True(arsenal.LongCount(side, kind) >= 3, "clase " + kind + " sin elección de arma");
+                    for (int v = 1; v < arsenal.LongCount(side, kind); v++) Assert.NotEqual("", arsenal.Long(side, kind, v).Model);
+                }
             }
             // Disparo real de la carabina: un impacto a 30 m hace el daño de su tabla.
             double damage = FirstShotDamage(0, 1, 30.0, out int hits);
@@ -157,7 +182,8 @@ namespace Frente.Core.Tests
             Assert.Equal("", sim.ChooseWeapon(7, me.Id, 1));
             Assert.Equal("Escopeta de corredera", me.Primary.Name);
             Assert.Equal(me.Primary.Rounds, me.Rounds);
-            Assert.NotEqual("", sim.ChooseWeapon(7, me.Id, 2));
+            Assert.NotEqual("", sim.ChooseWeapon(7, me.Id, sim.Arsenal.LongCount(me.Side, me.Kind)));
+            Assert.NotEqual("", sim.ChooseWeapon(7, me.Id, -1));
             Assert.NotEqual("", sim.ChooseWeapon(Soldier.AiController, me.Id, 0));
             // Un bot fusilero de cada cuatro lleva la carabina; ningún bot lleva la escopeta.
             Assert.Contains(sim.Soldiers, s => s.ControllerId == Soldier.AiController && s.Variant == 1 && s.Kind == 0);

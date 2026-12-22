@@ -1,0 +1,34 @@
+﻿semilla;ganador;segundos;motivo;bajas;disparos;acierto%;atasco%;cubierto%;cambios_min_bot;sectores_perdidos;respuestas;respuesta_s;margen%;lider_mitad_gana%;remontada%;vuelcos;cambios_sector;huella
+57;0;706;sin combatientes ni refuerzos;343;3952;22;3;31;17;4;4;2;7;0;100;1;11;-2106238287242324661
+58;0;598;sin combatientes ni refuerzos;321;3547;22;3;31;17;8;8;18;22;0;100;2;19;-5062758748348781619
+59;0;960;fin del tiempo;244;2757;22;8;32;12;2;1;0;60;100;0;0;7;8152783650367104182
+60;1;643;sin combatientes ni refuerzos;315;3414;24;3;31;16;6;6;31;20;100;0;0;15;7177295455227353460
+61;1;567;sin combatientes ni refuerzos;292;3179;22;3;33;17;5;5;27;35;100;0;0;13;7345798164043219319
+62;1;593;sin combatientes ni refuerzos;299;3395;22;3;31;17;2;2;75;34;100;0;0;7;-1399975672209537820
+destrucción: cambios de estado 0 · reparaciones 0
+munición: cajas 57 · cargadores de caja 317 · recogidos de caídos 575 · intentos sin reserva 0
+victorias bando 0: 3 · bando 1: 3 · empates: 0
+calle (s por bot y minuto): 9.61 · expuesto en calle: 5.25
+vendajes por partida: de sanitario a otro 7.3 · propios 65.7
+granadas por partida: 2.5 · heridos por granada: 3.3 · de ellos propios: 0.0
+barricadas rotas por partida: 0.00 · rehechas: 0.00 · en el hueco abierto (s por bot y minuto): 0.000
+camión por partida: decididos 0.00 · salen 0.00 · llegan 0.00 · cortados 0.00 · anulados al subir 0.00 · soldados llevados 0.00 · marchas atrás 0.00 · vueltas a base 0.00
+dentro de casas (s por bot y minuto): 1.36
+saltos bajo amenaza cubiertos por la otra mitad: 68 % de 144746
+vueltas atras (A, B, A): 42 % de los cambios · rápidas (menos de 2 s en B): 24 %
+cambio Hold -> Advance: 15 %
+cambio Advance -> TakeCover: 10 %
+cambio TakeCover -> Hold: 9 %
+cambio Advance -> Hold: 8 %
+cambio TakeCover -> Advance: 7 %
+cambio Advance -> Engage: 7 %
+cambio Hold -> TakeCover: 5 %
+cambio Engage -> Advance: 5 %
+cambio Engage -> TakeCover: 4 %
+cambio Withdraw -> Hold: 3 %
+vuelta rápida Hold -> Advance -> Hold: 3 %
+vuelta rápida Hold -> TakeCover -> Hold: 3 %
+vuelta rápida Advance -> TakeCover -> Advance: 3 %
+vuelta rápida TakeCover -> Hold -> TakeCover: 2 %
+vuelta rápida TakeCover -> Advance -> TakeCover: 2 %
+vuelta rápida Advance -> Hold -> Advance: 2 %

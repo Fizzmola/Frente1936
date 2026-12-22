@@ -1,5 +1,17 @@
 # Registro de recursos externos
 
+## `paisaje-rural-kayque-rotondo` — caminos y parcelas de Pueblo Mediterráneo
+
+- **Autor:** Kayque Rotondo (kkyqr). **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). [Repositorio original y catálogo de modelos](https://github.com/kayquer/nature-countryside-low-poly-3d-models).
+- **Origen:** archivo de la rama `main` descargado de GitHub, SHA-256 `177310e643187ae246ea94645d7dd0928de7eb3f0a2496791a25cb9ae32ad091`. Se cotejaron el `LICENSE` del archivo y las fichas del catálogo.
+- **Uso:** 18 modelos y 63 colocaciones. Seis fachadas y dos tapias aprovechan las huellas existentes. El resto de los edificios, los troncos y las rocas forman paisaje fuera del terreno jugable. Los arbustos bajos y los juncos de la acequia son decorativos. `tools/importar_paisaje_rural.mjs` enumera las piezas y sus posiciones, las reúne por textura y conserva colores por vértice, normales y UV.
+
+## `pueblo-mediterraneo` — casco de cal, plaza y molino
+
+- **Autor:** 3D Assets. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). [Ficha original](https://3dassets.dev/packs/greek-island-village-and-harbour).
+- **Fuente:** [GLB de la escena montada](https://cdn.3dassets.dev/assets/37122/v1/model.glb). SHA-256 `92edd6a0de0747853ecd2eba6c1510c6ecafd0e2a25b25010795817294c971f5`.
+- **Archivos importados:** `game/Assets/Resources/PuebloMediterraneo/`. El conversor `tools/importar_pueblo_mediterraneo.mjs` conserva el adoquín de la plaza, centra la capilla, lleva el molino al norte y coloca caseríos y olivos en los accesos. Retira el puerto y los barcos. Fija las poses, conserva las normales y UV, convierte las tres texturas a PNG y exporta las huellas peatonales al escenario. Los caminos rurales y las casas de labor son parte de Frente 1936.
+
 ## `kenney-survival-box` — caja de madera y paleta
 
 - **Autor:** Kenney. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). Atribución voluntaria, registrada aquí.
@@ -218,3 +230,17 @@ Proceden de las dos fuentes CC0 ya registradas arriba: `free-firearm-sound-libra
 | `ShellIn.wav` | `5d6dce4489209ba6f3f995ecc72c74493ed96c8f804c0a49cb9ab5cb07f33117` |
 
 **Aproximación:** ni la escopeta ni la carabina de palanca son armas documentadas de un bando concreto en 1936. Son invenciones jugables con sonido de modelos de la época (1912 y 1894). Los modelos 3D están hechos por código en `Gunsmith`, sin recursos externos.
+
+## `edificios-rurales` — doce edificios de diseño propio
+
+- **Autoría:** modelos originales del proyecto, generados por código con `tools/blender/edificios_rurales.py`. No parten de modelos de terceros.
+- **Archivos:** `art/edificios_rurales/*.blend` y `game/Assets/Resources/Galeria/Edificios/Edificios_Rurales__*.fbx`: escuela, ermita, horno de pan, herrería, lavadero, palomar, bodega excavada, cuartel rural, masada con torre, transformador, paridera y fortín.
+- **Texturas:** las de `acabados-modelos` (siguiente ficha).
+- **Uso:** solo en la Galería. Son edificios genéricos, no reproducciones de lugares concretos. Pendiente comprobar el aspecto en Unity.
+
+## `acabados-modelos` — texturas de edificios, soldados y utilería
+
+- **Archivos:** `game/Assets/Resources/Acabados/*.jpg`, 14 texturas de 1024 × 1024 que se repiten sin costura. Las genera `tools/blender/acabados.py`; las carpetas `.fbm` de la Galería llevan copias.
+- **Diseño propio, calculadas por código sin imágenes ajenas:** `mamposteria`, `silleria`, `caliza`, `tierra`, `hormigon`, `balasto` y `paja`.
+- **Derivadas de Poly Haven (CC0 1.0), ya registradas en este documento:** `cal_blanca`, `cal_ocre`, `cal_rosada` y `cal_tierra` (de `PolyHavenPlaster`), `madera` (de `PolyHavenTimber`), `teja` (de `roof_09_diff_1k`) y `empedrado` (de `PolyHavenCobbles`). Se han corregido color y contraste, y en la madera se han regularizado las tablas.
+- **Uso:** Galería y casas aragonesas de la partida (`BattlefieldView.Aragonesa.cs`). Pendiente comprobar el aspecto en Unity.

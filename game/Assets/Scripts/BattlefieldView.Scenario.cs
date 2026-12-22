@@ -25,7 +25,7 @@ namespace Frente.Game
             }
         }
 
-        private void Water(Obstacle water)
+        private void Water(Obstacle water, bool irrigationChannel)
         {
             if (waterMaterial == null)
             {
@@ -34,8 +34,13 @@ namespace Frente.Game
             }
             // Los bordes de cada rectángulo bloqueante son también los bordes de la superficie visible.
             Vector3 center = session.ToWorld((water.X0 + water.X1) / 2.0, (water.Y0 + water.Y1) / 2.0);
-            center.y -= 0.85f;
+            center.y += irrigationChannel ? 0.006f : -0.85f;
             Static(Shapes.Cube, center, Quaternion.identity, new Vector3((float)(water.X1 - water.X0), 0.035f, (float)(water.Y1 - water.Y0)), waterMaterial);
+            if (!irrigationChannel) return;
+            Material bank = Paint(new Color(0.52f, 0.47f, 0.34f));
+            const double width = 0.28;
+            Slab(water.X0, water.Y0, water.X1, water.Y0 + width, -0.025f, 0.085f, bank);
+            Slab(water.X0, water.Y1 - width, water.X1, water.Y1, -0.025f, 0.085f, bank);
         }
 
         private bool DressingAt(double x, double y, string kind)
@@ -62,8 +67,19 @@ namespace Frente.Game
                 Bridge(world, d);
                 return;
             }
-            // El pozo de la Vega lo dibuja VegaWell sobre su cobertura; aquí no se duplica.
-            if (vegaPalette && d.Kind == "well") return;
+            // P3: la fuente y la utilería se colocan aquí; las casas, en el bucle de casas (AragoneseHouse).
+            if (IsAragoneseKind(d.Kind))
+            {
+                if (!IsAragoneseBuilding(d.Kind)) PlaceAragonese(d);
+                return;
+            }
+            // La Vega dibuja su pozo y sus bancales junto a las otras piezas de la Plaza y la Huerta.
+            if (vegaPalette && (d.Kind == "well" || d.Kind == "beds")) return;
+            if (IsFlatRangeKind(d.Kind))
+            {
+                FlatRangePiece(d);
+                return;
+            }
             if (d.Kind == "steps")
             {
                 // Escalones visuales estrechos para el atajo peatonal. La rejilla del núcleo

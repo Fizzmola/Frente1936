@@ -146,6 +146,28 @@ namespace Frente.Core
         private const int DecisionTicks = 4;
         private const int PerceptionTicks = 5;
 
+        /// <summary>
+        /// P2-07 · De tumbado a correr. Antes, al levantarse (Mayús con movimiento, Espacio, C o Z) el soldado
+        /// corría a 5,2 m/s en el mismo paso: 2,6 m en el primer medio segundo, mientras la vista aún lo
+        /// estaba levantando (BattlefieldView tarda 1/2,2 s). Cada regla se puede elegir para compararlas.
+        /// </summary>
+        public enum ProneRiseRule
+        {
+            /// <summary>Como antes de P2-07: se levanta y anda o corre en el mismo paso.</summary>
+            Original,
+            /// <summary>Variante B1: durante RiseTicks se mueve a la velocidad de tumbado y no corre.</summary>
+            Crawl,
+            /// <summary>Variante B2: durante RiseTicks la velocidad sube en rampa desde la de tumbado hasta la pedida.</summary>
+            Ramp,
+        }
+
+        /// <summary>0,45 s: lo que tarda la vista en poner de pie a un soldado tumbado.</summary>
+        public const int RiseTicks = 9;
+        /// <summary>Regla de toda partida nueva. Para comparar en Unity, cambia este valor.</summary>
+        public const ProneRiseRule DefaultProneRise = ProneRiseRule.Crawl;
+        /// <summary>Regla de esta partida. No se guarda: es una opción de prueba.</summary>
+        public ProneRiseRule ProneRise = DefaultProneRise;
+
         public readonly World World;
         public readonly Soldier[] Soldiers;
         public readonly Squad[] Squads;
@@ -208,11 +230,17 @@ namespace Frente.Core
             lossTick = new int[world.Sectors.Length];
             lossSide = new int[world.Sectors.Length];
             for (int i = 0; i < lossTick.Length; i++) lossTick[i] = -1;
+            // P1 · Era: el despliegue inicial ya usa el punto de aparición de la primera fase.
+            foreach (Rule rule in rules)
+            {
+                if (rule is OffensiveRule) Offensive = (OffensiveRule)rule;
+            }
             foreach (Soldier s in Soldiers) Spawn(s);
             foreach (Squad q in Squads) q.Update(World, 0);
             // Cada partida abre con flancos distintos.
             foreach (Squad q in Squads) q.Flanking = rng.NextDouble() < 0.5;
             foreach (Rule rule in rules) rule.Begin(this);
+            if (Offensive != null && config.Garrison > 0) Garrison(config.Garrison);
             Park(false);
             replan = true;
         }
@@ -358,6 +386,8 @@ namespace Frente.Core
             s.Intent.Supply = s.Intent.Supply || wanted.Supply;
             s.Intent.Drive = wanted.Drive;
             s.Intent.Turn = wanted.Turn;
+            s.Intent.HasAimSlope = wanted.HasAimSlope;
+            s.Intent.AimSlope = wanted.AimSlope;
             // El lanzamiento es una pulsación: se guarda hasta el siguiente paso aunque lleguen más intenciones.
             s.Intent.Throw = s.Intent.Throw || wanted.Throw;
             if (wanted.Throw) s.Intent.ThrowDistance = wanted.ThrowDistance;
@@ -590,6 +620,7 @@ namespace Frente.Core
             double oldX = s.Mind.ProgressX;
             double oldY = s.Mind.ProgressY;
             int oldTick = s.Mind.ProgressTick;
+            s.Mind.Settled = false;
             brain.Decide(s, view);
             Metrics.Decisions++;
             foreach (House h in World.Houses)
@@ -639,7 +670,8 @@ namespace Frente.Core
                 Metrics.TravelDecisions++;
                 double dx = s.X - oldX;
                 double dy = s.Y - oldY;
-                if (s.Mind.ProgressTick != oldTick && Tick - oldTick < 60 && dx * dx + dy * dy < 0.64)
+                // P1 · Plaza: quien ya está en su destino espera, no está atascado.
+                if (s.Mind.ProgressTick != oldTick && Tick - oldTick < 60 && dx * dx + dy * dy < 0.64 && !s.Mind.Settled)
                 {
                     Metrics.StuckDecisions += 40 / DecisionTicks;
                     if (StuckSample != null) StuckSample(s);
@@ -686,7 +718,7 @@ namespace Frente.Core
             if (intent.Jump)
             {
                 intent.Jump = false;
-                if (s.ControllerId != Soldier.AiController) TryJump(s, intent.MoveX, intent.MoveY);
+                if (s.ControllerId != Soldier.AiController) TryJump(s, intent.MoveX, intent.MoveY, intent.Crouch || s.Crouched);
             }
             if (s.Riding >= 0)
             {
@@ -702,10 +734,23 @@ namespace Frente.Core
 
             double length = Math.Sqrt(intent.MoveX * intent.MoveX + intent.MoveY * intent.MoveY);
             // Solo un jugador se tumba por ahora; la IA aún no sabe decidir cuándo conviene.
+            bool wasProne = s.Prone;
             s.Prone = intent.Prone && s.ControllerId != Soldier.AiController;
+            if (wasProne && !s.Prone) s.RiseTick = Tick;
             s.Crouched = (intent.Crouch || s.Prone) && !Airborne(s);
-            bool running = intent.Run && !s.Crouched && !s.Winded;
-            double limit = s.Prone ? 0.7 : s.Crouched ? 1.5 : running ? 5.2 : 3.0;
+            bool crouchedForSpeed = CrouchedForSpeed(s);
+            bool running = intent.Run && !crouchedForSpeed && !s.Winded;
+            double limit = s.Prone ? 0.7 : crouchedForSpeed ? 1.5 : running ? 5.2 : 3.0;
+            int rising = Tick - s.RiseTick;
+            if (!s.Prone && rising < RiseTicks && ProneRise != ProneRiseRule.Original)
+            {
+                if (ProneRise == ProneRiseRule.Ramp) limit = 0.7 + (limit - 0.7) * (rising + 1.0) / RiseTicks;
+                else
+                {
+                    running = false;
+                    limit = 0.7;
+                }
+            }
             bool aiming = intent.Aim && !running && s.ReloadUntil == 0;
             if (aiming) limit = Math.Min(limit, 1.4);
             double startX = s.X;
@@ -1327,7 +1372,7 @@ namespace Frente.Core
                     double width = t.Prone ? 0.2 : t.Crouched ? 0.28 : 0.38;
                     // Acertar a quien corre es más difícil cuanto más lejos está.
                     if (t.Speed > 2.0) width *= Math.Max(0.35, 1.0 - along / 70.0);
-                    if (across < width && along < nearest)
+                    if (across < width && along < nearest && PassesAtBodyHeight(shooter, t, along))
                     {
                         nearest = along;
                         victim = t;
@@ -1336,7 +1381,7 @@ namespace Frente.Core
                 if (pellet == 0)
                 {
                     perception.Hear(shooter, Soldiers, Tick);
-                    double reach = victim != null ? nearest : World.Reach(shooter.X, shooter.Y, ux, uy, scoped ? maxRange : 90.0);
+                    double reach = victim != null ? nearest : GroundReach(shooter, World.Reach(shooter.X, shooter.Y, ux, uy, scoped ? maxRange : 90.0));
                     Events.Add(new GameEvent(Tick, GameEvent.Shot, shooter.Id, -1, shooter.X + ux * reach, shooter.Y + uy * reach));
                 }
                 if (victim == null) continue;
@@ -1358,7 +1403,11 @@ namespace Frente.Core
         private static int AiVariant(Arsenal arsenal, int side, int kind, int id)
         {
             if (arsenal.GetAlternative(side, kind) == null) return 0;
-            if (kind == 0) return id % 4 == 3 ? 1 : 0;
+            int n = arsenal.LongCount(side, kind);
+            // Algo de variedad visible en los bots con armas de su mismo papel; las escopetas siguen siendo del jugador.
+            if (kind == 0) return id % 4 == 3 ? 1 : (id % 8 == 1 && n > 3) ? 3 : 0;
+            if (kind == 1) return id % 3 == 2 && n > 2 ? 2 : 0;
+            if (kind == Arsenal.Assault) return id % 4 == 1 && n > 2 ? 2 : 0;
             // La escopeta es solo del jugador: un bot con ella cruza calles al descubierto para llegar a 25 m
             // (expuestos en calle 83,7 por mil frente al límite de 80 en el Pueblo de pruebas).
             return 0;
@@ -1372,7 +1421,7 @@ namespace Frente.Core
         {
             Soldier s = Soldiers[soldierId];
             if (controllerId == Soldier.AiController || s.ControllerId != controllerId) return "no controlas a ese soldado";
-            if (variant != 0 && (variant != 1 || arsenal.GetAlternative(s.Side, s.Kind) == null)) return "esa clase no tiene otra arma";
+            if (variant < 0 || variant >= arsenal.LongCount(s.Side, s.Kind)) return "esa clase no tiene esa arma";
             if (variant == s.Variant) return "";
             s.Variant = variant;
             s.Primary = arsenal.Long(s.Side, s.Kind, variant);
@@ -1440,6 +1489,18 @@ namespace Frente.Core
             s.Y = s.Side == 0 ? y : World.Height - y;
             // En el campo de entrenamiento, cada escuadra de blancos ocupa una distancia: 50, 100, 150 y 200 m.
             if (s.Side == dummySide) s.X = World.BaseX[0] + 50.0 * (1 + s.SquadIndex % 4) + offset;
+            // P1 · Era: la fase puede tener un punto de aparición propio para el bando; ahí aparece agrupado,
+            // una escuadra por fila, de espaldas al resto del mapa.
+            if (Offensive != null)
+            {
+                Phase phase = Offensive.Phases[Offensive.Current];
+                if (!double.IsNaN(phase.SpawnX[s.Side]))
+                {
+                    double back = phase.SpawnX[s.Side] < World.Width / 2.0 ? -1.0 : 1.0;
+                    s.X = phase.SpawnX[s.Side] + back * (s.SquadIndex % squads) * 2.5;
+                    s.Y = phase.SpawnY[s.Side] + (s.Member - 3.5) * 1.6;
+                }
+            }
             // F03-040: tampoco dentro de una casa: si no tiene puertas, no podría salir.
             if (World.Collides(s.X, s.Y) || World.InsideHouse(s.X, s.Y))
             {

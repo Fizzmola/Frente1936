@@ -1,0 +1,67 @@
+Diagnóstico de bots (P5-01), solo observa. Escenario pueblo_de_la_vega_ofensiva.scenario · semilla 58 · segundos 150–170 · bot ninguno · cada 10 s
+t_s;bot;bando;accion;motivo;desde_s;anterior;motivo_anterior;x;y;destino_x;destino_y;a_destino;ve;recuerda;objetivo;quieto_s;agrupados;orden;alerta
+160.0;0;0;Mantiene;mantiene su puesto;0.2;Se cubre;busca una posición protegida;39.7;64.3;39.0;65.0;-;0;7;44;0;10;escuadra 0.0 → Era (ataque);¡AGRUPADO con 10!
+160.0;1;0;Se cubre;busca una posición protegida;1.8;Investiga;comprueba la última posición conocida;38.5;66.9;39.0;65.0;2.0;0;7;44;0;7;escuadra 0.0 → Era (ataque);¡AGRUPADO con 7!
+160.0;2;0;Mantiene;mantiene su puesto;6.1;Suprime;cubre la última posición conocida;39.6;65.6;39.0;65.0;-;0;6;44;4;10;escuadra 0.0 → Era (ataque);¡AGRUPADO con 10!
+160.0;3;0;Se cubre;busca una posición protegida;0.7;Mantiene;mantiene su puesto;39.6;66.3;39.0;65.0;1.4;0;6;44;0;8;escuadra 0.0 → Era (ataque);¡AGRUPADO con 8!
+160.0;4;0;Se cubre;busca una posición protegida;0.8;Mantiene;mantiene su puesto;39.6;64.5;39.0;65.0;0.8;0;6;44;0;10;escuadra 0.0 → Era (ataque);¡AGRUPADO con 10!
+160.0;5;0;Mantiene;mantiene su puesto;0.6;Se cubre;busca una posición protegida;53.1;63.5;53.0;63.0;-;0;9;49;0;2;escuadra 0.0 → Era (ataque);
+160.0;6;0;Mantiene;mantiene su puesto;0.5;Avanza;avanza sin cobertura de los suyos;58.1;67.4;59.0;67.0;-;0;9;49;0;2;escuadra 0.0 → Era (ataque);
+160.0;7;0;Avanza;avanza sin cobertura de los suyos;0.3;Mantiene;mantiene su puesto;58.8;68.3;59.0;67.0;1.3;0;10;44;0;6;escuadra 0.0 → Era (ataque);
+160.0;8;0;Avanza;avanza sin cobertura de los suyos;1.2;Mantiene;mantiene su puesto;37.1;64.4;39.0;65.0;2.0;0;7;44;0;7;escuadra 0.1 → Era (ataque);¡AGRUPADO con 7!
+160.0;9;0;Avanza;avanza sin cobertura de los suyos;6.0;Dispara;dispara a quien ve;37.4;65.3;39.0;65.0;1.6;0;7;44;1;8;escuadra 0.1 → Era (ataque);¡AGRUPADO con 8!
+160.0;10;0;Se cubre;busca una posición protegida;2.9;Mantiene;mantiene su puesto;38.9;63.7;39.0;65.0;1.3;0;7;44;0;9;escuadra 0.1 → Era (ataque);¡AGRUPADO con 9!
+160.0;11;0;Mantiene;mantiene su puesto;6.1;Dispara;dispara desde cobertura;39.1;65.0;39.0;65.0;-;0;8;44;0;13;escuadra 0.1 → Era (ataque);¡AGRUPADO con 13!
+160.0;12;0;Avanza;avanza sin cobertura de los suyos;1.8;Se cubre;busca una posición protegida;53.6;64.1;53.0;63.0;1.2;0;10;44;0;2;escuadra 0.1 → Era (ataque);
+160.0;15;0;Investiga;comprueba la última posición conocida;0.1;Mantiene;mantiene su puesto;59.6;69.2;85.0;83.0;28.9;0;10;49;0;5;escuadra 0.1 → Era (ataque);
+160.0;16;0;Se cubre;busca una posición protegida;0.4;Mantiene;mantiene su puesto;38.8;64.1;39.0;65.0;0.9;0;7;44;0;11;escuadra 0.2 → Era (ataque);¡AGRUPADO con 11!
+160.0;17;0;Se cubre;busca una posición protegida;2.8;Avanza;avanza bajo amenaza;37.8;66.2;39.0;65.0;1.7;0;7;44;0;9;escuadra 0.2 → Era (ataque);¡AGRUPADO con 9!
+160.0;18;0;Mantiene;mantiene su puesto;0.5;Se cubre;busca una posición protegida;38.0;64.6;39.0;65.0;-;0;7;44;0;12;escuadra 0.2 → Era (ataque);¡AGRUPADO con 12!
+160.0;19;0;Se cubre;busca una posición protegida;0.5;Investiga;comprueba la última posición conocida;54.9;67.4;53.0;63.0;4.8;0;10;44;0;1;escuadra 0.2 → Era (ataque);
+160.0;20;0;Avanza;avanza sin cobertura de los suyos;1.2;Investiga;comprueba la última posición conocida;59.2;69.5;59.0;67.0;2.5;0;9;44;0;4;escuadra 0.2 → Era (ataque);
+160.0;21;0;Avanza;avanza sin cobertura de los suyos;0.0;Mantiene;mantiene su puesto;57.8;69.4;59.0;67.0;2.7;0;7;49;0;4;escuadra 0.2 → Era (ataque);
+160.0;22;0;Se cubre;busca una posición protegida;0.1;Avanza;avanza sin cobertura de los suyos;54.2;66.2;59.0;69.0;5.6;0;7;49;0;1;escuadra 0.2 → Era (ataque);
+160.0;24;0;Se cubre;busca una posición protegida;6.2;Suprime;cubre la última posición conocida;38.0;63.3;39.0;65.0;2.0;0;12;44;0;5;escuadra 0.3 → Era (ataque);¡AGRUPADO con 5!
+160.0;25;0;Avanza;avanza sin cobertura de los suyos;0.0;Mantiene;mantiene su puesto;38.8;66.2;39.0;65.0;1.2;0;12;44;1;9;escuadra 0.3 → Era (ataque);¡AGRUPADO con 9!
+160.0;26;0;Mantiene;mantiene su puesto;0.7;Avanza;avanza sin cobertura de los suyos;38.4;65.4;39.0;65.0;-;0;12;44;0;13;escuadra 0.3 → Era (ataque);¡AGRUPADO con 13!
+160.0;27;0;Se cubre;busca una posición protegida;4.1;Avanza;avanza bajo amenaza;39.7;63.3;39.0;65.0;1.8;0;12;44;0;7;escuadra 0.3 → Era (ataque);¡AGRUPADO con 7!
+160.0;28;0;Avanza;avanza sin cobertura de los suyos;3.8;Mantiene;mantiene su puesto;41.3;63.4;39.0;65.0;2.8;0;13;44;0;2;escuadra 0.3 → Era (ataque);
+160.0;29;0;Investiga;comprueba la última posición conocida;0.0;Se cubre;busca una posición protegida;52.4;64.1;81.0;73.0;30.0;0;14;44;0;2;escuadra 0.3 → Era (ataque);¡VUELTAS!
+160.0;30;0;Investiga;comprueba la última posición conocida;0.1;Mantiene;mantiene su puesto;59.3;67.3;81.0;73.0;22.4;0;10;44;0;3;escuadra 0.3 → Era (ataque);
+160.0;31;0;Se cubre;busca cobertura bajo fuego;0.1;Mantiene;mantiene su puesto;58.9;69.9;59.0;69.0;0.9;0;12;49;0;4;escuadra 0.3 → Era (ataque);
+fin t=445.9s · ganador 0 · objetivos tomados · huella 3389811507591314797
+semilla;tipo;soldado;bando;inicio_s;fin_s;duracion_s;x;y;destino_x;destino_y;accion;motivo;dato
+58;agrupado;37;1;36;63;27;42.7;65.5;43.0;65.0;Mantiene;mantiene su puesto;7
+58;agrupado;47;1;64;69;5;42.5;61.6;41.0;63.0;Avanza;avanza mientras le cubren;8
+58;agrupado;52;1;69;74;5;42.7;66.3;43.0;65.0;Avanza;avanza mientras le cubren;7
+58;agrupado;51;1;62;76;14;42.2;63.9;43.0;65.0;Mantiene;mantiene su puesto;7
+58;agrupado;62;1;69;76;7;41.6;63.3;43.0;63.0;Avanza;avanza mientras le cubren;7
+58;agrupado;61;1;64;79;15;41.4;63.4;43.0;63.0;Avanza;avanza mientras le cubren;9
+58;agrupado;37;1;72;82;10;40.0;64.0;41.0;63.0;Avanza;avanza mientras le cubren;7
+58;agrupado;55;1;50;83;33;42.0;63.1;43.0;63.0;Mantiene;mantiene su puesto;11
+58;agrupado;39;1;37;84;47;41.3;63.8;43.0;63.0;Mantiene;mantiene su puesto;10
+58;agrupado;31;0;133;138;5;37.0;67.9;53.0;63.0;Avanza;avanza hacia el sector;6
+58;agrupado;24;0;133;142;9;37.4;64.2;39.0;65.0;Avanza;avanza hacia el sector;7
+58;agrupado;2;0;132;170;38;38.0;65.2;39.0;65.0;Avanza;avanza hacia el sector;13
+58;agrupado;4;0;132;170;38;37.2;67.6;39.0;67.0;Avanza;avanza bajo amenaza;12
+58;agrupado;0;0;145;171;26;39.3;65.4;39.0;69.0;Avanza;avanza hacia el sector;11
+58;agrupado;3;0;133;171;38;37.3;69.2;39.0;67.0;Avanza;avanza bajo amenaza;14
+58;agrupado;0;0;174;179;5;38.0;66.9;39.0;65.0;Avanza;avanza hacia el sector;10
+58;agrupado;2;0;174;179;5;39.5;66.7;39.0;65.0;Avanza;avanza hacia el sector;12
+58;agrupado;3;0;174;179;5;39.4;67.8;39.0;65.0;Avanza;avanza hacia el sector;10
+58;agrupado;26;0;155;193;38;37.3;65.8;39.0;65.0;Avanza;avanza sin cobertura de los suyos;14
+58;agrupado;4;0;188;194;6;39.3;66.4;39.0;65.0;Se cubre;busca una posición protegida;10
+58;agrupado;24;0;145;194;49;37.3;66.1;39.0;69.0;Avanza;avanza hacia el sector;12
+58;agrupado;8;0;132;197;65;37.9;67.8;39.0;67.0;Avanza;avanza bajo amenaza;12
+58;agrupado;28;0;155;197;42;40.2;63.7;39.0;65.0;Se cubre;busca una posición protegida;11
+58;agrupado;0;0;188;199;11;38.0;66.8;39.0;65.0;Se cubre;busca una posición protegida;9
+58;agrupado;2;0;188;200;12;39.4;67.5;39.0;65.0;Se cubre;busca una posición protegida;9
+58;agrupado;27;0;132;201;69;38.0;66.3;39.0;67.0;Avanza;asalta el sector por saltos;14
+58;agrupado;11;0;149;203;54;39.2;67.3;39.0;65.0;Se cubre;busca una posición protegida;16
+58;agrupado;16;0;132;204;72;39.0;66.8;39.0;67.0;Mantiene;mantiene su puesto;14
+58;agrupado;3;0;187;205;18;39.3;66.5;39.0;65.0;Se cubre;busca una posición protegida;10
+58;agrupado;10;0;132;205;73;39.0;65.0;39.0;65.0;Mantiene;mantiene su puesto;15
+58;agrupado;17;0;136;205;69;37.7;67.6;39.0;67.0;Avanza;avanza bajo amenaza;13
+58;agrupado;18;0;138;205;67;38.3;65.9;39.0;67.0;Avanza;avanza bajo amenaza;14
+58;agrupado;1;0;137;206;69;37.4;65.7;39.0;67.0;Avanza;avanza hacia el sector;12
+58;agrupado;9;0;132;206;74;37.5;66.6;39.0;67.0;Avanza;asalta el sector por saltos;12

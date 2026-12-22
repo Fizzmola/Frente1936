@@ -1,0 +1,89 @@
+# L0-01 · Campo de pruebas plano: movimiento, armas y soldados sobre medidas conocidas.
+# No es un escenario histórico ni sustituye al Campo de entrenamiento (training.scenario, con sus ejercicios):
+# usa su mismo modo, con los blancos quietos que el núcleo coloca a 50, 100, 150 y 200 m de la línea de tiro.
+# La línea de tiro es la base del bando 0 (x = 80). Detrás de ella, hacia el oeste, la pista de pruebas.
+# Alturas dibujadas (FlatRange en src/Frente.Core/Scenario.cs; las pruebas las contrastan con el núcleo):
+#   muro 2,4 m · parapeto 1,0 m · escalón 0,5 m · ventana con alféizar a 0,9 m y hueco de 1,2 x 1,2 m
+#   puerta de casa: 3,0 m de ancho (House.DoorWidth) y 2,2 m libres bajo el dintel.
+version 1
+name Campo de pruebas plano
+map Campo de pruebas plano (L0)
+about Campo llano y despejado para comprobar movimiento, armas y soldados. Blancos quietos a 50, 100, 150 y 200 m; detrás de la línea de tiro, una pista con muro, parapeto, escalón, ventana, puerta y rampa de medidas fijas. Elemento inventado para pruebas, sin valor histórico.
+feature Blancos a 50, 100, 150 y 200 m, con marca en el suelo (y otra a 25 m)
+feature Muro 2,4 m, parapeto 1,0 m y escalón 0,5 m para el franqueo
+feature Ventana: alféizar 0,9 m, hueco 1,2 x 1,2 m · Puerta 3,0 x 2,2 m
+feature Rampa de 1,5 m de alto y zona marcada para el soldado de referencia
+feature F6 Pista · F7 Galería · F8 Ventana · F10 Referencia
+size 310 120
+side 0 Reclutas
+side 1 Blancos
+base 80 300
+
+# Las dos escuadras del entrenamiento: la primera con las seis especialidades y la segunda de fusileros.
+squadsize 6
+squad officer support assault medic engineer sniper
+squadvariant rifle rifle rifle rifle rifle rifle
+pistols
+fieldkits
+
+# ---- Galería de tiro: línea de tiro (x 80) y marcas a 25, 50, 100, 150 y 200 m ---------------------------
+dress marca 79.8 2 0.4 116
+dress marca 104.8 2 0.4 116
+dress marca 129.8 2 0.4 116
+dress marca 179.8 2 0.4 116
+dress marca 229.8 2 0.4 116
+dress marca 279.8 2 0.4 116
+landmark 80 116 Línea de tiro
+landmark 105 116 25 m
+landmark 130 116 50 m
+landmark 180 116 100 m
+landmark 230 116 150 m
+landmark 280 116 200 m
+
+# ---- Pista de pruebas, al oeste de la línea de tiro --------------------------------------------------------
+# Columna de franqueo (x 56): muro alto, parapeto bajo y escalón.
+wall 56 96 0.4 8
+dress muro 56 96 0.4 8
+cover 56 76 0.6 6
+dress parapeto 56 76 0.6 6
+cover 56 56 1 4
+dress escalon 56 56 1 4
+landmark 56 100 Muro 2,4 m
+landmark 56 79 Parapeto 1,0 m
+landmark 56 58 Escalón 0,5 m
+
+# Ventana (x 36): dos tramos de muro y, entre ellos, el alféizar de 1,2 m, que el núcleo lee como cobertura baja.
+wall 36 78 0.4 6
+dress muro 36 78 0.4 6
+cover 36 84 0.4 1.2
+dress ventana 36 84 0.4 1.2
+wall 36 85.2 0.4 6
+dress muro 36 85.2 0.4 6
+landmark 36 84.6 Ventana
+
+# Puerta: casa de 8 x 6 m con una puerta en cada fachada corta, para cruzarla de este a oeste.
+house 32 50 8 6 x0@3 x1@3
+landmark 36 53 Puerta
+
+# Rampa: meseta de 1,5 m con 3 m de llano arriba y la falda hasta 11 m del centro.
+mesa 24 22 3 11 1.5
+landmark 24 22 Rampa 1,5 m
+
+# Zona del soldado de referencia: cuadro de 6 x 6 m junto a la línea de tiro, a la vista de la cámara F10.
+dress marca 62 28 6 6
+landmark 65 31 Soldado de referencia
+
+# ---- Sector al fondo de la galería, como en el Campo de entrenamiento -----------------------------------
+sector Galería 296 60 8
+
+camera Pista 74 60 14 270 35
+camera Galeria 80 60 1.62 90 0
+camera Ventana 33 84.6 1.62 90 0
+camera Referencia 57 31 1.62 90 5
+camera Puerta 28 53 1.62 90 0
+camera Rampa 24 42 3 180 12
+
+mode training
+minutes 30
+force 0 12 999
+force 1 24 9999

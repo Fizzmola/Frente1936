@@ -219,9 +219,10 @@ namespace Frente.Game
         }
 
         /// <summary>Cinta que sigue el relieve y respeta el ancho y las uniones del escenario.</summary>
-        /// <summary>Cinta que sigue el relieve y respeta el ancho y las uniones del escenario.</summary>
-        public static Mesh Ribbon(Frente.Core.World world, Frente.Core.StreetSegment street, float lift)
+        public static Mesh Ribbon(Frente.Core.World world, Frente.Core.StreetSegment street, float lift,
+            System.Func<double, double, double> ground = null)
         {
+            if (ground == null) ground = world.Ground;
             double[][] polygon = street.Polygon();
             double ax = (polygon[0][0] + polygon[1][0]) / 2.0;
             double ay = (polygon[0][1] + polygon[1][1]) / 2.0;
@@ -233,26 +234,47 @@ namespace Frente.Game
             dx /= length;
             dz /= length;
             Vector2 side = new Vector2(-dz * ((float)street.Width / 2f), dx * ((float)street.Width / 2f));
-            int segments = Mathf.Max(1, Mathf.CeilToInt(length / (float)Frente.Core.World.CellSize));
-            List<Vector3> corners = new List<Vector3>(segments * 6);
+            float step = (float)Frente.Core.World.CellSize / 4f;
+            int segments = Mathf.Max(1, Mathf.CeilToInt(length / step));
+            int strips = Mathf.Max(1, Mathf.CeilToInt((float)street.Width / step));
+            List<Vector3> corners = new List<Vector3>(segments * strips * 6);
             for (int i = 0; i < segments; i++)
             {
                 float t0 = i / (float)segments, t1 = (i + 1) / (float)segments;
                 float x0 = (float)ax + dx * length * t0, y0 = (float)ay + dz * length * t0;
                 float x1 = (float)ax + dx * length * t1, y1 = (float)ay + dz * length * t1;
-                Vector3 a = ReliefPoint(world, x0 - side.x, y0 - side.y, lift);
-                Vector3 b = ReliefPoint(world, x0 + side.x, y0 + side.y, lift);
-                Vector3 c = ReliefPoint(world, x1 + side.x, y1 + side.y, lift);
-                Vector3 d = ReliefPoint(world, x1 - side.x, y1 - side.y, lift);
-                corners.Add(a); corners.Add(b); corners.Add(c);
-                corners.Add(a); corners.Add(c); corners.Add(d);
+                for (int j = 0; j < strips; j++)
+                {
+                    float near = 2f * j / strips - 1f, far = 2f * (j + 1) / strips - 1f;
+                    Vector3 a = ReliefPoint(world.Height, ground, x0 + near * side.x, y0 + near * side.y, lift);
+                    Vector3 b = ReliefPoint(world.Height, ground, x0 + far * side.x, y0 + far * side.y, lift);
+                    Vector3 c = ReliefPoint(world.Height, ground, x1 + far * side.x, y1 + far * side.y, lift);
+                    Vector3 d = ReliefPoint(world.Height, ground, x1 + near * side.x, y1 + near * side.y, lift);
+                    // El eje Y del escenario se convierte en -Z: las caras deben mirar hacia arriba.
+                    Quad(corners, a, d, c, b);
+                }
             }
             return Faceted("Cinta sobre el relieve", corners);
         }
 
-        private static Vector3 ReliefPoint(Frente.Core.World world, float x, float y, float lift)
+        private static Vector3 ReliefPoint(double height, System.Func<double, double, double> ground, float x, float y, float lift)
         {
-            return new Vector3(x, (float)world.Ground(x, y) + lift, (float)world.Height - y);
+            return new Vector3(x, (float)ground(x, y) + lift, (float)height - y);
+        }
+
+        // Altura de un punto sobre los dos triángulos que usa Terrain, incluida la alternancia de diagonales.
+        public static double ReliefSurface(Frente.Core.World world, double x, double y, double margin, double step)
+        {
+            double z = world.Height - y;
+            int column = (int)System.Math.Floor((x + margin) / step);
+            int row = (int)System.Math.Floor((z + margin) / step);
+            double x0 = column * step - margin, y0 = world.Height - (row * step - margin);
+            double u = (x - x0) / step, v = (y0 - y) / step;
+            double a = world.Ground(x0, y0), b = world.Ground(x0 + step, y0);
+            double c = world.Ground(x0 + step, y0 - step), d = world.Ground(x0, y0 - step);
+            if ((column + row) % 2 == 0)
+                return u >= v ? a + u * (b - a) + v * (c - b) : a + v * (d - a) + u * (c - d);
+            return u + v <= 1 ? a + u * (b - a) + v * (d - a) : c + (1 - u) * (d - c) + (1 - v) * (b - c);
         }
 
         public static Mesh Terrain(float width, float height, float margin, float step, int seed)
@@ -324,6 +346,38 @@ namespace Frente.Game
                 corners.Add(points[side]); corners.Add(points[next + 4]); corners.Add(points[side + 4]);
             }
             return Faceted("Huella sobre el relieve", Outward(corners, new Vector3((float)(x0 + x1) / 2f, (bottom + top) / 2f, (float)(world.Height - (y0 + y1) / 2f))));
+        }
+
+        /// <summary>
+        /// Huella nivelada: la cara superior a la cota fija 'level' + top; la inferior sigue el terreno si
+        /// 'groundBottom' (muros que bajan hasta la ladera) o también a la cota. Así una casa en pendiente tiene
+        /// aleros horizontales y jambas verticales, y su zócalo asoma más por el lado bajo.
+        /// </summary>
+        public static Mesh LevelFootprint(Frente.Core.World world, double x0, double y0, double x1, double y1, float bottom, float top, float level, bool groundBottom)
+        {
+            Vector3[] points = new[]
+            {
+                Leveled(world, x0, y0, bottom, level, groundBottom), Leveled(world, x1, y0, bottom, level, groundBottom),
+                Leveled(world, x1, y1, bottom, level, groundBottom), Leveled(world, x0, y1, bottom, level, groundBottom),
+                new Vector3((float)x0, level + top, (float)(world.Height - y0)), new Vector3((float)x1, level + top, (float)(world.Height - y0)),
+                new Vector3((float)x1, level + top, (float)(world.Height - y1)), new Vector3((float)x0, level + top, (float)(world.Height - y1))
+            };
+            List<Vector3> corners = new List<Vector3>();
+            corners.Add(points[4]); corners.Add(points[5]); corners.Add(points[6]); corners.Add(points[4]); corners.Add(points[6]); corners.Add(points[7]);
+            corners.Add(points[0]); corners.Add(points[2]); corners.Add(points[1]); corners.Add(points[0]); corners.Add(points[3]); corners.Add(points[2]);
+            for (int side = 0; side < 4; side++)
+            {
+                int next = (side + 1) % 4;
+                corners.Add(points[side]); corners.Add(points[next]); corners.Add(points[next + 4]);
+                corners.Add(points[side]); corners.Add(points[next + 4]); corners.Add(points[side + 4]);
+            }
+            return Faceted("Huella nivelada", Outward(corners, new Vector3((float)(x0 + x1) / 2f, level + (bottom + top) / 2f, (float)(world.Height - (y0 + y1) / 2f))));
+        }
+
+        private static Vector3 Leveled(Frente.Core.World world, double x, double y, float lift, float level, bool groundBottom)
+        {
+            float h = groundBottom ? (float)world.Ground(x, y) + lift : level + lift;
+            return new Vector3((float)x, h, (float)(world.Height - y));
         }
 
         private static Vector3 Point(Frente.Core.World world, double x, double y, float lift)

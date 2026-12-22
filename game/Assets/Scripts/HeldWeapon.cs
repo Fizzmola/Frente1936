@@ -17,6 +17,11 @@ namespace Frente.Game
             public Transform Lower;
             public Transform Hand;
             public Renderer[] Sleeve;
+            /// <summary>Mano plana de siempre, y las que cierran sobre las armas del catálogo.</summary>
+            public GameObject Flat;
+            public Transform Fist;
+            public Transform Palm;
+            public Transform Finger;
         }
 
         private sealed class Casing
@@ -33,6 +38,14 @@ namespace Frente.Game
         private CameraRig rig;
         private BattlefieldView view;
         private Transform holder;
+        /// <summary>Mallas de Blender ya montadas sobre el arma propia, por clave; la que se ve y su arma.</summary>
+        private readonly Dictionary<string, GunModel> skins = new Dictionary<string, GunModel>();
+        private string skinKey;
+        private int skinGun = -1;
+        /// <summary>Arma del catálogo que se ve, con sus propias miras, manos y piezas; null si se ve la de cubos.</summary>
+        private GunModel skinned;
+        private GaleriaCatalogo.Puntos grip;
+        private GunModel Shown { get { return skinned != null ? skinned : guns[shown]; } }
         private Transform gunMount;
         private GunModel[] guns;
         private int shown = -1;
@@ -55,6 +68,9 @@ namespace Frente.Game
         private int shotsSeen;
         private float throwAt = -10f;
         private const float ThrowSeconds = 0.5f;
+
+        /// <summary>P2-05: el arma en primera persona está a la vista y dibuja su propio fogonazo.</summary>
+        public bool Visible { get { return holder != null && holder.gameObject.activeSelf; } }
 
         public void Setup(GameSession owner, CameraRig cameraRig)
         {
@@ -119,9 +135,17 @@ namespace Frente.Game
             Transform cuff = Piece(Shapes.Limb, a.Lower, new Vector3(0f, 0f, LowerLength - 0.07f), new Vector3(0.075f, 0.07f, 0.06f), skin);
             a.Hand = new GameObject("Mano").transform;
             a.Hand.SetParent(holder, false);
-            Piece(Shapes.Cube, a.Hand, new Vector3(0f, 0f, 0.035f), new Vector3(0.082f, 0.034f, 0.085f), skin);
-            Piece(Shapes.Cube, a.Hand, new Vector3(0f, -0.022f, 0.085f), new Vector3(0.078f, 0.04f, 0.03f), skin).localRotation = Quaternion.Euler(35f, 0f, 0f);
-            Piece(Shapes.Cube, a.Hand, new Vector3(0.042f, 0.012f, 0.05f), new Vector3(0.024f, 0.024f, 0.06f), skin).localRotation = Quaternion.Euler(0f, -25f, 0f);
+            a.Flat = new GameObject("Mano plana");
+            a.Flat.transform.SetParent(a.Hand, false);
+            Piece(Shapes.Cube, a.Flat.transform, new Vector3(0f, 0f, 0.035f), new Vector3(0.082f, 0.034f, 0.085f), skin);
+            Piece(Shapes.Cube, a.Flat.transform, new Vector3(0f, -0.022f, 0.085f), new Vector3(0.078f, 0.04f, 0.03f), skin).localRotation = Quaternion.Euler(35f, 0f, 0f);
+            Piece(Shapes.Cube, a.Flat.transform, new Vector3(0.042f, 0.012f, 0.05f), new Vector3(0.024f, 0.024f, 0.06f), skin).localRotation = Quaternion.Euler(0f, -25f, 0f);
+            bool leftArm = name == "Brazo izquierdo";
+            a.Fist = ManoAgarre.Montar("Puño", ManoAgarre.Puno, leftArm, 1f, a.Hand, skin);
+            if (leftArm) a.Palm = ManoAgarre.Montar("Palma", ManoAgarre.Palma, false, 1f, a.Hand, skin);
+            else a.Finger = ManoAgarre.Cubo(a.Fist, ManoAgarre.Nudillo, Vector3.one * 0.016f, skin);
+            a.Fist.gameObject.SetActive(false);
+            if (a.Palm != null) a.Palm.gameObject.SetActive(false);
             a.Sleeve = new[] { u.GetComponent<Renderer>(), l.GetComponent<Renderer>() };
             cuff.name = "Muñeca";
             return a;
@@ -138,9 +162,11 @@ namespace Frente.Game
             shotsSeen++;
             if (shown < 0) return;
             flashUntil = Time.time + 0.045f;
-            flash.localPosition = guns[shown].Muzzle + new Vector3(0f, 0f, 0.05f);
+            GunModel g = Shown;
+            flash.localPosition = g.Muzzle + new Vector3(0f, 0f, 0.05f);
             flash.localRotation = Quaternion.Euler(0f, 0f, e.Tick * 47f % 360f);
-            Eject(guns[shown].BoltAction ? 0.5f : 0.03f);
+            // P2-13: la vaina sale al abrirse la acción: cerrojo a 0,5 s; palanca y corredera a 0,35 s.
+            if (!g.KeepsCase) Eject(g.BoltAction ? 0.5f : g.Lever || g.Pump ? 0.35f : 0.03f);
         }
 
         /// <summary>Vaina de latón que sale despedida a la derecha; en los fusiles, al abrir el cerrojo.</summary>
@@ -188,7 +214,8 @@ namespace Frente.Game
                     }
                 }
             }
-            GunModel g = guns[shown];
+            Skin(me, guns[shown]);
+            GunModel g = Shown;
             float now = session.Sim.Tick + session.Blend;
             float reload = me.ReloadUntil > 0 ? Mathf.Clamp01(1f - (me.ReloadUntil - now) / me.Weapon.ReloadTicks) : -1f;
             float sinceShot = (now - me.LastShotTick) / Simulation.TicksPerSecond;
@@ -211,6 +238,8 @@ namespace Frente.Game
             Vector3 hip = new Vector3(0.14f, -0.16f, 0.24f);
             // La pistola es corta y se sostiene con los brazos más adelantados.
             bool pistol = g.Model == Gunsmith.Pistol;
+            // Las armas del catálogo van a su tamaño real: algo más lejos, para que se vea también la mano del gatillo.
+            if (grip != null) hip = new Vector3(0.15f, -0.18f, 0.3f);
             if (pistol) hip = new Vector3(0.16f, -0.2f, 0.34f);
             float shoulderDepth = pistol ? 0.4f : Mathf.Max(0.13f, 0.18f - g.Sight.z);
             Vector3 shoulder = new Vector3(-g.Sight.x, -g.Sight.y, shoulderDepth);
@@ -245,22 +274,187 @@ namespace Frente.Game
             Vector3 gunAt = gunMount.position;
             // En los subfusiles, al apuntar se sujeta el guardamanos por debajo y por delante
             // del cargador lateral. La palma sigue el arma en vez de girar hacia el alza con el codo.
-            float supportGrip = reload < 0f && (g.Model == Gunsmith.Naranjero || g.Model == Gunsmith.Mp28)
+            float supportGrip = grip == null && reload < 0f && (g.Model == Gunsmith.Naranjero || g.Model == Gunsmith.Mp28)
                 ? Ease(aimBlend) : 0f;
             if (supportGrip > 0f)
                 // Revisión 4: más abajo y menos girada. Antes el pulgar asomaba a la altura del alza y
                 // tapaba la mira; ahora la parte más alta de la mano queda unos 5 cm por debajo de la línea de mira.
                 handL = Vector3.Lerp(handL, new Vector3(-0.035f, -0.065f, 0.14f), supportGrip);
             // F03-040: con el arma encarada, ninguna mano tapa la línea de mira.
+            // Las armas del catálogo ya llevan las manos en su sitio, comprobadas por debajo de la línea de mira.
+            if (grip != null)
+            {
+                Grip(handR, handL, gunAt, gunTurn, shoulderR, shoulderL, cam);
+                Flash();
+                return;
+            }
             handR = ClearOfSight(g, handR, shoulderDepth, Ease(aimBlend));
             handL = ClearOfSight(g, handL, shoulderDepth, Ease(aimBlend));
             Pose(right, shoulderR, gunAt + gunTurn * handR, cam.rotation * new Vector3(0.7f, -1f, -0.2f), cam);
             Pose(left, shoulderL, gunAt + gunTurn * handL, cam.rotation * new Vector3(-0.5f, -1f, -0.1f), cam);
             if (supportGrip > 0f)
                 left.Hand.rotation = Quaternion.Slerp(left.Hand.rotation, gunTurn * Quaternion.Euler(0f, 0f, 8f), supportGrip);
+            Flash();
+        }
 
+        private void Flash()
+        {
             bool lit = Time.time < flashUntil;
             if (flash.gameObject.activeSelf != lit) flash.gameObject.SetActive(lit);
+        }
+
+        /// <summary>
+        /// Manos sobre un arma del catálogo. Cada una va girada con el arma, no con el antebrazo, para que los dedos
+        /// la rodeen; el antebrazo llega a la muñeca. Al soltarla para recargar, la izquierda sigue al brazo.
+        /// </summary>
+        private void Grip(Vector3 handR, Vector3 handL, Vector3 gunAt, Quaternion gunTurn, Vector3 shoulderR, Vector3 shoulderL, Transform cam)
+        {
+            Quaternion tilt = Quaternion.Euler(ManoAgarre.Inclinacion(grip.Agarre), 0f, 0f);
+            Hold(right, shoulderR, gunAt + gunTurn * handR, gunTurn * tilt, ManoAgarre.MunecaPuno, cam.rotation * new Vector3(0.7f, -1f, -0.2f), cam);
+
+            bool palm = grip.Apoyo == "palma";
+            bool pistol = grip.Apoyo == "pistola";
+            float scale = pistol ? ManoAgarre.EscalaApoyo : 1f;
+            Vector3 mirrored = new Vector3(-ManoAgarre.MunecaPuno.x, ManoAgarre.MunecaPuno.y, ManoAgarre.MunecaPuno.z) * scale;
+            Vector3 at = gunAt + gunTurn * handL;
+            float away = Ease(((handL - skinned.LeftHand).magnitude - 0.03f) / 0.1f);
+            Quaternion held = pistol ? gunTurn * tilt : gunTurn;
+            Quaternion loose = Quaternion.LookRotation(at - shoulderL, cam.rotation * Vector3.up);
+            Hold(left, shoulderL, at, Quaternion.Slerp(held, loose, away), palm ? ManoAgarre.MunecaPalma : mirrored, cam.rotation * new Vector3(-0.5f, -1f, -0.1f), cam);
+        }
+
+        private static void Hold(Arm a, Vector3 shoulder, Vector3 hand, Quaternion facing, Vector3 wrist, Vector3 pole, Transform cam)
+        {
+            Pose(a, shoulder, hand + facing * wrist, pole, cam);
+            a.Hand.position = hand;
+            a.Hand.rotation = facing;
+        }
+
+        /// <summary>Elige la mano de cada brazo: cerrada sobre el arma del catálogo, o la plana con el arma de cubos.</summary>
+        private void DressHands()
+        {
+            bool closed = grip != null;
+            bool palm = closed && grip.Apoyo == "palma";
+            right.Flat.SetActive(!closed);
+            right.Fist.gameObject.SetActive(closed);
+            left.Flat.SetActive(!closed);
+            left.Fist.gameObject.SetActive(closed && !palm);
+            left.Palm.gameObject.SetActive(palm);
+            if (!closed) return;
+            left.Fist.localScale = Vector3.one * (grip.Apoyo == "pistola" ? ManoAgarre.EscalaApoyo : 1f);
+            left.Fist.GetChild(ManoAgarre.Talon).gameObject.SetActive(grip.Apoyo != "pistola");
+            ManoAgarre.Indice(right.Finger, skinned.RightHand, Quaternion.Euler(ManoAgarre.Inclinacion(grip.Agarre), 0f, 0f));
+        }
+
+        /// <summary>
+        /// Cambia el arma de cubos por la malla de Blender que los demás ven en la mano del soldado, a su tamaño real y
+        /// con sus propias miras, manos, boca y piezas móviles (catalogo_puntos_armas.txt). Sin catálogo o con
+        /// «Soldados animados» apagado, queda la de siempre.
+        /// </summary>
+        private void Skin(Soldier me, GunModel g)
+        {
+            GaleriaCatalogo.Arma a = FiguraAnimada.Disponible ? FiguraAnimada.MallaEnMano(me) : null;
+            if (a != null && (a.Puntos == null || !a.Puntos.Alza.HasValue || !a.Puntos.Derecha.HasValue || !a.Puntos.Izquierda.HasValue || !a.Puntos.Boca.HasValue)) a = null;
+            string key = a != null ? a.Clave : null;
+            if (key == skinKey && skinGun == g.Model) return;
+            if (skinned != null) skinned.Root.SetActive(false);
+            if (skinGun >= 0) SetGunVisible(guns[skinGun], true);
+            skinKey = key;
+            skinGun = g.Model;
+            skinned = null;
+            grip = null;
+            if (a != null && !skins.TryGetValue(key, out skinned))
+            {
+                skinned = Build(a, g);
+                skins[key] = skinned;
+            }
+            if (skinned != null)
+            {
+                grip = a.Puntos;
+                skinned.Root.transform.SetParent(g.Root.transform, false);
+                skinned.Root.SetActive(true);
+                SetGunVisible(g, false);
+            }
+            DressHands();
+        }
+
+        private static GunModel Build(GaleriaCatalogo.Arma a, GunModel own)
+        {
+            GameObject prefab = Resources.Load<GameObject>("Galeria/Armas/" + a.Clave);
+            if (prefab == null) return null;
+            GaleriaCatalogo.Puntos p = a.Puntos;
+            GunModel g = new GunModel();
+            g.Model = own.Model;
+            g.Skinned = true;
+            g.Root = new GameObject("Malla " + a.Clave);
+            // Blender: cañón hacia -Y y arriba +Z. Se gira para que el cañón mire a +Z, como el arma propia.
+            Transform inner = Turned(g.Root.transform, Vector3.zero);
+            GameObject m = GaleriaMuneco.Colgar(prefab, inner);
+            foreach (Renderer r in m.GetComponentsInChildren<Renderer>(true))
+            {
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+            }
+            g.Sight = p.Alza.Value;
+            g.Muzzle = p.Boca.Value;
+            g.RightHand = p.Derecha.Value;
+            g.LeftHand = p.Apoyo == "pistola" ? g.RightHand + ManoAgarre.ApoyoPistola : p.Izquierda.Value;
+            g.Ejection = p.Vaina ?? Vector3.zero;
+            g.KeepsCase = !p.Vaina.HasValue;
+            g.BoltHand = p.Manilla ?? g.RightHand;
+            g.MagHand = p.Carga ?? g.LeftHand;
+            g.MagExit = p.Salida ?? Vector3.zero;
+            g.BoltAction = p.Modo.StartsWith("cerrojo");
+            g.BoxMagazine = p.Modo == "cargador" || p.Modo == "cerrojo_cargador";
+            g.Lever = p.Modo == "palanca";
+            g.Pump = p.Modo == "corredera";
+            g.Cycles = p.Modo == "cargador";
+            g.FixedMagazine = !g.BoltAction && !g.BoxMagazine;
+            g.BoltHome = p.Cerrojo ?? Vector3.zero;
+            g.MagHome = p.Cargador ?? Vector3.zero;
+            g.Bolt = Loose(GaleriaMuneco.Buscar(m.transform, "Cerrojo"), g.Root.transform, g.BoltHome);
+            g.Mag = Loose(GaleriaMuneco.Buscar(m.transform, "Cargador"), g.Root.transform, g.MagHome);
+            if (g.BoltAction && !g.BoxMagazine && own.Clip != null)
+            {
+                g.Clip = Instantiate(own.Clip.gameObject, g.Root.transform).transform;
+                foreach (Renderer r in g.Clip.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
+                g.Clip.gameObject.SetActive(false);
+            }
+            return g;
+        }
+
+        private static Transform Turned(Transform parent, Vector3 at)
+        {
+            Transform t = new GameObject("Giro").transform;
+            t.SetParent(parent, false);
+            t.localPosition = at;
+            t.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+            return t;
+        }
+
+        /// <summary>Suelta una pieza móvil de la malla y la cuelga de su eje, para que gire y corra sobre él.</summary>
+        private static Transform Loose(Transform piece, Transform root, Vector3 pivot)
+        {
+            if (piece == null) return null;
+            Transform axis = new GameObject("Eje " + piece.name).transform;
+            axis.SetParent(root, false);
+            axis.localPosition = pivot;
+            piece.SetParent(Turned(axis, -pivot), false);
+            piece.localPosition = Vector3.zero;
+            piece.localRotation = Quaternion.identity;
+            piece.localScale = Vector3.one;
+            return axis;
+        }
+
+        private void SetGunVisible(GunModel g, bool visible)
+        {
+            foreach (Renderer r in g.Root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.transform.IsChildOf(flash)) continue;
+                bool isSkin = false;
+                foreach (GunModel s in skins.Values) if (s != null && r.transform.IsChildOf(s.Root.transform)) { isSkin = true; break; }
+                if (!isSkin) r.enabled = visible;
+            }
         }
 
         private static float AimSpeed(int model)
@@ -315,7 +509,7 @@ namespace Frente.Game
                         continue;
                     }
                     c.Item.gameObject.SetActive(true);
-                    c.Item.position = gunMount.position + gunMount.rotation * (guns[shown].Sight + new Vector3(0.02f, -0.01f, 0.06f));
+                    c.Item.position = gunMount.position + gunMount.rotation * Shown.Ejection;
                     c.Velocity = rig.CameraTransform.rotation * c.Velocity;
                     c.Until = Time.time + 0.7f;
                 }

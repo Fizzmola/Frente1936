@@ -1,0 +1,21 @@
+﻿Diagnóstico observacional; no cambia semilla, decisiones ni colisiones.
+semilla 57 completada; huella -9039584801879014246
+semilla 58 completada; huella -7049922899700989883
+semilla 59 completada; huella -4493423716036761659
+semilla 60 completada; huella -2849075045370881113
+semilla 61 completada; huella 4415909459769222314
+semilla 62 completada; huella -4385891364905232114
+peso;muestras;semilla;tic;soldado;accion;x;y;destino_x;destino_y;obstaculo;camion;casilla_bloqueada;motivo
+6430;643;62;9409;27;Advance;113.9;71.4;115.0;71.0;ninguno a 0,8 m;0;0;avanza hacia el sector
+2110;211;62;9687;9;Withdraw;105.6;68.7;85.0;61.0;ninguno a 0,8 m;0;0;se retira a recuperar el ánimo
+2070;207;62;9171;25;TakeCover;104.8;66.0;105.0;67.0;ninguno a 0,8 m;0;0;busca una posición protegida
+1180;118;62;8085;63;Advance;109.4;65.8;109.0;67.0;ninguno a 0,8 m;0;0;avanza mientras le cubren
+750;75;62;11796;32;TakeCover;91.1;116.8;91.0;117.0;ninguno a 0,8 m;0;0;busca una posición protegida
+550;55;62;425;19;Advance;48.8;78.5;49.0;73.0;ninguno a 0,8 m;1;0;asalta el sector por saltos
+550;55;62;9673;23;Advance;119.0;76.0;101.0;135.0;ninguno a 0,8 m;0;0;asalta el sector por saltos
+550;55;62;1558;26;Advance;53.2;64.4;107.0;83.0;ninguno a 0,8 m;0;0;asalta el sector por saltos
+450;45;62;4989;7;TakeCover;59.1;71.3;59.0;71.0;ninguno a 0,8 m;0;0;busca una posición protegida
+420;42;62;9617;27;Advance;114.3;71.9;115.0;69.0;ninguno a 0,8 m;0;0;avanza mientras le cubren
+320;32;62;7921;19;TakeCover;71.3;84.7;71.0;85.0;ninguno a 0,8 m;0;0;busca cobertura bajo fuego
+290;29;62;11995;37;Withdraw;96.8;114.7;121.0;119.0;ninguno a 0,8 m;0;0;se retira a recuperar el ánimo
+batallas 6; decisiones de viaje 383051; peso atasco 24570; 6.41 %

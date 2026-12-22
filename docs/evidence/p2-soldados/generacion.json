@@ -1,0 +1,82 @@
+{
+  "blender": "5.3.1",
+  "triangulos": 1498,
+  "vertices": 843,
+  "casco": "ala ancha (por defecto)",
+  "materiales": [
+    "Guerrera",
+    "Pantalon",
+    "Polainas",
+    "Botas",
+    "Piel",
+    "Cuero",
+    "Casco",
+    "Lona",
+    "Pelo"
+  ],
+  "altura_m": 1.796,
+  "anchura_brazos_m": 1.83,
+  "huesos": [
+    "Hips",
+    "Spine",
+    "Chest",
+    "UpperChest",
+    "Neck",
+    "Head",
+    "LeftShoulder",
+    "LeftUpperArm",
+    "LeftLowerArm",
+    "LeftHand",
+    "RightShoulder",
+    "RightUpperArm",
+    "RightLowerArm",
+    "RightHand",
+    "LeftUpperLeg",
+    "LeftLowerLeg",
+    "LeftFoot",
+    "LeftToes",
+    "RightUpperLeg",
+    "RightLowerLeg",
+    "RightFoot",
+    "RightToes"
+  ],
+  "clips": {
+    "Reposo": {
+      "fotogramas": 60,
+      "segundos": 2.0,
+      "bucle": true
+    },
+    "Paso": {
+      "fotogramas": 32,
+      "segundos": 1.0667,
+      "bucle": true
+    },
+    "Carrera": {
+      "fotogramas": 20,
+      "segundos": 0.6667,
+      "bucle": true
+    },
+    "Giro_Izquierda": {
+      "fotogramas": 30,
+      "segundos": 1.0,
+      "bucle": false
+    },
+    "Giro_Derecha": {
+      "fotogramas": 30,
+      "segundos": 1.0,
+      "bucle": false
+    }
+  },
+  "fps": 30,
+  "salidas": {
+    "blend": "art/soldados/SoldadoReferencia.blend",
+    "fbx": "game/Assets/Art/Soldados/SoldadoReferencia.fbx",
+    "renders": {
+      "frente": "docs/evidence/p2-soldados/render_frente.png",
+      "perfil": "docs/evidence/p2-soldados/render_perfil.png",
+      "tres_cuartos": "docs/evidence/p2-soldados/render_tres_cuartos.png",
+      "casco_variante": "docs/evidence/p2-soldados/render_casco_variante.png",
+      "pose_t": "docs/evidence/p2-soldados/render_pose_t.png"
+    }
+  }
+}

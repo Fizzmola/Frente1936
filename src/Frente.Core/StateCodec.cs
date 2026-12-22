@@ -9,8 +9,13 @@ namespace Frente.Core
     /// </summary>
     public sealed class StateCodec
     {
-        /// <summary>4: intención y progreso del vendaje.</summary>
-        public const int Version = 16;
+        /// <summary>
+        /// 4: intención y progreso del vendaje. 17: pendiente de la mira. 18 (P6-06): la huella cubre también
+        /// el escenario y no se admiten datos sobrantes tras el estado; el estado no cambia.
+        /// </summary>
+        public const int Version = 18;
+        /// <summary>La más antigua que se sigue cargando.</summary>
+        public const int OldestVersion = 3;
         public readonly int FormatVersion;
         private readonly StringBuilder output;
         private readonly char[] input;
@@ -50,6 +55,13 @@ namespace Frente.Core
         public string Text()
         {
             return output.ToString();
+        }
+
+        /// <summary>Al leer: true si ya no queda nada más que espacios por leer.</summary>
+        public bool AtEnd()
+        {
+            while (at < input.Length && (input[at] == ' ' || input[at] == '\n' || input[at] == '\r')) at++;
+            return at >= input.Length;
         }
 
         public long Long(long value)
@@ -152,12 +164,15 @@ namespace Frente.Core
             sim.Sync(codec);
             string body = codec.Text();
             string head = Mark + " " + StateCodec.Version;
-            return head + Split + Scenario.Write(scenario) + Split + body + Split + Hash(body);
+            string written = Scenario.Write(scenario);
+            return head + Split + written + Split + body + Split + Hash(Signed(StateCodec.Version, written, body));
         }
 
         public static LoadResult Load(string text)
         {
             LoadResult result = new LoadResult();
+            // Un editor o una copia de Windows pueden pasarlo a CRLF; el guardado solo escribe LF.
+            if (text.IndexOf('\r') >= 0) text = text.Replace("\r\n", "\n");
             string[] parts = TextTools.Cut(text, Split);
             if (parts.Length != 4 || !parts[0].StartsWith(Mark))
             {
@@ -165,17 +180,23 @@ namespace Frente.Core
                 return result;
             }
             // Se cargan las versiones 3 en adelante: cada campo nuevo se lee solo si el guardado lo tiene.
-            int version = -1;
-            for (int v = 3; v <= StateCodec.Version; v++)
-            {
-                if (parts[0].Equals(Mark + " " + v)) version = v;
-            }
+            int version = Number(parts[0]);
             if (version < 0)
             {
                 result.Error = "la batalla se guardó con otra versión del juego";
                 return result;
             }
-            if (!parts[3].Trim().Equals("" + Hash(parts[2])))
+            if (version < StateCodec.OldestVersion)
+            {
+                result.Error = "la batalla se guardó con una versión del juego demasiado antigua";
+                return result;
+            }
+            if (version > StateCodec.Version)
+            {
+                result.Error = "la batalla se guardó con una versión más nueva del juego";
+                return result;
+            }
+            if (!parts[3].Trim().Equals("" + Hash(Signed(version, parts[1], parts[2]))))
             {
                 result.Error = "el archivo está dañado";
                 return result;
@@ -189,11 +210,34 @@ namespace Frente.Core
             Simulation sim = read.Scenario.Start();
             StateCodec codec = new StateCodec(parts[2], version);
             sim.Sync(codec);
+            // Desde el 18 el estado debe acabar justo ahí; los anteriores se cargan como siempre.
+            if (version >= 18 && !codec.Failed() && !codec.AtEnd()) codec.Fail("guardado incompleto o dañado");
             if (codec.Failed()) result.Error = codec.Error;
             if (codec.Failed()) return result;
             result.Sim = sim;
             result.Scenario = read.Scenario;
             return result;
+        }
+
+        /// <summary>Número de versión de la cabecera; -1 si no es un número escrito como lo escribe Save.</summary>
+        private static int Number(string head)
+        {
+            if (!head.StartsWith(Mark + " ")) return -1;
+            string digits = head.Substring(Mark.Length + 1);
+            if (digits.Length == 0 || digits.Length > 6 || (digits.Length > 1 && digits[0] == '0')) return -1;
+            int n = 0;
+            foreach (char c in digits)
+            {
+                if (c < '0' || c > '9') return -1;
+                n = n * 10 + (c - '0');
+            }
+            return n;
+        }
+
+        /// <summary>Lo que cubre la huella: el estado y, desde el formato 18, también el escenario.</summary>
+        private static string Signed(int version, string scenario, string body)
+        {
+            return version >= 18 ? scenario + Split + body : body;
         }
 
         private static long Hash(string text)

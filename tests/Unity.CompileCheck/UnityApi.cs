@@ -1,4 +1,4 @@
-// Firmas mínimas de la API pública de Unity que usa game/. Sin implementación.
+﻿// Firmas mínimas de la API pública de Unity que usa game/. Sin implementación.
 // Deben copiar las firmas reales de Unity 6: una firma inventada daría una comprobación falsa.
 using System;
 using System.Collections.Generic;
@@ -10,6 +10,9 @@ namespace UnityEngine
         public string name { get; set; }
         public static void Destroy(Object o) { }
         public static void DontDestroyOnLoad(Object o) { }
+        public static void DestroyImmediate(Object o) { }
+        public static T Instantiate<T>(T original) where T : Object { return original; }
+        public static T Instantiate<T>(T original, Transform parent) where T : Object { return original; }
         public static implicit operator bool(Object o) { return o != null; }
     }
     public class Component : Object
@@ -27,21 +30,35 @@ namespace UnityEngine
         public GameObject(string name) { }
         public Transform transform { get { return null; } }
         public string tag { get; set; }
+        public int layer { get; set; }
         public bool activeSelf { get { return true; } }
+        public bool activeInHierarchy { get { return true; } }
         public void SetActive(bool value) { }
         public T AddComponent<T>() where T : Component { return null; }
         public T GetComponent<T>() { return default(T); }
         public T GetComponentInChildren<T>() { return default(T); }
         public T GetComponentInChildren<T>(bool includeInactive) { return default(T); }
         public T[] GetComponentsInChildren<T>(bool includeInactive) { return null; }
+        public T[] GetComponentsInChildren<T>() { return null; }
         public static GameObject CreatePrimitive(PrimitiveType type) { return null; }
     }
-    public static class Resources { public static T Load<T>(string path) where T : Object { return null; } }
+    public static class Resources
+    {
+        public static T Load<T>(string path) where T : Object { return null; }
+        public static T[] LoadAll<T>(string path) where T : Object { return null; }
+    }
+    public sealed class TextAsset : Object { public byte[] bytes { get; } public string text { get { return null; } } }
     public enum PrimitiveType { Sphere, Capsule, Cylinder, Cube, Plane, Quad }
     public class Transform : Component
     {
         public Vector3 position { get; set; }
         public Vector3 TransformPoint(Vector3 point) { return point; }
+        public Vector3 InverseTransformPoint(Vector3 position) { return position; }
+        public Vector3 lossyScale { get { return default(Vector3); } }
+        public void LookAt(Vector3 worldPosition) { }
+        public bool IsChildOf(Transform parent) { return false; }
+        public Matrix4x4 localToWorldMatrix { get { return default(Matrix4x4); } }
+        public Matrix4x4 worldToLocalMatrix { get { return default(Matrix4x4); } }
         public Vector3 localPosition { get; set; }
         public Vector3 localScale { get; set; }
         public Vector3 eulerAngles { get; set; }
@@ -52,11 +69,16 @@ namespace UnityEngine
         public Quaternion localRotation { get; set; }
         public void SetParent(Transform p) { }
         public void SetParent(Transform p, bool worldPositionStays) { }
+        public Transform parent { get; set; }
+        public Vector3 localEulerAngles { get; set; }
+        public int childCount { get { return 0; } }
+        public Transform GetChild(int index) { return null; }
     }
-    public class Collider : Component { }
+    public class Collider : Component { public bool enabled { get; set; } }
     public class Shader : Object { public static Shader Find(string name) { return null; } }
     public class Material : Object
     {
+        public Shader shader { get; set; }
         public Material(Material source) { }
         public Material(Shader shader) { }
         public Color color { get; set; }
@@ -71,13 +93,18 @@ namespace UnityEngine
         public bool enabled { get; set; }
         public Material sharedMaterial { get; set; }
         public Rendering.ShadowCastingMode shadowCastingMode { get; set; }
+        public bool receiveShadows { get; set; }
+        public bool isVisible { get { return false; } }
+        public Bounds bounds { get { return default(Bounds); } }
     }
     public sealed class MeshRenderer : Renderer { }
     public sealed class MeshFilter : Component { public Mesh sharedMesh { get; set; } }
     public sealed class Mesh : Object
     {
         public Vector3[] vertices { get; set; }
+        public Bounds bounds { get; set; }
         public Vector3[] normals { get; set; }
+        public Color[] colors { get; set; }
         public Vector2[] uv { get; set; }
         public int[] triangles { get; set; }
         public Rendering.IndexFormat indexFormat { get; set; }
@@ -120,14 +147,27 @@ namespace UnityEngine
     public enum CameraClearFlags { Skybox = 1, SolidColor = 2 }
     public sealed class Camera : Behaviour
     {
+        public int cullingMask { get; set; }
+        public float depth { get; set; }
+        public static Camera[] allCameras { get { return new Camera[0]; } }
         public static Camera main { get { return null; } }
         public float nearClipPlane { get; set; }
         public float farClipPlane { get; set; }
         public float fieldOfView { get; set; }
         public Vector3 WorldToScreenPoint(Vector3 p) { return p; }
+        public RenderTexture targetTexture { get; set; }
+        public void Render() { }
         public CameraClearFlags clearFlags { get; set; }
         public Color backgroundColor { get; set; }
     }
+    public sealed class RenderTexture : Texture
+    {
+        public RenderTexture(int width, int height, int depth) { }
+        public static RenderTexture active { get; set; }
+        public void Release() { }
+    }
+    public static class ScreenCapture { public static void CaptureScreenshot(string filename) { } }
+    public sealed class SkinnedMeshRenderer : Renderer { }
     public sealed class AudioListener : Behaviour { public static float volume { get; set; } }
     public enum AudioRolloffMode { Logarithmic, Linear, Custom }
     public sealed class AudioClip : Object
@@ -155,7 +195,7 @@ namespace UnityEngine
     }
     public enum TextureWrapMode { Repeat, Clamp }
     public enum FilterMode { Point, Bilinear, Trilinear }
-    public enum TextureFormat { RGBA32 = 4 }
+    public enum TextureFormat { RGB24 = 3, RGBA32 = 4 }
     public class Texture : Object
     {
         public TextureWrapMode wrapMode { get; set; }
@@ -168,6 +208,10 @@ namespace UnityEngine
         public static Texture2D whiteTexture { get { return null; } }
         public void SetPixel(int x, int y, Color c) { }
         public void SetPixels(Color[] colors) { }
+        public void SetPixels(int x, int y, int blockWidth, int blockHeight, Color[] colors) { }
+        public Color[] GetPixels() { return null; }
+        public void ReadPixels(Rect source, int destX, int destY) { }
+        public byte[] EncodeToPNG() { return null; }
         public void Apply() { }
         public void Apply(bool updateMipmaps) { }
     }
@@ -222,8 +266,10 @@ namespace UnityEngine
         public static float Distance(Vector3 a, Vector3 b) { return 0f; }
         public static float Dot(Vector3 a, Vector3 b) { return 0f; }
         public static Vector3 Cross(Vector3 a, Vector3 b) { return a; }
+        public static Vector3 Scale(Vector3 a, Vector3 b) { return a; }
         public static Vector3 Lerp(Vector3 a, Vector3 b, float t) { return a; }
         public static Vector3 Normalize(Vector3 v) { return v; }
+        public static Vector3 Reflect(Vector3 inDirection, Vector3 inNormal) { return inDirection; }
         public static Vector3 operator +(Vector3 a, Vector3 b) { return a; }
         public static Vector3 operator -(Vector3 a, Vector3 b) { return a; }
         public static Vector3 operator -(Vector3 a) { return a; }
@@ -257,7 +303,11 @@ namespace UnityEngine
         public static Quaternion identity { get { return default(Quaternion); } }
         public Vector3 eulerAngles { get { return default(Vector3); } }
         public static Quaternion Euler(float x, float y, float z) { return default(Quaternion); }
+        public static float Angle(Quaternion a, Quaternion b) { return 0f; }
         public static Quaternion LookRotation(Vector3 f) { return default(Quaternion); }
+        public static Quaternion FromToRotation(Vector3 a, Vector3 b) { return default(Quaternion); }
+        public static Quaternion Inverse(Quaternion q) { return q; }
+        public static Quaternion AngleAxis(float angle, Vector3 axis) { return default(Quaternion); }
         public static Quaternion LookRotation(Vector3 f, Vector3 up) { return default(Quaternion); }
         public static Quaternion Slerp(Quaternion a, Quaternion b, float t) { return a; }
         public static Vector3 operator *(Quaternion q, Vector3 v) { return v; }
@@ -268,6 +318,10 @@ namespace UnityEngine
         public static Matrix4x4 identity { get { return default(Matrix4x4); } }
         public static Matrix4x4 Scale(Vector3 v) { return default(Matrix4x4); }
         public static Matrix4x4 TRS(Vector3 pos, Quaternion q, Vector3 s) { return default(Matrix4x4); }
+        public static Matrix4x4 operator *(Matrix4x4 left, Matrix4x4 right) { return default(Matrix4x4); }
+        public Matrix4x4 inverse { get { return default(Matrix4x4); } }
+        public Quaternion rotation { get { return default(Quaternion); } }
+        public Vector3 MultiplyPoint3x4(Vector3 point) { return point; }
     }
     public struct Color : IEquatable<Color>
     {
@@ -312,6 +366,7 @@ namespace UnityEngine
         public const float PI = 3.14159274f;
         public const float Deg2Rad = 0.0174532924f;
         public const float Rad2Deg = 57.29578f;
+        public static float Max(params float[] values) { return 0f; }
         public static float Min(float a, float b) { return a; }
         public static int Min(int a, int b) { return a; }
         public static float Max(float a, float b) { return a; }
@@ -375,11 +430,12 @@ namespace UnityEngine
         public static bool fullScreen { get; set; }
         public static void SetResolution(int width, int height, FullScreenMode mode) { }
     }
-    public static class Debug { public static void Log(object o) { } public static void LogError(object o) { } public static void LogWarning(object o) { } }
+    public static class Debug { public static void Log(object o) { } public static void LogError(object o) { } public static void LogWarning(object o) { } public static void LogException(System.Exception e) { } }
     public static class Application
     {
         public static void Quit() { }
         public static void Quit(int code) { }
+        public static string dataPath { get { return ""; } }
         public static bool isEditor { get { return false; } }
         public static int targetFrameRate { get; set; }
         public static string version { get { return ""; } }
@@ -417,6 +473,80 @@ namespace UnityEngine
         public static float GetAxisRaw(string n) { return 0f; }
         public static Vector3 mousePosition { get { return default(Vector3); } }
         public static bool anyKeyDown { get { return false; } }
+    }
+    // Galería: animación Legacy, CharacterController, rayos y límites.
+    public enum WrapMode { Once = 1, Loop = 2, PingPong = 4, Default = 0, ClampForever = 8, Clamp = 1 }
+    public enum PlayMode { StopSameLayer = 0, StopAll = 4 }
+    public enum AnimationCullingType { AlwaysAnimate = 0, BasedOnRenderers = 1 }
+    public sealed class AnimationClip : Object
+    {
+        public bool legacy { get; set; }
+        public void SampleAnimation(GameObject go, float time) { }
+        public float length { get { return 0f; } }
+        public float frameRate { get; set; }
+        public WrapMode wrapMode { get; set; }
+    }
+    public sealed class AnimationState
+    {
+        public bool enabled { get; set; }
+        public float weight { get; set; }
+        public WrapMode wrapMode { get; set; }
+        public float time { get; set; }
+        public float normalizedTime { get; set; }
+        public float speed { get; set; }
+        public float length { get { return 0f; } }
+        public int layer { get; set; }
+        public AnimationClip clip { get { return null; } }
+        public string name { get; set; }
+        public void AddMixingTransform(Transform mix, bool recursive) { }
+    }
+    public sealed class Animation : Behaviour
+    {
+        public bool playAutomatically { get; set; }
+        public AnimationCullingType cullingType { get; set; }
+        public AnimationState this[string name] { get { return null; } }
+        public void AddClip(AnimationClip clip, string newName) { }
+        public bool Play(string animation) { return true; }
+        public void CrossFade(string animation, float fadeLength, PlayMode mode) { }
+        public void Blend(string animation, float targetWeight, float fadeLength) { }
+        public void Stop() { }
+        public void Stop(string name) { }
+        public bool IsPlaying(string name) { return false; }
+        public void Sample() { }
+    }
+    [Flags] public enum CollisionFlags { None = 0, Sides = 1, Above = 2, Below = 4 }
+    public sealed class CharacterController : Collider
+    {
+        public CollisionFlags Move(Vector3 motion) { return CollisionFlags.None; }
+        public bool isGrounded { get { return false; } }
+        public float height { get; set; }
+        public float radius { get; set; }
+        public Vector3 center { get; set; }
+        public float stepOffset { get; set; }
+        public float slopeLimit { get; set; }
+    }
+    public struct RaycastHit
+    {
+        public Vector3 point { get { return default(Vector3); } }
+        public Vector3 normal { get { return default(Vector3); } }
+        public float distance { get { return 0f; } }
+        public Collider collider { get { return null; } }
+    }
+    public static class Physics
+    {
+        public static bool Raycast(Vector3 origin, Vector3 direction, out RaycastHit hitInfo, float maxDistance) { hitInfo = default(RaycastHit); return false; }
+    }
+    public struct Bounds
+    {
+        public Bounds(Vector3 center, Vector3 size) { }
+        public Vector3 center { get { return default(Vector3); } }
+        public Vector3 size { get { return default(Vector3); } }
+        public Vector3 extents { get { return default(Vector3); } }
+        public Vector3 min { get { return default(Vector3); } }
+        public Vector3 max { get { return default(Vector3); } }
+        public void Encapsulate(Bounds bounds) { }
+        public float SqrDistance(Vector3 point) { return 0f; }
+        public void Encapsulate(Vector3 point) { }
     }
     public enum RuntimeInitializeLoadType { AfterSceneLoad, BeforeSceneLoad }
     public sealed class RuntimeInitializeOnLoadMethodAttribute : Attribute
@@ -500,6 +630,7 @@ namespace UnityEngine
         public static void Box(Rect r, string t) { }
         public static void DrawTexture(Rect r, Texture t) { }
         public static void DrawTexture(Rect r, Texture t, ScaleMode m) { }
+        public static void DrawTextureWithTexCoords(Rect position, Texture image, Rect texCoords) { }
         public static void Label(Rect r, string t) { }
         public static void Label(Rect r, string t, GUIStyle s) { }
         public static bool Button(Rect r, string t) { return false; }
@@ -540,7 +671,7 @@ namespace UnityEngine
 
 namespace UnityEngine.Rendering
 {
-    public enum ShadowCastingMode { Off, On }
+    public enum ShadowCastingMode { Off = 0, On = 1, TwoSided = 2, ShadowsOnly = 3 }
     public enum IndexFormat { UInt16, UInt32 }
     public enum AmbientMode { Skybox = 0, Trilight = 1, Flat = 3, Custom = 4 }
 }
@@ -564,11 +695,53 @@ namespace UnityEditor
         public static bool runInBackground { get; set; }
         public static void SetScriptingBackend(Build.NamedBuildTarget t, ScriptingImplementation s) { }
     }
+    public enum ModelImporterAnimationType { None = 0, Legacy = 1, Generic = 2, Human = 3 }
+    public class AssetImporter : UnityEngine.Object
+    {
+        public static AssetImporter GetAtPath(string path) { return null; }
+    }
+    public class ModelImporter : AssetImporter
+    {
+        public bool preserveHierarchy { get; set; }
+        public bool importCameras { get; set; }
+        public bool importLights { get; set; }
+        public ModelImporterAnimationType animationType { get; set; }
+        public bool importAnimation { get; set; }
+        public bool addCollider { get; set; }
+    }
+    public class TextureImporter : AssetImporter
+    {
+        public bool mipmapEnabled { get; set; }
+        public UnityEngine.FilterMode filterMode { get; set; }
+        public UnityEngine.TextureWrapMode wrapMode { get; set; }
+        public int anisoLevel { get; set; }
+        public int maxTextureSize { get; set; }
+    }
+    public class AssetPostprocessor
+    {
+        public string assetPath { get; set; }
+        public AssetImporter assetImporter { get { return null; } }
+        public virtual uint GetVersion() { return 0; }
+    }
+    [Flags] public enum ImportAssetOptions { Default = 0, ForceUpdate = 1, ForceSynchronousImport = 8, ImportRecursive = 256 }
+    public static class EditorApplication
+    {
+        public delegate void CallbackFunction();
+        public static CallbackFunction delayCall;
+        public static void Exit(int returnValue) { }
+    }
     public static class EditorUtility { public static void RevealInFinder(string path) { } }
+    public struct EditorCurveBinding { public string path; public string propertyName; }
+    public static class AnimationUtility
+    {
+        public static EditorCurveBinding[] GetCurveBindings(UnityEngine.AnimationClip clip) { return null; }
+        public static UnityEngine.Object GetAnimatedObject(UnityEngine.GameObject root, EditorCurveBinding binding) { return null; }
+    }
     public static class AssetDatabase
     {
         public static UnityEngine.Object[] LoadAllAssetsAtPath(string path) { return null; }
         public static void SaveAssets() { }
+        public static void ImportAsset(string path, ImportAssetOptions options) { }
     }
     public sealed class SerializedProperty
     {

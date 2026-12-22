@@ -101,7 +101,8 @@ namespace Frente.Core.Tests
             Assert.Equal(0.0, world.Ground(8, 75), 2);
             Assert.Equal(0.0, world.Ground(208, 83), 2);
             // El casco llega también bajo las casas orientales; no es una plataforma solo de la Plaza.
-            Assert.True(world.Ground(146, 109) > 2.5, vegaHeights);
+            // Revisión 10: la casa (146,104) asienta en una terraza a la media de sus esquinas, a media ladera.
+            Assert.True(world.Ground(146, 109) > 2.0, vegaHeights);
             // El relieve cambia la visión sin convertir el mapa en un muro: se valida con una
             // meseta equivalente al sur del casco, sin confundir una colisión rectangular con la loma.
             World slope = new World(100, 100, new Obstacle[0], new Sector[0]);
@@ -258,6 +259,71 @@ namespace Frente.Core.Tests
             Assert.NotEmpty(new Pathfinder(world).Find(world.NearestFree(123, 85, 1), world.NearestFree(115, 94, 1), 1));
         }
 
+
+        [Theory]
+        [InlineData(135.5, 32.5, 131.5, 38, 150.5, 37, 2)] // Cortijo
+        [InlineData(141.7, 67.1, 147, 71, 140, 80.04, 3)] // Taller
+        [InlineData(152.6, 107.2, 143.5, 110, 151, 101.5, 2)] // Almazara
+        public void NewInteriorsHavePassagesAndRealCover(double coverX, double coverY,
+            double entryX, double entryY, double exitX, double exitY, int doors)
+        {
+            World world = Load().CreateWorld();
+            House house = Assert.Single(world.Houses, h => h.Inside(coverX, coverY));
+            Assert.Equal(doors, house.Doors.Length);
+            Assert.Contains(world.Obstacles, o => !o.Tall && o.X0 == coverX && o.Y0 == coverY);
+            Assert.Contains(world.Streets, s => s.Area == "interior"
+                && house.Inside((s.Ax + s.Bx) / 2.0, (s.Ay + s.By) / 2.0));
+            Assert.Contains(world.Streets, s => s.Area == "threshold" && s.Ax == entryX && s.Ay == entryY);
+            Assert.Contains(world.Streets, s => s.Area == "threshold" && s.Bx == exitX && s.By == exitY);
+            int entry = world.NearestFree(entryX, entryY, 1);
+            int exit = world.NearestFree(exitX, exitY, 1);
+            StreetSegment passage = world.Streets.First(s => s.Area == "interior"
+                && house.Inside((s.Ax + s.Bx) / 2.0, (s.Ay + s.By) / 2.0));
+            int inside = world.NearestFree((passage.Ax + passage.Bx) / 2.0, (passage.Ay + passage.By) / 2.0, 1);
+            Assert.True(house.Inside(world.CellX(inside), world.CellY(inside)));
+            Pathfinder finder = new Pathfinder(world);
+            Assert.NotEmpty(finder.Find(entry, inside, 1));
+            Assert.NotEmpty(finder.Find(inside, exit, 1));
+        }
+
+        /// <summary>
+        /// P3-09: cada puerta de la Vega tiene un umbral transitable. A 1,5 m a cada lado del muro el suelo no salta
+        /// más de 0,8 m, la casilla de fuera llega a la Plaza y la de dentro queda dentro de la casa. La puerta este
+        /// de la casa de la era sur (58,84) daba a un talud de 1,85 m en 2 m contra la terraza de (73,84).
+        /// </summary>
+        [Fact]
+        public void EveryDoorHasALevelReachableThreshold()
+        {
+            World world = Load().CreateWorld();
+            Pathfinder finder = new Pathfinder(world);
+            int plaza = world.NearestFree(111, 76, 1);
+            int doors = 0;
+            foreach (House h in world.Houses)
+            {
+                foreach (Door d in h.Doors)
+                {
+                    double nx = d.Edge == 0 ? -1 : d.Edge == 1 ? 1 : 0;
+                    double ny = d.Edge == 2 ? -1 : d.Edge == 3 ? 1 : 0;
+                    double wx = d.Edge == 0 ? h.X0 : d.Edge == 1 ? h.X1 : h.X0 + d.Offset;
+                    double wy = d.Edge == 2 ? h.Y0 : d.Edge == 3 ? h.Y1 : h.Y0 + d.Offset;
+                    string label = "casa (" + h.X0 + "," + h.Y0 + ") puerta " + House.EdgeNames[d.Edge] + "@" + d.Offset;
+                    double step = Math.Abs(world.Ground(wx + nx * 1.5, wy + ny * 1.5) - world.Ground(wx - nx * 1.5, wy - ny * 1.5));
+                    Assert.True(step <= 0.8, label + ": el umbral salva " + step.ToString("F2") + " m");
+                    Assert.False(world.Collides(wx, wy), label + " no tiene hueco");
+                    int outside = world.NearestFree(wx + nx * 1.5, wy + ny * 1.5, 1, true);
+                    int inside = world.NearestFree(wx - nx * 1.5, wy - ny * 1.5, 1);
+                    Assert.True(h.Inside(world.CellX(inside), world.CellY(inside)), label + ": sin casilla interior");
+                    Assert.NotEmpty(finder.Find(outside, inside, 1));
+                    Assert.NotEmpty(finder.Find(outside, plaza, 1));
+                    doors++;
+                }
+            }
+            Assert.True(doors >= 30, doors + " puertas");
+            House eraSur = Assert.Single(world.Houses, h => h.X0 == 58 && h.Y0 == 84);
+            Assert.DoesNotContain(eraSur.Doors, d => d.Edge == 1);
+            Assert.Equal(2, eraSur.Doors.Length);
+        }
+
         [Fact]
         public void ChurchAlleyOpensAReachableShortcut()
         {
@@ -275,13 +341,20 @@ namespace Frente.Core.Tests
         {
             Scenario scenario = Load();
             World world = scenario.CreateWorld();
-            StreetSegment[] road = world.Streets.Where(s => s.Kind == "road").ToArray();
-            Assert.NotEmpty(road);
-            for (int i = 1; i < road.Length; i++)
-            {
-                Assert.Equal(road[i - 1].Bx, road[i].Ax);
-                Assert.Equal(road[i - 1].By, road[i].Ay);
-            }
+            // F03-044: la Ronda es la cadena de calzadas que empieza en la era; la calle este es otra calzada aparte.
+            StreetSegment[] all = world.Streets.Where(s => s.Kind == "road").ToArray();
+            System.Collections.Generic.List<StreetSegment> chain = new System.Collections.Generic.List<StreetSegment> { all[0] };
+            for (StreetSegment next = all.FirstOrDefault(s => s.Ax == all[0].Bx && s.Ay == all[0].By); next != null;
+                 next = all.FirstOrDefault(s => s.Ax == chain[chain.Count - 1].Bx && s.Ay == chain[chain.Count - 1].By))
+                chain.Add(next);
+            StreetSegment[] road = chain.ToArray();
+            Assert.True(road.Length >= 10, "la Ronda tiene " + road.Length + " tramos");
+            // La calle este lleva el camión nacional hasta su desembarco y al borde de la Plaza.
+            StreetSegment[] east = all.Where(s => s.Ay == 82.8 && s.By == 82.8).ToArray();
+            Assert.Equal(2, east.Length);
+            Vehicle national = Assert.Single(world.Vehicles, v => v.Side == 1);
+            Assert.NotEmpty(new Pathfinder(world, true).Find(world.CellAt(national.X, national.Y), world.CellAt(164, 83), -1));
+            Assert.True(world.IsTruckFree(world.CellAt(125, 82.8)), "la calle este admite el camión junto a la Plaza");
             Vehicle truck = world.Vehicles[0];
             Sector huerta = Assert.Single(world.Sectors, s => s.Name == "Huerta");
             Assert.True(Math.Pow(road[^1].Bx - huerta.X, 2) + Math.Pow(road[^1].By - huerta.Y, 2) <= huerta.Radius * huerta.Radius);

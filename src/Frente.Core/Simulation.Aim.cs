@@ -18,8 +18,16 @@ namespace Frente.Core
         public bool ConvergeAim(Soldier shooter, double cameraX, double cameraY, double lookX, double lookY,
             out double aimX, out double aimY)
         {
+            return ConvergeAim(shooter, cameraX, cameraY, lookX, lookY, out aimX, out aimY, out _);
+        }
+
+        /// <summary>Igual, y además la distancia en planta desde la cámara hasta el punto bajo la cruz.</summary>
+        public bool ConvergeAim(Soldier shooter, double cameraX, double cameraY, double lookX, double lookY,
+            out double aimX, out double aimY, out double cameraReach)
+        {
             aimX = lookX;
             aimY = lookY;
+            cameraReach = 0.0;
             double n = Math.Sqrt(lookX * lookX + lookY * lookY);
             if (n < 1e-6) return false;
             lookX /= n;
@@ -38,6 +46,7 @@ namespace Frente.Core
                 if (!World.LineOfSight(shooter.X, shooter.Y, t.X, t.Y)) continue;
                 reach = along;
             }
+            cameraReach = reach;
             double ax = cameraX + lookX * reach - shooter.X;
             double ay = cameraY + lookY * reach - shooter.Y;
             double d = Math.Sqrt(ax * ax + ay * ay);
@@ -46,6 +55,44 @@ namespace Frente.Core
             aimX = ax / d;
             aimY = ay / d;
             return true;
+        }
+
+        // ---- P1-04: altura de la mira -------------------------------------------------------
+
+        /// <summary>Holgura vertical del cuerpo: el borde de la silueta cuenta como impacto.</summary>
+        public const double BodyHeightMargin = 0.1;
+
+        /// <summary>Altura de los ojos sobre el suelo; la misma que usa la cámara en primera persona.</summary>
+        public static double EyeHeight(bool crouched, bool prone)
+        {
+            return prone ? 0.42 : crouched ? 1.08 : 1.62;
+        }
+
+        /// <summary>Alto del cuerpo que puede recibir el disparo.</summary>
+        public static double BodyHeight(bool crouched, bool prone)
+        {
+            return prone ? 0.5 : crouched ? 1.2 : 1.8;
+        }
+
+        /// <summary>
+        /// Si el jugador mandó la pendiente de su mira, la bala pasa a una altura concreta al llegar
+        /// al blanco: por encima de la cabeza o bajo sus pies no le da. Sin pendiente, todo vale como antes.
+        /// </summary>
+        private bool PassesAtBodyHeight(Soldier shooter, Soldier target, double along)
+        {
+            if (shooter.ControllerId == Soldier.AiController || !shooter.Intent.HasAimSlope) return true;
+            double height = World.Ground(shooter.X, shooter.Y) + EyeHeight(shooter.Crouched, shooter.Prone)
+                + shooter.Intent.AimSlope * along;
+            double feet = World.Ground(target.X, target.Y);
+            return height >= feet - BodyHeightMargin
+                && height <= feet + BodyHeight(target.Crouched, target.Prone) + BodyHeightMargin;
+        }
+
+        /// <summary>Hasta dónde llega en planta una bala que baja: donde toca el suelo bajo el tirador.</summary>
+        private double GroundReach(Soldier shooter, double reach)
+        {
+            if (shooter.ControllerId == Soldier.AiController || !shooter.Intent.HasAimSlope || shooter.Intent.AimSlope >= 0.0) return reach;
+            return Math.Min(reach, EyeHeight(shooter.Crouched, shooter.Prone) / -shooter.Intent.AimSlope);
         }
     }
 }

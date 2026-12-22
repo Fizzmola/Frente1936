@@ -34,8 +34,11 @@ namespace Frente.Game
 
         /// <summary>Panel para elegir soldado abierto: el ratón queda libre y la batalla sigue.</summary>
         public bool Deploying { get; private set; }
-        /// <summary>Postura que pide el jugador: 0 de pie, 1 agachado, 2 tumbado.</summary>
-        public int Stance { get { return prone ? 2 : crouched ? 1 : 0; } }
+        /// <summary>
+        /// Postura que pide el jugador: 0 de pie, 1 agachado, 2 tumbado. P2-12: cuenta también Ctrl izq.
+        /// mantenido, igual que SubmitIntent; antes el HUD decía «De pie» con el soldado agachado.
+        /// </summary>
+        public int Stance { get { return prone ? 2 : crouched || Keys.Held(Act.CrouchHold) ? 1 : 0; } }
 
         /// <summary>F03-031: mapa táctico abierto. Como el despliegue: ratón libre, el soldado se queda quieto y la batalla sigue.</summary>
         public bool MapOpen { get; private set; }
@@ -382,15 +385,27 @@ namespace Frente.Game
             Vector3 move = heading * new Vector3(travel.x, 0f, travel.y);
             intent.LookX = look.x;
             intent.LookY = -look.z;
+            // P1-04: la inclinación de la cámara llega al núcleo como pendiente (Pitch positivo mira abajo).
+            // En el camión no se envía: el puesto sigue disparando como antes.
+            intent.HasAimSlope = !riding;
+            intent.AimSlope = -System.Math.Tan(rig.Pitch * System.Math.PI / 180.0);
             // En tercera persona la cámara va al hombro: el cañón apunta a lo que hay bajo la cruz.
             if (rig.Mode == ViewMode.ThirdPerson && !riding)
             {
                 Vector3 eye = rig.CameraPosition;
-                double aimX, aimY;
-                if (session.Sim.ConvergeAim(mine, eye.x, session.Sim.World.Height - eye.z, look.x, -look.z, out aimX, out aimY))
+                double cameraX = eye.x, cameraY = session.Sim.World.Height - eye.z;
+                double aimX, aimY, reach;
+                if (session.Sim.ConvergeAim(mine, cameraX, cameraY, look.x, -look.z, out aimX, out aimY, out reach))
                 {
                     intent.LookX = aimX;
                     intent.LookY = aimY;
+                    // También en altura: de los ojos del soldado al punto que hay bajo la cruz.
+                    double px = cameraX + look.x * reach - mine.X;
+                    double py = cameraY - look.z * reach - mine.Y;
+                    double ground = System.Math.Sqrt(px * px + py * py);
+                    double pointHeight = eye.y + intent.AimSlope * reach;
+                    double eyeHeight = session.Sim.World.Ground(mine.X, mine.Y) + Simulation.EyeHeight(mine.Crouched, mine.Prone);
+                    intent.AimSlope = (pointHeight - eyeHeight) / ground;
                 }
             }
             intent.MoveX = move.x;

@@ -2,13 +2,19 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
+- **Vega, rutas e interiores de escala multijugador.** Continuación local sobre F03-044. Dos flanqueos y tres interiores transitables. Pendiente el recorrido visual en Play. [Detalle](VEGA_RECORRIDO.md#segunda-pasada--calles-e-interiores-de-escala-multijugador).
+
+- **Pase visual de la Vega completa.** Era, Plaza, Ronda, Huerta, corrales y accesos en Conquista y Ofensiva. Verificados .NET y ensamblados de Unity 6000.3.23f1. Pendiente el recorrido visual en Play. [Detalle](VEGA_RECORRIDO.md#pase-visual-de-la-vega-completa).
+
+- **Tarea actual: F03-046, Vega revisión 10. HECHA** en `task/vega-casas-rehechas` (sobre `e805f86`): terrazas en el núcleo, casas niveladas, cubiertas a cota, alturas distintas y techo interior. [Detalle por edificio y ruta de Play](evidence/vega-revision10-casas.md). El encargo llegó truncado; queda por confirmar lo que faltaba. `main` y `develop` esperan aprobación.
+- **Anterior: F03-044, Vega entera. HECHA** en `task/vega-mapa-completo` (sobre el pase visual `2c5bf61`). Calle de entrada este, `hold 30` en la Ofensiva y coberturas en la era, la calle este y la Huerta. Resultados y ruta de Play: [f03-044-vega-mapa-completo.md](evidence/f03-044-vega-mapa-completo.md). `main` espera tu aprobación.
 - **Informe de la sesión del 18 al 20 de diciembre:** [INFORME_SESION_2026-12-18_20.md](INFORME_SESION_2026-12-18_20.md). Siguiente: revisión en Unity, después `INTEGRATE.bat` y F03-044.
 - **F03-043:** diagnóstico de indecisión (métrica). Sin cambios de juego.
 - **F03-042, roces en esquinas. HECHA e integrada en `develop`.** Atasco de la Vega: Conquista 4,2 % y Ofensiva 4,8 %. Asalto 10 contra 10 con 50 refuerzos y 10 min: el ataque gana 10/30. [Detalle](evidence/f03-042-roces-esquinas.md).
 - **Anterior: F03-041, atascos de la Vega.** Puertas transitables en la rejilla, fachadas cerradas macizas, coberturas sin amontonarse; atasco Conquista 6,3 % y Ofensiva 9,1 %, ambas 3–3 en 6 semillas. [Detalle](evidence/f03-041-atascos-vega.md).
 - **Anterior: F03-040, CANDIDATA.** Vega en Ofensiva, combate, escuadras y dos armas. Implementada y probada en .NET; **pendiente de Unity**.
   - **Rama:** `task/F03-040-candidata-enlisted`, desde `286da36`. El commit de referencia es el último de la rama.
-  - **Para jugarla:** abre `C:\Users\34659\Documents\Frente1936-vega\game`. El menú debe decir **Alfa 0.5.0 · CANDIDATA F03-040**.
+  - **Para jugarla:** abre `C:\Users\<usuario>\Documents\Frente1936-vega\game`. El menú debe decir **Alfa 0.5.0 · CANDIDATA F03-040**.
   - **Evidencia, resultados y ruta en Unity:** [f03-040-candidata.md](evidence/f03-040-candidata.md).
   - **Pruebas:** 168/168, CompileCheck 0 avisos. Seis pruebas dirigidas en `CandidateTests.cs`. Batallas cortas: Conquista 2–1 y Ofensiva 1–2, con atasco del 12 al 15 %.
   - **Decisiones:** la escopeta es solo del jugador; las casas sin función son fachadas cerradas; las apariciones nunca caen dentro de una casa (cambio del núcleo).

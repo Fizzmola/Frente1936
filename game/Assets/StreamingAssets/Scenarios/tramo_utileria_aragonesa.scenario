@@ -1,0 +1,94 @@
+# P3-08 · Tramo con las variantes de casa y la utilería aragonesa. Escenario aparte: no toca la Vega, su planta
+# (vega_layout.inc) ni el tramo de P3-04/05. Piezas de tools/blender/casa_aragonesa.py y utileria_aragonesa.py;
+# las huellas son las de art/casas/medidas.json y art/utileria/medidas.json (las pruebas lo comprueban).
+version 1
+name Tramo con utileria aragonesa 8 contra 8
+map Tramo con utilería aragonesa (P3-08)
+about Prueba de presentación: casa baja con corral, pajar, casa de labor y casa de esquina a una calle que remata en una fuente, con carro, barriles, sacos, abrevadero, leñera y tinajas. Diseño original, aproximación plausible, no reconstrucción histórica.
+feature Cuatro fachadas distintas de los mismos módulos: casa baja, pajar, casa de labor y casa de esquina
+feature Corral tapiado con leñera y tinajas, y portón al camino de atrás
+feature Utilería que da cobertura: baja la del carro, los barriles, los sacos y el abrevadero; alta la leñera
+feature F6 Calle · F7 Vista aérea · F8 Corral · F10 Esquina
+size 96 48
+base 16 76
+side 0 Republicanos
+side 1 Nacionales
+
+squadsize 8
+squad officer support rifle rifle rifle rifle medic assault
+
+# ---- Fila norte, con la fachada a la calle (borde y1 = 20) -----------------------------------------------
+# Casa baja de una planta con corral tapiado detrás (tapias de 2 m: muros altos) y portón de 3 m al fondo.
+house 10 13 8 7 y1@4 y0@4
+dress casabaja 10 13 8 7
+wall 10 7.4 0.4 5.6
+wall 17.6 7.4 0.4 5.6
+wall 10 7 2.5 0.4
+wall 15.5 7 2.5 0.4
+# En el corral: la leñera (alta) contra la tapia oeste y las tinajas (bajas) contra la este, fuera del paso.
+wall 10.4 9 1.2 2.4
+dress lenera 10.4 9 1.2 2.4 90
+cover 16.6 10.5 0.8 1.6
+dress tinajas 16.6 10.5 0.8 1.6 90
+# Pajar cerrado y casa de labor de P3, con su escalera y su cadiera.
+house 18 12 8 8
+dress pajar 18 12 8 8
+house 26 12 10 8 y1@5 y0@5
+dress aragonesa 26 12 10 8
+wall 26.4 12.4 1.1 6
+cover 33.6 15 2 2
+# Casa de esquina: portada a la calle y puerta al callejón (borde x1).
+house 36 11 9 9 y1@3 x1@4.5
+dress esquina 36 11 9 9
+
+# ---- Utilería en la acera sur y en la boca del callejón: cobertura frente a la fila norte -----------------
+cover 6 27.2 4.4 1.9
+dress carro 6 27.2 4.4 1.9
+cover 23 27 1.8 1.2
+dress barriles 23 27 1.8 1.2
+cover 37 27 2 1
+dress sacos 37 27 2 1
+cover 49 18 1.8 1.2
+dress barriles 49 18 1.8 1.2
+cover 52 27.2 3 0.8
+dress abrevadero 52 27.2 3 0.8
+
+# ---- Fuente de pilar al fondo de la calle (la de P3-05) ---------------------------------------------------
+cover 59.4 22.9 3.2 1.4
+dress fuente 59.4 22.9 3.2 1.4
+wall 60.6 22.1 0.8 0.8
+
+# ---- Calle, umbrales, interiores, corral, camino de atrás y callejón --------------------------------------
+street -6 23.6 56 23.6 6 road
+street 14 20.4 14 18.6 2.2 path threshold
+street 14 18.6 14 13.4 2.2 path interior
+street 14 13.4 14 11.6 2.2 path threshold
+street 14 11.6 14 4 2.2 path
+street 31 20.4 31 18.6 2.2 path threshold
+street 31 18.6 31 13.4 2.2 path interior
+street 31 13.4 31 11.6 2.2 path threshold
+street 31 11.6 31 5.3 2.2 path
+street 39 20.4 39 18.6 2.2 path threshold
+street 39 18.6 39 15.5 2.2 path interior
+street 39 15.5 43.6 15.5 2.2 path interior
+street 43.6 15.5 45.4 15.5 2.2 path threshold
+street 14 4 47 4 2.4 path
+street 47 4 47 20.4 3 path
+
+# ---- Objetivos: delante de la portada y en la fuente, como el tramo de P3 --------------------------------
+sector Portada 31 23.6 5
+sector Fuente 61 23.6 6
+landmark 14 16.5 Casa baja
+landmark 31 16 Casa de labor
+landmark 40.5 15.5 Casa de esquina
+landmark 61 23.6 Fuente
+
+camera Calle 6 23.6 1.7 90 0
+camera General 40 47 24 180 38
+camera Corral 14 2.5 1.7 0 4
+camera Esquina 52 30 1.7 212 4
+
+mode conquest
+minutes 6
+force 0 8 24
+force 1 8 24

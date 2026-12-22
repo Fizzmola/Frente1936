@@ -17,6 +17,8 @@ namespace Frente.Game
         public Vector3 Muzzle;
         /// <summary>Punto del alza por el que se apunta, en coordenadas del arma.</summary>
         public Vector3 Sight;
+        /// <summary>P2-13: ventana de expulsión, en coordenadas del arma. De aquí sale la vaina en primera persona.</summary>
+        public Vector3 Ejection;
         public Vector3 RightHand;
         public Vector3 LeftHand;
         /// <summary>Donde agarra la mano para cargar: cargador, peine o palanca.</summary>
@@ -31,6 +33,16 @@ namespace Frente.Game
         public Vector3 BoltHome;
         public Vector3 MagHome;
         public Vector3 BipodHome;
+        /// <summary>Cargador que se quita entero, aunque el arma sea de cerrojo.</summary>
+        public bool BoxMagazine;
+        /// <summary>Hacia dónde sale el cargador; cero, la dirección de siempre para ese modelo.</summary>
+        public Vector3 MagExit;
+        /// <summary>El cierre va y viene con cada disparo (semiautomáticas y automáticas).</summary>
+        public bool Cycles;
+        /// <summary>Malla del catálogo: la palanca baja hacia delante y la mano la sigue.</summary>
+        public bool Skinned;
+        /// <summary>No expulsa vaina al disparar (revólver, escopetas de cañones basculantes).</summary>
+        public bool KeepsCase;
     }
 
     /// <summary>
@@ -81,9 +93,27 @@ namespace Frente.Game
         /// <summary>F03-040: arma larga del soldado, teniendo en cuenta la alternativa elegida.</summary>
         public static int ModelFor(Soldier s)
         {
-            if (s.Variant == 1 && s.Kind == 0) return LeverCarbine;
-            if (s.Variant == 1 && s.Kind == Arsenal.Assault) return Shotgun;
+            if (s.Primary != null && !string.IsNullOrEmpty(s.Primary.Model)) return Closest(s.Primary.Model);
             return ModelFor(s.Side, s.Kind, s.Id);
+        }
+
+        /// <summary>
+        /// Modelo propio (sonido y arma en primera persona) más parecido a una malla de la galería: las armas del
+        /// catálogo de Blender reutilizan el sonido y la vista de la familia que les corresponde.
+        /// </summary>
+        public static int Closest(string mesh)
+        {
+            if (mesh == "escopeta_palanca" || mesh == "carabina_tigre") return LeverCarbine;
+            if (mesh.StartsWith("escopeta")) return Shotgun;
+            if (mesh == "fusil_largo_visor") return ScopedRifle;
+            if (mesh.StartsWith("subfusil_madera") || mesh == "subfusil_tambor") return Mp28;
+            if (mesh.StartsWith("subfusil") || mesh == "carabina_pistolete") return Naranjero;
+            if (mesh.StartsWith("ametralladora")) return Degtyarev;
+            if (mesh.StartsWith("arma_apoyo") || mesh == "fusil_ametrallador") return Zb26;
+            if (mesh.StartsWith("carabina") || mesh.StartsWith("mosqueton") || mesh == "fusil_cerrojo_corto") return Mosqueton;
+            if (mesh.StartsWith("pistola") || mesh.StartsWith("revolver")) return Pistol;
+            if (mesh == "fusil_largo_bayoneta") return Mosin;
+            return Mauser;
         }
 
         // ---- montaje --------------------------------------------------------
@@ -268,14 +298,22 @@ namespace Frente.Game
         }
 
         /// <summary>Cinco cartuchos de latón en su peine, para la recarga de los fusiles de cerrojo.</summary>
+        /// <summary>
+        /// P2-04: cinco cartuchos tumbados y apilados, con la bala hacia la boca, sujetos por el culote a una
+        /// lámina vertical. Antes estaban de pie con la bala hacia arriba. Medidas de juego: vaina de 57 mm y
+        /// cartucho de 78 mm, aproximadas; el culote queda junto a la cara del cerrojo abierto.
+        /// </summary>
         private static Forge StripperClip(Vector3 at)
         {
             Forge clip = new Forge(at);
-            Box(clip, Dark, at + new Vector3(0f, 0.035f, 0f), new Vector3(0.012f, 0.004f, 0.055f));
+            float rim = at.z - 0.04f;
+            Box(clip, Dark, new Vector3(at.x, at.y, rim - 0.002f), new Vector3(0.016f, 0.06f, 0.004f));
             for (int i = 0; i < 5; i++)
             {
-                float z = at.z - 0.02f + i * 0.01f;
-                Tube(clip, Brass, new Vector3(at.x, at.y - 0.02f, z), new Vector3(at.x, at.y + 0.035f, z), 0.0055f, 0.0045f, 5);
+                // Ligero tresbolillo, como quedan en el peine.
+                Vector3 back = new Vector3(at.x + (i % 2 == 0 ? -0.0015f : 0.0015f), at.y - 0.022f + i * 0.011f, rim);
+                Tube(clip, Brass, back, back + new Vector3(0f, 0f, 0.057f), 0.006f, 0.0055f, 5);
+                Tube(clip, Steel, back + new Vector3(0f, 0f, 0.057f), back + new Vector3(0f, 0f, 0.078f), 0.0042f, 0.0015f, 5);
             }
             return clip;
         }
@@ -304,6 +342,8 @@ namespace Frente.Game
                 default: Smg(plan, model == Mp28); break;
             }
             plan.Points.Model = model;
+            // P2-13: los modelos sin ventana propia conservan el punto de antes, junto al alza.
+            if (plan.Points.Ejection == Vector3.zero) plan.Points.Ejection = plan.Points.Sight + new Vector3(0.02f, -0.01f, 0.06f);
             plans[model] = plan;
             return plan;
         }
@@ -327,20 +367,23 @@ namespace Frente.Game
             if (mosin)
             {
                 // Mosin: garganta recta, sin pistolete, y depósito que asoma por debajo.
-                Extrude(f, Wood, -0.02f, 0.02f, butt, -0.135f, butt, 0.004f, -0.2f, 0f, -0.07f, -0.008f, 0.12f, 0.002f, nose, 0.002f, nose + 0.02f, -0.008f, nose + 0.02f, -0.028f, 0.12f, -0.036f, -0.05f, -0.04f, -0.1f, -0.05f);
+                Extrude(f, Wood, -0.02f, 0.02f, butt, -0.135f, butt, 0.004f, -0.2f, 0f, -0.07f, -0.008f, 0.12f, 0.008f, nose, 0.008f, nose + 0.02f, -0.008f, nose + 0.02f, -0.028f, 0.12f, -0.036f, -0.05f, -0.04f, -0.1f, -0.05f);
                 Box(f, Steel, new Vector3(0f, -0.06f, 0.05f), new Vector3(0.026f, 0.04f, 0.085f));
                 Tube(f, Steel, new Vector3(0f, 0.012f, -0.07f), new Vector3(0f, 0.012f, 0.12f), 0.016f, 0.016f, 6);
             }
             else
             {
                 // Mauser 1893: medio pistolete y depósito enrasado.
-                Extrude(f, Wood, -0.021f, 0.021f, butt, -0.135f, butt, 0.005f, -0.2f, 0f, -0.07f, -0.006f, 0.12f, 0f, nose, 0f, nose + 0.012f, -0.008f, nose + 0.012f, -0.03f, 0.15f, -0.04f, 0.09f, -0.054f, -0.02f, -0.054f, -0.05f, -0.046f, -0.085f, -0.078f, -0.125f, -0.064f);
+                Extrude(f, Wood, -0.021f, 0.021f, butt, -0.135f, butt, 0.005f, -0.2f, 0f, -0.07f, -0.006f, 0.12f, 0.008f, nose, 0.008f, nose + 0.012f, -0.008f, nose + 0.012f, -0.03f, 0.15f, -0.04f, 0.09f, -0.054f, -0.02f, -0.054f, -0.05f, -0.046f, -0.085f, -0.078f, -0.125f, -0.064f);
                 Box(f, Steel, new Vector3(0f, -0.056f, 0.035f), new Vector3(0.03f, 0.006f, 0.11f));
                 Tube(f, Steel, new Vector3(0f, 0.012f, -0.07f), new Vector3(0f, 0.012f, 0.13f), 0.015f, 0.015f, 8);
             }
+            // P2-02: la caja sube hasta y = 0,008 y el guardamanos apoya en ella. Antes la caja acababa en
+            // y = 0 (Mosin 0,002) bajo un cañón cuyo fondo está en 0,004-0,006: se veía el fondo por una
+            // rendija de 2-5 mm a lo largo de la caja. El alza baja hasta el cañón (antes flotaba 4 mm).
             // Guardamanos superior (recortado en el mosquetón).
             float guard = carbine ? nose - 0.1f : 0.55f;
-            Extrude(f, Wood, -0.014f, 0.014f, 0.2f, 0.012f, guard, 0.012f, guard, 0.022f, guard - 0.02f, 0.03f, 0.22f, 0.03f, 0.2f, 0.022f);
+            Extrude(f, Wood, -0.014f, 0.014f, 0.2f, 0.008f, guard, 0.008f, guard, 0.022f, guard - 0.02f, 0.03f, 0.22f, 0.03f, 0.2f, 0.022f);
             Tube(f, Steel, new Vector3(0f, 0.014f, 0.12f), new Vector3(0f, 0.014f, muzzle), 0.011f, 0.0085f, 8);
             Tube(f, Dark, new Vector3(0f, 0.014f, muzzle - 0.001f), new Vector3(0f, 0.014f, muzzle + 0.0005f), 0.004f, 0.004f, 6);
             // Abrazaderas, cantonera, guardamonte, alza y punto de mira.
@@ -349,7 +392,7 @@ namespace Frente.Game
             Box(f, Steel, new Vector3(0f, -0.065f, butt + 0.004f), new Vector3(0.044f, 0.14f, 0.008f));
             Extrude(f, Steel, -0.004f, 0.004f, -0.065f, -0.04f, -0.06f, -0.075f, 0.02f, -0.075f, 0.03f, -0.045f, 0.022f, -0.045f, 0.012f, -0.068f, -0.052f, -0.068f, -0.056f, -0.04f);
             Box(f, Dark, new Vector3(0f, -0.055f, -0.02f), new Vector3(0.006f, 0.03f, 0.006f), Quaternion.Euler(15f, 0f, 0f));
-            Box(f, Steel, new Vector3(0f, 0.032f, 0.205f), new Vector3(0.024f, 0.008f, 0.06f));
+            Box(f, Steel, new Vector3(0f, 0.027f, 0.205f), new Vector3(0.024f, 0.018f, 0.06f));
             Box(f, Dark, new Vector3(-0.007f, 0.038f, 0.18f), new Vector3(0.006f, 0.006f, 0.006f));
             Box(f, Dark, new Vector3(0.007f, 0.038f, 0.18f), new Vector3(0.006f, 0.006f, 0.006f));
             Box(f, Steel, new Vector3(0f, 0.03f, muzzle - 0.012f), new Vector3(0.004f, 0.016f, 0.01f));
@@ -365,6 +408,9 @@ namespace Frente.Game
             g.BoltAction = true;
             g.Muzzle = new Vector3(0f, 0.014f, muzzle);
             g.Sight = new Vector3(0f, 0.039f, 0.18f);
+            // P2-13: la vaina sale por arriba y a la derecha del cajón, delante de la cara del cerrojo abierto
+            // (z = -0,025) y detrás de la recámara. Antes salía 21 cm más adelante, sobre el alza y el guardamanos.
+            g.Ejection = new Vector3(0.014f, 0.028f, 0.03f);
             g.RightHand = new Vector3(0.01f, -0.045f, -0.085f);
             g.LeftHand = new Vector3(0f, -0.03f, carbine ? 0.24f : 0.29f);
             g.BoltHand = new Vector3(0.066f, 0.002f, -0.061f);
@@ -401,6 +447,8 @@ namespace Frente.Game
             g.Lever = true;
             g.Muzzle = new Vector3(0f, 0.012f, 0.56f);
             g.Sight = new Vector3(0f, 0.034f, 0.16f);
+            // P2-13: expulsión por arriba del cajón.
+            g.Ejection = new Vector3(0.006f, 0.03f, 0.03f);
             g.RightHand = new Vector3(0.01f, -0.05f, -0.075f);
             g.LeftHand = new Vector3(0f, -0.03f, 0.24f);
             g.BoltHand = new Vector3(0f, -0.068f, -0.035f);
@@ -433,6 +481,8 @@ namespace Frente.Game
             g.Pump = true;
             g.Muzzle = new Vector3(0f, 0.016f, 0.74f);
             g.Sight = new Vector3(0f, 0.033f, 0.1f);
+            // P2-13: ventana en el costado derecho del cajón.
+            g.Ejection = new Vector3(0.024f, 0.012f, 0.05f);
             g.RightHand = new Vector3(0.01f, -0.05f, -0.085f);
             g.LeftHand = new Vector3(0f, -0.04f, 0.32f);
             g.BoltHand = new Vector3(0.024f, 0.004f, 0.03f);
@@ -614,6 +664,7 @@ namespace Frente.Game
             g.Model = model;
             g.Muzzle = p.Muzzle;
             g.Sight = p.Sight;
+            g.Ejection = p.Ejection;
             g.RightHand = p.RightHand;
             g.LeftHand = p.LeftHand;
             g.MagHand = p.MagHand;
@@ -697,27 +748,37 @@ namespace Frente.Game
             float open = 0f;
             float magOut = 0f;
             bool clip = false;
+            // P2-03: cuánto ha llegado la mano derecha de la empuñadura a la bola de la manilla (fusiles de cerrojo).
+            float reach = 0f;
             if (reload >= 0f)
             {
                 tilt = new Vector3(-12f, 0f, 22f) * Ease(Mathf.Min(1f, Mathf.Min(reload, 1f - reload) * 6f));
-                if (g.BoltAction)
+                if (g.BoltAction && !g.BoxMagazine)
                 {
                     // Abrir el cerrojo, peine por arriba, empujar los cartuchos y cerrar.
                     open = reload < 0.15f ? reload / 0.15f : reload < 0.8f ? 1f : Mathf.Max(0f, 1f - (reload - 0.8f) / 0.1f);
-                    clip = g.Model != ScopedRifle && reload > 0.25f && reload < 0.78f;
-                    if (reload < 0.2f || reload > 0.75f) right = g.BoltHand;
-                    if (clip)
-                    {
-                        float push = Mathf.Clamp01((reload - 0.4f) / 0.3f);
-                        g.Clip.localPosition = g.MagHand - new Vector3(0f, 0.01f, 0f) + new Vector3(0f, -push * 0.045f, 0f);
-                        left = g.MagHand + new Vector3(0f, 0.04f - push * 0.045f, 0f);
-                    }
-                    else if (reload > 0.12f && reload < 0.3f) left = new Vector3(-0.12f, -0.25f, -0.1f);
+                    // La mano va a la manilla en el primer 7 % (0,21 s con 3 s de recarga) y vuelve en el último 8 %.
+                    reach = Ease(Mathf.Min(reload / 0.07f, (1f - reload) / 0.08f));
+                    // P2-04: la mano izquierda va del guardamanos a la cartuchera, trae el peine hasta el cajón,
+                    // empuja con el pulgar (40-70 %, donde suenan los dos roces) y vuelve. Antes saltaba de un sitio
+                    // a otro en un fotograma y el peine aparecía de golpe encima del arma.
+                    Vector3 pouch = new Vector3(-0.12f, -0.25f, -0.1f);
+                    Vector3 guide = g.MagHand + new Vector3(0f, 0.04f, -0.02f);
+                    Vector3 pushed = guide + new Vector3(0f, -0.045f, 0f);
+                    float push = Mathf.Clamp01((reload - 0.4f) / 0.3f);
+                    if (reload < 0.1f) left = g.LeftHand;
+                    else if (reload < 0.18f) left = Vector3.Lerp(g.LeftHand, pouch, Ease((reload - 0.1f) / 0.08f));
+                    else if (reload < 0.27f) left = Vector3.Lerp(pouch, guide, Ease((reload - 0.18f) / 0.09f));
+                    else if (reload < 0.78f) left = Vector3.Lerp(guide, pushed, push);
+                    else left = Vector3.Lerp(pushed, g.LeftHand, Ease((reload - 0.78f) / 0.1f));
+                    // El peine sale de la cartuchera con la mano y baja con el pulgar; desaparece al vaciarse.
+                    clip = g.Clip != null && g.Model != ScopedRifle && reload > 0.19f && reload < 0.78f;
+                    if (clip) g.Clip.localPosition = left - (guide - (g.MagHand - new Vector3(0f, 0.01f, 0f)));
                 }
                 else if (g.FixedMagazine)
                 {
                     if (reload > 0.22f && reload < 0.79f)
-                        left = g.MagHand + Vector3.up * (0.04f * (1f - Mathf.Clamp01((reload - 0.35f) / 0.35f)));
+                        left = g.MagHand + Vector3.up * ((g.MagHand.y < 0f ? -0.04f : 0.04f) * (1f - Mathf.Clamp01((reload - 0.35f) / 0.35f)));
                     if (reload < 0.2f || reload > 0.8f) right = g.BoltHand;
                 }
                 else
@@ -727,18 +788,20 @@ namespace Frente.Game
                     if (reload < 0.72f) left = g.MagHand + MagAway(g) * Ease(magOut);
                     if (reload > 0.72f && reload < 0.92f)
                     {
-                        right = g.BoltHand;
+                        if (!g.BoltAction) right = g.BoltHand;
+                        else reach = Ease(Mathf.Min((reload - 0.72f) / 0.05f, (0.92f - reload) / 0.05f));
                         open = Mathf.Sin((reload - 0.72f) / 0.2f * Mathf.PI);
                     }
                     if (reload > 0.33f && reload < 0.52f) left = new Vector3(-0.14f, -0.26f, -0.05f);
                 }
             }
-            else if (g.BoltAction && sinceShot > 0.22f && sinceShot < 0.85f)
+            else if (g.BoltAction && sinceShot > 0.1f && sinceShot < 0.97f)
             {
-                // Tras cada disparo, la mano derecha acciona el cerrojo.
-                float t = (sinceShot - 0.22f) / 0.63f;
-                open = Mathf.Sin(t * Mathf.PI);
-                right = g.BoltHand;
+                // Tras cada disparo, la mano derecha acciona el cerrojo. P2-03: antes saltaba de la empuñadura a la
+                // manilla en un fotograma (78 mm); ahora llega entre 0,10 y 0,22 s y vuelve entre 0,85 y 0,97 s.
+                // El cerrojo se mueve igual que antes (0,22-0,85 s), así que los sonidos de F03-039 siguen en su sitio.
+                reach = Ease(Mathf.Min((sinceShot - 0.1f) / 0.12f, (0.97f - sinceShot) / 0.12f));
+                if (sinceShot > 0.22f && sinceShot < 0.85f) open = Mathf.Sin((sinceShot - 0.22f) / 0.63f * Mathf.PI);
             }
             else if ((g.Lever || g.Pump) && reload < 0f && sinceShot > 0.12f && sinceShot < 0.62f)
             {
@@ -748,8 +811,9 @@ namespace Frente.Game
             if (g.Bolt != null && g.Lever)
             {
                 // La palanca baja hasta 50 grados y la mano derecha la acompaña.
-                g.Bolt.localRotation = Quaternion.Euler(open * 50f, 0f, 0f);
-                if (open > 0f) right = g.BoltHand + new Vector3(0f, -open * 0.045f, open * 0.03f);
+                g.Bolt.localRotation = Quaternion.Euler(open * (g.Skinned ? -50f : 50f), 0f, 0f);
+                if (open > 0f && g.Skinned) right = g.BoltHome + g.Bolt.localRotation * (g.BoltHand - g.BoltHome);
+                else if (open > 0f) right = g.BoltHand + new Vector3(0f, -open * 0.045f, open * 0.03f);
             }
             else if (g.Bolt != null && g.Pump)
             {
@@ -765,12 +829,15 @@ namespace Frente.Game
                     float slide = Mathf.Clamp01(open * 2f - 1f);
                     g.Bolt.localRotation = Quaternion.Euler(0f, 0f, lift * 80f);
                     g.Bolt.localPosition = g.BoltHome + new Vector3(0f, 0f, -slide * 0.085f);
-                    if (open > 0f) right = g.BoltHand + new Vector3(-lift * 0.045f, lift * 0.06f, -slide * 0.085f);
+                    // P2-03: la mano va en la bola girada y desplazada con el cerrojo. Antes se aproximaba con un
+                    // desplazamiento fijo y llegaba a separarse 29 mm de la bola con la manilla levantada.
+                    Vector3 knob = g.Bolt.localPosition + g.Bolt.localRotation * (g.BoltHand - g.BoltHome);
+                    right = Vector3.Lerp(right, knob, reach);
                 }
                 else
                 {
                     float travel = g.Model == Pistol ? 0.035f : 0.07f;
-                    float cycle = g.Model == Degtyarev && reload < 0f && sinceShot >= 0f && sinceShot < 0.1f
+                    float cycle = (g.Cycles || g.Model == Degtyarev) && reload < 0f && sinceShot >= 0f && sinceShot < 0.1f
                         ? Mathf.Sin(sinceShot * 10f * Mathf.PI) : open;
                     g.Bolt.localPosition = g.BoltHome + new Vector3(0f, 0f, -cycle * travel);
                     if (open > 0f) right = g.BoltHand + new Vector3(0f, 0f, -open * travel);
@@ -790,6 +857,7 @@ namespace Frente.Game
         /// <summary>Hacia dónde sale el cargador al quitarlo.</summary>
         private static Vector3 MagAway(GunModel g)
         {
+            if (g.MagExit != Vector3.zero) return g.MagExit;
             if (g.Model == Naranjero || g.Model == Mp28) return new Vector3(-0.12f, 0f, 0f);
             if (g.Model == Pistol) return new Vector3(0f, -0.1f, 0f);
             return new Vector3(0.05f, 0.14f, 0f);

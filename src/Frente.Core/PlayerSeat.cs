@@ -26,6 +26,8 @@
         public int RespawnDelay;
         /// <summary>Paso en que tomará otro soldado; 0 si no está esperando.</summary>
         public int WaitingUntil;
+        /// <summary>P1 · reaparición: por debajo de esta salud, el despliegue automático no entra en el soldado si hay otro.</summary>
+        public const double CriticalHealth = 30.0;
 
         public PlayerSeat(int controllerId, int side)
         {
@@ -72,10 +74,11 @@
                 SoldierId = -1;
                 WaitingUntil = sim.Tick + RespawnDelay;
             }
-            if (SoldierId < 0 && wantsSoldier && !sim.Finished && sim.Tick >= WaitingUntil) TakeBest(sim, -1);
+            if (SoldierId < 0 && wantsSoldier && !sim.Finished && sim.Tick >= WaitingUntil)
+                TakeBest(sim, -1, WaitingUntil > 0);
         }
 
-        private bool TakeBest(Simulation sim, int current)
+        private bool TakeBest(Simulation sim, int current, bool preferHealth = false)
         {
             int count = sim.Soldiers.Length;
             int start = current >= 0 ? current : lastId;
@@ -103,10 +106,14 @@
                     if (WantedKind >= 0 && s.Kind != WantedKind) rank++;
                     if (leader.HasValue && leader.Value != (s.Role == Role.Leader)) rank += 4;
                 }
-                if (rank >= bestRank) continue;
+                // P1 · reaparición: el despliegue automático no mete al jugador en alguien a punto de caer si hay
+                // otro. Las preferencias se comparan igual; el malherido solo se elige cuando no queda nadie más.
+                if (preferHealth && s.Health < CriticalHealth) rank += 8;
+                if (rank > bestRank) continue;
+                if (rank == bestRank && (!preferHealth || s.Health <= sim.Soldiers[selected].Health)) continue;
                 selected = s.Id;
                 bestRank = rank;
-                if (rank == 0) break;
+                if (rank == 0 && (!preferHealth || s.Health >= 100.0)) break;
             }
             return selected >= 0 && Take(sim, selected);
         }

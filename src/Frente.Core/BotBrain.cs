@@ -953,6 +953,18 @@ namespace Frente.Core
             return count;
         }
 
+        /// <summary>Un compañero vivo está ya en ese punto (a menos de 0,8 m).</summary>
+        private bool GoalHeld(Soldier me, double x, double y)
+        {
+            foreach (Soldier f in friends)
+            {
+                if (f == me || !f.Alive) continue;
+                double dx = f.X - x, dy = f.Y - y;
+                if (dx * dx + dy * dy < 0.64) return true;
+            }
+            return false;
+        }
+
         /// <summary>Lo mismo que hace el bot para ir a un sitio, para quien le dirige desde fuera (el transporte).</summary>
         public void TravelTo(Soldier me, World world, double x, double y, bool run, int tick)
         {
@@ -984,6 +996,12 @@ namespace Frente.Core
             }
             mind.GoalX = world.CellX(cell);
             mind.GoalY = world.CellY(cell);
+            // P1 · Plaza: a menos de 1,5 m del destino y con un compañero ya en él, se da por llegado. Antes los dos se
+            // empujaban (Separate) sin asentarse nunca: el 41 % del atasco de la Plaza estaba a 0,5-1,5 m del destino.
+            double toGoal = Distance(me.X, me.Y, mind.GoalX, mind.GoalY);
+            // En plena calle no se queda a medio paso: seguiría expuesto (F02-013).
+            mind.Settled = toGoal < 0.5 || (toGoal < 1.5 && !world.IsStreet(world.CellAt(me.X, me.Y)) && GoalHeld(me, mind.GoalX, mind.GoalY));
+            if (mind.Settled && toGoal >= 0.5) return;
             // F03-041: solo se da por alcanzado un punto si desde aquí se ve libre el siguiente; si no, al doblar una
             // esquina sin pasar por el centro de la casilla, el soldado apuntaba en diagonal contra ella.
             while (mind.PathIndex < mind.Path.Length - 1
@@ -1022,6 +1040,18 @@ namespace Frente.Core
                 int free = world.NearestFree(me.X, me.Y, me.Side == 0 ? 1 : -1);
                 tx = world.CellX(free);
                 ty = world.CellY(free);
+                // P5-14: si el paso hacia esa casilla choca (está al otro lado de la esquina de un murete), va a la
+                // casilla libre vecina más cercana hacia la que sí puede dar el paso. Antes empujaba contra el
+                // extremo del murete sin moverse: 106 s en La Vega, semilla 59, en (125,0, 132,7).
+                if (!Steps(world, me, tx, ty))
+                {
+                    int side = SideStep(world, me, here);
+                    if (side >= 0)
+                    {
+                        tx = world.CellX(side);
+                        ty = world.CellY(side);
+                    }
+                }
             }
             double d = Distance(me.X, me.Y, tx, ty);
             if (d < 0.5) return;
@@ -1030,6 +1060,44 @@ namespace Frente.Core
             me.Intent.LookX = me.Intent.MoveX;
             me.Intent.LookY = me.Intent.MoveY;
             me.Intent.Run = run && d > 1.0;
+        }
+
+        /// <summary>P5-14: si un paso de andar hacia ese punto mueve al soldado, con el mismo choque por ejes que el movimiento.</summary>
+        private static bool Steps(World world, Soldier me, double tx, double ty)
+        {
+            double d = Distance(me.X, me.Y, tx, ty);
+            if (d < 0.01) return true;
+            const double step = 0.15;
+            double nx = me.X + (tx - me.X) / d * step;
+            double ny = me.Y + (ty - me.Y) / d * step;
+            double x = world.Collides(nx, me.Y) ? me.X : nx;
+            double y = world.Collides(x, ny) ? me.Y : ny;
+            return Distance(me.X, me.Y, x, y) > 0.05;
+        }
+
+        /// <summary>P5-14: la casilla libre de alrededor más cercana hacia la que sí se puede dar el paso, o -1.</summary>
+        private static int SideStep(World world, Soldier me, int here)
+        {
+            int column = here % world.Columns;
+            int row = here / world.Columns;
+            int best = -1;
+            double bestD = 1e18;
+            for (int dj = -1; dj <= 1; dj++)
+            {
+                for (int di = -1; di <= 1; di++)
+                {
+                    int i = column + di, j = row + dj;
+                    if ((di == 0 && dj == 0) || i < 0 || j < 0 || i >= world.Columns || j >= world.Rows) continue;
+                    int cell = j * world.Columns + i;
+                    if (!world.IsFree(cell)) continue;
+                    double x = world.CellX(cell), y = world.CellY(cell);
+                    double d = Distance(me.X, me.Y, x, y);
+                    if (d >= bestD || !Steps(world, me, x, y)) continue;
+                    bestD = d;
+                    best = cell;
+                }
+            }
+            return best;
         }
 
         private static void Separate(Soldier me, Soldier[] friends)

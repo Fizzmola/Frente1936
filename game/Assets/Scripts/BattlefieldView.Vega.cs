@@ -27,7 +27,9 @@ namespace Frente.Game
             oldTimber = ImportedSurface("Madera oscura envejecida", "PolyHavenTimber", new Color(0.62f, 0.57f, 0.47f)) ?? wood;
             blueWood = Paint(new Color(0.25f, 0.31f, 0.31f));
             // Solo la Vega usa estos acabados: Arén y los demás pueblos conservan los suyos.
-            tiles = ImportedSurface("Teja árabe envejecida de la Plaza", "Vega/roof_09_diff_1k", new Color(1.08f, 1.04f, 0.98f)) ?? tiles;
+            vegaTiles = ImportedSurface("Teja árabe envejecida", "Vega/roof_09_diff_1k", new Color(1.08f, 1.04f, 0.98f)) ?? tiles;
+            vegaLime = ImportedSurface("Cal clara de la Vega", "Belchite/PolyHavenPlaster", new Color(1.04f, 1.01f, 0.95f)) ?? plaster;
+            vegaAdobe = ImportedSurface("Revoco ocre de los corrales", "Vega/plastered_stone_wall_diff_1k", new Color(1.12f, 0.95f, 0.74f)) ?? warmStucco;
         }
 
         private string VegaLandmark(House h)
@@ -77,9 +79,9 @@ namespace Frente.Game
             float width = (float)(h.X1 - h.X0), depth = (float)(h.Y1 - h.Y0);
             bool alongX = width >= depth;
             float span = (alongX ? depth : width) + 0.6f, length = (alongX ? width : depth) + 0.6f;
-            Slab(h.X0 - 0.3, h.Y0 - 0.3, h.X1 + 0.3, h.Y1 + 0.3, eaves - 0.16f, eaves, tiles);
-            Vector3 center = session.ToWorld((h.X0 + h.X1) / 2.0, (h.Y0 + h.Y1) / 2.0);
-            Static(Shapes.Prism, center + Vector3.up * eaves, Quaternion.Euler(0f, alongX ? 90f : 0f, 0f), new Vector3(span, span * pitch, length), tiles);
+            Slab(h.X0 - 0.3, h.Y0 - 0.3, h.X1 + 0.3, h.Y1 + 0.3, eaves - 0.16f, eaves, vegaTiles);
+            Vector3 center = AtLevel((h.X0 + h.X1) / 2.0, (h.Y0 + h.Y1) / 2.0);
+            Static(Shapes.Prism, center + Vector3.up * eaves, Quaternion.Euler(0f, alongX ? 90f : 0f, 0f), new Vector3(span, span * pitch, length), vegaTiles);
         }
 
         /// <summary>
@@ -114,7 +116,7 @@ namespace Frente.Game
                 Slab(doorX - 1.5, h.Y1 - 0.28, doorX - 1.34, h.Y1 - 0.10, 0.04f, 2.35f, oldTimber);
                 Slab(doorX + 1.34, h.Y1 - 0.28, doorX + 1.5, h.Y1 - 0.10, 0.04f, 2.35f, oldTimber);
                 Slab(doorX - 1.9, h.Y1 + 0.03, doorX + 1.9, h.Y1 + 0.72, 0.01f, 0.10f, stone);
-                Vector3 oculus = session.ToWorld(doorX, h.Y1 + 0.04) + Vector3.up * 4.7f;
+                Vector3 oculus = AtLevel(doorX, h.Y1 + 0.04) + Vector3.up * 4.7f;
                 Static(Shapes.Hex, oculus, Quaternion.Euler(90f, 0f, 0f), new Vector3(1.5f, 0.08f, 1.5f), warmStucco);
                 Static(Shapes.Hex, oculus - Vector3.forward * 0.03f, Quaternion.Euler(90f, 0f, 0f), new Vector3(1.0f, 0.06f, 1.0f), dark);
                 // Dos ventanas altas, sin cerrar la portada.
@@ -161,7 +163,7 @@ namespace Frente.Game
                     Static(Shapes.Cube, tower + new Vector3(x * half, shaft + 1.0f, z * half), Quaternion.identity, new Vector3(0.65f, 2.0f, 0.65f), stone);
             Static(Shapes.Hex, tower + Vector3.up * (shaft + 0.85f), Quaternion.identity, new Vector3(0.7f, 0.8f, 0.7f), iron);
             Static(Shapes.Cube, tower + Vector3.up * (shaft + 2.07f), Quaternion.identity, new Vector3(half * 2f + 0.95f, 0.24f, half * 2f + 0.95f), stone);
-            Static(Shapes.Prism, tower + Vector3.up * (shaft + 2.19f), Quaternion.identity, new Vector3(half * 2f + 1.25f, 1.65f, half * 2f + 1.25f), tiles);
+            Static(Shapes.Prism, tower + Vector3.up * (shaft + 2.19f), Quaternion.identity, new Vector3(half * 2f + 1.25f, 1.65f, half * 2f + 1.25f), vegaTiles);
             Static(Shapes.Cube, tower + Vector3.up * (shaft + 4.2f), Quaternion.identity, new Vector3(0.08f, 0.72f, 0.08f), iron);
             Static(Shapes.Cube, tower + Vector3.up * (shaft + 4.29f), Quaternion.identity, new Vector3(0.42f, 0.07f, 0.07f), iron);
         }
@@ -198,7 +200,7 @@ namespace Frente.Game
             }
             if (front == null) return;
             DoorFace(h, front, out double fx, out double fy, out Vector3 n, out Vector3 along);
-            Vector3 door = session.ToWorld(fx, fy);
+            Vector3 door = AtLevel(fx, fy);
             Quaternion face = Quaternion.LookRotation(n);
             // Letrero sobre la puerta de la Plaza, bajo el balcón; mira hacia fuera.
             PlaceSign("TownHallSign", door + n * 0.03f + Vector3.up * 2.79f, Quaternion.LookRotation(-n));
@@ -281,7 +283,7 @@ namespace Frente.Game
             for (int side = -1; side <= 1; side += 2)
                 Static(Shapes.Cube, at + new Vector3(side * 0.72f, 1.38f, 0f), Quaternion.identity, new Vector3(0.12f, 1.9f, 0.12f), oldTimber);
             Static(Shapes.Cube, at + Vector3.up * 1.82f, Quaternion.identity, new Vector3(1.7f, 0.09f, 0.09f), oldTimber);
-            Static(Shapes.Prism, at + Vector3.up * 2.28f, Quaternion.identity, new Vector3(2.0f, 0.68f, 1.9f), tiles);
+            Static(Shapes.Prism, at + Vector3.up * 2.28f, Quaternion.identity, new Vector3(2.0f, 0.68f, 1.9f), vegaTiles);
             Static(Shapes.Hex, at + new Vector3(0.14f, 1.18f, 0f), Quaternion.identity, new Vector3(0.24f, 0.35f, 0.24f), oldTimber);
         }
 
@@ -289,6 +291,17 @@ namespace Frente.Game
         /// Coberturas bajas con forma reconocible: mostrador del ayuntamiento, sacos de la casa de labor y abrevadero.
         /// Ocupan exactamente el rectángulo del núcleo. Devuelve false si la cobertura no es una de ellas.
         /// </summary>
+        /// <summary>F03-044: sector a menos de su radio más 5 m; "" fuera de todos.</summary>
+        private static string VegaZoneAt(World world, double x, double y)
+        {
+            foreach (Sector s in world.Sectors)
+            {
+                double dx = x - s.X, dy = y - s.Y;
+                if (dx * dx + dy * dy <= (s.Radius + 5.0) * (s.Radius + 5.0)) return s.Name;
+            }
+            return "";
+        }
+
         private bool VegaCoverProp(World world, Obstacle o)
         {
             VegaMaterials();
@@ -300,6 +313,25 @@ namespace Frente.Game
                 if (h.Inside(cx, cy)) home = h;
             if (home == null)
             {
+                // F03-044: almiares junto a la era y bancales de piedra seca en la Huerta, con la huella exacta del núcleo.
+                string zone = VegaZoneAt(world, cx, cy);
+                if (zone == "Era")
+                {
+                    Material hay = Paint(new Color(0.80f, 0.68f, 0.40f));
+                    Material hayDark = Paint(new Color(0.62f, 0.52f, 0.30f));
+                    Static(Shapes.Hex, at + Vector3.up * 0.55f, Quaternion.Euler(0f, (float)(cx % 30.0) * 3f, 0f), new Vector3(sx, 1.1f, sz), hay);
+                    Static(Shapes.Prism, at + Vector3.up * 1.1f, Quaternion.Euler(0f, (float)(cy % 30.0) * 3f, 0f), new Vector3(sx * 0.9f, 0.55f, sz * 0.9f), hayDark);
+                    Static(Shapes.Cube, at + Vector3.up * 1.0f, Quaternion.identity, new Vector3(0.06f, 2.0f, 0.06f), oldTimber);
+                    return true;
+                }
+                if (zone == "Huerta")
+                {
+                    // Muro bajo de piedra seca de 0,8 m con albardilla; se lee como borde de bancal.
+                    Static(Shapes.Cube, at + Vector3.up * 0.4f, Quaternion.identity, new Vector3(sx, 0.8f, sz), stone);
+                    for (float d = -sx / 2f + 0.35f; d < sx / 2f; d += 0.8f)
+                        Static(Shapes.Ico, at + new Vector3(d, 0.86f, 0f), Quaternion.Euler(0f, d * 57f, 0f), new Vector3(0.55f, 0.22f, sz * 0.9f), stone);
+                    return true;
+                }
                 // Abrevadero de la entrada nordeste: la pila de agua es la cobertura que ya existía.
                 if (o.X0 != 117 || o.Y0 != 64 || sx < sz) return false;
                 Mesh trough = LoadPropMesh("WaterTrough");
@@ -308,7 +340,36 @@ namespace Frente.Game
                 Part(trough, root.transform, at, new Vector3(sx, 0.75f, sz), m);
                 return true;
             }
-            if (VegaLandmark(home) == "Ayuntamiento")
+            string landmark = VegaLandmark(home);
+            if (landmark == "Cortijo")
+            {
+                Static(Shapes.Cube, at + Vector3.up * 0.39f, Quaternion.identity, new Vector3(sx, 0.78f, sz), stone);
+                Static(Shapes.Cube, at + Vector3.up * 0.76f, Quaternion.identity, new Vector3(sx, 0.15f, sz), oldTimber);
+                for (int i = -1; i <= 1; i++)
+                    Static(Shapes.Ico, at + new Vector3(i * sx / 3.2f, 0.93f, 0f), Quaternion.identity,
+                        new Vector3(sx / 3.2f, 0.32f, sz * 0.74f), burlap);
+                return true;
+            }
+            if (landmark == "Taller")
+            {
+                Static(Shapes.Cube, at + Vector3.up * 0.40f, Quaternion.identity, new Vector3(sx, 0.8f, sz), blueWood);
+                Static(Shapes.Cube, at + Vector3.up * 0.87f, Quaternion.identity, new Vector3(sx, 0.16f, sz), oldTimber);
+                Static(Shapes.Cube, at + new Vector3(sx * 0.24f, 1.01f, 0f), Quaternion.identity,
+                    new Vector3(0.32f, 0.24f, 0.29f), Paint(new Color(0.26f, 0.26f, 0.24f)));
+                return true;
+            }
+            if (landmark == "Almazara")
+            {
+                Static(Shapes.Cube, at + Vector3.up * 0.31f, Quaternion.identity, new Vector3(sx, 0.62f, sz), stone);
+                Static(Shapes.Hex, at + Vector3.up * 0.76f, Quaternion.identity, new Vector3(sx * 0.69f, 0.31f, sz * 0.84f), stone);
+                float post = sx * 0.41f;
+                Static(Shapes.Cube, at + new Vector3(-post, 0.9f, 0f), Quaternion.identity, new Vector3(0.16f, 1.8f, 0.22f), oldTimber);
+                Static(Shapes.Cube, at + new Vector3(post, 0.9f, 0f), Quaternion.identity, new Vector3(0.16f, 1.8f, 0.22f), oldTimber);
+                Static(Shapes.Cube, at + Vector3.up * 1.77f, Quaternion.identity, new Vector3(sx, 0.19f, 0.28f), oldTimber);
+                Static(Shapes.Hex, at + Vector3.up * 1.29f, Quaternion.identity, new Vector3(0.16f, 0.94f, 0.16f), oldTimber);
+                return true;
+            }
+            if (landmark == "Ayuntamiento")
             {
                 Static(Shapes.Cube, at + Vector3.up * 0.5f, Quaternion.identity, new Vector3(sx, 1.0f, sz), oldTimber);
                 Static(Shapes.Cube, at + Vector3.up * 1.06f, Quaternion.identity, new Vector3(sx + 0.2f, 0.12f, sz + 0.16f), wood);
@@ -343,8 +404,16 @@ namespace Frente.Game
             {
                 string landmark = VegaLandmark(h);
                 bool townHall = landmark == "Ayuntamiento";
+                // Revisión 10: los recrecidos, aleros y piezas de fachada van a la cota de la casa.
+                houseLevel = HouseLevel(h);
                 if (landmark == "Iglesia") VegaChurch(h, bench);
                 if (townHall) VegaTownHall(h);
+                houseLevel = float.NaN;
+                if (landmark == "Cortijo" || landmark == "Taller" || landmark == "Almazara")
+                {
+                    VegaWorkshopEntry(h, landmark);
+                    continue;
+                }
                 if (!townHall && !VegaHasPassage(world, h)) continue;
                 // Mesa de trabajo en la primera esquina libre.
                 double[][] corners =
@@ -421,8 +490,11 @@ namespace Frente.Game
                     House home = null;
                     foreach (House h in world.Houses)
                         if (h.Inside((s.Ax + s.Bx) / 2.0, (s.Ay + s.By) / 2.0)) home = h;
-                    bool civic = home != null && VegaLandmark(home) != "";
-                    Static(Shapes.Ribbon(world, s.Ax, s.Ay, s.Bx, s.By, (float)s.Width * 0.75f, 0.065f), Vector3.zero, Quaternion.identity, Vector3.one, civic ? stone : earth);
+                    string use = home == null ? "" : VegaLandmark(home);
+                    Material passage = use == "Iglesia" || use == "Ayuntamiento" ? stone : earth;
+                    if (use == "Cortijo" || use == "Taller" || use == "Almazara")
+                        passage = VegaInteriorFloor(use);
+                    Static(Shapes.Ribbon(world, s.Ax, s.Ay, s.Bx, s.By, (float)s.Width * 0.75f, 0.065f), Vector3.zero, Quaternion.identity, Vector3.one, passage);
                     continue;
                 }
                 if (s.Kind != "road" || s.Length < 0.5) continue;
@@ -448,28 +520,288 @@ namespace Frente.Game
             }
         }
 
-        /// <summary>Vegetación y referencias del patio sin cerrar su salida al campo.</summary>
+
+        // Parcelas de secano, olivar y huerta. Las coordenadas usan los ejes del escenario.
+        private static readonly float[,] VegaParcels =
+        {
+            { 18, 19, 57, 48, 0 },
+            { 21, 93, 52, 124, 1 },
+            { 150, 6, 199, 31, 1 },
+            { 172, 49, 205, 72, 1 },
+            { 174, 99, 209, 137, 0 },
+            { 53, 128, 77, 146, 0 },
+            { 82, 121, 104, 140, 2 },
+            { 121, 116, 127, 139, 2 }
+        };
+
+        private const float VegaTerrainMargin = 96f;
+        private Material vegaGround;
+        private Material vegaTiles;
+        private Material vegaLime;
+        private Material vegaAdobe;
+
+        /// <summary>Color de suelo a escala del mapa, con aristas suaves entre parcelas y monte bajo.</summary>
+        private Material VegaGround(Mesh terrain, World world)
+        {
+            float spanX = (float)world.Width + VegaTerrainMargin * 2f;
+            float spanY = (float)world.Height + VegaTerrainMargin * 2f;
+            Vector3[] vertices = terrain.vertices;
+            Vector2[] uv = new Vector2[vertices.Length];
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                Vector3 p = vertices[i];
+                uv[i] = new Vector2((p.x + VegaTerrainMargin) / spanX,
+                    ((float)world.Height - p.z + VegaTerrainMargin) / spanY);
+            }
+            terrain.uv = uv;
+            if (vegaGround != null) return vegaGround;
+
+            const int size = 1024;
+            Color[] pixels = new Color[size * size];
+            Color grass = new Color(0.52f, 0.49f, 0.32f);
+            Color marl = new Color(0.71f, 0.61f, 0.45f);
+            Color hillside = new Color(0.48f, 0.51f, 0.36f);
+            Color[] farm =
+            {
+                new Color(0.52f, 0.52f, 0.35f),
+                new Color(0.67f, 0.54f, 0.32f),
+                new Color(0.47f, 0.38f, 0.26f)
+            };
+            for (int row = 0; row < size; row++)
+            {
+                float y = (row + 0.5f) * spanY / size - VegaTerrainMargin;
+                for (int col = 0; col < size; col++)
+                {
+                    float x = (col + 0.5f) * spanX / size - VegaTerrainMargin;
+                    float undulation = Mathf.PerlinNoise(31f + x * 0.046f, 57f + y * 0.052f);
+                    float fleck = Mathf.PerlinNoise(73f + x * 1.15f, 81f + y * 1.15f);
+                    float nearTown = Mathf.Clamp01(1f - (Mathf.Abs(x - 106f) / 82f + Mathf.Abs(y - 76f) / 148f));
+                    Color tone = Color.Lerp(grass, marl, Mathf.Clamp01(undulation * 0.7f + nearTown * 0.55f));
+                    float outside = Mathf.Max(Mathf.Max(-x, x - (float)world.Width), Mathf.Max(-y, y - (float)world.Height));
+                    tone = Color.Lerp(tone, hillside, Mathf.Clamp01(outside / 53f));
+                    for (int i = 0; i < VegaParcels.GetLength(0); i++)
+                    {
+                        float edge = Mathf.Min(Mathf.Min(x - VegaParcels[i, 0], VegaParcels[i, 2] - x),
+                            Mathf.Min(y - VegaParcels[i, 1], VegaParcels[i, 3] - y));
+                        if (edge < -1f) continue;
+                        int kind = (int)VegaParcels[i, 4];
+                        float groove = 0.94f + 0.06f * Mathf.Cos((kind == 1 ? y : x) * Mathf.PI * 2f / (kind == 2 ? 1.55f : 2.8f));
+                        tone = Color.Lerp(tone, farm[kind] * groove, Mathf.Clamp01((edge + undulation - 0.5f) / 1.7f));
+                    }
+                    tone *= 0.89f + 0.21f * fleck;
+                    tone.a = 1f;
+                    pixels[row * size + col] = tone;
+                }
+            }
+
+            Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, true);
+            texture.name = "Vega · Suelo y parcelas";
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Bilinear;
+            texture.SetPixels(pixels);
+            texture.Apply(true);
+            vegaGround = new Material(Base());
+            vegaGround.name = texture.name;
+            vegaGround.mainTexture = texture;
+            vegaGround.color = Color.white;
+            return vegaGround;
+        }
+
+        private void VegaCivicSign(House house, string resource, string sector)
+        {
+            Door door = FrontDoor(house, sector);
+            if (door == null) return;
+            DoorFace(house, door, out double x, out double y, out Vector3 normal, out _);
+            Vector3 at = session.ToWorld(x, y) + normal * 0.035f + Vector3.up * 2.84f;
+            PlaceSign(resource, at, Quaternion.LookRotation(-normal));
+        }
+
+        private void VegaWorkshopEntry(House house, string landmark)
+        {
+            Door door = FrontDoor(house, landmark == "Almazara" ? "Huerta" : "Plaza");
+            if (door == null) return;
+            DoorFace(house, door, out double x, out double y, out Vector3 normal, out Vector3 along);
+            Vector3 at = session.ToWorld(x, y);
+            Quaternion face = Quaternion.LookRotation(normal);
+            Material trim = landmark == "Taller" ? blueWood : oldTimber;
+            float clear = (float)House.DoorWidth * 0.5f;
+            Static(Shapes.Cube, at + normal * 0.06f + Vector3.up * 2.67f, face,
+                new Vector3(clear * 2f + 0.44f, 0.21f, 0.28f), trim);
+            if (landmark == "Cortijo")
+            {
+                Static(Shapes.Prism, at + normal * 0.35f + Vector3.up * 2.78f, face,
+                    new Vector3(clear * 2f + 0.58f, 0.25f, 0.91f), vegaTiles);
+                return;
+            }
+            float panelWidth = landmark == "Taller" ? 0.46f : 0.31f;
+            for (int side = -1; side <= 1; side += 2)
+                Static(Shapes.Cube, at + normal * 0.04f + along * (clear + panelWidth * 0.5f) * side + Vector3.up * 1.2f, face,
+                    new Vector3(panelWidth, 2.4f, 0.09f), trim);
+        }
+
+        private Material VegaInteriorFloor(string landmark)
+        {
+            if (landmark == "Cortijo") return ground;
+            if (landmark == "Taller") return oldTimber;
+            if (landmark == "Almazara") return belchitePaving ?? stone;
+            return tileFloor;
+        }
+
+        private Material VegaFacade(House house, string landmark)
+        {
+            if (landmark == "Iglesia") return stone;
+            if (VegaPlazaFacade(house)) return warmStucco;
+            if (landmark == "Escuela" || landmark == "Puesto de Socorro" || landmark == "Taller") return vegaLime;
+            if (landmark == "Cortijo") return vegaAdobe;
+            if (landmark == "Almazara") return warmStucco;
+            return (int)(house.X0 + house.Y0) % 3 == 0 ? vegaLime : vegaAdobe;
+        }
+
+        /// <summary>Tejados y chimeneas de las casas, escuela, corrales y puesto de socorro.</summary>
+        private void VegaHouseDetails(House house, string landmark)
+        {
+            if (landmark == "Iglesia" || landmark == "Ayuntamiento") return;
+            double x = (house.X0 + house.X1) / 2.0;
+            double y = (house.Y0 + house.Y1) / 2.0;
+            double width = house.X1 - house.X0, depth = house.Y1 - house.Y0;
+            int seed = (int)(house.X0 * 31.0 + house.Y0 * 17.0);
+            bool closed = house.Doors.Length == 0;
+            Material facade = VegaFacade(house, landmark);
+            Material dark = Paint(new Color(0.12f, 0.11f, 0.10f));
+            // Revisión 10: no todas las casas son la misma caja. Las de la Plaza, la escuela, el puesto de socorro y
+            // muchas casas grandes con puerta tienen planta alta; corrales y fachadas cerradas, una sola.
+            bool twoStoreys = !closed && (VegaPlazaFacade(house) || landmark == "Escuela" || landmark == "Puesto de Socorro"
+                || (width * depth >= 110.0 && seed % 3 != 0));
+            float wallTop = twoStoreys ? 6.0f : HouseWallHeight;
+            if (twoStoreys)
+            {
+                VegaUpperWalls(house, HouseWallHeight, wallTop, facade);
+                // Imposta de piedra que marca el forjado; ventanas altas con contraventanas fuera de las puertas.
+                Slab(house.X0 - 0.05, house.Y0 - 0.05, house.X1 + 0.05, house.Y1 + 0.05, HouseWallHeight - 0.08f, HouseWallHeight + 0.04f, stone);
+                for (int edge = 0; edge < 4; edge++)
+                {
+                    double start = edge < 2 ? house.Y0 : house.X0;
+                    double length = house.EdgeLength(edge);
+                    int count = Mathf.Max(1, (int)(length / 3.6));
+                    for (int k = 0; k < count; k++) VegaUpperWindow(house, edge, start + (k + 0.5) * length / count, dark);
+                }
+            }
+            // Techo de vigas por dentro: el tejado es un prisma cerrado y desde dentro no debe verse el cielo.
+            if (!closed) Slab(house.X0 + 0.4, house.Y0 + 0.4, house.X1 - 0.4, house.Y1 - 0.4, HouseWallHeight - 0.12f, HouseWallHeight - 0.04f, oldTimber);
+            // Cornisa bajo el alero: madera en las casas de labor, piedra en las de la Plaza y las de dos plantas.
+            Material cornice = twoStoreys || VegaPlazaFacade(house) ? stone : oldTimber;
+            Slab(house.X0 - 0.1, house.Y0 - 0.1, house.X1 + 0.1, house.Y1 + 0.1, wallTop - 0.2f, wallTop, cornice);
+            // Sillares en las esquinas de las casas de cal y de adobe: aristas limpias y verticales.
+            if (facade == vegaLime || facade == vegaAdobe)
+            {
+                foreach (double[] c in new[] { new[] { house.X0, house.Y0 }, new[] { house.X1, house.Y0 }, new[] { house.X1, house.Y1 }, new[] { house.X0, house.Y1 } })
+                {
+                    double ix = c[0] == house.X0 ? 1.0 : -1.0, iy = c[1] == house.Y0 ? 1.0 : -1.0;
+                    double ax = System.Math.Min(c[0] - ix * 0.05, c[0] + ix * 0.34), bx = System.Math.Max(c[0] - ix * 0.05, c[0] + ix * 0.34);
+                    double ay = System.Math.Min(c[1] - iy * 0.05, c[1] + iy * 0.34), by = System.Math.Max(c[1] - iy * 0.05, c[1] + iy * 0.34);
+                    Slab(ax, ay, bx, by, 0.9f, wallTop - 0.2f, stone);
+                }
+            }
+            float pitch = closed ? 0.17f : 0.2f + (seed % 3) * 0.03f;
+            if (landmark == "Escuela" || landmark == "Cortijo") pitch = 0.21f;
+            if (landmark == "Taller") pitch = 0.16f;
+            if (landmark == "Almazara") pitch = 0.29f;
+            VegaRoof(house, wallTop + 0.12f, pitch);
+            float peak = (float)(System.Math.Min(width, depth) + 0.6) * pitch;
+            if (!closed)
+            {
+                // Chimenea sobre la cumbrera, desplazada hacia un hastial según la casa.
+                bool alongX = width >= depth;
+                double shift = (seed % 2 == 0 ? 0.25 : -0.25) * (alongX ? width : depth);
+                double chimneyX = alongX ? x + shift : x, chimneyY = alongX ? y : y + shift;
+                Vector3 cap = AtLevel(chimneyX, chimneyY) + Vector3.up * (wallTop + 0.12f + peak + 0.2f);
+                Static(Shapes.Cube, cap - Vector3.up * 0.5f, Quaternion.identity, new Vector3(0.53f, 1.0f, 0.52f), warmStucco);
+                Static(Shapes.Cube, cap, Quaternion.identity, new Vector3(0.68f, 0.11f, 0.67f), stone);
+            }
+        }
+
+        private void VegaSectorSurfaces(World world)
+        {
+            Material paving = belchitePaving ?? square;
+            // Rectángulo irregular por tramos, entre la portada, el pozo y el borde de la Ronda.
+            Static(Shapes.Ribbon(world, 96, 66, 118, 66, 9.5f, 0.036f), Vector3.zero, Quaternion.identity, Vector3.one, paving);
+            Static(Shapes.Ribbon(world, 98, 73.2, 118, 73.2, 5.2f, 0.037f), Vector3.zero, Quaternion.identity, Vector3.one, paving);
+            Static(Shapes.Ribbon(world, 117, 81.5, 129, 81.5, 5.5f, 0.036f), Vector3.zero, Quaternion.identity, Vector3.one, paving);
+
+            foreach (Sector sector in world.Sectors)
+            {
+                Material marker = Paint(new Color(0.82f, 0.78f, 0.67f));
+                for (int i = 0; i < 12; i++)
+                {
+                    float angle = i * Mathf.PI / 6f;
+                    double x = sector.X + Mathf.Cos(angle) * (sector.Radius - 0.24);
+                    double y = sector.Y + Mathf.Sin(angle) * (sector.Radius - 0.24);
+                    if (Blocked(world, x, y, 0.26) || VegaRouteTouches(world, x, y, 0.26)) continue;
+                    Static(Shapes.Cube, session.ToWorld(x, y) + Vector3.up * 0.025f,
+                        Quaternion.Euler(0f, -angle * Mathf.Rad2Deg, 0f), new Vector3(0.28f, 0.05f, 0.52f), marker);
+                }
+                if (sector.Name != "Era") continue;
+                float r = (float)sector.Radius * 0.44f;
+                Vector3 center = session.ToWorld(sector.X, sector.Y - 5.3);
+                Static(Shapes.Disc, center + Vector3.up * 0.023f, Quaternion.identity,
+                    new Vector3(r * 2f, 0.034f, r * 2f), paving);
+                Material straw = Paint(new Color(0.78f, 0.65f, 0.42f));
+                for (int i = 0; i < 13; i++)
+                {
+                    double x = sector.X - 5.4 + (i % 5) * 2.4;
+                    double y = sector.Y - 7.2 + (i / 5) * 1.6;
+                    if (Blocked(world, x, y, 0.7) || VegaRouteTouches(world, x, y, 0.7)) continue;
+                    Static(Shapes.Disc, session.ToWorld(x, y) + Vector3.up * 0.055f, Quaternion.Euler(0f, i * 29f, 0f),
+                        new Vector3(1.34f, 0.012f, 0.53f), straw);
+                }
+            }
+        }
+
+        /// <summary>Los olivos se agrupan en parcelas y las hortalizas quedan por debajo de la rodilla.</summary>
         private void VegaLandscape(World world)
         {
-            VegaMaterials();
-            Material herb = Paint(new Color(0.36f, 0.40f, 0.25f));
-            double[,] plants = { { 58, 115 }, { 59, 129 }, { 78, 114 }, { 99, 115 }, { 116, 136 }, { 100, 146 }, { 133, 118 } };
-            for (int i = 0; i < plants.GetLength(0); i++)
+            Material oliveLight = Paint(new Color(0.43f, 0.49f, 0.34f));
+            Material crop = Paint(new Color(0.31f, 0.42f, 0.24f));
+            Material cropLight = Paint(new Color(0.46f, 0.49f, 0.27f));
+            Material dryStalk = Paint(new Color(0.65f, 0.53f, 0.29f));
+
+            for (int i = 0; i < VegaParcels.GetLength(0); i++)
             {
-                double x = plants[i, 0], y = plants[i, 1];
-                if (Blocked(world, x, y, 0.7f) || VegaRouteTouches(world, x, y, 0.7)) continue;
-                Static(Shapes.Ico, session.ToWorld(x, y) + Vector3.up * 0.30f, Quaternion.Euler(0f, i * 43f, 0f), new Vector3(0.9f, 0.6f, 0.8f), herb);
-                Static(Shapes.Ico, session.ToWorld(x + 0.35f, y + 0.25f) + Vector3.up * 0.18f, Quaternion.identity, new Vector3(0.65f, 0.36f, 0.55f), leaves);
+                int kind = (int)VegaParcels[i, 4];
+                double stepX = kind == 0 ? 7.7 : kind == 1 ? 4.5 : 1.55;
+                double stepY = kind == 0 ? 7.8 : kind == 1 ? 2.8 : 1.25;
+                int row = 0;
+                for (double y = VegaParcels[i, 1] + stepY / 2; y < VegaParcels[i, 3] - 0.7; y += stepY, row++)
+                {
+                    int col = 0;
+                    for (double x = VegaParcels[i, 0] + stepX / 2; x < VegaParcels[i, 2] - 0.7; x += stepX, col++)
+                    {
+                        double clear = kind == 0 ? 1.7 : 0.55;
+                        double px = x + (kind == 0 ? row % 2 * 1.1 : 0);
+                        if (Blocked(world, px, y, clear) || VegaRouteTouches(world, px, y, clear)) continue;
+                        Vector3 at = session.ToWorld(px, y);
+                        float yaw = (row * 53 + col * 37 + i * 23) % 360;
+                        Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
+                        if (kind == 0)
+                        {
+                            float scale = 0.84f + (row + col * 3) % 5 * 0.05f;
+                            Static(Shapes.Hex, at + Vector3.up * (0.95f * scale), turn, new Vector3(0.29f, 1.9f, 0.29f) * scale, oldTimber);
+                            Static(Shapes.Ico, at + Vector3.up * (2.47f * scale), turn, new Vector3(2.8f, 1.45f, 2.4f) * scale, leaves);
+                            Static(Shapes.Ico, at + turn * new Vector3(0.43f, 2.85f, 0.18f) * scale, turn, new Vector3(1.8f, 1.2f, 1.85f) * scale, oliveLight);
+                        }
+                        else if (kind == 2)
+                        {
+                            Static(Shapes.Ico, at + Vector3.up * 0.13f, turn, new Vector3(0.54f, 0.28f, 0.53f),
+                                col % 3 == 0 ? cropLight : crop);
+                        }
+                        else if ((row + col * 2) % 3 != 0)
+                        {
+                            Static(Shapes.Wedge, at, turn, new Vector3(0.33f, 0.27f, 0.48f), dryStalk);
+                        }
+                    }
+                }
             }
-            // Tres frutales bajos en el borde del huerto, lejos del eje de la ruta.
-            double[,] trees = { { 57, 134 }, { 80, 136 }, { 120, 140 } };
-            for (int i = 0; i < trees.GetLength(0); i++)
-            {
-                double x = trees[i, 0], y = trees[i, 1];
-                if (Blocked(world, x, y, 1.2f) || VegaRouteTouches(world, x, y, 1.2)) continue;
-                Static(Shapes.Hex, session.ToWorld(x, y) + Vector3.up * 1.0f, Quaternion.identity, new Vector3(0.25f, 2f, 0.25f), oldTimber);
-                Static(Shapes.Ico, session.ToWorld(x, y) + Vector3.up * 2.35f, Quaternion.Euler(0f, i * 37f, 0f), new Vector3(2.6f, 1.9f, 2.5f), leaves);
-            }
+
             if (VegaFurnitureFits(world, 78.4, 111, 0.7, 0.7))
                 WoodenCrate(root.transform, session.ToWorld(78.4, 111), new Vector3(0.62f, 0.62f, 0.62f));
         }

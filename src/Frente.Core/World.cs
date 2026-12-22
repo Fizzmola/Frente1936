@@ -399,6 +399,7 @@ namespace Frente.Core
             set
             {
                 houses = value ?? new House[0];
+                TerraceHouses();
                 if (blocked != null) OpenDoorways(0, 0, Columns - 1, Rows - 1);
             }
         }
@@ -759,6 +760,57 @@ namespace Frente.Core
         private double highest;
         /// <summary>Altura de los ojos sobre el suelo para la vista por encima de una loma.</summary>
         public const double EyeHeight = 1.5;
+
+        /// <summary>Margen plano alrededor de cada casa y ancho de la transición a la ladera, en metros.</summary>
+        public const double TerraceMargin = 1.0, TerraceBlend = 3.0;
+
+        /// <summary>
+        /// Revisión 10: cada casa asienta en una terraza plana a la media de sus cuatro esquinas, con una transición
+        /// corta a la ladera. Antes 12 de las 22 casas de la Vega quedaban sobre la rampa del casco (hasta 5 m entre
+        /// esquinas): muros deformados y suelos interiores en rampa. Se hace sobre la ladera natural de las mesetas.
+        /// </summary>
+        private void TerraceHouses()
+        {
+            if (heights == null || Mesas == null) return;
+            int stride = Columns + 1;
+            for (int row = 0; row <= Rows; row++)
+                for (int column = 0; column <= Columns; column++)
+                {
+                    double h = 0.0;
+                    foreach (Mesa m in Mesas) h = Math.Max(h, m.At(column * CellSize, row * CellSize));
+                    heights[row * stride + column] = (float)h;
+                }
+            // Dos pasadas: primero las transiciones y después las plataformas, que mandan sobre la transición de una vecina.
+            for (int pass = 0; pass < 2; pass++)
+            foreach (House house in houses)
+            {
+                double level = 0.0;
+                foreach (double[] p in new[] { new[] { house.X0, house.Y0 }, new[] { house.X1, house.Y0 }, new[] { house.X1, house.Y1 }, new[] { house.X0, house.Y1 } })
+                {
+                    double natural = 0.0;
+                    foreach (Mesa m in Mesas) natural = Math.Max(natural, m.At(p[0], p[1]));
+                    level += natural / 4.0;
+                }
+                double reach = TerraceMargin + TerraceBlend;
+                int c0 = Math.Max(0, (int)Math.Floor((house.X0 - reach) / CellSize)), c1 = Math.Min(Columns, (int)Math.Ceiling((house.X1 + reach) / CellSize));
+                int r0 = Math.Max(0, (int)Math.Floor((house.Y0 - reach) / CellSize)), r1 = Math.Min(Rows, (int)Math.Ceiling((house.Y1 + reach) / CellSize));
+                for (int row = r0; row <= r1; row++)
+                    for (int column = c0; column <= c1; column++)
+                    {
+                        double x = column * CellSize, y = row * CellSize;
+                        double dx = Math.Max(0.0, Math.Max(house.X0 - x, x - house.X1));
+                        double dy = Math.Max(0.0, Math.Max(house.Y0 - y, y - house.Y1));
+                        double d = Math.Sqrt(dx * dx + dy * dy);
+                        if (d > reach) continue;
+                        if ((pass == 0) == (d <= TerraceMargin)) continue;
+                        double w = d <= TerraceMargin ? 1.0 : 1.0 - (d - TerraceMargin) / TerraceBlend;
+                        int i = row * stride + column;
+                        heights[i] = (float)(heights[i] + (level - heights[i]) * w);
+                    }
+            }
+            highest = 0.0;
+            foreach (float v in heights) highest = Math.Max(highest, v);
+        }
 
         public void SetRelief(Mesa[] mesas)
         {

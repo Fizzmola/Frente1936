@@ -1,0 +1,45 @@
+Búsqueda de comportamientos raros (P5-01), solo observa. Escenario pueblo_de_la_vega_ofensiva.scenario
+semilla;segundos;ganador;huella;parado;parado_s;vueltas;vueltas_s;agrupado;agrupado_s
+57;539;0;-5023233002648339070;57;536;260;2852;301;3831
+58;445;0;3389811507591314797;39;580;129;1428;223;3957
+59;427;0;-8264609706494967840;49;571;129;1365;181;2309
+60;504;1;3254051701181936825;55;603;239;2591;316;3567
+61;461;0;-4754169735594667072;45;452;144;1611;155;1718
+62;621;0;522456342585588675;67;706;155;1777;251;4109
+total;;;;312;3448;1056;11624;1427;19491
+== parado: los 10 más largos
+semilla;tipo;soldado;bando;inicio_s;fin_s;duracion_s;x;y;destino_x;destino_y;accion;motivo;dato
+58;parado;45;1;331;374;42;190.2;77.4;141.0;125.0;Avanza;avanza sin cobertura de los suyos;0
+60;parado;57;1;264;306;41;106.8;85.0;89.0;101.0;Investiga;comprueba la última posición conocida;0
+58;parado;57;1;335;374;38;193.4;63.5;141.0;133.0;Avanza;va al punto de reunión;0
+62;parado;21;0;486;525;38;27.6;119.1;17.0;147.0;Avanza;avanza mientras le cubren;0
+58;parado;57;1;233;271;37;107.6;84.6;85.0;95.0;Investiga;comprueba la última posición conocida;0
+62;parado;33;1;309;347;37;133.2;90.6;141.0;105.0;Se retira;se retira a recuperar el ánimo;0
+58;parado;61;1;337;374;36;187.7;50.0;127.0;123.0;Avanza;va al punto de reunión;0
+58;parado;25;0;70;106;35;7.5;133.9;15.0;45.0;Avanza;avanza sin cobertura de los suyos;0
+61;parado;17;0;100;136;35;58.7;67.2;119.0;71.0;Avanza;avanza hacia el sector;0
+59;parado;37;1;319;354;34;189.9;99.8;127.0;135.0;Avanza;va al punto de reunión;0
+== vueltas: los 10 más largos
+semilla;tipo;soldado;bando;inicio_s;fin_s;duracion_s;x;y;destino_x;destino_y;accion;motivo;dato
+60;vueltas;36;1;191;215;24;107.5;74.6;107.0;77.0;Avanza;avanza mientras le cubren;20
+57;vueltas;5;0;21;44;23;50.4;72.1;53.0;63.0;Se cubre;busca una posición protegida;28
+59;vueltas;23;0;310;331;21;117.2;90.9;117.0;93.0;Avanza;avanza hacia el sector;15
+62;vueltas;5;0;148;168;20;52.9;62.1;69.0;73.0;Investiga;comprueba la última posición conocida;17
+59;vueltas;4;0;136;155;19;40.2;70.1;39.0;69.0;Se cubre;busca una posición protegida;33
+60;vueltas;18;0;37;55;18;52.6;64.2;75.0;73.0;Investiga;comprueba la última posición conocida;17
+61;vueltas;20;0;30;48;18;43.4;80.7;47.0;77.0;Avanza;asalta el sector por saltos;27
+61;vueltas;52;1;102;120;18;108.4;67.8;109.0;69.0;Avanza;avanza mientras le cubren;13
+62;vueltas;18;0;351;369;18;115.4;71.9;115.0;71.0;Avanza;avanza hacia el sector;24
+62;vueltas;49;1;220;238;18;108.7;81.9;107.0;83.0;Avanza;avanza mientras le cubren;31
+== agrupado: los 10 más largos
+semilla;tipo;soldado;bando;inicio_s;fin_s;duracion_s;x;y;destino_x;destino_y;accion;motivo;dato
+58;agrupado;9;0;132;206;74;37.5;66.6;39.0;67.0;Avanza;asalta el sector por saltos;12
+58;agrupado;10;0;132;205;73;39.0;65.0;39.0;65.0;Mantiene;mantiene su puesto;15
+58;agrupado;16;0;132;204;72;39.0;66.8;39.0;67.0;Mantiene;mantiene su puesto;14
+58;agrupado;27;0;132;201;69;38.0;66.3;39.0;67.0;Avanza;asalta el sector por saltos;14
+58;agrupado;1;0;137;206;69;37.4;65.7;39.0;67.0;Avanza;avanza hacia el sector;12
+58;agrupado;17;0;136;205;69;37.7;67.6;39.0;67.0;Avanza;avanza bajo amenaza;13
+57;agrupado;45;1;176;244;68;110.1;69.0;109.0;69.0;Avanza;avanza sin cobertura de los suyos;11
+58;agrupado;18;0;138;205;67;38.3;65.9;39.0;67.0;Avanza;avanza bajo amenaza;14
+62;agrupado;25;0;32;99;67;7.8;116.2;7.0;71.0;Mantiene;recupera el ánimo;7
+58;agrupado;8;0;132;197;65;37.9;67.8;39.0;67.0;Avanza;avanza bajo amenaza;12

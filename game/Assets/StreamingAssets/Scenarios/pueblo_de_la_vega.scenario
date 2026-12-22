@@ -11,6 +11,11 @@ feature Solo se entra en los edificios con función; el resto son fachadas cerra
 feature F6 Plaza a pie · F7 Vista aérea · F8 Iglesia · F10 Bajada a la Huerta
 
 include vega_layout.inc
+# Solo en Conquista: el camión nacional entra por la calle este hasta sus desembarcos.
+truck 208 83 270 1
+dropoff 162 24 1
+dropoff 164 83 1
+dropoff 164 126 1
 
 mode conquest
 minutes 16

@@ -1,0 +1,12 @@
+Medido con herramientas/atasco en f2f72f0 (Era, humo, HUD y reaparición ya aplicados; Plaza sin tocar).
+semilla 57: atasco 4.4 % · huella 448146190550332191
+semilla 58: atasco 7.8 % · huella 6145849892643300718
+semilla 59: atasco 7.2 % · huella 1577850659677781475
+semilla 60: atasco 9.1 % · huella -6990378820616547128
+semilla 61: atasco 7.0 % · huella -3186897830022701683
+semilla 62: atasco 9.6 % · huella 131754619070283130
+atasco total 7.3 % · muestras 2763 · en la Plaza 1130
+clase;todas;%;con_compañero_a_1,4m;en_plaza;%;plaza_con_compañero
+llegado (<0,5 m del destino);287;10.4;113;51;4.5;32
+casi (0,5-1,5 m);829;30.0;792;461;40.8;455
+lejos (>1,5 m);1647;59.6;1099;618;54.7;533

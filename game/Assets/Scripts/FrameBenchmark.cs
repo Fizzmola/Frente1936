@@ -13,6 +13,7 @@ namespace Frente.Game
     /// Frente1936.exe -benchmark conquest_32 -seconds 60 -output resultado.csv
     /// Con -side 50 cambia los soldados por bando. Con -view player sigue a un soldado en primera persona.
     /// Si no, observa la batalla desde una cámara fija; 15 s de calentamiento no se cuentan.
+    /// Con -capturas DIR guarda seis capturas de pantalla repartidas por la medida (revisión visual sin Play).
     /// </summary>
     public sealed class FrameBenchmark : MonoBehaviour
     {
@@ -30,6 +31,8 @@ namespace Frente.Game
         private bool running;
         private bool follow;
         private bool validSeed = true;
+        private string captures;
+        private int shots;
 
         /// <summary>Se pidió una medida por la línea de órdenes: no hay menú ni batalla de fondo.</summary>
         public bool Requested { get; private set; }
@@ -48,6 +51,7 @@ namespace Frente.Game
                 if (args[i] == "-output") output = args[i + 1];
                 if (args[i] == "-seconds") float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out seconds);
                 if (args[i] == "-warmup" && !float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out warmUp)) warmUp = -1f;
+                if (args[i] == "-capturas") captures = args[i + 1];
                 if (args[i] == "-seed") validSeed = long.TryParse(args[i + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out seed);
             }
         }
@@ -108,6 +112,12 @@ namespace Frente.Game
             }
             frames.Add(delta * 1000f);
             measured += delta;
+            if (!string.IsNullOrEmpty(captures) && shots < 6 && measured >= seconds * (shots + 0.5f) / 6f)
+            {
+                Directory.CreateDirectory(captures);
+                ScreenCapture.CaptureScreenshot(Path.Combine(captures, scenarioName + "_" + (follow ? "jugador" : "libre") + "_" + shots + ".png"));
+                shots++;
+            }
             if (measured < seconds) return;
             running = false;
             Write();

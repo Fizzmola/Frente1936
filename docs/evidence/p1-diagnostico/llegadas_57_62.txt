@@ -1,0 +1,19 @@
+﻿semilla;fase;objetivo;inicio_s;primera_llegada_s;llegada_tras_inicio_s;tomado_s;avance_s;fin_s;ganador;motivo;huella
+57;1;Era;0;5;5;25;70;430;1;la defensa resiste hasta el final;-9039584801879014246
+57;2;Plaza;70;238;168;-;-;430;1;la defensa resiste hasta el final;-9039584801879014246
+57;3;Huerta;-;-;-;-;-;430;1;la defensa resiste hasta el final;-9039584801879014246
+58;1;Era;0;5;5;25;70;436;0;objetivos tomados;-7049922899700989883
+58;2;Plaza;70;126;55;260;305;436;0;objetivos tomados;-7049922899700989883
+58;3;Huerta;305;368;62;391;-;436;0;objetivos tomados;-7049922899700989883
+59;1;Era;0;5;5;25;70;422;0;objetivos tomados;-4493423716036761659
+59;2;Plaza;70;223;152;250;295;422;0;objetivos tomados;-4493423716036761659
+59;3;Huerta;295;357;61;378;-;422;0;objetivos tomados;-4493423716036761659
+60;1;Era;0;5;5;25;70;430;1;la defensa resiste hasta el final;-2849075045370881113
+60;2;Plaza;70;-;-;-;-;430;1;la defensa resiste hasta el final;-2849075045370881113
+60;3;Huerta;-;-;-;-;-;430;1;la defensa resiste hasta el final;-2849075045370881113
+61;1;Era;0;5;5;25;70;515;0;objetivos tomados;4415909459769222314
+61;2;Plaza;70;256;185;280;325;515;0;objetivos tomados;4415909459769222314
+61;3;Huerta;325;340;15;361;-;515;0;objetivos tomados;4415909459769222314
+62;1;Era;0;5;5;25;70;679;0;objetivos tomados;-4385891364905232114
+62;2;Plaza;70;233;162;438;483;679;0;objetivos tomados;-4385891364905232114
+62;3;Huerta;483;555;71;634;-;679;0;objetivos tomados;-4385891364905232114

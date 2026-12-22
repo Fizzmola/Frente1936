@@ -67,6 +67,12 @@ namespace Frente.Core
         public bool Jump;
         /// <summary>Revisión 5: el Apoyo deja su caja de munición aquí. Es una pulsación.</summary>
         public bool Supply;
+        /// <summary>
+        /// P1-04: pendiente de la mira del jugador, en metros que sube por metro que avanza en planta.
+        /// Sin ella (IA, entradas antiguas) el disparo no mira la altura, como siempre.
+        /// </summary>
+        public bool HasAimSlope;
+        public double AimSlope;
 
         public void Sync(StateCodec c)
         {
@@ -95,6 +101,11 @@ namespace Frente.Core
             }
             if (c.FormatVersion >= 11) SwitchWeapon = c.Flag(SwitchWeapon);
             if (c.FormatVersion >= 14) Supply = c.Flag(Supply);
+            if (c.FormatVersion >= 17)
+            {
+                HasAimSlope = c.Flag(HasAimSlope);
+                AimSlope = c.Real(AimSlope);
+            }
         }
 
         public void Stop()
@@ -145,6 +156,10 @@ namespace Frente.Core
         public double Speed;
         /// <summary>Salto del jugador: paso en que despegó (sin saltar, muy negativo). No se guarda: dura 0,6 s.</summary>
         public int JumpTick = -1000;
+        /// <summary>P2-07: despegó agachado (Ctrl izq. mantenido). Como JumpTick, no se guarda.</summary>
+        public bool JumpCrouched;
+        /// <summary>P2-07: paso en que dejó de estar tumbado. Como JumpTick, no se guarda: dura 0,45 s.</summary>
+        public int RiseTick = -1000;
         /// <summary>Franqueo en curso: del punto de despegue al de aterrizaje, por encima de un obstáculo bajo.</summary>
         public bool Vaulting;
         public double VaultFromX, VaultFromY, VaultToX, VaultToY;
@@ -413,6 +428,8 @@ namespace Frente.Core
         public double ProgressX;
         public double ProgressY;
         public int ProgressTick;
+        /// <summary>P1 · Plaza: en esta decisión ya estaba en su destino. Solo para la métrica; no se guarda.</summary>
+        public bool Settled;
         public int ScanTick;
         /// <summary>Momento en que empezó la acción actual: da continuidad a las decisiones.</summary>
         public int ActionSince;

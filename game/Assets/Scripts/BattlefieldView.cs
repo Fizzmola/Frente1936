@@ -38,6 +38,8 @@ namespace Frente.Game
             public float Flinch;
             /// <summary>Instante (Time.time) del último lanzamiento de granada, para el gesto del brazo.</summary>
             public float ThrowAt = -10f;
+            /// <summary>Modelo de Blender animado que se ve en lugar de los cubos; null si se usan los cubos.</summary>
+            public FiguraAnimada Animated;
         }
 
         private sealed class Effect
@@ -412,8 +414,8 @@ namespace Frente.Game
         /// <summary>Metros que ocupa una repetición de la textura de cada material.</summary>
         private float TileOf(Material m)
         {
-            if (m == warmStucco) return 2.5f;
-            if (m == belchitePlaster) return 2.3f;
+            if (m == warmStucco || m == vegaAdobe) return 2.5f;
+            if (m == belchitePlaster || m == vegaLime) return 2.3f;
             if (m == belchitePaving) return 2.4f;
             if (m == ground) return 7f;
             if (m == road) return 4f;
@@ -421,7 +423,8 @@ namespace Frente.Game
             if (m == oldTimber) return 1.5f;
             if (m == tileFloor) return 0.8f;
             if (m == stone) return 1.6f;
-            if (m == tiles) return vegaPalette ? 4f : 1.2f;
+            if (m == vegaTiles && m != tiles) return 4f;
+            if (m == tiles) return 1.2f;
             if (m == burlap) return 0.6f;
             if (m == wood) return 1.5f;
             if (m == leaves) return 1.5f;
@@ -490,8 +493,10 @@ namespace Frente.Game
             float h = (float)world.Height;
             bool belchite = session.Scenario.Name.StartsWith("Belchite - sector provisional", System.StringComparison.Ordinal);
             bool vega = GameSession.MainVillage(session.Scenario);
+            bool mediterranean = GameSession.MediterraneanVillage(session.Scenario);
             bool village = vega || session.Scenario.Name.StartsWith("Pueblo de pruebas", System.StringComparison.Ordinal);
-            vegaPalette = vega;
+            vegaPalette = vega || mediterranean;
+            flatRange = IsFlatRange(session.Scenario);
             if (vega) VegaMaterials();
             if (belchite || village)
             {
@@ -502,8 +507,12 @@ namespace Frente.Game
             Sky();
             GameObject land = new GameObject("Terreno");
             land.transform.SetParent(root.transform, false);
-            land.AddComponent<MeshFilter>().sharedMesh = world.Mesas.Length == 0 ? Shapes.Terrain(w, h, 420f, 9f, 7) : Shapes.Relief(world, 420f, (float)World.CellSize, 7);
-            land.AddComponent<MeshRenderer>().sharedMaterial = world.Mesas.Length == 0 ? dryGrass : ground;
+            Mesh terrain = world.Mesas.Length == 0 ? Shapes.Terrain(w, h, TerrainMargin, 9f, 7)
+                : Shapes.Relief(world, TerrainMargin, mediterranean ? MediterraneanTerrainStep : (float)World.CellSize, 7);
+            land.AddComponent<MeshFilter>().sharedMesh = terrain;
+            land.AddComponent<MeshRenderer>().sharedMaterial = mediterranean ? MediterraneanGround(terrain, world)
+                : vega ? VegaGround(terrain, world)
+                : world.Mesas.Length == 0 ? dryGrass : ground;
             // Sin relieve se mantiene la losa original; con relieve, la malla es el suelo de todos los objetos.
             if (world.Mesas.Length == 0)
             {
@@ -511,21 +520,30 @@ namespace Frente.Game
                 FrayedEdge(w, h);
             }
             ScenarioDressing(world);
+            bool importedLandscape = mediterranean && DrawRuralLandscape(world);
+            bool importedVillage = importedLandscape && DrawMediterraneanVillage(world);
             foreach (Obstacle water in world.Obstacles)
             {
-                if (water.Water) Water(water);
+                if (water.Water) Water(water, mediterranean);
             }
 
             // La Vega tiene su propio trazado (calles mayores, callejones y caminos); los demás, un camino por los sectores.
             if (vega) VegaRoadsAndFields();
-            else Roads(world);
-            CaptureZones(world, belchite || village ? belchitePaving : null);
+            else if (mediterranean) DrawMediterraneanStreets(world);
+            // L0-01: el campo de pruebas no lleva camino entre sectores.
+            else if (!flatRange) Roads(world);
+            if (vega) VegaSectorSurfaces(world);
+            else if (!importedVillage) CaptureZones(world, belchite || village ? belchitePaving : null);
             List<Obstacle> houseWalls = new List<Obstacle>();
             foreach (House hs in world.Houses) houseWalls.AddRange(hs.Walls());
             foreach (Obstacle o in world.Obstacles)
             {
                 // Los muros de las casas huecas se dibujan con House(): la misma planta que el núcleo.
                 if (o.Tall && IsHouseWall(o, houseWalls)) continue;
+                // P3: la escalera, la cadiera y la fuente vienen con su pieza de Blender.
+                if (DrawnByAragonese(o)) continue;
+                // L0-01: muro, parapeto, escalón y ventana de medidas fijas (BattlefieldView.FlatRange).
+                if (flatRange && DrawnByFlatRange(o)) continue;
                 // Las barricadas tienen su propio objeto (BuildBarricades): no son una tapia estática.
                 if (IsBarricadeBody(world, o)) continue;
                 // F03-034: los sacos del Ingeniero también tienen el suyo (BuildSandbags): aparecen al levantarlos.
@@ -534,6 +552,13 @@ namespace Frente.Game
                 if (IsBreakableBody(world, o)) continue;
                 // El agua se dibuja aparte, con sus pasos recortados por el núcleo.
                 if (o.Water) continue;
+                if (importedVillage && IsMediterraneanFootprint(o)) continue;
+                if (importedLandscape && ruralFootprints.Contains(MediterraneanFootprint(o))) continue;
+                if (mediterranean && o.Tall && System.Math.Min(o.X1 - o.X0, o.Y1 - o.Y0) < 1.5)
+                {
+                    DrawMediterraneanWall(o);
+                    continue;
+                }
                 double cx = (o.X0 + o.X1) / 2.0, cy = (o.Y0 + o.Y1) / 2.0;
                 // El campanario de la Vega es un 'wall' con ropaje 'tall': lo dibuja VegaChurch sobre esa huella.
                 if (vega && o.Tall && VegaBody(o, "tall")) continue;
@@ -551,10 +576,14 @@ namespace Frente.Game
                 else if (!o.Tall && !SolidDressingAt(cx, cy)) Cover(o);
             }
             Countryside(w, h);
-            Scrub(world);
-            Dressing(world);
-            Cobbles(world);
-            Laundry();
+            // L0-01: el campo de pruebas queda despejado, sin matorral, cráteres ni ropa tendida.
+            if (!flatRange) Scrub(world);
+            if (!mediterranean && !flatRange)
+            {
+                Dressing(world);
+                if (!vega) Cobbles(world);
+                Laundry();
+            }
             flags = new GameObject[world.Sectors.Length][];
             for (int i = 0; i < world.Sectors.Length; i++) Flagpole(i, world.Sectors[i]);
             // En la Vega: cal en las casas, revoco pétreo en la Plaza y sillería en la iglesia.
@@ -564,15 +593,22 @@ namespace Frente.Game
             Mesh table = village ? LoadPropMesh("KenneyTable") : null;
             foreach (House hs in world.Houses)
             {
+                if (AragoneseHouse(hs)) continue;
                 string role = vega ? LandmarkAt((hs.X0 + hs.X1) / 2.0, (hs.Y0 + hs.Y1) / 2.0) : "";
-                bool church = role == "Iglesia", hall = role == "Ayuntamiento";
-                Material exterior = church ? stone : vega && VegaPlazaFacade(hs) ? warmStucco : houseExterior;
-                // La iglesia y el ayuntamiento llevan su propia altura, tejado y mobiliario (BattlefieldView.Vega).
-                BuildHouse(hs, exterior, bench, cupboard, church ? null : table, !church, !(church || hall));
+                Material exterior = vega ? VegaFacade(hs, role) : houseExterior;
+                bool furnish = !vega || (role.Length == 0 && hs.Doors.Length > 0 && !VegaHasPassage(world, hs));
+                Material floor = vega ? VegaInteriorFloor(role) : tileFloor;
+                BuildHouse(hs, exterior, floor, bench, cupboard, vega ? null : table, furnish, !vega);
+                if (vega)
+                {
+                    houseLevel = HouseLevel(hs);
+                    VegaHouseDetails(hs, role);
+                    houseLevel = float.NaN;
+                }
             }
             if (village)
             {
-                PlaceVillageProps(world, table != null, vega);
+                if (!vega) PlaceVillageProps(world, table != null);
                 PlaceCivicInteriors(world, bench, table, vega);
                 if (vega)
                 {
@@ -588,7 +624,8 @@ namespace Frente.Game
                 // En la Vega, el primero queda fuera de la Ronda y de la cobertura del patio.
                 if (!vega || VegaFurnitureFits(world, 102.5, 82.6, 0.36, 1.7))
                     Static(bench, session.ToWorld(vega ? 102.5 : 111.2, vega ? 82.6 : 88.4), alongWall, benchSize, wood);
-                Static(bench, session.ToWorld(vega ? 111 : 128.8, vega ? 67 : 71.6), alongWall, benchSize, wood);
+                if (!vega || VegaFurnitureFits(world, 111, 67, 0.36, 1.7))
+                    Static(bench, session.ToWorld(vega ? 111 : 128.8, vega ? 67 : 71.6), alongWall, benchSize, wood);
             }
             if (belchite) BelchitePatio();
             Flush();
@@ -635,7 +672,7 @@ namespace Frente.Game
             light.transform.rotation = Quaternion.Euler(vega ? 34f : 42f, vega ? -38f : -32f, 0f);
             sun = light.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = vega ? new Color(0.97f, 0.96f, 0.91f) : new Color(1f, 0.96f, 0.9f);
+            sun.color = vega ? new Color(1f, 0.95f, 0.86f) : new Color(1f, 0.96f, 0.9f);
             sun.intensity = vega ? 0.92f : 1.0f;
             sun.shadowStrength = vega ? 0.74f : 0.82f;
             RenderSettings.sun = sun;
@@ -658,7 +695,7 @@ namespace Frente.Game
             RenderSettings.ambientEquatorColor = new Color(0.47f, 0.47f, 0.45f);
             RenderSettings.ambientGroundColor = new Color(0.27f, 0.25f, 0.22f);
             RenderSettings.fog = true;
-            RenderSettings.fogColor = new Color(0.74f, 0.76f, 0.77f);
+            RenderSettings.fogColor = vega ? new Color(0.70f, 0.76f, 0.80f) : new Color(0.74f, 0.76f, 0.77f);
             RenderSettings.fogMode = FogMode.Linear;
         }
 
@@ -760,28 +797,12 @@ namespace Frente.Game
                 Material surface = segment.Kind == "plaza" ? square : segment.Kind == "path" ? path : road;
                 // Los pasillos interiores quedarían bajo el suelo de la casa: los marca VegaRouteMarks.
                 if (segment.Area == "interior") continue;
+                if (segment.Kind == "road")
+                    Static(Shapes.Ribbon(session.Sim.World, segment.Ax, segment.Ay, segment.Bx, segment.By,
+                        (float)segment.Width + 0.55f, 0.007f), Vector3.zero, Quaternion.identity, Vector3.one, verge);
                 Street(segment.Ax, segment.Ay, segment.Bx, segment.By, (float)segment.Width, surface, verge);
             }
             VegaRouteMarks(session.Sim.World);
-            // Bancales delimitados dentro de la Huerta, no una segunda capa de calles.
-            Material soil = Paint(new Color(0.37f, 0.29f, 0.19f));
-            Material stalk = Paint(new Color(0.40f, 0.44f, 0.26f));
-            Furrows(82.5, 122.5, 7, 12, soil, stalk);
-            Furrows(101.5, 134.5, 7, 9, soil, stalk);
-        }
-
-        private void Furrows(double x0, double y0, int rows, int plants, Material soil, Material stalk)
-        {
-            for (int row = 0; row < rows; row++)
-            {
-                double x = x0 + row * 1.55;
-                Static(Shapes.Cube, session.ToWorld(x, y0 + plants * 0.62) + Vector3.up * 0.02f, Quaternion.identity, new Vector3(1.05f, 0.03f, plants * 1.25f), soil);
-                for (int plant = 0; plant < plants; plant++)
-                {
-                    Vector3 at = session.ToWorld(x, y0 + 0.6 + plant * 1.25) + Vector3.up * 0.12f;
-                    Static(Shapes.Ico, at, Quaternion.identity, new Vector3(0.38f, 0.24f, 0.52f), stalk);
-                }
-            }
         }
 
         /// <summary>
@@ -1054,7 +1075,7 @@ namespace Frente.Game
             return "";
         }
 
-        private void PlaceVillageProps(World world, bool hasTables, bool vega)
+        private void PlaceVillageProps(World world, bool hasTables)
         {
             Material material = FieldPropsMaterial();
             if (material == null) return;
@@ -1066,8 +1087,6 @@ namespace Frente.Game
                 double middleX = (h.X0 + h.X1) / 2.0;
                 bool west = middleX < world.Width / 2.0;
                 double backY = west ? h.Y0 + House.WallThickness + 0.45 : h.Y1 - House.WallThickness - 0.45;
-                // La iglesia de la Vega no tiene mesa de casa: ni farol ni barril sobre el altar.
-                if (vega && LandmarkAt(middleX, (h.Y0 + h.Y1) / 2.0) == "Iglesia") continue;
                 if (lantern != null)
                     Part(lantern, root.transform, session.ToWorld(middleX + (west ? 0.5 : -0.5), backY) + Vector3.up * 0.86f,
                         new Vector3(0.23f, 0.41f, 0.26f), material);
@@ -1078,9 +1097,8 @@ namespace Frente.Game
             if (trough != null)
             {
                 Vector3 size = new Vector3(1.7f, 0.62f, 0.6f);
-                Part(trough, root.transform, session.ToWorld(vega ? 103.5 : 109.5, vega ? 69.5 : 76.45), size, material);
-                if (!vega)
-                    Part(trough, root.transform, session.ToWorld(130.5, 83.55), size, material).localRotation = Quaternion.Euler(0f, 180f, 0f);
+                Part(trough, root.transform, session.ToWorld(109.5, 76.45), size, material);
+                Part(trough, root.transform, session.ToWorld(130.5, 83.55), size, material).localRotation = Quaternion.Euler(0f, 180f, 0f);
             }
         }
 
@@ -1095,7 +1113,8 @@ namespace Frente.Game
                 string landmark = LandmarkAt(cx, (h.Y0 + h.Y1) / 2.0);
                 if (landmark == "Escuela" || (!vega && west && h.Y0 == 14))
                 {
-                    CivicSign(h, "SchoolSign", true);
+                    if (vega) VegaCivicSign(h, "SchoolSign", "Era");
+                    else CivicSign(h, "SchoolSign", true);
                     Static(Shapes.Cube, session.ToWorld(cx, h.Y0 + 0.49) + Vector3.up * 1.65f,
                         Quaternion.identity, new Vector3(3.2f, 1.05f, 0.06f), slate);
                     for (int row = 0; row < 2; row++)
@@ -1110,7 +1129,8 @@ namespace Frente.Game
                 }
                 else if (landmark == "Puesto de Socorro" || (!vega && !west && h.Y1 == world.Height - 14))
                 {
-                    CivicSign(h, "ClinicSign", false);
+                    if (vega) VegaCivicSign(h, "ClinicSign", "Huerta");
+                    else CivicSign(h, "ClinicSign", false);
                     for (int side = -1; side <= 1; side += 2)
                     {
                         Vector3 bed = session.ToWorld(cx + side * 2f, h.Y1 - 2f);
@@ -1289,7 +1309,8 @@ namespace Frente.Game
         // ---- casas huecas (F03-018) ------------------------------------------------
 
         private const float HouseWallHeight = 3.6f;
-        private const float DoorClear = 2.2f;
+        /// <summary>Paso libre bajo el dintel; el valor vive en el núcleo para que las pruebas lo comparen.</summary>
+        private const float DoorClear = (float)FlatRange.DoorClear;
 
         private static bool IsHouseWall(Obstacle o, List<Obstacle> walls)
         {
@@ -1302,9 +1323,34 @@ namespace Frente.Game
         }
 
         /// <summary>Caja con la planta dada en coordenadas del núcleo (x0,y0,x1,y1) entre dos alturas.</summary>
+        /// <summary>
+        /// Cota de la casa que se está construyendo (su esquina más alta) o NaN. Con ella, lo que arranca del suelo
+        /// baja hasta el terreno y todo termina en horizontal; lo que está en alto va a cota fija.
+        /// </summary>
+        private float houseLevel = float.NaN;
+
+        private float HouseLevel(House h)
+        {
+            World w = session.Sim.World;
+            return (float)System.Math.Max(System.Math.Max(w.Ground(h.X0, h.Y0), w.Ground(h.X1, h.Y0)), System.Math.Max(w.Ground(h.X1, h.Y1), w.Ground(h.X0, h.Y1)));
+        }
+
+        /// <summary>Punto de la casa a la altura de su cota (para piezas sueltas: chimeneas, balcones, letreros).</summary>
+        private Vector3 AtLevel(double x, double y)
+        {
+            Vector3 p = session.ToWorld(x, y);
+            if (!float.IsNaN(houseLevel)) p.y = houseLevel;
+            return p;
+        }
+
         private void Slab(double x0, double y0, double x1, double y1, float from, float to, Material m)
         {
             if (to <= from || x1 <= x0 || y1 <= y0) return;
+            if (session.Sim.World.Mesas.Length > 0 && !float.IsNaN(houseLevel))
+            {
+                Static(Shapes.LevelFootprint(session.Sim.World, x0, y0, x1, y1, from, to, houseLevel, from <= 0.05f), Vector3.zero, Quaternion.identity, Vector3.one, m);
+                return;
+            }
             // En pendiente el suelo y los zócalos siguen cada esquina, no solo el centro.
             if (session.Sim.World.Mesas.Length > 0)
             {
@@ -1323,9 +1369,11 @@ namespace Frente.Game
         {
             // Zócalo pintado como en las otras casas: la capa exterior cambia de material hasta 0,9 m.
             int hash = (int)(h.X0 * 7.0 + h.Y0 * 13.0);
-            Material dado = Paint((hash & 1) == 0 ? new Color(0.2f, 0.3f, 0.52f) : new Color(0.72f, 0.5f, 0.2f));
-            WallLayers(h, x0, y0, x1, y1, from, System.Math.Min(to, 0.9f), dado);
-            WallLayers(h, x0, y0, x1, y1, System.Math.Max(from, 0.9f), to, exterior);
+            float dadoHeight = vegaPalette ? 0.43f : 0.9f;
+            Material dado = vegaPalette ? stone
+                : Paint((hash & 1) == 0 ? new Color(0.2f, 0.3f, 0.52f) : new Color(0.72f, 0.5f, 0.2f));
+            WallLayers(h, x0, y0, x1, y1, from, System.Math.Min(to, dadoHeight), dado);
+            WallLayers(h, x0, y0, x1, y1, System.Math.Max(from, dadoHeight), to, exterior);
         }
 
         private void WallLayers(House h, double x0, double y0, double x1, double y1, float from, float to, Material outer)
@@ -1353,14 +1401,16 @@ namespace Frente.Game
         /// Casa hueca del núcleo: muros de House.Walls() (exactamente), dintel y marco en cada hueco, ventanas
         /// ciegas, suelo de baldosa, mobiliario pegado a la pared y tejado propio que se oculta al entrar.
         /// </summary>
-        private void BuildHouse(House h, Material exterior, Mesh bench, Mesh cupboard, Mesh table, bool furnish = true, bool roof = true)
+        private void BuildHouse(House h, Material exterior, Material floor, Mesh bench, Mesh cupboard, Mesh table, bool furnish, bool roof)
         {
             double t = House.WallThickness;
             Material frame = wood;
             Material dark = Paint(new Color(0.07f, 0.06f, 0.06f));
             // Suelo y zócalo comparten las cuatro alturas del núcleo: nada flota en una loma.
             Slab(h.X0, h.Y0, h.X1, h.Y1, -0.32f, 0.03f, stone);
-            Slab(h.X0, h.Y0, h.X1, h.Y1, 0.03f, 0.05f, tileFloor);
+            Slab(h.X0, h.Y0, h.X1, h.Y1, 0.03f, 0.05f, floor);
+            // Revisión 10: muros, huecos y aleros a la cota de la casa; el suelo de dentro sigue la ladera.
+            houseLevel = HouseLevel(h);
             foreach (Obstacle w in h.Walls())
             {
                 WallSlab(h, w.X0, w.Y0, w.X1, w.Y1, 0f, HouseWallHeight, exterior);
@@ -1419,6 +1469,8 @@ namespace Frente.Game
                     }
                 }
             }
+            // Los muebles siguen el suelo, no la cota.
+            houseLevel = float.NaN;
             if (furnish) Furnish(h, bench, cupboard);
             // Una mesa junto al muro norte de la casa oeste y su reflejo en la otra casa del Pueblo.
             if (table != null)
@@ -1428,6 +1480,7 @@ namespace Frente.Game
                 Static(table, session.ToWorld(middleX, backY) + Vector3.up * 0.03f, Quaternion.identity, new Vector3(1.9f, 0.83f, 0.8f), wood);
             }
             if (roof) MakeRoof(h);
+            houseLevel = float.NaN;
         }
 
         /// <summary>Alacena, banco y cántaros pegados a las paredes (menos de 0,3 m), lejos de las puertas y del centro.</summary>
@@ -1739,7 +1792,7 @@ namespace Frente.Game
             {
                 double x = random.NextDouble() * world.Width;
                 double y = random.NextDouble() * world.Height;
-                if (world.Collides(x, y)) continue;
+                if (world.Collides(x, y) || (vegaPalette && VegaRouteTouches(world, x, y, 0.6))) continue;
                 Vector3 at = session.ToWorld(x, y);
                 if (i % 3 == 0) Static(Shapes.Ico, at + Vector3.up * 0.05f, Quaternion.Euler(0f, Rand(0f, 360f), 0f), new Vector3(Rand(0.2f, 0.5f), 0.15f, Rand(0.2f, 0.45f)), pebble);
                 else Static(Shapes.Ico, at + Vector3.up * 0.12f, Quaternion.Euler(0f, Rand(0f, 360f), 0f), new Vector3(Rand(0.5f, 1f), Rand(0.25f, 0.45f), Rand(0.5f, 1f)), bush);
@@ -1761,7 +1814,7 @@ namespace Frente.Game
             {
                 double x = random.NextDouble() * world.Width;
                 double y = random.NextDouble() * world.Height;
-                if (world.Collides(x, y)) continue;
+                if (world.Collides(x, y) || (vegaPalette && VegaRouteTouches(world, x, y, 0.6))) continue;
                 Vector3 at = session.ToWorld(x, y);
                 float r = Rand(1.2f, 2.8f);
                 Static(Shapes.Hex, at + Vector3.up * 0.005f, Quaternion.Euler(0f, Rand(0f, 60f), 0f), new Vector3(r * 2f, 0.02f, r * 2f), scorch);
@@ -1778,7 +1831,7 @@ namespace Frente.Game
             {
                 double x = random.NextDouble() * world.Width;
                 double y = random.NextDouble() * world.Height;
-                if (world.Collides(x, y)) continue;
+                if (world.Collides(x, y) || (vegaPalette && VegaRouteTouches(world, x, y, 0.6))) continue;
                 Vector3 at = session.ToWorld(x, y);
                 Material m = i % 3 == 0 ? grassDark : grass;
                 for (int k = 0; k < 3; k++)
@@ -1877,27 +1930,31 @@ namespace Frente.Game
             for (int i = 0; i < marks; i++)
             {
                 float a = i * Mathf.PI * 2f / marks;
-                Static(Shapes.Hex, at + new Vector3(Mathf.Cos(a) * (float)s.Radius, 0.25f, Mathf.Sin(a) * (float)s.Radius), Quaternion.identity, new Vector3(0.12f, 0.5f, 0.12f), stake);
+                double x = s.X + Mathf.Cos(a) * s.Radius, y = s.Y + Mathf.Sin(a) * s.Radius;
+                if (session.Sim.World.Collides(x, y)) continue;
+                Static(Shapes.Hex, session.ToWorld(x, y) + Vector3.up * 0.25f, Quaternion.identity, new Vector3(0.12f, 0.5f, 0.12f), stake);
             }
             Color red = new Color(0.75f, 0.12f, 0.1f);
             Color yellow = new Color(0.95f, 0.8f, 0.15f);
-            GameObject neutral = Cloth("Bandera neutral");
-            Part(Shapes.Cube, neutral.transform, at + new Vector3(1.3f, 8.1f, 0f), new Vector3(2.4f, 1.5f, 0.06f), Paint(new Color(0.88f, 0.86f, 0.8f)));
-            GameObject republic = Cloth("Bandera republicana");
-            Part(Shapes.Cube, republic.transform, at + new Vector3(1.3f, 8.6f, 0f), new Vector3(2.4f, 0.5f, 0.06f), Paint(red));
-            Part(Shapes.Cube, republic.transform, at + new Vector3(1.3f, 8.1f, 0f), new Vector3(2.4f, 0.5f, 0.06f), Paint(yellow));
-            Part(Shapes.Cube, republic.transform, at + new Vector3(1.3f, 7.6f, 0f), new Vector3(2.4f, 0.5f, 0.06f), Paint(new Color(0.42f, 0.2f, 0.5f)));
-            GameObject national = Cloth("Bandera nacional");
-            Part(Shapes.Cube, national.transform, at + new Vector3(1.3f, 8.65f, 0f), new Vector3(2.4f, 0.38f, 0.06f), Paint(red));
-            Part(Shapes.Cube, national.transform, at + new Vector3(1.3f, 8.1f, 0f), new Vector3(2.4f, 0.74f, 0.06f), Paint(yellow));
-            Part(Shapes.Cube, national.transform, at + new Vector3(1.3f, 7.55f, 0f), new Vector3(2.4f, 0.38f, 0.06f), Paint(red));
+            GameObject neutral = Cloth("Bandera neutral", at);
+            Part(Shapes.Cube, neutral.transform, new Vector3(1.27f, 8.1f, 0f), new Vector3(2.4f, 1.5f, 0.06f), Paint(new Color(0.88f, 0.86f, 0.8f)));
+            GameObject republic = Cloth("Bandera republicana", at);
+            Part(Shapes.Cube, republic.transform, new Vector3(1.27f, 8.6f, 0f), new Vector3(2.4f, 0.5f, 0.06f), Paint(red));
+            Part(Shapes.Cube, republic.transform, new Vector3(1.27f, 8.1f, 0f), new Vector3(2.4f, 0.5f, 0.06f), Paint(yellow));
+            Part(Shapes.Cube, republic.transform, new Vector3(1.27f, 7.6f, 0f), new Vector3(2.4f, 0.5f, 0.06f), Paint(new Color(0.42f, 0.2f, 0.5f)));
+            GameObject national = Cloth("Bandera nacional", at);
+            Part(Shapes.Cube, national.transform, new Vector3(1.27f, 8.65f, 0f), new Vector3(2.4f, 0.38f, 0.06f), Paint(red));
+            Part(Shapes.Cube, national.transform, new Vector3(1.27f, 8.1f, 0f), new Vector3(2.4f, 0.74f, 0.06f), Paint(yellow));
+            Part(Shapes.Cube, national.transform, new Vector3(1.27f, 7.55f, 0f), new Vector3(2.4f, 0.38f, 0.06f), Paint(red));
             flags[index] = new[] { neutral, republic, national };
         }
 
-        private GameObject Cloth(string name)
+        private GameObject Cloth(string name, Vector3 at)
         {
             GameObject g = new GameObject(name);
             g.transform.SetParent(root.transform, false);
+            g.transform.localPosition = at;
+            g.transform.localRotation = Quaternion.Euler(0f, 42f, 0f);
             return g;
         }
 
@@ -2133,7 +2190,29 @@ namespace Frente.Game
             f.Weapon = Pivot("Arma", f.Torso, new Vector3(0.12f, 0.3f, 0.3f));
             f.Gun = Gunsmith.Build(Gunsmith.ModelFor(s), f.Weapon, this, true);
             f.Showing = f.Gun;
+            if (FiguraAnimada.Disponible) Animar(f, s);
             return f;
+        }
+
+        /// <summary>
+        /// Pone encima el soldado de Blender con sus clips y apaga los cubos. La figura de cubos sigue moviéndose
+        /// oculta: de ella salen la boca del arma (fogonazo, trazadores) y la vista en primera persona.
+        /// </summary>
+        private void Animar(Figure f, Soldier s)
+        {
+            try
+            {
+                f.Animated = new FiguraAnimada(f.Root.transform, s);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("Soldado animado no disponible, se usan los cubos: " + e.Message);
+                f.Animated = null;
+                return;
+            }
+            f.Pose.gameObject.SetActive(false);
+            for (int i = 0; i < f.Arms.Length; i++) f.Arms[i].gameObject.SetActive(false);
+            f.ArmsVisible = false;
         }
 
         private const float ThrowSeconds = 0.5f;
@@ -2191,6 +2270,7 @@ namespace Frente.Game
                     f.Root.transform.position = seatAt;
                     f.Root.transform.rotation = Quaternion.Euler(0f, truckYaw, 0f);
                     if (f.Gun != null) Animate(f, s, dt, now);
+                    if (f.Animated != null) f.Animated.Actualizar(s, now, false, f.ThrowAt, f.Flinch);
                     continue;
                 }
                 f.Root.transform.position = session.PositionOf(s.Id);
@@ -2198,6 +2278,11 @@ namespace Frente.Game
                 Vector3 look = new Vector3((float)s.LookX, 0f, -(float)s.LookY);
                 if (look.sqrMagnitude > 0.001f) f.Root.transform.rotation = Quaternion.Slerp(f.Root.transform.rotation, Quaternion.LookRotation(look), dt * 12f);
                 Animate(f, s, dt, now);
+                if (f.Animated != null)
+                {
+                    bool treating = s.IsMedic && s.BandageTarget >= 0 && s.BandageTarget != s.Id && s.BandageProgress > 0;
+                    f.Animated.Actualizar(s, now, treating, f.ThrowAt, f.Flinch);
+                }
             }
             for (int i = 0; i < flags.Length; i++)
             {
@@ -2207,9 +2292,9 @@ namespace Frente.Game
                 {
                     if (flags[i][k].activeSelf != (k == show)) flags[i][k].SetActive(k == show);
                 }
-                // La bandera sube por el mástil según el control del sector y ondea un poco.
+                // La posición parte del pie del mástil, incluso cuando cambia el propietario.
                 float lift = sec.Owner < 0 ? 0f : (1f - Mathf.Abs((float)sec.Control)) * -5f;
-                flags[i][show].transform.localPosition = new Vector3(0f, lift, 0f);
+                flags[i][show].transform.localPosition = session.ToWorld(sec.X, sec.Y) + Vector3.up * lift;
             }
             UpdateBarricades();
             UpdateSandbags();
@@ -2447,10 +2532,17 @@ namespace Frente.Game
         private Vector3 MuzzleOf(Soldier s)
         {
             Figure f = figures == null ? null : figures[s.Id];
+            // Soldado animado: el fogonazo y el trazador salen del arma que se ve, no de la figura de cubos oculta.
+            Vector3 visible;
+            if (f != null && f.Animated != null && f.Root.activeSelf && f.Animated.Boca(f.Root.transform.forward, out visible)) return visible;
             if (f != null && f.Gun != null && f.Root.activeSelf) return f.Weapon.position + f.Weapon.rotation * (f.Showing ?? f.Gun).Muzzle;
             float height = s.Prone ? 0.35f : s.Crouched ? 0.95f : 1.45f;
             return session.ToWorld(s.X, s.Y) + Vector3.up * height;
         }
+
+        /// <summary>Soldado cuya cámara en primera persona está activa, o -1.</summary>
+        private int firstPerson = -1;
+        private HeldWeapon held;
 
         private void ShowShot(GameEvent e)
         {
@@ -2466,11 +2558,21 @@ namespace Frente.Game
             float start = Mathf.Min(length * 0.3f, 8f);
             Flash(from + direction * (start + (length - start) * 0.5f), new Vector3(0.018f, 0.018f, (length - start) * 0.5f), facing, new Color(1f, 0.92f, 0.65f), 0.04f);
             // Fogonazo en estrella y humo de pólvora que se queda flotando.
-            Flash(from + direction * 0.08f, new Vector3(0.05f, 0.2f, 0.22f), facing * Quaternion.Euler(0f, 0f, e.Tick * 37f), new Color(1f, 0.78f, 0.38f), 0.05f);
-            Flash(from + direction * 0.08f, new Vector3(0.2f, 0.05f, 0.22f), facing * Quaternion.Euler(0f, 0f, e.Tick * 37f), new Color(1f, 0.78f, 0.38f), 0.05f);
-            Puff(from + direction * 0.25f, new Color(0.78f, 0.76f, 0.72f), 0.22f, 1.2f, 3f);
-            // Polvo donde pega la bala.
-            Vector3 ground = new Vector3(to.x, 0.1f, to.z);
+            // P2-05: en primera persona, HeldWeapon ya dibuja el fogonazo (con su luz) en la boca del arma que se ve.
+            // Este otro salía en la boca del cuerpo oculto, en otro sitio de la pantalla: dos fogonazos por disparo.
+            // Con el visor o los prismáticos el arma en mano no se ve y este fogonazo se mantiene.
+            if (held == null) held = GetComponent<HeldWeapon>();
+            bool ownFlash = shooter.Id == firstPerson && held != null && held.Visible;
+            if (!ownFlash)
+            {
+                Flash(from + direction * 0.08f, new Vector3(0.05f, 0.2f, 0.22f), facing * Quaternion.Euler(0f, 0f, e.Tick * 37f), new Color(1f, 0.78f, 0.38f), 0.05f);
+                Flash(from + direction * 0.08f, new Vector3(0.2f, 0.05f, 0.22f), facing * Quaternion.Euler(0f, 0f, e.Tick * 37f), new Color(1f, 0.78f, 0.38f), 0.05f);
+            }
+            // P1 · humo: en primera persona, el humo opaco delante del cañón tapaba la mira y el blanco
+            // durante más de un segundo. Para quien dispara desde sus propios ojos no se dibuja.
+            if (shooter.Id != firstPerson) Puff(from + direction * 0.25f, new Color(0.78f, 0.76f, 0.72f), 0.22f, 1.2f, 3f);
+            // Polvo donde pega la bala, sobre el relieve de ese punto (antes, a 0,1 m de altura fija).
+            Vector3 ground = session.ToWorld(e.X, e.Y) + Vector3.up * 0.1f;
             Puff(ground, new Color(0.66f, 0.58f, 0.45f), 0.25f, 0.6f, 3f);
             Puff(ground + Vector3.up * 0.2f, new Color(0.6f, 0.53f, 0.42f), 0.15f, 0.8f, 4f);
         }
@@ -3059,6 +3161,29 @@ namespace Frente.Game
         private void ShowFallen(GameEvent e)
         {
             Soldier s = session.Sim.Soldiers[e.A];
+            if (FiguraAnimada.Disponible)
+            {
+                // Soldado nuevo: cae con una de las tres muertes animadas y se queda en su último fotograma.
+                GameObject dead = null;
+                try
+                {
+                    dead = FiguraAnimada.Caido(root.transform, s, session.ToWorld(e.X, e.Y), Quaternion.Euler(0f, e.A * 67f % 360f, 0f), e.A + e.Tick);
+                }
+                catch (System.Exception ex)
+                {
+                    Debug.LogWarning("Caído animado no disponible: " + ex.Message);
+                }
+                if (dead != null)
+                {
+                    fallen.Add((e.A, dead));
+                    if (fallen.Count > 50)
+                    {
+                        Destroy(fallen[0].Model);
+                        fallen.RemoveAt(0);
+                    }
+                    return;
+                }
+            }
             Figure body = CreateFigure(s);
             body.Root.name = "Caído " + s.Id;
             Transform t = body.Root.transform;
@@ -3172,6 +3297,7 @@ namespace Frente.Game
 
         public void HideForFirstPerson(int soldierId)
         {
+            firstPerson = soldierId;
             if (figures == null) return;
             for (int i = 0; i < figures.Length; i++)
             {

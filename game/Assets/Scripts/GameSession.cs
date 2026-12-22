@@ -60,7 +60,8 @@ namespace Frente.Game
         public int WantedSquad = -1;
         public int WantedKind = -1;
         /// <summary>F03-040: 0 el arma larga de la clase; 1 la alternativa (carabina de palanca o escopeta).</summary>
-        public int WantedVariant;
+        /// <summary>Arma larga elegida para cada clase al desplegar (0 la de la clase).</summary>
+        public readonly int[] WantedVariants = new int[Arsenal.Classes.Length];
         private int armedSoldier = -1;
         private int armedDeaths = -1;
         private const int RespawnDelay = 5 * Simulation.TicksPerSecond;
@@ -70,6 +71,7 @@ namespace Frente.Game
         private float menuRestart;
         private BattlefieldView view;
         private CameraRig rig;
+        public CameraRig Rig { get { return rig; } }
         private PlayerInput input;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -96,6 +98,7 @@ namespace Frente.Game
             root.AddComponent<Hud>().Setup(session, session.rig);
             root.AddComponent<TrainingCoach>().Setup(session);
             root.AddComponent<MainMenu>().Setup(session, session.rig);
+            root.AddComponent<Pantallazos>().Setup(session);
             if (!benchmark.Requested) session.StartBackground();
         }
 
@@ -111,7 +114,8 @@ namespace Frente.Game
 
         public static bool HasSave()
         {
-            return File.Exists(SavePath());
+            // P6-06: también un .nuevo que quedó sin renombrar al cerrarse el juego; la carga lo recupera.
+            return SaveFile.Exists(SavePath());
         }
 
         /// <summary>Lee un escenario de disco y sus plantas relativas, sin permitir salidas de su carpeta.</summary>
@@ -146,14 +150,23 @@ namespace Frente.Game
         /// <summary>Escenario del campo de entrenamiento, o null si falta o no es válido.</summary>
         public Scenario TrainingScenario()
         {
-            string file = Path.Combine(ScenarioFolder(), "training.scenario");
+            return TrainingScenario("training.scenario");
+        }
+
+        /// <summary>L0-01: el campo de pruebas plano es otro escenario en modo entrenamiento.</summary>
+        public const string FlatRangeFile = "campo_de_pruebas.scenario";
+
+        /// <summary>Un escenario en modo entrenamiento de la carpeta de datos, o null si falta o no es válido.</summary>
+        public Scenario TrainingScenario(string name)
+        {
+            string file = Path.Combine(ScenarioFolder(), name);
             if (!File.Exists(file))
             {
-                Message = "Falta training.scenario en la carpeta de escenarios.";
+                Message = "Falta " + name + " en la carpeta de escenarios.";
                 return null;
             }
             ScenarioResult read = ReadScenario(file);
-            if (read.Scenario == null) Message = "training.scenario: " + read.Error;
+            if (read.Scenario == null) Message = name + ": " + read.Error;
             return read.Scenario;
         }
 
@@ -189,6 +202,11 @@ namespace Frente.Game
             return s.Name.StartsWith("Pueblo de la Vega", System.StringComparison.Ordinal);
         }
 
+        public static bool MediterraneanVillage(Scenario scenario)
+        {
+            return scenario.MapName == "Pueblo Mediterráneo" && !scenario.Config.Offensive;
+        }
+
         /// <summary>Batalla de bots detrás del menú, con otra semilla cada vez.</summary>
         public void StartBackground()
         {
@@ -197,7 +215,8 @@ namespace Frente.Game
             Scenario pick = all[0];
             foreach (Scenario s in all)
             {
-                if (MainVillage(s)) { pick = s; break; }
+                if (MediterraneanVillage(s)) { pick = s; break; }
+                if (MainVillage(s) && !MainVillage(pick)) pick = s;
             }
             pick.Config.Seed = new System.Random().Next(1, 999999);
             InMenu = true;
@@ -277,7 +296,8 @@ namespace Frente.Game
             if (!s.Alive || (armedSoldier == s.Id && armedDeaths == s.Deaths)) return;
             armedSoldier = s.Id;
             armedDeaths = s.Deaths;
-            int variant = Sim.Arsenal.GetAlternative(s.Side, s.Kind) != null ? WantedVariant : 0;
+            int variant = WantedVariants[s.Kind];
+            if (variant >= Sim.Arsenal.LongCount(s.Side, s.Kind)) variant = 0;
             Sim.ChooseWeapon(PlayerId, s.Id, variant);
         }
 
@@ -315,15 +335,13 @@ namespace Frente.Game
             if (Sim == null || Sim.Finished || InMenu) return;
             try
             {
-                // Primero a un archivo aparte: un fallo a medias no estropea el guardado anterior.
+                // P6-06: primero a batalla.guardado.nuevo y después un reemplazo atómico: nunca falta una batalla válida.
                 string side = (Seat == null ? -1 : Seat.Side) + "\n";
-                string temporary = SavePath() + ".nuevo";
-                File.WriteAllText(temporary, side + SaveGame.Save(Scenario, Sim));
-                if (File.Exists(SavePath())) File.Delete(SavePath());
-                File.Move(temporary, SavePath());
+                SaveFile.Write(SavePath(), side + SaveGame.Save(Scenario, Sim));
                 Message = "Batalla guardada.";
             }
-            catch (IOException e)
+            // P6-06: una carpeta sin permiso de escritura da UnauthorizedAccessException, que no es IOException.
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
                 Message = "No se pudo guardar: " + e.Message;
             }
@@ -339,11 +357,17 @@ namespace Frente.Game
             string text;
             try
             {
-                text = File.ReadAllText(SavePath());
+                text = SaveFile.Read(SavePath(), SaveFile.Playable);
             }
-            catch (IOException e)
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
                 Message = "No se pudo leer el guardado: " + e.Message;
+                return;
+            }
+            if (text == null)
+            {
+                // Solo queda un .nuevo que no se puede cargar: se deja en disco, sin tocarlo.
+                Message = "El guardado está dañado.";
                 return;
             }
             int cut = text.IndexOf('\n');
