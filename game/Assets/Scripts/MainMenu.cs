@@ -66,12 +66,21 @@ namespace Frente.Game
         private void Update()
         {
             if (!session.InMenu || Galeria.Activa) return;
-            if (Input.GetKeyDown(KeyCode.Escape) && page != Page.Home && !SettingsPanel.Capturing)
+            if (SettingsPanel.Capturing || GUIUtility.keyboardControl != 0) return;
+            if (Input.GetKeyDown(KeyCode.Escape) && page != Page.Home)
             {
                 Look.PlayBack();
                 Open(Page.Home);
             }
+            // Como en Battlefield: Q y E recorren las pestañas de arriba.
+            int tab = System.Array.IndexOf(Tabs, page);
+            if (Input.GetKeyDown(KeyCode.Q) && tab > 0) { Look.PlayClick(); Open(Tabs[tab - 1]); }
+            if (Input.GetKeyDown(KeyCode.E) && tab >= 0 && tab < Tabs.Length - 1) { Look.PlayClick(); Open(Tabs[tab + 1]); }
+            if (Input.GetKeyDown(KeyCode.Return) && page == Page.Home) QuickBattle();
         }
+
+        private static readonly Page[] Tabs = { Page.Home, Page.Custom, Page.Maps, Page.Training, Page.Profile, Page.Stats, Page.History, Page.Settings, Page.Credits };
+        private static readonly string[] TabNames = { "Jugar", "Personalizada", "Mapas", "Entrenamiento", "Soldado", "Estadísticas", "Historial", "Ajustes", "Créditos" };
 
         private void OnGUI()
         {
@@ -85,17 +94,17 @@ namespace Frente.Game
             float width = Screen.width / scale;
             const float height = 900f;
 
-            // Velo oscuro a la izquierda y abajo: el campo de batalla se ve, pero no distrae.
-            Look.FadeRight(new Rect(0f, 0f, Mathf.Min(980f, width * 0.75f), height), 1f);
-            Look.FadeUp(new Rect(0f, height - 260f, width, 260f), 0.8f);
-            Look.Fill(new Rect(0f, 0f, width, height), new Color(0.1f, 0.07f, 0.04f, 0.18f));
+            // La batalla de bots sigue detrás: velo a la izquierda y abajo para que se lea todo sin taparla.
+            Look.Fill(new Rect(0f, 0f, width, height), new Color(0.02f, 0.022f, 0.02f, page == Page.Home ? 0.22f : 0.5f));
+            Look.FadeRight(new Rect(0f, 0f, Mathf.Min(1100f, width * 0.8f), height), page == Page.Home ? 0.9f : 1f);
+            Look.FadeUp(new Rect(0f, height - 300f, width, 300f), 0.9f);
 
-            Header();
-            Navigation();
-            float t = Mathf.Clamp01((Time.unscaledTime - opened) / 0.25f);
+            TopBar(width);
+            BottomBar(width, height);
+            float t = Mathf.Clamp01((Time.unscaledTime - opened) / 0.22f);
             Color before = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, t);
-            Rect content = new Rect(500f + (1f - t) * 30f, 170f, Mathf.Min(920f, width - 560f), 650f);
+            Rect content = new Rect(60f + (1f - t) * 24f, 124f, Mathf.Min(1140f, width - 120f), 690f);
             switch (page)
             {
                 case Page.Home: Home(width); break;
@@ -109,11 +118,6 @@ namespace Frente.Game
                 case Page.Credits: Credits(content); break;
             }
             GUI.color = before;
-            // Etiqueta del bloque instalado: permite saber a simple vista qué versión se está jugando.
-            // P1 · menú: antes decía siempre «Pueblo Mediterráneo · Conquista», también al elegir otro mapa.
-            string footer = "Alfa " + Application.version + Playing();
-            if (!string.IsNullOrEmpty(session.Message)) footer += " · " + session.Message;
-            Look.Text(new Rect(40f, height - 34f, 900f, 24f), footer, Look.Tiny, Look.Pending);
             Look.EndFrame();
         }
 
@@ -136,67 +140,193 @@ namespace Frente.Game
             return new Rect(r.x + by, r.y + by, r.width - by * 2f, r.height - by * 2f);
         }
 
-        private void Header()
+        /// <summary>Barra superior: marca, pestañas con Q y E a los lados y la placa del soldado a la derecha.</summary>
+        private void TopBar(float width)
         {
-            Look.Fill(new Rect(60f, 58f, 6f, 92f), Look.Accent);
-            Look.Text(new Rect(80f, 40f, 800f, 100f), "FRENTE 1936", Look.Huge, Look.Paper);
-            Look.Text(new Rect(84f, 128f, 800f, 30f), "GUERRA CIVIL ESPAÑOLA  ·  COMBATE DE INFANTERÍA", Look.Small, Look.Gold);
+            Look.Fill(new Rect(0f, 0f, width, 84f), new Color(0.03f, 0.033f, 0.032f, 0.82f));
+            Look.Fill(new Rect(0f, 84f, width, 1f), Look.Line);
+            Look.Text(new Rect(48f, 18f, 260f, 50f), "FRENTE <color=#F5A133>1936</color>", Look.Title, Look.Paper);
+            float x = 320f;
+            Look.Key(x, 31f, "Q");
+            x += 34f;
+            // Las pestañas se aprietan si la pantalla es estrecha (4:3) para que quepan antes de la placa.
+            float[] text = new float[Tabs.Length];
+            float sum = 0f;
+            for (int i = 0; i < Tabs.Length; i++) { text[i] = Look.Heading.CalcSize(new GUIContent(TabNames[i].ToUpperInvariant())).x * 0.77f; sum += text[i]; }
+            float room = width - x - 40f - (width > 1500f ? 300f : 0f);
+            float pad = Mathf.Clamp((room - sum) / Tabs.Length, 12f, 34f);
+            for (int i = 0; i < Tabs.Length; i++)
+            {
+                float w = text[i] + pad;
+                if (Look.Tab(new Rect(x, 16f, w, 56f), TabNames[i], page == Tabs[i])) Open(Tabs[i]);
+                x += w;
+            }
+            Look.Key(x + 4f, 31f, "E");
+
+            // Placa del soldado: nombre, rango y lo que falta para el siguiente.
+            Rect card = new Rect(width - 300f, 14f, 260f, 56f);
+            if (card.x > x + 60f)
+            {
+                Look.Text(new Rect(card.x, card.y + 2f, card.width, 26f), Records.Name.ToUpperInvariant(), Look.RightMid(Look.Heading), Look.Paper);
+                Look.Text(new Rect(card.x, card.y + 28f, card.width, 18f), Records.Rank() + " · " + Records.Experience + " exp.", Look.RightMid(Look.Tiny), Look.Gold);
+                Look.Bar(new Rect(card.xMax - 160f, card.y + 50f, 160f, 3f), Records.RankProgress(), Look.Accent);
+            }
         }
 
-        private void Navigation()
+        /// <summary>Barra inferior: teclas de la pantalla y, a la derecha, versión y lo que se jugará.</summary>
+        private void BottomBar(float width, float height)
         {
-            float x = 60f;
-            float y = 200f;
-            const float w = 390f;
-            const float h = 44f;
-            const float gap = 7f;
-            if (Look.Button(new Rect(x, y, w, h + 8f), "JUGAR", false, false, Look.Heading)) QuickBattle();
-            y += h + 8f + gap;
-            if (Look.Button(new Rect(x, y, w, h), "Partida personalizada", page == Page.Custom)) Open(Page.Custom);
-            y += h + gap;
-            if (Look.Button(new Rect(x, y, w, h), "Mapas", page == Page.Maps)) Open(Page.Maps);
-            y += h + gap;
-            if (Look.Button(new Rect(x, y, w, h), "Campo de entrenamiento", page == Page.Training)) Open(Page.Training);
-            y += h + gap;
-            if (Look.Button(new Rect(x, y, w, h), "Modo espectador", false))
-            {
-                Preset(3);
-                Open(Page.Custom);
-            }
-            y += h + gap + 10f;
-            if (Look.Button(new Rect(x, y, w, h), "Perfil del jugador", page == Page.Profile)) Open(Page.Profile);
-            y += h + gap;
-            if (Look.Button(new Rect(x, y, w, h), "Estadísticas", page == Page.Stats)) Open(Page.Stats);
-            y += h + gap;
-            if (Look.Button(new Rect(x, y, w, h), "Historial de batallas", page == Page.History)) Open(Page.History);
-            y += h + gap + 10f;
-            if (Look.Button(new Rect(x, y, w, h), "Configuración", page == Page.Settings)) Open(Page.Settings);
-            y += h + gap;
-            if (Look.Button(new Rect(x, y, w, h), "Créditos", page == Page.Credits)) Open(Page.Credits);
-            y += h + gap;
-            if (GameSession.HasSave() && Look.Button(new Rect(x, y, w, h), "Cargar batalla guardada")) session.LoadBattle();
-            if (GameSession.HasSave()) y += h + gap;
-            if (Look.Button(new Rect(x, y, w, h), "Salir")) Application.Quit();
+            float y = height - 40f;
+            Look.Fill(new Rect(0f, y - 10f, width, 1f), Look.Line);
+            float x = 48f;
+            if (page != Page.Home) x += Look.Hint(x, y, "Esc", "Atrás");
+            else x += Look.Hint(x, y, "Intro", "Partida rápida");
+            x += Look.Hint(x, y, "Q E", "Pestañas");
+            // Etiqueta del bloque instalado: permite saber a simple vista qué versión se está jugando.
+            // P1 · menú: antes decía siempre «Pueblo Mediterráneo · Conquista», también al elegir otro mapa.
+            string footer = "ALFA " + Application.version + Playing();
+            if (!string.IsNullOrEmpty(session.Message)) footer += " · " + session.Message;
+            Look.Text(new Rect(x, y, width - x - 48f, 22f), footer, Look.RightMid(Look.Tiny), Look.Pending);
         }
 
         // ---- inicio ----------------------------------------------------------
 
+        private static readonly string[] ClassLine =
+        {
+            "Ocupa y sostiene el terreno",
+            "Fuego de cobertura y munición",
+            "Abre paso en patios y casas",
+            "Cura y reanima a la escuadra",
+            "Fortifica con sacos terreros",
+            "Precisión a distancia",
+            "Manda la escuadra",
+        };
+
+        /// <summary>
+        /// Portada: partida rápida grande a la izquierda, accesos a los otros modos debajo, el parte a la
+        /// derecha y, abajo, la escuadra formada con un soldado de cada clase.
+        /// </summary>
         private void Home(float width)
         {
-            // Ficha del jugador, abajo a la derecha.
-            Rect card = new Rect(width - 440f, 680f, 400f, 150f);
-            Look.Panel(card);
-            Look.Text(new Rect(card.x + 20f, card.y + 14f, 360f, 30f), Records.Name, Look.Heading, Look.Paper);
-            Look.Text(new Rect(card.x + 20f, card.y + 48f, 360f, 24f), Records.Rank() + " · " + Records.Experience + " de experiencia", Look.Small, Look.Gold);
-            Look.Bar(new Rect(card.x + 20f, card.y + 78f, 360f, 10f), Records.RankProgress(), Look.Accent);
-            Look.Text(new Rect(card.x + 20f, card.y + 96f, 360f, 44f), Records.Battles + " batallas · " + Records.Wins + " victorias · " + Records.Kills + " enemigos abatidos", Look.Small, Look.PaperDim);
+            LoadScenarios();
+            Scenario quick = scenarios == null ? null : scenarios.Find(s => GameSession.MediterraneanVillage(s) && GameSession.ModeName(s) == "Conquista");
+            if (quick == null && scenarios != null && scenarios.Count > 0) quick = scenarios.Find(s => !s.Config.Training);
 
-            Rect news = new Rect(width - 440f, 200f, 400f, 180f);
-            Look.Panel(news);
-            Look.Text(new Rect(news.x + 20f, news.y + 14f, 360f, 30f), "PARTE DE GUERRA", Look.Small, Look.Gold);
-            Look.Text(new Rect(news.x + 20f, news.y + 42f, 360f, 130f),
-                "Mapas y uniformes todavía son provisionales. El primer escenario histórico será Belchite (agosto-septiembre de 1937); está en fase de documentación.\n\nDetrás de este menú combaten bots de verdad.",
-                Look.Small, Look.PaperDim);
+            // Partida rápida.
+            Rect hero = new Rect(60f, 130f, 640f, 300f);
+            Look.Fill(hero, new Color(0.03f, 0.033f, 0.032f, 0.72f));
+            Look.Corners(hero, Look.LineStrong, 14f, 2f);
+            Look.Fill(new Rect(hero.x, hero.y, 4f, hero.height), Look.Accent);
+            Look.Text(new Rect(hero.x + 32f, hero.y + 26f, 400f, 20f), "PARTIDA RÁPIDA", Look.Label, Look.Gold);
+            string mapName = quick == null ? "Sin escenarios" : GameSession.MapName(quick);
+            // El nombre va en una sola línea: si no cabe a tamaño completo, se reduce lo justo.
+            string bigName = mapName.ToUpperInvariant();
+            if (heroStyle == null || heroText != bigName)
+            {
+                heroText = bigName;
+                heroStyle = new GUIStyle(Look.Huge) { wordWrap = false };
+                float measured = heroStyle.CalcSize(new GUIContent(bigName)).x;
+                float room = hero.width - 64f;
+                if (measured > room) heroStyle.fontSize = Mathf.Max(40, Mathf.FloorToInt(heroStyle.fontSize * room / measured));
+            }
+            Look.Text(new Rect(hero.x + 30f, hero.y + 46f, hero.width - 60f, 100f), bigName, Look.Mid(heroStyle), Look.Paper);
+            if (quick != null)
+            {
+                MatchConfig c = quick.Config;
+                float fx = hero.x + 32f;
+                fx += Fact(fx, hero.y + 160f, "MODO", GameSession.ModeName(quick));
+                fx += Fact(fx, hero.y + 160f, "COMBATIENTES", c.Size0 + " contra " + c.Size1);
+                fx += Fact(fx, hero.y + 160f, "DURACIÓN", c.MaxMinutes + " min");
+                Fact(fx, hero.y + 160f, "IA", DifficultyNames[1]);
+            }
+            Look.Text(new Rect(hero.x + 32f, hero.y + 214f, 360f, 44f), "Entras con una escuadra de bots en el bando republicano. Puedes cambiar de clase al desplegar.", Look.Small, Look.PaperDim);
+            GUI.enabled = quick != null;
+            if (Look.Primary(new Rect(hero.xMax - 250f, hero.yMax - 76f, 222f, 52f), "Al frente", "Intro")) QuickBattle();
+            GUI.enabled = true;
+
+            // Accesos.
+            string[] titles = { "Personalizada", "Entrenamiento", "Espectador", "Galería" };
+            string[] lines = { "Mapa, modo, bando, clase y tamaño", "Campo de tiro y pista de medidas", "Solo bots, cámara libre", "Modelos y animaciones nuevos" };
+            float tw = (hero.width - 3f * 12f) / 4f;
+            for (int i = 0; i < titles.Length; i++)
+            {
+                Rect tile = new Rect(hero.x + i * (tw + 12f), hero.yMax + 14f, tw, 104f);
+                if (Tile(tile, titles[i], lines[i]))
+                {
+                    if (i == 0) Open(Page.Custom);
+                    else if (i == 1) Open(Page.Training);
+                    else if (i == 2) { Preset(3); Open(Page.Custom); }
+                    else
+                    {
+                        string error = Galeria.Abrir(session);
+                        if (error != null) session.Say(error);
+                    }
+                }
+            }
+
+            // Parte de guerra y guardado, a la derecha.
+            float rx = Mathf.Max(hero.xMax + 40f, width - 440f);
+            Rect news = new Rect(rx, 130f, width - rx - 60f, 190f);
+            if (news.width > 260f)
+            {
+                Look.Panel(news);
+                Look.Section(new Rect(news.x + 22f, news.y + 18f, news.width - 44f, 20f), "Parte de guerra", Look.Gold);
+                Look.Text(new Rect(news.x + 22f, news.y + 48f, news.width - 44f, 130f),
+                    "Mapas y uniformes todavía son provisionales. El primer escenario histórico será Belchite (agosto-septiembre de 1937); está en fase de documentación.\n\nDetrás de este menú combaten bots de verdad.",
+                    Look.Small, Look.PaperDim);
+                float ny = news.yMax + 12f;
+                if (GameSession.HasSave() && Look.Button(new Rect(news.x, ny, news.width, 46f), "Cargar batalla guardada", false, false, Look.Small)) session.LoadBattle();
+                if (GameSession.HasSave()) ny += 54f;
+                if (Look.Button(new Rect(news.x, ny, news.width, 46f), "Salir del juego", false, false, Look.Small)) Application.Quit();
+            }
+
+            Squad(new Rect(60f, 560f, Mathf.Min(width - 120f, 1100f), 280f));
+        }
+
+        private GUIStyle heroStyle;
+        private string heroText;
+
+        /// <summary>Dato pequeño de la tarjeta: rótulo arriba, valor debajo. Devuelve el ancho usado.</summary>
+        private static float Fact(float x, float y, string label, string value)
+        {
+            float w = Mathf.Max(Look.Label.CalcSize(new GUIContent(label)).x, Look.Body.CalcSize(new GUIContent(value)).x) + 30f;
+            Look.Text(new Rect(x, y, w, 18f), label, Look.Label, Look.PaperDim);
+            Look.Text(new Rect(x, y + 18f, w, 26f), value, Look.Mid(Look.Body), Look.Paper);
+            return w;
+        }
+
+        private static bool Tile(Rect r, string title, string line)
+        {
+            bool over = r.Contains(Event.current.mousePosition);
+            Look.Fill(r, over ? new Color(0.12f, 0.125f, 0.12f, 0.9f) : new Color(0.03f, 0.033f, 0.032f, 0.72f));
+            Look.Frame(r, over ? Look.LineStrong : Look.Line, 1f);
+            if (over) Look.Fill(new Rect(r.x, r.yMax - 2f, r.width, 2f), Look.Accent);
+            Look.Text(new Rect(r.x + 16f, r.y + 14f, r.width - 24f, 30f), title.ToUpperInvariant(), Look.Heading, over ? Color.white : Look.Paper);
+            Look.Text(new Rect(r.x + 16f, r.y + 50f, r.width - 28f, 44f), line, Look.Small, Look.PaperDim);
+            Look.Text(new Rect(r.xMax - 30f, r.y + 12f, 20f, 30f), "›", Look.Heading, over ? Look.Accent : Look.PaperDim);
+            bool pressed = GUI.Button(r, "", GUIStyle.none);
+            if (pressed) Look.PlayClick();
+            return pressed;
+        }
+
+        /// <summary>La escuadra formada: un soldado de cada clase, con su nombre y su función. Al pasar se ilumina.</summary>
+        private void Squad(Rect area)
+        {
+            Look.Section(new Rect(area.x, area.y, area.width, 20f), "Clases de la escuadra");
+            int n = Records.ClassNames.Length;
+            float w = Mathf.Min(150f, area.width / n);
+            int favourite = Records.FavouriteClass();
+            for (int i = 0; i < n; i++)
+            {
+                Rect slot = new Rect(area.x + i * w, area.y + 28f, w - 8f, area.height - 32f);
+                bool over = slot.Contains(Event.current.mousePosition);
+                if (over) Look.Fill(slot, new Color(1f, 1f, 1f, 0.06f));
+                Texture2D portrait = Look.Icon("Clases/" + Records.ClassNames[i]);
+                Look.Image(new Rect(slot.x, slot.y, slot.width, slot.height - 48f), portrait, over ? Color.white : new Color(0.82f, 0.82f, 0.8f, 0.92f));
+                Look.Fill(new Rect(slot.x + 6f, slot.yMax - 46f, slot.width - 12f, 1f), over ? Look.Accent : Look.Line);
+                Look.Text(new Rect(slot.x, slot.yMax - 42f, slot.width, 22f), Records.ClassNames[i].ToUpperInvariant() + (i == favourite ? "  ★" : ""), Look.Mid(Look.Label), over ? Color.white : Look.Paper);
+                Look.Text(new Rect(slot.x, slot.yMax - 22f, slot.width, 20f), ClassLine[i], Look.Tiny, Look.PaperDim);
+            }
         }
 
         private void QuickBattle()
@@ -367,7 +497,7 @@ namespace Frente.Game
             MapPreview(new Rect(x2, y, col, area.yMax - y - 84f), chosen);
 
             string go = spectator ? "OBSERVAR LA BATALLA" : "AL FRENTE";
-            if (Look.Button(new Rect(area.xMax - 340f, area.yMax - 70f, 316f, 50f), go, true, false, Look.Heading)) Begin();
+            if (Look.Primary(new Rect(area.xMax - 340f, area.yMax - 70f, 316f, 52f), go, "Intro") || (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Return && GUIUtility.keyboardControl == 0)) Begin();
             string summary = Summary(chosen, people);
             if (!spectator) summary += "\n" + ClassBriefs[kind];
             Look.Text(new Rect(x, area.yMax - 76f, area.width - 400f, 60f), summary, Look.Small, Look.PaperDim);
@@ -521,7 +651,7 @@ namespace Frente.Game
             string features = "";
             foreach (string f in chosen.Features) features += "· " + f + "\n";
             if (features.Length > 0) Look.Text(new Rect(cx, ty, cw, area.yMax - ty - 70f), features, Look.Small, Look.PaperDim);
-            if (Look.Button(new Rect(area.xMax - 340f, area.yMax - 70f, 316f, 50f), "JUGAR EN ESTE MAPA", true, false, Look.Heading))
+            if (Look.Primary(new Rect(area.xMax - 340f, area.yMax - 70f, 316f, 52f), "Jugar en este mapa"))
             {
                 Preset(1);
                 mode = Mathf.Max(0, modes.IndexOf(GameSession.ModeName(chosen)));
@@ -540,7 +670,7 @@ namespace Frente.Game
             Look.Text(new Rect(r.x, r.y + 50f, r.width, 200f),
                 "Practica con tu escuadra entre dianas a 50, 100, 150 y 200 metros. Las dianas abatidas reaparecen por tandas.\n\nCompleta doce ejercicios de movimiento, puntería y mando. Empiezas herido para practicar el vendaje. El campo de tiro queda fuera del historial, las medallas y la experiencia.",
                 Look.Body, Look.Paper);
-            if (Look.Button(new Rect(r.x, r.y + 260f, 380f, 48f), "Entrar al campo de tiro", true)) StartDrill(session.TrainingScenario());
+            if (Look.Primary(new Rect(r.x, r.y + 260f, 380f, 50f), "Campo de tiro")) StartDrill(session.TrainingScenario());
             if (Look.Button(new Rect(r.x, r.y + 322f, 380f, 44f), "Escaramuza de práctica (Recluta)"))
             {
                 Preset(0);

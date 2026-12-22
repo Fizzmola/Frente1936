@@ -585,6 +585,7 @@ namespace UnityEngine
         public static void Box(Rect r, string t) { }
         public static void DrawTexture(Rect r, Texture t) { }
         public static void DrawTexture(Rect r, Texture t, ScaleMode m) { }
+        public static void DrawTextureWithTexCoords(Rect position, Texture image, Rect texCoords) { }
         public static void Label(Rect r, string t) { }
         public static void Label(Rect r, string t, GUIStyle s) { }
         public static bool Button(Rect r, string t) { return false; }

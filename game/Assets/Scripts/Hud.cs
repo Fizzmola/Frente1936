@@ -401,16 +401,19 @@ namespace Frente.Game
             Simulation sim = session.Sim;
             float cx = width / 2f;
             Rect band = new Rect(cx - 330f, 10f, 660f, 54f);
-            Look.Fill(band, Look.InkSoft);
+            Look.Fill(new Rect(cx - 80f, band.y, 160f, band.height), Look.InkSoft);
             for (int side = 0; side < 2; side++)
             {
                 bool left = side == 0;
                 float x = left ? band.x + 12f : cx + 90f;
                 int full = side == 0 ? session.Scenario.Config.Reinforcements0 : session.Scenario.Config.Reinforcements1;
                 float tickets = full > 0 ? sim.Reinforcements[side] / (float)full : 0f;
-                Look.Text(new Rect(x, 12f, 230f, 22f), SideName[side].ToUpper(), left ? Look.Small : RightSmall(), Look.Side[side]);
-                Look.Bar(new Rect(x, 36f, 228f, 8f), tickets, Look.Side[side]);
-                Look.Text(new Rect(x, 44f, 228f, 18f), "Refuerzos " + sim.Reinforcements[side] + " · en pie " + sim.AliveCount(side), left ? Look.Tiny : RightTiny(), Look.PaperDim);
+                Look.Text(new Rect(x, 12f, 228f, 22f), SideName[side].ToUpper() + "  <color=#FFFFFFCC>" + sim.Reinforcements[side] + "</color>", left ? Look.Label : RightLabel(), Look.Side[side]);
+                // La barra se vacía hacia el reloj, como los refuerzos de un Battlefield.
+                float bw = 228f * Mathf.Clamp01(tickets);
+                Look.Fill(new Rect(x, 34f, 228f, 4f), new Color(1f, 1f, 1f, 0.12f));
+                Look.Fill(new Rect(left ? x + 228f - bw : x, 34f, bw, 4f), Look.Side[side]);
+                Look.Text(new Rect(x, 42f, 228f, 18f), "en pie " + sim.AliveCount(side), left ? Look.Tiny : RightTiny(), Look.PaperDim);
             }
             string clock;
             string phase = "";
@@ -535,6 +538,14 @@ namespace Frente.Game
         {
             if (centerBold == null) centerBold = new GUIStyle(Look.Body) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
             return centerBold;
+        }
+
+        private GUIStyle rightLabel;
+
+        private GUIStyle RightLabel()
+        {
+            if (rightLabel == null) rightLabel = new GUIStyle(Look.Label) { alignment = TextAnchor.UpperRight };
+            return rightLabel;
         }
 
         private GUIStyle RightSmall()
@@ -677,15 +688,16 @@ namespace Frente.Game
             float health = (float)me.Health / 100f;
             if (!immersive || health < 0.99f)
             {
-                Rect panel = new Rect(24f, height - 92f, 300f, 70f);
-                Look.Fill(panel, Look.InkSoft);
-                Look.Text(new Rect(panel.x + 12f, panel.y + 6f, 80f, 20f), "SALUD", Look.Tiny, Look.PaperDim);
-                Look.Bar(new Rect(panel.x + 70f, panel.y + 10f, 216f, 10f), health, health > 0.35f ? Look.Good : Look.Bad);
-                Look.Text(new Rect(panel.x + 12f, panel.y + 26f, 80f, 20f), me.Winded ? "SIN ALIENTO" : "ALIENTO", Look.Tiny, me.Winded ? Look.Bad : Look.PaperDim);
-                Look.Bar(new Rect(panel.x + 70f, panel.y + 30f, 216f, 8f), 1f - (float)me.Fatigue, new Color(0.5f, 0.68f, 0.88f));
+                // Abajo a la izquierda, sin caja: clase y postura, salud en número grande y dos barras finas.
+                Rect panel = new Rect(28f, height - 96f, 300f, 72f);
+                Look.FadeRight(new Rect(0f, panel.y - 18f, 420f, 110f), 0.55f);
                 string stance = !onFoot ? (me.Seat == 0 ? "Conduciendo" : "Pasajero")
                     : mine ? StanceName[input.Stance] : me.Prone ? StanceName[2] : me.Crouched ? StanceName[1] : StanceName[0];
-                Look.Text(new Rect(panel.x + 12f, panel.y + 44f, 290f, 22f), stance.ToUpper() + "   ·   " + ClassName[me.Kind] + (me.Role == Role.Leader ? " · jefe de escuadra" : ""), Look.Tiny, Look.Paper);
+                Look.Text(new Rect(panel.x, panel.y, 300f, 20f), ClassName[me.Kind].ToUpper() + (me.Role == Role.Leader ? "  ★" : "") + "   <color=#FFFFFF80>" + stance.ToUpper() + "</color>", Look.Label, Look.Paper);
+                Look.Text(new Rect(panel.x, panel.y + 18f, 90f, 40f), Mathf.CeilToInt((float)me.Health).ToString(), Look.Mid(Look.Title), health > 0.35f ? Look.Paper : Look.Bad);
+                Look.Bar(new Rect(panel.x + 78f, panel.y + 36f, 220f, 5f), health, health > 0.35f ? Look.Paper : Look.Bad);
+                Look.Bar(new Rect(panel.x + 78f, panel.y + 46f, 220f, 2f), 1f - (float)me.Fatigue, me.Winded ? Look.Bad : new Color(0.6f, 0.75f, 0.92f));
+                if (me.Winded) Look.Text(new Rect(panel.x + 78f, panel.y + 50f, 220f, 18f), "SIN ALIENTO", Look.Label, Look.Bad);
             }
             // Vendaje propio, o de un compañero si el jugador es sanitario (misma barra, su duración).
             Soldier patient = mine && onFoot ? sim.RevivalPatient(me) ?? sim.Patient(me) : null;
@@ -724,21 +736,22 @@ namespace Frente.Game
             bool low = me.Rounds <= me.MagazineSize() / 4;
             if (onFoot && (!immersive || reloading || low))
             {
+                // Abajo a la derecha, sin caja: silueta del arma, cartuchos en grande, reserva y modo de fuego.
                 float extra = me.HasSidearm ? 18f : 0f;
-                Rect ammo = new Rect(width - 264f, height - 92f - extra, 240f, 70f + extra);
-                Look.Fill(ammo, Look.InkSoft);
-                Look.Text(new Rect(ammo.x, ammo.y + 2f, 150f, 46f), reloading ? "··" : me.Rounds.ToString(), Look.Big, low ? Look.Bad : Look.Paper);
+                Rect ammo = new Rect(width - 330f, height - 128f - extra, 302f, 106f + extra);
+                Look.Image(new Rect(ammo.x + 60f, ammo.y, 242f, 38f), Look.WeaponIcon(me.Weapon.Name), new Color(1f, 1f, 1f, 0.55f));
                 // Revisión 5: a la derecha, la reserva del arma larga. La pistola no gasta reserva.
-                string reserve = me.Slot == 1 ? "/ —" : "/ " + me.Reserve;
-                Look.Text(new Rect(ammo.x + 156f, ammo.y + 16f, 80f, 24f), reserve, Look.Body, me.Slot == 0 && me.Reserve == 0 ? Look.Bad : Look.PaperDim);
-                string weaponLabel = me.Weapon.Name.ToUpper() + (me.Weapon.Automatic() ? (input.SemiAuto ? " · TIRO A TIRO" : " · AUTOMÁTICO") : "");
+                string reserve = me.Slot == 1 ? "—" : me.Reserve.ToString();
+                Look.Text(new Rect(ammo.xMax - 70f, ammo.y + 44f, 70f, 40f), reserve, Look.RightMid(Look.Heading), me.Slot == 0 && me.Reserve == 0 ? Look.Bad : Look.PaperDim);
+                Look.Text(new Rect(ammo.x, ammo.y + 34f, ammo.width - 78f, 60f), reloading ? "··" : me.Rounds.ToString(), Look.Big, low ? Look.Bad : Look.Paper);
+                string weaponLabel = me.Weapon.Name.ToUpper() + (me.Weapon.Automatic() ? (input.SemiAuto ? "   TIRO A TIRO" : "   RÁFAGA") : "");
                 if (input.Gadget != 0) weaponLabel = "EN LA MANO: " + PlayerInput.GadgetName(session.Sim, me, input.Gadget).ToUpper();
-                Look.Text(new Rect(ammo.x + 12f, ammo.y + 46f, 220f, 20f), reloading ? "RECARGANDO…" : weaponLabel, Look.Tiny, reloading ? Look.Gold : Look.PaperDim);
+                Look.Text(new Rect(ammo.x, ammo.y + 88f, ammo.width, 18f), reloading ? "RECARGANDO…" : weaponLabel, Look.RightMid(Look.Label), reloading ? Look.Accent : Look.PaperDim);
                 // F03-033: la otra arma y sus cartuchos, pequeño, debajo.
                 if (me.HasSidearm)
                 {
                     Weapon other = me.Slot == 1 ? me.Primary : me.Secondary;
-                    Look.Text(new Rect(ammo.x + 12f, ammo.y + 62f, 220f, 18f), Keys.Name(me.Slot == 1 ? Act.Primary : Act.Sidearm) + ": " + other.Name + " " + me.OtherRounds, Look.Tiny, Look.PaperDim);
+                    Look.Text(new Rect(ammo.x, ammo.y + 106f, ammo.width, 18f), Keys.Name(me.Slot == 1 ? Act.Primary : Act.Sidearm) + "  " + other.Name + "  " + me.OtherRounds, Look.RightMid(Look.Tiny), Look.PaperDim);
                 }
             }
             if (onFoot && (me.Kind == Arsenal.Assault || (me.Kind == Arsenal.Engineer && sim.FieldKits))
@@ -1028,43 +1041,60 @@ namespace Frente.Game
         /// Pantalla de despliegue: mapa táctico con las escuadras propias y lista de soldados.
         /// first: antes de entrar en la batalla, que espera; si no, tras caer o con la tecla de despliegue.
         /// </summary>
+        /// <summary>
+        /// Despliegue, al estilo de los shooters de escuadras: a la izquierda el mapa con las escuadras y debajo
+        /// sus plazas; a la derecha las clases con su retrato y sus plazas libres, el equipo de la elegida con la
+        /// silueta del arma, y el botón de desplegar (o Espacio).
+        /// </summary>
         private void Deployment(bool first)
         {
             Simulation sim = session.Sim;
             int side = session.Seat.Side;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
-            Look.Fill(new Rect(0f, 0f, width, height), new Color(0.05f, 0.045f, 0.04f, first ? 0.55f : 0.35f));
-            Look.Fill(new Rect(50f, 46f, 6f, 64f), Look.Accent);
-            Look.Text(new Rect(70f, 36f, 900f, 50f), "DESPLIEGUE", Look.Title, Look.Paper);
+            Look.Fill(new Rect(0f, 0f, width, height), new Color(0.02f, 0.022f, 0.02f, first ? 0.7f : 0.55f));
             MatchConfig config = session.Scenario.Config;
+
+            // Cabecera.
+            Look.Text(new Rect(48f, 22f, 600f, 54f), "DESPLIEGUE", Look.Title, Look.Paper);
             string goal = config.Training
                 ? "Despliega con el jefe (★) si quieres practicar órdenes."
                 : config.Offensive
                 ? (config.Attacker == side ? "Atacáis: tomad los sectores de cada fase antes de que se acabe el tiempo." : "Defendéis: aguantad los sectores hasta que el enemigo se quede sin tiempo o sin refuerzos.")
                 : "Conquista: tomad y mantened más sectores que el enemigo hasta agotar sus refuerzos.";
-            Look.Text(new Rect(72f, 88f, 1100f, 24f), SideName[side].ToUpper() + " · " + GameSession.MapName(session.Scenario) + " · " + goal, Look.Small, Look.Gold);
+            Look.Text(new Rect(50f, 74f, 1100f, 20f), "<color=" + Look.Hex(Look.Side[side]) + ">" + SideName[side].ToUpper() + "</color>   " + GameSession.MapName(session.Scenario).ToUpper() + "   ·   " + goal, Look.Small, Look.PaperDim);
+            if (!first && session.Seat.SoldierId < 0)
+            {
+                int left = Mathf.Max(0, session.Seat.WaitingUntil - sim.Tick + Simulation.TicksPerSecond - 1) / Simulation.TicksPerSecond;
+                Look.Text(new Rect(width - 548f, 22f, 500f, 30f), "HAS CAÍDO", Look.RightMid(Look.Label), Look.Bad);
+                Look.Text(new Rect(width - 548f, 40f, 500f, 50f), "REAPARICIÓN EN " + left + " s", Look.RightMid(Look.Heading), Look.Paper);
+            }
+
+            const float column = 440f;
+            float colX = width - column - 48f;
 
             // Mapa táctico.
             World world = sim.World;
-            float mapWidth = Mathf.Min(width * 0.52f, 900f);
+            float mapWidth = Mathf.Min(colX - 48f - 32f, 900f);
             float k = mapWidth / (float)world.Width;
-            Rect map = new Rect(50f, 130f, mapWidth, (float)world.Height * k);
-            Look.Fill(new Rect(map.x - 6f, map.y - 6f, map.width + 12f, map.height + 12f), Look.Ink);
+            float maxMap = height - 116f - 330f;
+            if ((float)world.Height * k > maxMap) k = maxMap / (float)world.Height;
+            Rect map = new Rect(48f, 116f, (float)world.Width * k, (float)world.Height * k);
+            Look.Fill(new Rect(map.x - 4f, map.y - 4f, map.width + 8f, map.height + 8f), Look.Ink);
             // F03-031: la misma planta que el minimapa y el mapa táctico.
             Plan(new PlanView { Area = map, K = k, Large = true, Side = side, Subject = session.Seat.SoldierId, Hover = -1 });
-            float legendHeight = Legend(new Rect(map.x, map.yMax + 14f, map.width, 200f), side, 4, false);
-            if (map.yMax + 14f + legendHeight < height - 74f) Legend(new Rect(map.x, map.yMax + 14f, map.width, legendHeight), side, 4);
+            Look.Corners(new Rect(map.x - 4f, map.y - 4f, map.width + 8f, map.height + 8f), Look.LineStrong, 14f, 2f);
             foreach (Squad q in sim.Squads)
             {
                 if (q.Side != side || q.AliveCount == 0) continue;
                 float qx = map.x + (float)q.CenterX * k;
                 float qy = map.y + (float)q.CenterY * k;
                 bool chosen = session.WantedSquad == q.Index;
-                Rect marker = new Rect(qx - 15f, qy - 15f, 30f, 30f);
-                Look.Fill(marker, chosen ? Look.Gold : Look.Side[side]);
-                Look.Frame(marker, Look.Ink, 2f);
-                Look.Text(marker, (q.Index + 1).ToString(), CenterBold(), Look.Ink);
+                Rect marker = new Rect(qx - 14f, qy - 14f, 28f, 28f);
+                bool over = marker.Contains(Event.current.mousePosition);
+                Look.Fill(marker, chosen ? Look.Accent : over ? Look.Paper : new Color(0.05f, 0.05f, 0.05f, 0.85f));
+                Look.Frame(marker, chosen ? Look.Accent : Look.Side[side], 2f);
+                Look.Text(marker, (q.Index + 1).ToString(), CenterBold(), chosen || over ? Look.Ink : Look.Paper);
                 if (GUI.Button(marker, "", GUIStyle.none))
                 {
                     session.WantedSquad = chosen ? -1 : q.Index;
@@ -1073,97 +1103,40 @@ namespace Frente.Game
                 }
             }
 
-            // Lista de escuadras y soldados.
-            Rect list = new Rect(map.xMax + 30f, 130f, width - map.xMax - 80f, height - 400f);
-            Look.Panel(list);
-            Look.Text(new Rect(list.x + 16f, list.y + 10f, list.width, 22f), "Pulsa una escuadra en el mapa o un soldado de la lista", Look.Tiny, Look.PaperDim);
-            GUI.BeginGroup(new Rect(list.x + 10f, list.y + 34f, list.width - 20f, list.height - 44f));
-            float rowWidth = list.width - 40f;
-            const float slotWidth = 88f;
-            const float slotHeight = 46f;
-            const float cardHeader = 26f;
-            const float cardGap = 6f;
-            int columns = Mathf.Max(1, Mathf.FloorToInt((rowWidth - 8f) / slotWidth));
-            float contentHeight = 0f;
-            foreach (Squad q in sim.Squads)
-            {
-                if (q.Side == side) contentHeight += cardHeader + ((q.Members.Length + columns - 1) / columns) * slotHeight + cardGap;
-            }
-            scroll = GUI.BeginScrollView(new Rect(0f, 0f, list.width - 20f, list.height - 44f), scroll, new Rect(0f, 0f, rowWidth, contentHeight));
-            float y = 0f;
-            foreach (Squad q in sim.Squads)
-            {
-                if (q.Side != side) continue;
-                bool chosen = session.WantedSquad == q.Index;
-                int rows = (q.Members.Length + columns - 1) / columns;
-                float cardHeight = cardHeader + rows * slotHeight;
-                Look.Fill(new Rect(0f, y, rowWidth, cardHeight), chosen ? new Color(0.35f, 0.12f, 0.08f, 0.8f) : new Color(1f, 1f, 1f, 0.04f));
-                string where = " · " + TacticalPicture.OrderText(sim, q).ToLower();
-                Look.Text(new Rect(8f, y + 4f, rowWidth, 20f), "ESCUADRA " + (q.Index + 1) + where + " · " + q.AliveCount + " en pie", Look.Tiny, chosen ? Look.Gold : Look.Paper);
-                for (int i = 0; i < q.Members.Length; i++)
-                {
-                    Soldier s = q.Members[i];
-                    float bx = 8f + i % columns * slotWidth;
-                    float bySlot = y + cardHeader + i / columns * slotHeight;
-                    Rect b = new Rect(bx, bySlot, Mathf.Min(84f, rowWidth - 8f), 40f);
-                    string label = ClassName[s.Kind] + (s.Role == Role.Leader ? " ★" : "") + "\n" + (s.Alive ? (int)s.Health + " %" : "caído");
-                    GUI.enabled = s.Alive && s.ControllerId == Soldier.AiController;
-                    if (Look.Button(b, label, false, false, Look.Tiny))
-                    {
-                        session.WantedSquad = q.Index;
-                        session.WantedKind = s.Kind;
-                        session.WantLeader = s.Role == Role.Leader;
-                        Join(first, s.Id);
-                    }
-                    GUI.enabled = true;
-                }
-                y += cardHeight + cardGap;
-            }
-            GUI.EndScrollView();
-            GUI.EndGroup();
+            // Escuadras y sus soldados, en tarjetas debajo del mapa.
+            Rect strip = new Rect(48f, map.yMax + 22f, colX - 48f - 32f, height - 96f - map.yMax - 22f);
+            Look.Section(new Rect(strip.x, strip.y, strip.width, 20f), "Escuadras · pulsa una plaza para entrar en ella");
+            SquadStrip(sim, side, first, new Rect(strip.x, strip.y + 28f, strip.width, strip.height - 28f));
 
-            // Preferencias y botón principal.
-            float by = height - 116f;
-            float bw = (list.width - 12f) / 2f;
+            // Clases.
             List<int> classes = new List<int> { -1 };
             foreach (Soldier slot in sim.Soldiers)
             {
                 if (slot.Side == side && !classes.Contains(slot.Kind)) classes.Add(slot.Kind);
             }
-            int kindIndex = Mathf.Max(0, classes.IndexOf(session.WantedKind));
-            int kind = classes[kindIndex];
-            // Plazas por clase: libres, ocupadas por otro jugador o caídas a la espera de reaparecer.
-            ClassCard(sim, side, kind, new Rect(list.x, list.yMax + 8f, list.width, by - 106f - list.yMax - 8f));
-            Look.Text(new Rect(list.x, by - 98f, list.width, 20f), SlotSummary(sim, side), Look.Tiny, Look.PaperDim);
-            string slotNote = kind < 0 ? "" : SlotState(sim, side, kind);
-            Look.Text(new Rect(list.x, by - 76f, list.width, 22f), slotNote, Look.Small, slotNote.StartsWith("Libre") ? Look.Good : Look.Gold);
-            // F03-040: arma larga elegible. Fusilero: fusil o carabina de palanca; Asalto: subfusil o escopeta.
-            Weapon alternative = kind < 0 ? null : sim.Arsenal.GetAlternative(side, kind);
-            GUI.enabled = alternative != null;
-            string weaponName = kind < 0 ? "La de la clase" : session.WantedVariant == 1 && alternative != null ? alternative.Name : sim.Arsenal.Get(side, kind).Name;
-            int weaponStep = Look.Stepper(new Rect(list.x, by - 50f, list.width, 40f), "Arma", weaponName);
-            GUI.enabled = true;
-            if (weaponStep != 0) session.WantedVariant = 1 - session.WantedVariant;
-            int step = Look.Stepper(new Rect(list.x, by, bw, 40f), "Clase", kind < 0 ? "Cualquiera" : ClassName[kind]);
-            if (step != 0)
+            int kind = classes.Contains(session.WantedKind) ? session.WantedKind : -1;
+            Look.Section(new Rect(colX, 116f, column, 20f), "Clase");
+            float rowH = Mathf.Min(54f, (height - 116f - 28f - 330f) / classes.Count);
+            float ry = 144f;
+            foreach (int c in classes)
             {
-                int options = classes.Count;
-                session.WantedKind = classes[(kindIndex + step + options) % options];
-                if (session.WantedKind > 0) session.WantLeader = session.WantedKind == Arsenal.Officer;
+                if (ClassRow(sim, side, c, c == kind, new Rect(colX, ry, column, rowH - 4f)))
+                {
+                    session.WantedKind = c;
+                    if (c > 0) session.WantLeader = c == Arsenal.Officer;
+                    session.ApplyDeploymentPreferences();
+                }
+                ry += rowH;
             }
-            GUI.enabled = session.WantedKind <= 0;
-            int roleStep = Look.Stepper(new Rect(list.x + bw + 12f, by, bw, 40f), "Función", session.WantLeader ? "Jefe" : "Fila");
-            GUI.enabled = true;
-            if (roleStep != 0) session.WantLeader = !session.WantLeader;
-            if (step != 0 || roleStep != 0) session.ApplyDeploymentPreferences();
-            string label2 = "DESPLEGAR" + (session.WantedSquad >= 0 ? " CON LA ESCUADRA " + (session.WantedSquad + 1) : "");
-            if (!first && session.Seat.SoldierId >= 0 && !config.Training) label2 = "GUARDAR PARA LA PRÓXIMA REAPARICIÓN";
-            if (!first && session.Seat.SoldierId < 0)
-            {
-                int left = Mathf.Max(0, session.Seat.WaitingUntil - sim.Tick + Simulation.TicksPerSecond - 1) / Simulation.TicksPerSecond;
-                Look.Text(new Rect(50f, height - 112f, 800f, 30f), "Has caído. Despliegue automático en " + left + " s con tus preferencias.", Look.Body, Look.Paper);
-            }
-            if (Look.Button(new Rect(list.x, height - 66f, list.width, 50f), label2 + "  [" + Keys.Name(Act.Jump) + "]", true, false, Look.Heading)) Join(first, -1);
+
+            // Equipo de la clase elegida.
+            Rect gear = new Rect(colX, ry + 10f, column, height - 96f - ry - 10f - 10f);
+            Loadout(sim, side, kind, gear);
+
+            // Despliegue.
+            string label2 = session.WantedSquad >= 0 ? "Desplegar · escuadra " + (session.WantedSquad + 1) : "Desplegar";
+            if (!first && session.Seat.SoldierId >= 0 && !config.Training) label2 = "Guardar para reaparecer";
+            if (Look.Primary(new Rect(colX, height - 78f, column, 56f), label2, Keys.Name(Act.Jump))) Join(first, -1);
             // Como en Battlefield: Espacio despliega desde esta pantalla (también tras caer).
             Event key = Event.current;
             if (key.type == EventType.KeyDown && key.keyCode == Prefs.Keys[(int)Act.Jump] && !SettingsPanel.Capturing)
@@ -1171,8 +1144,114 @@ namespace Frente.Game
                 key.Use();
                 Join(first, -1);
             }
-            if (first && Look.Button(new Rect(50f, height - 66f, 260f, 50f), "Volver al menú")) session.EndBattle();
-            if (!first && session.Seat.SoldierId >= 0 && Look.Button(new Rect(50f, height - 66f, 260f, 50f), "Cerrar (" + "Esc)")) input.OpenDeployment(false);
+            float bx = 48f;
+            if (first && Look.Button(new Rect(bx, height - 70f, 200f, 44f), "‹  Volver al menú", false, false, Look.Small)) session.EndBattle();
+            if (!first && session.Seat.SoldierId >= 0 && Look.Button(new Rect(bx, height - 70f, 200f, 44f), "‹  Cerrar (Esc)", false, false, Look.Small)) input.OpenDeployment(false);
+            Look.Text(new Rect(bx + 220f, height - 70f, colX - bx - 250f, 44f), SlotSummary(sim, side), Look.Mid(Look.Tiny), Look.PaperDim);
+        }
+
+        /// <summary>Fila de la lista de clases: retrato, nombre, arma y plazas libres. Devuelve true al pulsarla.</summary>
+        private bool ClassRow(Simulation sim, int side, int kind, bool selected, Rect r)
+        {
+            bool over = r.Contains(Event.current.mousePosition);
+            Look.Fill(r, selected ? Look.Paper : over ? new Color(1f, 1f, 1f, 0.12f) : new Color(0.04f, 0.044f, 0.042f, 0.78f));
+            if (!selected) Look.Frame(r, over ? Look.LineStrong : Look.Line, 1f);
+            Color ink = selected ? new Color(0.06f, 0.06f, 0.058f) : Look.Paper;
+            Color dim = selected ? new Color(0.06f, 0.06f, 0.058f, 0.65f) : Look.PaperDim;
+            float tx = r.x + 14f;
+            if (kind >= 0)
+            {
+                Texture2D portrait = Look.Icon("Clases/" + ClassName[kind]);
+                if (portrait != null)
+                {
+                    Rect pr = new Rect(r.x + 4f, r.y + 2f, r.height * 0.9f, r.height - 4f);
+                    Color before = GUI.color;
+                    GUI.color = new Color(1f, 1f, 1f, before.a);
+                    GUI.DrawTextureWithTexCoords(pr, portrait, new Rect(0.18f, 0.62f, 0.64f, 0.36f));
+                    GUI.color = before;
+                    tx = pr.xMax + 12f;
+                }
+            }
+            string name = kind < 0 ? "Cualquiera" : ClassName[kind];
+            string weapon = kind < 0 ? "Donde haya plaza" : sim.Arsenal.Get(side, kind).Name;
+            Look.Text(new Rect(tx, r.y + 4f, r.width - tx + r.x - 80f, r.height * 0.55f), name.ToUpperInvariant(), Look.Mid(ClassStyle()), ink);
+            Look.Text(new Rect(tx, r.y + r.height * 0.52f, r.width - tx + r.x - 80f, r.height * 0.42f), weapon, Look.Mid(Look.Tiny), dim);
+            if (kind >= 0)
+            {
+                int free = 0, total = 0;
+                foreach (Soldier s in sim.Soldiers)
+                {
+                    if (s.Side != side || s.Kind != kind) continue;
+                    total++;
+                    if (s.Alive && s.ControllerId == Soldier.AiController) free++;
+                }
+                Look.Text(new Rect(r.xMax - 84f, r.y, 70f, r.height), free + "/" + total, Look.RightMid(ClassStyle()), free > 0 ? ink : (selected ? new Color(0.6f, 0.15f, 0.1f) : Look.Bad));
+            }
+            if (selected) Look.Fill(new Rect(r.x, r.y, 4f, r.height), Look.Accent);
+            bool pressed = GUI.Button(r, "", GUIStyle.none);
+            if (pressed) Look.PlayClick();
+            return pressed;
+        }
+
+        private GUIStyle classStyle;
+
+        private GUIStyle ClassStyle()
+        {
+            if (classStyle == null) classStyle = new GUIStyle(Look.Heading) { fontSize = 21 };
+            return classStyle;
+        }
+
+        /// <summary>Tarjetas de escuadra con sus plazas. Una plaza libre se pulsa para entrar con ese soldado.</summary>
+        private void SquadStrip(Simulation sim, int side, bool first, Rect area)
+        {
+            const float cardW = 210f;
+            float slotH = 30f;
+            int count = 0;
+            foreach (Squad q in sim.Squads) if (q.Side == side) count++;
+            float contentW = count * (cardW + 10f);
+            scroll = GUI.BeginScrollView(area, scroll, new Rect(0f, 0f, Mathf.Max(area.width - 4f, contentW), area.height - 18f));
+            float x = 0f;
+            foreach (Squad q in sim.Squads)
+            {
+                if (q.Side != side) continue;
+                bool chosen = session.WantedSquad == q.Index;
+                Rect card = new Rect(x, 0f, cardW, area.height - 20f);
+                Look.Fill(card, new Color(0.04f, 0.044f, 0.042f, 0.8f));
+                Look.Frame(card, chosen ? Look.Accent : Look.Line, chosen ? 2f : 1f);
+                Rect head = new Rect(card.x, card.y, card.width, 44f);
+                if (head.Contains(Event.current.mousePosition)) Look.Fill(head, new Color(1f, 1f, 1f, 0.06f));
+                Look.Text(new Rect(card.x + 12f, card.y + 4f, card.width - 24f, 22f), "ESCUADRA " + (q.Index + 1), Look.Mid(Look.Label), chosen ? Look.Accent : Look.Paper);
+                Look.Text(new Rect(card.x + 12f, card.y + 22f, card.width - 24f, 18f), TacticalPicture.OrderText(sim, q) + " · " + q.AliveCount + " en pie", Look.Tiny, Look.PaperDim);
+                if (GUI.Button(head, "", GUIStyle.none))
+                {
+                    session.WantedSquad = chosen ? -1 : q.Index;
+                    session.ApplyDeploymentPreferences();
+                    Look.PlayClick();
+                }
+                slotH = Mathf.Clamp((card.height - 50f) / Mathf.Max(1, q.Members.Length), 16f, 30f);
+                for (int i = 0; i < q.Members.Length; i++)
+                {
+                    Soldier s = q.Members[i];
+                    Rect b = new Rect(card.x + 6f, card.y + 48f + i * slotH, card.width - 12f, slotH - 3f);
+                    bool free = s.Alive && s.ControllerId == Soldier.AiController;
+                    bool over = free && b.Contains(Event.current.mousePosition);
+                    Look.Fill(b, over ? new Color(1f, 1f, 1f, 0.14f) : new Color(1f, 1f, 1f, 0.035f));
+                    Color c = !s.Alive ? Look.Pending : s.ControllerId != Soldier.AiController ? Look.Gold : Look.Paper;
+                    Look.Text(new Rect(b.x + 8f, b.y, b.width - 70f, b.height), ClassName[s.Kind] + (s.Role == Role.Leader ? "  ★" : "") + (s.ControllerId == GameSession.PlayerId ? "  (tú)" : ""), Look.Mid(Look.Small), c);
+                    if (s.Alive) Look.Bar(new Rect(b.xMax - 56f, b.y + b.height / 2f - 2f, 48f, 4f), (float)s.Health / 100f, s.Health > 35 ? Look.Good : Look.Bad);
+                    else Look.Text(new Rect(b.xMax - 60f, b.y, 52f, b.height), "caído", Look.RightMid(Look.Tiny), Look.Pending);
+                    if (free && GUI.Button(b, "", GUIStyle.none))
+                    {
+                        Look.PlayClick();
+                        session.WantedSquad = q.Index;
+                        session.WantedKind = s.Kind;
+                        session.WantLeader = s.Role == Role.Leader;
+                        Join(first, s.Id);
+                    }
+                }
+                x += cardW + 10f;
+            }
+            GUI.EndScrollView();
         }
 
         /// <summary>Función de cada clase en una línea, en el orden de Arsenal.</summary>
@@ -1198,16 +1277,20 @@ namespace Frente.Game
             "Órdenes con Q mantenida o el mapa (M); prismáticos",
         };
 
-        /// <summary>Ficha breve de la clase elegida: armas, equipo, función, habilidad y plazas.</summary>
-        private void ClassCard(Simulation sim, int side, int kind, Rect r)
+        /// <summary>
+        /// Equipo de la clase elegida: silueta grande del arma principal (con su alternativa, si la hay), pistola,
+        /// ranuras 3 y 4, granadas y lo que la hace especial. Debajo, la función (fila o jefe) y si hay plaza.
+        /// </summary>
+        private void Loadout(Simulation sim, int side, int kind, Rect r)
         {
-            if (r.height < 40f) return;
-            Look.Fill(r, new Color(1f, 1f, 1f, 0.05f));
-            float x = r.x + 10f, w = r.width - 20f, y = r.y + 6f;
+            if (r.height < 60f) return;
+            Look.Panel(r);
+            float x = r.x + 18f, w = r.width - 36f, y = r.y + 14f;
             if (kind < 0)
             {
-                Look.Text(new Rect(x, y, w, 20f), "CUALQUIER CLASE", Look.Small, Look.Gold);
-                Look.Text(new Rect(x, y + 22f, w, 40f), "Entras donde haya plaza, con la escuadra elegida. Elige una clase con «Clase» para ver su equipo.", Look.Tiny, Look.PaperDim);
+                Look.Section(new Rect(x, y, w, 20f), "Equipo");
+                Look.Text(new Rect(x, y + 30f, w, 60f), "Entras donde haya plaza, con la escuadra elegida. Elige una clase para ver su equipo.", Look.Small, Look.PaperDim);
+                RoleAndSlot(sim, side, kind, new Rect(x, r.yMax - 52f, w, 40f));
                 return;
             }
             Soldier sample = null;
@@ -1216,12 +1299,69 @@ namespace Frente.Game
                 if (s.Side == side && s.Kind == kind) { sample = s; break; }
             }
             if (sample == null) return;
-            string second = sample.HasSidearm ? sample.Secondary.Name : "—";
+            Look.Section(new Rect(x, y, w, 20f), ClassName[kind] + " · " + ClassRole[kind], Look.Gold);
+            y += 28f;
+
+            // Arma principal, con la silueta del modelo y el selector de alternativa.
+            Weapon alternative = sim.Arsenal.GetAlternative(side, kind);
+            Weapon primary = session.WantedVariant == 1 && alternative != null ? alternative : sim.Arsenal.Get(side, kind);
+            float iconH = Mathf.Clamp(r.height * 0.22f, 40f, 96f);
+            Look.Image(new Rect(x, y, w, iconH), Look.WeaponIcon(primary.Name), new Color(1f, 1f, 1f, 0.92f));
+            y += iconH + 2f;
+            Look.Text(new Rect(x, y, w - 150f, 24f), primary.Name.ToUpperInvariant(), Look.Mid(ClassStyle()), Look.Paper);
+            Look.Text(new Rect(x + w - 150f, y, 150f, 24f), Simulation.SpareMagazines(kind) + " cargadores de reserva", Look.RightMid(Look.Tiny), Look.PaperDim);
+            y += 26f;
+            if (alternative != null && r.height > 260f)
+            {
+                int step = Look.Stepper(new Rect(x, y, w, 34f), "Arma principal", primary.Name);
+                if (step != 0) session.WantedVariant = 1 - session.WantedVariant;
+                y += 40f;
+            }
+
+            // Resto del equipo, en ranuras numeradas como en el juego.
+            string tool1 = PlayerInput.GadgetName(sim, sample, 1);
             string tool2 = PlayerInput.GadgetName(sim, sample, 2);
-            Look.Text(new Rect(x, y, w, 20f), ClassName[kind].ToUpper() + " · " + ClassRole[kind], Look.Small, Look.Gold);
-            Look.Text(new Rect(x, y + 20f, w, 18f), "1 " + sample.Primary.Name + " (" + Simulation.SpareMagazines(kind) + " cargadores de reserva) · 2 " + second, Look.Tiny, Look.Paper);
-            Look.Text(new Rect(x, y + 36f, w, 18f), "3 " + PlayerInput.GadgetName(sim, sample, 1) + (tool2 != "" ? " · 4 " + tool2 : "") + (sample.Grenades > 0 ? " · G granadas (" + sample.Grenades + ")" : ""), Look.Tiny, Look.Paper);
-            if (r.height > 70f) Look.Text(new Rect(x, y + 52f, w, 18f), "Especial: " + ClassSpecial[kind], Look.Tiny, Look.PaperDim);
+            // Si el panel es bajo (pantallas 16:10 o 4:3), las ranuras se ponen en dos columnas.
+            List<string[]> slots = new List<string[]> { new[] { "2", sample.HasSidearm ? sample.Secondary.Name : "—" } };
+            if (!string.IsNullOrEmpty(tool1)) slots.Add(new[] { "3", tool1 });
+            if (!string.IsNullOrEmpty(tool2)) slots.Add(new[] { "4", tool2 });
+            if (sample.Grenades > 0) slots.Add(new[] { Keys.Name(Act.Grenade), "Granadas × " + sample.Grenades });
+            bool two = y + slots.Count * 30f > r.yMax - 56f;
+            float sw = two ? (w - 8f) / 2f : w;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                float sx = two && i % 2 == 1 ? x + sw + 8f : x;
+                float sy = two ? y + (i / 2) * 30f : y + i * 30f;
+                if (sy + 26f > r.yMax - 54f) break;
+                GearSlot(sx, sy, sw, slots[i][0], slots[i][1]);
+            }
+            y += (two ? (slots.Count + 1) / 2 : slots.Count) * 30f;
+            if (y + 40f < r.yMax - 56f) Look.Text(new Rect(x, y + 4f, w, 36f), ClassSpecial[kind], Look.Tiny, Look.PaperDim);
+            RoleAndSlot(sim, side, kind, new Rect(x, r.yMax - 52f, w, 40f));
+        }
+
+        private static float GearSlot(float x, float y, float w, string key, string what)
+        {
+            Look.Fill(new Rect(x, y, w, 26f), new Color(1f, 1f, 1f, 0.035f));
+            Look.Key(x + 4f, y + 2f, key);
+            Look.Text(new Rect(x + 44f, y, w - 50f, 26f), what, Look.Mid(Look.Small), Look.Paper);
+            return y + 30f;
+        }
+
+        /// <summary>Función (fila o jefe) y qué pasará al pedir esta clase.</summary>
+        private void RoleAndSlot(Simulation sim, int side, int kind, Rect r)
+        {
+            float half = r.width * 0.5f;
+            GUI.enabled = session.WantedKind <= 0;
+            int roleStep = Look.Stepper(new Rect(r.x, r.y, half - 6f, r.height), "Función", session.WantLeader ? "Jefe" : "Fila");
+            GUI.enabled = true;
+            if (roleStep != 0)
+            {
+                session.WantLeader = !session.WantLeader;
+                session.ApplyDeploymentPreferences();
+            }
+            string note = kind < 0 ? "Cualquier plaza libre" : SlotState(sim, side, kind);
+            Look.Text(new Rect(r.x + half + 6f, r.y, half - 6f, r.height), note, Look.Mid(Look.Tiny), note.StartsWith("Libre") ? Look.Good : Look.Gold);
         }
 
         /// <summary>Resumen de plazas libres por clase, en el orden de la plantilla.</summary>
@@ -1293,7 +1433,7 @@ namespace Frente.Game
             Look.Text(new Rect(box.x + 32f, box.y + 72f, 380f, 22f), GameSession.MapName(session.Scenario) + " · " + GameSession.ModeName(session.Scenario), Look.Small, Look.Gold);
             float y = box.y + 110f;
             float w = box.width - 60f;
-            if (Look.Button(new Rect(box.x + 30f, y, w, 46f), "Continuar", true)) input.Resume();
+            if (Look.Primary(new Rect(box.x + 30f, y, w, 46f), "Continuar", "Esc")) input.Resume();
             y += 54f;
             if (Look.Button(new Rect(box.x + 30f, y, w, 42f), "Configuración")) settingsOpen = true;
             y += 50f;
@@ -1374,7 +1514,7 @@ namespace Frente.Game
                 Look.Text(new Rect(box.x + 44f, y, 880f, 26f), "Batalla observada: no se anota en el historial.", Look.Body, Look.PaperDim);
             }
             float by = box.yMax - 76f;
-            if (Look.Button(new Rect(box.x + 40f, by, 280f, 50f), "Revancha (misma semilla)", true)) session.Restart();
+            if (Look.Primary(new Rect(box.x + 40f, by, 280f, 50f), "Revancha")) session.Restart();
             if (Look.Button(new Rect(box.x + 340f, by, 280f, 50f), "Volver al menú")) session.EndBattle();
         }
     }
