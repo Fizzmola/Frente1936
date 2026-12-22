@@ -1,0 +1,92 @@
+Diagnóstico de bots (P5-01), solo observa. Escenario pueblo_de_la_vega.scenario · semilla 59 · segundos 195–320 · bot 33 · cada 15 s
+t_s;bot;bando;accion;motivo;desde_s;anterior;motivo_anterior;x;y;destino_x;destino_y;a_destino;ve;recuerda;objetivo;quieto_s;agrupados;orden;alerta
+195.0;33;1;Avanza;asalta el sector por saltos;2.4;Suprime;cubre la última posición conocida;136.4;138.4;89.0;125.0;49.3;1;13;29;0;1;escuadra 1.0 → Huerta (ataque);
+bot 33 · bando 1 · Support · (136.4, 138.4) · salud 54 · moral 1.0 · supresión 0.0
+  estado: Avanza desde hace 2.4 s · motivo: asalta el sector por saltos
+  último cambio: Suprime -> Avanza (venía de: cubre la última posición conocida) · cambios 35
+  orden: escuadra 1.0 → Huerta (ataque) · destino (89.0, 125.0) a 49.3 m · ruta 19 casillas
+  percibe: ve 1 · recuerda 13 · objetivo 29 a 51.9 m (a la vista)
+  quieto 0 s · compañeros a menos de 2 m 1
+decisión t=198.2s bot 33: Avanza -> Se cubre · busca una posición protegida (antes: asalta el sector por saltos, 5.6 s)
+decisión t=200.4s bot 33: Se cubre -> Dispara · dispara desde cobertura (antes: busca una posición protegida, 2.2 s)
+decisión t=200.8s bot 33: Dispara -> Suprime · cubre la última posición conocida (antes: dispara desde cobertura, 0.4 s)
+decisión t=201.4s bot 33: Suprime -> Dispara · dispara desde cobertura (antes: cubre la última posición conocida, 0.6 s)
+decisión t=202.4s bot 33: Dispara -> Mantiene · mantiene su puesto (antes: dispara desde cobertura, 1.0 s)
+decisión t=203.6s bot 33: Mantiene -> Avanza · asalta el sector por saltos (antes: mantiene su puesto, 1.2 s)
+decisión t=209.2s bot 33: Avanza · motivo asalta el sector por saltos -> avanza bajo amenaza
+210.0;33;1;Avanza;avanza bajo amenaza;6.4;Mantiene;mantiene su puesto;125.0;132.7;89.0;135.0;36.1;0;11;15;2;0;escuadra 1.0 → Huerta (ataque);
+bot 33 · bando 1 · Support · (125.0, 132.7) · salud 54 · moral 1.0 · supresión 0.0
+  estado: Avanza desde hace 6.4 s · motivo: avanza bajo amenaza
+  último cambio: Mantiene -> Avanza (venía de: mantiene su puesto) · cambios 41
+  orden: escuadra 1.0 → Huerta (ataque) · destino (89.0, 135.0) a 36.1 m · ruta 22 casillas
+  percibe: ve 0 · recuerda 11 · objetivo 15 a 59.9 m (visto hace 2.0 s)
+  quieto 2 s · compañeros a menos de 2 m 0
+decisión t=213.6s bot 33: Avanza -> Mantiene · mantiene su puesto (antes: avanza bajo amenaza, 10.0 s)
+decisión t=214.6s bot 33: Mantiene -> Avanza · avanza mientras le cubren (antes: mantiene su puesto, 1.0 s)
+decisión t=218.6s bot 33: Avanza · motivo avanza mientras le cubren -> avanza hacia el sector
+decisión t=220.2s bot 33: Avanza -> Suprime · cubre la última posición conocida (antes: avanza hacia el sector, 5.6 s)
+decisión t=220.4s bot 33: Suprime -> Dispara · dispara desde cobertura (antes: cubre la última posición conocida, 0.2 s)
+225.0;33;1;Dispara;dispara desde cobertura;4.6;Suprime;cubre la última posición conocida;125.0;132.7;109.0;67.0;-;1;19;14;17;0;escuadra 1.0 → Plaza (ataque);
+bot 33 · bando 1 · Support · (125.0, 132.7) · salud 54 · moral 1.0 · supresión 0.0
+  estado: Dispara desde hace 4.6 s · motivo: dispara desde cobertura
+  último cambio: Suprime -> Dispara (venía de: cubre la última posición conocida) · cambios 45
+  orden: escuadra 1.0 → Plaza (ataque) · sin destino de viaje
+  percibe: ve 1 · recuerda 19 · objetivo 14 a 49.0 m (a la vista)
+  quieto 17 s · compañeros a menos de 2 m 0
+decisión t=236.4s bot 33: Dispara -> Avanza · avanza bajo amenaza (antes: dispara desde cobertura, 16.0 s)
+decisión t=236.6s bot 33: Avanza · motivo avanza bajo amenaza -> avanza sin cobertura de los suyos
+240.0;33;1;Avanza;avanza sin cobertura de los suyos;3.6;Dispara;dispara desde cobertura;125.0;132.7;141.0;127.0;17.0;0;19;14;32;0;escuadra 1.0 → Plaza (se reorganiza);¡PARADO 19.0 s!
+bot 33 · bando 1 · Support · (125.0, 132.7) · salud 54 · moral 1.0 · supresión 0.0
+  estado: Avanza desde hace 3.6 s · motivo: avanza sin cobertura de los suyos
+  último cambio: Dispara -> Avanza (venía de: dispara desde cobertura) · cambios 46
+  orden: escuadra 1.0 → Plaza (se reorganiza) · destino (141.0, 127.0) a 17.0 m · ruta 13 casillas
+  percibe: ve 0 · recuerda 19 · objetivo 14 a 42.8 m (visto hace 4.1 s)
+  quieto 32 s · compañeros a menos de 2 m 0 ¡PARADO 19.0 s!
+decisión t=242.0s bot 33: Avanza · motivo avanza sin cobertura de los suyos -> se repliega para reorganizarse
+decisión t=254.4s bot 33: Avanza · motivo se repliega para reorganizarse -> avanza bajo amenaza
+255.0;33;1;Avanza;avanza bajo amenaza;18.6;Dispara;dispara desde cobertura;125.0;132.7;141.0;127.0;17.0;0;13;14;47;0;escuadra 1.0 → Plaza (se reorganiza);¡PARADO 34.0 s!
+bot 33 · bando 1 · Support · (125.0, 132.7) · salud 54 · moral 1.0 · supresión 0.0
+  estado: Avanza desde hace 18.6 s · motivo: avanza bajo amenaza
+  último cambio: Dispara -> Avanza (venía de: dispara desde cobertura) · cambios 46
+  orden: escuadra 1.0 → Plaza (se reorganiza) · destino (141.0, 127.0) a 17.0 m · ruta 13 casillas
+  percibe: ve 0 · recuerda 13 · objetivo 14 a 42.4 m (visto hace 0.7 s)
+  quieto 47 s · compañeros a menos de 2 m 0 ¡PARADO 34.0 s!
+decisión t=258.6s bot 33: Avanza · motivo avanza bajo amenaza -> avanza sin cobertura de los suyos
+decisión t=260.4s bot 33: Avanza · motivo avanza sin cobertura de los suyos -> se repliega para reorganizarse
+270.0;33;1;Avanza;se repliega para reorganizarse;33.6;Dispara;dispara desde cobertura;125.0;132.7;141.0;127.0;17.0;0;12;14;62;0;escuadra 1.0 → Plaza (se reorganiza);¡PARADO 49.0 s!
+bot 33 · bando 1 · Support · (125.0, 132.7) · salud 54 · moral 1.0 · supresión 0.0
+  estado: Avanza desde hace 33.6 s · motivo: se repliega para reorganizarse
+  último cambio: Dispara -> Avanza (venía de: dispara desde cobertura) · cambios 46
+  orden: escuadra 1.0 → Plaza (se reorganiza) · destino (141.0, 127.0) a 17.0 m · ruta 13 casillas
+  percibe: ve 0 · recuerda 12 · objetivo 14 a 42.4 m (visto hace 15.7 s)
+  quieto 62 s · compañeros a menos de 2 m 0 ¡PARADO 49.0 s!
+decisión t=271.2s bot 33: Avanza · motivo se repliega para reorganizarse -> va al punto de reunión
+decisión t=272.0s bot 33: Avanza · motivo va al punto de reunión -> avanza sin cobertura de los suyos
+decisión t=274.8s bot 33: Avanza · motivo avanza sin cobertura de los suyos -> va al punto de reunión
+285.0;33;1;Avanza;va al punto de reunión;48.6;Dispara;dispara desde cobertura;124.9;132.7;119.0;101.0;32.3;0;13;31;77;0;escuadra 1.0 → Plaza (reunión);¡PARADO 64.0 s!
+bot 33 · bando 1 · Support · (124.9, 132.7) · salud 54 · moral 1.0 · supresión 0.0
+  estado: Avanza desde hace 48.6 s · motivo: va al punto de reunión
+  último cambio: Dispara -> Avanza (venía de: dispara desde cobertura) · cambios 46
+  orden: escuadra 1.0 → Plaza (reunión) · destino (119.0, 101.0) a 32.3 m · ruta 16 casillas
+  percibe: ve 0 · recuerda 13 · objetivo 31 a 66.6 m (visto hace 5.0 s)
+  quieto 77 s · compañeros a menos de 2 m 0 ¡PARADO 64.0 s!
+decisión t=291.2s bot 33: Avanza · motivo va al punto de reunión -> avanza hacia el sector
+decisión t=296.8s bot 33: Avanza · motivo avanza hacia el sector -> va al punto de reunión
+300.0;33;1;Avanza;va al punto de reunión;63.6;Dispara;dispara desde cobertura;125.0;132.7;67.0;109.0;62.7;0;13;2;92;0;escuadra 1.0 → Era (reunión);¡PARADO 79.0 s!
+bot 33 · bando 1 · Support · (125.0, 132.7) · salud 100 · moral 1.0 · supresión 0.1
+  estado: Avanza desde hace 63.6 s · motivo: va al punto de reunión
+  último cambio: Dispara -> Avanza (venía de: dispara desde cobertura) · cambios 46
+  orden: escuadra 1.0 → Era (reunión) · destino (67.0, 109.0) a 62.7 m · ruta 32 casillas
+  percibe: ve 0 · recuerda 13 · objetivo 2 a 74.8 m (visto hace 11.0 s)
+  quieto 92 s · compañeros a menos de 2 m 0 ¡PARADO 79.0 s!
+decisión t=301.6s bot 33: Avanza · motivo va al punto de reunión -> avanza hacia el sector
+decisión t=306.0s bot 33: Avanza · motivo avanza hacia el sector -> asalta el sector por saltos
+decisión t=308.2s bot 33: Avanza · motivo asalta el sector por saltos -> avanza bajo amenaza
+decisión t=309.0s bot 33: Avanza -> Mantiene · mantiene su puesto (antes: avanza bajo amenaza, 72.6 s)
+decisión t=309.4s bot 33: Mantiene -> Dispara · dispara desde cobertura (antes: mantiene su puesto, 0.4 s)
+decisión t=313.6s bot 33: Dispara -> Avanza · asalta el sector por saltos (antes: dispara desde cobertura, 4.2 s)
+fin t=690.0s · ganador 1 · sin combatientes ni refuerzos · huella 6997332743573210236
+semilla;tipo;soldado;bando;inicio_s;fin_s;duracion_s;x;y;destino_x;destino_y;accion;motivo;dato
+59;parado;33;1;207;221;13;125.0;132.7;83.0;95.0;Avanza;avanza bajo amenaza;0
+59;parado;33;1;221;309;88;125.0;132.7;141.0;127.0;Avanza;avanza sin cobertura de los suyos;0
+59;parado;33;1;309;314;5;125.0;132.7;53.0;61.0;Avanza;asalta el sector por saltos;0
