@@ -81,15 +81,19 @@ namespace Frente.Game
         {
             if (Body != null) return;
             // Letras del sistema: el juego no incluye ninguna fuente. Bahnschrift trae Windows 10 y 11.
-            display = Font.CreateDynamicFontFromOSFont(new[] { "Bahnschrift SemiBold Condensed", "Bahnschrift Condensed", "Bahnschrift SemiBold", "Bahnschrift", "Segoe UI Semibold", "Arial Narrow" }, 32);
+            // Solo familias que Unity puede abrir por nombre. Las instancias con nombre de Bahnschrift («SemiBold
+            // Condensed», «Light Condensed»…) figuran como instaladas, pero Unity no carga su cara, no pasa a la
+            // siguiente de la lista y dibuja el texto vacío (visto en el registro del juego compilado).
+            display = Font.CreateDynamicFontFromOSFont(new[] { "Bahnschrift", "Segoe UI Semibold", "Arial" }, 32);
             text = Font.CreateDynamicFontFromOSFont(new[] { "Bahnschrift", "Segoe UI", "Arial" }, 16);
             // Titulares y números grandes en peso fino, como en los shooters actuales.
-            light = Font.CreateDynamicFontFromOSFont(new[] { "Bahnschrift Light Condensed", "Bahnschrift SemiLight Condensed", "Bahnschrift Light", "Segoe UI Light", "Arial" }, 48);
+            // Tampoco valen pesos sueltos como «Segoe UI Light»: Unity busca por familia. Bahnschrift en peso normal.
+            light = Font.CreateDynamicFontFromOSFont(new[] { "Bahnschrift", "Segoe UI", "Arial" }, 48);
             Huge = Style(light, 96, FontStyle.Normal, TextAnchor.UpperLeft);
-            Title = Style(display, 46, FontStyle.Normal, TextAnchor.UpperLeft);
-            Heading = Style(display, 26, FontStyle.Normal, TextAnchor.UpperLeft);
+            Title = Style(display, 46, FontStyle.Bold, TextAnchor.UpperLeft);
+            Heading = Style(display, 26, FontStyle.Bold, TextAnchor.UpperLeft);
             Big = Style(light, 64, FontStyle.Normal, TextAnchor.MiddleRight);
-            Label = Style(display, 15, FontStyle.Normal, TextAnchor.UpperLeft);
+            Label = Style(display, 15, FontStyle.Bold, TextAnchor.UpperLeft);
             Body = Style(text, 18, FontStyle.Normal, TextAnchor.UpperLeft);
             Body.wordWrap = true;
             Small = Style(text, 15, FontStyle.Normal, TextAnchor.UpperLeft);
@@ -97,7 +101,7 @@ namespace Frente.Game
             Tiny = Style(text, 12, FontStyle.Normal, TextAnchor.UpperLeft);
             Center = Style(text, 16, FontStyle.Normal, TextAnchor.MiddleCenter);
             Right = Style(text, 16, FontStyle.Normal, TextAnchor.MiddleRight);
-            KeyCap = Style(display, 13, FontStyle.Normal, TextAnchor.MiddleCenter);
+            KeyCap = Style(display, 13, FontStyle.Bold, TextAnchor.MiddleCenter);
             Field = new GUIStyle(GUI.skin.textField) { fontSize = 18, alignment = TextAnchor.MiddleLeft, font = text };
             Field.normal.background = Solid(new Color(0.09f, 0.095f, 0.09f, 0.95f));
             Field.focused.background = Solid(new Color(0.14f, 0.145f, 0.14f, 1f));
@@ -521,6 +525,28 @@ namespace Frente.Game
         }
 
         /// <summary>Botón de acción principal (Desplegar, Jugar): ámbar macizo, letra negra y la tecla a la derecha.</summary>
+        private static readonly Dictionary<string, GUIStyle> fitted = new Dictionary<string, GUIStyle>();
+
+        /// <summary>
+        /// El estilo, con la letra reducida lo justo para que el texto quepa en el ancho dado. La letra del sistema
+        /// varía de un equipo a otro (y Bahnschrift no siempre se carga estrecha): así nada queda cortado.
+        /// </summary>
+        public static GUIStyle Fit(GUIStyle style, string text, float width)
+        {
+            float w = style.CalcSize(new GUIContent(text)).x;
+            if (w <= width || w <= 0f) return style;
+            int size = Mathf.Max(10, Mathf.FloorToInt(style.fontSize * width / w));
+            // Clave por propiedades: Mid() rehace su estilo a menudo y una clave por referencia crecería sin fin.
+            string key = (style.font != null ? style.font.name : "-") + "|" + style.fontStyle + "|" + style.alignment + "|" + style.wordWrap + "|" + size;
+            GUIStyle s;
+            if (!fitted.TryGetValue(key, out s))
+            {
+                s = new GUIStyle(style) { fontSize = size };
+                fitted[key] = s;
+            }
+            return s;
+        }
+
         public static bool Primary(Rect r, string label, string key = null)
         {
             bool over = r.Contains(Event.current.mousePosition) && GUI.enabled;
@@ -529,7 +555,10 @@ namespace Frente.Game
             if (over && GUI.enabled) Glow(new Rect(r.x - 30f, r.y - 30f, r.width + 60f, r.height + 60f), new Color(1f, 0.65f, 0.2f, 0.35f));
             Chamfer(r, fill, 14f);
             Color ink = new Color(0.05f, 0.045f, 0.04f);
-            Plain(new Rect(r.x + 20f, r.y, r.width - 40f, r.height), label.ToUpperInvariant(), Mid(Heading), ink);
+            float kwidth = string.IsNullOrEmpty(key) ? 0f : Mathf.Max(26f, KeyCap.CalcSize(new GUIContent(key.ToUpperInvariant())).x + 14f) + 18f;
+            string text = label.ToUpperInvariant();
+            float room = r.width - 40f - kwidth;
+            Plain(new Rect(r.x + 20f, r.y, room, r.height), text, Fit(Mid(Heading), text, room), ink);
             if (!string.IsNullOrEmpty(key))
             {
                 string k = key.ToUpperInvariant();

@@ -12,6 +12,9 @@ namespace Frente.Editor
     {
         private const string Carpeta = "Assets/Resources/Galeria";
 
+        /// <summary>Subir este número hace que Unity vuelva a importar los modelos con los ajustes nuevos.</summary>
+        public override uint GetVersion() { return 2; }
+
         private void OnPreprocessModel()
         {
             string ruta = assetPath.Replace('\\', '/');
@@ -19,10 +22,13 @@ namespace Frente.Editor
             ModelImporter mi = assetImporter as ModelImporter;
             if (mi == null) return;
             bool clip = ruta.Contains("/Clips/");
+            // Los soldados llevan mallas con pesos de hueso: con «None» Unity tira el skinning y el cuerpo se queda
+            // en pose T aunque el rig se anime. Legacy conserva el SkinnedMeshRenderer (sin clips propios).
+            bool soldado = ruta.Contains("/Soldados/");
             mi.preserveHierarchy = true;
             mi.importCameras = false;
             mi.importLights = false;
-            mi.animationType = clip ? ModelImporterAnimationType.Legacy : ModelImporterAnimationType.None;
+            mi.animationType = clip || soldado ? ModelImporterAnimationType.Legacy : ModelImporterAnimationType.None;
             mi.importAnimation = clip;
             mi.addCollider = ruta.Contains("/Edificios/");
         }
@@ -41,8 +47,11 @@ namespace Frente.Editor
             EditorApplication.delayCall += () =>
             {
                 ModelImporter mi = AssetImporter.GetAtPath(Carpeta + "/Clips/Reposo_Fusil.fbx") as ModelImporter;
-                if (mi == null || mi.animationType == ModelImporterAnimationType.Legacy) return;
-                Debug.LogWarning("Frente 1936: los clips de la galería no son Legacy; se reimporta la carpeta.");
+                ModelImporter ms = AssetImporter.GetAtPath(Carpeta + "/Soldados/Fusilero.fbx") as ModelImporter;
+                bool bien = (mi == null || mi.animationType == ModelImporterAnimationType.Legacy)
+                    && (ms == null || ms.animationType == ModelImporterAnimationType.Legacy);
+                if (bien) return;
+                Debug.LogWarning("Frente 1936: clips o soldados de la galería con importación antigua; se reimporta la carpeta.");
                 Reimportar();
             };
         }

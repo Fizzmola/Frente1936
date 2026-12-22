@@ -96,6 +96,7 @@ namespace Frente.Game
             root.AddComponent<Hud>().Setup(session, session.rig);
             root.AddComponent<TrainingCoach>().Setup(session);
             root.AddComponent<MainMenu>().Setup(session, session.rig);
+            root.AddComponent<Pantallazos>().Setup(session);
             if (!benchmark.Requested) session.StartBackground();
         }
 

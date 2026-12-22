@@ -144,8 +144,9 @@ namespace Frente.Game
         private void TopBar(float width)
         {
             Look.FadeDown(new Rect(0f, 0f, width, 150f), 0.95f);
-            Look.Text(new Rect(48f, 18f, 260f, 50f), "FRENTE <color=#F5A133>1936</color>", Look.Title, Look.Paper);
-            float x = 320f;
+            float logo = Look.Title.CalcSize(new GUIContent("FRENTE 1936")).x + 8f;
+            Look.Text(new Rect(48f, 18f, logo, 50f), "FRENTE <color=#F5A133>1936</color>", Look.Title, Look.Paper);
+            float x = Mathf.Max(320f, 48f + logo + 16f);
             Look.Key(x, 31f, "Q");
             x += 34f;
             // Las pestañas se aprietan si la pantalla es estrecha (4:3) para que quepan antes de la placa.
@@ -333,7 +334,8 @@ namespace Frente.Game
             if (over) Look.Glow(new Rect(r.x - 40f, r.y - 40f, r.width + 80f, r.height + 80f), new Color(1f, 0.65f, 0.25f, 0.12f));
             Look.Glass(r, 14f, over ? 0.86f : 0.7f);
             if (over) Look.Outline(r, new Color(0.96f, 0.63f, 0.2f, 0.7f), 14f);
-            Look.Text(new Rect(r.x + 16f, r.y + 14f, r.width - 24f, 30f), title.ToUpperInvariant(), Look.Heading, over ? Color.white : Look.Paper);
+            string head = title.ToUpperInvariant();
+            Look.Text(new Rect(r.x + 16f, r.y + 14f, r.width - 50f, 30f), head, Look.Fit(Look.Heading, head, r.width - 50f), over ? Color.white : Look.Paper);
             Look.Text(new Rect(r.x + 16f, r.y + 50f, r.width - 28f, 44f), line, Look.Small, Look.PaperDim);
             Look.Text(new Rect(r.xMax - 30f, r.y + 12f, 20f, 30f), "›", Look.Heading, over ? Look.Accent : Look.PaperDim);
             bool pressed = GUI.Button(r, "", GUIStyle.none);

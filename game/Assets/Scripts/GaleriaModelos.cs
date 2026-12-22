@@ -148,6 +148,9 @@ namespace Frente.Game
             foreach (Renderer r in Modelo.GetComponentsInChildren<Renderer>(true))
             {
                 string n = r.gameObject.name;
+                // Atrezo de la muestra de Blender que estaba en el suelo junto al soldado (botiquín, vendaje, caja,
+                // gorra de repuesto). Va emparentado al rig: dentro del juego flotaría delante de él siempre.
+                if (n.Contains("_Suelo") || n.Contains("_Repuesto")) { r.gameObject.SetActive(false); continue; }
                 if (n.Contains("Cabeza") || n.Contains("Tocado") || n.Contains("Casco") || n.Contains("Gorr")) RenderCabeza.Add(r);
             }
             foreach (string nodo in cat.Nodos)

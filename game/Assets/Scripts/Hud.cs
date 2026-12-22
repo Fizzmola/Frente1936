@@ -693,12 +693,15 @@ namespace Frente.Game
                 // Abajo a la izquierda, bajo el minimapa (como en Battlefield): salud en número y barra, aliento debajo.
                 float hy = height - 46f;
                 Look.FadeUp(new Rect(0f, height - 300f, 560f, 300f), 0.5f);
-                Look.Text(new Rect(MiniX, hy - 8f, 60f, 40f), Mathf.CeilToInt((float)me.Health).ToString(), Look.Mid(Look.Title), health > 0.35f ? Look.Paper : Look.Bad);
-                Look.Bar(new Rect(MiniX + 62f, hy + 6f, MiniSize - 62f, 6f), health, health > 0.35f ? Look.Paper : Look.Bad);
-                Look.Bar(new Rect(MiniX + 62f, hy + 17f, MiniSize - 62f, 2f), 1f - (float)me.Fatigue, me.Winded ? Look.Bad : new Color(0.6f, 0.75f, 0.92f));
+                // El ancho del número se mide: con «100» la barra no lo pisa, sea cual sea la letra del sistema.
+                string hp = Mathf.CeilToInt((float)me.Health).ToString();
+                float nw = Mathf.Max(48f, Look.Title.CalcSize(new GUIContent("100")).x + 8f);
+                Look.Text(new Rect(MiniX, hy - 8f, nw, 40f), hp, Look.Mid(Look.Title), health > 0.35f ? Look.Paper : Look.Bad);
+                Look.Bar(new Rect(MiniX + nw, hy + 6f, MiniSize - nw, 6f), health, health > 0.35f ? Look.Paper : Look.Bad);
+                Look.Bar(new Rect(MiniX + nw, hy + 17f, MiniSize - nw, 2f), 1f - (float)me.Fatigue, me.Winded ? Look.Bad : new Color(0.6f, 0.75f, 0.92f));
                 string stance = !onFoot ? (me.Seat == 0 ? "Conduciendo" : "Pasajero")
                     : mine ? StanceName[input.Stance] : me.Prone ? StanceName[2] : me.Crouched ? StanceName[1] : StanceName[0];
-                Look.Text(new Rect(MiniX + 62f, hy - 14f, MiniSize - 62f, 18f), (me.Winded ? "<color=" + Look.Hex(Look.Bad) + ">SIN ALIENTO</color>   " : "") + stance.ToUpper(), Look.RightMid(Look.Label), Look.PaperDim);
+                Look.Text(new Rect(MiniX + nw, hy - 14f, MiniSize - nw, 18f), (me.Winded ? "<color=" + Look.Hex(Look.Bad) + ">SIN ALIENTO</color>   " : "") + stance.ToUpper(), Look.RightMid(Look.Label), Look.PaperDim);
             }
             // Vendaje propio, o de un compañero si el jugador es sanitario (misma barra, su duración).
             Soldier patient = mine && onFoot ? sim.RevivalPatient(me) ?? sim.Patient(me) : null;
@@ -836,13 +839,15 @@ namespace Frente.Game
             for (int i = slots.Count - 1; i >= 0; i--)
             {
                 Vector2 size = Look.Tiny.CalcSize(new GUIContent(slots[i][1].ToUpperInvariant()));
-                float w = size.x + 40f;
+                // La tecla puede ser larga («3 y clic»): su ancho cuenta en la píldora.
+                float kw = Mathf.Max(18f, Look.KeyCap.CalcSize(new GUIContent(slots[i][0].ToUpperInvariant())).x + 12f);
+                float w = size.x + kw + 22f;
                 x -= w;
                 Rect r = new Rect(x, y - 22f, w, 22f);
                 Look.Pill(r, active[i] ? new Color(1f, 1f, 1f, 0.2f) : new Color(0f, 0f, 0f, 0.38f));
                 if (active[i]) Look.Outline(r, new Color(1f, 1f, 1f, 0.5f), 11f);
                 Look.Key(r.x + 3f, r.y + 2f, slots[i][0], 18f);
-                Look.Text(new Rect(r.x + 28f, r.y, w - 34f, 22f), slots[i][1].ToUpperInvariant(), Look.Mid(Look.Tiny), active[i] ? Color.white : Look.PaperDim);
+                Look.Text(new Rect(r.x + kw + 10f, r.y, w - kw - 14f, 22f), slots[i][1].ToUpperInvariant(), Look.Mid(Look.Tiny), active[i] ? Color.white : Look.PaperDim);
                 x -= 4f;
             }
         }
@@ -1035,7 +1040,8 @@ namespace Frente.Game
                 heights[i] = helpStyle.CalcHeight(new GUIContent(texts[i]), w);
                 total += heights[i] + 2f;
             }
-            float y = height - 14f - total;
+            // Por encima de la fila de ranuras del arma (height - 52), que no tapa.
+            float y = height - 60f - total;
             Look.Fill(new Rect(x - 12f, y - 6f, w + 24f, total + 10f), Look.InkSoft);
             for (int i = 0; i < texts.Length; i++)
             {
@@ -1067,7 +1073,8 @@ namespace Frente.Game
         {
             string help = Keys.Name(Act.NextSoldier) + ": seguir a otro soldado · G: cámara automática" + (rig.Director ? " (activa)" : "") + " · B: vista general · "
                         + Keys.Name(Act.Spectate) + ": cámara libre · " + Keys.Name(Act.View) + ": primera o tercera persona · 1, 2, 3: velocidad (" + session.TimeScale + "×) · F1: IA · Esc: pausa";
-            Look.Text(new Rect(24f, height - 40f, width - 48f, 22f), help, Look.Tiny, new Color(1f, 1f, 1f, 0.75f));
+            // Bajo la brújula: abajo pisaba el minimapa, la escuadra, la salud y las ranuras del arma.
+            Look.Text(new Rect(24f, 186f, width - 48f, 20f), help, CenterTiny(), new Color(1f, 1f, 1f, 0.7f));
         }
 
         // ---- despliegue -----------------------------------------------------

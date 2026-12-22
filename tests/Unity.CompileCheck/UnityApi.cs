@@ -10,6 +10,7 @@ namespace UnityEngine
         public string name { get; set; }
         public static void Destroy(Object o) { }
         public static void DontDestroyOnLoad(Object o) { }
+        public static void DestroyImmediate(Object o) { }
         public static T Instantiate<T>(T original) where T : Object { return original; }
         public static T Instantiate<T>(T original, Transform parent) where T : Object { return original; }
         public static implicit operator bool(Object o) { return o != null; }
@@ -141,9 +142,19 @@ namespace UnityEngine
         public float farClipPlane { get; set; }
         public float fieldOfView { get; set; }
         public Vector3 WorldToScreenPoint(Vector3 p) { return p; }
+        public RenderTexture targetTexture { get; set; }
+        public void Render() { }
         public CameraClearFlags clearFlags { get; set; }
         public Color backgroundColor { get; set; }
     }
+    public sealed class RenderTexture : Texture
+    {
+        public RenderTexture(int width, int height, int depth) { }
+        public static RenderTexture active { get; set; }
+        public void Release() { }
+    }
+    public static class ScreenCapture { public static void CaptureScreenshot(string filename) { } }
+    public sealed class SkinnedMeshRenderer : Renderer { }
     public sealed class AudioListener : Behaviour { public static float volume { get; set; } }
     public enum AudioRolloffMode { Logarithmic, Linear, Custom }
     public sealed class AudioClip : Object
@@ -171,7 +182,7 @@ namespace UnityEngine
     }
     public enum TextureWrapMode { Repeat, Clamp }
     public enum FilterMode { Point, Bilinear, Trilinear }
-    public enum TextureFormat { RGBA32 = 4 }
+    public enum TextureFormat { RGB24 = 3, RGBA32 = 4 }
     public class Texture : Object
     {
         public TextureWrapMode wrapMode { get; set; }
@@ -184,6 +195,10 @@ namespace UnityEngine
         public static Texture2D whiteTexture { get { return null; } }
         public void SetPixel(int x, int y, Color c) { }
         public void SetPixels(Color[] colors) { }
+        public void SetPixels(int x, int y, int blockWidth, int blockHeight, Color[] colors) { }
+        public Color[] GetPixels() { return null; }
+        public void ReadPixels(Rect source, int destX, int destY) { }
+        public byte[] EncodeToPNG() { return null; }
         public void Apply() { }
         public void Apply(bool updateMipmaps) { }
     }
@@ -274,6 +289,7 @@ namespace UnityEngine
         public static Quaternion identity { get { return default(Quaternion); } }
         public Vector3 eulerAngles { get { return default(Vector3); } }
         public static Quaternion Euler(float x, float y, float z) { return default(Quaternion); }
+        public static float Angle(Quaternion a, Quaternion b) { return 0f; }
         public static Quaternion LookRotation(Vector3 f) { return default(Quaternion); }
         public static Quaternion LookRotation(Vector3 f, Vector3 up) { return default(Quaternion); }
         public static Quaternion Slerp(Quaternion a, Quaternion b, float t) { return a; }
@@ -330,6 +346,7 @@ namespace UnityEngine
         public const float PI = 3.14159274f;
         public const float Deg2Rad = 0.0174532924f;
         public const float Rad2Deg = 57.29578f;
+        public static float Max(params float[] values) { return 0f; }
         public static float Min(float a, float b) { return a; }
         public static int Min(int a, int b) { return a; }
         public static float Max(float a, float b) { return a; }
@@ -393,11 +410,12 @@ namespace UnityEngine
         public static bool fullScreen { get; set; }
         public static void SetResolution(int width, int height, FullScreenMode mode) { }
     }
-    public static class Debug { public static void Log(object o) { } public static void LogError(object o) { } public static void LogWarning(object o) { } }
+    public static class Debug { public static void Log(object o) { } public static void LogError(object o) { } public static void LogWarning(object o) { } public static void LogException(System.Exception e) { } }
     public static class Application
     {
         public static void Quit() { }
         public static void Quit(int code) { }
+        public static string dataPath { get { return ""; } }
         public static bool isEditor { get { return false; } }
         public static int targetFrameRate { get; set; }
         public static string version { get { return ""; } }
@@ -443,6 +461,7 @@ namespace UnityEngine
     public sealed class AnimationClip : Object
     {
         public bool legacy { get; set; }
+        public void SampleAnimation(GameObject go, float time) { }
         public float length { get { return 0f; } }
         public float frameRate { get; set; }
         public WrapMode wrapMode { get; set; }
@@ -671,14 +690,22 @@ namespace UnityEditor
     {
         public string assetPath { get; set; }
         public AssetImporter assetImporter { get { return null; } }
+        public virtual uint GetVersion() { return 0; }
     }
     [Flags] public enum ImportAssetOptions { Default = 0, ForceUpdate = 1, ForceSynchronousImport = 8, ImportRecursive = 256 }
     public static class EditorApplication
     {
         public delegate void CallbackFunction();
         public static CallbackFunction delayCall;
+        public static void Exit(int returnValue) { }
     }
     public static class EditorUtility { public static void RevealInFinder(string path) { } }
+    public struct EditorCurveBinding { public string path; public string propertyName; }
+    public static class AnimationUtility
+    {
+        public static EditorCurveBinding[] GetCurveBindings(UnityEngine.AnimationClip clip) { return null; }
+        public static UnityEngine.Object GetAnimatedObject(UnityEngine.GameObject root, EditorCurveBinding binding) { return null; }
+    }
     public static class AssetDatabase
     {
         public static UnityEngine.Object[] LoadAllAssetsAtPath(string path) { return null; }
