@@ -293,9 +293,21 @@ namespace Frente.Game
         /// se queda a la altura de pie, por encima de la cabeza, y las manos apuntan al aire. Se les aplica el mismo
         /// desplazamiento y giro que tiene la cadera respecto a la de pie.
         /// </summary>
+        private Renderer[] renderers;
+
+        private bool Visible()
+        {
+            if (Anim.cullingType == AnimationCullingType.AlwaysAnimate) return true;
+            if (renderers == null) renderers = Modelo.GetComponentsInChildren<Renderer>(true);
+            foreach (Renderer r in renderers) if (r != null && r.isVisible) return true;
+            return false;
+        }
+
         private void Recolocar(float peso)
         {
             if (!hayRef || peso <= 0.001f || deTorso.Count == 0) return;
+            // Sin muestreo nuevo (modelo fuera de cámara) los nodos conservan el desplazamiento anterior: no repetirlo.
+            if (!Visible()) return;
             Matrix4x4 ahora = Modelo.transform.worldToLocalMatrix * cadera.localToWorldMatrix;
             Matrix4x4 d = ahora * caderaRef.inverse;
             Quaternion giro = d.rotation;

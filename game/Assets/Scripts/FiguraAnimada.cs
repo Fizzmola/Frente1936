@@ -153,9 +153,8 @@ namespace Frente.Game
             cat = Catalogo;
             M = new GaleriaMuneco(cat, ModeloPara(s.Side, s.Kind), padre, ClipsBatalla());
             M.Raiz.transform.localEulerAngles = new Vector3(0f, Giro, 0f);
-            // Siempre animado: Recolocar suma un desplazamiento a las armas cada fotograma y, sin muestreo nuevo,
-            // lo acumularía (el soldado propio en primera persona tiene los renderizadores apagados).
-            M.Anim.cullingType = AnimationCullingType.AlwaysAnimate;
+            // Fuera de cámara no se anima (rendimiento); Recolocar no actúa entonces para no acumular.
+            M.Anim.cullingType = AnimationCullingType.BasedOnRenderers;
             // Granadas, balas, peines y herramientas que mueven los clips; las armas van aparte (ColocarArma).
             foreach (string n in cat.Nodos) if (!NodoDeArma(n)) M.PiezaEnNodo(n);
             ultimoDisparo = s.LastShotTick;

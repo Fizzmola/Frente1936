@@ -91,6 +91,7 @@ namespace UnityEngine
         public Material sharedMaterial { get; set; }
         public Rendering.ShadowCastingMode shadowCastingMode { get; set; }
         public bool receiveShadows { get; set; }
+        public bool isVisible { get { return false; } }
         public Bounds bounds { get { return default(Bounds); } }
     }
     public sealed class MeshRenderer : Renderer { }
