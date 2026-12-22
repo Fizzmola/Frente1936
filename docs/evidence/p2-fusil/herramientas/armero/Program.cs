@@ -214,15 +214,34 @@ internal static class Program
             var brass = Triangles(g, false).Where(t => t.part == "peine" && t.mat == 3).ToList();
             Bounds(brass, out Vector3 lo, out Vector3 hi);
             Vector3 size = hi - lo;
-            bool forward = size.z > size.y;
+            // Eje de los cartuchos: suma de las aristas más largas de cada triángulo del latón (las caras laterales de los tubos).
+            Vector3 axis = Vector3.zero;
+            foreach (var t in brass)
+            {
+                Vector3[] e = { t.b - t.a, t.c - t.b, t.a - t.c };
+                Vector3 longest = e.OrderByDescending(x => x.magnitude).First();
+                axis += new Vector3(Math.Abs(longest.x), Math.Abs(longest.y), Math.Abs(longest.z));
+            }
+            bool forward = axis.z > 2f * axis.y && axis.z > 2f * axis.x;
             if (!forward) failures++;
-            Gunsmith.Work(g, 0.0f, 10f, false, out _, out _, out _);
+            // La mano izquierda, fotograma a fotograma (3 s a 60 Hz), y su altura sobre el peine al 30 %.
+            float leftJump = 0f, leftJumpAt = 0f;
+            Gunsmith.Work(g, -1f, 10f, false, out _, out Vector3 previous, out _);
+            for (int i = 0; i <= 181; i++)
+            {
+                float r = i <= 180 ? i / 180f : -1f;
+                Gunsmith.Work(g, r, 10f, false, out _, out Vector3 l, out _);
+                float step = Vector3.Distance(l, previous);
+                if (step > leftJump) { leftJump = step; leftJumpAt = r; }
+                previous = l;
+            }
+            if (leftJump > 0.05f) failures++;
             Gunsmith.Work(g, 0.3f, 10f, false, out _, out Vector3 leftStart, out _);
             var clipAtStart = Triangles(g, false).Where(t => t.part == "peine").ToList();
             Bounds(clipAtStart, out Vector3 clo, out Vector3 chi);
             float handGap = leftStart.y - 0.017f - chi.y;
-            Console.WriteLine(string.Format(C, "{0,-45} latón {1:0.000} (x) × {2:0.000} (y) × {3:0.000} (z) m → cartuchos {4}; mano izquierda {5:0.0} mm sobre el peine al 30 %",
-                Gunsmith.Names[m], size.x, size.y, size.z, forward ? "hacia la boca" : "DE PIE", handGap * 1000f));
+            Console.WriteLine(string.Format(C, "{0,-45} latón {1:0.000} × {2:0.000} × {3:0.000} m (x, y, z) → cartuchos {4}; mano izquierda {5:0.0} mm sobre el peine al 30 %; salto mayor de la mano izquierda {6:0.0} mm por fotograma (progreso {7:0.00}){8}",
+                Gunsmith.Names[m], size.x, size.y, size.z, forward ? "hacia la boca" : "DE PIE", handGap * 1000f, leftJump * 1000f, leftJumpAt, leftJump > 0.05f ? "  (> 50 mm)" : ""));
         }
         Console.WriteLine();
         Console.WriteLine("== Rendijas vistas de lado entre la caja y el cañón (z de 0,13 a la abrazadera delantera) ==");

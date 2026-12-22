@@ -8,15 +8,19 @@ Carabina de palanca (aproximación)            antes (0.020, 0.024, 0.220) a 3.7
 Escopeta de corredera (aproximación)          antes (0.020, 0.023, 0.160) a 4.4° de la línea de mira | ahora (0.020, 0.023, 0.160) a 4.4° | sobre el cajón: NO
 
 == Mano derecha sobre la bola de la manilla durante el ciclo del cerrojo ==
+Fusil Mauser modelo 1893                      recarga: salto mayor de la mano derecha 76.9 mm (progreso 0.00)  (> 20 mm)
 Fusil Mauser modelo 1893                      con el cerrojo en marcha, a 28.6 mm de la bola como mucho (0.783 s); salto mayor de la mano en un fotograma a 60 Hz: 78.1 mm (0.233 s)  (> 5 mm o salto > 20 mm)
+Fusil Mosin-Nagant 1891                       recarga: salto mayor de la mano derecha 76.9 mm (progreso 0.00)  (> 20 mm)
 Fusil Mosin-Nagant 1891                       con el cerrojo en marcha, a 28.6 mm de la bola como mucho (0.783 s); salto mayor de la mano en un fotograma a 60 Hz: 78.1 mm (0.233 s)  (> 5 mm o salto > 20 mm)
+Mosquetón del sanitario (fusil corto)         recarga: salto mayor de la mano derecha 76.9 mm (progreso 0.00)  (> 20 mm)
 Mosquetón del sanitario (fusil corto)         con el cerrojo en marcha, a 28.6 mm de la bola como mucho (0.783 s); salto mayor de la mano en un fotograma a 60 Hz: 78.1 mm (0.233 s)  (> 5 mm o salto > 20 mm)
+Fusil de cerrojo con visor (provisional)      recarga: salto mayor de la mano derecha 76.9 mm (progreso 0.00)  (> 20 mm)
 Fusil de cerrojo con visor (provisional)      con el cerrojo en marcha, a 28.6 mm de la bola como mucho (0.783 s); salto mayor de la mano en un fotograma a 60 Hz: 78.1 mm (0.233 s)  (> 5 mm o salto > 20 mm)
 
 == Peine de cinco cartuchos (recarga al 55 %) ==
-Fusil Mauser modelo 1893                      latón 0.010 (x) × 0.055 (y) × 0.050 (z) m → cartuchos DE PIE; mano izquierda -4.0 mm sobre el peine al 30 %
-Fusil Mosin-Nagant 1891                       latón 0.010 (x) × 0.055 (y) × 0.050 (z) m → cartuchos DE PIE; mano izquierda -4.0 mm sobre el peine al 30 %
-Mosquetón del sanitario (fusil corto)         latón 0.010 (x) × 0.055 (y) × 0.050 (z) m → cartuchos DE PIE; mano izquierda -4.0 mm sobre el peine al 30 %
+Fusil Mauser modelo 1893                      latón 0.010 × 0.055 × 0.050 m (x, y, z) → cartuchos DE PIE; mano izquierda -4.0 mm sobre el peine al 30 %; salto mayor de la mano izquierda 463.6 mm por fotograma (progreso 0.12)  (> 50 mm)
+Fusil Mosin-Nagant 1891                       latón 0.010 × 0.055 × 0.050 m (x, y, z) → cartuchos DE PIE; mano izquierda -4.0 mm sobre el peine al 30 %; salto mayor de la mano izquierda 463.6 mm por fotograma (progreso 0.12)  (> 50 mm)
+Mosquetón del sanitario (fusil corto)         latón 0.010 × 0.055 × 0.050 m (x, y, z) → cartuchos DE PIE; mano izquierda -4.0 mm sobre el peine al 30 %; salto mayor de la mano izquierda 422.4 mm por fotograma (progreso 0.12)  (> 50 mm)
 
 == Rendijas vistas de lado entre la caja y el cañón (z de 0,13 a la abrazadera delantera) ==
 Fusil Mauser modelo 1893                      rendija mayor 5.0 mm (z = 0.49, desde y = 0.000)  (se ve el fondo a través del arma)
@@ -24,4 +28,4 @@ Fusil Mosin-Nagant 1891                       rendija mayor 4.5 mm (z = 0.18, de
 Mosquetón del sanitario (fusil corto)         rendija mayor 5.0 mm (z = 0.40, desde y = 0.000)  (se ve el fondo a través del arma)
 Fusil de cerrojo con visor (provisional)      rendija mayor 4.5 mm (z = 0.18, desde y = 0.024)  (se ve el fondo a través del arma)
 
-RESULTADO: 17 comprobaciones fuera de lo esperado
+RESULTADO: 24 comprobaciones fuera de lo esperado

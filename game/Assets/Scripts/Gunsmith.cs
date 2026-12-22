@@ -270,14 +270,22 @@ namespace Frente.Game
         }
 
         /// <summary>Cinco cartuchos de latón en su peine, para la recarga de los fusiles de cerrojo.</summary>
+        /// <summary>
+        /// P2-04: cinco cartuchos tumbados y apilados, con la bala hacia la boca, sujetos por el culote a una
+        /// lámina vertical. Antes estaban de pie con la bala hacia arriba. Medidas de juego: vaina de 57 mm y
+        /// cartucho de 78 mm, aproximadas; el culote queda junto a la cara del cerrojo abierto.
+        /// </summary>
         private static Forge StripperClip(Vector3 at)
         {
             Forge clip = new Forge(at);
-            Box(clip, Dark, at + new Vector3(0f, 0.035f, 0f), new Vector3(0.012f, 0.004f, 0.055f));
+            float rim = at.z - 0.04f;
+            Box(clip, Dark, new Vector3(at.x, at.y, rim - 0.002f), new Vector3(0.016f, 0.06f, 0.004f));
             for (int i = 0; i < 5; i++)
             {
-                float z = at.z - 0.02f + i * 0.01f;
-                Tube(clip, Brass, new Vector3(at.x, at.y - 0.02f, z), new Vector3(at.x, at.y + 0.035f, z), 0.0055f, 0.0045f, 5);
+                // Ligero tresbolillo, como quedan en el peine.
+                Vector3 back = new Vector3(at.x + (i % 2 == 0 ? -0.0015f : 0.0015f), at.y - 0.022f + i * 0.011f, rim);
+                Tube(clip, Brass, back, back + new Vector3(0f, 0f, 0.057f), 0.006f, 0.0055f, 5);
+                Tube(clip, Steel, back + new Vector3(0f, 0f, 0.057f), back + new Vector3(0f, 0f, 0.078f), 0.0042f, 0.0015f, 5);
             }
             return clip;
         }
@@ -721,16 +729,23 @@ namespace Frente.Game
                 {
                     // Abrir el cerrojo, peine por arriba, empujar los cartuchos y cerrar.
                     open = reload < 0.15f ? reload / 0.15f : reload < 0.8f ? 1f : Mathf.Max(0f, 1f - (reload - 0.8f) / 0.1f);
-                    clip = g.Model != ScopedRifle && reload > 0.25f && reload < 0.78f;
                     // La mano va a la manilla en el primer 7 % (0,21 s con 3 s de recarga) y vuelve en el último 8 %.
                     reach = Ease(Mathf.Min(reload / 0.07f, (1f - reload) / 0.08f));
-                    if (clip)
-                    {
-                        float push = Mathf.Clamp01((reload - 0.4f) / 0.3f);
-                        g.Clip.localPosition = g.MagHand - new Vector3(0f, 0.01f, 0f) + new Vector3(0f, -push * 0.045f, 0f);
-                        left = g.MagHand + new Vector3(0f, 0.04f - push * 0.045f, 0f);
-                    }
-                    else if (reload > 0.12f && reload < 0.3f) left = new Vector3(-0.12f, -0.25f, -0.1f);
+                    // P2-04: la mano izquierda va del guardamanos a la cartuchera, trae el peine hasta el cajón,
+                    // empuja con el pulgar (40-70 %, donde suenan los dos roces) y vuelve. Antes saltaba de un sitio
+                    // a otro en un fotograma y el peine aparecía de golpe encima del arma.
+                    Vector3 pouch = new Vector3(-0.12f, -0.25f, -0.1f);
+                    Vector3 guide = g.MagHand + new Vector3(0f, 0.04f, -0.02f);
+                    Vector3 pushed = guide + new Vector3(0f, -0.045f, 0f);
+                    float push = Mathf.Clamp01((reload - 0.4f) / 0.3f);
+                    if (reload < 0.1f) left = g.LeftHand;
+                    else if (reload < 0.18f) left = Vector3.Lerp(g.LeftHand, pouch, Ease((reload - 0.1f) / 0.08f));
+                    else if (reload < 0.27f) left = Vector3.Lerp(pouch, guide, Ease((reload - 0.18f) / 0.09f));
+                    else if (reload < 0.78f) left = Vector3.Lerp(guide, pushed, push);
+                    else left = Vector3.Lerp(pushed, g.LeftHand, Ease((reload - 0.78f) / 0.1f));
+                    // El peine sale de la cartuchera con la mano y baja con el pulgar; desaparece al vaciarse.
+                    clip = g.Model != ScopedRifle && reload > 0.19f && reload < 0.78f;
+                    if (clip) g.Clip.localPosition = left - (guide - (g.MagHand - new Vector3(0f, 0.01f, 0f)));
                 }
                 else if (g.FixedMagazine)
                 {
