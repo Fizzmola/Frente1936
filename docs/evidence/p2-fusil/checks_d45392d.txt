@@ -18,4 +18,10 @@ Fusil Mauser modelo 1893                      latón 0.010 (x) × 0.055 (y) × 0
 Fusil Mosin-Nagant 1891                       latón 0.010 (x) × 0.055 (y) × 0.050 (z) m → cartuchos DE PIE; mano izquierda -4.0 mm sobre el peine al 30 %
 Mosquetón del sanitario (fusil corto)         latón 0.010 (x) × 0.055 (y) × 0.050 (z) m → cartuchos DE PIE; mano izquierda -4.0 mm sobre el peine al 30 %
 
-RESULTADO: 13 comprobaciones fuera de lo esperado
+== Rendijas vistas de lado entre la caja y el cañón (z de 0,13 a la abrazadera delantera) ==
+Fusil Mauser modelo 1893                      rendija mayor 5.0 mm (z = 0.49, desde y = 0.000)  (se ve el fondo a través del arma)
+Fusil Mosin-Nagant 1891                       rendija mayor 4.5 mm (z = 0.18, desde y = 0.024)  (se ve el fondo a través del arma)
+Mosquetón del sanitario (fusil corto)         rendija mayor 5.0 mm (z = 0.40, desde y = 0.000)  (se ve el fondo a través del arma)
+Fusil de cerrojo con visor (provisional)      rendija mayor 4.5 mm (z = 0.18, desde y = 0.024)  (se ve el fondo a través del arma)
+
+RESULTADO: 17 comprobaciones fuera de lo esperado

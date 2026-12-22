@@ -331,20 +331,23 @@ namespace Frente.Game
             if (mosin)
             {
                 // Mosin: garganta recta, sin pistolete, y depósito que asoma por debajo.
-                Extrude(f, Wood, -0.02f, 0.02f, butt, -0.135f, butt, 0.004f, -0.2f, 0f, -0.07f, -0.008f, 0.12f, 0.002f, nose, 0.002f, nose + 0.02f, -0.008f, nose + 0.02f, -0.028f, 0.12f, -0.036f, -0.05f, -0.04f, -0.1f, -0.05f);
+                Extrude(f, Wood, -0.02f, 0.02f, butt, -0.135f, butt, 0.004f, -0.2f, 0f, -0.07f, -0.008f, 0.12f, 0.008f, nose, 0.008f, nose + 0.02f, -0.008f, nose + 0.02f, -0.028f, 0.12f, -0.036f, -0.05f, -0.04f, -0.1f, -0.05f);
                 Box(f, Steel, new Vector3(0f, -0.06f, 0.05f), new Vector3(0.026f, 0.04f, 0.085f));
                 Tube(f, Steel, new Vector3(0f, 0.012f, -0.07f), new Vector3(0f, 0.012f, 0.12f), 0.016f, 0.016f, 6);
             }
             else
             {
                 // Mauser 1893: medio pistolete y depósito enrasado.
-                Extrude(f, Wood, -0.021f, 0.021f, butt, -0.135f, butt, 0.005f, -0.2f, 0f, -0.07f, -0.006f, 0.12f, 0f, nose, 0f, nose + 0.012f, -0.008f, nose + 0.012f, -0.03f, 0.15f, -0.04f, 0.09f, -0.054f, -0.02f, -0.054f, -0.05f, -0.046f, -0.085f, -0.078f, -0.125f, -0.064f);
+                Extrude(f, Wood, -0.021f, 0.021f, butt, -0.135f, butt, 0.005f, -0.2f, 0f, -0.07f, -0.006f, 0.12f, 0.008f, nose, 0.008f, nose + 0.012f, -0.008f, nose + 0.012f, -0.03f, 0.15f, -0.04f, 0.09f, -0.054f, -0.02f, -0.054f, -0.05f, -0.046f, -0.085f, -0.078f, -0.125f, -0.064f);
                 Box(f, Steel, new Vector3(0f, -0.056f, 0.035f), new Vector3(0.03f, 0.006f, 0.11f));
                 Tube(f, Steel, new Vector3(0f, 0.012f, -0.07f), new Vector3(0f, 0.012f, 0.13f), 0.015f, 0.015f, 8);
             }
+            // P2-02: la caja sube hasta y = 0,008 y el guardamanos apoya en ella. Antes la caja acababa en
+            // y = 0 (Mosin 0,002) bajo un cañón cuyo fondo está en 0,004-0,006: se veía el fondo por una
+            // rendija de 2-5 mm a lo largo de la caja. El alza baja hasta el cañón (antes flotaba 4 mm).
             // Guardamanos superior (recortado en el mosquetón).
             float guard = carbine ? nose - 0.1f : 0.55f;
-            Extrude(f, Wood, -0.014f, 0.014f, 0.2f, 0.012f, guard, 0.012f, guard, 0.022f, guard - 0.02f, 0.03f, 0.22f, 0.03f, 0.2f, 0.022f);
+            Extrude(f, Wood, -0.014f, 0.014f, 0.2f, 0.008f, guard, 0.008f, guard, 0.022f, guard - 0.02f, 0.03f, 0.22f, 0.03f, 0.2f, 0.022f);
             Tube(f, Steel, new Vector3(0f, 0.014f, 0.12f), new Vector3(0f, 0.014f, muzzle), 0.011f, 0.0085f, 8);
             Tube(f, Dark, new Vector3(0f, 0.014f, muzzle - 0.001f), new Vector3(0f, 0.014f, muzzle + 0.0005f), 0.004f, 0.004f, 6);
             // Abrazaderas, cantonera, guardamonte, alza y punto de mira.
@@ -353,7 +356,7 @@ namespace Frente.Game
             Box(f, Steel, new Vector3(0f, -0.065f, butt + 0.004f), new Vector3(0.044f, 0.14f, 0.008f));
             Extrude(f, Steel, -0.004f, 0.004f, -0.065f, -0.04f, -0.06f, -0.075f, 0.02f, -0.075f, 0.03f, -0.045f, 0.022f, -0.045f, 0.012f, -0.068f, -0.052f, -0.068f, -0.056f, -0.04f);
             Box(f, Dark, new Vector3(0f, -0.055f, -0.02f), new Vector3(0.006f, 0.03f, 0.006f), Quaternion.Euler(15f, 0f, 0f));
-            Box(f, Steel, new Vector3(0f, 0.032f, 0.205f), new Vector3(0.024f, 0.008f, 0.06f));
+            Box(f, Steel, new Vector3(0f, 0.027f, 0.205f), new Vector3(0.024f, 0.018f, 0.06f));
             Box(f, Dark, new Vector3(-0.007f, 0.038f, 0.18f), new Vector3(0.006f, 0.006f, 0.006f));
             Box(f, Dark, new Vector3(0.007f, 0.038f, 0.18f), new Vector3(0.006f, 0.006f, 0.006f));
             Box(f, Steel, new Vector3(0f, 0.03f, muzzle - 0.012f), new Vector3(0.004f, 0.016f, 0.01f));

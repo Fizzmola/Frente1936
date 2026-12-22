@@ -211,8 +211,56 @@ internal static class Program
                 Gunsmith.Names[m], size.x, size.y, size.z, forward ? "hacia la boca" : "DE PIE", handGap * 1000f));
         }
         Console.WriteLine();
+        Console.WriteLine("== Rendijas vistas de lado entre la caja y el cañón (z de 0,13 a la abrazadera delantera) ==");
+        foreach (int m in Rifles)
+        {
+            GunModel g = Build(m);
+            var body = Triangles(g, false).Where(t => t.part == "cuerpo").ToList();
+            float worst = 0f, worstZ = 0f, worstY = 0f;
+            float end = g.LeftHand.z + (m == Gunsmith.Mosqueton ? 0.2f : 0.35f);
+            for (float z = 0.13f; z < end; z += 0.01f)
+            {
+                float lowest = float.NaN, highest = float.NaN, gapStart = float.NaN, gap = 0f, gapAt = 0f;
+                for (float y = -0.03f; y <= 0.03f; y += 0.0005f)
+                {
+                    bool hit = body.Any(t => RayX(new Vector3(-1f, y, z), t.a, t.b, t.c));
+                    if (hit)
+                    {
+                        if (float.IsNaN(lowest)) lowest = y;
+                        if (!float.IsNaN(gapStart) && y - gapStart > gap) { gap = y - gapStart; gapAt = gapStart; }
+                        gapStart = float.NaN;
+                        highest = y;
+                    }
+                    else if (!float.IsNaN(lowest) && float.IsNaN(gapStart)) gapStart = y;
+                }
+                if (gap > worst) { worst = gap; worstZ = z; worstY = gapAt; }
+            }
+            if (worst > 0.001f) failures++;
+            Console.WriteLine(string.Format(C, "{0,-45} rendija mayor {1:0.0} mm (z = {2:0.00}, desde y = {3:0.000}){4}",
+                Gunsmith.Names[m], worst * 1000f, worstZ, worstY, worst > 0.001f ? "  (se ve el fondo a través del arma)" : ""));
+        }
+
+        Console.WriteLine();
         Console.WriteLine(failures == 0 ? "RESULTADO: todo dentro de lo esperado" : $"RESULTADO: {failures} comprobaciones fuera de lo esperado");
         return failures == 0 ? 0 : 1;
+    }
+
+    /// <summary>¿Corta el rayo que sale de o hacia +x el triángulo abc? (Möller–Trumbore)</summary>
+    private static bool RayX(Vector3 o, Vector3 a, Vector3 b, Vector3 c)
+    {
+        Vector3 d = Vector3.right;
+        Vector3 e1 = b - a, e2 = c - a;
+        Vector3 p = Vector3.Cross(d, e2);
+        float det = Vector3.Dot(e1, p);
+        if (Math.Abs(det) < 1e-12f) return false;
+        float inv = 1f / det;
+        Vector3 s = o - a;
+        float u = Vector3.Dot(s, p) * inv;
+        if (u < 0f || u > 1f) return false;
+        Vector3 q = Vector3.Cross(s, e1);
+        float v = Vector3.Dot(d, q) * inv;
+        if (v < 0f || u + v > 1f) return false;
+        return Vector3.Dot(e2, q) * inv > 0f;
     }
 
     private static float Angle(Vector3 eye, Vector3 p)
