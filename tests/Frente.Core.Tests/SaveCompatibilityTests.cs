@@ -29,7 +29,8 @@ namespace Frente.Core.Tests
             LoadResult loaded = SaveGame.Load(text);
             Assert.Equal("", loaded.Error);
             Assert.Equal(600, loaded.Sim.Tick);
-            // El guardado no incluye quién controla a cada soldado: al cargar, el juego vuelve a ocupar la plaza.
+            // El guardado sí incluye quién controla a cada soldado (ControllerId); al cargar, GameSession devuelve
+            // a la IA al que llevaba el jugador y abre el despliegue para que vuelva a ocupar una plaza.
             // El formato 16 no trae pendiente: el soldado dispara como en la versión que lo guardó.
             Assert.False(loaded.Sim.Soldiers[2].Intent.HasAimSlope);
             Assert.Equal(Format16AtLoad, loaded.Sim.Checksum());
