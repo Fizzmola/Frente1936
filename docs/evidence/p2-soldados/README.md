@@ -92,7 +92,9 @@ Los renders se hacen con Workbench, con luz de estudio y el color de los materia
 |---|---|
 | P2-09 · modelo, inventario y renders | `1a07d2c` |
 | P2-10 · rig, clips y validación | `ba585bf` |
-| Este README | el commit que lo añade (`git log -1 -- docs/evidence/p2-soldados/README.md`) |
+| README inicial | `853fdc4` |
+| Mandíbula integrada en la cabeza | `e9726e0` |
+| Variante de casco alto, apagada | `b9943fb` |
 
 No se tocó C#, así que no hacía falta ejecutar `dotnet build` ni `dotnet test`.
 
