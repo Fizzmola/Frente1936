@@ -401,7 +401,7 @@ namespace Frente.Game
             Simulation sim = session.Sim;
             float cx = width / 2f;
             Rect band = new Rect(cx - 330f, 10f, 660f, 54f);
-            Look.Fill(new Rect(cx - 80f, band.y, 160f, band.height), Look.InkSoft);
+            Look.Glass(new Rect(cx - 80f, band.y, 160f, band.height), 12f, 0.6f);
             for (int side = 0; side < 2; side++)
             {
                 bool left = side == 0;
@@ -441,11 +441,13 @@ namespace Frente.Game
                 Sector s = sim.World.Sectors[i];
                 Rect r = new Rect(x0 + i * (chip + 6f), 70f, chip, chip);
                 Color c = !s.Active ? new Color(0.35f, 0.35f, 0.35f, 0.7f) : s.Owner < 0 ? new Color(0.85f, 0.85f, 0.8f, 0.85f) : Look.Side[s.Owner];
-                Look.Fill(r, new Color(0f, 0f, 0f, 0.55f));
+                Look.Round(r, new Color(0f, 0f, 0f, 0.55f), 10f);
                 float k = Mathf.Abs((float)s.Control);
                 Color fillColor = TacticalPicture.Leaning(s) < 0 ? c : Look.Side[TacticalPicture.Leaning(s)];
-                Look.Fill(new Rect(r.x + 2f, r.yMax - 2f - (chip - 4f) * k, chip - 4f, (chip - 4f) * k), new Color(fillColor.r, fillColor.g, fillColor.b, s.Active ? 0.75f : 0.3f));
-                Look.Frame(r, c, 2f);
+                float fh = (chip - 6f) * k;
+                if (fh >= 2f) Look.Round(new Rect(r.x + 3f, r.yMax - 3f - fh, chip - 6f, fh), new Color(fillColor.r, fillColor.g, fillColor.b, s.Active ? 0.75f : 0.3f), 7f);
+                Look.Outline(r, c, 10f);
+                Look.Outline(new Rect(r.x + 0.5f, r.y + 0.5f, r.width - 1f, r.height - 1f), c, 10f);
                 Look.Text(r, Tag(s), CenterBold(), Color.white);
                 Look.Text(new Rect(r.x - 14f, r.yMax + 1f, chip + 28f, 16f), s.Name, CenterTiny(), Look.Paper);
             }
@@ -568,7 +570,7 @@ namespace Frente.Game
             const float fov = 140f;
             // Debajo de las fichas y de sus nombres.
             float top = 130f;
-            Look.Fill(new Rect(cx - span / 2f, top, span, 24f), new Color(0f, 0f, 0f, 0.35f));
+            Look.Pill(new Rect(cx - span / 2f, top, span, 24f), new Color(0f, 0f, 0f, 0.35f));
             float yaw = rig.Mode == ViewMode.Free || rig.Subject() < 0 ? rig.CameraTransform.eulerAngles.y : rig.Yaw;
             for (int d = 0; d < 360; d += 15)
             {
@@ -837,10 +839,10 @@ namespace Frente.Game
                 float w = size.x + 40f;
                 x -= w;
                 Rect r = new Rect(x, y - 22f, w, 22f);
-                Look.Fill(r, active[i] ? new Color(1f, 1f, 1f, 0.16f) : new Color(0f, 0f, 0f, 0.35f));
-                if (active[i]) Look.Fill(new Rect(r.x, r.yMax - 2f, r.width, 2f), Look.Paper);
+                Look.Pill(r, active[i] ? new Color(1f, 1f, 1f, 0.2f) : new Color(0f, 0f, 0f, 0.38f));
+                if (active[i]) Look.Outline(r, new Color(1f, 1f, 1f, 0.5f), 11f);
                 Look.Key(r.x + 3f, r.y + 2f, slots[i][0], 18f);
-                Look.Text(new Rect(r.x + 28f, r.y, w - 30f, 22f), slots[i][1].ToUpperInvariant(), Look.Mid(Look.Tiny), active[i] ? Color.white : Look.PaperDim);
+                Look.Text(new Rect(r.x + 28f, r.y, w - 34f, 22f), slots[i][1].ToUpperInvariant(), Look.Mid(Look.Tiny), active[i] ? Color.white : Look.PaperDim);
                 x -= 4f;
             }
         }
@@ -915,7 +917,7 @@ namespace Frente.Game
             float k = Mathf.Min(size / (float)world.Width, size / (float)world.Height);
             float w = (float)world.Width * k, h = (float)world.Height * k;
             Rect box = new Rect(MiniX, height - 62f - size, size, size);
-            Look.Fill(box, new Color(0.03f, 0.033f, 0.032f, 0.7f));
+            Look.Glass(new Rect(box.x - 6f, box.y - 6f, box.width + 12f, box.height + 12f), 14f, 0.66f);
             float left = box.x + (size - w) / 2f;
             float top = box.y + (size - h) / 2f;
             int subject = rig.Subject();
@@ -927,8 +929,6 @@ namespace Frente.Game
                 Soldier me = session.Sim.Soldiers[subject];
                 for (int i = 1; i <= 4; i++) Dot(left + (float)(me.X + me.LookX * i * 3.0) * k, top + (float)(me.Y + me.LookY * i * 3.0) * k, 2f, Look.Gold);
             }
-            Look.Frame(box, Look.Line, 1f);
-            Look.Corners(box, Look.LineStrong, 10f, 2f);
             Look.Key(box.xMax - 26f, box.y + 4f, Keys.Name(Act.TacticalMap), 20f);
         }
 
@@ -949,11 +949,11 @@ namespace Frente.Game
             {
                 float fade = Mathf.Clamp01(notices[i].Until - Time.time);
                 Color c = notices[i].Color;
-                float tw = Mathf.Min(520f, Look.Small.CalcSize(new GUIContent(notices[i].Text)).x + 28f);
+                float tw = Mathf.Min(530f, Look.Small.CalcSize(new GUIContent(notices[i].Text)).x + 40f);
                 Rect r = new Rect(width - 28f - tw, top + i * 28f, tw, 24f);
-                Look.Fill(r, new Color(0f, 0f, 0f, 0.42f * fade));
-                Look.Fill(new Rect(r.xMax - 3f, r.y, 3f, r.height), new Color(c.r, c.g, c.b, fade));
-                Look.Text(new Rect(r.x + 10f, r.y, tw - 18f, 24f), notices[i].Text, Look.RightMid(Look.Small), new Color(c.r, c.g, c.b, fade));
+                Look.Pill(r, new Color(0f, 0f, 0f, 0.42f * fade));
+                Look.Round(new Rect(r.xMax - 16f, r.y + 8f, 8f, 8f), new Color(c.r, c.g, c.b, fade), 4f);
+                Look.Text(new Rect(r.x + 10f, r.y, tw - 28f, 24f), notices[i].Text, Look.RightMid(Look.Small), new Color(c.r, c.g, c.b, fade));
             }
         }
 
@@ -1125,10 +1125,9 @@ namespace Frente.Game
             Rect mapArea = new Rect(squads.xMax + 24f, 108f, heroX - squads.xMax - 48f, bottom - 108f - 14f);
             float k = Mathf.Min(mapArea.width / (float)world.Width, mapArea.height / (float)world.Height);
             Rect map = new Rect(mapArea.x + (mapArea.width - (float)world.Width * k) / 2f, mapArea.y, (float)world.Width * k, (float)world.Height * k);
-            Look.Fill(new Rect(map.x - 4f, map.y - 4f, map.width + 8f, map.height + 8f), Look.Ink);
+            Look.Glass(new Rect(map.x - 8f, map.y - 8f, map.width + 16f, map.height + 16f), 14f, 0.85f);
             // F03-031: la misma planta que el minimapa y el mapa táctico.
             Plan(new PlanView { Area = map, K = k, Large = true, Side = side, Subject = session.Seat.SoldierId, Hover = -1 });
-            Look.Corners(new Rect(map.x - 4f, map.y - 4f, map.width + 8f, map.height + 8f), Look.LineStrong, 14f, 2f);
             foreach (Squad q in sim.Squads)
             {
                 if (q.Side != side || q.AliveCount == 0) continue;
@@ -1151,19 +1150,20 @@ namespace Frente.Game
             // El soldado de la clase elegida, de cuerpo entero a la derecha.
             Rect hero = new Rect(heroX, 96f, heroW, bottom - 96f + 40f);
             Texture2D heroImage = Look.Icon("Heroes/" + ClassName[kind < 0 ? 0 : kind]);
+            Look.Glow(new Rect(heroX - 120f, 120f, heroW + 240f, bottom - 60f), new Color(1f, 0.72f, 0.42f, 0.2f));
             Look.Image(hero, heroImage, kind < 0 ? new Color(0.45f, 0.45f, 0.43f, 0.7f) : Color.white);
             Look.FadeUp(new Rect(heroX - 20f, bottom - 80f, heroW + 40f, 140f), 0.95f);
             Look.Text(new Rect(heroX, bottom - 66f, heroW, 44f), (kind < 0 ? "CUALQUIERA" : ClassName[kind].ToUpper()), Look.RightMid(Look.Title), Look.Paper);
             Look.Text(new Rect(heroX, bottom - 24f, heroW, 20f), kind < 0 ? "Entras donde haya plaza" : ClassRole[kind], Look.RightMid(Look.Small), Look.Gold);
 
             // Franja inferior.
-            Look.Fill(new Rect(0f, bottom, width, height - bottom), new Color(0.03f, 0.033f, 0.032f, 0.86f));
-            Look.Fill(new Rect(0f, bottom, width, 1f), Look.LineStrong);
+            Look.Glass(new Rect(30f, bottom + 2f, heroX - 30f - 16f, height - bottom - 16f), 16f, 0.82f);
 
             // Clases, en fichas con su icono.
             float tx = 48f;
-            float ty = bottom + 16f;
-            float tileW = Mathf.Min(108f, (width - 48f - 420f) / classes.Count - 6f);
+            float ty = bottom + 18f;
+            // Las fichas y la función caben en la franja, que acaba antes de la columna del soldado.
+            float tileW = Mathf.Min(100f, (heroX - 48f - 46f - 300f) / classes.Count - 6f);
             foreach (int c in classes)
             {
                 if (ClassTile(sim, side, c, c == kind, new Rect(tx, ty, tileW, 80f)))
@@ -1175,8 +1175,9 @@ namespace Frente.Game
                 tx += tileW + 6f;
             }
             // Función y plaza, a la derecha de las clases.
-            RoleAndSlot(sim, side, kind, new Rect(tx + 18f, ty + 4f, Mathf.Min(420f, width - tx - 66f), 36f));
-            Look.Text(new Rect(tx + 18f, ty + 46f, Mathf.Min(560f, width - tx - 66f), 34f), SlotSummary(sim, side), Look.Tiny, Look.PaperDim);
+            float roleW = heroX - 46f - tx - 30f;
+            // Las plazas libres ya van en cada ficha: aquí, la función y qué pasará con la clase pedida.
+            RoleAndSlot(sim, side, kind, new Rect(tx + 14f, ty + 2f, roleW, 80f));
 
             // Equipo de la clase elegida.
             Loadout(sim, side, kind, new Rect(48f, bottom + 112f, heroX - 48f - 24f, height - bottom - 112f - 22f));
@@ -1200,9 +1201,9 @@ namespace Frente.Game
         private bool ClassTile(Simulation sim, int side, int kind, bool selected, Rect r)
         {
             bool over = r.Contains(Event.current.mousePosition);
-            Look.Fill(r, selected ? Look.Paper : over ? new Color(1f, 1f, 1f, 0.12f) : new Color(1f, 1f, 1f, 0.04f));
-            if (!selected) Look.Frame(r, over ? Look.LineStrong : Look.Line, 1f);
-            else Look.Fill(new Rect(r.x, r.yMax - 4f, r.width, 4f), Look.Accent);
+            Look.Round(r, selected ? Look.Paper : over ? new Color(1f, 1f, 1f, 0.12f) : new Color(1f, 1f, 1f, 0.045f), 12f);
+            if (!selected) Look.Outline(r, over ? new Color(1f, 1f, 1f, 0.28f) : new Color(1f, 1f, 1f, 0.08f), 12f);
+            else Look.Pill(new Rect(r.center.x - 12f, r.yMax - 7f, 24f, 4f), Look.Accent);
             Color ink = selected ? new Color(0.06f, 0.06f, 0.058f) : Look.Paper;
             if (kind >= 0)
             {
@@ -1260,11 +1261,10 @@ namespace Frente.Game
                 if (q.Side != side) continue;
                 bool chosen = session.WantedSquad == q.Index;
                 Rect card = new Rect(0f, y, w, 44f + q.Members.Length * rowH + 2f);
-                Look.Fill(card, new Color(0.04f, 0.044f, 0.042f, 0.82f));
-                if (chosen) Look.Fill(new Rect(card.x, card.y, 3f, card.height), Look.Accent);
-                Look.Frame(card, chosen ? Look.LineStrong : Look.Line, 1f);
+                Look.Glass(card, 12f, 0.8f);
+                if (chosen) Look.Outline(card, new Color(0.96f, 0.63f, 0.2f, 0.8f), 12f);
                 Rect head = new Rect(card.x, card.y, card.width, 40f);
-                if (head.Contains(Event.current.mousePosition)) Look.Fill(head, new Color(1f, 1f, 1f, 0.06f));
+                if (head.Contains(Event.current.mousePosition)) Look.Round(new Rect(head.x + 3f, head.y + 3f, head.width - 6f, head.height - 4f), new Color(1f, 1f, 1f, 0.06f), 10f);
                 Look.Text(new Rect(card.x + 12f, card.y + 3f, card.width - 24f, 22f), "ESCUADRA " + (q.Index + 1), Look.Mid(Look.Label), chosen ? Look.Accent : Look.Paper);
                 Look.Text(new Rect(card.x + 12f, card.y + 21f, card.width - 24f, 18f), TacticalPicture.OrderText(sim, q) + " · " + q.AliveCount + " en pie", Look.Tiny, Look.PaperDim);
                 if (GUI.Button(head, "", GUIStyle.none))
@@ -1279,7 +1279,7 @@ namespace Frente.Game
                     Rect b = new Rect(card.x + 4f, card.y + 42f + i * rowH, card.width - 8f, rowH - 2f);
                     bool free = s.Alive && s.ControllerId == Soldier.AiController;
                     bool over = free && b.Contains(Event.current.mousePosition);
-                    if (over) Look.Fill(b, new Color(1f, 1f, 1f, 0.14f));
+                    if (over) Look.Round(b, new Color(1f, 1f, 1f, 0.14f), 6f);
                     Color c = !s.Alive ? Look.Pending : s.ControllerId != Soldier.AiController ? Look.Gold : Look.Paper;
                     Look.Image(new Rect(b.x + 4f, b.y + 1f, 18f, 18f), Look.Icon("Iconos/" + ClassName[s.Kind]), s.Alive ? Color.white : new Color(1f, 1f, 1f, 0.3f));
                     Look.Text(new Rect(b.x + 28f, b.y, b.width - 96f, b.height), ClassName[s.Kind] + (s.Role == Role.Leader ? "  ★" : "") + (s.ControllerId == GameSession.PlayerId ? "  (tú)" : ""), Look.Mid(Look.Small), c);
@@ -1392,8 +1392,8 @@ namespace Frente.Game
 
         private static void Card(Rect r, string label)
         {
-            Look.Fill(r, new Color(1f, 1f, 1f, 0.04f));
-            Look.Frame(r, Look.Line, 1f);
+            Look.Round(r, new Color(1f, 1f, 1f, 0.05f), 12f);
+            Look.Outline(r, new Color(1f, 1f, 1f, 0.08f), 12f);
             Look.Text(new Rect(r.x + 12f, r.y + 6f, r.width - 24f, 18f), label.ToUpperInvariant(), Look.Label, Look.PaperDim);
         }
 
@@ -1445,8 +1445,8 @@ namespace Frente.Game
 
         private static float GearSlot(float x, float y, float w, string key, string what)
         {
-            Look.Fill(new Rect(x, y, w, 26f), new Color(1f, 1f, 1f, 0.035f));
-            Look.Key(x + 4f, y + 2f, key);
+            Look.Round(new Rect(x, y, w, 26f), new Color(1f, 1f, 1f, 0.05f), 6f);
+            Look.Key(x + 3f, y + 2f, key);
             Look.Text(new Rect(x + 44f, y, w - 50f, 26f), what, Look.Mid(Look.Small), Look.Paper);
             return y + 30f;
         }
@@ -1454,9 +1454,8 @@ namespace Frente.Game
         /// <summary>Función (fila o jefe) y qué pasará al pedir esta clase.</summary>
         private void RoleAndSlot(Simulation sim, int side, int kind, Rect r)
         {
-            float half = Mathf.Min(220f, r.width * 0.5f);
             GUI.enabled = session.WantedKind <= 0;
-            int roleStep = Look.Stepper(new Rect(r.x, r.y, half, r.height), "Función", session.WantLeader ? "Jefe" : "Fila");
+            int roleStep = Look.Stepper(new Rect(r.x, r.y, r.width, 36f), "Función", session.WantLeader ? "Jefe" : "Fila");
             GUI.enabled = true;
             if (roleStep != 0)
             {
@@ -1464,7 +1463,7 @@ namespace Frente.Game
                 session.ApplyDeploymentPreferences();
             }
             string note = kind < 0 ? "Cualquier plaza libre" : SlotState(sim, side, kind);
-            Look.Text(new Rect(r.x + half + 14f, r.y, r.width - half - 14f, r.height), note, Look.Mid(Look.Small), note.StartsWith("Libre") ? Look.Good : Look.Gold);
+            Look.Text(new Rect(r.x + 4f, r.y + 42f, r.width - 4f, r.height - 42f), note, Look.Small, note.StartsWith("Libre") ? Look.Good : Look.Gold);
         }
 
         /// <summary>Resumen de plazas libres por clase, en el orden de la plantilla.</summary>

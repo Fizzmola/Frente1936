@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 using Frente.Core;
@@ -49,6 +49,7 @@ namespace Frente.Game
 
         private static Font display;
         private static Font text;
+        private static Font light;
         private static Texture2D fadeRight;
         private static Texture2D fadeUp;
         private static AudioSource voice;
@@ -82,10 +83,12 @@ namespace Frente.Game
             // Letras del sistema: el juego no incluye ninguna fuente. Bahnschrift trae Windows 10 y 11.
             display = Font.CreateDynamicFontFromOSFont(new[] { "Bahnschrift SemiBold Condensed", "Bahnschrift Condensed", "Bahnschrift SemiBold", "Bahnschrift", "Segoe UI Semibold", "Arial Narrow" }, 32);
             text = Font.CreateDynamicFontFromOSFont(new[] { "Bahnschrift", "Segoe UI", "Arial" }, 16);
-            Huge = Style(display, 92, FontStyle.Normal, TextAnchor.UpperLeft);
+            // Titulares y números grandes en peso fino, como en los shooters actuales.
+            light = Font.CreateDynamicFontFromOSFont(new[] { "Bahnschrift Light Condensed", "Bahnschrift SemiLight Condensed", "Bahnschrift Light", "Segoe UI Light", "Arial" }, 48);
+            Huge = Style(light, 96, FontStyle.Normal, TextAnchor.UpperLeft);
             Title = Style(display, 46, FontStyle.Normal, TextAnchor.UpperLeft);
             Heading = Style(display, 26, FontStyle.Normal, TextAnchor.UpperLeft);
-            Big = Style(display, 54, FontStyle.Normal, TextAnchor.MiddleRight);
+            Big = Style(light, 64, FontStyle.Normal, TextAnchor.MiddleRight);
             Label = Style(display, 15, FontStyle.Normal, TextAnchor.UpperLeft);
             Body = Style(text, 18, FontStyle.Normal, TextAnchor.UpperLeft);
             Body.wordWrap = true;
@@ -133,6 +136,151 @@ namespace Frente.Game
             }
             t.Apply();
             return t;
+        }
+
+        // ---- formas: esquinas redondeadas, chaflán, píldora y halo ---------------
+        // Texturas pequeñas generadas al vuelo y dibujadas en nueve trozos (GUIStyle.border): la esquina no se deforma.
+
+        private static readonly int[] Radii = { 2, 3, 4, 6, 8, 10, 12, 16 };
+        private static readonly Dictionary<int, GUIStyle> shapes = new Dictionary<int, GUIStyle>();
+        private static Texture2D glow;
+
+        private static GUIStyle Shape(int kind, int radius)
+        {
+            int key = kind * 100 + radius;
+            GUIStyle st;
+            if (shapes.TryGetValue(key, out st) && st.normal.background != null) return st;
+            int size = radius * 2 + 4;
+            Texture2D t = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            t.wrapMode = TextureWrapMode.Clamp;
+            t.filterMode = FilterMode.Bilinear;
+            Color[] px = new Color[size * size];
+            float half = size / 2f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float cx = x + 0.5f, cy = y + 0.5f;
+                    float a;
+                    if (kind == 2)
+                    {
+                        // Chaflán: esquina superior izquierda e inferior derecha cortadas en diagonal.
+                        float yd = size - cy; // de arriba abajo
+                        float d1 = (cx + yd) - (radius + 1f);
+                        float d2 = ((size - cx) + cy) - (radius + 1f);
+                        a = Mathf.Clamp01(Mathf.Min(d1, d2) / 1.4f + 0.5f);
+                        a *= Mathf.Clamp01(Mathf.Min(Mathf.Min(cx, size - cx), Mathf.Min(cy, size - cy)) - 0.5f);
+                    }
+                    else
+                    {
+                        // Distancia al rectángulo redondeado (borde de 1 px fuera).
+                        float qx = Mathf.Max(Mathf.Abs(cx - half) - (half - 1f - radius), 0f);
+                        float qy = Mathf.Max(Mathf.Abs(cy - half) - (half - 1f - radius), 0f);
+                        float d = Mathf.Sqrt(qx * qx + qy * qy) - radius;
+                        a = Mathf.Clamp01(0.5f - d);
+                        if (kind == 1) a *= Mathf.Clamp01(d + 1.7f); // solo el anillo
+                    }
+                    px[y * size + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            t.SetPixels(px);
+            t.Apply();
+            st = new GUIStyle();
+            st.normal.background = t;
+            int b = radius + 2;
+            st.border = new RectOffset(b, b, b, b);
+            shapes[key] = st;
+            return st;
+        }
+
+        private static int Radius(Rect r, float wanted)
+        {
+            float max = Mathf.Min(r.width, r.height) / 2f;
+            int best = Radii[0];
+            foreach (int k in Radii)
+            {
+                if (k <= wanted + 0.01f && k <= max) best = k;
+            }
+            return best;
+        }
+
+        private static void DrawShape(Rect r, Color c, GUIStyle st)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            Color before = GUI.color;
+            GUI.color = new Color(c.r, c.g, c.b, c.a * before.a);
+            GUI.Label(r, "", st);
+            GUI.color = before;
+        }
+
+        /// <summary>Rectángulo de esquinas redondeadas.</summary>
+        public static void Round(Rect r, Color c, float radius = 8f)
+        {
+            DrawShape(r, c, Shape(0, Radius(r, radius)));
+        }
+
+        /// <summary>Contorno fino redondeado.</summary>
+        public static void Outline(Rect r, Color c, float radius = 8f)
+        {
+            DrawShape(r, c, Shape(1, Radius(r, radius)));
+        }
+
+        /// <summary>Forma con dos esquinas cortadas en diagonal, para la acción principal.</summary>
+        public static void Chamfer(Rect r, Color c, float cut = 12f)
+        {
+            DrawShape(r, c, Shape(2, Radius(r, cut)));
+        }
+
+        /// <summary>Píldora: tan redondeada como permita su alto.</summary>
+        public static void Pill(Rect r, Color c)
+        {
+            Round(r, c, r.height / 2f);
+        }
+
+        /// <summary>Halo radial suave, para iluminar por detrás al soldado o un objetivo.</summary>
+        public static void Glow(Rect r, Color c)
+        {
+            if (glow == null)
+            {
+                const int n = 96;
+                glow = new Texture2D(n, n, TextureFormat.RGBA32, false);
+                glow.wrapMode = TextureWrapMode.Clamp;
+                glow.filterMode = FilterMode.Bilinear;
+                Color[] px = new Color[n * n];
+                for (int y = 0; y < n; y++)
+                {
+                    for (int x = 0; x < n; x++)
+                    {
+                        float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
+                        float d = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
+                        px[y * n + x] = new Color(1f, 1f, 1f, d * d * d);
+                    }
+                }
+                glow.SetPixels(px);
+                glow.Apply();
+            }
+            Color before = GUI.color;
+            GUI.color = new Color(c.r, c.g, c.b, c.a * before.a);
+            GUI.DrawTexture(r, glow);
+            GUI.color = before;
+        }
+
+        /// <summary>Panel de cristal: oscuro translúcido, esquinas suaves, contorno claro y un brillo fino arriba.</summary>
+        public static void Glass(Rect r, float radius = 12f, float alpha = 0.72f)
+        {
+            Round(r, new Color(0.055f, 0.06f, 0.065f, alpha), radius);
+            Outline(r, new Color(1f, 1f, 1f, 0.1f), radius);
+            Fill(new Rect(r.x + radius, r.y + 1f, r.width - radius * 2f, 1f), new Color(1f, 1f, 1f, 0.08f));
+        }
+
+        /// <summary>Degradado oscuro desde arriba, para despegar la barra superior sin una franja maciza.</summary>
+        public static void FadeDown(Rect area, float alpha)
+        {
+            Color before = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, alpha * before.a);
+            if (fadeUp == null) fadeUp = Ramp(false);
+            GUI.DrawTextureWithTexCoords(area, fadeUp, new Rect(0f, 1f, 1f, -1f));
+            GUI.color = before;
         }
 
         /// <summary>Retrato de clase o silueta de arma renderizados en Blender (Resources/UI). Null si no hay.</summary>
@@ -280,9 +428,7 @@ namespace Frente.Game
 
         public static void Panel(Rect r)
         {
-            Fill(r, Ink);
-            Frame(r, Line, 1f);
-            Corners(r, LineStrong, 8f, 1f);
+            Glass(r, 12f, 0.8f);
         }
 
         /// <summary>Cabecera de bloque: rótulo en mayúsculas condensadas con una raya fina que llega al borde.</summary>
@@ -301,8 +447,8 @@ namespace Frente.Game
             string k = key.ToUpperInvariant();
             float w = Mathf.Max(height, KeyCap.CalcSize(new GUIContent(k)).x + 12f);
             Rect r = new Rect(x, y, w, height);
-            Fill(r, new Color(1f, 1f, 1f, 0.1f));
-            Frame(r, new Color(1f, 1f, 1f, 0.35f), 1f);
+            Round(r, new Color(1f, 1f, 1f, 0.12f), 4f);
+            Outline(r, new Color(1f, 1f, 1f, 0.32f), 4f);
             Text(r, k, KeyCap, Paper);
             return w;
         }
@@ -356,10 +502,9 @@ namespace Frente.Game
         {
             bool over = r.Contains(Event.current.mousePosition) && GUI.enabled;
             if (over) hoveredNow = label + r.y;
-            Color back = selected ? Paper : over ? new Color(1f, 1f, 1f, 0.13f) : new Color(0.06f, 0.065f, 0.062f, 0.78f);
-            Fill(r, back);
-            if (!selected) Frame(r, over ? LineStrong : Line, 1f);
-            if (over && !selected) Fill(new Rect(r.x, r.yMax - 2f, r.width, 2f), Accent);
+            Color back = selected ? Paper : over ? new Color(1f, 1f, 1f, 0.14f) : new Color(0.07f, 0.075f, 0.08f, 0.7f);
+            Round(r, back, 8f);
+            if (!selected) Outline(r, over ? new Color(1f, 1f, 1f, 0.3f) : new Color(1f, 1f, 1f, 0.09f), 8f);
             GUIStyle s = style ?? Body;
             Color ink = pending ? Pending : selected ? new Color(0.06f, 0.06f, 0.058f) : over ? Color.white : Paper;
             if (!GUI.enabled) ink = new Color(ink.r, ink.g, ink.b, 0.4f);
@@ -381,8 +526,8 @@ namespace Frente.Game
             bool over = r.Contains(Event.current.mousePosition) && GUI.enabled;
             if (over) hoveredNow = label + r.y;
             Color fill = !GUI.enabled ? new Color(0.4f, 0.38f, 0.34f, 0.8f) : over ? new Color(1f, 0.72f, 0.3f) : Accent;
-            Fill(r, fill);
-            Fill(new Rect(r.x, r.yMax - 3f, r.width, 3f), new Color(0f, 0f, 0f, 0.25f));
+            if (over && GUI.enabled) Glow(new Rect(r.x - 30f, r.y - 30f, r.width + 60f, r.height + 60f), new Color(1f, 0.65f, 0.2f, 0.35f));
+            Chamfer(r, fill, 14f);
             Color ink = new Color(0.05f, 0.045f, 0.04f);
             Plain(new Rect(r.x + 20f, r.y, r.width - 40f, r.height), label.ToUpperInvariant(), Mid(Heading), ink);
             if (!string.IsNullOrEmpty(key))
@@ -390,7 +535,7 @@ namespace Frente.Game
                 string k = key.ToUpperInvariant();
                 float w = Mathf.Max(26f, KeyCap.CalcSize(new GUIContent(k)).x + 14f);
                 Rect kr = new Rect(r.xMax - w - 14f, r.y + r.height / 2f - 12f, w, 24f);
-                Frame(kr, new Color(0f, 0f, 0f, 0.55f), 1.5f);
+                Outline(kr, new Color(0f, 0f, 0f, 0.6f), 4f);
                 Plain(kr, k, KeyCap, ink);
             }
             bool pressed = GUI.Button(r, "", GUIStyle.none);
@@ -404,9 +549,11 @@ namespace Frente.Game
             bool over = r.Contains(Event.current.mousePosition) && GUI.enabled;
             if (over) hoveredNow = label + r.x;
             Color ink = selected ? Color.white : over ? Paper : PaperDim;
+            Rect pill = new Rect(r.x + 2f, r.y + r.height / 2f - 18f, r.width - 4f, 36f);
+            if (selected) Pill(pill, new Color(1f, 1f, 1f, 0.13f));
+            else if (over) Pill(pill, new Color(1f, 1f, 1f, 0.06f));
             Text(r, label.ToUpperInvariant(), Mid(CenterLabel()), ink);
-            if (selected) Fill(new Rect(r.x + 8f, r.yMax - 3f, r.width - 16f, 3f), Accent);
-            else if (over) Fill(new Rect(r.x + 8f, r.yMax - 1f, r.width - 16f, 1f), LineStrong);
+            if (selected) Pill(new Rect(r.center.x - 9f, pill.yMax + 5f, 18f, 4f), Accent);
             bool pressed = GUI.Button(r, "", GUIStyle.none);
             if (pressed && !selected) PlayClick();
             return pressed;
@@ -434,8 +581,8 @@ namespace Frente.Game
         {
             bool over = r.Contains(Event.current.mousePosition) && GUI.enabled;
             if (over) hoveredNow = label + r.y;
-            Fill(r, over ? new Color(1f, 1f, 1f, 0.08f) : new Color(0.06f, 0.065f, 0.062f, 0.7f));
-            Fill(new Rect(r.x, r.yMax - 1f, r.width, 1f), over ? LineStrong : Line);
+            Round(r, over ? new Color(1f, 1f, 1f, 0.1f) : new Color(0.07f, 0.075f, 0.08f, 0.66f), 8f);
+            Outline(r, over ? new Color(1f, 1f, 1f, 0.22f) : new Color(1f, 1f, 1f, 0.07f), 8f);
             Color ink = GUI.enabled ? PaperDim : new Color(PaperDim.r, PaperDim.g, PaperDim.b, 0.3f);
             Text(new Rect(r.x + 14f, r.y, r.width * 0.45f, r.height), label, Mid(Small), ink);
             float vx = r.x + r.width * 0.45f;
@@ -456,21 +603,21 @@ namespace Frente.Game
         private static bool Arrow(Rect r, string glyph)
         {
             bool over = r.Contains(Event.current.mousePosition) && GUI.enabled;
-            if (over) Fill(r, new Color(1f, 1f, 1f, 0.12f));
+            if (over) Round(r, new Color(1f, 1f, 1f, 0.14f), 6f);
             Text(r, glyph, Mid(CenterLabel()), over ? Accent : Paper);
             return GUI.Button(r, "", GUIStyle.none);
         }
 
         public static float Slider(Rect r, string label, float value, float min, float max, string shown)
         {
-            Fill(r, new Color(0.06f, 0.065f, 0.062f, 0.7f));
-            Fill(new Rect(r.x, r.yMax - 1f, r.width, 1f), Line);
+            Round(r, new Color(0.07f, 0.075f, 0.08f, 0.66f), 8f);
+            Outline(r, new Color(1f, 1f, 1f, 0.07f), 8f);
             Text(new Rect(r.x + 14f, r.y, r.width * 0.45f, r.height), label, Mid(Small), PaperDim);
             Rect bar = new Rect(r.x + r.width * 0.45f, r.y + r.height / 2f - 2f, r.width * 0.42f, 4f);
-            Fill(bar, new Color(1f, 1f, 1f, 0.14f));
+            Pill(bar, new Color(1f, 1f, 1f, 0.14f));
             float t = Mathf.InverseLerp(min, max, value);
-            Fill(new Rect(bar.x, bar.y, bar.width * t, bar.height), Accent);
-            Fill(new Rect(bar.x + bar.width * t - 3f, bar.y - 7f, 6f, 18f), Paper);
+            if (t > 0.01f) Pill(new Rect(bar.x, bar.y, Mathf.Max(4f, bar.width * t), bar.height), Accent);
+            Round(new Rect(bar.x + bar.width * t - 8f, bar.y - 6f, 16f, 16f), Paper, 8f);
             Text(new Rect(bar.xMax + 8f, r.y, r.xMax - bar.xMax - 14f, r.height), shown, RightMid(Small), Paper);
             Rect hit = new Rect(bar.x - 6f, r.y, bar.width + 12f, r.height);
             Event e = Event.current;
@@ -516,8 +663,9 @@ namespace Frente.Game
         /// <summary>Barra fina, para salud, aliento o progreso.</summary>
         public static void Bar(Rect r, float value, Color color)
         {
-            Fill(r, new Color(1f, 1f, 1f, 0.12f));
-            Fill(new Rect(r.x, r.y, r.width * Mathf.Clamp01(value), r.height), color);
+            Pill(r, new Color(1f, 1f, 1f, 0.13f));
+            float w = r.width * Mathf.Clamp01(value);
+            if (w >= 1f) Pill(new Rect(r.x, r.y, Mathf.Max(w, r.height), r.height), color);
         }
 
         /// <summary>Barra en tramos (cargadores, refuerzos): n celdas, las llenas en color.</summary>
@@ -527,7 +675,7 @@ namespace Frente.Game
             float gap = 3f;
             float w = (r.width - gap * (total - 1)) / total;
             for (int i = 0; i < total; i++)
-                Fill(new Rect(r.x + i * (w + gap), r.y, w, r.height), i < filled ? color : new Color(1f, 1f, 1f, 0.14f));
+                Pill(new Rect(r.x + i * (w + gap), r.y, w, r.height), i < filled ? color : new Color(1f, 1f, 1f, 0.14f));
         }
     }
 

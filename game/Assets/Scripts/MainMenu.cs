@@ -143,8 +143,7 @@ namespace Frente.Game
         /// <summary>Barra superior: marca, pestañas con Q y E a los lados y la placa del soldado a la derecha.</summary>
         private void TopBar(float width)
         {
-            Look.Fill(new Rect(0f, 0f, width, 84f), new Color(0.03f, 0.033f, 0.032f, 0.82f));
-            Look.Fill(new Rect(0f, 84f, width, 1f), Look.Line);
+            Look.FadeDown(new Rect(0f, 0f, width, 150f), 0.95f);
             Look.Text(new Rect(48f, 18f, 260f, 50f), "FRENTE <color=#F5A133>1936</color>", Look.Title, Look.Paper);
             float x = 320f;
             Look.Key(x, 31f, "Q");
@@ -177,7 +176,6 @@ namespace Frente.Game
         private void BottomBar(float width, float height)
         {
             float y = height - 40f;
-            Look.Fill(new Rect(0f, y - 10f, width, 1f), Look.Line);
             float x = 48f;
             if (page != Page.Home) x += Look.Hint(x, y, "Esc", "Atrás");
             else x += Look.Hint(x, y, "Intro", "Partida rápida");
@@ -220,6 +218,7 @@ namespace Frente.Game
             Rect figure = new Rect(width - heroW - 40f, 92f, heroW, heroH);
             if (figure.x > 740f)
             {
+                Look.Glow(new Rect(figure.x - figure.width * 0.4f, figure.y + figure.height * 0.02f, figure.width * 1.8f, figure.height * 0.95f), new Color(1f, 0.72f, 0.42f, 0.22f));
                 Look.Image(figure, Look.Icon("Heroes/" + Records.ClassNames[shown]), Color.white);
                 Look.FadeUp(new Rect(figure.x - 120f, height - 330f, width - figure.x + 120f, 330f), 1f);
                 float nx = figure.x - 140f;
@@ -232,8 +231,8 @@ namespace Frente.Game
                     Rect ic = new Rect(nx + i * 52f, height - 100f, 46f, 46f);
                     bool on = ic.Contains(Event.current.mousePosition);
                     if (on) over = i;
-                    Look.Fill(ic, i == shown ? new Color(1f, 1f, 1f, 0.16f) : new Color(0f, 0f, 0f, 0.4f));
-                    Look.Frame(ic, i == shown ? Look.Accent : Look.Line, 1f);
+                    Look.Round(ic, i == shown ? new Color(1f, 1f, 1f, 0.16f) : new Color(0f, 0f, 0f, 0.4f), 23f);
+                    Look.Outline(ic, i == shown ? Look.Accent : new Color(1f, 1f, 1f, 0.12f), 23f);
                     Look.Image(new Rect(ic.x + 5f, ic.y + 5f, 36f, 36f), Look.Icon("Iconos/" + Records.ClassNames[i]), i == shown ? Color.white : new Color(1f, 1f, 1f, 0.6f));
                 }
                 if (Event.current.type == EventType.Repaint) previewClass = over;
@@ -241,10 +240,10 @@ namespace Frente.Game
 
             // Partida rápida.
             Rect hero = new Rect(60f, 130f, 640f, 300f);
-            Look.Fill(hero, new Color(0.03f, 0.033f, 0.032f, 0.72f));
-            Look.Corners(hero, Look.LineStrong, 14f, 2f);
-            Look.Fill(new Rect(hero.x, hero.y, 4f, hero.height), Look.Accent);
-            Look.Text(new Rect(hero.x + 32f, hero.y + 26f, 400f, 20f), "PARTIDA RÁPIDA", Look.Label, Look.Gold);
+            Look.Glow(new Rect(hero.x - 160f, hero.y - 160f, 520f, 420f), new Color(1f, 0.6f, 0.2f, 0.14f));
+            Look.Glass(hero, 16f, 0.74f);
+            Look.Pill(new Rect(hero.x + 30f, hero.y + 22f, 132f, 26f), new Color(0.96f, 0.63f, 0.2f, 0.16f));
+            Look.Text(new Rect(hero.x + 30f, hero.y + 22f, 132f, 26f), "PARTIDA RÁPIDA", Look.Mid(CenterLabelM()), Look.Gold);
             string mapName = quick == null ? "Sin escenarios" : GameSession.MapName(quick);
             // El nombre va en una sola línea: si no cabe a tamaño completo, se reduce lo justo.
             string bigName = mapName.ToUpperInvariant();
@@ -308,6 +307,13 @@ namespace Frente.Game
         }
 
         private int previewClass = -1;
+        private GUIStyle centerLabelM;
+
+        private GUIStyle CenterLabelM()
+        {
+            if (centerLabelM == null) centerLabelM = new GUIStyle(Look.Label) { alignment = TextAnchor.MiddleCenter, fontSize = 13 };
+            return centerLabelM;
+        }
 
         private GUIStyle heroStyle;
         private string heroText;
@@ -324,9 +330,9 @@ namespace Frente.Game
         private static bool Tile(Rect r, string title, string line)
         {
             bool over = r.Contains(Event.current.mousePosition);
-            Look.Fill(r, over ? new Color(0.12f, 0.125f, 0.12f, 0.9f) : new Color(0.03f, 0.033f, 0.032f, 0.72f));
-            Look.Frame(r, over ? Look.LineStrong : Look.Line, 1f);
-            if (over) Look.Fill(new Rect(r.x, r.yMax - 2f, r.width, 2f), Look.Accent);
+            if (over) Look.Glow(new Rect(r.x - 40f, r.y - 40f, r.width + 80f, r.height + 80f), new Color(1f, 0.65f, 0.25f, 0.12f));
+            Look.Glass(r, 14f, over ? 0.86f : 0.7f);
+            if (over) Look.Outline(r, new Color(0.96f, 0.63f, 0.2f, 0.7f), 14f);
             Look.Text(new Rect(r.x + 16f, r.y + 14f, r.width - 24f, 30f), title.ToUpperInvariant(), Look.Heading, over ? Color.white : Look.Paper);
             Look.Text(new Rect(r.x + 16f, r.y + 50f, r.width - 28f, 44f), line, Look.Small, Look.PaperDim);
             Look.Text(new Rect(r.xMax - 30f, r.y + 12f, 20f, 30f), "›", Look.Heading, over ? Look.Accent : Look.PaperDim);
