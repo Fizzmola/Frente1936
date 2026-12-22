@@ -16,7 +16,13 @@ Salidas, relativas a la raíz:
     docs/evidence/p2-soldados/render_perfil.png
     docs/evidence/p2-soldados/render_tres_cuartos.png
     docs/evidence/p2-soldados/render_pose_t.png
+    docs/evidence/p2-soldados/render_casco_variante.png
     docs/evidence/p2-soldados/generacion.json
+
+Casco: por defecto, cúpula baja y ala ancha y plana (decisión visual del
+usuario). Con `--casco-alto` detrás de la raíz (o CASCO_ALTO = True) se
+exporta en su lugar la variante de ala corta y cúpula más alta. Las dos se
+comparan siempre en render_casco_variante.png.
 
 Convenciones: metros, Z arriba en Blender, el soldado mira hacia -Y y su
 izquierda es +X. Pose de reposo del rig: T. Los clips son "en el sitio"
@@ -33,6 +39,9 @@ import bpy
 from mathutils import Euler, Matrix, Quaternion, Vector
 
 FPS = 30
+
+# Variante de casco seleccionable; apagada por defecto.
+CASCO_ALTO = False
 
 # ---------------------------------------------------------------------------
 # Proporciones (varón adulto de 1,76 m sin casco; ~7,6 cabezas)
@@ -195,7 +204,24 @@ class MeshBuilder:
                 self.mats.append(mat)
 
 
-def build_soldier_mesh():
+def add_helmet(m, w, alto):
+    if not alto:
+        # Por defecto: cúpula baja y ala ancha y plana. Forma elegida por el usuario; no cambiarla.
+        m.ellipsoid((0, -0.004, 1.698), (0.108, 0.124, 0.098), w, "Casco", seg=12, rings=5, zmin=0.0)
+        m.loft([
+            ((0, -0.004, 1.688), 0.132, 0.148, w),
+            ((0, -0.004, 1.700), 0.128, 0.144, w),
+        ], 12, mats=["Casco"])
+    else:
+        # Variante: cúpula más alta que baja hasta las sienes y ala corta, apenas un reborde.
+        m.ellipsoid((0, -0.006, 1.676), (0.101, 0.118, 0.128), w, "Casco", seg=12, rings=6, zmin=0.0)
+        m.loft([
+            ((0, -0.006, 1.669), 0.113, 0.131, w),
+            ((0, -0.006, 1.681), 0.108, 0.126, w),
+        ], 12, mats=["Casco"])
+
+
+def build_soldier_mesh(casco_alto=False):
     m = MeshBuilder()
     H = {"Hips": 1}
     # Tronco: de la entrepierna al cuello. Guerrera por encima de la cadera.
@@ -236,12 +262,8 @@ def build_soldier_mesh():
     for s in (1, -1):
         m.box((0.079 * s, -0.008, 1.64), (0.018, 0.035, 0.05), hd, "Piel")       # orejas
     m.box((0, 0.045, 1.66), (0.15, 0.06, 0.09), hd, "Pelo")                      # nuca
-    # Casco de acero genérico, diseño propio: cúpula baja con ala corta.
-    m.ellipsoid((0, -0.004, 1.698), (0.108, 0.124, 0.098), hd, "Casco", seg=12, rings=5, zmin=0.0)
-    m.loft([
-        ((0, -0.004, 1.688), 0.132, 0.148, hd),
-        ((0, -0.004, 1.700), 0.128, 0.144, hd),
-    ], 12, mats=["Casco"])
+    # Casco de acero genérico, diseño propio (ver add_helmet).
+    add_helmet(m, hd, casco_alto)
 
     for side, s in (("Left", 1.0), ("Right", -1.0)):
         UL, LL, FT, TO = side + "UpperLeg", side + "LowerLeg", side + "Foot", side + "Toes"
@@ -344,9 +366,9 @@ def build_armature():
     return arm_obj
 
 
-def build_mesh_object(arm_obj, mats):
-    mb = build_soldier_mesh()
-    me = bpy.data.meshes.new("SoldadoMalla")
+def build_mesh_object(arm_obj, mats, casco_alto=False, name="SoldadoReferencia"):
+    mb = build_soldier_mesh(casco_alto)
+    me = bpy.data.meshes.new(name + "Malla")
     me.from_pydata(mb.verts, [], mb.faces)
     me.update()
     for name in MATERIAL_ORDER:
@@ -359,7 +381,7 @@ def build_mesh_object(arm_obj, mats):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(me)
     bm.free()
-    obj = bpy.data.objects.new("SoldadoReferencia", me)
+    obj = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(obj)
     groups = {n: obj.vertex_groups.new(name=n) for n in BONE_ORDER}
     for vi, w in enumerate(mb.weights):
@@ -594,6 +616,44 @@ def aim(cam, yaw_deg, dist=6.4, height=1.0, target_z=0.9):
     cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
 
 
+def render_helmet_choice(scene, cam, arm_obj, mesh_obj, mats, casco_alto, ev, root):
+    """Dos primeros planos en tres cuartos unidos en una imagen; la variante no se guarda."""
+    import tempfile
+    import numpy as np
+    other = build_mesh_object(arm_obj, mats, not casco_alto, name="SoldadoCascoComparacion")
+    w, h = 700, 800
+    old = (scene.render.resolution_x, scene.render.resolution_y)
+    scene.render.resolution_x, scene.render.resolution_y = w, h
+    aim(cam, 35, dist=3.0, height=1.75, target_z=1.42)
+    tmp = tempfile.mkdtemp(prefix="casco_")
+    panels = []
+    # Orden fijo: por defecto (ala ancha) a la izquierda, variante alta a la derecha.
+    for alto in (False, True):
+        show = other if alto != casco_alto else mesh_obj
+        hide = mesh_obj if show is other else other
+        show.hide_render, hide.hide_render = False, True
+        path = os.path.join(tmp, "casco_%d.png" % alto)
+        scene.render.filepath = path
+        bpy.ops.render.render(write_still=True)
+        img = bpy.data.images.load(path)
+        px = np.empty(w * h * 4, dtype=np.float32)
+        img.pixels.foreach_get(px)
+        panels.append(px.reshape((h, w, 4)))
+        bpy.data.images.remove(img)
+    sheet = np.concatenate(panels, axis=1)
+    out_img = bpy.data.images.new("casco_variante", w * 2, h, alpha=True)
+    out_img.pixels.foreach_set(sheet.ravel())
+    out = os.path.join(ev, "render_casco_variante.png")
+    out_img.save_render(out, scene=scene)
+    bpy.data.images.remove(out_img)
+    me = other.data
+    bpy.data.objects.remove(other)
+    bpy.data.meshes.remove(me)
+    mesh_obj.hide_render = False
+    scene.render.resolution_x, scene.render.resolution_y = old
+    return os.path.relpath(out, root).replace("\\", "/")
+
+
 # ---------------------------------------------------------------------------
 def triangle_count(obj):
     me = obj.data
@@ -603,6 +663,8 @@ def triangle_count(obj):
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    casco_alto = CASCO_ALTO or "--casco-alto" in argv
+    argv = [a for a in argv if a != "--casco-alto"]
     root = os.path.abspath(argv[0] if argv else os.getcwd())
     blend_path = os.path.join(root, "art", "soldados", "SoldadoReferencia.blend")
     fbx_path = os.path.join(root, "game", "Assets", "Art", "Soldados", "SoldadoReferencia.fbx")
@@ -618,7 +680,7 @@ def main():
 
     mats = make_materials()
     arm_obj = build_armature()
-    mesh_obj = build_mesh_object(arm_obj, mats)
+    mesh_obj = build_mesh_object(arm_obj, mats, casco_alto)
 
     actions = []
     for name, frames, fn, cyclic in CLIPS:
@@ -675,6 +737,8 @@ def main():
         scene.render.filepath = out
         bpy.ops.render.render(write_still=True)
         renders[label] = os.path.relpath(out, root).replace("\\", "/")
+    # Comparación de cascos: izquierda, el que se exporta por defecto; derecha, la variante.
+    renders["casco_variante"] = render_helmet_choice(scene, cam, arm_obj, mesh_obj, mats, casco_alto, ev, root)
     # Pose de reposo del rig (T) para revisar el esqueleto.
     arm_obj.animation_data.action = None
     for pb in arm_obj.pose.bones:
@@ -698,6 +762,7 @@ def main():
         "blender": bpy.app.version_string,
         "triangulos": tris,
         "vertices": len(mesh_obj.data.vertices),
+        "casco": "alto (variante)" if casco_alto else "ala ancha (por defecto)",
         "materiales": MATERIAL_ORDER,
         "altura_m": round(max(c.z for c in coords) - min(c.z for c in coords), 4),
         "anchura_brazos_m": round(max(c.x for c in coords) - min(c.x for c in coords), 4),

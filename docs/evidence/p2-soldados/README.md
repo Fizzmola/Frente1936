@@ -13,7 +13,7 @@ Fecha: 22-12-2026. Worktree `C:\Users\34659\Documents\Frente1936-p2-soldados`, r
 - **Inventario:** [RECURSOS.md](RECURSOS.md). En `game/Assets` no había personajes, rigs, animaciones ni avatares. Los soldados del juego se construyen por código en `BattlefieldView.CreateFigure`, y ningún script espera nombres de huesos. Se registran las licencias de todo lo que hay y del recurso nuevo.
 - **Diseño:** modelo original, sin recursos externos.
   - **Uniforme:** guerrera caqui, bombacho, polainas, botas, correaje en Y, cartucheras, cantimplora, morral, macuto y manta.
-  - **Casco:** cúpula genérica con ala corta, sin insignias.
+  - **Casco:** cúpula baja con ala ancha y plana, sin insignias. La forma la decidió el usuario. Hay una variante seleccionable, descrita más abajo.
   - **Paleta:** la de `BattlefieldView.Dress`.
 - **Proporciones:** humanas realistas, unas 7,6 cabezas.
   - Altura: 1,76 m sin casco y 1,796 m con casco.
@@ -53,6 +53,15 @@ Fecha: 22-12-2026. Worktree `C:\Users\34659\Documents\Frente1936-p2-soldados`, r
 - **Hebilla del barboquejo.** Era un cubo de 1,2 cm que flotaba delante del cuello. Se ha quitado.
 - **Resultado:** 1.498 triángulos (antes, 1.510). Se regeneraron el `.blend`, el FBX, los renders y la hoja de clips, y la validación vuelve a dar CORRECTO.
 
+## Variante de casco (apagada por defecto)
+
+- **Por defecto:** el FBX y el `.blend` llevan el casco de cúpula baja y ala ancha y plana. No se ha cambiado su forma.
+- **Variante:** `add_helmet(..., alto=True)` en `tools/blender/soldado_referencia.py` genera un casco de cúpula más alta (0,128 m frente a 0,098 m) y ala corta (reborde de 0,113 × 0,131 m frente a 0,132 × 0,148 m).
+- **Cómo se activa:** pon `CASCO_ALTO = True` en el script, o añade `--casco-alto` detrás de la raíz:
+  `blender.exe -b --factory-startup -P tools/blender/soldado_referencia.py -- . --casco-alto`
+  Con la variante, el modelo tiene 1.522 triángulos y 855 vértices; se probó generándolo en una carpeta temporal. Después hay que volver a pasar `hoja_clips_soldado.py` y `validar_soldado.py`.
+- **Para elegir:** [render_casco_variante.png](render_casco_variante.png) compara los dos cascos en primer plano y en tres cuartos: a la izquierda el de por defecto y a la derecha la variante. El script lo genera siempre; la variante solo se usa para ese render y no se guarda en el `.blend` ni en el FBX.
+
 ## Rutas exactas
 
 | Archivo | Ruta |
@@ -63,6 +72,7 @@ Fecha: 22-12-2026. Worktree `C:\Users\34659\Documents\Frente1936-p2-soldados`, r
 | Render perfil | `C:\Users\34659\Documents\Frente1936-p2-soldados\docs\evidence\p2-soldados\render_perfil.png` |
 | Render tres cuartos | `C:\Users\34659\Documents\Frente1936-p2-soldados\docs\evidence\p2-soldados\render_tres_cuartos.png` |
 | Render pose T | `C:\Users\34659\Documents\Frente1936-p2-soldados\docs\evidence\p2-soldados\render_pose_t.png` |
+| Comparación de cascos | `C:\Users\34659\Documents\Frente1936-p2-soldados\docs\evidence\p2-soldados\render_casco_variante.png` |
 | Hoja de clips | `C:\Users\34659\Documents\Frente1936-p2-soldados\docs\evidence\p2-soldados\hoja_clips.png` |
 | Datos de generación / validación | `generacion.json`, `validacion.json` en esta carpeta |
 

@@ -2,6 +2,7 @@
   "blender": "5.3.1",
   "triangulos": 1498,
   "vertices": 843,
+  "casco": "ala ancha (por defecto)",
   "materiales": [
     "Guerrera",
     "Pantalon",
@@ -74,6 +75,7 @@
       "frente": "docs/evidence/p2-soldados/render_frente.png",
       "perfil": "docs/evidence/p2-soldados/render_perfil.png",
       "tres_cuartos": "docs/evidence/p2-soldados/render_tres_cuartos.png",
+      "casco_variante": "docs/evidence/p2-soldados/render_casco_variante.png",
       "pose_t": "docs/evidence/p2-soldados/render_pose_t.png"
     }
   }

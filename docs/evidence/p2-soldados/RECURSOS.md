@@ -66,6 +66,6 @@ Licencias según `docs/ASSET_LICENSES.md`. No se han vuelto a verificar en líne
 
 - **Uniforme:** guerrera caqui, bombacho, polainas de tela, botas y correaje en Y con cartucheras.
 - **Equipo:** cantimplora, morral, macuto y manta enrollada.
-- **Casco:** cúpula baja de acero con ala corta. Es una forma genérica dibujada para este proyecto, no copia de un modelo concreto.
+- **Casco:** cúpula baja de acero con ala ancha y plana. La variante opcional tiene cúpula alta y ala corta (`render_casco_variante.png`). Es una forma genérica dibujada para este proyecto, no copia de un modelo concreto.
 - **Sin símbolos:** no lleva insignias, emblemas ni símbolos políticos.
 - **Uso:** es una referencia estilizada, no una reconstrucción documentada de un uniforme concreto de 1936.

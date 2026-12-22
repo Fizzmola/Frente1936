@@ -2,7 +2,7 @@
   "fbx": "game/Assets/Art/Soldados/SoldadoReferencia.fbx",
   "blender": "5.3.1",
   "armadura": "Soldado",
-  "malla": "SoldadoReferencia",
+  "malla": "Pelo",
   "huesos": {
     "Hips": null,
     "Spine": "Hips",
@@ -50,7 +50,7 @@
       1.0,
       1.0
     ],
-    "SoldadoReferencia": [
+    "Pelo": [
       1.0,
       1.0,
       1.0
