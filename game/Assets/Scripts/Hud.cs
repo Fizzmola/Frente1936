@@ -1474,10 +1474,12 @@ namespace Frente.Game
         private static float[] Raw(Weapon w)
         {
             int interval = w.PlayerIntervalTicks > 0 ? w.PlayerIntervalTicks : w.IntervalTicks;
+            // Las automáticas se comparan por su cadencia real (disparos por minuto).
+            float rate = w.Automatic() && w.Rpm > 0.0 ? (float)(w.Rpm / (Simulation.TicksPerSecond * 60.0)) : 1f / Mathf.Max(1, interval);
             return new[]
             {
                 (float)(w.DamageMax * w.Pellets),
-                1f / Mathf.Max(1, interval),
+                rate,
                 (float)w.Range,
                 1f / ((float)w.Spread + 0.004f),
             };

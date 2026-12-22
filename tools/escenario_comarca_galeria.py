@@ -85,6 +85,35 @@ def medidas():
 
 
 M = medidas()
+COLISIONES = os.path.join(RAIZ, "game", "Assets", "Resources", "Galeria", "colisiones_edificios.txt")
+
+
+def paredes_modelos():
+    """Paredes reales de cada modelo (Unity: Frente 1936 > Galería > Generar colisiones de edificios)."""
+    p = {}
+    if not os.path.exists(COLISIONES):
+        return p
+    with open(COLISIONES, encoding="utf-8") as f:
+        for linea in f:
+            c = linea.strip().split("|")
+            if c[0] == "P" and len(c) == 7:
+                p.setdefault(c[1], []).append((c[2] == "1",) + tuple(float(v) for v in c[3:7]))
+    return p
+
+
+PAREDES = paredes_modelos()
+
+
+def paredes_de(clave, x0, y0, a, f, giro):
+    """Paredes del modelo giradas (antihorario, como la vista) y puestas en el centro de su huella."""
+    cx, cy = x0 + a / 2, y0 + f / 2
+    k = int(giro) // 90 % 4
+    for alto, px0, py0, px1, py1 in PAREDES.get(clave, []):
+        pts = [(px0, py0), (px1, py1)]
+        for _ in range(k):
+            pts = [(-y, x) for x, y in pts]
+        xs, ys = [q[0] for q in pts], [q[1] for q in pts]
+        yield alto, round(cx + min(xs), 2), round(cy + min(ys), 2), round(max(xs) - min(xs), 2), round(max(ys) - min(ys), 2)
 piezas = []  # (orden, clave, x0, y0, ancho, fondo, giro)
 calles = []  # (ax, ay, bx, by, ancho, tipo, union_inicio, union_fin)
 
@@ -622,7 +651,7 @@ def escribir(usados, traseras):
     w("map Comarca de la galería")
     w("about Mapa grande de pruebas, 440 x 300 m: pueblo de %d edificios con calle mayor que se tuerce" % nedif)
     w("about hasta la Plaza, caminos a la estación, la era en su altozano, la huerta junto al arroyo y la masada.")
-    w("about Los edificios son macizos: se ven, tapan y protegen, pero no se entra.")
+    w("about Se entra en las casas por sus puertas, en los patios, corrales y pasadizos; las paredes salen de los modelos.")
     w("feature Calle mayor sinuosa, callejas y callejones entre corrales")
     w("feature Plaza mayor con iglesia, ayuntamiento con soportales y fuente")
     w("feature Era en un altozano, huerta con molino junto al arroyo y estación con vía")
@@ -649,8 +678,16 @@ def escribir(usados, traseras):
         w("street %g %g %g %g %g %s" % (ax, ay, bx, by, ancho, tipo))
     w("")
     w("# Modelos de la galería: orden clave x y ancho fondo giro (fachada: 0 sur, 90 este, 180 norte, 270 oeste).")
+    paredes = []
     for orden, clave, x0, y0, a, f, giro in piezas:
-        w("%s %s %g %g %g %g %d" % (orden, clave, x0, y0, a, f, giro))
+        hueco = orden == "edificio" and clave in PAREDES
+        w("%s %s %g %g %g %g %d%s" % (orden, clave, x0, y0, a, f, giro, " hueco" if hueco else ""))
+        if hueco:
+            paredes.extend(paredes_de(clave, x0, y0, a, f, giro))
+    w("")
+    w("# Paredes reales de los edificios huecos, sacadas de sus modelos: se entra por puertas, patios y pasadizos.")
+    for alto, x, y, a, f in paredes:
+        w("%s %g %g %g %g" % ("pared" if alto else "pared_baja", x, y, a, f))
     w("")
     w("# Tapias de los corrales traseros (muro alto de 0,5 m con puerta).")
     for t in tapias:
@@ -677,6 +714,10 @@ def escribir(usados, traseras):
     w("camera Plaza 210 149 1.7 90 0")
     w("camera General 220 4 120 0 40")
     w("")
+    w("squadsize 8")
+    w("squad officer support rifle rifle assault medic engineer sniper")
+    w("squadvariant officer rifle support rifle assault medic engineer rifle")
+    w("squadvariant officer sniper rifle support assault medic rifle engineer")
     w("mode conquest")
     w("minutes 20")
     w("force 0 32 200")

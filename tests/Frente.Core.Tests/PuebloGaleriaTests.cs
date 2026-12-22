@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using Frente.Core;
@@ -33,9 +33,61 @@ namespace Frente.Core.Tests
             World world = s.CreateWorld();
             foreach (Dressing d in buildings)
             {
+                if (d.Hollow)
+                {
+                    // Hueco: sus paredes reales (sin dibujo propio) están en el mundo, dentro de la huella.
+                    Assert.Contains(world.Obstacles, o => o.Unseen && o.Tall && o.X0 >= d.X0 - 1.0 && o.X1 <= d.X1 + 1.0 && o.Y0 >= d.Y0 - 1.0 && o.Y1 <= d.Y1 + 1.0);
+                    continue;
+                }
                 Assert.Contains(world.Obstacles, o => o.Tall && o.X0 == d.X0 && o.Y0 == d.Y0 && o.X1 == d.X1 && o.Y1 == d.Y1);
                 Assert.True(world.Collides((d.X0 + d.X1) / 2.0, (d.Y0 + d.Y1) / 2.0), d.Kind + " no es macizo");
             }
+        }
+
+        /// <summary>
+        /// Las casas de la comarca se pueden pisar por dentro: desde la calle, a pasos de 0,25 m y con el cuerpo del
+        /// núcleo, se llega a un punto a más de 1,5 m de dentro de la fachada en casi todas.
+        /// </summary>
+        [Fact]
+        public void HousesCanBeEnteredFromTheStreet()
+        {
+            Scenario s = Load("comarca_galeria");
+            World world = s.CreateWorld();
+            int casas = 0, entran = 0;
+            var cerradas = new System.Collections.Generic.List<string>();
+            foreach (Dressing d in s.Dresses.Where(d => d.Kind.StartsWith("edificio:Casas__casa_") && d.Hollow))
+            {
+                casas++;
+                const double step = 0.25, margin = 3.0;
+                double x0 = d.X0 - margin, y0 = d.Y0 - margin;
+                int nx = (int)((d.X1 - d.X0 + 2 * margin) / step), ny = (int)((d.Y1 - d.Y0 + 2 * margin) / step);
+                bool[] seen = new bool[nx * ny];
+                var queue = new System.Collections.Generic.Queue<int>();
+                for (int i = 0; i < nx; i++)
+                    foreach (int j in new[] { 0, ny - 1 })
+                    {
+                        int c = j * nx + i;
+                        if (!seen[c] && !world.Collides(x0 + (i + 0.5) * step, y0 + (j + 0.5) * step)) { seen[c] = true; queue.Enqueue(c); }
+                    }
+                bool inside = false;
+                while (queue.Count > 0 && !inside)
+                {
+                    int c = queue.Dequeue();
+                    int i = c % nx, j = c / nx;
+                    double x = x0 + (i + 0.5) * step, y = y0 + (j + 0.5) * step;
+                    if (x > d.X0 + 1.5 && x < d.X1 - 1.5 && y > d.Y0 + 1.5 && y < d.Y1 - 1.5) inside = true;
+                    foreach (int k in new[] { c - 1, c + 1, c - nx, c + nx })
+                    {
+                        if (k < 0 || k >= seen.Length || seen[k] || (k % nx == 0 && i == nx - 1) || (i == 0 && k == c - 1)) continue;
+                        if (world.Collides(x0 + (k % nx + 0.5) * step, y0 + (k / nx + 0.5) * step)) continue;
+                        seen[k] = true;
+                        queue.Enqueue(k);
+                    }
+                }
+                if (inside) entran++; else if (!cerradas.Contains(d.Kind)) cerradas.Add(d.Kind);
+            }
+            Assert.True(casas >= 100, "casas huecas: " + casas);
+            Assert.True(entran >= casas * 0.8, entran + " de " + casas + " casas se pueden pisar; cerradas: " + string.Join(", ", cerradas));
         }
 
         [Theory]

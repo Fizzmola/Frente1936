@@ -497,8 +497,11 @@ namespace Frente.Game
         {
             World world = session.Sim.World;
             double nearest = 1.0;
+            double bx0 = System.Math.Min(from.x, to.x) - 0.3, bx1 = System.Math.Max(from.x, to.x) + 0.3;
+            double by0 = world.Height - System.Math.Max(from.z, to.z) - 0.3, by1 = world.Height - System.Math.Min(from.z, to.z) + 0.3;
             foreach (Obstacle o in world.Obstacles)
             {
+                if (o.X1 < bx0 || o.X0 > bx1 || o.Y1 < by0 || o.Y0 > by1) continue;
                 if (o.Open || (!o.Tall && to.y > 1.2f)) continue;
                 nearest = System.Math.Min(nearest, o.Enter(from.x, world.Height - from.z, to.x, world.Height - to.z, 0.25));
             }

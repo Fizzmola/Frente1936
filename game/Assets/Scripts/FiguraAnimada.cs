@@ -313,8 +313,17 @@ namespace Frente.Game
                 else if (s.LastShotTick != ultimoDisparo)
                 {
                     string shot = s.Intent.Aim ? fam.DisparoMira : fam.DisparoCadera;
-                    string bolt = !fam.Automatica && fam.Accion != null && s.Rounds > 0 ? fam.Accion : null;
-                    TorsoUnico(shot, -1f, bolt);
+                    Frente.Core.Weapon w = s.Weapon;
+                    int ticks = w == null ? 30 : w.PlayerIntervalTicks > 0 ? w.PlayerIntervalTicks : w.IntervalTicks;
+                    bool rafaga = w != null && w.Automatic();
+                    // Cerrojo, palanca o corredera solo en las armas que se accionan a mano entre tiro y tiro: el
+                    // semiautomático y la recortada ya no hacen el gesto del cerrojo de su familia.
+                    string bolt = !fam.Automatica && !rafaga && ticks >= 10 && fam.Accion != null && s.Rounds > 0 ? fam.Accion : null;
+                    // En ráfaga el golpe dura lo que va de un disparo al siguiente: antes el clip volvía a empezar
+                    // cada 0,1 s y el torso quedaba clavado en el primer fotograma.
+                    float seconds = rafaga && w.Rpm > 0.0 ? Mathf.Max(0.07f, (float)(60.0 / w.Rpm)) : -1f;
+                    if (rafaga && torso == shot && t < torsoHasta) torsoHasta = Time.time + seconds;
+                    else TorsoUnico(shot, seconds, bolt);
                 }
                 else if (s.SwitchTick != ultimoCambio && fam.Sacar != null)
                 {

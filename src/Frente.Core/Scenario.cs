@@ -131,6 +131,8 @@ namespace Frente.Core
         public readonly double X1;
         public readonly double Y1;
         public readonly double Turn;
+        /// <summary>Edificio de la galería hueco: sin muro macizo; sus paredes reales van como 'wall' y 'cover'.</summary>
+        public bool Hollow;
 
         public Dressing(string kind, double x0, double y0, double x1, double y1, double turn)
         {
@@ -528,13 +530,23 @@ namespace Frente.Core
                 // arbolado): se dibuja y se puede pisar o atravesar.
                 // Edificio de la galería (Resources/Galeria/Edificios/<clave>): el núcleo lo trata como un muro alto
                 // macizo sobre su huella; la vista pone encima el modelo de Blender, girado 0, 90, 180 o 270 grados.
+                // 'hueco' al final: se entra; las paredes del modelo vienen aparte como 'wall' y 'cover'.
+                bool hollow = order.Equals("edificio") && w.Length == 8 && w[7].Equals("hueco");
+                if (hollow) Array.Resize(ref w, 7);
                 if (w.Length < 6 || w.Length > 7 || !Numbers(w, 2, 5) || At(w, 4) <= 0 || At(w, 5) <= 0)
-                    return "se esperaba: " + order + " clave x y ancho fondo [giro]";
-                double giro = w.Length == 7 ? At(w, 6) : 0.0;
+                    return "se esperaba: " + order + " clave x y ancho fondo [giro] [hueco]";
+                double giro = w.Length >= 7 ? At(w, 6) : 0.0;
                 if (double.IsNaN(giro) || Math.Abs(giro % 90.0) > 1e-6) return "el giro de un " + order + " va de 90 en 90 grados";
                 double x0 = At(w, 2), y0 = At(w, 3), x1 = x0 + At(w, 4), y1 = y0 + At(w, 5);
-                if (order.Equals("edificio")) Pieces.Add(new Obstacle(x0, y0, x1, y1, true));
-                Dresses.Add(new Dressing(order + ":" + w[1], x0, y0, x1, y1, giro));
+                if (order.Equals("edificio") && !hollow) Pieces.Add(new Obstacle(x0, y0, x1, y1, true));
+                Dresses.Add(new Dressing(order + ":" + w[1], x0, y0, x1, y1, giro) { Hollow = hollow });
+                return "";
+            }
+            if (order.Equals("pared") || order.Equals("pared_baja"))
+            {
+                // Paredes reales de un edificio hueco (sacadas de su modelo): colisión y vista, sin dibujo propio.
+                if (!Numbers(w, 1, 4) || At(w, 3) <= 0 || At(w, 4) <= 0) return "se esperaba: " + order + " x y ancho alto";
+                Pieces.Add(new Obstacle(At(w, 1), At(w, 2), At(w, 1) + At(w, 3), At(w, 2) + At(w, 4), order.Equals("pared")) { Unseen = true });
                 return "";
             }
             if (order.Equals("wall") || order.Equals("cover"))
@@ -584,6 +596,7 @@ namespace Frente.Core
                 return "";
             }
             if (order.Equals("weapon")) return ReadWeapon(w);
+            if (order.Equals("firemode")) return ReadFireMode(w);
             if (order.Equals("fieldkits") && w.Length == 1) { Config.FieldKits = true; return ""; }
             if (order.Equals("pistols") && w.Length == 1)
             {
@@ -895,6 +908,41 @@ namespace Frente.Core
             o.Append(" ").Append(Plain(g.FalloffKeep)).Append("\n");
         }
 
+        /// <summary>firemode bando clase weapon|sidearm modo ppm ticks_jugador: solo si el arma no usa la regla antigua.</summary>
+        private static void WriteFireMode(System.Text.StringBuilder o, string slot, int side, int kind, Weapon g)
+        {
+            if (g == null || (g.Mode < 0 && g.Rpm <= 0.0 && g.PlayerIntervalTicks <= 0)) return;
+            o.Append("firemode ").Append(side).Append(" ").Append(Arsenal.Classes[kind]).Append(" ").Append(slot);
+            o.Append(" ").Append(g.Mode < 0 ? "regla" : g.Mode == 1 ? "auto" : "semi");
+            o.Append(" ").Append(Plain(g.Rpm)).Append(" ").Append(g.PlayerIntervalTicks).Append("\n");
+        }
+
+        private string ReadFireMode(string[] w)
+        {
+            const string usage = "se esperaba: firemode 0|1|both clase weapon|sidearm auto|semi|regla ppm ticks_jugador";
+            if (w.Length != 7) return usage;
+            bool both = w[1].Equals("both");
+            if (!both && !w[1].Equals("0") && !w[1].Equals("1")) return "bando desconocido: " + w[1];
+            int kind = Kind(w[2]);
+            if (kind < 0) return "clase desconocida: " + w[2];
+            bool sidearm = w[3].Equals("sidearm");
+            if (!sidearm && !w[3].Equals("weapon")) return usage;
+            int mode = w[4].Equals("auto") ? 1 : w[4].Equals("semi") ? 0 : w[4].Equals("regla") ? -1 : -2;
+            if (mode < -1) return usage;
+            double rpm = At(w, 5), ticks = At(w, 6);
+            if (!(rpm >= 0.0) || rpm > 2000.0 || !(ticks >= 0.0) || ticks > 200.0) return "cadencia imposible";
+            for (int side = 0; side < 2; side++)
+            {
+                if (!both && !w[1].Equals(side == 0 ? "0" : "1")) continue;
+                Weapon g = sidearm ? Config.Arsenal.GetSidearm(side, kind) : Config.Arsenal.Get(side, kind);
+                if (g == null) return "firemode sin arma declarada";
+                g.Mode = mode;
+                g.Rpm = rpm;
+                g.PlayerIntervalTicks = (int)ticks;
+            }
+            return "";
+        }
+
         private static void WriteWeapon(System.Text.StringBuilder o, string order, int side, int kind, Weapon g)
         {
             o.Append(order).Append(" ").Append(side).Append(" ").Append(Arsenal.Classes[kind]).Append(" ");
@@ -1102,7 +1150,7 @@ namespace Frente.Core
                 geometry.AddRange(WaterSegments(o, false));
                 if (Mirror)
                 {
-                    Obstacle reflected = new Obstacle(Width - o.X1, Height - o.Y1, Width - o.X0, Height - o.Y0, o.Tall) { Water = o.Water };
+                    Obstacle reflected = new Obstacle(Width - o.X1, Height - o.Y1, Width - o.X0, Height - o.Y0, o.Tall) { Water = o.Water, Unseen = o.Unseen };
                     geometry.AddRange(WaterSegments(reflected, true));
                 }
             }
@@ -1232,7 +1280,7 @@ namespace Frente.Core
         {
             if (!water.Water)
             {
-                yield return new Obstacle(water.X0, water.Y0, water.X1, water.Y1, water.Tall);
+                yield return new Obstacle(water.X0, water.Y0, water.X1, water.Y1, water.Tall) { Unseen = water.Unseen };
                 yield break;
             }
             double width = Width;
@@ -1326,7 +1374,8 @@ namespace Frente.Core
                 {
                     // El edificio lleva consigo su muro: se escribe como tal y el muro se omite más abajo.
                     o.Append(d.Kind.Substring(0, 8)).Append(" ").Append(d.Kind.Substring(9)).Append(" ").Append(Plain(d.X0)).Append(" ").Append(Plain(d.Y0)).Append(" ");
-                    o.Append(Plain(d.X1 - d.X0)).Append(" ").Append(Plain(d.Y1 - d.Y0)).Append(" ").Append(Plain(d.Turn)).Append("\n");
+                    o.Append(Plain(d.X1 - d.X0)).Append(" ").Append(Plain(d.Y1 - d.Y0)).Append(" ").Append(Plain(d.Turn));
+                    o.Append(d.Hollow ? " hueco\n" : "\n");
                     continue;
                 }
                 o.Append("dress ").Append(d.Kind).Append(" ").Append(Plain(d.X0)).Append(" ").Append(Plain(d.Y0)).Append(" ").Append(Plain(d.X1 - d.X0)).Append(" ").Append(Plain(d.Y1 - d.Y0));
@@ -1344,7 +1393,7 @@ namespace Frente.Core
             foreach (Obstacle p in s.Pieces)
             {
                 if (p.Tall && s.Dresses.Exists(d => d.Kind.StartsWith("edificio:") && d.X0 == p.X0 && d.Y0 == p.Y0 && d.X1 == p.X1 && d.Y1 == p.Y1)) continue;
-                o.Append(p.Water ? "water " : p.Tall ? "wall " : "cover ").Append(Plain(p.X0)).Append(" ").Append(Plain(p.Y0)).Append(" ");
+                o.Append(p.Unseen ? (p.Tall ? "pared " : "pared_baja ") : p.Water ? "water " : p.Tall ? "wall " : "cover ").Append(Plain(p.X0)).Append(" ").Append(Plain(p.Y0)).Append(" ");
                 o.Append(Plain(p.X1 - p.X0)).Append(" ").Append(Plain(p.Y1 - p.Y0)).Append("\n");
             }
             foreach (Sector q in s.Sectors)
@@ -1376,6 +1425,8 @@ namespace Frente.Core
                     WriteWeapon(o, "sidearm", side, kind, c.Arsenal.GetSidearm(side, kind));
                     WriteHandling(o, "weapon", side, kind, c.Arsenal.Get(side, kind));
                     WriteHandling(o, "sidearm", side, kind, c.Arsenal.GetSidearm(side, kind));
+                    WriteFireMode(o, "weapon", side, kind, c.Arsenal.Get(side, kind));
+                    WriteFireMode(o, "sidearm", side, kind, c.Arsenal.GetSidearm(side, kind));
                 }
             }
             o.Append(c.Offensive ? "mode offensive attacker " + c.Attacker : c.Training ? "mode training" : "mode conquest").Append("\n");

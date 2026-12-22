@@ -21,13 +21,89 @@ namespace Frente.Game
             GameObject model;
             if (galeriaModels.TryGetValue(clave, out model)) return model;
             model = Resources.Load<GameObject>("Galeria/Edificios/" + clave);
+            if (model != null) model = SinHojas(clave, model);
             galeriaModels[clave] = model;
             return model;
+        }
+
+        private Dictionary<string, List<Bounds>> galeriaHojas;
+        private Transform galeriaPlantillas;
+
+        /// <summary>
+        /// Copia del modelo sin las hojas de puerta (colisiones_edificios.txt, líneas H): el núcleo deja pasar por
+        /// esos huecos y la vista tiene que enseñarlos abiertos. Se hace una vez por modelo y sirve de plantilla.
+        /// </summary>
+        private GameObject SinHojas(string clave, GameObject prefab)
+        {
+            if (galeriaHojas == null)
+            {
+                galeriaHojas = new Dictionary<string, List<Bounds>>();
+                TextAsset t = Resources.Load<TextAsset>("Galeria/colisiones_edificios");
+                if (t != null)
+                    foreach (string linea in t.text.Split('\n'))
+                    {
+                        string[] p = linea.Trim().Split('|');
+                        if (p.Length != 8 || p[0] != "H") continue;
+                        float[] f = new float[6];
+                        bool ok = true;
+                        for (int i = 0; i < 6; i++)
+                            ok &= float.TryParse(p[2 + i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out f[i]);
+                        if (!ok) continue;
+                        Bounds caja = new Bounds();
+                        caja.SetMinMax(new Vector3(f[0], f[1], f[2]) - Vector3.one * 0.03f, new Vector3(f[3], f[4], f[5]) + Vector3.one * 0.03f);
+                        List<Bounds> l;
+                        if (!galeriaHojas.TryGetValue(p[1], out l)) galeriaHojas[p[1]] = l = new List<Bounds>();
+                        l.Add(caja);
+                    }
+            }
+            List<Bounds> hojas;
+            if (!galeriaHojas.TryGetValue(clave, out hojas)) return prefab;
+            if (galeriaPlantillas == null)
+            {
+                GameObject h = new GameObject("Plantillas de la galería");
+                h.transform.SetParent(root.transform, false);
+                h.SetActive(false);
+                galeriaPlantillas = h.transform;
+            }
+            GameObject copia = Instantiate(prefab, galeriaPlantillas);
+            copia.name = prefab.name;
+            Transform raiz = copia.transform;
+            foreach (MeshFilter mf in copia.GetComponentsInChildren<MeshFilter>(true))
+            {
+                Mesh m = mf.sharedMesh;
+                if (m == null || !m.isReadable) continue;
+                Vector3[] v = m.vertices;
+                Vector3[] local = new Vector3[v.Length];
+                for (int i = 0; i < v.Length; i++) local[i] = raiz.InverseTransformPoint(mf.transform.TransformPoint(v[i]));
+                Mesh nueva = Instantiate(m);
+                bool cambia = false;
+                for (int sub = 0; sub < m.subMeshCount; sub++)
+                {
+                    int[] tri = m.GetTriangles(sub);
+                    List<int> quedan = new List<int>(tri.Length);
+                    for (int i = 0; i + 2 < tri.Length; i += 3)
+                    {
+                        Vector3 c = (local[tri[i]] + local[tri[i + 1]] + local[tri[i + 2]]) / 3f;
+                        bool dentro = false;
+                        foreach (Bounds caja in hojas) if (caja.Contains(c)) { dentro = true; break; }
+                        if (dentro) { cambia = true; continue; }
+                        quedan.Add(tri[i]); quedan.Add(tri[i + 1]); quedan.Add(tri[i + 2]);
+                    }
+                    nueva.SetTriangles(quedan, sub);
+                }
+                if (!cambia) { Destroy(nueva); continue; }
+                mf.sharedMesh = nueva;
+                MeshCollider mc = mf.GetComponent<MeshCollider>();
+                if (mc != null) mc.sharedMesh = nueva;
+            }
+            return copia;
         }
 
         /// <summary>El muro macizo de un edificio de la galería no se dibuja: lo cubre su modelo.</summary>
         private bool DrawnByGaleria(Obstacle o)
         {
+            // Paredes reales de un edificio hueco: las dibuja su modelo.
+            if (o.Unseen) return true;
             if (!o.Tall) return false;
             foreach (Dressing d in session.Scenario.Dresses)
             {

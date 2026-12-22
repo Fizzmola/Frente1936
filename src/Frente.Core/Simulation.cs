@@ -1326,7 +1326,19 @@ namespace Frente.Core
         {
             Weapon weapon = shooter.Weapon;
             int interval = weapon.IntervalTicks + (int)(rng.NextDouble() * Math.Min(8, weapon.IntervalTicks));
-            if (shooter.ControllerId != Soldier.AiController && weapon.PlayerIntervalTicks > 0) interval = weapon.PlayerIntervalTicks;
+            if (shooter.ControllerId != Soldier.AiController)
+            {
+                // El jugador dispara a la cadencia del arma, sin la pausa al azar de la IA: con el gatillo pisado
+                // una automática suena seguida. Las cadencias que no caen en ticks enteros alternan sin estado.
+                interval = weapon.PlayerIntervalTicks > 0 ? weapon.PlayerIntervalTicks : weapon.IntervalTicks;
+                if (weapon.Automatic() && weapon.Rpm > 0.0)
+                {
+                    double ticks = TicksPerSecond * 60.0 / weapon.Rpm;
+                    int whole = (int)Math.Floor(ticks);
+                    double phase = (Tick * 0.6180339887498949) % 1.0;
+                    interval = Math.Max(1, whole + (ticks - whole > phase ? 1 : 0));
+                }
+            }
             shooter.NextShotTick = Tick + interval;
             shooter.LastShotTick = Tick;
             Metrics.Shots++;
@@ -1381,7 +1393,7 @@ namespace Frente.Core
                 if (pellet == 0)
                 {
                     perception.Hear(shooter, Soldiers, Tick);
-                    double reach = victim != null ? nearest : GroundReach(shooter, World.Reach(shooter.X, shooter.Y, ux, uy, scoped ? maxRange : 90.0));
+                    double reach = victim != null ? nearest : GroundReach(shooter, World.Reach(shooter.X, shooter.Y, ux, uy, scoped ? maxRange : 90.0), ux, uy);
                     Events.Add(new GameEvent(Tick, GameEvent.Shot, shooter.Id, -1, shooter.X + ux * reach, shooter.Y + uy * reach));
                 }
                 if (victim == null) continue;

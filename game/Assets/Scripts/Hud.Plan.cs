@@ -78,8 +78,12 @@ namespace Frente.Game
             if (GameSession.MediterraneanVillage(session.Scenario))
                 foreach (StreetSegment street in world.Streets)
                     if (street.Area == "exterior") Look.PlanStreet(street, v.Area.x, v.Area.y, v.K);
+            // Los edificios huecos de la galería salen por su huella: sus miles de paredes no caben en el plano.
+            foreach (Dressing d in session.Scenario.Dresses)
+                if (d.Hollow) Look.Fill(new Rect(v.X(d.X0), v.Y(d.Y0), Mathf.Max(minimum, (float)(d.X1 - d.X0) * v.K), Mathf.Max(minimum, (float)(d.Y1 - d.Y0) * v.K)), PlanTall);
             foreach (Obstacle o in world.Obstacles)
             {
+                if (o.Unseen) continue;
                 if (o.Open && !o.PedestrianOnly) continue;
                 Color tone = o.Water ? PlanWater : o.PedestrianOnly ? PlanBridge : o.Tall ? PlanTall : PlanLow;
                 Look.Fill(new Rect(v.X(o.X0), v.Y(o.Y0), Mathf.Max(minimum, (float)(o.X1 - o.X0) * v.K), Mathf.Max(minimum, (float)(o.Y1 - o.Y0) * v.K)), tone);

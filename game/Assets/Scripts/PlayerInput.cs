@@ -49,6 +49,7 @@ namespace Frente.Game
         public int Gadget { get; private set; }
         /// <summary>Modo de disparo de las armas automáticas: tiro a tiro (B lo alterna).</summary>
         public bool SemiAuto { get; private set; }
+        private Frente.Core.Weapon modeWeapon;
 
         /// <summary>Herramienta de cada ranura según la clase, la misma regla para todas: 3 es la cura, 4 la herramienta de la clase.</summary>
         public static string GadgetName(Simulation sim, Soldier s, int slot)
@@ -199,6 +200,12 @@ namespace Frente.Game
                 }
             }
             else if (Keys.Down(Act.VehicleCamera)) rig.ToggleView();
+            // Cada arma empieza en su modo: un tiro a tiro elegido con otra arma no frena la ametralladora.
+            if (me != null && me.Weapon != modeWeapon)
+            {
+                modeWeapon = me.Weapon;
+                SemiAuto = false;
+            }
             if (Keys.Down(Act.FireMode) && me != null)
             {
                 if (me.Weapon.Automatic())

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace Frente.Core
 {
@@ -88,11 +88,22 @@ namespace Frente.Core
                 && height <= feet + BodyHeight(target.Crouched, target.Prone) + BodyHeightMargin;
         }
 
-        /// <summary>Hasta dónde llega en planta una bala que baja: donde toca el suelo bajo el tirador.</summary>
-        private double GroundReach(Soldier shooter, double reach)
+        /// <summary>
+        /// Hasta dónde llega en planta la bala del jugador: donde su recta corta el relieve. Antes se suponía el
+        /// suelo plano a la altura del tirador y, cuesta abajo, el impacto se quedaba corto; cuesta arriba, al revés.
+        /// </summary>
+        private double GroundReach(Soldier shooter, double reach, double ux, double uy)
         {
-            if (shooter.ControllerId == Soldier.AiController || !shooter.Intent.HasAimSlope || shooter.Intent.AimSlope >= 0.0) return reach;
-            return Math.Min(reach, EyeHeight(shooter.Crouched, shooter.Prone) / -shooter.Intent.AimSlope);
+            if (shooter.ControllerId == Soldier.AiController || !shooter.Intent.HasAimSlope) return reach;
+            double start = World.Ground(shooter.X, shooter.Y) + EyeHeight(shooter.Crouched, shooter.Prone);
+            const double step = 0.5;
+            for (double d = step; d < reach; d += step)
+            {
+                double x = shooter.X + ux * d, y = shooter.Y + uy * d;
+                if (x < 0.0 || y < 0.0 || x > World.Width || y > World.Height) return d;
+                if (start + shooter.Intent.AimSlope * d <= World.Ground(x, y)) return d;
+            }
+            return reach;
         }
     }
 }

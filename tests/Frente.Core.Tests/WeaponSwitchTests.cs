@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using Frente.Core;
 using Xunit;
 
@@ -96,15 +96,44 @@ namespace Frente.Core.Tests
             Assert.True(sim.AssignController(me.Id, 1));
             int loaded = me.Rounds;
             Intent held = new Intent { Fire = true, LookX = 1.0 };
-            for (int tick = 0; tick < 13; tick++)
+            // 500 disparos por minuto: 2,4 ticks por disparo, sin pausas al azar mientras se pisa el gatillo.
+            int last = loaded;
+            for (int tick = 0; tick < 24; tick++)
             {
                 Press(sim, me, held);
-                Assert.Equal(loaded - 1 - tick / 4, me.Rounds);
+                Assert.True(last - me.Rounds <= 1, "dos disparos en un tick");
+                last = me.Rounds;
             }
+            int fired = loaded - me.Rounds;
+            Assert.InRange(fired, 9, 11);
 
             Intent released = new Intent { LookX = 1.0 };
             for (int tick = 0; tick < 8; tick++) Press(sim, me, released);
-            Assert.Equal(loaded - 4, me.Rounds);
+            Assert.Equal(loaded - fired, me.Rounds);
+        }
+
+        /// <summary>Ametralladoras y subfusiles disparan en ráfaga a su cadencia real; escopetas, fusiles y pistolas, tiro a tiro.</summary>
+        [Fact]
+        public void EachLongWeaponHasItsRealFireMode()
+        {
+            Arsenal a = new Arsenal();
+            int autos = 0;
+            for (int side = 0; side < 2; side++)
+                for (int kind = 0; kind < Arsenal.Classes.Length; kind++)
+                    for (int v = 0; v < a.LongCount(side, kind); v++)
+                    {
+                        Weapon w = a.Long(side, kind, v);
+                        bool burst = w.Name.Contains("ametrallador") || w.Name.Contains("Ametrallador") || w.Name.Contains("Subfusil");
+                        Assert.True(w.Mode >= 0, w.Name + " sin modo de disparo");
+                        Assert.Equal(burst, w.Automatic());
+                        if (burst)
+                        {
+                            autos++;
+                            Assert.InRange(w.Rpm, 400.0, 800.0);
+                        }
+                    }
+            Assert.True(autos >= 10);
+            Assert.False(Weapon.Pistol().Automatic());
         }
 
         [Fact]

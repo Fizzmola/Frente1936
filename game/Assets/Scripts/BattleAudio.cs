@@ -362,6 +362,18 @@ namespace Frente.Game
                     if (++farInWindow > FarVoices) return;
                     scale *= 0.7f;
                 }
+                // Cada arma suena por lo que es, no por la familia del modelo que la representa: escopetas como
+                // escopeta, ráfagas de subfusil como subfusil, ametralladoras y fusiles ametralladores como tal.
+                Weapon gun = who.Weapon;
+                if (!gun.Sidearm)
+                {
+                    bool burst = gun.Automatic();
+                    if (gun.Pellets > 1) { alternative = true; model = Gunsmith.Shotgun; }
+                    else if (burst && gun.Name.Contains("Subfusil")) { alternative = false; clip = smg; }
+                    else if (burst) { alternative = false; clip = heavy; }
+                    else if (gun.Name.Contains("palanca")) { alternative = true; model = Gunsmith.LeverCarbine; }
+                    else if (alternative) { alternative = false; clip = gun.Name.Contains("Carabina") || gun.Name.Contains("Mosquetón") ? carbine : rifle; }
+                }
                 if (alternative && model == Gunsmith.Shotgun) clip = ShotTake(shotgunNear, shotgunFar, carbine, close, e.Tick);
                 else if (alternative) clip = ShotTake(leverNear, leverFar, carbine, close, e.Tick);
                 else if (clip == rifle) clip = ShotTake(rifleNear, rifleFar, rifle, close, e.Tick);
@@ -372,8 +384,11 @@ namespace Frente.Game
                 // Tu disparo, delante de todo y sin espacializar.
                 if (e.A == me && !quiet) Own(clip, 1f);
                 else At(clip, at, scale);
-                bool boltAction = !who.Weapon.Sidearm && (model == Gunsmith.Mauser || model == Gunsmith.Mosin || model == Gunsmith.Mosqueton || model == Gunsmith.ScopedRifle);
-                bool rifleman = !who.Weapon.Sidearm && (model == Gunsmith.Mauser || model == Gunsmith.Mosin);
+                int cadence = gun.PlayerIntervalTicks > 0 && e.A == me ? gun.PlayerIntervalTicks : gun.IntervalTicks;
+                bool handCycled = !gun.Automatic() && cadence >= 10 && gun.Pellets <= 1 || gun.Name.Contains("corredera");
+                if (!handCycled) alternative = false;
+                bool boltAction = handCycled && !who.Weapon.Sidearm && (model == Gunsmith.Mauser || model == Gunsmith.Mosin || model == Gunsmith.Mosqueton || model == Gunsmith.ScopedRifle);
+                bool rifleman = handCycled && !who.Weapon.Sidearm && (model == Gunsmith.Mauser || model == Gunsmith.Mosin);
                 if (alternative && boltOpen != null && boltClose != null)
                 {
                     // F03-040: Gunsmith.Work lleva la corredera o la palanca atrás hasta 0,37 s y la cierra a 0,62 s.

@@ -50,7 +50,7 @@ namespace Frente.Core.Tests
                 if (shot < 0 && sim.Metrics.Shots > 0) shot = sim.Tick;
                 if (entry < 0 && sim.Soldiers.Any(s => s.Alive && s.Side == 0 && era.Contains(s.X, s.Y))) entry = sim.Tick;
             }
-            Assert.True(shot >= 0 && entry >= 0);
+            Assert.True(shot >= 0 && entry >= 0, "disparo " + shot + " entrada " + entry);
             Assert.True(shot < entry, "primer disparo en " + shot + ", entrada del ataque en " + entry);
         }
 

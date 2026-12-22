@@ -543,6 +543,8 @@ namespace Frente.Game
             foreach (House hs in world.Houses) houseWalls.AddRange(hs.Walls());
             foreach (Obstacle o in world.Obstacles)
             {
+                // Paredes sacadas de los modelos de la galería: las dibuja el propio modelo.
+                if (o.Unseen) continue;
                 // Los muros de las casas huecas se dibujan con House(): la misma planta que el núcleo.
                 if (o.Tall && IsHouseWall(o, houseWalls)) continue;
                 // P3: la escalera, la cadiera y la fuente vienen con su pieza de Blender.
@@ -1679,7 +1681,7 @@ namespace Frente.Game
             Material cobbleA = Paint(new Color(0.46f, 0.44f, 0.4f));
             Material cobbleB = Paint(new Color(0.38f, 0.36f, 0.33f));
             List<Obstacle> houses = new List<Obstacle>();
-            foreach (Obstacle o in world.Obstacles) if (o.Tall && !IsBarricadeBody(world, o) && !IsBreakableBody(world, o)) houses.Add(o);
+            foreach (Obstacle o in world.Obstacles) if (o.Tall && !o.Unseen && !IsBarricadeBody(world, o) && !IsBreakableBody(world, o)) houses.Add(o);
             HashSet<long> used = new HashSet<long>();
             int count = 0;
             for (int i = 0; i < houses.Count && count < maxTiles; i++)

@@ -1,0 +1,217 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using UnityEditor;
+using UnityEngine;
+
+namespace Frente.Editor
+{
+    /// <summary>
+    /// Paredes reales de los edificios de la galería para el núcleo. Corta cada modelo a 0,5, 1,0 y 1,5 m sobre su
+    /// base, marca en una rejilla de 0,25 m lo que corta, quita las hojas de puerta y une las casillas en
+    /// rectángulos. Así se entra por las puertas, en los patios, corrales y pasadizos que el modelo deja abiertos.
+    /// Escribe Resources/Galeria/colisiones_edificios.txt:
+    ///   P|clave|alto(1)/bajo(0)|x0|y0|x1|y1   pared en metros del escenario respecto al centro del modelo, sin girar
+    ///   H|clave|x0|y0|z0|x1|y1|z1            caja de una hoja de puerta en el espacio del modelo: la vista la quita
+    /// </summary>
+    public static class ColisionesGaleria
+    {
+        private const string Carpeta = "Assets/Resources/Galeria/Edificios";
+        private const string Salida = "Assets/Resources/Galeria/colisiones_edificios.txt";
+        private const float Celda = 0.25f;
+        private static readonly float[] Cortes = { 0.5f, 1.0f, 1.5f };
+
+        [MenuItem("Frente 1936/Galería/Generar colisiones de edificios")]
+        public static void Generar()
+        {
+            CultureInfo inv = CultureInfo.InvariantCulture;
+            StringBuilder o = new StringBuilder();
+            o.Append("# Generado por ColisionesGaleria.Generar: no editar a mano.\n");
+            List<string> rutas = new List<string>();
+            foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { Carpeta })) rutas.Add(AssetDatabase.GUIDToAssetPath(guid));
+            rutas.Sort(System.StringComparer.Ordinal);
+            int total = 0;
+            foreach (string ruta in rutas)
+            {
+                string clave = Path.GetFileNameWithoutExtension(ruta);
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ruta);
+                if (prefab == null) continue;
+                GameObject g = Object.Instantiate(prefab);
+                try
+                {
+                    total += Modelo(clave, g, o, inv);
+                }
+                finally
+                {
+                    Object.DestroyImmediate(g);
+                }
+            }
+            File.WriteAllText(Salida, o.ToString(), new UTF8Encoding(false));
+            AssetDatabase.ImportAsset(Salida);
+            Debug.Log("Frente 1936: colisiones de " + rutas.Count + " modelos, " + total + " paredes.");
+        }
+
+        private struct Tri { public Vector3 A, B, C; public int Comp; }
+
+        private static int Modelo(string clave, GameObject g, StringBuilder o, CultureInfo inv)
+        {
+            Transform root = g.transform;
+            Renderer[] renderers = g.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0) return 0;
+            Bounds b = renderers[0].bounds;
+            foreach (Renderer r in renderers) b.Encapsulate(r.bounds);
+
+            // Triángulos en espacio de mundo (el modelo está en el origen sin girar) y piezas conexas.
+            List<Tri> tris = new List<Tri>();
+            List<Bounds> piezas = new List<Bounds>();
+            List<bool> hojaPorNombre = new List<bool>();
+            foreach (MeshFilter mf in g.GetComponentsInChildren<MeshFilter>(true))
+            {
+                Mesh m = mf.sharedMesh;
+                if (m == null) continue;
+                string nombre = mf.gameObject.name.ToLowerInvariant();
+                bool hoja = nombre.Contains("hoja") || nombre.Contains("porton") || nombre.Contains("portón") || nombre.Contains("cancela") || nombre.Contains("portillo");
+                Vector3[] v = m.vertices;
+                int[] t = m.triangles;
+                Vector3[] w = new Vector3[v.Length];
+                for (int i = 0; i < v.Length; i++) w[i] = mf.transform.TransformPoint(v[i]);
+                // Unión de vértices por posición (1 mm) para hallar piezas conexas dentro de una misma malla.
+                Dictionary<long, int> soldado = new Dictionary<long, int>();
+                int[] id = new int[v.Length];
+                for (int i = 0; i < v.Length; i++)
+                {
+                    long k = ((long)Mathf.RoundToInt(w[i].x * 1000f) * 73856093L) ^ ((long)Mathf.RoundToInt(w[i].y * 1000f) * 19349663L) ^ ((long)Mathf.RoundToInt(w[i].z * 1000f) * 83492791L);
+                    int j;
+                    if (!soldado.TryGetValue(k, out j)) { j = soldado.Count; soldado[k] = j; }
+                    id[i] = j;
+                }
+                int[] padre = new int[soldado.Count];
+                for (int i = 0; i < padre.Length; i++) padre[i] = i;
+                System.Func<int, int> raiz = null;
+                raiz = x => { while (padre[x] != x) { padre[x] = padre[padre[x]]; x = padre[x]; } return x; };
+                for (int i = 0; i + 2 < t.Length; i += 3)
+                {
+                    int a = raiz(id[t[i]]), c = raiz(id[t[i + 1]]), d = raiz(id[t[i + 2]]);
+                    padre[c] = a; padre[raiz(d)] = raiz(a);
+                }
+                Dictionary<int, int> comp = new Dictionary<int, int>();
+                for (int i = 0; i + 2 < t.Length; i += 3)
+                {
+                    int r = raiz(id[t[i]]);
+                    int ci;
+                    if (!comp.TryGetValue(r, out ci))
+                    {
+                        ci = piezas.Count;
+                        comp[r] = ci;
+                        piezas.Add(new Bounds(w[t[i]], Vector3.zero));
+                        hojaPorNombre.Add(hoja);
+                    }
+                    Bounds pb = piezas[ci];
+                    pb.Encapsulate(w[t[i]]); pb.Encapsulate(w[t[i + 1]]); pb.Encapsulate(w[t[i + 2]]);
+                    piezas[ci] = pb;
+                    tris.Add(new Tri { A = w[t[i]], B = w[t[i + 1]], C = w[t[i + 2]], Comp = ci });
+                }
+            }
+
+            // Hojas de puerta: por nombre o por forma (losa vertical fina, de 1,6 a 3,2 m, que arranca del suelo).
+            bool[] esHoja = new bool[piezas.Count];
+            for (int i = 0; i < piezas.Count; i++)
+            {
+                Bounds p = piezas[i];
+                float alto = p.size.y, fino = Mathf.Min(p.size.x, p.size.z), ancho = Mathf.Max(p.size.x, p.size.z);
+                // Una hoja mide de 1,6 a 2,7 m y como mucho 1,8 m de ancho: los tabiques llegan al techo y no se quitan.
+                esHoja[i] = alto >= 1.6f && alto <= 2.7f && fino <= 0.3f && ancho >= 0.6f && ancho <= 1.8f && p.min.y - b.min.y <= 0.45f;
+                if (hojaPorNombre[i] && p.min.y - b.min.y <= 0.45f && alto >= 1.2f) esHoja[i] = true;
+                if (!esHoja[i]) continue;
+                Vector3 lo = root.InverseTransformPoint(p.min), hi = root.InverseTransformPoint(p.max);
+                Vector3 mn = Vector3.Min(lo, hi), mx = Vector3.Max(lo, hi);
+                o.Append("H|").Append(clave);
+                foreach (float f in new[] { mn.x, mn.y, mn.z, mx.x, mx.y, mx.z }) o.Append('|').Append(f.ToString("0.###", inv));
+                o.Append('\n');
+            }
+
+            // Rejilla en planta sobre la caja del modelo.
+            float x0 = b.min.x - Celda, z0 = b.min.z - Celda;
+            int nx = Mathf.CeilToInt((b.size.x + 2 * Celda) / Celda), nz = Mathf.CeilToInt((b.size.z + 2 * Celda) / Celda);
+            bool[] alta = new bool[nx * nz], baja = new bool[nx * nz];
+            foreach (Tri tr in tris)
+            {
+                if (esHoja[tr.Comp]) continue;
+                for (int k = 0; k < Cortes.Length; k++)
+                {
+                    float y = b.min.y + Cortes[k];
+                    Vector3 p, q;
+                    if (!Corte(tr, y, out p, out q)) continue;
+                    bool[] marca = k == 0 ? baja : alta;
+                    float largo = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(q.x, q.z));
+                    int pasos = Mathf.Max(1, Mathf.CeilToInt(largo / 0.05f));
+                    for (int s = 0; s <= pasos; s++)
+                    {
+                        Vector3 e = Vector3.Lerp(p, q, s / (float)pasos);
+                        int cx = Mathf.FloorToInt((e.x - x0) / Celda), cz = Mathf.FloorToInt((e.z - z0) / Celda);
+                        if (cx < 0 || cz < 0 || cx >= nx || cz >= nz) continue;
+                        marca[cz * nx + cx] = true;
+                    }
+                }
+            }
+            for (int i = 0; i < baja.Length; i++) if (alta[i]) baja[i] = false;
+            int n = Rectangulos(clave, alta, true, nx, nz, x0, z0, b, o, inv);
+            n += Rectangulos(clave, baja, false, nx, nz, x0, z0, b, o, inv);
+            return n;
+        }
+
+        /// <summary>Segmento en que el plano horizontal y corta al triángulo.</summary>
+        private static bool Corte(Tri t, float y, out Vector3 p, out Vector3 q)
+        {
+            p = q = Vector3.zero;
+            Vector3[] v = { t.A, t.B, t.C };
+            List<Vector3> pts = new List<Vector3>(2);
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 a = v[i], c = v[(i + 1) % 3];
+                if ((a.y - y) * (c.y - y) > 0f || Mathf.Approximately(a.y, c.y)) continue;
+                float f = (y - a.y) / (c.y - a.y);
+                if (f < 0f || f > 1f) continue;
+                pts.Add(Vector3.Lerp(a, c, f));
+            }
+            if (pts.Count < 2) return false;
+            p = pts[0];
+            q = pts[1];
+            return true;
+        }
+
+        /// <summary>Une casillas marcadas en rectángulos (barrido codicioso) y los escribe en metros del escenario.</summary>
+        private static int Rectangulos(string clave, bool[] m, bool alto, int nx, int nz, float x0, float z0, Bounds b, StringBuilder o, CultureInfo inv)
+        {
+            bool[] hecho = new bool[m.Length];
+            int n = 0;
+            for (int z = 0; z < nz; z++)
+                for (int x = 0; x < nx; x++)
+                {
+                    if (!m[z * nx + x] || hecho[z * nx + x]) continue;
+                    int x1 = x;
+                    while (x1 + 1 < nx && m[z * nx + x1 + 1] && !hecho[z * nx + x1 + 1]) x1++;
+                    int z1 = z;
+                    while (z1 + 1 < nz)
+                    {
+                        bool fila = true;
+                        for (int k = x; k <= x1; k++) if (!m[(z1 + 1) * nx + k] || hecho[(z1 + 1) * nx + k]) { fila = false; break; }
+                        if (!fila) break;
+                        z1++;
+                    }
+                    for (int zz = z; zz <= z1; zz++) for (int k = x; k <= x1; k++) hecho[zz * nx + k] = true;
+                    // Unity (x, z) → escenario (x, -z), respecto al centro de la caja del modelo.
+                    float ux0 = x0 + x * Celda, ux1 = x0 + (x1 + 1) * Celda;
+                    float uz0 = z0 + z * Celda, uz1 = z0 + (z1 + 1) * Celda;
+                    float sx0 = ux0 - b.center.x, sx1 = ux1 - b.center.x;
+                    float sy0 = -(uz1 - b.center.z), sy1 = -(uz0 - b.center.z);
+                    o.Append("P|").Append(clave).Append('|').Append(alto ? '1' : '0');
+                    foreach (float f in new[] { sx0, sy0, sx1, sy1 }) o.Append('|').Append(f.ToString("0.###", inv));
+                    o.Append('\n');
+                    n++;
+                }
+            return n;
+        }
+    }
+}
