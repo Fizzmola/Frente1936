@@ -213,6 +213,7 @@ namespace Frente.Core
             // Cada partida abre con flancos distintos.
             foreach (Squad q in Squads) q.Flanking = rng.NextDouble() < 0.5;
             foreach (Rule rule in rules) rule.Begin(this);
+            if (Offensive != null && config.Garrison > 0) Garrison(config.Garrison);
             Park(false);
             replan = true;
         }

@@ -237,6 +237,8 @@ namespace Frente.Core
         public int MaxMinutes = 20;
         /// <summary>En una ofensiva, segundos que hay que sostener cada objetivo para pasar de fase (0: al tomarlo).</summary>
         public int PhaseHoldSeconds;
+        /// <summary>P1 · Era. En una ofensiva, escuadras del defensor que empiezan dentro del primer objetivo.</summary>
+        public int Garrison;
         public bool Offensive;
         /// <summary>Campo de entrenamiento: el bando 1 son blancos que no se mueven ni disparan y reaparecen.</summary>
         public bool Training;

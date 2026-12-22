@@ -606,6 +606,12 @@ namespace Frente.Core
                 Config.PhaseHoldSeconds = (int)At(w, 1);
                 return "";
             }
+            if (order.Equals("garrison"))
+            {
+                if (!Numbers(w, 1, 1) || At(w, 1) < 0 || At(w, 1) > 8) return "se esperaba: garrison escuadras (0 a 8)";
+                Config.Garrison = (int)At(w, 1);
+                return "";
+            }
             if (order.Equals("minutes") || order.Equals("seed"))
             {
                 if (!Numbers(w, 1, 1)) return "se esperaba un número";
@@ -1231,6 +1237,7 @@ namespace Frente.Core
             o.Append("force 0 ").Append(c.Size0).Append(" ").Append(c.Reinforcements0).Append("\nforce 1 ").Append(c.Size1).Append(" ").Append(c.Reinforcements1);
             o.Append("\nminutes ").Append(c.MaxMinutes).Append("\nseed ").Append(c.Seed).Append("\n");
             if (c.PhaseHoldSeconds > 0) o.Append("hold ").Append(c.PhaseHoldSeconds).Append("\n");
+            if (c.Garrison > 0) o.Append("garrison ").Append(c.Garrison).Append("\n");
             o.Append("squad");
             foreach (int kind in c.SquadKinds) o.Append(" ").Append(Arsenal.Classes[kind]);
             o.Append("\n");
