@@ -156,6 +156,8 @@ namespace Frente.Core
         public double Speed;
         /// <summary>Salto del jugador: paso en que despegó (sin saltar, muy negativo). No se guarda: dura 0,6 s.</summary>
         public int JumpTick = -1000;
+        /// <summary>P2-07: despegó agachado (Ctrl izq. mantenido). Como JumpTick, no se guarda.</summary>
+        public bool JumpCrouched;
         /// <summary>Franqueo en curso: del punto de despegue al de aterrizaje, por encima de un obstáculo bajo.</summary>
         public bool Vaulting;
         public double VaultFromX, VaultFromY, VaultToX, VaultToY;

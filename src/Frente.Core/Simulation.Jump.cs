@@ -15,6 +15,25 @@ namespace Frente.Core
         public const double VaultReach = 1.4;
         public const double VaultLanding = 3.0;
 
+        /// <summary>
+        /// P2-07 · Agachado y salto. Antes, quien saltaba con Ctrl izq. mantenido dejaba de contar como agachado
+        /// en el aire y avanzaba de pie, incluso corriendo (3,1 m en 0,6 s frente a 0,9 m por el suelo): saltar
+        /// seguido era más rápido que andar agachado. Cada regla se puede elegir para compararlas en Unity.
+        /// </summary>
+        public enum CrouchJumpRule
+        {
+            /// <summary>Como antes de P2-07: en el aire se anda o se corre de pie.</summary>
+            Original,
+            /// <summary>Variante A1: en el aire se conserva la velocidad de la postura del despegue.</summary>
+            KeepTakeoffSpeed,
+        }
+
+        /// <summary>Regla de toda partida nueva. Para comparar en Unity, cambia este valor.</summary>
+        public const CrouchJumpRule DefaultCrouchJump = CrouchJumpRule.KeepTakeoffSpeed;
+
+        /// <summary>Regla de esta partida. No se guarda: es una opción de prueba.</summary>
+        public CrouchJumpRule CrouchJump = DefaultCrouchJump;
+
         public bool Airborne(Soldier s)
         {
             return Tick - s.JumpTick < JumpTicks;
@@ -29,7 +48,7 @@ namespace Frente.Core
         }
 
         /// <summary>Devuelve si despegó. Tumbado, montado o ya en el aire no se salta.</summary>
-        private bool TryJump(Soldier s, double dirX, double dirY)
+        private bool TryJump(Soldier s, double dirX, double dirY, bool crouching)
         {
             if (!s.Alive || s.Riding >= 0 || s.Prone || Airborne(s)) return false;
             double n = Math.Sqrt(dirX * dirX + dirY * dirY);
@@ -38,6 +57,7 @@ namespace Frente.Core
             dirX /= n;
             dirY /= n;
             s.JumpTick = Tick;
+            s.JumpCrouched = crouching;
             s.Vaulting = false;
             double landX, landY;
             if (VaultTarget(s, dirX, dirY, out landX, out landY))
@@ -80,6 +100,13 @@ namespace Frente.Core
                 return false;
             }
             return false;
+        }
+
+        /// <summary>Si cuenta como agachado para la velocidad (no para la altura): en el aire, según la regla elegida.</summary>
+        private bool CrouchedForSpeed(Soldier s)
+        {
+            if (s.Crouched) return true;
+            return CrouchJump == CrouchJumpRule.KeepTakeoffSpeed && s.JumpCrouched && Airborne(s);
         }
 
         /// <summary>Durante un franqueo el cuerpo sigue el arco y no anda. Devuelve si lo ha movido.</summary>

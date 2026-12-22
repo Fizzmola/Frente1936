@@ -1,0 +1,85 @@
+using System;
+using System.IO;
+using System.Linq;
+using Frente.Core;
+using Xunit;
+
+namespace Frente.Core.Tests
+{
+    /// <summary>
+    /// P2-07: transiciones de paso, carrera y franqueo del jugador. Entrenamiento, campo abierto en (60, 30),
+    /// sin obstáculos en los metros que se recorren. Todo es determinista: no interviene el azar.
+    /// </summary>
+    public sealed class MovementTransitionTests
+    {
+        private static (Simulation sim, Soldier me) Recruit(double x, double y)
+        {
+            ScenarioResult read = Scenario.Read(File.ReadAllText("Scenarios/training.scenario"));
+            Assert.Equal("", read.Error);
+            Simulation sim = read.Scenario.Start();
+            Soldier me = sim.Soldiers.First(s => s.Side == 0);
+            Assert.True(sim.AssignController(me.Id, 7));
+            me.X = x;
+            me.Y = y;
+            return (sim, me);
+        }
+
+        /// <summary>Avanza hacia +x durante unos pasos y devuelve los metros recorridos.</summary>
+        private static double Walk(Simulation sim, Soldier me, int ticks, bool run = false, bool crouch = false, bool prone = false, bool jumpFirst = false)
+        {
+            double sx = me.X, sy = me.Y;
+            for (int i = 0; i < ticks; i++)
+            {
+                Intent intent = new Intent { LookX = 1.0, LookY = 0.0, MoveX = 1.0, MoveY = 0.0, Run = run, Crouch = crouch, Prone = prone, Jump = jumpFirst && i == 0 };
+                sim.Submit(7, me.Id, intent);
+                sim.Step();
+            }
+            return Math.Sqrt((me.X - sx) * (me.X - sx) + (me.Y - sy) * (me.Y - sy));
+        }
+
+        /// <summary>Ctrl izq. y Mayús mantenidos: 0,6 s por el suelo y 0,6 s saltando.</summary>
+        private static (double ground, double air) CrouchHop(Simulation.CrouchJumpRule rule)
+        {
+            var (sim, me) = Recruit(60.0, 30.0);
+            sim.CrouchJump = rule;
+            Walk(sim, me, 20, run: true, crouch: true);
+            double ground = Walk(sim, me, Simulation.JumpTicks, run: true, crouch: true);
+            double air = Walk(sim, me, Simulation.JumpTicks, run: true, crouch: true, jumpFirst: true);
+            Assert.False(sim.Airborne(me));
+            return (ground, air);
+        }
+
+        [Fact]
+        public void BeforeP207ACrouchedJumpCrossedThreeTimesTheGround()
+        {
+            // El problema reproducido: 0,9 m agachado por el suelo, 3,12 m en el aire.
+            var (ground, air) = CrouchHop(Simulation.CrouchJumpRule.Original);
+            Assert.Equal(0.9, ground, 3);
+            Assert.True(air > 3.0 * ground, "aire " + air + " suelo " + ground);
+        }
+
+        [Fact]
+        public void A1KeepsTheCrouchedSpeedInTheAir()
+        {
+            var (ground, air) = CrouchHop(Simulation.CrouchJumpRule.KeepTakeoffSpeed);
+            Assert.Equal(ground, air, 3);
+        }
+
+        [Fact]
+        public void A1LeavesTheStandingRunningJumpAlone()
+        {
+            var (sim, me) = Recruit(60.0, 30.0);
+            sim.CrouchJump = Simulation.CrouchJumpRule.KeepTakeoffSpeed;
+            Walk(sim, me, 20, run: true);
+            double air = Walk(sim, me, Simulation.JumpTicks, run: true, jumpFirst: true);
+            Assert.Equal(5.2 * Simulation.JumpTicks / Simulation.TicksPerSecond, air, 3);
+        }
+
+        [Fact]
+        public void TheDefaultRuleIsTheOneNewMatchesUse()
+        {
+            var (sim, _) = Recruit(60.0, 30.0);
+            Assert.Equal(Simulation.DefaultCrouchJump, sim.CrouchJump);
+        }
+    }
+}

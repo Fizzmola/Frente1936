@@ -696,7 +696,7 @@ namespace Frente.Core
             if (intent.Jump)
             {
                 intent.Jump = false;
-                if (s.ControllerId != Soldier.AiController) TryJump(s, intent.MoveX, intent.MoveY);
+                if (s.ControllerId != Soldier.AiController) TryJump(s, intent.MoveX, intent.MoveY, intent.Crouch || s.Crouched);
             }
             if (s.Riding >= 0)
             {
@@ -714,8 +714,9 @@ namespace Frente.Core
             // Solo un jugador se tumba por ahora; la IA aún no sabe decidir cuándo conviene.
             s.Prone = intent.Prone && s.ControllerId != Soldier.AiController;
             s.Crouched = (intent.Crouch || s.Prone) && !Airborne(s);
-            bool running = intent.Run && !s.Crouched && !s.Winded;
-            double limit = s.Prone ? 0.7 : s.Crouched ? 1.5 : running ? 5.2 : 3.0;
+            bool crouchedForSpeed = CrouchedForSpeed(s);
+            bool running = intent.Run && !crouchedForSpeed && !s.Winded;
+            double limit = s.Prone ? 0.7 : crouchedForSpeed ? 1.5 : running ? 5.2 : 3.0;
             bool aiming = intent.Aim && !running && s.ReloadUntil == 0;
             if (aiming) limit = Math.Min(limit, 1.4);
             double startX = s.X;
