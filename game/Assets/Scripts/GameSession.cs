@@ -329,7 +329,8 @@ namespace Frente.Game
                 File.Move(temporary, SavePath());
                 Message = "Batalla guardada.";
             }
-            catch (IOException e)
+            // P6-06: una carpeta sin permiso de escritura da UnauthorizedAccessException, que no es IOException.
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
                 Message = "No se pudo guardar: " + e.Message;
             }
@@ -347,7 +348,7 @@ namespace Frente.Game
             {
                 text = File.ReadAllText(SavePath());
             }
-            catch (IOException e)
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
                 Message = "No se pudo leer el guardado: " + e.Message;
                 return;
