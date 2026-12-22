@@ -185,6 +185,20 @@ internal static class Program
                 if (step > jump) { jump = step; jumpAt = s; }
                 previous = right;
             }
+            // Recarga de 3 s (ReloadTicks del fusil) a 60 Hz, entrando y saliendo de la pose de reposo.
+            float reloadJump = 0f, reloadJumpAt = 0f;
+            Gunsmith.Work(g, -1f, 10f, false, out previous, out _, out _);
+            for (int i = 0; i <= 181; i++)
+            {
+                float r = i <= 180 ? i / 180f : -1f;
+                Gunsmith.Work(g, r, 10f, false, out Vector3 right, out _, out _);
+                float step = Vector3.Distance(right, previous);
+                if (step > reloadJump) { reloadJump = step; reloadJumpAt = r; }
+                previous = right;
+            }
+            Console.WriteLine(string.Format(C, "{0,-45} recarga: salto mayor de la mano derecha {1:0.0} mm (progreso {2:0.00}){3}",
+                Gunsmith.Names[m], reloadJump * 1000f, reloadJumpAt, reloadJump > 0.02f ? "  (> 20 mm)" : ""));
+            if (reloadJump > 0.02f) failures++;
             bool bad = worst > 0.005f || jump > 0.02f;
             if (bad) failures++;
             Console.WriteLine(string.Format(C, "{0,-45} con el cerrojo en marcha, a {1:0.0} mm de la bola como mucho ({2:0.000} s); salto mayor de la mano en un fotograma a 60 Hz: {3:0.0} mm ({4:0.000} s){5}",

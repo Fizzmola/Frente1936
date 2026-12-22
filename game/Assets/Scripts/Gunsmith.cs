@@ -712,6 +712,8 @@ namespace Frente.Game
             float open = 0f;
             float magOut = 0f;
             bool clip = false;
+            // P2-03: cuánto ha llegado la mano derecha de la empuñadura a la bola de la manilla (fusiles de cerrojo).
+            float reach = 0f;
             if (reload >= 0f)
             {
                 tilt = new Vector3(-12f, 0f, 22f) * Ease(Mathf.Min(1f, Mathf.Min(reload, 1f - reload) * 6f));
@@ -720,7 +722,8 @@ namespace Frente.Game
                     // Abrir el cerrojo, peine por arriba, empujar los cartuchos y cerrar.
                     open = reload < 0.15f ? reload / 0.15f : reload < 0.8f ? 1f : Mathf.Max(0f, 1f - (reload - 0.8f) / 0.1f);
                     clip = g.Model != ScopedRifle && reload > 0.25f && reload < 0.78f;
-                    if (reload < 0.2f || reload > 0.75f) right = g.BoltHand;
+                    // La mano va a la manilla en el primer 7 % (0,21 s con 3 s de recarga) y vuelve en el último 8 %.
+                    reach = Ease(Mathf.Min(reload / 0.07f, (1f - reload) / 0.08f));
                     if (clip)
                     {
                         float push = Mathf.Clamp01((reload - 0.4f) / 0.3f);
@@ -748,12 +751,13 @@ namespace Frente.Game
                     if (reload > 0.33f && reload < 0.52f) left = new Vector3(-0.14f, -0.26f, -0.05f);
                 }
             }
-            else if (g.BoltAction && sinceShot > 0.22f && sinceShot < 0.85f)
+            else if (g.BoltAction && sinceShot > 0.1f && sinceShot < 0.97f)
             {
-                // Tras cada disparo, la mano derecha acciona el cerrojo.
-                float t = (sinceShot - 0.22f) / 0.63f;
-                open = Mathf.Sin(t * Mathf.PI);
-                right = g.BoltHand;
+                // Tras cada disparo, la mano derecha acciona el cerrojo. P2-03: antes saltaba de la empuñadura a la
+                // manilla en un fotograma (78 mm); ahora llega entre 0,10 y 0,22 s y vuelve entre 0,85 y 0,97 s.
+                // El cerrojo se mueve igual que antes (0,22-0,85 s), así que los sonidos de F03-039 siguen en su sitio.
+                reach = Ease(Mathf.Min((sinceShot - 0.1f) / 0.12f, (0.97f - sinceShot) / 0.12f));
+                if (sinceShot > 0.22f && sinceShot < 0.85f) open = Mathf.Sin((sinceShot - 0.22f) / 0.63f * Mathf.PI);
             }
             else if ((g.Lever || g.Pump) && reload < 0f && sinceShot > 0.12f && sinceShot < 0.62f)
             {
@@ -780,7 +784,10 @@ namespace Frente.Game
                     float slide = Mathf.Clamp01(open * 2f - 1f);
                     g.Bolt.localRotation = Quaternion.Euler(0f, 0f, lift * 80f);
                     g.Bolt.localPosition = g.BoltHome + new Vector3(0f, 0f, -slide * 0.085f);
-                    if (open > 0f) right = g.BoltHand + new Vector3(-lift * 0.045f, lift * 0.06f, -slide * 0.085f);
+                    // P2-03: la mano va en la bola girada y desplazada con el cerrojo. Antes se aproximaba con un
+                    // desplazamiento fijo y llegaba a separarse 29 mm de la bola con la manilla levantada.
+                    Vector3 knob = g.Bolt.localPosition + g.Bolt.localRotation * (g.BoltHand - g.BoltHome);
+                    right = Vector3.Lerp(right, knob, reach);
                 }
                 else
                 {
