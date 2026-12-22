@@ -1,0 +1,59 @@
+# P3-04 y P3-05 · Tramo corto de calle con la casa aragonesa de referencia y una fuente al fondo.
+# Escenario aparte: no toca la Vega ni ningún otro mapa. Piezas de tools/blender/casa_aragonesa.py;
+# las huellas de abajo son las de art/casas/medidas.json (las pruebas lo comprueban).
+version 1
+name Tramo de calle aragonesa 8 contra 8
+map Tramo de calle aragonesa (P3)
+about Prueba de presentación: una casa de labor aragonesa entre dos pajares, a una calle que remata en una fuente. Diseño original, aproximación plausible, no reconstrucción histórica.
+feature Casa de labor con portada de medio punto, zaguán pasante y puerta al corral
+feature Pajares cerrados con tejado a un agua, de los mismos módulos
+feature La fuente de pilar remata el eje de la calle y sirve para orientarse
+feature F6 Calle · F7 Vista aérea · F8 Zaguán · F10 Portada
+size 96 48
+base 16 76
+side 0 Republicanos
+side 1 Nacionales
+
+squadsize 8
+squad officer support rifle rifle rifle rifle medic assault
+
+# ---- Fila norte: pajar, casa de labor y pajar, adosados y con la fachada a la calle (borde y1) ---------------
+house 18 12 8 8
+dress pajar 18 12 8 8
+house 26 12 10 8 y1@5 y0@5
+dress aragonesa 26 12 10 8
+house 36 12 8 8
+dress pajar 36 12 8 8
+# Interior de la casa (medidas.json): escalera maciza al oeste y hogar con cadiera al este; el zaguán queda libre.
+wall 26.4 12.4 1.1 6
+cover 33.6 15 2 2
+
+# ---- Fuente de pilar en el eje de la calle: pilón (cobertura baja) y pilar (alto) al norte -----------------
+cover 59.4 22.9 3.2 1.4
+dress fuente 59.4 22.9 3.2 1.4
+wall 60.6 22.1 0.8 0.8
+
+# ---- Calle, zaguán y vuelta por el corral -----------------------------------------------------------------
+street -6 23.6 56 23.6 6 road
+street 31 20.4 31 18.6 2.2 path threshold
+street 31 18.6 31 13.4 2.2 path interior
+street 31 13.4 31 11.6 2.2 path threshold
+street 31 11.6 31 6 2.4 path
+street 31 6 48 6 2.4 path
+street 48 6 48 20.4 2.4 path
+
+# ---- Objetivos en la calle: delante de la portada y en la fuente ------------------------------------------
+sector Portada 31 23.6 5
+sector Fuente 61 23.6 6
+landmark 31 16 Casa de labor
+landmark 61 23.6 Fuente
+
+camera Calle 6 23.6 1.7 90 0
+camera General 40 47 24 180 38
+camera Zaguan 31 13.6 1.62 0 0
+camera Portada 31 30 1.7 180 3
+
+mode conquest
+minutes 6
+force 0 8 24
+force 1 8 24

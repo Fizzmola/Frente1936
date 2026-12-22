@@ -209,7 +209,9 @@ namespace Frente.Core
             return kind.Equals("bridge") || kind.Equals("railbridge") || kind.Equals("footbridge");
         }
         /// <summary>Ropaje de un cuerpo: debe coincidir con un 'wall', un 'cover' o una casa del escenario.</summary>
-        public static readonly string[] SolidDress = { "station", "locomotive", "wagon", "factory", "chimney", "mill", "watermill", "warehouse", "castle", "tower", "citywall", "hospital", "chapel", "workshop", "sawmill", "tank", "stable", "tall", "ruin", "tent", "crates", "machinery", "well" };
+        public static readonly string[] SolidDress = { "station", "locomotive", "wagon", "factory", "chimney", "mill", "watermill", "warehouse", "castle", "tower", "citywall", "hospital", "chapel", "workshop", "sawmill", "tank", "stable", "tall", "ruin", "tent", "crates", "machinery", "well",
+            // P3: piezas de Blender sobre una casa (aragonesa, pajar) o sobre el pilón de una fuente.
+            "aragonesa", "pajar", "fuente" };
         /// <summary>Barricadas rompibles, sin reflejar.</summary>
         public readonly List<Obstacle> Barricades = new List<Obstacle>();
         public const int MaxBarricades = 16;

@@ -1,0 +1,120 @@
+using System.Collections.Generic;
+using Frente.Core;
+using UnityEngine;
+
+namespace Frente.Game
+{
+    /// <summary>
+    /// P3-01 a P3-05: casa aragonesa, pajar y fuente modelados en Blender (tools/blender/casa_aragonesa.py).
+    /// El núcleo sigue mandando: cada pieza se coloca sobre la huella de su casa o de su pilón, que el escenario
+    /// marca con 'dress aragonesa|pajar|fuente'. Si falta el FBX, se dibuja lo procedural de siempre.
+    /// Sin comprobar en Unity: la orientación y la escala de importación del FBX se miran en Play.
+    /// </summary>
+    public sealed partial class BattlefieldView
+    {
+        private readonly Dictionary<string, GameObject> aragoneseModels = new Dictionary<string, GameObject>();
+        private readonly Dictionary<string, Material> aragoneseMaterials = new Dictionary<string, Material>();
+
+        private static bool IsAragoneseKind(string kind)
+        {
+            return kind == "aragonesa" || kind == "pajar" || kind == "fuente";
+        }
+
+        private GameObject AragoneseModel(string kind)
+        {
+            GameObject model;
+            if (aragoneseModels.TryGetValue(kind, out model)) return model;
+            string resource = kind == "aragonesa" ? "CasaAragonesa/CasaAragonesa"
+                : kind == "pajar" ? "CasaAragonesa/PajarAragones" : "CasaAragonesa/FuenteAragonesa";
+            model = Resources.Load<GameObject>(resource);
+            aragoneseModels[kind] = model;
+            return model;
+        }
+
+        private Dressing AragoneseDressingAt(double x0, double y0, double x1, double y1)
+        {
+            foreach (Dressing d in session.Scenario.Dresses)
+                if (IsAragoneseKind(d.Kind) && d.X0 == x0 && d.Y0 == y0 && d.X1 == x1 && d.Y1 == y1) return d;
+            return null;
+        }
+
+        /// <summary>Casa con pieza de Blender: se coloca la pieza y no se levanta la casa procedural.</summary>
+        private bool AragoneseHouse(House h)
+        {
+            Dressing d = AragoneseDressingAt(h.X0, h.Y0, h.X1, h.Y1);
+            return d != null && PlaceAragonese(d);
+        }
+
+        /// <summary>
+        /// Cuerpos del núcleo que ya dibuja una pieza: la escalera y la cadiera dentro de la casa, el pilón y el
+        /// pilar de la fuente (a menos de 1 m del pilón). Solo si el FBX se ha cargado.
+        /// </summary>
+        private bool DrawnByAragonese(Obstacle o)
+        {
+            foreach (Dressing d in session.Scenario.Dresses)
+            {
+                if (!IsAragoneseKind(d.Kind) || AragoneseModel(d.Kind) == null) continue;
+                double margin = d.Kind == "fuente" ? 1.0 : 0.0;
+                if (o.X0 >= d.X0 - margin && o.X1 <= d.X1 + margin && o.Y0 >= d.Y0 - margin && o.Y1 <= d.Y1 + margin) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Coloca la pieza con su origen en el centro de la huella, al nivel del suelo. Cada objeto del FBX lleva un
+        /// solo material, que se elige por el sufijo de su nombre (_cal, _piedra, _teja...).
+        /// </summary>
+        private bool PlaceAragonese(Dressing d)
+        {
+            GameObject model = AragoneseModel(d.Kind);
+            if (model == null) return false;
+            MeshFilter[] filters = model.GetComponentsInChildren<MeshFilter>(true);
+            if (filters == null || filters.Length == 0) return false;
+            GameObject piece = new GameObject("Pieza aragonesa (" + d.Kind + ")");
+            piece.transform.SetParent(root.transform, false);
+            piece.transform.localPosition = session.ToWorld((d.X0 + d.X1) / 2.0, (d.Y0 + d.Y1) / 2.0);
+            piece.transform.localRotation = Quaternion.Euler(0f, (float)d.Turn, 0f);
+            foreach (MeshFilter filter in filters)
+            {
+                if (filter.sharedMesh == null) continue;
+                GameObject part = new GameObject(filter.name);
+                part.transform.SetParent(piece.transform, false);
+                part.transform.localPosition = filter.transform.localPosition;
+                part.transform.localRotation = filter.transform.localRotation;
+                part.transform.localScale = filter.transform.localScale;
+                part.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
+                part.AddComponent<MeshRenderer>().sharedMaterial = AragoneseMaterial(filter.name);
+            }
+            return true;
+        }
+
+        private Material AragoneseMaterial(string objectName)
+        {
+            int cut = objectName.LastIndexOf('_');
+            string key = cut >= 0 ? objectName.Substring(cut + 1) : objectName;
+            Material m;
+            if (aragoneseMaterials.TryGetValue(key, out m)) return m;
+            // Las mismas texturas CC0 que enlaza el .blend (docs/evidence/p3-casas/RECURSOS.md).
+            if (key == "cal") m = ImportedSurface("Cal aragonesa", "Belchite/PolyHavenPlaster", Color.white);
+            else if (key == "sillar") m = ImportedSurface("Sillar de la fuente", "Belchite/PolyHavenPlaster", new Color(0.92f, 0.88f, 0.8f));
+            else if (key == "piedra") m = ImportedSurface("Piedra aragonesa", "Vega/plastered_stone_wall_diff_1k", Color.white);
+            else if (key == "teja") m = ImportedSurface("Teja aragonesa", "Vega/roof_09_diff_1k", Color.white);
+            else if (key == "madera") m = ImportedSurface("Madera aragonesa", "PolyHavenTimber", Color.white);
+            else if (key == "suelo") m = ImportedSurface("Losas del zaguán", "Belchite/PolyHavenCobbles", Color.white);
+            if (m == null) m = Paint(AragoneseColor(key));
+            aragoneseMaterials[key] = m;
+            return m;
+        }
+
+        private static Color AragoneseColor(string key)
+        {
+            if (key == "hierro") return new Color(0.1f, 0.1f, 0.1f);
+            if (key == "agua") return new Color(0.16f, 0.30f, 0.33f);
+            if (key == "oscuro") return new Color(0.08f, 0.07f, 0.06f);
+            if (key == "cal" || key == "sillar") return new Color(0.93f, 0.9f, 0.84f);
+            if (key == "teja") return new Color(0.62f, 0.36f, 0.24f);
+            if (key == "madera") return new Color(0.42f, 0.3f, 0.2f);
+            return new Color(0.55f, 0.53f, 0.5f);
+        }
+    }
+}
