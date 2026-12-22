@@ -26,6 +26,8 @@ namespace Frente.Core
             Original,
             /// <summary>Variante A1: en el aire se conserva la velocidad de la postura del despegue.</summary>
             KeepTakeoffSpeed,
+            /// <summary>Variante A2: agachado no se salta ni se franquea, como tumbado. Hay que soltar Ctrl izq.</summary>
+            NoCrouchedJump,
         }
 
         /// <summary>Regla de toda partida nueva. Para comparar en Unity, cambia este valor.</summary>
@@ -51,6 +53,8 @@ namespace Frente.Core
         private bool TryJump(Soldier s, double dirX, double dirY, bool crouching)
         {
             if (!s.Alive || s.Riding >= 0 || s.Prone || Airborne(s)) return false;
+            // Solo cuenta si sigue pidiendo agacharse: soltar Ctrl y pulsar Espacio a la vez sí salta.
+            if (s.Intent.Crouch && CrouchJump == CrouchJumpRule.NoCrouchedJump) return false;
             double n = Math.Sqrt(dirX * dirX + dirY * dirY);
             if (n < 1e-6) { dirX = s.LookX; dirY = s.LookY; n = Math.Sqrt(dirX * dirX + dirY * dirY); }
             if (n < 1e-6) return false;

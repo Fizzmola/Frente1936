@@ -76,6 +76,25 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
+        public void A2RefusesTheCrouchedJumpAndTheVault()
+        {
+            var (ground, air) = CrouchHop(Simulation.CrouchJumpRule.NoCrouchedJump);
+            Assert.Equal(ground, air, 3);
+            // Parapeto bajo del entrenamiento (x 30-38, y 54-56): agachado no lo cruza; de pie, sí.
+            var (sim, me) = Recruit(34.0, 53.2);
+            sim.CrouchJump = Simulation.CrouchJumpRule.NoCrouchedJump;
+            Intent crouched = new Intent { LookX = 0.0, LookY = 1.0, MoveY = 1.0, Crouch = true, Jump = true };
+            sim.Submit(7, me.Id, crouched);
+            sim.Step();
+            Assert.False(sim.Airborne(me));
+            Assert.False(me.Vaulting);
+            Intent standing = new Intent { LookX = 0.0, LookY = 1.0, MoveY = 1.0, Jump = true };
+            sim.Submit(7, me.Id, standing);
+            sim.Step();
+            Assert.True(me.Vaulting);
+        }
+
+        [Fact]
         public void TheDefaultRuleIsTheOneNewMatchesUse()
         {
             var (sim, _) = Recruit(60.0, 30.0);
