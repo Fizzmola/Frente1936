@@ -1,0 +1,164 @@
+{
+  "generator": "tools/blender/utileria_aragonesa.py",
+  "blender": "5.3.1",
+  "units": "metros; huella del núcleo centrada en el origen de la pieza (ancho en x, fondo en y)",
+  "rule": {
+    "low_min": 0.7,
+    "low_max": 1.52,
+    "eye_stand": 1.62,
+    "tall_min": 1.8
+  },
+  "props": {
+    "carro": {
+      "footprint": [
+        4.4,
+        1.9
+      ],
+      "cover": "baja",
+      "label": "carro de labor de dos ruedas",
+      "height": 1.4,
+      "bbox": [
+        -2.0,
+        2.2,
+        -0.92,
+        0.92,
+        0.0,
+        1.4
+      ],
+      "order": "cover",
+      "fbx": "UtileriaAragonesa/Carro",
+      "triangles": 996,
+      "materials": [
+        "hierro",
+        "madera"
+      ]
+    },
+    "barriles": {
+      "footprint": [
+        1.8,
+        1.2
+      ],
+      "cover": "baja",
+      "label": "tres barriles",
+      "height": 0.955,
+      "bbox": [
+        -0.85,
+        0.83,
+        -0.564,
+        0.564,
+        0.0,
+        0.955
+      ],
+      "order": "cover",
+      "fbx": "UtileriaAragonesa/Barriles",
+      "triangles": 612,
+      "materials": [
+        "hierro",
+        "madera",
+        "oscuro"
+      ]
+    },
+    "sacos": {
+      "footprint": [
+        2.0,
+        1.0
+      ],
+      "cover": "baja",
+      "label": "pila de sacos",
+      "height": 0.889,
+      "bbox": [
+        -0.96,
+        0.96,
+        -0.472,
+        0.472,
+        0.011,
+        0.889
+      ],
+      "order": "cover",
+      "fbx": "UtileriaAragonesa/Sacos",
+      "triangles": 392,
+      "materials": [
+        "saco"
+      ]
+    },
+    "abrevadero": {
+      "footprint": [
+        3.0,
+        0.8
+      ],
+      "cover": "baja",
+      "label": "abrevadero de piedra",
+      "height": 0.7,
+      "bbox": [
+        -1.5,
+        1.5,
+        -0.4,
+        0.4,
+        0.0,
+        0.7
+      ],
+      "order": "cover",
+      "fbx": "UtileriaAragonesa/Abrevadero",
+      "triangles": 84,
+      "materials": [
+        "agua",
+        "piedra",
+        "sillar"
+      ]
+    },
+    "lenera": {
+      "footprint": [
+        2.4,
+        1.2
+      ],
+      "cover": "alta",
+      "label": "leñera con tejadillo",
+      "height": 2.208,
+      "bbox": [
+        -1.18,
+        1.18,
+        -0.55,
+        0.55,
+        0.0,
+        2.208
+      ],
+      "order": "wall",
+      "fbx": "UtileriaAragonesa/Lenera",
+      "triangles": 528,
+      "materials": [
+        "lena",
+        "madera",
+        "teja"
+      ]
+    },
+    "tinajas": {
+      "footprint": [
+        1.6,
+        0.8
+      ],
+      "cover": "baja",
+      "label": "dos tinajas de barro",
+      "height": 1.13,
+      "bbox": [
+        -0.76,
+        0.78,
+        -0.38,
+        0.4,
+        0.0,
+        1.13
+      ],
+      "order": "cover",
+      "fbx": "UtileriaAragonesa/Tinajas",
+      "triangles": 416,
+      "materials": [
+        "barro",
+        "madera",
+        "oscuro"
+      ]
+    }
+  },
+  "discarded": {
+    "banco": "banco de madera de 0,45 m de asiento: el núcleo no tiene obstáculo que corte el paso sin dar cobertura",
+    "poyo": "poyo de piedra de 0,5 m: por debajo de la cobertura baja mínima (0,7 m)"
+  }
+}

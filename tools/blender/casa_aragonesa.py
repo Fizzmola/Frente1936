@@ -908,4 +908,5 @@ def render_all(casa_objs, pajar_objs, fuente_objs):
             o.hide_render = False
 
 
-main()
+if __name__ == "__main__":
+    main()

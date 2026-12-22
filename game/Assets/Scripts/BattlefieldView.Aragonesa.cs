@@ -6,6 +6,7 @@ namespace Frente.Game
 {
     /// <summary>
     /// P3-01 a P3-05: casa aragonesa, pajar y fuente modelados en Blender (tools/blender/casa_aragonesa.py).
+    /// P3-06: utilería (carro, barriles, sacos, abrevadero, leñera y tinajas) de tools/blender/utileria_aragonesa.py.
     /// El núcleo sigue mandando: cada pieza se coloca sobre la huella de su casa o de su pilón, que el escenario
     /// marca con 'dress aragonesa|pajar|fuente'. Si falta el FBX, se dibuja lo procedural de siempre.
     /// Sin comprobar en Unity: la orientación y la escala de importación del FBX se miran en Play.
@@ -15,18 +16,34 @@ namespace Frente.Game
         private readonly Dictionary<string, GameObject> aragoneseModels = new Dictionary<string, GameObject>();
         private readonly Dictionary<string, Material> aragoneseMaterials = new Dictionary<string, Material>();
 
+        /// <summary>P3-06: utilería de tools/blender/utileria_aragonesa.py, cada una sobre su 'cover' o su 'wall'.</summary>
+        private static readonly string[] AragoneseProps = { "carro", "barriles", "sacos", "abrevadero", "lenera", "tinajas" };
+        private static readonly string[] AragonesePropFiles = { "Carro", "Barriles", "Sacos", "Abrevadero", "Lenera", "Tinajas" };
+
         private static bool IsAragoneseKind(string kind)
         {
-            return kind == "aragonesa" || kind == "pajar" || kind == "fuente";
+            return IsAragoneseBuilding(kind) || kind == "fuente" || System.Array.IndexOf(AragoneseProps, kind) >= 0;
+        }
+
+        /// <summary>Piezas que van sobre una casa del núcleo: se colocan en el bucle de casas, no con el ropaje.</summary>
+        private static bool IsAragoneseBuilding(string kind)
+        {
+            return kind == "aragonesa" || kind == "pajar";
+        }
+
+        private static string AragoneseResource(string kind)
+        {
+            int prop = System.Array.IndexOf(AragoneseProps, kind);
+            if (prop >= 0) return "UtileriaAragonesa/" + AragonesePropFiles[prop];
+            return kind == "aragonesa" ? "CasaAragonesa/CasaAragonesa"
+                : kind == "pajar" ? "CasaAragonesa/PajarAragones" : "CasaAragonesa/FuenteAragonesa";
         }
 
         private GameObject AragoneseModel(string kind)
         {
             GameObject model;
             if (aragoneseModels.TryGetValue(kind, out model)) return model;
-            string resource = kind == "aragonesa" ? "CasaAragonesa/CasaAragonesa"
-                : kind == "pajar" ? "CasaAragonesa/PajarAragones" : "CasaAragonesa/FuenteAragonesa";
-            model = Resources.Load<GameObject>(resource);
+            model = Resources.Load<GameObject>(AragoneseResource(kind));
             aragoneseModels[kind] = model;
             return model;
         }
@@ -47,7 +64,7 @@ namespace Frente.Game
 
         /// <summary>
         /// Cuerpos del núcleo que ya dibuja una pieza: la escalera y la cadiera dentro de la casa, el pilón y el
-        /// pilar de la fuente (a menos de 1 m del pilón). Solo si el FBX se ha cargado.
+        /// pilar de la fuente (a menos de 1 m del pilón) y la utilería sobre su huella. Solo si el FBX se ha cargado.
         /// </summary>
         private bool DrawnByAragonese(Obstacle o)
         {
@@ -109,6 +126,10 @@ namespace Frente.Game
         private static Color AragoneseColor(string key)
         {
             if (key == "hierro") return new Color(0.1f, 0.1f, 0.1f);
+            // P3-06: colores planos de la utilería, sin textura (docs/evidence/p3-utileria/RECURSOS.md).
+            if (key == "barro") return new Color(0.75f, 0.54f, 0.41f);
+            if (key == "saco") return new Color(0.67f, 0.61f, 0.5f);
+            if (key == "lena") return new Color(0.77f, 0.67f, 0.53f);
             if (key == "agua") return new Color(0.16f, 0.30f, 0.33f);
             if (key == "oscuro") return new Color(0.08f, 0.07f, 0.06f);
             if (key == "cal" || key == "sillar") return new Color(0.93f, 0.9f, 0.84f);

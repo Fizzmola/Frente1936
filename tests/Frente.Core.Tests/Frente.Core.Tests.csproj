@@ -10,6 +10,8 @@
     <Content Include="Saves/*.save" CopyToOutputDirectory="PreserveNewest" />
     <!-- P3-03: medidas que exporta tools/blender/casa_aragonesa.py de la malla real. -->
     <Content Include="../../art/casas/medidas.json" Link="Casas/medidas.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- P3-06: huella, altura y cobertura que exporta tools/blender/utileria_aragonesa.py. -->
+    <Content Include="../../art/utileria/medidas.json" Link="Utileria/medidas.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
