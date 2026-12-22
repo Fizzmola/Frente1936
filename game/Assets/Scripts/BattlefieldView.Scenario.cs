@@ -67,10 +67,10 @@ namespace Frente.Game
                 Bridge(world, d);
                 return;
             }
-            // P3: la fuente se coloca aquí; la casa y el pajar, en el bucle de casas (AragoneseHouse).
+            // P3: la fuente y la utilería se colocan aquí; las casas, en el bucle de casas (AragoneseHouse).
             if (IsAragoneseKind(d.Kind))
             {
-                if (d.Kind == "fuente") PlaceAragonese(d);
+                if (!IsAragoneseBuilding(d.Kind)) PlaceAragonese(d);
                 return;
             }
             // La Vega dibuja su pozo y sus bancales junto a las otras piezas de la Plaza y la Huerta.

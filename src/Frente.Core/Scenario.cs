@@ -259,7 +259,11 @@ namespace Frente.Core
             // P3: piezas de Blender sobre una casa (aragonesa, pajar) o sobre el pilón de una fuente.
             "aragonesa", "pajar", "fuente",
             // L0-01: piezas de medida del campo de pruebas (FlatRange).
-            "muro", "parapeto", "escalon", "ventana" };
+            "muro", "parapeto", "escalon", "ventana",
+            // P3-06: utilería de Blender, cada una sobre su 'cover' (baja) o su 'wall' (alta: la leñera).
+            "carro", "barriles", "sacos", "abrevadero", "lenera", "tinajas",
+            // P3-07: variantes de casa con los mismos módulos (casa baja con corral y casa de esquina).
+            "casabaja", "esquina" };
         /// <summary>Barricadas rompibles, sin reflejar.</summary>
         public readonly List<Obstacle> Barricades = new List<Obstacle>();
         public const int MaxBarricades = 16;

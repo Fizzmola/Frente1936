@@ -9,6 +9,22 @@
     "stand_height": 1.8,
     "unity_door_clear": 2.2
   },
+  "module_library": [
+    "mod_alero",
+    "mod_chimenea",
+    "mod_esquinal",
+    "mod_forjado",
+    "mod_imposta",
+    "mod_muro",
+    "mod_pinon",
+    "mod_tejado_dos_aguas",
+    "mod_tejado_un_agua",
+    "mod_vano_balcon",
+    "mod_vano_corral",
+    "mod_vano_portada",
+    "mod_vano_ventana",
+    "mod_ventanuco"
+  ],
   "casa_aragonesa": {
     "footprint": [
       10.0,
@@ -110,6 +126,20 @@
         ]
       ]
     },
+    "modules": [
+      "mod_alero",
+      "mod_chimenea",
+      "mod_esquinal",
+      "mod_imposta",
+      "mod_muro",
+      "mod_pinon",
+      "mod_tejado_dos_aguas",
+      "mod_vano_balcon",
+      "mod_vano_corral",
+      "mod_vano_portada",
+      "mod_vano_ventana",
+      "mod_ventanuco"
+    ],
     "measured": {
       "method": "BVHTree.ray_cast sobre la malla montada",
       "wall_samples": 348,
@@ -162,5 +192,156 @@
     ],
     "note": "pillar_core: x e y desde la esquina del pilón en el núcleo",
     "triangles": 176
+  },
+  "casa_baja_corral": {
+    "footprint": [
+      8.0,
+      7.0
+    ],
+    "eave_height": 4.0,
+    "ridge_height": 5.674,
+    "floors": [
+      0.0
+    ],
+    "doors": [
+      {
+        "edge": "y1",
+        "offset": 4.0,
+        "width": 3.0,
+        "kind": "puerta adintelada a la calle",
+        "lintel": 2.4
+      },
+      {
+        "edge": "y0",
+        "offset": 4.0,
+        "width": 3.0,
+        "kind": "puerta adintelada al corral",
+        "lintel": 2.4
+      }
+    ],
+    "interior": {
+      "ceiling": 2.66
+    },
+    "corral": {
+      "depth": 6.0,
+      "wall_height": 2.0,
+      "walls": [
+        [
+          0.0,
+          -5.6,
+          0.4,
+          5.6
+        ],
+        [
+          7.6,
+          -5.6,
+          0.4,
+          5.6
+        ],
+        [
+          0.0,
+          -6.0,
+          2.5,
+          0.4
+        ],
+        [
+          5.5,
+          -6.0,
+          2.5,
+          0.4
+        ]
+      ],
+      "gate": {
+        "edge": "y0",
+        "offset": 4.0,
+        "width": 3.0,
+        "kind": "portón sin dintel"
+      }
+    },
+    "modules": [
+      "mod_alero",
+      "mod_chimenea",
+      "mod_esquinal",
+      "mod_forjado",
+      "mod_imposta",
+      "mod_muro",
+      "mod_pinon",
+      "mod_tejado_dos_aguas",
+      "mod_vano_corral",
+      "mod_vano_ventana",
+      "mod_ventanuco"
+    ],
+    "measured": {
+      "method": "BVHTree.ray_cast sobre la malla montada",
+      "wall_samples": 498,
+      "wall_mismatches": 0,
+      "door_clear_height": {
+        "y0@4": 2.4,
+        "y1@4": 2.4,
+        "porton@4": 99.0
+      },
+      "passage_free": true,
+      "problems": []
+    },
+    "triangles": 3532
+  },
+  "casa_esquina": {
+    "footprint": [
+      9.0,
+      9.0
+    ],
+    "eave_height": 7.0,
+    "ridge_height": 9.078,
+    "floors": [
+      0.0,
+      3.3,
+      6.0
+    ],
+    "doors": [
+      {
+        "edge": "y1",
+        "offset": 3.0,
+        "width": 3.0,
+        "kind": "portada de medio punto a la calle",
+        "spring": 1.9
+      },
+      {
+        "edge": "x1",
+        "offset": 4.5,
+        "width": 3.0,
+        "kind": "puerta adintelada al callejón",
+        "lintel": 2.5
+      }
+    ],
+    "interior": {
+      "ceiling": 2.96
+    },
+    "modules": [
+      "mod_alero",
+      "mod_chimenea",
+      "mod_esquinal",
+      "mod_forjado",
+      "mod_imposta",
+      "mod_muro",
+      "mod_pinon",
+      "mod_tejado_dos_aguas",
+      "mod_vano_balcon",
+      "mod_vano_corral",
+      "mod_vano_portada",
+      "mod_vano_ventana",
+      "mod_ventanuco"
+    ],
+    "measured": {
+      "method": "BVHTree.ray_cast sobre la malla montada",
+      "wall_samples": 366,
+      "wall_mismatches": 0,
+      "door_clear_height": {
+        "x1@4.5": 2.5,
+        "y1@3": 2.955
+      },
+      "passage_free": true,
+      "problems": []
+    },
+    "triangles": 5188
   }
 }
