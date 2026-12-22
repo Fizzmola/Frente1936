@@ -1,6 +1,6 @@
 # Diagnóstico P1 de La Vega · Ofensiva (P1-01, P1-02, P1-03, P1-04, P1-06)
 
-Fecha: 22-12-2026. Agente: Claude Code (Opus), sesión interactiva. **Es solo diagnóstico:** no cambia ningún archivo del juego, ni la cola (`BACKLOG.json`) ni `HANDOFF.md`. Sin commit, push ni integración. Respeta el ADR 0005: ningún agente ha abierto Unity ni pulsado Play. Unity solo aparece en el vídeo grabado por el usuario y en capturas de su editor.
+Fecha: 22-12-2026. Agente: Claude Code (Opus), sesión interactiva. **Es solo diagnóstico:** el diagnóstico describe `64fbbba` y no cambia el juego, la cola (`BACKLOG.json`) ni `HANDOFF.md`. El único cambio de juego es el arreglo de la mira, en commits locales aparte (ver P1-04). Sin push ni integración. Respeta el ADR 0005: ningún agente ha abierto Unity ni pulsado Play. Unity solo aparece en el vídeo grabado por el usuario y en capturas de su editor.
 
 Hay tres tipos de evidencia y no se mezclan:
 
@@ -25,9 +25,9 @@ Hay tres tipos de evidencia y no se mezclan:
 | **P1-01** Arranque en la Vega | **Parcial** | El vídeo es de la Ofensiva, pero empieza en la fase 2 (Plaza, reloj 5:42); el despliegue no está grabado. En la simulación con semilla 1936 la Era no se disputa: el ataque aparece a 29–52 m de su borde, la primera escuadra entra a los 5,8 s, el primer disparo llega a los 18,2 s y la Era cae a los 25,9 s. **Queda pendiente** qué ve y entiende una persona al desplegarse. | `arranque_1936.txt`, `llegadas_1936.txt`, `video/` |
 | **P1-02** Mira e impacto | **Reproducido en el núcleo**; Unity sin comprobar | La inclinación vertical de la cámara no llega al núcleo. Con la misma semilla, los tiros a nivel, arriba, abajo y **al aire a +30°** dan el mismo resultado: impacto en las semillas 1936 y 1937 y fallo por dispersión en la 1938, con huellas idénticas. El muro alto sí bloquea (3/3 fallos). | `mira_15_tiros.txt`, `herramientas/mira/` |
 | **P1-03** Línea base de bots | **Hecha** (sesión anterior, mismo SHA) | Semillas 57–62: el ataque gana 4–2, atasco del 6,41 %. La Era cae a los 25 s en todas. A la Plaza se llega entre 55 y 185 s tras empezar la fase; en la semilla 60 nadie llega. El 48 % del atasco está en la Plaza, sin muros cerca. | `resumen_57_62.txt`, `atascos_57_62.txt`, `llegadas_57_62.txt`, `plano_*.png` |
-| **P1-04** Tres arreglos | **Hecha**; la prioridad 2 es provisional en Unity | 1) Mira sin altura. 2) Humo del disparo que tapa la mira. 3) Era sin defensa. | Sección P1-04 |
+| **P1-04** Tres arreglos | **Hecha**; la 3 es provisional en Unity | 1) Mira sin altura: arreglada en `4b001f6` y `c990056`, pendiente de Unity. 2) La Era no se disputa: el siguiente arreglo. 3) El humo del disparo tapa la mira. | Sección P1-04 |
 | **P1-05** Jugador nuevo | **Fuera de este encargo** | Queda para una sesión con un jugador nuevo. | — |
-| **P1-06** Auditoría | **Hecha** con la evidencia disponible | 8 fallos con lugar y segundo, y 7 cosas que merece la pena conservar. Editor.log sin excepciones. | Sección P1-06 |
+| **P1-06** Auditoría | **Cerrada** con el vídeo, la línea base de bots y las pruebas de la mira | 8 fallos, cada uno con lugar, segundo y grado de evidencia (A automático, B vídeo y código, C un caso o solo código), y 7 cosas que merece la pena conservar. Editor.log sin excepciones. Controles y clases, sin evidencia suficiente. | Sección P1-06 |
 
 ---
 
@@ -100,85 +100,109 @@ En cada semilla, los casos 1 a 4 tienen la **misma huella**: el resultado de la 
 
 ---
 
-## P1-06 · Auditoría
+## P1-06 · Auditoría (cerrada)
+
+**Cerrada el 22-12-2026.** Fuentes: el vídeo de la Ofensiva (Unity, fase 2, 111 s), la línea base de bots P1-03 (núcleo, semillas 57–62 y 1936) y las pruebas de la mira P1-02 (núcleo, 15 tiros y 3 extra). No se ha jugado ninguna partida nueva ni se ha cambiado el juego para esta auditoría. El arreglo de la mira está en otra rama (`task/P1-04-mira-con-altura`, `4b001f6` y `c990056`); la auditoría describe `64fbbba`.
 
 ### Fallos observados
 
-| # | Área | Dónde y cuándo | Qué pasó | Qué debería pasar | Fuente |
-|---|---|---|---|---|---|
-| 1 | Arma | Todo disparo del jugador | El impacto ignora la inclinación: el tiro al aire acierta | Fallar si la mira no está sobre el cuerpo en altura | Núcleo (P1-02) |
-| 2 | Arma / efectos | Vídeo 4, 26–34 y 62–64 s; `video/p1-01-f030.jpg` | Tras cada disparo aparece delante del cañón un poliedro gris opaco que tapa la mira y el blanco (`Puff` con `Shapes.Ico`, `BattlefieldView.cs:2517` y `2536-2543`) | Humo leve que no tape la vista en primera persona | Vídeo + código |
-| 3 | IA / escenario | Fase 1, todas las semillas | La Era no se disputa: la defensa aparece a más de 107 m y el primer disparo llega cuando las cuatro escuadras ya han entrado | Un primer objetivo con combate | Núcleo (P1-01, P1-03) |
-| 4 | IA | Plaza, puntos A1–A4 de P1-03 | El 48 % del atasco está dentro de la Plaza, sin obstáculo a 0,8 m; un bot «avanza» a 1,1 m de su destino durante 643 muestras | Llegar y cambiar de acción | Núcleo (P1-03) |
-| 5 | Despliegue | Vídeo 40→46→50 s; `video/p1-01-f046.jpg` y `f050.jpg` | Tras caer, el despliegue automático «con tus preferencias» te mete en un Apoyo de la escuadra 4 con la salud casi a cero («HERIDO») y caes 4 s después. En `PlayerSeat.TakeBest` (`PlayerSeat.cs:79-114`) la salud solo desempata cuando escuadra, clase y función coinciden | No reaparecer en un soldado a punto de caer, o avisar | Vídeo + código; un solo caso |
-| 6 | HUD / menú | Menú principal, captura del usuario | La etiqueta dice siempre «Alfa 0.5.0 · Pueblo Mediterráneo · Conquista», aunque se juegue la Vega (`MainMenu.cs:112`, texto fijo) | La etiqueta del bloque instalado, o el mapa y modo elegidos | Captura + código |
-| 7 | Animación | Vídeo 0 s, `video/p1-01-f000.jpg` | Caídos en posturas rígidas y estiradas | Pose de caída creíble | Vídeo; sin reproducción dirigida |
-| 8 | Montaje de la prueba | Vídeo 0–110 s | Filas de iconos de altavoz en pantalla: el botón **Gizmos** de la pestaña Game estaba activado | Gizmos apagados al grabar. **No es un fallo del juego** | Vídeo |
+Cada fallo tiene un **grado de evidencia**:
 
-**Estabilidad:** Editor.log, escrito por última vez a la 1:05, no tiene ninguna excepción ni error de compilación. Solo aparecen 12 avisos «Animation component deleted: Component belongs to a disabled built-in package».
+- **A:** reproducido de forma automática y determinista.
+- **B:** visto en el vídeo y localizado en el código.
+- **C:** un solo caso o solo lectura de código.
 
-**Sin evidencia suficiente:** controles (no hay registro de pulsaciones) y clases (se ven Fusilero, Apoyo con fusil ametrallador y Francotirador con visor, en el vídeo a los 90–106 s, sin fallos claros). Comprobación corta que lo cerraría: cruzar la puerta de una casa de dos plantas y cambiar de clase en el despliegue. Queda para una sesión con Unity.
+| # | Área | Dónde y cuándo | Qué pasó | Qué debería pasar | Fuente | Grado |
+|---|---|---|---|---|---|---|
+| 1 | Arma | Cualquier disparo del jugador; P1-02, casos 2–4 | El impacto ignora la inclinación: con la mira a +30° sobre el rumbo del blanco, acierta 2 de 3 veces, lo mismo que a nivel y con la misma huella | Fallar si la mira no está sobre el cuerpo en altura | Núcleo (`mira_15_tiros.txt`) y recorrido del dato en el código | A |
+| 2 | IA / escenario | Fase 1, la Era, en 7 de 7 semillas | La defensa aparece a 107–116 m del borde de la Era. El ataque entra entre 5,8 y 10,6 s, el primer disparo llega a los 18,2 s y la Era cae a los 25–26 s sin combate dentro | Un primer objetivo disputado | Núcleo (`arranque_1936.txt`, `llegadas_57_62.txt`, `llegadas_1936.txt`) | A |
+| 3 | Arma / efectos | Vídeo 4, 26–34 y 62–64 s; `video/p1-01-f030.jpg` | Tras cada disparo aparece delante del cañón un poliedro gris opaco que tapa la mira y el blanco (`Puff` con `Shapes.Ico`, `BattlefieldView.cs:2517` y `2536-2543`) | Humo leve o translúcido que no tape la línea de mira | Vídeo y código | B |
+| 4 | IA | La Plaza, puntos A1–A4 de P1-03 | El 48 % del atasco medido está dentro de la Plaza, sin obstáculo a 0,8 m. Un bot «avanza» a 1,1 m de su destino durante 643 muestras. En la semilla 60 nadie llega a la Plaza | Llegar y cambiar de acción | Núcleo (`atascos_57_62.txt`, planos) | A en el núcleo; sin ver en Unity |
+| 5 | Despliegue | Vídeo 40→46→50 s; `video/p1-01-f046.jpg` y `f050.jpg` | El despliegue automático «con tus preferencias» elige un Apoyo de la escuadra 4 con la salud casi a cero («HERIDO»), aunque había compañeros sanos, y caes 4 s después. En `PlayerSeat.TakeBest` la salud solo desempata entre soldados de la misma escuadra, clase y función; `64fbbba` añadió ese desempate, pero no basta | No reaparecer en un soldado a punto de caer, o avisar antes | Vídeo y código, un solo caso | C |
+| 6 | HUD / menú | Menú principal, captura del usuario | La etiqueta dice siempre «Alfa 0.5.0 · Pueblo Mediterráneo · Conquista», también en la Vega (`MainMenu.cs:112`, texto fijo) | Indicar el bloque instalado, o el mapa y el modo elegidos | Captura y código | B (efecto menor) |
+| 7 | Animación | Vídeo 0 s, `video/p1-01-f000.jpg` | Los caídos quedan en posturas rígidas y estiradas | Una caída creíble | Vídeo, sin reproducción dirigida | C |
+| 8 | Presentación del arma | `BattlefieldView.cs:2501-2521` | El polvo del impacto se dibuja a 0,1 m de altura del mundo y la estela acaba 1 m por encima del punto 2D, sin inclinación ni relieve | Polvo donde acaba la bala | Solo código | C |
+| — | Montaje de la prueba | Vídeo 0–110 s | Filas de iconos de altavoz: el botón **Gizmos** de la pestaña Game estaba activado | Gizmos apagados al grabar | Vídeo | **No es un fallo del juego** |
+
+**Estabilidad:** Editor.log, escrito por última vez a la 1:05 del 22-12, no tiene ninguna excepción ni error de compilación. Solo aparecen 12 avisos «Animation component deleted: Component belongs to a disabled built-in package». En 7 de 7 partidas automáticas no hubo bloqueos y todas terminaron con motivo.
+
+**Sin evidencia suficiente** (no se cierra en falso):
+
+- **Controles:** no hay registro de pulsaciones.
+- **Clases:** se ven Fusilero, Apoyo con fusil ametrallador y Francotirador con visor (vídeo 90–106 s), sin fallos claros.
+- **Arranque visto por una persona:** pendiente de P1-01 y de P1-05.
+
+Comprobación corta para una sesión con Unity: cruzar la puerta de una casa de dos plantas y cambiar de clase en el despliegue.
 
 ### Lo que funciona y merece conservarse
 
-- HUD de la Ofensiva claro: fase, quién ataca, E · P · H con el activo resaltado, distancia al objetivo y lista de la escuadra con salud.
-- Pantalla de despliegue con mapa, escuadras, salud por soldado, clase y arma.
-- Visor del francotirador legible y fusil ametrallador del Apoyo.
-- Línea de visión en planta: el muro alto bloquea siempre (P1-02, caso 5).
-- Simulación determinista: las mismas huellas en el runner y en los observadores.
-- La partida termina siempre con motivo (7/7 semillas).
+- HUD de la Ofensiva claro: fase, quién ataca, E · P · H con el objetivo activo resaltado, distancia al objetivo y escuadra con su salud (vídeo, todo el clip).
+- Pantalla de despliegue con mapa, escuadras, salud por soldado, clase y arma (vídeo 42–44 s).
+- Visor del francotirador legible y fusil ametrallador del Apoyo (vídeo 90–106 s).
+- Línea de visión en planta: el muro alto bloquea siempre (P1-02, caso 5, 3 de 3).
+- Simulación determinista: el runner y los observadores dan las mismas huellas, y el arreglo de la mira mantiene idénticas las 6 huellas de la Vega.
+- Las partidas automáticas terminan siempre con motivo (7 de 7) y el ataque gana 4–2, así que no hay un ganador fijo.
 - Editor estable durante la sesión grabada.
 
 ---
 
-## P1-04 · Tres arreglos, ordenados por impacto en la primera partida
+## P1-04 · Los tres fallos mejor documentados, ordenados por impacto en la primera partida
 
-Orden: primero el fallo que afecta a más momentos de juego y después el que tiene mejor evidencia. F03-044 está HECHA y no activa; se cita como antecedente del ticket 3. La cola no se ha tocado.
+Criterio: solo entran fallos con evidencia A o B. Se ordenan por cuántos momentos de la primera partida estropean. F03-044 (HECHA) se cita como antecedente del ticket 2. La cola no se ha tocado.
 
-### 1. La mira no tiene altura: el tiro al aire acierta (prioridad firme)
+### 1. La mira no tiene altura: el tiro al aire acierta · evidencia A · **arreglado en código, pendiente de Unity**
 
-- **Reproducción:** ejecutar el script `herramientas/mira`. En los casos 2 a 4 el resultado coincide con el caso 1 en las tres semillas.
-- **Esperado:** si la recta de la cámara no pasa por la altura del cuerpo del blanco (de pie, agachado o tumbado, sobre el `World.Ground` de su posición), el tiro falla.
-- **Archivos probables:** `PlayerInput.cs:371-394`, `Soldier.cs` (`Intent` y `Sync`), `Simulation.cs:1280-1355`, `Simulation.Aim.cs`, `BattlefieldView.cs:2501-2521`.
-- **Prueba de arreglado:** convertir el script en prueba de `tests/Frente.Core.Tests`:
-  - al aire a +30° con el blanco en el rumbo → 0/3 impactos;
-  - a nivel → el mismo resultado que hoy;
-  - runner de la Vega 57–62 con **huellas idénticas**, porque los bots apuntan con inclinación 0 o hacia el blanco.
-- **Pendiente:** comprobación visual en Unity.
+- **Impacto:** afecta a todos los disparos del jugador durante toda la partida.
+- **Reproducción:** `herramientas/mira`, sobre `64fbbba`. En los casos 2–4 el resultado coincide con el caso 1 en las tres semillas.
+- **Arreglo:** `task/P1-04-mira-con-altura`, commits `4b001f6` y `c990056`. Archivos: `PlayerInput.cs`, `Soldier.cs`, `StateCodec.cs`, `Simulation.cs` y `Simulation.Aim.cs`.
+- **Pruebas:** `AimHeightTests` (8) y `SaveCompatibilityTests` (3). 192 de 192 en el núcleo. Las 6 huellas de la Vega no cambian. Un guardado de `64fbbba` carga con sus mismas huellas.
+- **Falta:** en el campo de entrenamiento, comprobar que el tiro al aire ya no abate y que los tiros a nivel siguen acertando, en primera y en tercera persona.
 
-### 2. El humo del disparo tapa la mira (prioridad provisional: falta la comprobación en Unity)
+### 2. La Era no se disputa · evidencia A · **firme**
 
-- **Reproducción:** vídeo a los 4, 26–34 y 62–64 s. En código, `ShowShot` crea un `Puff` opaco de 0,22 m que crece ×3 a 0,25 m de la boca del arma.
-- **Esperado:** humo que no ocupe la línea de mira propia, o translúcido.
-- **Archivos probables:** `BattlefieldView.cs:2501-2543`.
-- **Prueba de arreglado:** en el campo de entrenamiento, cinco disparos en primera persona con la cruz visible en todos los fotogramas siguientes. No cambia nada del núcleo.
+- **Impacto:** es lo primero que juega cualquiera en la Ofensiva. El primer objetivo se toma solo en unos 25 s y el primer combate llega en la fase 2. Pasa en 7 de 7 semillas.
+- **Reproducción:**
+  - `dotnet run --project docs/evidence/p1-diagnostico/herramientas/arranque -c Release -- game/Assets/StreamingAssets/Scenarios/pueblo_de_la_vega_ofensiva.scenario 1936`
+  - `herramientas/llegadas` con las semillas 57–62.
+- **Esperado:** algún defensor en la Era o en sus accesos al empezar, y una captura con combate.
+- **Archivos probables:**
+  - `game/Assets/StreamingAssets/Scenarios/pueblo_de_la_vega_ofensiva.scenario` (base del defensor, `phase` y `force`);
+  - `vega_layout.inc`;
+  - el despliegue inicial del defensor en las fases de la Ofensiva (`OffensiveRule` y el reparto de objetivos de la IA en el núcleo).
+- **Prueba de arreglado** (semillas 57–62 y 1936):
+  - el primer disparo llega antes de que la primera escuadra atacante entre en la Era;
+  - la Era cae después de 60 s;
+  - todas las partidas terminan, ganan los dos bandos alguna vez y el atasco sigue en el 6,4 % o menos.
+- **Riesgo:** cambia el equilibrio y todas las huellas de la Vega. Hay que fijar una línea base nueva.
 
-### 3. La Era no se disputa (prioridad firme)
+### 3. El humo del disparo tapa la mira · evidencia B · **provisional en Unity**
 
-- **Reproducción:** `herramientas/arranque` con la semilla 1936 y `herramientas/llegadas` con 57–62. La Era cae a los 25–26 s en 7/7 semillas y el primer disparo llega cuando el ataque ya está dentro.
-- **Esperado:** algún defensor en la Era o cerca al empezar, y captura con combate.
-- **Archivos probables:** `pueblo_de_la_vega_ofensiva.scenario` (bases, `phase`, `force`), `vega_layout.inc` y el despliegue del defensor en el núcleo.
-- **Prueba de arreglado:** con las semillas 57–62 y 1936:
-  - primer disparo antes de que entre la primera escuadra;
-  - Era tomada después de 60 s;
-  - las partidas siguen terminando, con victorias de ambos bandos y atasco ≤ 6,4 %.
+- **Impacto:** afecta a cada disparo en primera persona. Se ve en 3 tramos del vídeo (4, 26–34 y 62–64 s) y tapa justo lo que se quiere comprobar al apuntar.
+- **Reproducción:**
+  - vídeo y `video/p1-01-f030.jpg`;
+  - en código, `ShowShot` crea un `Puff` opaco de 0,22 m que crece ×3, a 0,25 m de la boca del arma.
+- **Esperado:** un humo que no ocupe la línea de mira propia o que sea translúcido.
+- **Archivos probables:** `game/Assets/Scripts/BattlefieldView.cs:2501-2543`.
+- **Prueba de arreglado:** en el campo de entrenamiento, cinco disparos en primera persona con la cruz y el blanco visibles en todos los fotogramas siguientes. Las huellas del núcleo no deben cambiar.
+- **Por qué es provisional:** solo lo confirma una persona en Unity.
 
-Candidatos que se quedan fuera:
+**Se quedan fuera:**
 
-- Atasco en la Plaza: posible falso positivo de la métrica; relacionado con F03-045, que está PENDIENTE.
-- Reaparición en un soldado herido: un solo caso.
-- Etiqueta del menú: trivial, pero barata de arreglar.
+- **Atasco en la Plaza:** evidencia A en el núcleo, pero puede ser un falso positivo de la métrica (bots que llegan y no cambian de acción). Está ligado a F03-045 (PENDIENTE) y no se ha visto en Unity.
+- **Reaparición en un soldado herido:** un solo caso.
+- **Etiqueta del menú:** efecto menor.
 
-## Primer arreglo propuesto
+## Qué arreglaría primero
 
-**Ticket 1, mira con altura.** El primer paso, acotado y comprobable sin Unity:
+**La mira (1) ya está hecha en código.** Lo primero es la comprobación de la mira en Unity, unos minutos jugando, porque cierra el fallo de más impacto.
 
-1. Añadir la inclinación a `Intent`, incluida en `Sync`.
-2. Rellenarla en `PlayerInput` desde `CameraRig.Pitch`.
-3. En `Shoot`, descartar el impacto si la recta vertical no corta la altura del cuerpo del blanco.
-4. Para los bots, inclinación hacia el blanco o 0, de modo que sus resultados no cambien.
+El siguiente arreglo sería **el 2, la Era sin disputa**:
 
-Aceptación: la prueba nueva de 15 tiros (el caso 4 falla 3/3) y el runner de la Vega 57–62 con las mismas huellas. Perfil recomendado: COMPLEJO, porque toca el contrato de intención y la serialización. La comprobación visual en Unity queda como criterio `revision`.
+- Es el que más estropea la primera impresión de la Ofensiva.
+- Tiene la evidencia más sólida que queda: automática, en 7 de 7 semillas.
+- Se puede comprobar de principio a fin sin Unity, con el runner y la prueba de arriba.
+
+El humo (3) es más barato, pero solo se puede validar en Unity. Conviene hacerlo en la misma sesión en que se compruebe la mira.
 
 ## Comandos
 

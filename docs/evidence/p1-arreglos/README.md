@@ -78,3 +78,42 @@ Muestras en la Plaza: de 1.130 a 532. Lo que queda está lejos del destino, con 
 **Guardados:** el guardado de `64fbbba` sigue cargando el mismo estado, con la misma huella. Seguir 200 pasos ya no da la huella de ese commit porque la IA ha cambiado. `SaveCompatibilityTests` exige ahora la carga idéntica y una continuación determinista.
 
 Con este cambio, la tabla de la Era de arriba (`era_despues.txt`) ya no es la final: las huellas y los tiempos posteriores cambian. El primer disparo sigue llegando antes de que entre el ataque (`GarrisonTests`).
+## Humo del disparo (`991c658`)
+
+- **Causa:** `ShowShot` creaba un icosaedro gris opaco de 0,22 m a 0,25 m de la boca del arma. Crecía ×3 y subía en diagonal, justo por la línea de mira. Se ve en el vídeo a los 4, 26–34 y 62–64 s.
+- **Arreglo:** `BattlefieldView` recuerda qué soldado se ve en primera persona (`HideForFirstPerson`) y no dibuja ese humo para él. El resto de soldados lo siguen soltando. El polvo del impacto, que se dibujaba a 0,1 m de altura fija, ahora se pone sobre el relieve de ese punto (hallazgo 8 de P1-06).
+- **Pruebas:** solo presentación, así que no hay prueba del núcleo. CompileCheck sin errores. Falta verlo en Unity.
+
+## Ayuda de controles del HUD (`9f67cf7`)
+
+- **Origen:** el cambio estaba sin commit en `Frente1936-ayuda-hud` (rama `fix/ayuda-controles-hud`, sobre `64fbbba`). Se copió como parche, sin cambiarlo. Esa copia queda como estaba.
+- **Qué hace:** el aviso de contexto (jefe, sin munición, primeros segundos) ya no se dibuja suelto encima de los controles. Se apila con ellos en un bloque con fondo oscuro que ajusta el texto entre los paneles laterales.
+- **Pruebas:** CompileCheck sin errores. Falta verlo en Unity.
+
+## Reaparición en un soldado malherido (`f2f72f0`)
+
+- **Reproducido en el núcleo:** con escuadra 3 y Apoyo como preferencias, el único Apoyo de esa escuadra, con 8 de salud, era el único soldado que cumplía todas. La salud solo desempataba entre iguales y nunca llegaba a usarse. La prueba elegía al soldado 25, el que estaba a punto de caer.
+- **Arreglo:** en el despliegue automático tras caer, quien tiene menos de 30 de salud (`PlayerSeat.CriticalHealth`) queda detrás de todos los demás.
+  - Entre los soldados que cumplen las mismas preferencias sigue ganando el más sano.
+  - Si todos están malheridos, se toma igualmente al que mejor encaja.
+  - El despliegue elegido a mano no cambia.
+- **Pruebas:** `RespawnTests`, 4 pruebas.
+
+## Etiqueta del menú (`a39185b`)
+
+- **Causa:** `MainMenu.cs:112` tenía un texto fijo, «Pueblo Mediterráneo · Conquista». Es lo que abre JUGAR, pero se mostraba también al elegir la Vega en Partida personalizada.
+- **Arreglo:** en Partida personalizada, la etiqueta muestra el mapa y el modo elegidos. En el resto de páginas dice «JUGAR: …».
+- **Pruebas:** CompileCheck sin errores. Falta verlo en Unity.
+
+## Demás hallazgos de P1-06
+
+| Hallazgo | Qué se comprobó | Resultado |
+|---|---|---|
+| 7. Caídos rígidos | `BattlefieldView.ShowFallen`: tres posturas colocadas a mano, elegidas por soldado y tic, en plano, sin animación de caída ni adaptación a la pendiente | No es un fallo con causa concreta: es el alcance actual de la presentación. Mejorarlo es una tarea de animación y no se toca aquí |
+| 8. Polvo del impacto a altura fija | `ShowShot` | Arreglado junto con el humo |
+| Iconos de altavoz | Gizmos de la pestaña Game del editor | No es del juego: hay que desactivar **Gizmos** antes de comprobar nada |
+| Controles y clases | No hay registro de pulsaciones | Sin evidencia: queda en la lista de comprobación |
+
+## Resultado final de la rama
+
+Los resultados de la suite del núcleo, CompileCheck y el runner están en el informe de cierre de la sesión y en `runner_57_62_plaza_*.txt`.
