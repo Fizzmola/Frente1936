@@ -6,3 +6,4 @@
 *.ogg binary
 *.fbx binary
 *.blend binary
+*.save -text

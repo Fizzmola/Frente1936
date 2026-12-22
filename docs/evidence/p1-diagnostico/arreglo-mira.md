@@ -34,7 +34,10 @@ Los bots no envían pendiente y el núcleo la ignora para la IA. Por eso sus par
 ## Limitaciones y pendientes
 
 - **Sin comprobar en Unity:** hay que confirmar que, en el campo de entrenamiento, el tiro al aire ya no abate y que los tiros a nivel siguen acertando en primera y en tercera persona. Es una comprobación jugada (criterio `revision`).
-- Las partidas guardadas con el formato 16 se rechazan por versión, como en cada cambio de formato anterior.
+- **Guardados anteriores (corrección):** el formato 16 y los anteriores, desde el 3, **sí se cargan**: `SaveGame.Load` acepta cada versión hasta la actual y solo lee la pendiente si el guardado es del formato 17. La primera versión de esta nota decía lo contrario sin haberlo probado. La prueba está en `SaveCompatibilityTests`:
+  - un guardado real generado en `64fbbba` (`tests/Frente.Core.Tests/Saves/vega_ofensiva_f16.save`, hecho con `herramientas/guardado`) carga y da las mismas huellas que en ese commit, al cargarlo y tras 200 pasos;
+  - un guardado nuevo conserva la pendiente y continúa igual.
+- Al cargar, nadie controla ningún soldado hasta que el juego vuelve a ocupar la plaza. Así funcionaba ya antes.
 - La dispersión sigue siendo solo horizontal: no hay error vertical aleatorio.
 - La altura solo se comprueba en el punto donde está el blanco. Una loma entre el tirador y el blanco no corta la bala.
 - La cámara en primera persona tiene un balanceo de hasta unos 4 cm al andar, que el núcleo no conoce. Queda dentro de la holgura de 0,1 m.
