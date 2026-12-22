@@ -542,6 +542,8 @@ namespace Frente.Game
                 if (o.Tall && IsHouseWall(o, houseWalls)) continue;
                 // P3: la escalera, la cadiera y la fuente vienen con su pieza de Blender.
                 if (DrawnByAragonese(o)) continue;
+                // Edificios de la galería: su modelo de Blender va encima de la huella (BattlefieldView.Galeria).
+                if (DrawnByGaleria(o)) continue;
                 // L0-01: muro, parapeto, escalón y ventana de medidas fijas (BattlefieldView.FlatRange).
                 if (flatRange && DrawnByFlatRange(o)) continue;
                 // Las barricadas tienen su propio objeto (BuildBarricades): no son una tapia estática.
@@ -575,6 +577,7 @@ namespace Frente.Game
                 else if (o.Tall && !SolidDressingAt(cx, cy)) Building(o, village ? belchitePlaster : null);
                 else if (!o.Tall && !SolidDressingAt(cx, cy)) Cover(o);
             }
+            GaleriaBuildings();
             Countryside(w, h);
             // L0-01: el campo de pruebas queda despejado, sin matorral, cráteres ni ropa tendida.
             if (!flatRange) Scrub(world);

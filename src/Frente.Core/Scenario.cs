@@ -522,6 +522,19 @@ namespace Frente.Core
                 Features.Add(line.Substring(7).Trim());
                 return "";
             }
+            if (order.Equals("edificio"))
+            {
+                // Edificio de la galería (Resources/Galeria/Edificios/<clave>): el núcleo lo trata como un muro alto
+                // macizo sobre su huella; la vista pone encima el modelo de Blender, girado 0, 90, 180 o 270 grados.
+                if (w.Length < 6 || w.Length > 7 || !Numbers(w, 2, 5) || At(w, 4) <= 0 || At(w, 5) <= 0)
+                    return "se esperaba: edificio clave x y ancho fondo [giro]";
+                double giro = w.Length == 7 ? At(w, 6) : 0.0;
+                if (double.IsNaN(giro) || Math.Abs(giro % 90.0) > 1e-6) return "el giro de un edificio va de 90 en 90 grados";
+                double x0 = At(w, 2), y0 = At(w, 3), x1 = x0 + At(w, 4), y1 = y0 + At(w, 5);
+                Pieces.Add(new Obstacle(x0, y0, x1, y1, true));
+                Dresses.Add(new Dressing("edificio:" + w[1], x0, y0, x1, y1, giro));
+                return "";
+            }
             if (order.Equals("wall") || order.Equals("cover"))
             {
                 if (!Numbers(w, 1, 4) || At(w, 3) <= 0 || At(w, 4) <= 0) return "se esperaba: " + order + " x y ancho alto";
@@ -1301,6 +1314,13 @@ namespace Frente.Core
                 o.Append("mesa ").Append(Plain(m.X)).Append(" ").Append(Plain(m.Y)).Append(" ").Append(Plain(m.Top)).Append(" ").Append(Plain(m.Base)).Append(" ").Append(Plain(m.Height)).Append("\n");
             foreach (Dressing d in s.Dresses)
             {
+                if (d.Kind.StartsWith("edificio:"))
+                {
+                    // Lleva consigo su muro: se escribe como edificio y el muro se omite más abajo.
+                    o.Append("edificio ").Append(d.Kind.Substring(9)).Append(" ").Append(Plain(d.X0)).Append(" ").Append(Plain(d.Y0)).Append(" ");
+                    o.Append(Plain(d.X1 - d.X0)).Append(" ").Append(Plain(d.Y1 - d.Y0)).Append(" ").Append(Plain(d.Turn)).Append("\n");
+                    continue;
+                }
                 o.Append("dress ").Append(d.Kind).Append(" ").Append(Plain(d.X0)).Append(" ").Append(Plain(d.Y0)).Append(" ").Append(Plain(d.X1 - d.X0)).Append(" ").Append(Plain(d.Y1 - d.Y0));
                 if (d.Turn != 0.0) o.Append(" ").Append(Plain(d.Turn));
                 o.Append("\n");
@@ -1315,6 +1335,7 @@ namespace Frente.Core
             o.Append("base ").Append(Plain(s.Base0)).Append(" ").Append(Plain(s.Base1)).Append("\n");
             foreach (Obstacle p in s.Pieces)
             {
+                if (p.Tall && s.Dresses.Exists(d => d.Kind.StartsWith("edificio:") && d.X0 == p.X0 && d.Y0 == p.Y0 && d.X1 == p.X1 && d.Y1 == p.Y1)) continue;
                 o.Append(p.Water ? "water " : p.Tall ? "wall " : "cover ").Append(Plain(p.X0)).Append(" ").Append(Plain(p.Y0)).Append(" ");
                 o.Append(Plain(p.X1 - p.X0)).Append(" ").Append(Plain(p.Y1 - p.Y0)).Append("\n");
             }

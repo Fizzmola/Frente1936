@@ -134,6 +134,12 @@ def main():
     streets(False)
     for w in items:
         t = w[0]
+        if t == "edificio":
+            # Edificio de la galería: 'edificio clave x y ancho fondo [giro]', macizo como un muro.
+            x, y, sx, sy = map(float, w[2:6])
+            for a, b, c, d in copies(x, y, x + sx, y + sy):
+                rect(a, b, c, d, (120, 84, 60))
+            continue
         if t in ("wall", "cover", "barricade", "sandbags", "breakable"):
             x, y, sx, sy = map(float, w[1:5])
             for a, b, c, d in copies(x, y, x + sx, y + sy):
