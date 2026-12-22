@@ -120,7 +120,7 @@ namespace Frente.Game
             System.Func<float, float, Vector3> at = (x, z) => new Vector3(x, Shapes.TerrainHeight(w, h, x, z, 7), z);
             System.Func<float, float, bool> inside = (x, z) => x > -10f && x < w + 10f && z > -10f && z < h + 10f;
             // Parcelas: teselas de 2,5 m que siguen la loma, con surcos en el barbecho y cepas o olivos en algunas.
-            for (int f = 0; f < 90; f++)
+            for (int f = 0; f < 240; f++)
             {
                 float cx = Rand(-230f, w + 230f), cz = Rand(-200f, h + 200f);
                 float fw = Rand(18f, 46f), fd = Rand(12f, 30f), turn = Rand(-25f, 25f);
@@ -152,7 +152,7 @@ namespace Frente.Game
                     }
             }
             // Bosquetes: grupos apretados de encinas con algún ciprés, pino o chopo.
-            for (int c = 0; c < 170; c++)
+            for (int c = 0; c < 320; c++)
             {
                 float cx = Rand(-300f, w + 300f), cz = Rand(-280f, h + 280f);
                 if (inside(cx, cz)) continue;
@@ -166,7 +166,7 @@ namespace Frente.Game
                 }
             }
             // Árboles sueltos por las lomas.
-            for (int i = 0; i < 500; i++)
+            for (int i = 0; i < 1300; i++)
             {
                 float x = Rand(-300f, w + 300f), z = Rand(-280f, h + 280f);
                 if (inside(x, z)) continue;

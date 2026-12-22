@@ -40,29 +40,29 @@ OFICIOS = ["Edificios_Rurales__escuela_rural", "Edificios_Rurales__horno_pan", "
 
 # ---- Trazado: polilíneas (puntos, ancho, tipo). Cada una es una cadena: sus tramos se recortan en las uniones.
 # Los ramales empiezan junto a otra calle; su primer extremo se recorta hasta no pisarla.
-MAYOR = ([(-6, 140), (40, 143), (82, 148), (124, 144), (160, 149), (186, 153)], 7.0, "road")
+MAYOR = ([(-6, 140), (40, 143), (82, 148), (124, 144), (160, 149), (186, 153)], 9.0, "road")
 PLAZA_CALLE = ([(186, 153), (234, 153)], 12.0, "plaza")
-MAYOR_ESTE = ([(234, 153), (262, 158), (300, 154), (338, 147), (376, 140), (410, 137), (446, 136)], 7.0, "road")
+MAYOR_ESTE = ([(234, 153), (262, 158), (300, 154), (338, 147), (376, 140), (410, 137), (446, 136)], 9.0, "road")
 RAMALES = [
-    ([(126, 144), (120, 172), (106, 204), (88, 234), (74, 250)], 5.0, "road"),          # a la estación
-    ([(272, 158), (290, 186), (316, 210), (340, 224)], 5.0, "road"),                    # subida a la era
-    ([(214, 153), (218, 120), (210, 88), (216, 56), (220, 14)], 5.0, "road"),           # a la huerta y el puente
-    ([(344, 147), (366, 124), (392, 104)], 5.0, "path"),                                # a la masada
-    ([(40, 143), (36, 118), (44, 96)], 4.0, "path"),                                    # a la ermita
-    ([(82, 148), (74, 118), (92, 92), (132, 80), (176, 86), (206, 96)], 4.0, "path"),   # calleja del sur-oeste
-    ([(160, 149), (168, 178), (196, 196), (238, 196), (258, 186), (266, 176)], 4.0, "path"),  # ronda norte
-    ([(250, 156), (258, 124), (290, 104), (322, 108), (354, 128)], 4.0, "path"),        # calleja del sur-este
-    ([(300, 154), (306, 128), (300, 112)], 3.0, "path"),                                # callejón
-    ([(100, 146), (98, 170), (90, 186)], 3.0, "path"),                                # callejón
-    ([(190, 153), (182, 170), (176, 180)], 3.0, "path"),                                # callejón de la Plaza
-    ([(348, 146), (356, 176), (344, 198), (328, 210)], 3.0, "path"),                    # callejón del este
-    ([(60, 146), (56, 180), (66, 206), (80, 220)], 3.5, "path"),                        # calleja del noroeste
-    ([(140, 146), (146, 116), (158, 104)], 3.0, "path"),                                # callejón del sur
-    ([(290, 104), (296, 80), (330, 70), (360, 84)], 3.5, "path"),                       # calleja de los corrales
-    ([(110, 86), (106, 68), (114, 60), (132, 56), (170, 60)], 3.5, "path"),                        # camino de la bodega
-    ([(376, 141), (372, 170), (380, 190)], 3.0, "path"),                                # callejón del frente
-    ([(150, 180), (156, 214), (190, 228), (238, 224), (268, 210)], 3.5, "path"),        # calleja alta
-    ([(240, 155), (236, 176)], 3.0, "path"),                                            # callejón de la iglesia
+    ([(126, 144), (120, 172), (106, 204), (88, 234), (74, 250)], 7.0, "road"),          # a la estación
+    ([(272, 158), (290, 186), (316, 210), (340, 224)], 7.0, "road"),                    # subida a la era
+    ([(214, 153), (218, 120), (210, 88), (216, 56), (220, 14)], 7.0, "road"),           # a la huerta y el puente
+    ([(344, 147), (366, 124), (392, 104)], 6.0, "road"),                                # a la masada
+    ([(40, 143), (36, 118), (44, 96)], 5.0, "path"),                                    # a la ermita
+    ([(82, 148), (74, 118), (92, 92), (132, 80), (176, 86), (206, 96)], 5.0, "path"),   # calleja del sur-oeste
+    ([(160, 149), (168, 178), (196, 196), (238, 196), (258, 186), (266, 176)], 5.0, "path"),  # ronda norte
+    ([(250, 156), (258, 124), (290, 104), (322, 108), (354, 128)], 5.0, "path"),        # calleja del sur-este
+    ([(300, 154), (306, 128), (300, 112)], 3.5, "path"),                                # callejón
+    ([(100, 146), (98, 170), (90, 186)], 3.5, "path"),                                # callejón
+    ([(190, 153), (182, 170), (176, 180)], 3.5, "path"),                                # callejón de la Plaza
+    ([(348, 146), (356, 176), (344, 198), (328, 210)], 3.5, "path"),                    # callejón del este
+    ([(60, 146), (56, 180), (66, 206), (80, 220)], 4.5, "path"),                        # calleja del noroeste
+    ([(140, 146), (146, 116), (158, 104)], 3.5, "path"),                                # callejón del sur
+    ([(290, 104), (296, 80), (330, 70), (360, 84)], 4.5, "path"),                       # calleja de los corrales
+    ([(110, 86), (106, 68), (114, 60), (132, 56), (170, 60)], 4.5, "path"),                        # camino de la bodega
+    ([(376, 141), (372, 170), (380, 190)], 3.5, "path"),                                # callejón del frente
+    ([(150, 180), (156, 214), (190, 228), (238, 224), (268, 210)], 4.5, "path"),        # calleja alta
+    ([(240, 155), (236, 176)], 3.5, "path"),                                            # callejón de la iglesia
 ]
 # Arroyo al sur, de oeste a este, en tramos escalonados (el núcleo solo tiene cauces rectos).
 ARROYO = [(0, 32, 140, 8), (140, 36, 130, 8), (270, 28, 170, 8)]
@@ -237,7 +237,15 @@ def pon(clave, x0, y0, giro=0, orden="edificio"):
         sys.exit("falta en el catálogo: " + clave)
     a, f = huella(clave, giro)
     if orden == "edificio" and not libre(x0, y0, a, f, reserva=False):
-        sys.exit("%s no cabe en %g,%g" % (clave, x0, y0))
+        # El sitio pensado roza una calle (al ensanchar el trazado): el hueco libre más cercano, hasta 12 m.
+        for r in [i * 0.5 for i in range(1, 25)]:
+            hueco = next(((x0 + dx, y0 + dy) for dx, dy in [(r, 0), (-r, 0), (0, r), (0, -r), (r, r), (-r, r), (r, -r), (-r, -r)]
+                          if libre(x0 + dx, y0 + dy, a, f, reserva=False)), None)
+            if hueco:
+                x0, y0 = hueco
+                break
+        else:
+            sys.exit("%s no cabe cerca de %g,%g" % (clave, x0, y0))
     piezas.append((orden, clave, round(x0, 2), round(y0, 2), a, f, giro))
     return a, f
 
@@ -378,7 +386,7 @@ def corrales_traseros():
     """Detrás de muchas casas, un corral con tapias de 0,5 m y una puerta de 1,8 m; a veces con un frutal dentro."""
     for casa in list(piezas):
         orden, clave, x, y, a, f, giro = casa
-        if orden != "edificio" or clave not in VECINOS or AZAR.random() < 0.25:
+        if orden != "edificio" or clave not in VECINOS or AZAR.random() < 0.08:
             continue
         fondo = AZAR.uniform(4.0, 7.0)
         if giro == 0:      # fachada al sur: corral al norte
@@ -416,7 +424,7 @@ def corrales_traseros():
 campos = []  # (tipo, x, y, ancho, fondo): ropaje de suelo (cultivos y arboledas), no ocupa sitio en el núcleo
 
 
-def campo_libre(x0, y0, a, f):
+def campo_libre(x0, y0, a, f, aire=1.0):
     x1, y1 = x0 + a, y0 + f
     if x0 < 2 or y0 < 2 or x1 > ANCHO - 2 or y1 > ALTO - 2 or x0 < BASE0 + 14 or x1 > BASE1 - 14:
         return False
@@ -428,13 +436,13 @@ def campo_libre(x0, y0, a, f):
         if x0 < wx + wa + 1 and wx - 1 < x1 and y0 < wy + wf + 1 and wy - 1 < y1:
             return False
     for _, _, bx, by, ba, bf, _ in piezas:
-        if x0 < bx + ba + 1 and bx < x1 + 1 and y0 < by + bf + 1 and by < y1 + 1:
+        if x0 < bx + ba + aire and bx < x1 + aire and y0 < by + bf + aire and by < y1 + aire:
             return False
     for cx0, cy0, cx1, cy1 in corrales:
-        if x0 < cx1 + 1 and cx0 < x1 + 1 and y0 < cy1 + 1 and cy0 < y1 + 1:
+        if x0 < cx1 + aire and cx0 < x1 + aire and y0 < cy1 + aire and cy0 < y1 + aire:
             return False
     for _, bx, by, ba, bf in campos:
-        if x0 < bx + ba + 1.5 and bx < x1 + 1.5 and y0 < by + bf + 1.5 and by < y1 + 1.5:
+        if x0 < bx + ba + aire and bx < x1 + aire and y0 < by + bf + aire and by < y1 + aire:
             return False
     return not pisa_calle(x0, y0, x1, y1, 0.6)
 
@@ -442,8 +450,8 @@ def campo_libre(x0, y0, a, f):
 def campiña():
     """Huertos, viñas, olivares y campos de cereal en los huecos sin casas; después, arboledas en lo que sobra."""
     tipos = ["field", "field", "vines", "olives", "orchard", "field"]
-    for _ in range(9000):
-        a, f = AZAR.uniform(10, 34), AZAR.uniform(8, 24)
+    for _ in range(14000):
+        a, f = AZAR.uniform(7, 34), AZAR.uniform(6, 24)
         x, y = AZAR.uniform(2, ANCHO - a - 2), AZAR.uniform(2, ALTO - f - 2)
         if campo_libre(x, y, a, f):
             campos.append((AZAR.choice(tipos), round(x, 1), round(y, 1), round(a, 1), round(f, 1)))
@@ -458,6 +466,26 @@ def campiña():
         x, y = AZAR.uniform(2, ANCHO - a - 2), AZAR.uniform(2, ALTO - f - 2)
         if campo_libre(x, y, a, f):
             campos.append(("trees", round(x, 1), round(y, 1), round(a, 1), round(f, 1)))
+
+
+def huecos():
+    """Lo que queda entre casas: huertecillos, frutales y algún montón; nada en el paso ni en la calle."""
+    for _ in range(30000):
+        a, f = AZAR.uniform(2.5, 7.0), AZAR.uniform(2.5, 6.0)
+        x, y = AZAR.uniform(2, ANCHO - a - 2), AZAR.uniform(2, ALTO - f - 2)
+        if not campo_libre(x, y, a, f):
+            continue
+        # Solo en el casco: con alguna casa a menos de 6 m.
+        cerca = any(x - 6 < bx + ba and bx < x + a + 6 and y - 6 < by + bf and by < y + f + 6
+                    for o, _, bx, by, ba, bf, _ in piezas if o == "edificio")
+        if not cerca:
+            continue
+        campos.append((AZAR.choice(["beds", "beds", "trees"]), round(x, 1), round(y, 1), round(a, 1), round(f, 1)))
+    # Un árbol en cada rincón donde quepa una copa (2 m de suelo, a 0,6 m de casas y tapias).
+    for _ in range(30000):
+        x, y = AZAR.uniform(2, ANCHO - 4), AZAR.uniform(2, ALTO - 4)
+        if campo_libre(x, y, 2.0, 2.0, aire=0.6):
+            campos.append(("trees", round(x, 1), round(y, 1), 2.0, 2.0))
 
 
 def main():
@@ -526,6 +554,7 @@ def main():
     traseras = relleno(14000, 1.9)
     corrales_traseros()
     campiña()
+    huecos()
 
 
     usados = {c for _, c, *_ in piezas}

@@ -384,7 +384,7 @@ namespace Frente.Game
             foreach (Dressing d in session.Scenario.Dresses)
             {
                 if (!d.Kind.StartsWith(GaleriaPrefix)) continue;
-                int count = random.Next(0, 4);
+                int count = random.Next(2, 7);
                 for (int i = 0; i < count; i++)
                 {
                     int side = random.Next(4);
