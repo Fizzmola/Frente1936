@@ -36,8 +36,19 @@ namespace Frente.Core.Tests
 
         private static bool Valid(string text)
         {
-            int cut = text.IndexOf('\n');
-            return cut > 0 && SaveGame.Load(text.Substring(cut + 1)).Sim != null;
+            return SaveFile.Playable(text);
+        }
+
+        [Fact]
+        public void OnlyAGameSaveIsPlayable()
+        {
+            string saved = GameText(1, 30);
+            Assert.True(SaveFile.Playable(saved));
+            Assert.True(SaveFile.Playable("-1" + saved.Substring(1)));
+            Assert.False(SaveFile.Playable("2" + saved.Substring(1)));
+            Assert.False(SaveFile.Playable(saved.Substring(2)));
+            Assert.False(SaveFile.Playable(saved.Substring(0, saved.Length - 3)));
+            Assert.False(SaveFile.Playable(""));
         }
 
         [Fact]

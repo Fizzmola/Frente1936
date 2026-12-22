@@ -41,5 +41,17 @@ namespace Frente.Core
             File.Move(pending, path);
             return text;
         }
+
+        /// <summary>
+        /// Formato del archivo del juego: una línea con el bando del jugador (-1, 0 o 1) y después el guardado.
+        /// Sirve para decidir si un <c>.nuevo</c> que quedó a medias se puede recuperar.
+        /// </summary>
+        public static bool Playable(string text)
+        {
+            int cut = text.IndexOf('\n');
+            int side;
+            if (cut < 0 || !int.TryParse(text.Substring(0, cut).Trim(), out side) || side < -1 || side > 1) return false;
+            return SaveGame.Load(text.Substring(cut + 1)).Sim != null;
+        }
     }
 }
