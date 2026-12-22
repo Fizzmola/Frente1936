@@ -32,7 +32,7 @@ namespace Frente.Core.Tests
             Assert.Equal(Town.Value.Plantas.Count, again.Scenario.Plantas.Count);
             World a = Town.Value.CreateWorld(), b = again.Scenario.CreateWorld();
             for (int cell = 0; cell < a.Columns * a.Rows; cell++) Assert.Equal(a.IsFree(cell), b.IsFree(cell));
-            Assert.Equal(a.Ground(210.3, 101.7), b.Ground(210.3, 101.7), 9);
+            Assert.Equal(a.Ground(210.3, 201.7), b.Ground(210.3, 201.7), 9);
         }
 
         [Fact]
@@ -42,7 +42,7 @@ namespace Frente.Core.Tests
             bool[] seen = new bool[w.Columns * w.Rows];
             int[] queue = new int[seen.Length];
             int head = 0, tail = 0;
-            queue[tail++] = w.NearestFree(w.BaseX[0], w.Height / 2.0, 1);
+            queue[tail++] = w.NearestFree(w.BaseX[0], w.BaseY, 1);
             seen[queue[0]] = true;
             while (head < tail)
             {
@@ -57,7 +57,7 @@ namespace Frente.Core.Tests
                         queue[tail++] = next;
                     }
             }
-            Assert.True(seen[w.NearestFree(w.BaseX[1], w.Height / 2.0, 1)], "las bases no se comunican");
+            Assert.True(seen[w.NearestFree(w.BaseX[1], w.BaseY, 1)], "las bases no se comunican");
             int paved = 0, reached = 0;
             string lost = "";
             for (int cell = 0; cell < seen.Length; cell++)
@@ -154,11 +154,60 @@ namespace Frente.Core.Tests
         [InlineData("solar barro 6 20 20 30 20 30 40 20 40", "se esperaba")]
         [InlineData("solar revoco 6 50 20 70 20 70 40 50 40", "fuera del mapa")]
         [InlineData("tapia 2 10 10", "se esperaba")]
+        [InlineData("ruina 2 9 10 10 20 10", "se esperaba: ruina")]
+        [InlineData("ruina 2 1 10 10 10 10", "repite un punto")]
+        [InlineData("cortado 10 10", "se esperaba: cortado")]
+        [InlineData("base 5 55 30 40", "franja de despliegue")]
         [InlineData("cotas 1 2 3", "filas de 'cotas'")]
         [InlineData("symmetry 180\ntapia 2 10 10 20 10", "symmetry")]
         public void ExplicaLosErrores(string order, string expected)
         {
             Assert.Contains(expected, Scenario.Read(Base + order + "\n").Error);
+        }
+
+        [Fact]
+        public void ElCortadoNoSeCruzaPeroDejaVerYLaRuinaTapaSegunSuAltura()
+        {
+            World w = Scenario.Read(Base + "cortado 0 20 60 20\nruina 2.5 1.5 10 35 25 35\nruina 0.8 1.5 35 35 50 35\n").Scenario.CreateWorld();
+            Assert.Empty(new Pathfinder(w).Find(w.CellAt(30, 10), w.CellAt(30, 30), 1));
+            Assert.True(w.LineOfSight(30, 10, 30, 30));
+            Assert.False(w.LineOfSight(18, 30, 18, 40));
+            Assert.True(w.LineOfSight(42, 30, 42, 40));
+            Assert.True(w.Collides(18, 35.6));
+            Assert.False(w.Collides(18, 36.5));
+        }
+
+        [Fact]
+        public void SeSubeAlCastilloYNadieDespliegaTrasElBarranco()
+        {
+            Simulation sim = Read("aren_real.scenario").Start();
+            World w = sim.World;
+            Sector castle = w.Sectors[w.Sectors.Length - 1];
+            Assert.Equal("Castillo", castle.Name);
+            int ruins = 0;
+            foreach (Tapia t in w.Tapias) if (t.Kind == "ruina") ruins++;
+            Assert.True(ruins > 100, "trozos de ruina: " + ruins);
+            Pathfinder finder = new Pathfinder(w);
+            int goal = w.NearestFree(castle.X, castle.Y, 1), church = w.NearestFree(410, 113, 1);
+            Assert.NotEmpty(finder.Find(goal, church, 1));
+            foreach (Soldier s in sim.Soldiers)
+                Assert.True(finder.Find(w.NearestFree(s.X, s.Y, 1), goal, 1).Length > 0, "sin camino al castillo desde " + s.X + " " + s.Y);
+        }
+
+        [Fact]
+        public void LasCallesNoTienenEscalones()
+        {
+            World w = Town.Value.CreateWorld();
+            int width = (int)w.Width, steep = 0, street = 0;
+            for (int y = 1; y < (int)w.Height - 1; y++)
+                for (int x = 1; x < width - 1; x++)
+                {
+                    if (w.Paving[y * width + x] != 1) continue;
+                    double dx = w.Ground(x + 1.5, y + 0.5) - w.Ground(x - 0.5, y + 0.5), dy = w.Ground(x + 0.5, y + 1.5) - w.Ground(x + 0.5, y - 0.5);
+                    street++;
+                    if (Math.Sqrt(dx * dx + dy * dy) / 2.0 > 0.5) steep++;
+                }
+            Assert.True(steep < street * 0.012, steep + " de " + street + " m² de empedrado a más del 50 %");
         }
 
         [Fact]

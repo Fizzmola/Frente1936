@@ -106,11 +106,18 @@ namespace Frente.Core
         public const double Thickness = 0.45, TallFrom = 1.5;
         public readonly double Height;
         public readonly double[] Points;
+        /// <summary>"tapia"; "ruina": muro roto de sillería con su grosor; "cortado": borde de un precipicio, que no se cruza ni tapa ni protege.</summary>
+        public readonly string Kind;
+        public readonly double Width;
 
-        public Tapia(double height, double[] points)
+        public Tapia(double height, double[] points) : this(height, points, "tapia", Thickness) { }
+
+        public Tapia(double height, double[] points, string kind, double width)
         {
             Height = height;
             Points = points;
+            Kind = kind;
+            Width = width;
         }
 
         public Obstacle[] Bodies()
@@ -118,8 +125,8 @@ namespace Frente.Core
             List<Obstacle> bodies = new List<Obstacle>();
             for (int i = 0; i + 3 < Points.Length; i += 2)
             {
-                double[] q = Polygon.Strip(Points[i], Points[i + 1], Points[i + 2], Points[i + 3], Thickness);
-                bodies.Add(new Obstacle(q, Height >= TallFrom));
+                double[] q = Polygon.Strip(Points[i], Points[i + 1], Points[i + 2], Points[i + 3], Width);
+                bodies.Add(new Obstacle(q, Height >= TallFrom) { Water = Kind.Equals("cortado") });
             }
             return bodies.ToArray();
         }
@@ -128,7 +135,7 @@ namespace Frente.Core
     /// <summary>Mueble u objeto urbano: caja girada, siempre baja.</summary>
     public sealed class Mueble
     {
-        public static readonly string[] Kinds = { "mesa", "banco", "cama", "arcon", "tonel", "hogar", "altar", "fuente", "carro", "lena" };
+        public static readonly string[] Kinds = { "mesa", "banco", "cama", "arcon", "tonel", "hogar", "altar", "fuente", "carro", "lena", "roca", "almiar" };
         public readonly string Kind;
         public readonly double X, Y, Width, Depth;
         /// <summary>Grados en el sentido de las agujas del reloj, vista la planta con el norte arriba.</summary>
@@ -147,7 +154,7 @@ namespace Frente.Core
         public Obstacle Body()
         {
             double a = Turn * Math.PI / 180.0, c = Math.Cos(a) * Width / 2.0, s = Math.Sin(a) * Width / 2.0;
-            return new Obstacle(Polygon.Strip(X - c, Y - s, X + c, Y + s, Depth), false);
+            return new Obstacle(Polygon.Strip(X - c, Y - s, X + c, Y + s, Depth), Kind.Equals("almiar"));
         }
     }
 

@@ -244,6 +244,8 @@ namespace Frente.Core
         /// <summary>Pueblo con plantas reales: edificios girados, tapias, muebles, arbolado (x, y, radio de copa) y terreno medido.</summary>
         public readonly List<Planta> Plantas = new List<Planta>();
         public readonly List<Tapia> Tapias = new List<Tapia>();
+        /// <summary>Franja de norte a sur en la que despliegan los bandos; BaseBottom 0 es el alto entero del mapa.</summary>
+        public double BaseTop, BaseBottom;
         public readonly List<Mueble> Muebles = new List<Mueble>();
         public readonly List<double[]> Trees = new List<double[]>();
         public readonly Terreno Terreno = new Terreno();
@@ -515,7 +517,7 @@ namespace Frente.Core
         {
             List<Planta> lost = new List<Planta>();
             Pathfinder finder = new Pathfinder(world);
-            int start = world.NearestFree(world.BaseX[0], world.Height / 2.0, 1);
+            int start = world.NearestFree(world.BaseX[0], world.BaseY, 1);
             foreach (Planta p in world.Plantas)
             {
                 if (!p.Hollow) continue;
@@ -575,6 +577,24 @@ namespace Frente.Core
                 for (int i = 0; i + 3 < route.Length; i += 2)
                     if (Math.Abs(route[i] - route[i + 2]) + Math.Abs(route[i + 1] - route[i + 3]) < 0.05) return "la tapia repite un punto";
                 Tapias.Add(new Tapia(At(w, 1), route));
+                return "";
+            }
+            if (order.Equals("ruina"))
+            {
+                if (w.Length < 7 || w.Length % 2 == 0 || !Numbers(w, 1, w.Length - 1) || At(w, 1) < 0.3 || At(w, 1) > 8.0 || At(w, 2) < 0.3 || At(w, 2) > 3.0) return "se esperaba: ruina alto(0,3 a 8) grosor(0,3 a 3) x y x y ...";
+                double[] route = Coordinates(w, 3);
+                for (int i = 0; i + 3 < route.Length; i += 2)
+                    if (Math.Abs(route[i] - route[i + 2]) + Math.Abs(route[i + 1] - route[i + 3]) < 0.05) return "la ruina repite un punto";
+                Tapias.Add(new Tapia(At(w, 1), route, "ruina", At(w, 2)));
+                return "";
+            }
+            if (order.Equals("cortado"))
+            {
+                if (w.Length < 5 || w.Length % 2 == 0 || !Numbers(w, 1, w.Length - 1)) return "se esperaba: cortado x y x y ...";
+                double[] route = Coordinates(w, 1);
+                for (int i = 0; i + 3 < route.Length; i += 2)
+                    if (Math.Abs(route[i] - route[i + 2]) + Math.Abs(route[i + 1] - route[i + 3]) < 0.05) return "el cortado repite un punto";
+                Tapias.Add(new Tapia(0.0, route, "cortado", 1.2));
                 return "";
             }
             if (order.Equals("mueble"))
@@ -693,9 +713,13 @@ namespace Frente.Core
             }
             if (order.Equals("base"))
             {
-                if (!Numbers(w, 1, 2)) return "se esperaba: base x_bando_0 x_bando_1";
+                if (w.Length != 5 ? !Numbers(w, 1, 2) : !Numbers(w, 1, 4)) return "se esperaba: base x_bando_0 x_bando_1 [y_desde y_hasta]";
                 Base0 = At(w, 1);
                 Base1 = At(w, 2);
+                if (w.Length != 5) return "";
+                BaseTop = At(w, 3);
+                BaseBottom = At(w, 4);
+                if (BaseTop < 0 || BaseBottom > Height || BaseBottom - BaseTop < 20) return "la franja de despliegue debe caber en el mapa y medir al menos 20 m";
                 return "";
             }
             if (order.Equals("side"))
@@ -1185,7 +1209,8 @@ namespace Frente.Core
             }
             foreach (Obstacle water in world.Obstacles)
             {
-                if (!water.Water) continue;
+                // Los cortados (con contorno propio) no son ríos: no llevan puentes.
+                if (!water.Water || water.Points != null) continue;
                 if (water.X1 - water.X0 <= 1.3 || water.Y1 - water.Y0 <= 1.3) return "el agua queda con un corte demasiado estrecho: revisa los puentes";
             }
             foreach (Vehicle v in world.Vehicles)
@@ -1222,7 +1247,7 @@ namespace Frente.Core
                 if (!s.Contains(world.CellX(goal), world.CellY(goal))) return "el sector " + s.Name + " está ocupado por obstáculos";
                 for (int side = 0; side < 2; side++)
                 {
-                    int start = world.NearestFree(side == 0 ? Base0 : Base1, Height / 2.0, 1);
+                    int start = world.NearestFree(side == 0 ? Base0 : Base1, world.BaseY, 1);
                     if (start != goal && finder.Find(start, goal, 1).Length == 0) return "no hay camino desde la base " + side + " hasta el sector " + s.Name;
                 }
             }
@@ -1359,6 +1384,8 @@ namespace Frente.Core
             world.Dropoffs = drops;
             world.BaseX[0] = Base0;
             world.BaseX[1] = Base1;
+            world.BaseTop = BaseTop;
+            world.BaseBottom = BaseBottom > 0 ? BaseBottom : Height;
             return world;
         }
 
@@ -1536,7 +1563,9 @@ namespace Frente.Core
                 if (street.Area != "exterior") o.Append(" ").Append(street.Area);
                 o.Append("\n");
             }
-            o.Append("base ").Append(Plain(s.Base0)).Append(" ").Append(Plain(s.Base1)).Append("\n");
+            o.Append("base ").Append(Plain(s.Base0)).Append(" ").Append(Plain(s.Base1));
+            if (s.BaseBottom > 0) o.Append(" ").Append(Plain(s.BaseTop)).Append(" ").Append(Plain(s.BaseBottom));
+            o.Append("\n");
             foreach (Obstacle p in s.Pieces)
             {
                 if (p.Tall && s.Dresses.Exists(d => d.Kind.StartsWith("edificio:") && d.X0 == p.X0 && d.Y0 == p.Y0 && d.X1 == p.X1 && d.Y1 == p.Y1)) continue;
@@ -1650,7 +1679,9 @@ namespace Frente.Core
             }
             foreach (Tapia t in s.Tapias)
             {
-                o.Append("tapia ").Append(Plain(t.Height));
+                o.Append(t.Kind);
+                if (!t.Kind.Equals("cortado")) o.Append(" ").Append(Plain(t.Height));
+                if (t.Kind.Equals("ruina")) o.Append(" ").Append(Plain(t.Width));
                 WritePoints(o, t.Points);
             }
             foreach (Mueble m in s.Muebles)

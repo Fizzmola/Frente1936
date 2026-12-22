@@ -1503,11 +1503,11 @@ namespace Frente.Core
         public void Spawn(Soldier s)
         {
             int squads = commanders[s.Side].Squads.Length;
-            double y = World.Height * (s.SquadIndex + 1.0) / (squads + 1.0) + (s.Member - 2.5) * 2.0;
+            double y = (World.BaseBottom - World.BaseTop) * (s.SquadIndex + 1.0) / (squads + 1.0) + (s.Member - 2.5) * 2.0;
             double offset = s.Member % 2 * 2.0 - 1.0;
             // El bando 1 es el reflejo exacto del 0.
             s.X = s.Side == 0 ? World.BaseX[0] + offset : World.BaseX[1] - offset;
-            s.Y = s.Side == 0 ? y : World.Height - y;
+            s.Y = s.Side == 0 ? World.BaseTop + y : World.BaseBottom - y;
             // En el campo de entrenamiento, cada escuadra de blancos ocupa una distancia: 50, 100, 150 y 200 m.
             if (s.Side == dummySide) s.X = World.BaseX[0] + 50.0 * (1 + s.SquadIndex % 4) + offset;
             // P1 · Era: la fase puede tener un punto de aparición propio para el bando; ahí aparece agrupado,

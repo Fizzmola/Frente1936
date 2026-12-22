@@ -401,6 +401,7 @@ namespace UnityEngine
         public static float Pow(float f, float p) { return f; }
         public static float Round(float f) { return f; }
         public static int RoundToInt(float f) { return 0; }
+        public static float Floor(float f) { return (float)System.Math.Floor(f); }
         public static int FloorToInt(float f) { return 0; }
         public static int CeilToInt(float f) { return 0; }
         public static float Repeat(float t, float length) { return t; }

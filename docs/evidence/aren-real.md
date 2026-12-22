@@ -1,18 +1,27 @@
 # Arén real
 
-Rama `task/mapa-aren-real`, desde `c7a1857`. El casco de Arén a escala 1:1 como mapa de Conquista 32 contra 32, 420 × 270 m. El mapa `aren` anterior no cambia.
+Rama `task/mapa-aren-real`, desde `c7a1857`. El casco de Arén a escala 1:1 como mapa de Conquista 32 contra 32, 450 × 370 m. El mapa `aren` anterior no cambia.
 
 ## Qué es seguro y qué no
 
 | Grado | Qué |
 |---|---|
 | Documentado | Contornos, número de plantas, año y vía pública (Catastro), relieve (IGN), parte de las calles y caminos (OpenStreetMap) |
-| Plausible | Alturas según las plantas, tejados a dos aguas, árboles vistos en la foto aérea, tierra donde hoy hay asfalto, edificios de 1936 según el año del Catastro (64 posteriores retirados) |
-| Inventado | Fachadas, materiales, ventanas, las 26 puertas e interiores, muebles, empedrado completo de las dos plazas, sectores y batalla |
+| Plausible | Alturas según las plantas, tejados a dos aguas, árboles vistos en la foto aérea, tierra donde hoy hay asfalto, edificios de 1936 según el año del Catastro (76 posteriores retirados), trazado y altura de las ruinas, bancales |
+| Inventado | Rocas, matas, almiares y bosque lejano uno a uno; fachadas, materiales, ventanas, las 21 puertas e interiores, muebles, empedrado completo de las dos plazas, sectores y batalla |
 
 El año del Catastro es aproximado en las casas antiguas: muchas figuran con la misma fecha redonda.
 
+## Revisión del 23-12-2026: calles, castillo y alrededores
+
+- **Calles:** el relieve de 5 m dejaba jorobas y escalones, y las casas con puerta metían su suelo llano en la calle. Ahora la calle se alisa a lo largo y se descartan las casas que dejarían más de 1,05 m de salto. El firme ya no cambia a trozos: casco empedrado y carretera de tierra.
+- **Castillo:** dos zonas sobre la cresta, como las describe J. Bolòs en la [Catalunya Romànica](https://www.enciclopedia.cat/catalunya-romanica/castell-dareny-de-noguera): recinto de poniente con torre de 10,5 × 5,5 m y cisterna, y muralla de levante con bestorre junto a San Martín, del que queda el muro de poniente. Medidas y grosores, de esa fuente; posición, leída en la ortofoto; alturas trozo a trozo y pasos abiertos, inventados. Según la fuente, hacia 1875 ya estaba destruido.
+- **Ladera y afueras:** roca, bosque y campos salen de la ortofoto PNOA actual; los bancales de poniente y los campos donde hoy hay barrios nuevos, del vuelo de 1956. No hay foto aérea de 1936: el bosque de entonces era seguramente menor.
+- **Sexto sector, Castillo.** Para equilibrarlo, los bandos despliegan en x = 40 y x = 440.
+
 ## Qué cambia en el núcleo
+
+- Órdenes `ruina` (muro con grosor), `cortado` (borde que no se cruza, no tapa y no protege), muebles `roca` y `almiar`, y franja de despliegue opcional en `base`.
 
 - Obstáculos de contorno irregular (`Plantas.cs`), con vista, choque y deslizamiento sobre fachadas giradas.
 - Rejilla fina para callejones de 2 m, solo en mapas con esas plantas. Los demás conservan su cálculo.
@@ -20,10 +29,10 @@ El año del Catastro es aproximado en las casas antiguas: muchas figuran con la 
 
 ## Comprobado
 
-- Pruebas del núcleo: 321/321 (305 anteriores y 16 de `ArenRealTests`). CompileCheck: 0 errores y 0 avisos.
+- Pruebas del núcleo: 330/330 (23 de `ArenRealTests`). CompileCheck: 0 errores y 0 avisos.
 - Compilación con Unity 6000.3.23f1: 0 errores. Partida abierta sin excepciones, con capturas de calles, plazas, iglesia e interiores.
-- 32 batallas de bots, semillas 1 a 32: 17–15. Atasco del 5 al 12 %. Todas acaban por tiempo.
-- 1920 × 1080, primera persona, 30 s, RTX 4080 SUPER: 6,1 ms de media y 10,4 ms el p99. La Vega, igual: 8,3 y 13,0 ms.
+- 32 batallas de bots, semillas 1 a 32: 16–15 y un empate. Atasco medio del 9 %. Todas acaban por tiempo.
+- 1920 × 1080, primera persona, 30 s, RTX 4080 SUPER: 6,6 ms de media y 11,6 ms el p99 (antes de la revisión, 6,1 y 10,4). La Vega, igual: 8,3 y 13,0 ms.
 
 ## Pendiente
 
@@ -33,4 +42,4 @@ El año del Catastro es aproximado en las casas antiguas: muchas figuran con la 
 
 ## Regenerar
 
-`python tools/escenario_aren_real.py carpeta_datos`, con `pueblo.json` y `terreno.json`. Esos datos no están en el repositorio.
+`python tools/escenario_aren_real.py carpeta_datos`, con `pueblo.json` y `terreno.json`. Esos datos no están en el repositorio; las dos ortofotos se descargan del IGN la primera vez.

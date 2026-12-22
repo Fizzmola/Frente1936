@@ -515,6 +515,9 @@ namespace Frente.Core
         private readonly int zoneRows;
         /// <summary>Posición de la base de cada bando. Puede cambiar entre fases.</summary>
         public readonly double[] BaseX;
+        /// <summary>Franja de norte a sur en la que despliegan los bandos: todo el mapa si el escenario no dice otra cosa.</summary>
+        public double BaseTop, BaseBottom;
+        public double BaseY { get { return (BaseTop + BaseBottom) / 2.0; } }
         public readonly int Columns;
         public readonly int Rows;
         private readonly bool[] blocked;
@@ -530,6 +533,7 @@ namespace Frente.Core
             Obstacles = obstacles;
             Sectors = sectors;
             BaseX = new double[] { 10.0, width - 10.0 };
+            BaseBottom = height;
             Columns = (int)(width / CellSize);
             Rows = (int)(height / CellSize);
             int tallCount = 0;
