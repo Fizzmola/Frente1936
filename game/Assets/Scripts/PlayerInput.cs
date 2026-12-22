@@ -51,16 +51,36 @@ namespace Frente.Game
         public bool SemiAuto { get; private set; }
         private Frente.Core.Weapon modeWeapon;
 
-        /// <summary>Herramienta de cada ranura según la clase, la misma regla para todas: 3 es la cura, 4 la herramienta de la clase.</summary>
+        /// <summary>
+        /// Herramienta de cada ranura según la clase, la misma regla para todas: 3 las vendas, 4 la herramienta de
+        /// la clase y 5 la segunda (solo el Sanitario: la caja de curas).
+        /// </summary>
         public static string GadgetName(Simulation sim, Soldier s, int slot)
         {
-            if (slot == 1) return s.IsMedic ? "Vendas y reanimación" : "Vendas";
+            if (slot == 1) return "Vendas";
+            if (slot == 3) return s.IsMedic && sim.FieldKits ? "Caja de curas" : "";
             if (slot != 2) return "";
-            if (s.IsMedic) return sim.FieldKits ? "Caja de curas" : "";
-            if (s.Kind == Barricade.BuilderKind) return "Caja de munición y herramientas";
-            if (s.Kind == Arsenal.Engineer) return "Pala y martillo (sacos terreros)";
+            if (s.IsMedic) return sim.FieldKits ? "Jeringuilla" : "";
+            if (s.Kind == Barricade.BuilderKind) return "Caja de munición";
+            if (s.Kind == Arsenal.Engineer) return "Pala y martillo";
             if (s.Kind == Arsenal.Officer || s.Kind == Arsenal.Sniper) return "Prismáticos";
             return "";
+        }
+
+        /// <summary>Cuántos usos le quedan a la herramienta de la ranura, o -1 si no se cuentan.</summary>
+        public static int GadgetCount(Soldier s, int slot)
+        {
+            if (slot == 1) return s.Bandages;
+            if (slot == 2 && s.IsMedic) return s.Syringes;
+            if (slot == 2 && s.Kind == Arsenal.Engineer) return s.Supplies;
+            if (slot == 3 && s.IsMedic) return s.AidUntil == 0 ? 1 : 0;
+            return -1;
+        }
+
+        /// <summary>Tecla de cada ranura de equipo.</summary>
+        public static Act GadgetKey(int slot)
+        {
+            return slot == 1 ? Act.Gadget1 : slot == 2 ? Act.Gadget2 : Act.Gadget3;
         }
 
         /// <summary>Con los prismáticos en la mano, el botón izquierdo o el derecho miran por ellos.</summary>
@@ -236,9 +256,9 @@ namespace Frente.Game
                 else if (me.Slot != 1) switchLatched = true;
                 Gadget = 0;
             }
-            for (int slot = 1; slot <= 2; slot++)
+            for (int slot = 1; slot <= 3; slot++)
             {
-                if (!Keys.Down(slot == 1 ? Act.Gadget1 : Act.Gadget2)) continue;
+                if (!Keys.Down(GadgetKey(slot))) continue;
                 string name = GadgetName(session.Sim, me, slot);
                 if (name == "")
                 {
@@ -246,7 +266,7 @@ namespace Frente.Game
                     continue;
                 }
                 Gadget = Gadget == slot ? 0 : slot;
-                if (Gadget != 0) session.Say("En la mano: " + name + " · clic izquierdo para usar");
+                if (Gadget != 0) session.Say(name + " en la mano · clic para usar");
             }
             if (Keys.Down(Act.SwitchWeapon) || (captured && Input.mouseScrollDelta.y != 0f))
             {
@@ -431,13 +451,15 @@ namespace Frente.Game
             intent.Reload = reload;
             // Solo la pulsación, y solo si el núcleo la admitirá (granadas, pausa, no recargando).
             // G lanza granada; la caja de curas del Sanitario se deja con la ranura 4 y un clic (o con G, como antes).
-            bool place = throwNow || (placeNow && Gadget == 2 && mine.IsMedic);
+            bool place = throwNow || (placeNow && Gadget == 3 && mine.IsMedic);
             intent.Throw = place && !Busy && (session.Sim.CanThrow(mine) || session.Sim.CanPlaceAid(mine));
             intent.ThrowDistance = GrenadeDistance();
             // Herramientas: se mantienen con el clic izquierdo. La ranura 3 cura; la 4 construye o rehace.
             bool using_ = captured && !Busy && Input.GetMouseButton(0);
             bool legacy = !Busy && Keys.Held(Act.Bandage);
             intent.Bandage = legacy || (using_ && Gadget == 1);
+            // El Sanitario reanima con la jeringuilla (ranura 4) junto al caído, sin moverse.
+            intent.Revive = using_ && Gadget == 2 && mine.IsMedic;
             // F03-021: la tecla antigua de vendar también rehace; con las ranuras, la herramienta es la 4.
             intent.Rebuild = legacy || (using_ && Gadget == 2 && !mine.IsMedic);
             // Revisión 5: el Apoyo deja su caja de munición con la ranura 4 y un clic.
@@ -460,6 +482,7 @@ namespace Frente.Game
                 intent.MoveY = 0.0;
                 intent.Throw = false;
                 intent.Bandage = false;
+                intent.Revive = false;
                 intent.Rebuild = false;
                 intent.Reload = false;
                 intent.Aim = false;

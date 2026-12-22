@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using Frente.Core;
 using Xunit;
 
@@ -36,11 +36,11 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
-        public void TheFormatIs18AndANewSaveLoads()
+        public void TheFormatIs19AndANewSaveLoads()
         {
             string saved = NewSave();
-            Assert.Equal(18, StateCodec.Version);
-            Assert.StartsWith("FRENTE-1936-BATALLA 18\n", saved);
+            Assert.Equal(19, StateCodec.Version);
+            Assert.StartsWith("FRENTE-1936-BATALLA 19\n", saved);
             Assert.Equal("", SaveGame.Load(saved).Error);
         }
 
@@ -79,7 +79,7 @@ namespace Frente.Core.Tests
 
         [Theory]
         [InlineData("")]
-        [InlineData("FRENTE-1936-BATALLA 18")]
+        [InlineData("FRENTE-1936-BATALLA 19")]
         [InlineData("hola\n=====\nmundo")]
         [InlineData("\0\0\0\u0001")]
         public void SomethingThatIsNotASaveIsRejected(string text)
@@ -114,13 +114,13 @@ namespace Frente.Core.Tests
 
         [Theory]
         [InlineData("2", "la batalla se guardó con una versión del juego demasiado antigua")]
-        [InlineData("19", "la batalla se guardó con una versión más nueva del juego")]
+        [InlineData("20", "la batalla se guardó con una versión más nueva del juego")]
         [InlineData("99", "la batalla se guardó con una versión más nueva del juego")]
-        [InlineData("18 ", "la batalla se guardó con otra versión del juego")]
+        [InlineData("19 ", "la batalla se guardó con otra versión del juego")]
         [InlineData("x", "la batalla se guardó con otra versión del juego")]
         public void AnotherVersionIsRejectedWithItsReason(string version, string why)
         {
-            string saved = NewSave().Replace("FRENTE-1936-BATALLA 18\n", "FRENTE-1936-BATALLA " + version + "\n");
+            string saved = NewSave().Replace("FRENTE-1936-BATALLA 19\n", "FRENTE-1936-BATALLA " + version + "\n");
             LoadResult loaded = SaveGame.Load(saved);
             Assert.Null(loaded.Sim);
             Assert.Equal(why, loaded.Error);

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using Frente.Core;
 using Xunit;
@@ -671,7 +671,7 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
-        public void GrenadeDamageFallsWithDistanceAndOnlyAssaultCarriesThem()
+        public void GrenadeDamageFallsWithDistanceAndTheMedicCarriesNone()
         {
             Assert.Equal(Grenade.MaxDamage, Grenade.DamageAt(1.0));
             Assert.True(Grenade.DamageAt(4.0) < Grenade.MaxDamage);
@@ -690,16 +690,16 @@ namespace Frente.Core.Tests
             Assert.True(foe.Alive);
             Assert.Equal(100.0 - Grenade.DamageAt(4.5), foe.Health, 6);
 
-            // Ni fusileros ni sanitarios llevan granadas.
+            // El fusilero lleva una granada; el sanitario, ninguna.
             MatchConfig c = new MatchConfig();
             c.Size0 = 2;
             c.Size1 = 1;
             c.SquadKinds = new int[] { 0, Arsenal.Medic };
             Simulation other = new Simulation(TestField.Create(), c, new Rule[0]);
-            Assert.Equal(0, other.Soldiers[0].Grenades);
+            Assert.Equal(1, other.Soldiers[0].Grenades);
             Assert.Equal(0, other.Soldiers[1].Grenades);
-            other.AssignController(0, 1);
-            other.Submit(1, 0, Throw(10.0));
+            other.AssignController(1, 1);
+            other.Submit(1, 1, Throw(10.0));
             other.Step();
             Assert.Empty(other.Grenades);
         }

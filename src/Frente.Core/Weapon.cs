@@ -211,8 +211,8 @@ namespace Frente.Core
         private readonly Weapon[] sidearms = new Weapon[2 * Classes.Length];
         /// <summary>F03-040: otras armas largas que pueden elegirse al desplegar, en orden; vacía si la clase no tiene.</summary>
         private readonly List<Weapon>[] alternatives = new List<Weapon>[2 * Classes.Length];
-        /// <summary>Clases que llevan pistola: Apoyo y Sanitario.</summary>
-        public static readonly int[] SidearmKinds = { 1, Medic };
+        /// <summary>Clases que llevan pistola: Apoyo, Sanitario, Francotirador y Oficial.</summary>
+        public static readonly int[] SidearmKinds = { 1, Medic, Sniper, Officer };
 
         public Arsenal()
         {

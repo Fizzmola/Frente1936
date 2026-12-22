@@ -31,13 +31,13 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
-        public void OnlySupportAndMedicCarryAPistol()
+        public void SupportMedicSniperAndOfficerCarryAPistol()
         {
             MatchConfig c = MatchConfig.Battle32(4);
             Simulation sim = new Simulation(TestField.Create(), c, c.Conquest());
             foreach (Soldier s in sim.Soldiers)
             {
-                bool expected = s.Kind == 1 || s.Kind == Arsenal.Medic;
+                bool expected = s.Kind == 1 || s.Kind == Arsenal.Medic || s.Kind == Arsenal.Sniper || s.Kind == Arsenal.Officer;
                 Assert.Equal(expected, s.HasSidearm);
                 Assert.Equal(0, s.Slot);
                 if (expected) Assert.Equal(8, s.OtherRounds);

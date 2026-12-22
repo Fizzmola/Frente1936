@@ -903,6 +903,7 @@ def escribir(usados, traseras):
     w("camera General 220 4 120 0 40")
     w("")
     w("squadsize 8")
+    w("fieldkits")  # reanimar con la jeringuilla, caja de curas del Sanitario
     w("squad officer support rifle rifle assault medic engineer sniper")
     w("squadvariant officer rifle support rifle assault medic engineer rifle")
     w("squadvariant officer sniper rifle support assault medic rifle engineer")

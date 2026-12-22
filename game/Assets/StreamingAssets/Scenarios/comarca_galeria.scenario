@@ -12732,6 +12732,7 @@ camera Plaza 210 149 1.7 90 0
 camera General 220 4 120 0 40
 
 squadsize 8
+fieldkits
 squad officer support rifle rifle assault medic engineer sniper
 squadvariant officer rifle support rifle assault medic engineer rifle
 squadvariant officer sniper rifle support assault medic rifle engineer

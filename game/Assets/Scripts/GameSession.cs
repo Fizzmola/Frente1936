@@ -492,8 +492,7 @@ namespace Frente.Game
         private void Update()
         {
             if (Sim == null) return;
-            if (!Benchmarking && !InMenu && Input.GetKeyDown(KeyCode.F5)) SaveBattle();
-            if (!Benchmarking && !InMenu && Input.GetKeyDown(KeyCode.F9)) LoadBattle();
+            // Guardar y cargar: desde la pausa (Esc). Sin teclas de función, que muchos teclados no tienen.
             if (InMenu && Sim.Finished)
             {
                 // El fondo del menú vuelve a empezar al poco de terminar.

@@ -88,6 +88,36 @@ namespace Frente.Core
                 && height <= feet + BodyHeight(target.Crouched, target.Prone) + BodyHeightMargin;
         }
 
+        /// <summary>Daño de un tiro a la cabeza del jugador frente al de cuerpo.</summary>
+        public const double HeadMultiplier = 1.8;
+
+        /// <summary>Franja de la cabeza: lo más alto de la silueta, de pie, agachado o tumbado.</summary>
+        public static double HeadBand(bool crouched, bool prone)
+        {
+            return prone ? 0.2 : crouched ? 0.25 : 0.28;
+        }
+
+        /// <summary>
+        /// ¿El impacto fue en la cabeza? El jugador, por la altura de su mira al llegar al blanco. La IA no apunta a
+        /// una altura: una de cada diez balas (una de cada cuatro con visor) da en la cabeza, sin gastar números
+        /// aleatorios para no cambiar el resto de la partida.
+        /// </summary>
+        private bool HeadHit(Soldier shooter, Soldier target, double along, bool scoped)
+        {
+            if (shooter.ControllerId != Soldier.AiController && shooter.Intent.HasAimSlope)
+            {
+                double height = World.Ground(shooter.X, shooter.Y) + EyeHeight(shooter.Crouched, shooter.Prone)
+                    + shooter.Intent.AimSlope * along;
+                double top = World.Ground(target.X, target.Y) + BodyHeight(target.Crouched, target.Prone);
+                return height >= top - HeadBand(target.Crouched, target.Prone) && height <= top + BodyHeightMargin;
+            }
+            uint h = unchecked((uint)(Tick * 73856093) ^ (uint)(shooter.Id * 19349663) ^ (uint)(target.Id * 83492791));
+            h ^= h >> 13;
+            h = unchecked(h * 0x5bd1e995);
+            h ^= h >> 15;
+            return h % 100 < (scoped ? 25u : 10u);
+        }
+
         /// <summary>
         /// Hasta dónde llega en planta la bala del jugador: donde su recta corta el relieve. Antes se suponía el
         /// suelo plano a la altura del tirador y, cuesta abajo, el impacto se quedaba corto; cuesta arriba, al revés.

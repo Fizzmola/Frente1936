@@ -231,8 +231,8 @@ namespace Frente.Game
             DirectorCut();
         }
 
-        /// <summary>Teclas de los puntos de cámara del escenario 1 a 4. F5 y F9 ya guardan y cargan la batalla.</summary>
-        private static readonly KeyCode[] CameraKeys = { KeyCode.F6, KeyCode.F7, KeyCode.F8, KeyCode.F10 };
+        /// <summary>Teclas de los puntos de cámara del escenario 1 a 4, en la cámara libre (1 a 3 ya dan la velocidad).</summary>
+        private static readonly KeyCode[] CameraKeys = { KeyCode.Alpha6, KeyCode.Alpha7, KeyCode.Alpha8, KeyCode.Alpha9 };
 
         /// <summary>
         /// Cámara libre: salta a un punto de cámara del escenario. Las coordenadas del núcleo pasan a Unity con

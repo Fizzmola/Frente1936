@@ -477,7 +477,7 @@ namespace UnityEngine
         A = 97, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z,
         Delete = 127,
         UpArrow = 273, DownArrow, RightArrow, LeftArrow,
-        F1 = 282, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12,
+        F1 = 282, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13, F14, F15,
         RightShift = 303, LeftShift, RightControl, LeftControl, RightAlt, LeftAlt,
         Mouse0 = 323, Mouse1, Mouse2, Mouse3, Mouse4
     }

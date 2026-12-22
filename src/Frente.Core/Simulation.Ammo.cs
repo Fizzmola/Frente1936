@@ -81,11 +81,12 @@ namespace Frente.Core
             Events.Add(new GameEvent(Tick, GameEvent.AmmoBoxPlaced, s.Id, -1, s.X, s.Y));
         }
 
-        /// <summary>Lo que le falta a un soldado y una caja puede darle: cargadores o, al Asalto, granadas.</summary>
+        /// <summary>Lo que le falta a un soldado y una caja puede darle: cargadores, vendas o granadas.</summary>
         public static bool WantsSupplies(Soldier s)
         {
             return s.Reserve < s.MaxReserve || (s.Kind == Arsenal.Assault && s.Grenades < Grenade.PerLife)
-                || (s.Kind == Arsenal.Engineer && s.Supplies < EngineerSupplies);
+                || (s.Kind == 0 && s.Grenades < 1)
+                || (s.Kind == Arsenal.Engineer && s.Supplies < EngineerSupplies) || s.Bandages < s.MaxBandages;
         }
 
         /// <summary>Una vez por segundo: cada caja da un cargador a cada compañero que está a su lado y lo necesita.</summary>
@@ -102,6 +103,7 @@ namespace Frente.Core
                         || !World.LineOfSight(s.X, s.Y, owner.AmmoX, owner.AmmoY)) continue;
                     if (s.Reserve < s.MaxReserve) s.Reserve = Math.Min(s.MaxReserve, s.Reserve + s.Primary.Rounds);
                     else if (s.Kind == Arsenal.Engineer && s.Supplies < EngineerSupplies) s.Supplies++;
+                    else if (s.Bandages < s.MaxBandages) s.Bandages++;
                     else s.Grenades++;
                     owner.AmmoCharges--;
                     Metrics.Resupplies++;
