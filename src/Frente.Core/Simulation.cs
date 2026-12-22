@@ -358,6 +358,8 @@ namespace Frente.Core
             s.Intent.Supply = s.Intent.Supply || wanted.Supply;
             s.Intent.Drive = wanted.Drive;
             s.Intent.Turn = wanted.Turn;
+            s.Intent.HasAimSlope = wanted.HasAimSlope;
+            s.Intent.AimSlope = wanted.AimSlope;
             // El lanzamiento es una pulsación: se guarda hasta el siguiente paso aunque lleguen más intenciones.
             s.Intent.Throw = s.Intent.Throw || wanted.Throw;
             if (wanted.Throw) s.Intent.ThrowDistance = wanted.ThrowDistance;
@@ -1327,7 +1329,7 @@ namespace Frente.Core
                     double width = t.Prone ? 0.2 : t.Crouched ? 0.28 : 0.38;
                     // Acertar a quien corre es más difícil cuanto más lejos está.
                     if (t.Speed > 2.0) width *= Math.Max(0.35, 1.0 - along / 70.0);
-                    if (across < width && along < nearest)
+                    if (across < width && along < nearest && PassesAtBodyHeight(shooter, t, along))
                     {
                         nearest = along;
                         victim = t;
@@ -1336,7 +1338,7 @@ namespace Frente.Core
                 if (pellet == 0)
                 {
                     perception.Hear(shooter, Soldiers, Tick);
-                    double reach = victim != null ? nearest : World.Reach(shooter.X, shooter.Y, ux, uy, scoped ? maxRange : 90.0);
+                    double reach = victim != null ? nearest : GroundReach(shooter, World.Reach(shooter.X, shooter.Y, ux, uy, scoped ? maxRange : 90.0));
                     Events.Add(new GameEvent(Tick, GameEvent.Shot, shooter.Id, -1, shooter.X + ux * reach, shooter.Y + uy * reach));
                 }
                 if (victim == null) continue;
