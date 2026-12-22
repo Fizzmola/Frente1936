@@ -157,6 +157,8 @@ namespace Frente.Core
             Original,
             /// <summary>Variante B1: durante RiseTicks se mueve a la velocidad de tumbado y no corre.</summary>
             Crawl,
+            /// <summary>Variante B2: durante RiseTicks la velocidad sube en rampa desde la de tumbado hasta la pedida.</summary>
+            Ramp,
         }
 
         /// <summary>0,45 s: lo que tarda la vista en poner de pie a un soldado tumbado.</summary>
@@ -742,8 +744,12 @@ namespace Frente.Core
             int rising = Tick - s.RiseTick;
             if (!s.Prone && rising < RiseTicks && ProneRise != ProneRiseRule.Original)
             {
-                running = false;
-                limit = 0.7;
+                if (ProneRise == ProneRiseRule.Ramp) limit = 0.7 + (limit - 0.7) * (rising + 1.0) / RiseTicks;
+                else
+                {
+                    running = false;
+                    limit = 0.7;
+                }
             }
             bool aiming = intent.Aim && !running && s.ReloadUntil == 0;
             if (aiming) limit = Math.Min(limit, 1.4);

@@ -133,5 +133,14 @@ namespace Frente.Core.Tests
             Assert.Equal(ProneStep * Simulation.RiseTicks, rising, 3);
             Assert.Equal(RunStep * 10, after, 3);
         }
+
+        [Fact]
+        public void B2RampsFromProneToRunningSpeed()
+        {
+            var (rising, after) = RiseAndRun(Simulation.ProneRiseRule.Ramp);
+            // Pasos de 0,7 + 4,5·k/9 m/s, con k de 1 a 9: 1,44 m en total.
+            Assert.Equal(1.44, rising, 3);
+            Assert.Equal(RunStep * 10, after, 3);
+        }
     }
 }
