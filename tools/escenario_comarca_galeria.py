@@ -1,0 +1,430 @@
+"""Genera game/Assets/StreamingAssets/Scenarios/comarca_galeria.scenario.
+
+Mapa grande (440 x 300 m) con forma de pueblo de verdad: una calle mayor que se tuerce y se abre en la Plaza,
+caminos que salen hacia la estación, la era, la huerta, la masada y la ermita, callejas que los unen, un arroyo al
+sur con su puente y la era sobre un altozano. Las casas siguen las calles (escalonadas donde la calle va en diagonal)
+y el caserío se rellena por detrás dejando corrales y pasos. Usa todos los modelos de pueblo y paisaje de la galería.
+Pueblo ficticio de 1936.
+
+- 'edificio': macizo para el núcleo (tapa, protege y no se entra) con el modelo encima.
+- 'decorado': solo se dibuja (empedrados, acequias, puente, arbolado, andén, era); se pisa y se atraviesa.
+
+Giro de los edificios (fachada hacia): 0 sur, 90 este, 180 norte, 270 oeste.
+
+Uso: python -I tools/escenario_comarca_galeria.py
+"""
+import math
+import os
+import random
+import sys
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CATALOGO = os.path.join(RAIZ, "game", "Assets", "Resources", "Galeria", "catalogo_armas_edificios_piezas_soldados.txt")
+SALIDA = os.path.join(RAIZ, "game", "Assets", "StreamingAssets", "Scenarios", "comarca_galeria.scenario")
+
+ANCHO, ALTO = 440.0, 300.0
+BASE0, BASE1 = 6.0, 434.0
+AZAR = random.Random(1936)
+
+FUERA = ("Utileria_Equipo__equipo_", "Utileria_Equipo__armas_", "Utileria_Equipo__granadas_", "Utileria_Equipo__deposito_",
+         "Utileria_Equipo__herramientas_", "Utileria_Equipo__fortificacion_", "Utileria_Equipo__muestra_",
+         "Soldados_Muestra__", "Interiores_Paisaje__muestra_cocina", "Interiores_Paisaje__muestra_dormitorio",
+         "Interiores_Paisaje__kit_interiores_casa")
+VECINOS = ["Casas__casa_estrecha_medianeras"] * 4 + ["Casas__casa_aragonesa"] * 3 + [
+    "Casas__casa_esquina", "Casas__casa_esquina", "Casas__casa_plaza_balcon", "Casas__casa_galeria_madera",
+    "Casas__casa_escalonada", "Casas__casa_labranza_L", "Casas__casa_baja_corral", "Casas__casa_baja_corral",
+    "Plaza_Era_Huerta__taberna", "Casas__pajar_aragones"]
+OFICIOS = ["Edificios_Rurales__escuela_rural", "Edificios_Rurales__horno_pan", "Interiores_Paisaje__taller_carpinteria",
+           "Estacion_Socorro__casa_socorro", "Edificios_Rurales__herreria", "Edificios_Rurales__cuartel_rural",
+           "Casas__casa_pasadizo", "Edificios_Rurales__horno_pan", "Casas__casa_pasadizo", "Edificios_Rurales__herreria"]
+
+# ---- Trazado: polilíneas (puntos, ancho, tipo). Cada una es una cadena: sus tramos se recortan en las uniones.
+# Los ramales empiezan junto a otra calle; su primer extremo se recorta hasta no pisarla.
+MAYOR = ([(-6, 140), (40, 143), (82, 148), (124, 144), (160, 149), (186, 153)], 7.0, "road")
+PLAZA_CALLE = ([(186, 153), (234, 153)], 12.0, "plaza")
+MAYOR_ESTE = ([(234, 153), (262, 158), (300, 154), (338, 147), (376, 140), (410, 137), (446, 136)], 7.0, "road")
+RAMALES = [
+    ([(126, 144), (120, 172), (106, 204), (88, 234), (74, 250)], 5.0, "road"),          # a la estación
+    ([(272, 158), (290, 186), (316, 210), (340, 224)], 5.0, "road"),                    # subida a la era
+    ([(214, 153), (218, 120), (210, 88), (216, 56), (220, 14)], 5.0, "road"),           # a la huerta y el puente
+    ([(344, 147), (366, 124), (392, 104)], 5.0, "path"),                                # a la masada
+    ([(40, 143), (36, 118), (44, 96)], 4.0, "path"),                                    # a la ermita
+    ([(82, 148), (74, 118), (92, 92), (132, 80), (176, 86), (206, 96)], 4.0, "path"),   # calleja del sur-oeste
+    ([(160, 149), (168, 178), (196, 196), (238, 196), (258, 186), (266, 176)], 4.0, "path"),  # ronda norte
+    ([(250, 156), (258, 124), (290, 104), (322, 108), (354, 128)], 4.0, "path"),        # calleja del sur-este
+    ([(300, 154), (306, 128), (300, 112)], 3.0, "path"),                                # callejón
+    ([(100, 146), (98, 170), (90, 186)], 3.0, "path"),                                # callejón
+    ([(190, 153), (182, 170), (176, 180)], 3.0, "path"),                                # callejón de la Plaza
+    ([(348, 146), (356, 176), (344, 198), (328, 210)], 3.0, "path"),                    # callejón del este
+    ([(60, 146), (56, 180), (66, 206), (80, 220)], 3.5, "path"),                        # calleja del noroeste
+    ([(140, 146), (146, 116), (158, 104)], 3.0, "path"),                                # callejón del sur
+    ([(290, 104), (296, 80), (330, 70), (360, 84)], 3.5, "path"),                       # calleja de los corrales
+    ([(110, 86), (106, 68), (114, 60), (132, 56), (170, 60)], 3.5, "path"),                        # camino de la bodega
+    ([(376, 141), (372, 170), (380, 190)], 3.0, "path"),                                # callejón del frente
+    ([(150, 180), (156, 214), (190, 228), (238, 224), (268, 210)], 3.5, "path"),        # calleja alta
+    ([(240, 155), (236, 176)], 3.0, "path"),                                            # callejón de la iglesia
+]
+# Arroyo al sur, de oeste a este, en tramos escalonados (el núcleo solo tiene cauces rectos).
+ARROYO = [(0, 32, 140, 8), (140, 36, 130, 8), (270, 28, 170, 8)]
+# Puentes del núcleo (cortan el cauce): el de carros en el camino de la huerta y dos pasarelas.
+PUENTES = [("bridge", 211.5, 35, 11, 10), ("footbridge", 68, 31, 3, 10), ("footbridge", 330, 27, 3, 10)]
+MESAS = [(352, 232, 24, 70, 7), (34, 92, 8, 34, 5)]  # la era sobre un altozano y la ermita en un cerrete
+SECTORES = [("Estacion", 112, 206, 10), ("Bodega", 124, 100, 10), ("Plaza", 210, 153, 12), ("Huerta", 214, 72, 10),
+            ("Era", 314, 204, 10), ("Masada", 328, 100, 10)]  # todas dentro del caserío, lejos de los inicios
+
+
+def medidas():
+    m = {}
+    with open(CATALOGO, encoding="utf-8") as f:
+        for linea in f:
+            p = linea.strip().split("|")
+            if p[0] == "EDIF" and len(p) >= 9:
+                x0, y0, _, x1, y1, _ = (float(v) for v in p[3:9])
+                m[p[1]] = (x1 - x0, y1 - y0)
+    return m
+
+
+M = medidas()
+piezas = []  # (orden, clave, x0, y0, ancho, fondo, giro)
+calles = []  # (ax, ay, bx, by, ancho, tipo, union_inicio, union_fin)
+
+
+# ---- Geometría ------------------------------------------------------------------------------------------------
+def cinta(c):
+    ax, ay, bx, by, w, _, ji, jf = c
+    L = math.hypot(bx - ax, by - ay)
+    dx, dy = (bx - ax) / L, (by - ay) / L
+    if ji:
+        ax, ay = ax + dx * w / 2, ay + dy * w / 2
+    if jf:
+        bx, by = bx - dx * w / 2, by - dy * w / 2
+    sx, sy = -dy * w / 2, dx * w / 2
+    return [(ax - sx, ay - sy), (ax + sx, ay + sy), (bx + sx, by + sy), (bx - sx, by - sy)]
+
+
+def separados(a, b):
+    for i in range(len(a)):
+        p, q = a[i], a[(i + 1) % len(a)]
+        nx, ny = q[1] - p[1], p[0] - q[0]
+        if abs(nx) + abs(ny) < 1e-9:
+            continue
+        pa = [v[0] * nx + v[1] * ny for v in a]
+        pb = [v[0] * nx + v[1] * ny for v in b]
+        if min(max(pa), max(pb)) - max(min(pa), min(pb)) <= 1e-8:
+            return True
+    return False
+
+
+def solapan(a, b):
+    return not separados(a, b) and not separados(b, a)
+
+
+def caja(x0, y0, x1, y1):
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
+def trazar(puntos, w, tipo, recorta_inicio=False):
+    pts = list(puntos)
+    if recorta_inicio:
+        # Acorta el primer tramo hasta que no pise ninguna calle ya trazada.
+        (ax, ay), (bx, by) = pts[0], pts[1]
+        L = math.hypot(bx - ax, by - ay)
+        t = 0.0
+        while t < L - 2:
+            px, py = ax + (bx - ax) * t / L, ay + (by - ay) * t / L
+            prueba = (px, py, bx, by, w, tipo, False, len(pts) > 2)
+            if not any(solapan(cinta(prueba), cinta(c)) for c in calles):
+                break
+            t += 0.25
+        pts[0] = (round(px + (bx - ax) / L * 0.3, 2), round(py + (by - ay) / L * 0.3, 2))
+    nuevos = []
+    for i in range(len(pts) - 1):
+        (ax, ay), (bx, by) = pts[i], pts[i + 1]
+        nuevos.append((ax, ay, bx, by, w, tipo, i > 0, i + 1 < len(pts) - 1))
+    for i in range(len(nuevos)):
+        for j in range(i + 1, len(nuevos)):
+            if solapan(cinta(nuevos[i]), cinta(nuevos[j])):
+                sys.exit("curva demasiado cerrada en %s" % (nuevos[j][:2],))
+    for n in nuevos:
+        for c in calles:
+            if solapan(cinta(n), cinta(c)):
+                sys.exit("calles que se pisan: %s y %s" % (n[:4], c[:4]))
+    calles.extend(nuevos)
+
+
+# ---- Colocación ------------------------------------------------------------------------------------------------
+def huella(clave, giro):
+    a, f = M[clave]
+    if giro % 180:
+        a, f = f, a
+    a = a - 0.6 if a > 3 else a
+    f = f - 0.6 if f > 3 else f
+    return round(a, 2), round(f, 2)
+
+
+def en_reserva(x0, y0, x1, y1):
+    if x0 < BASE0 + 20 or x1 > BASE1 - 20:
+        return True
+    for _, sx, sy, r in SECTORES:
+        cx, cy = min(max(sx, x0), x1), min(max(sy, y0), y1)
+        if math.hypot(cx - sx, cy - sy) < r + 2:
+            return True
+    for wx, wy, wa, wf in ARROYO:
+        if x0 < wx + wa + 1 and wx - 1 < x1 and y0 < wy + wf + 1.5 and wy - 1.5 < y1:
+            return True
+    if x0 < 236 and 184 < x1 and y0 < 166 and 140 < y1:  # suelo abierto de la Plaza
+        return True
+    return False
+
+
+def libre(x0, y0, a, f, holgura=0.0, margen_calle=0.4, reserva=True):
+    x1, y1 = x0 + a, y0 + f
+    if x0 < 1 or y0 < 1 or x1 > ANCHO - 1 or y1 > ALTO - 1:
+        return False
+    if reserva and en_reserva(x0, y0, x1, y1):
+        return False
+    for o, _, bx, by, ba, bf, _ in piezas:
+        if o == "edificio" and x0 < bx + ba + holgura and bx < x1 + holgura and y0 < by + bf + holgura and by < y1 + holgura:
+            return False
+    b = caja(x0 - margen_calle, y0 - margen_calle, x1 + margen_calle, y1 + margen_calle)
+    return not any(solapan(b, cinta(c)) for c in calles)
+
+
+def pon(clave, x0, y0, giro=0, orden="edificio"):
+    if clave not in M:
+        sys.exit("falta en el catálogo: " + clave)
+    a, f = huella(clave, giro)
+    if orden == "edificio" and not libre(x0, y0, a, f, reserva=False):
+        sys.exit("%s no cabe en %g,%g" % (clave, x0, y0))
+    piezas.append((orden, clave, round(x0, 2), round(y0, 2), a, f, giro))
+    return a, f
+
+
+def deco(clave, x0, y0, giro=0):
+    piezas.append(("decorado", clave, x0, y0) + huella(clave, giro) + (giro,))
+
+
+class Turno:
+    """Reparte casas: un oficio de vez en cuando y, el resto, vecinos al azar."""
+
+    def __init__(self):
+        self.n = 0
+        self.oficios = list(OFICIOS)
+
+    def siguiente(self):
+        self.n += 1
+        if self.n % 6 == 0 and self.oficios:
+            return self.oficios.pop(0)
+        return AZAR.choice(VECINOS)
+
+    def devuelve(self, clave):
+        if clave in OFICIOS:
+            self.oficios.insert(0, clave)
+
+
+TURNO = Turno()
+
+
+def giro_hacia(fx, fy):
+    """Giro cardinal más cercano a una fachada que mira hacia (fx, fy)."""
+    ang = math.degrees(math.atan2(fx, -fy)) % 360  # 0 = sur, 90 = este
+    return int(round(ang / 90.0)) % 4 * 90
+
+
+def fachadas(c):
+    """Casas a los dos lados de un tramo, de cara a la calle; escalonadas si el tramo va en diagonal."""
+    ax, ay, bx, by, w = c[:5]
+    L = math.hypot(bx - ax, by - ay)
+    dx, dy = (bx - ax) / L, (by - ay) / L
+    for lado in (1, -1):
+        nx, ny = -dy * lado, dx * lado
+        giro = giro_hacia(-nx, -ny)
+        t, seguidas, fallos = 1.5, 0, 0
+        while t < L - 1.5 and fallos < 40:
+            clave = TURNO.siguiente()
+            a, f = huella(clave, giro)
+            en, ed = (a * abs(nx) + f * abs(ny)) / 2, (a * abs(dx) + f * abs(dy)) / 2
+            if t + 2 * ed > L:
+                TURNO.devuelve(clave)
+                fallos += 1
+                t += 1.0
+                continue
+            retr = w / 2 + 0.9 + AZAR.choice((0.0, 0.0, 0.4, 0.9, 1.5))
+            cx = ax + dx * (t + ed) + nx * (retr + en)
+            cy = ay + dy * (t + ed) + ny * (retr + en)
+            if libre(cx - a / 2, cy - f / 2, a, f):
+                pon(clave, cx - a / 2, cy - f / 2, giro)
+                seguidas += 1
+                fallos = 0
+                t += 2 * ed + 0.3
+                if seguidas >= AZAR.choice((3, 4, 4, 5)):
+                    t += AZAR.choice((3.0, 3.5, 4.5))  # callejón o paso a los corrales
+                    seguidas = 0
+            else:
+                TURNO.devuelve(clave)
+                fallos += 1
+                t += 0.6
+
+
+def relleno(intentos, holgura):
+    """Casas y pajares en las traseras, con paso libre alrededor, cerca de alguna calle."""
+    puestos = 0
+    for _ in range(intentos):
+        x, y = AZAR.uniform(30, 410), AZAR.uniform(10, 290)
+        # Calle más cercana: la fachada la mira.
+        mejor, fx, fy = 1e9, 0.0, -1.0
+        for c in calles:
+            ax, ay, bx, by = c[:4]
+            L2 = (bx - ax) ** 2 + (by - ay) ** 2
+            u = max(0.0, min(1.0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / L2))
+            px, py = ax + (bx - ax) * u, ay + (by - ay) * u
+            d = math.hypot(px - x, py - y)
+            if d < mejor:
+                mejor, fx, fy = d, px - x, py - y
+        if mejor > 30:
+            continue
+        clave = AZAR.choice(VECINOS)
+        giro = giro_hacia(fx, fy)
+        a, f = huella(clave, giro)
+        if libre(x - a / 2, y - f / 2, a, f, holgura=holgura, margen_calle=1.5):
+            pon(clave, x - a / 2, y - f / 2, giro)
+            puestos += 1
+    return puestos
+
+
+def main():
+    # ---- Calles ---------------------------------------------------------------------------------------------
+    # La mayor, la Plaza y la mayor del este son una sola cadena: comparten extremos y se recortan en ellos.
+    tramos = []
+    for pts, ancho, tipo in (MAYOR, PLAZA_CALLE, MAYOR_ESTE):
+        for i in range(len(pts) - 1):
+            tramos.append(pts[i] + pts[i + 1] + (ancho, tipo))
+    for i, (ax, ay, bx, by, ancho, tipo) in enumerate(tramos):
+        calles.append((ax, ay, bx, by, ancho, tipo, i > 0, i + 1 < len(tramos)))
+    for i in range(len(calles)):
+        for j in range(i + 1, len(calles)):
+            if solapan(cinta(calles[i]), cinta(calles[j])):
+                sys.exit("curva demasiado cerrada en la calle mayor: %s" % (calles[j][:2],))
+    for pts, w, tipo in RAMALES:
+        trazar(pts, w, tipo, recorta_inicio=True)
+    # ---- Plaza mayor: iglesia al norte, ayuntamiento al sur, fuente y casas de balcón -----------------------
+    pon("Plaza_Era_Huerta__iglesia_campanario", 203.0, 166.0)
+    pon("Casas__fuente_aragonesa", 222.0, 161.0)
+    pon("Calles_Molino_Ruinas__ayuntamiento_soportales", 194.0, 131.0, 180)
+    pon("Casas__casa_plaza_balcon", 190.0, 161.0)
+    pon("Plaza_Era_Huerta__taberna", 226.0, 161.0)
+    pon("Casas__casa_plaza_balcon", 220.0, 133.0, 180)
+    deco("Calles_Molino_Ruinas__kit_calles", 188.0, 104.0)
+    deco("Utileria_Equipo__utileria_aragonesa", 168.0, 154.0)
+    # ---- Estación al noroeste --------------------------------------------------------------------------------
+    pon("Estacion_Socorro__estacion_rural", 40.0, 276.0)
+    deco("Estacion_Socorro__estacion_piezas", 48.0, 272.0)
+    deco("Estacion_Socorro__kit_estacion", 70.0, 272.4)
+    pon("Estacion_Socorro__kit_ferroviario", 80.0, 280.0)
+    deco("Estacion_Socorro__puestos_clase", 84.0, 256.0)
+    # ---- Era en el altozano del noreste ----------------------------------------------------------------------
+    pon("Plaza_Era_Huerta__granero", 362.0, 252.0)
+    pon("Casas__pajar_aragones", 382.0, 238.0)
+    pon("Edificios_Rurales__palomar", 336.0, 254.0)
+    deco("Interiores_Paisaje__era_campos_secano", 330.0, 214.0)
+    pon("Interiores_Paisaje__muestra_patio", 370.0, 218.0)
+    deco("Plaza_Era_Huerta__kit_desniveles", 300.0, 216.0, 90)
+    # ---- Huerta y arroyo al sur: molino en la orilla, lavadero, puente, acequias -----------------------------
+    deco("Calles_Molino_Ruinas__puente_paso_acequia", 214.3, 31.3, 90)
+    pon("Calles_Molino_Ruinas__molino_agua", 244.0, 38.0, 90)
+    pon("Edificios_Rurales__lavadero", 186.0, 48.0)
+    pon("Edificios_Rurales__paridera", 296.0, 4.0)
+    pon("Edificios_Rurales__bodega_excavada", 112.0, 66.0)
+    pon("Interiores_Paisaje__kit_patios_corrales", 150.0, 10.0)
+    for x, y in [(120, 16), (250, 10), (330, 40), (60, 48)]:
+        deco("Plaza_Era_Huerta__kit_huerta", x, y)
+    # ---- Masada, fortín, transformador y ruinas en el frente este; ermita al oeste --------------------------
+    pon("Edificios_Rurales__masada_torre", 388.0, 74.0)
+    pon("Edificios_Rurales__fortin_hormigon", 396.0, 160.0, 90)
+    pon("Edificios_Rurales__transformador", 384.0, 122.0)
+    pon("Calles_Molino_Ruinas__kit_ruinas_tapiales", 382.0, 196.0, 90)
+    pon("Calles_Molino_Ruinas__kit_ruinas_tapiales", 360.0, 60.0)
+    pon("Edificios_Rurales__ermita", 26.0, 80.0)
+    # ---- Casas: primero de cara a las calles, luego traseras -------------------------------------------------
+    for _ in range(3):  # varias pasadas: cada una tapa los huecos que dejó la anterior
+        for c in sorted(calles, key=lambda c: -c[4]):
+            fachadas(c)
+    traseras = relleno(14000, 1.9)
+    # ---- Arbolado: orillas del arroyo, caminos y bordes ------------------------------------------------------
+    for x, y, g in [(10, 44, 0), (80, 46, 0), (160, 50, 0), (270, 40, 0), (330, 12, 0), (400, 8, 0),
+                    (20, 180, 90), (24, 230, 90), (140, 230, 0), (180, 270, 0), (240, 280, 0), (300, 270, 0),
+                    (400, 270, 90), (410, 200, 90), (60, 14, 0), (110, 280, 0)]:
+        deco("Interiores_Paisaje__vegetacion_bordes_camino", x, y, g)
+
+    usados = {c for _, c, *_ in piezas}
+    faltan = [c for c in M if c not in usados and not c.startswith(FUERA)]
+    if faltan:
+        sys.exit("modelos de pueblo sin usar: " + ", ".join(faltan))
+    escribir(usados, traseras)
+
+
+def escribir(usados, traseras):
+    out = []
+    w = out.append
+    nedif = sum(p[0] == "edificio" for p in piezas)
+    w("# Mapa grande con todos los modelos de pueblo y paisaje de la galería, trazado como un pueblo de verdad.")
+    w("# Generado por tools/escenario_comarca_galeria.py: no editar a mano. Pueblo ficticio de 1936.")
+    w("version 1")
+    w("name Comarca de la galería 32 contra 32")
+    w("map Comarca de la galería")
+    w("about Mapa grande de pruebas, 440 x 300 m: pueblo de %d edificios con calle mayor que se tuerce" % nedif)
+    w("about hasta la Plaza, caminos a la estación, la era en su altozano, la huerta junto al arroyo y la masada.")
+    w("about Los edificios son macizos: se ven, tapan y protegen, pero no se entra.")
+    w("feature Calle mayor sinuosa, callejas y callejones entre corrales")
+    w("feature Plaza mayor con iglesia, ayuntamiento con soportales y fuente")
+    w("feature Era en un altozano, huerta con molino junto al arroyo y estación con vía")
+    w("feature F6 Plaza a pie · F7 Vista aérea")
+    w("size %g %g" % (ANCHO, ALTO))
+    w("side 0 Republicanos")
+    w("side 1 Nacionales")
+    w("base %g %g" % (BASE0, BASE1))
+    w("")
+    w("# Relieve y agua.")
+    for m in MESAS:
+        w("mesa %g %g %g %g %g" % m)
+    for a in ARROYO:
+        w("water %g %g %g %g" % a)
+    for b in PUENTES:
+        w("dress %s %g %g %g %g" % b)
+    w("")
+    w("# Calles: cada polilínea es una cadena; los ramales arrancan junto a otra calle.")
+    for ax, ay, bx, by, ancho, tipo, _, _ in calles:
+        w("street %g %g %g %g %g %s" % (ax, ay, bx, by, ancho, tipo))
+    w("")
+    w("# Modelos de la galería: orden clave x y ancho fondo giro (fachada: 0 sur, 90 este, 180 norte, 270 oeste).")
+    for orden, clave, x0, y0, a, f, giro in piezas:
+        w("%s %s %g %g %g %g %d" % (orden, clave, x0, y0, a, f, giro))
+    w("")
+    w("# Cobertura baja y sacos terreros junto a los sectores.")
+    for x, y, a, f in [(190, 164, 3, 1.2), (232, 142, 1.2, 3), (104, 210, 4, 1), (118, 198, 1, 4), (116, 104, 4, 1),
+                       (130, 92, 1, 4), (206, 76, 4, 1), (222, 66, 1, 4), (306, 208, 4, 1), (320, 196, 1, 4),
+                       (320, 104, 4, 1), (334, 92, 1, 4)]:
+        if libre(x, y, a, f, margen_calle=0.3, reserva=False):
+            w("cover %g %g %g %g" % (x, y, a, f))
+    for x, y in [(204, 160), (108, 200), (126, 94), (218, 78), (310, 200), (332, 106)]:
+        if libre(x, y, 1, 2, margen_calle=0.3, reserva=False):
+            w("sandbags %g %g 1 2" % (x, y))
+    w("")
+    for nombre, x, y, r in SECTORES:
+        w("landmark %g %g %s" % (x, y, nombre))
+        w("sector %s %g %g %g" % (nombre, x, y, r))
+    w("camera Plaza 210 149 1.7 90 0")
+    w("camera General 220 4 120 0 40")
+    w("")
+    w("mode conquest")
+    w("minutes 20")
+    w("force 0 32 200")
+    w("force 1 32 200")
+    with open(SALIDA, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(out) + "\n")
+    print("escrito %s: %d edificios (%d traseros), %d decorados, %d calles, %d modelos distintos" % (
+        os.path.relpath(SALIDA, RAIZ), nedif, traseras, sum(p[0] == "decorado" for p in piezas), len(calles), len(usados)))
+
+
+if __name__ == "__main__":
+    main()

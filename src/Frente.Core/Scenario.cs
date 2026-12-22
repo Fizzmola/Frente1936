@@ -522,17 +522,19 @@ namespace Frente.Core
                 Features.Add(line.Substring(7).Trim());
                 return "";
             }
-            if (order.Equals("edificio"))
+            if (order.Equals("edificio") || order.Equals("decorado"))
             {
+                // 'decorado': mismo modelo de la galería pero sin cuerpo en el núcleo (empedrados, acequias, puentes,
+                // arbolado): se dibuja y se puede pisar o atravesar.
                 // Edificio de la galería (Resources/Galeria/Edificios/<clave>): el núcleo lo trata como un muro alto
                 // macizo sobre su huella; la vista pone encima el modelo de Blender, girado 0, 90, 180 o 270 grados.
                 if (w.Length < 6 || w.Length > 7 || !Numbers(w, 2, 5) || At(w, 4) <= 0 || At(w, 5) <= 0)
-                    return "se esperaba: edificio clave x y ancho fondo [giro]";
+                    return "se esperaba: " + order + " clave x y ancho fondo [giro]";
                 double giro = w.Length == 7 ? At(w, 6) : 0.0;
-                if (double.IsNaN(giro) || Math.Abs(giro % 90.0) > 1e-6) return "el giro de un edificio va de 90 en 90 grados";
+                if (double.IsNaN(giro) || Math.Abs(giro % 90.0) > 1e-6) return "el giro de un " + order + " va de 90 en 90 grados";
                 double x0 = At(w, 2), y0 = At(w, 3), x1 = x0 + At(w, 4), y1 = y0 + At(w, 5);
-                Pieces.Add(new Obstacle(x0, y0, x1, y1, true));
-                Dresses.Add(new Dressing("edificio:" + w[1], x0, y0, x1, y1, giro));
+                if (order.Equals("edificio")) Pieces.Add(new Obstacle(x0, y0, x1, y1, true));
+                Dresses.Add(new Dressing(order + ":" + w[1], x0, y0, x1, y1, giro));
                 return "";
             }
             if (order.Equals("wall") || order.Equals("cover"))
@@ -1314,10 +1316,10 @@ namespace Frente.Core
                 o.Append("mesa ").Append(Plain(m.X)).Append(" ").Append(Plain(m.Y)).Append(" ").Append(Plain(m.Top)).Append(" ").Append(Plain(m.Base)).Append(" ").Append(Plain(m.Height)).Append("\n");
             foreach (Dressing d in s.Dresses)
             {
-                if (d.Kind.StartsWith("edificio:"))
+                if (d.Kind.StartsWith("edificio:") || d.Kind.StartsWith("decorado:"))
                 {
-                    // Lleva consigo su muro: se escribe como edificio y el muro se omite más abajo.
-                    o.Append("edificio ").Append(d.Kind.Substring(9)).Append(" ").Append(Plain(d.X0)).Append(" ").Append(Plain(d.Y0)).Append(" ");
+                    // El edificio lleva consigo su muro: se escribe como tal y el muro se omite más abajo.
+                    o.Append(d.Kind.Substring(0, 8)).Append(" ").Append(d.Kind.Substring(9)).Append(" ").Append(Plain(d.X0)).Append(" ").Append(Plain(d.Y0)).Append(" ");
                     o.Append(Plain(d.X1 - d.X0)).Append(" ").Append(Plain(d.Y1 - d.Y0)).Append(" ").Append(Plain(d.Turn)).Append("\n");
                     continue;
                 }

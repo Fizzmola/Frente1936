@@ -12,20 +12,24 @@ namespace Frente.Core.Tests
     /// </summary>
     public sealed class PuebloGaleriaTests
     {
-        private static Scenario Load()
+        private static Scenario Load(string file = "pueblo_galeria")
         {
-            string path = Path.GetFullPath("Scenarios/pueblo_galeria.scenario");
+            string path = Path.GetFullPath("Scenarios/" + file + ".scenario");
             ScenarioResult read = Scenario.Read(File.ReadAllText(path));
             Assert.True(read.Scenario != null, read.Error);
             return read.Scenario;
         }
 
-        [Fact]
-        public void EachBuildingIsATallSolidBlockWithItsModel()
+        [Theory]
+        [InlineData("pueblo_galeria")]
+        [InlineData("comarca_galeria")]
+        public void EachBuildingIsATallSolidBlockWithItsModel(string file)
         {
-            Scenario s = Load();
+            Scenario s = Load(file);
             Dressing[] buildings = s.Dresses.Where(d => d.Kind.StartsWith("edificio:")).ToArray();
             Assert.True(buildings.Length >= 25);
+            foreach (Dressing d in s.Dresses.Where(d => d.Kind.StartsWith("decorado:")))
+                Assert.DoesNotContain(s.Pieces, o => o.X0 == d.X0 && o.Y0 == d.Y0 && o.X1 == d.X1 && o.Y1 == d.Y1);
             World world = s.CreateWorld();
             foreach (Dressing d in buildings)
             {
@@ -34,10 +38,12 @@ namespace Frente.Core.Tests
             }
         }
 
-        [Fact]
-        public void BuildingsDoNotOverlapEachOther()
+        [Theory]
+        [InlineData("pueblo_galeria")]
+        [InlineData("comarca_galeria")]
+        public void BuildingsDoNotOverlapEachOther(string file)
         {
-            Dressing[] b = Load().Dresses.Where(d => d.Kind.StartsWith("edificio:")).ToArray();
+            Dressing[] b = Load(file).Dresses.Where(d => d.Kind.StartsWith("edificio:")).ToArray();
             for (int i = 0; i < b.Length; i++)
                 for (int j = i + 1; j < b.Length; j++)
                 {
@@ -46,10 +52,12 @@ namespace Frente.Core.Tests
                 }
         }
 
-        [Fact]
-        public void BothBasesReachEverySector()
+        [Theory]
+        [InlineData("pueblo_galeria")]
+        [InlineData("comarca_galeria")]
+        public void BothBasesReachEverySector(string file)
         {
-            Scenario s = Load();
+            Scenario s = Load(file);
             World world = s.CreateWorld();
             foreach (double bx in new[] { s.Base0, s.Base1 })
                 foreach (Sector q in world.Sectors)
@@ -62,13 +70,16 @@ namespace Frente.Core.Tests
                 if (camera.Height < 3) Assert.False(world.Collides(camera.X, camera.Y), camera.Name + " está dentro de un muro");
         }
 
-        [Fact]
-        public void RewritingKeepsTheBuildings()
+        [Theory]
+        [InlineData("pueblo_galeria")]
+        [InlineData("comarca_galeria")]
+        public void RewritingKeepsTheBuildings(string file)
         {
-            Scenario s = Load();
+            Scenario s = Load(file);
             ScenarioResult again = Scenario.Read(Scenario.Write(s));
             Assert.True(again.Scenario != null, again.Error);
             Assert.Equal(s.Dresses.Count(d => d.Kind.StartsWith("edificio:")), again.Scenario.Dresses.Count(d => d.Kind.StartsWith("edificio:")));
+            Assert.Equal(s.Dresses.Count(d => d.Kind.StartsWith("decorado:")), again.Scenario.Dresses.Count(d => d.Kind.StartsWith("decorado:")));
             Assert.Equal(s.Pieces.Count, again.Scenario.Pieces.Count);
         }
 
@@ -80,10 +91,12 @@ namespace Frente.Core.Tests
             Assert.Contains("90", read.Error);
         }
 
-        [Fact]
-        public void TwoMinutesOfBattleRunAndSomeoneTakesASector()
+        [Theory]
+        [InlineData("pueblo_galeria")]
+        [InlineData("comarca_galeria")]
+        public void TwoMinutesOfBattleRunAndSomeoneTakesASector(string file)
         {
-            Simulation sim = Load().Start();
+            Simulation sim = Load(file).Start();
             for (int i = 0; i < 120 * Simulation.TicksPerSecond && !sim.Finished; i++) sim.Step();
             Assert.True(sim.SectorsOwned(0) + sim.SectorsOwned(1) > 0, "nadie ha tomado un sector en dos minutos");
         }

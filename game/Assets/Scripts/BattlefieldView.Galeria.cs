@@ -8,10 +8,12 @@ namespace Frente.Game
     /// Edificios de la galería en un escenario de batalla ('edificio clave x y ancho fondo giro'). El núcleo los trata
     /// como un muro alto macizo sobre su huella; aquí se pone encima el modelo de Resources/Galeria/Edificios, girado
     /// y centrado en esa huella, apoyado en el suelo. Si falta el FBX se dibuja la casa procedural de siempre.
+    /// 'decorado' pone el mismo tipo de modelo sin cuerpo en el núcleo: empedrados, acequias, puentes y arbolado.
     /// </summary>
     public sealed partial class BattlefieldView
     {
         private const string GaleriaPrefix = "edificio:";
+        private const string DecoradoPrefix = "decorado:";
         private readonly Dictionary<string, GameObject> galeriaModels = new Dictionary<string, GameObject>();
 
         private GameObject GaleriaModel(string clave)
@@ -40,7 +42,7 @@ namespace Frente.Game
         {
             foreach (Dressing d in session.Scenario.Dresses)
             {
-                if (!d.Kind.StartsWith(GaleriaPrefix)) continue;
+                if (!d.Kind.StartsWith(GaleriaPrefix) && !d.Kind.StartsWith(DecoradoPrefix)) continue;
                 string clave = d.Kind.Substring(GaleriaPrefix.Length);
                 GameObject prefab = GaleriaModel(clave);
                 if (prefab == null) continue;
