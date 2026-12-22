@@ -19,7 +19,7 @@ Fecha: 22-12-2026. Worktree `C:\Users\34659\Documents\Frente1936-p2-soldados`, r
   - Altura: 1,76 m sin casco y 1,796 m con casco.
   - Cadera a 0,95 m, igual que la figura del juego.
   - Hombros: 0,38 m entre articulaciones.
-- **Geometría:** **1.510 triángulos**, 851 vértices y 9 materiales de color liso, sin texturas. Sombreado plano.
+- **Geometría:** **1.498 triángulos**, 843 vértices y 9 materiales de color liso, sin texturas. Sombreado plano.
 - **Script reproducible:** `tools/blender/soldado_referencia.py`.
 
 ### P2-10 · Rig y clips
@@ -43,9 +43,15 @@ Fecha: 22-12-2026. Worktree `C:\Users\34659\Documents\Frente1936-p2-soldados`, r
 - **Validación sin Unity:** `tools/blender/validar_soldado.py` reimporta el FBX en Blender y da **CORRECTO** ([validacion.json](validacion.json)).
   - Comprueba la jerarquía Humanoid obligatoria y opcional y que la única raíz sea `Hips`.
   - Comprueba los grupos de vértices y la suma de los pesos.
-  - Mide la altura (1,796 m) y comprueba que los pies quedan en z = 0 y que los triángulos no pasan de 3.000.
+  - Mide la altura (1,796 m) y comprueba que los pies quedan en z = 0 y que los triángulos no pasan de 3.000 (hay 1.498).
   - En los clips, comprueba que existen, su duración y que los huesos se mueven. En los ciclos, que el bucle cierra (diferencia 0,0). En los giros, el ángulo final de la cadera (±90,0°).
 - **Hoja de poses:** `tools/blender/hoja_clips_soldado.py` genera [hoja_clips.png](hoja_clips.png), con seis fotogramas de cada clip.
+
+## Correcciones tras la revisión
+
+- **Mandíbula.** En `render_tres_cuartos.png` sobresalía por delante de la boca y la barbilla un bloque de unos 3,5 cm: era la caja de la mandíbula de `build_soldier_mesh`, colocada en y = -0,058 con un ensanchamiento de 1,15. A esa altura, la cara de la elipse de la cabeza está en y ≈ -0,07. La caja pasa a y = -0,028, con un estrechamiento de 0,9, y queda dentro de la cabeza.
+- **Hebilla del barboquejo.** Era un cubo de 1,2 cm que flotaba delante del cuello. Se ha quitado.
+- **Resultado:** 1.498 triángulos (antes, 1.510). Se regeneraron el `.blend`, el FBX, los renders y la hoja de clips, y la validación vuelve a dar CORRECTO.
 
 ## Rutas exactas
 

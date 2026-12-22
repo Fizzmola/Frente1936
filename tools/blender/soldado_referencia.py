@@ -229,7 +229,9 @@ def build_soldier_mesh():
     ], 8, mats=["Guerrera"])
     hd = {"Head": 1}
     m.ellipsoid((0, -0.012, 1.648), (0.078, 0.096, 0.112), hd, "Piel", seg=10, rings=7)
-    m.box((0, -0.058, 1.56), (0.095, 0.085, 0.06), hd, "Piel", taper=1.15)        # mandíbula
+    # Mandíbula metida en la elipse de la cabeza: a z ≈ 1,56 la cara está en y ≈ -0,07,
+    # así que la caja no debe pasar de ahí (antes sobresalía ~3,5 cm por delante de la boca).
+    m.box((0, -0.028, 1.565), (0.09, 0.075, 0.055), hd, "Piel", taper=0.9)
     m.box((0, -0.108, 1.637), (0.024, 0.03, 0.045), hd, "Piel", rot=(0.2, 0, 0))  # nariz
     for s in (1, -1):
         m.box((0.079 * s, -0.008, 1.64), (0.018, 0.035, 0.05), hd, "Piel")       # orejas
@@ -240,7 +242,6 @@ def build_soldier_mesh():
         ((0, -0.004, 1.688), 0.132, 0.148, hd),
         ((0, -0.004, 1.700), 0.128, 0.144, hd),
     ], 12, mats=["Casco"])
-    m.box((0, -0.075, 1.57), (0.012, 0.012, 0.012), hd, "Cuero")                  # barboquejo (hebilla)
 
     for side, s in (("Left", 1.0), ("Right", -1.0)):
         UL, LL, FT, TO = side + "UpperLeg", side + "LowerLeg", side + "Foot", side + "Toes"

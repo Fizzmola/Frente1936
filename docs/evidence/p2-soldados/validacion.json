@@ -27,8 +27,8 @@
     "RightFoot": "RightLowerLeg",
     "RightToes": "RightFoot"
   },
-  "triangulos": 1510,
-  "vertices": 851,
+  "triangulos": 1498,
+  "vertices": 843,
   "influencias_max_por_vertice": 2,
   "materiales": [
     "Soldado_Guerrera",
