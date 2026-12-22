@@ -1,0 +1,123 @@
+{
+  "fbx": "game/Assets/Art/Soldados/SoldadoReferencia.fbx",
+  "blender": "5.3.1",
+  "armadura": "Soldado",
+  "malla": "Pelo",
+  "huesos": {
+    "Hips": null,
+    "Spine": "Hips",
+    "Chest": "Spine",
+    "UpperChest": "Chest",
+    "Neck": "UpperChest",
+    "Head": "Neck",
+    "LeftShoulder": "UpperChest",
+    "LeftUpperArm": "LeftShoulder",
+    "LeftLowerArm": "LeftUpperArm",
+    "LeftHand": "LeftLowerArm",
+    "RightShoulder": "UpperChest",
+    "RightUpperArm": "RightShoulder",
+    "RightLowerArm": "RightUpperArm",
+    "RightHand": "RightLowerArm",
+    "LeftUpperLeg": "Hips",
+    "LeftLowerLeg": "LeftUpperLeg",
+    "LeftFoot": "LeftLowerLeg",
+    "LeftToes": "LeftFoot",
+    "RightUpperLeg": "Hips",
+    "RightLowerLeg": "RightUpperLeg",
+    "RightFoot": "RightLowerLeg",
+    "RightToes": "RightFoot"
+  },
+  "triangulos": 1498,
+  "vertices": 843,
+  "influencias_max_por_vertice": 2,
+  "materiales": [
+    "Soldado_Guerrera",
+    "Soldado_Pantalon",
+    "Soldado_Polainas",
+    "Soldado_Botas",
+    "Soldado_Piel",
+    "Soldado_Cuero",
+    "Soldado_Casco",
+    "Soldado_Lona",
+    "Soldado_Pelo"
+  ],
+  "altura_m": 1.796,
+  "envergadura_m": 1.83,
+  "pie_min_z_m": -0.0,
+  "escala_objetos": {
+    "Soldado": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "Pelo": [
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "acciones_importadas": [
+    "Soldado|Soldado|Carrera",
+    "Soldado|Soldado|Giro_Derecha",
+    "Soldado|Soldado|Giro_Izquierda",
+    "Soldado|Soldado|Paso",
+    "Soldado|Soldado|Reposo"
+  ],
+  "clips": {
+    "Reposo": {
+      "accion": "Soldado|Soldado|Reposo",
+      "inicio": 1.0,
+      "fin": 61.0,
+      "fotogramas": 60.0,
+      "segundos": 2.0,
+      "bucle_esperado": true,
+      "cambio_max_en_cuartos": 0.0523,
+      "diferencia_inicio_fin": 0.0
+    },
+    "Paso": {
+      "accion": "Soldado|Soldado|Paso",
+      "inicio": 1.0,
+      "fin": 33.0,
+      "fotogramas": 32.0,
+      "segundos": 1.0667,
+      "bucle_esperado": true,
+      "cambio_max_en_cuartos": 0.9091,
+      "diferencia_inicio_fin": 0.0
+    },
+    "Carrera": {
+      "accion": "Soldado|Soldado|Carrera",
+      "inicio": 1.0,
+      "fin": 21.0,
+      "fotogramas": 20.0,
+      "segundos": 0.6667,
+      "bucle_esperado": true,
+      "cambio_max_en_cuartos": 1.306,
+      "diferencia_inicio_fin": 0.0
+    },
+    "Giro_Izquierda": {
+      "accion": "Soldado|Soldado|Giro_Izquierda",
+      "inicio": 1.0,
+      "fin": 31.0,
+      "fotogramas": 30.0,
+      "segundos": 1.0,
+      "bucle_esperado": false,
+      "cambio_max_en_cuartos": 1.0153,
+      "diferencia_inicio_fin": 1.05081,
+      "giro_cadera_grados": 90.0
+    },
+    "Giro_Derecha": {
+      "accion": "Soldado|Soldado|Giro_Derecha",
+      "inicio": 1.0,
+      "fin": 31.0,
+      "fotogramas": 30.0,
+      "segundos": 1.0,
+      "bucle_esperado": false,
+      "cambio_max_en_cuartos": 1.0153,
+      "diferencia_inicio_fin": 1.05081,
+      "giro_cadera_grados": -90.0
+    }
+  },
+  "errores": [],
+  "notas": [],
+  "resultado": "CORRECTO"
+}
