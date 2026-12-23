@@ -33,6 +33,7 @@ El año del Catastro es aproximado en las casas antiguas: muchas figuran con la 
 ## Comprobado
 
 - Pruebas del núcleo: 333/333 (26 de `ArenRealTests`). CompileCheck: 0 errores y 0 avisos.
+- Unido a `task/mapa-pruebas-edificios`: 335/335 pruebas, 32 batallas 17–15 con atasco medio del 9 %, compilación de Unity sin errores, 6,8 ms de media y 10,3 ms el p99 a 1920 × 1080 (20 s). Arén, la Comarca y la Vega abren sin excepciones.
 - Compilación con Unity 6000.3.23f1: 0 errores. Partida abierta sin excepciones, con capturas de calles, plazas, iglesia e interiores.
 - 32 batallas de bots, semillas 1 a 32: 12–19 y un empate (19–13 en la versión anterior). Atasco medio del 9 %. Todas acaban por tiempo.
 - 1920 × 1080, primera persona, 30 s, RTX 4080 SUPER: 6,8 ms de media y 10,8 ms el p99 (antes de la revisión, 6,1 y 10,4). La Vega, igual: 8,3 y 13,0 ms.
