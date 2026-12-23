@@ -448,12 +448,13 @@ namespace Frente.Core
             return points;
         }
 
-        /// <summary>solar|pasadizo estilo alero x y ... y casa estilo alero lado@metros x y ... (la puerta).</summary>
+        /// <summary>solar|pasadizo estilo alero x y ... y casa estilo alero lado@metros x y ... (la puerta); soportal estilo alero lado@arcos@fondo x y ...</summary>
         private string ReadPlanta(string[] w)
         {
             bool hollow = w[0].Equals("casa");
-            int from = hollow ? 4 : 3;
-            string usage = "se esperaba: " + w[0] + " " + string.Join("|", Planta.Styles) + " alero" + (hollow ? " lado@metros" : "") + " x y x y x y ...";
+            bool arcade = w[0].Equals("soportal");
+            int from = hollow || arcade ? 4 : 3;
+            string usage = "se esperaba: " + w[0] + " " + string.Join("|", Planta.Styles) + " alero" + (hollow ? " lado@metros" : arcade ? " lado@arcos@fondo" : "") + " x y x y x y ...";
             if (w.Length < from + 6 || (w.Length - from) % 2 != 0 || !Numbers(w, from, w.Length - from) || Array.IndexOf(Planta.Styles, w[1]) < 0) return usage;
             double eaves = At(w, 2);
             if (!(eaves >= 2.0 && eaves <= 40.0)) return "el alero debe estar entre 2 y 40 m";
@@ -471,6 +472,20 @@ namespace Frente.Core
                 offset = TextTools.Number(door[1]);
                 if (double.IsNaN(side) || double.IsNaN(offset) || side < 0 || side >= points.Length / 2) return "la puerta está en un lado que no existe";
                 edge = (int)side;
+            }
+            if (arcade)
+            {
+                string[] part = TextTools.Cut(w[3], "@");
+                if (part.Length != 3) return usage;
+                double side = TextTools.Number(part[0]), arches = TextTools.Number(part[1]), depth = TextTools.Number(part[2]);
+                if (double.IsNaN(side) || double.IsNaN(arches) || double.IsNaN(depth) || side < 0 || side >= points.Length / 2 || arches < 1 || arches > 12) return "el soportal está en un lado que no existe o no tiene de 1 a 12 arcos";
+                if (depth < 1.8 || depth > 8.0) return "el fondo del soportal debe estar entre 1,8 y 8 m";
+                Planta porch = new Planta(w[1], eaves, points, (int)side, (int)arches, depth);
+                if ((porch.Side((int)side)[4] - Planta.Pillar) / (int)arches - Planta.Pillar < 1.9) return "los arcos del soportal no dejan 1,9 m libres";
+                double[] solid = porch.BehindArcade();
+                if (solid.Length < 6 || Polygon.SignedArea(solid) < 1.0) return "el soportal no deja edificio detrás";
+                Plantas.Add(porch);
+                return "";
             }
             Planta made = new Planta(w[0], w[1], eaves, points, edge, offset);
             if (hollow && (offset - Planta.DoorWidth / 2.0 < 0.0 || offset + Planta.DoorWidth / 2.0 > made.Side(edge)[4])) return "la puerta no cabe en su lado";
@@ -569,14 +584,14 @@ namespace Frente.Core
                 Pieces.Add(river);
                 return "";
             }
-            if (order.Equals("solar") || order.Equals("casa") || order.Equals("pasadizo")) return ReadPlanta(w);
-            if (order.Equals("tapia"))
+            if (order.Equals("solar") || order.Equals("casa") || order.Equals("pasadizo") || order.Equals("soportal")) return ReadPlanta(w);
+            if (order.Equals("tapia") || order.Equals("cerca"))
             {
-                if (w.Length < 6 || w.Length % 2 != 0 || !Numbers(w, 1, w.Length - 1) || At(w, 1) < 0.3 || At(w, 1) > 6.0) return "se esperaba: tapia alto(0,3 a 6) x y x y ...";
+                if (w.Length < 6 || w.Length % 2 != 0 || !Numbers(w, 1, w.Length - 1) || At(w, 1) < 0.3 || At(w, 1) > 6.0) return "se esperaba: " + order + " alto(0,3 a 6) x y x y ...";
                 double[] route = Coordinates(w, 2);
                 for (int i = 0; i + 3 < route.Length; i += 2)
                     if (Math.Abs(route[i] - route[i + 2]) + Math.Abs(route[i + 1] - route[i + 3]) < 0.05) return "la tapia repite un punto";
-                Tapias.Add(new Tapia(At(w, 1), route));
+                Tapias.Add(new Tapia(At(w, 1), route, order, Tapia.Thickness));
                 return "";
             }
             if (order.Equals("ruina"))
@@ -1327,7 +1342,7 @@ namespace Frente.Core
             geometry.AddRange(walls);
             foreach (Planta p in Plantas) geometry.AddRange(p.Bodies());
             foreach (Tapia t in Tapias) geometry.AddRange(t.Bodies());
-            foreach (Mueble m in Muebles) geometry.Add(m.Body());
+            foreach (Mueble m in Muebles) if (m.Solid) geometry.Add(m.Body());
             foreach (Barricade b in barricades) geometry.Add(b.Body);
             foreach (Sandbags b in sandbags) geometry.Add(b.Body);
             foreach (Breakable b in breakables) geometry.Add(b.Body);
@@ -1675,6 +1690,7 @@ namespace Frente.Core
             {
                 o.Append(p.Kind).Append(" ").Append(p.Style).Append(" ").Append(Plain(p.Eaves));
                 if (p.Hollow) o.Append(" ").Append(p.DoorEdge).Append("@").Append(Plain(p.DoorOffset));
+                if (p.Arcade) o.Append(" ").Append(p.DoorEdge).Append("@").Append(p.Arches).Append("@").Append(Plain(p.Depth));
                 WritePoints(o, p.Points);
             }
             foreach (Tapia t in s.Tapias)

@@ -208,6 +208,33 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
+        public void ElSoportalSePisaEntreLosPilaresYTapaDetras()
+        {
+            Scenario s = Scenario.Read(Base + "soportal mamposteria 8 2@3@2.8 20 20 40 20 40 30 20 30\n").Scenario;
+            World w = s.CreateWorld();
+            Assert.False(w.Collides(26.6, 28.6));
+            Assert.False(w.Collides(33.4, 28.6));
+            Assert.True(w.Collides(39.6, 29.6));
+            Assert.True(w.Collides(20.4, 29.6));
+            Assert.True(w.Collides(30, 24));
+            Assert.False(w.LineOfSight(30, 15, 30, 35));
+            Assert.Contains("soportal mamposteria 8 2@3@2.8", Scenario.Write(s));
+        }
+
+        [Fact]
+        public void SeEntraEnElHuertoPorLaVerjaYEnLosSoportalesDeLaPlaza()
+        {
+            World w = Town.Value.CreateWorld();
+            Pathfinder finder = new Pathfinder(w);
+            int road = w.NearestFree(214, 287, 1), garden = w.NearestFree(227.5, 280.5, 1), square = w.NearestFree(205, 198, 1), porch = w.NearestFree(215.4, 192.2, 1);
+            int[] path = finder.Find(road, garden, 1);
+            Assert.NotEmpty(path);
+            Assert.True(path.Length < 20, "se rodea la tapia: " + path.Length + " casillas");
+            Assert.True(Math.Abs(w.CellX(porch) - 215.4) < 2 && w.CellY(porch) < 193.6, "no se cabe bajo los arcos");
+            Assert.NotEmpty(finder.Find(square, porch, 1));
+        }
+
+        [Fact]
         public void LasCallesNoTienenEscalones()
         {
             World w = Town.Value.CreateWorld();
