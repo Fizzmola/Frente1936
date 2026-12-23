@@ -643,7 +643,7 @@ namespace Frente.Game
         private Rejilla valle, cubiertaCerca, cubiertaLejos;
 
         /// <summary>Árboles de hoja granate de la Plaza de la Iglesia.</summary>
-        private Vector4 Ciruelos() { return arenHoy ? new Vector4(307f, (float)session.Sim.World.Height - 285f, 17f, 1f) : Vector4.zero; }
+        private Vector4 Ciruelos() { return arenHoy ? new Vector4(307f, (float)session.Sim.World.Height - 285f, 17f, 1f) : new Vector4(0f, 0f, 0f, 0f); }
 
         /// <summary>El Arén de hoy, no el de 1936: con tendido eléctrico en las fachadas y ciruelos de hoja granate en la plaza.</summary>
         private bool arenHoy;

@@ -270,6 +270,12 @@ Proceden de las dos fuentes CC0 ya registradas arriba: `free-firearm-sound-libra
 - **Archivos:** los `.blend` y `.json` de `art/`. De las armas valen solo los de `art/armas`: los 43 originales anteriores que sustituyen no se publican. Los guiones de `tools/blender/animaciones` y parte de `exportar_galeria.py` aún nombran algunos de esos archivos antiguos, así que no se pueden volver a ejecutar enteros desde una copia limpia del repositorio.
 - **Uso:** fuente de los FBX de `game/Assets/Resources/Galeria`.
 
+## `muros-aren` — mampostería y revoco de Arén
+
+- **Archivos:** `game/Assets/Resources/Foto/{,n_,m_}mamposteria_aren.jpg` y `{,n_,m_}revoco_aren.jpg`, generados por `tools/texturas_aren.ps1`.
+- **Autoría:** diseño propio por código (forma, color y junta de las piedras). El grano sale de las texturas `caliza` y `roca` de `foto-aren` (rock_face_03, CC0 1.0).
+- **Referencia:** el aspecto general se miró en Street View. No contienen ni derivan de ninguna imagen de Google.
+
 ## `foto-aren` — materiales fotográficos de Arén
 
 - **Fuente:** [Poly Haven](https://polyhaven.com), descargados a 2K el 23-12-2026 con permiso del usuario. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) para todos; atribución voluntaria, registrada aquí.

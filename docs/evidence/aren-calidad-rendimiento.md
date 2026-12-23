@@ -121,3 +121,15 @@ Petición del usuario: aspecto más cercano a Battlefield o Enlisted, y llenar l
 ## Retomar en otro PC
 
 `git fetch`, `git switch task/aren-calidad-rendimiento` y seguir por el punto 1 de «Siguiente». En el primer PC quedan sin subir los ajustes y `.meta` que genera Unity: no hacen falta para continuar, Unity los vuelve a crear.
+
+## Fachadas como las del pueblo y más definición (23-12-2026)
+
+Petición del usuario: que Arén se parezca más al real y que gráficos, texturas y modelos sean más HD.
+
+- **Referencia:** Street View (2024–2026) y Google Earth, solo mirados. No se ha copiado, calcado ni guardado ninguna imagen. Colores, portales, persianas y balcones son una aproximación general: no reproducen casa por casa.
+- **Muros:** mampostería de canto ocre, dorado y rojizo con junta clara (4096 px cada 5 m) y revoco liso (2048 px cada 4 m), que se desconcha por abajo. Solo en Arén; los demás mapas conservan los suyos.
+- **Fachadas:** portales de dovelas con tablas a plomo, persianas a medio bajar, canecillos, bajantes y trepadoras. Cables y ciruelos de hoja granate en la plaza de la iglesia, solo en «Arén real». En 1936, persianas y bajantes son plausibles, sin fuente.
+- **Soldados:** cabeza con el triple de puntos, labios y barba con borde natural, cuello que se abre a los hombros, y tela, cuero y piel con el doble de resolución.
+- **Fallo corregido:** Unity daba por nula la normal de los triángulos muy pequeños; dejaba ojos grises y manchas sin luz en la cara.
+- **Comprobado:** compila con Unity 6000.7.1f1 con 0 errores; capturas de Arén real y 1936; 157 pruebas dirigidas, 8 de Python y CompileCheck. **Sin medir FPS** en este cambio y sin compilar con 6000.3.23f1.
+- **Pendiente:** correas con borde irregular, solapas y bolsillos planos, y hombros algo angulosos.
