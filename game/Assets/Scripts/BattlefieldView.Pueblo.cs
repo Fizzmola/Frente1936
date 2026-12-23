@@ -642,8 +642,12 @@ namespace Frente.Game
                 }
                 if (p.Style != "corral") Fachada(world, p, i, i == front, high, eaves, trim, wood, dice);
             }
+            if (p.Style != "silleria" && p.Style != "corral")
+                for (int i = 0; i < n; i++) Remates(world, p, i, ridge, top, plaster && !plinth && !passage && !p.Arcade, surface, tone);
+            if (p.Style == "mamposteria" && !passage && Propio(p.X0, p.Y1) < 0.6f) Esquinas(ring, low - 0.5f, eaves - 0.1f, new Color(0.74f, 0.71f, 0.66f));
+            if (passage) Pasadizo(world, p, under, surface, tone);
             if (p.Arcade) Soportal(p, ring, low, high, surface, tone, wood);
-            if (p.Style == "silleria") Esquinas(ring, low - 0.5f, eaves - 0.1f);
+            if (p.Style == "silleria") Esquinas(ring, low - 0.5f, eaves - 0.1f, PuebloRojiza);
             if (passage)
             {
                 foreach (int[] t in Triangulate(ring))
@@ -697,32 +701,173 @@ namespace Frente.Game
             }
         }
 
+        /// <summary>Punto k de 'steps' del intradós: x a lo largo de la calle e y sobre el arranque.</summary>
+        private static Vector2 Perfil(int k, int steps, float half, float rise, bool pointed)
+        {
+            float q = k / (float)steps;
+            if (!pointed || rise <= half) return new Vector2(-Mathf.Cos(Mathf.PI * q) * half, Mathf.Sin(Mathf.PI * q) * rise);
+            // Dos arcos de círculo que se cortan en la clave.
+            float c = (rise * rise - half * half) / (2f * half), r = half + c, key = Mathf.Atan2(rise, c), a = key * (1f - Mathf.Abs(2f * q - 1f));
+            float x = r * Mathf.Cos(a) - c;
+            return new Vector2(q < 0.5f ? -x : x, r * Mathf.Sin(a));
+        }
+
+        /// <summary>Paño de muro calado por un arco, con dovelas en las dos caras. 'middle' es el centro del vano en la cara de fuera.</summary>
+        private void Arco(Vector3 middle, Vector3 u, Vector3 outward, float half, float spring, float rise, float top, float thick, int surface, Color tone, bool pointed)
+        {
+            const int steps = 14;
+            Color ashlar = new Color(0.96f, 0.86f, 0.74f);
+            Vector3 back = -outward * thick;
+            for (int k = 0; k < steps; k++)
+            {
+                Vector2 a = Perfil(k, steps, half, rise, pointed), b = Perfil(k + 1, steps, half, rise, pointed);
+                Vector3 q = middle + u * a.x + Vector3.up * (spring + a.y), r = middle + u * b.x + Vector3.up * (spring + b.y);
+                Vector3 qt = new Vector3(q.x, top, q.z), rt = new Vector3(r.x, top, r.z);
+                obra.Quad(surface, q, r, rt, qt, outward, tone);
+                obra.Quad(surface, q + back, r + back, rt + back, qt + back, -outward, tone);
+                obra.Quad(3, q, r, r + back, q + back, middle + Vector3.up * spring - (q + r) / 2f, ashlar);
+                // Dovelas, un poco salidas.
+                float wx = (half + 0.3f) / half, wy = (rise + 0.27f) / rise;
+                Vector3 qo = middle + u * (a.x * wx) + Vector3.up * Mathf.Min(top, spring + a.y * wy), ro = middle + u * (b.x * wx) + Vector3.up * Mathf.Min(top, spring + b.y * wy);
+                Color c = Shade(ashlar, 0.88f + 0.05f * (k * 5 % 4));
+                obra.Quad(3, q + outward * 0.04f, r + outward * 0.04f, ro + outward * 0.04f, qo + outward * 0.04f, outward, c);
+                obra.Quad(3, q + back - outward * 0.04f, r + back - outward * 0.04f, ro + back - outward * 0.04f, qo + back - outward * 0.04f, -outward, c);
+            }
+        }
+
+        /// <summary>Bocas en arco y vigas de una casa que cruza la calle por encima. La boca más baja de un paso largo va apuntada, como en el Arco de Simó.</summary>
+        private void Pasadizo(World world, Planta p, float under, int surface, Color tone)
+        {
+            List<int> mouths = new List<int>();
+            List<Vector3> centers = new List<Vector3>();
+            List<float> grounds = new List<float>();
+            for (int i = 0; i < p.Sides; i++)
+            {
+                double[] s = p.Side(i);
+                if (s[4] < 1.6 || s[4] > 6.0) continue;
+                int open = 0;
+                foreach (double q in new[] { 0.3, 0.5, 0.7 })
+                {
+                    double x = s[0] + s[2] * s[4] * q + s[3] * 0.6, y = s[1] + s[3] * s[4] * q - s[2] * 0.6;
+                    bool free = true;
+                    foreach (Planta o in world.Plantas) if (o != p && o.Contains(x, y)) free = false;
+                    if (free) open++;
+                }
+                if (open < 2) continue;
+                mouths.Add(i);
+                double mx = s[0] + s[2] * s[4] / 2.0, my = s[1] + s[3] * s[4] / 2.0;
+                centers.Add(obra.P(mx, my, 0f));
+                grounds.Add(Cota(world, mx, my));
+            }
+            // Las dos bocas de verdad son las más alejadas: puede haber además un hueco de lado.
+            int first = 0, second = 0;
+            for (int i = 0; i < mouths.Count; i++)
+                for (int k = i + 1; k < mouths.Count; k++)
+                    if ((centers[i] - centers[k]).magnitude > (centers[first] - centers[second]).magnitude) { first = i; second = k; }
+            float away = mouths.Count > 1 ? (centers[first] - centers[second]).magnitude : 0f;
+            for (int k = 0; k < mouths.Count; k++)
+            {
+                double[] s = p.Side(mouths[k]);
+                Vector3 u = new Vector3((float)s[2], 0f, -(float)s[3]), outward = new Vector3((float)s[3], 0f, (float)s[2]);
+                float length = (float)s[4], half = length / 2f - 0.2f, ground = grounds[k];
+                bool pointed = away > 10f && (k == first || k == second) && ground <= Mathf.Min(grounds[first], grounds[second]);
+                float crown = Mathf.Min(under - 0.12f, ground + 3.05f), rise = pointed ? Mathf.Min(half * 1.25f, 2f) : Mathf.Min(half, 1.35f), spring = crown - rise;
+                Arco(centers[k], u, outward, half, spring, rise, under + 0.01f, 0.55f, surface, tone, pointed);
+                foreach (float e in new[] { -1f, 1f })
+                    obra.Box(3, centers[k] + u * (e * (length / 2f - 0.1f)) - outward * 0.255f, u, outward, 0.22f, 0.59f, ground - 1.2f, spring, new Color(0.9f, 0.8f, 0.69f));
+            }
+            if (away < 1f) return;
+            // Vigas del forjado, de pared a pared.
+            Vector3 axis = (centers[second] - centers[first]) / away, across = new Vector3(-axis.z, 0f, axis.x);
+            float wide = (float)System.Math.Min(p.Side(mouths[first])[4], p.Side(mouths[second])[4]);
+            for (float d = 0.9f; d < away - 0.6f; d += 0.75f)
+                obra.Box(8, centers[first] + axis * d, across, axis, wide, 0.17f, under - 0.2f, under + 0.01f, new Color(0.45f, 0.38f, 0.33f));
+        }
+
+        /// <summary>Número entre 0 y 1 propio de cada sitio: no gasta el azar que decide el resto de la fachada.</summary>
+        private static float Propio(double x, double y)
+        {
+            double v = System.Math.Sin(x * 12.9898 + y * 78.233) * 43758.5453;
+            return (float)(v - System.Math.Floor(v));
+        }
+
+        /// <summary>Canes de madera bajo el alero y zócalo oscurecido por la humedad en las casas enlucidas.</summary>
+        private void Remates(World world, Planta p, int side, Vector2 ridge, System.Func<Vector2, float> top, bool damp, int surface, Color tone)
+        {
+            double[] s = p.Side(side);
+            float length = (float)s[4];
+            if (length < 1f) return;
+            Vector3 u = new Vector3((float)s[2], 0f, -(float)s[3]), outward = new Vector3((float)s[3], 0f, (float)s[2]);
+            Color timber = new Color(0.55f, 0.46f, 0.39f);
+            if (Mathf.Abs((float)s[2] * ridge.x + (float)s[3] * ridge.y) > 0.7f)
+                for (float d = 0.3f; d < length; d += 0.8f)
+                {
+                    if (!Outdoors(world, p, side, d)) continue;
+                    Vector2 at = new Vector2((float)(s[0] + s[2] * d), (float)(s[1] + s[3] * d));
+                    obra.Box(8, obra.P(at.x, at.y, 0f) + outward * 0.14f, u, outward, 0.11f, 0.3f, top(at) - 0.2f, top(at) - 0.04f, timber);
+                }
+            if (!damp) return;
+            int pieces = Mathf.Max(1, Mathf.CeilToInt(length / 1.5f));
+            for (int k = 0; k < pieces; k++)
+            {
+                float a = length * k / pieces, b = length * (k + 1f) / pieces, m = (a + b) / 2f;
+                if (!Outdoors(world, p, side, m)) continue;
+                float ga = Cota(world, s[0] + s[2] * a, s[1] + s[3] * a), gb = Cota(world, s[0] + s[2] * b, s[1] + s[3] * b);
+                Vector3 q = obra.P(s[0] + s[2] * a, s[1] + s[3] * a, 0f) + outward * 0.02f, r = obra.P(s[0] + s[2] * b, s[1] + s[3] * b, 0f) + outward * 0.02f;
+                float ha = 0.35f + 0.45f * Propio(s[0] + a, s[1]), hb = 0.35f + 0.45f * Propio(s[0] + b, s[1]);
+                obra.Quad(surface, q + Vector3.up * (ga - 0.6f), r + Vector3.up * (gb - 0.6f), r + Vector3.up * (gb + hb), q + Vector3.up * (ga + ha), outward, Shade(tone, 0.74f));
+            }
+        }
+
+        /// <summary>Arco suelto que apuntala dos casas por encima de la calle, con su albardilla de losas.</summary>
+        private void ArcoVolado(World world, Mueble m, Vector3 u, Vector3 v, Vector3 c)
+        {
+            float half = (float)m.Width / 2f, thick = (float)m.Depth, ground = float.MinValue;
+            foreach (float e in new[] { -0.9f, 0f, 0.9f }) ground = Mathf.Max(ground, Cota(world, m.X + u.x * half * e, m.Y - u.z * half * e));
+            float rise = Mathf.Min(half, 1.2f), spring = ground + 3.35f - rise, top = ground + 3.95f;
+            Arco(c - v * (thick / 2f), u, -v, half, spring, rise, top, thick, 1, Color.white, false);
+            // Los arranques se meten en las paredes, que pueden ir algo sesgadas.
+            foreach (float e in new[] { -1f, 1f }) obra.Box(1, c + u * (e * (half + 0.2f)), u, v, 0.4f, thick, spring - 0.5f, top, Color.white);
+            for (int k = 0; k < 4; k++)
+                obra.Box(3, c + u * (((k + 0.5f) / 4f - 0.5f) * (half * 2f + 0.3f)), u, v, (half * 2f + 0.3f) / 4f - 0.03f, thick + 0.16f, top, top + 0.09f, Shade(Color.white, 0.86f + 0.06f * (k % 3)));
+        }
+
+        /// <summary>Portal de medio punto con dovelas grandes y un escudo encima.</summary>
+        private void PortalBlasonado(Vector3 at, Vector3 u, Vector3 outward, float half, float ground)
+        {
+            Color stone = new Color(0.98f, 0.88f, 0.76f);
+            float spring = ground + 1.85f;
+            obra.Quad(3, at - u * (half + 0.55f) + outward * 0.08f + Vector3.up * (ground - 0.4f), at + u * (half + 0.55f) + outward * 0.08f + Vector3.up * (ground - 0.4f),
+                at + u * (half + 0.55f) + outward * 0.08f + Vector3.up * spring, at - u * (half + 0.55f) + outward * 0.08f + Vector3.up * spring, outward, stone);
+            for (int k = 0; k < 11; k++) Disco(3, at + outward * 0.08f + Vector3.up * spring, u, outward, half + 0.55f, (k + 0.03f) * Mathf.PI / 11f, (k + 0.97f) * Mathf.PI / 11f, 2, Shade(stone, 0.88f + 0.05f * (k * 5 % 4)));
+            Vano(8, at + outward * 0.11f, u, outward, half, ground - 0.4f, spring, new Color(0.62f, 0.48f, 0.36f));
+            obra.Box(0, at + outward * 0.12f, u, outward, 0.03f, 0.02f, ground, spring + half - 0.02f, new Color(0.1f, 0.08f, 0.07f));
+            float crest = spring + half + 0.75f;
+            obra.Box(3, at + outward * 0.08f, u, outward, 0.95f, 0.16f, crest, crest + 1.15f, stone);
+            obra.Box(3, at + outward * 0.15f, u, outward, 0.6f, 0.14f, crest + 0.32f, crest + 0.95f, Shade(stone, 0.82f));
+            Disco(3, at + outward * 0.22f + Vector3.up * (crest + 0.33f), u, outward, 0.3f, Mathf.PI, Mathf.PI * 2f, 8, Shade(stone, 0.82f));
+            obra.Box(3, at + outward * 0.12f, u, outward, 1.15f, 0.24f, crest + 1.15f, crest + 1.28f, stone);
+        }
+
         /// <summary>Arcos, pilares, techo y muro del fondo de un soportal.</summary>
         private void Soportal(Planta p, Vector2[] ring, float low, float high, int surface, Color tone, Color wood)
         {
             double[] s = p.Side(p.DoorEdge);
             float length = (float)s[4], depth = (float)p.Depth, pillar = (float)Planta.Pillar, top = high + PuebloArcade;
             Vector3 u = new Vector3((float)s[2], 0f, -(float)s[3]), outward = new Vector3((float)s[3], 0f, (float)s[2]), origin = obra.P(s[0], s[1], 0f);
-            float bay = (length - pillar) / p.Arches, half = (bay - pillar) / 2f, crown = PuebloArcade - 0.28f, rise = Mathf.Min(half, 1.25f), spring = high + crown - rise;
-            Color ashlar = new Color(0.96f, 0.86f, 0.74f);
+            float bay = (length - pillar) / p.Arches, half = (bay - pillar) / 2f, crown = PuebloArcade - 0.28f, rise = p.Shape == "apuntado" ? Mathf.Min(half * 1.2f, 1.9f) : Mathf.Min(half, 1.25f), spring = high + crown - rise;
             for (int i = 0; i <= p.Arches; i++)
                 obra.Box(1, origin + u * (pillar / 2f + bay * i) - outward * (pillar / 2f), u, outward, pillar, pillar, low - 1.5f, top, tone);
-            const int steps = 10;
             for (int i = 0; i < p.Arches; i++)
             {
                 Vector3 middle = origin + u * (pillar / 2f + bay * (i + 0.5f));
-                for (int k = 0; k < steps; k++)
+                if (p.Shape == "dintel")
                 {
-                    float a = Mathf.PI * (1f - k / (float)steps), b = Mathf.PI * (1f - (k + 1f) / steps);
-                    Vector3 q = middle + u * (Mathf.Cos(a) * half) + Vector3.up * (spring + Mathf.Sin(a) * rise), r = middle + u * (Mathf.Cos(b) * half) + Vector3.up * (spring + Mathf.Sin(b) * rise);
-                    Vector3 qt = new Vector3(q.x, top, q.z), rt = new Vector3(r.x, top, r.z), back = -outward * pillar;
-                    obra.Quad(surface, q, r, rt, qt, outward, tone);
-                    obra.Quad(surface, q + back, r + back, rt + back, qt + back, -outward, tone);
-                    obra.Quad(3, q, r, r + back, q + back, middle + Vector3.up * spring - (q + r) / 2f, ashlar);
-                    // Dovelas, un poco salidas.
-                    Vector3 qo = middle + u * (Mathf.Cos(a) * (half + 0.3f)) + Vector3.up * (spring + Mathf.Sin(a) * (rise + 0.26f)), ro = middle + u * (Mathf.Cos(b) * (half + 0.3f)) + Vector3.up * (spring + Mathf.Sin(b) * (rise + 0.26f));
-                    obra.Quad(3, q + outward * 0.04f, r + outward * 0.04f, ro + outward * 0.04f, qo + outward * 0.04f, outward, Shade(ashlar, k % 2 == 0 ? 0.93f : 1.03f));
+                    // Viga de madera de pilar a pilar.
+                    obra.Box(surface, middle - outward * (pillar / 2f), u, outward, half * 2f, pillar, high + 2.62f, top, tone);
+                    obra.Box(8, middle - outward * (pillar / 2f - 0.03f), u, outward, half * 2f + 0.5f, pillar, high + 2.36f, high + 2.63f, new Color(0.7f, 0.62f, 0.55f));
                 }
+                else Arco(middle, u, outward, half, spring, rise, top, pillar, surface, tone, p.Shape == "apuntado");
             }
             Vector3 deep = origin - outward * depth;
             obra.Quad(surface, deep - u * 1.5f + Vector3.up * (low - 1.5f), deep + u * (length + 1.5f) + Vector3.up * (low - 1.5f), deep + u * (length + 1.5f) + Vector3.up * top, deep - u * 1.5f + Vector3.up * top, outward, tone);
@@ -746,7 +891,7 @@ namespace Frente.Game
         }
 
         /// <summary>Sillares rojizos en las esquinas salientes de la iglesia.</summary>
-        private void Esquinas(Vector2[] ring, float from, float to)
+        private void Esquinas(Vector2[] ring, float from, float to, Color stone)
         {
             for (int i = 0; i < ring.Length; i++)
             {
@@ -759,7 +904,7 @@ namespace Frente.Game
                 {
                     Vector3 lo = Vector3.up * y, hi = Vector3.up * Mathf.Min(to, y + 0.44f);
                     float wa = k % 2 == 0 ? 0.85f : 0.5f, wb = k % 2 == 0 ? 0.5f : 0.85f;
-                    Color c = Shade(PuebloRojiza, 0.9f + 0.14f * ((k * 7 + i * 3) % 5) / 4f);
+                    Color c = Shade(stone, 0.9f + 0.14f * ((k * 7 + i * 3) % 5) / 4f);
                     obra.Quad(3, o + lo, o + a * wa + lo, o + a * wa + hi, o + hi, na, c);
                     obra.Quad(3, o + lo, o + b * wb + lo, o + b * wb + hi, o + hi, nb, c);
                 }
@@ -796,11 +941,29 @@ namespace Frente.Game
             obra.Box(3, at + outward * 0.22f, u, outward, w * 2f + 1.9f, 0.5f, lintel + 0.5f, lintel + 0.75f, stone);
         }
 
+        /// <summary>Tiesto de barro con geranios.</summary>
+        private void Tiesto(Vector3 at, Vector3 u, Vector3 outward, float level, float size)
+        {
+            float q = Propio(at.x * 3.1, at.z);
+            obra.Drum(0, at, 6, size * 0.38f, size * 0.52f, level, level + size, new Color(0.56f, 0.3f, 0.2f), true);
+            Color leaf = Shade(new Color(0.24f, 0.36f, 0.18f), 0.85f + 0.3f * q);
+            obra.Drum(0, at, 7, size * 0.5f, size * 0.82f, level + size * 0.95f, level + size * 1.4f, leaf, false);
+            obra.Drum(0, at, 7, size * 0.82f, size * 0.4f, level + size * 1.4f, level + size * 1.85f, Shade(leaf, 1.12f), true);
+            Color flower = q < 0.6f ? new Color(0.68f, 0.13f, 0.14f) : new Color(0.82f, 0.5f, 0.56f);
+            for (int k = 0; k < 6; k++)
+            {
+                float a = (k + q) * Mathf.PI / 3f, r = size * (k % 2 == 0 ? 0.68f : 0.35f), y = level + size * (k % 2 == 0 ? 1.5f : 1.8f);
+                obra.Drum(0, at + u * (Mathf.Cos(a) * r) + outward * (Mathf.Sin(a) * r), 5, size * 0.15f, size * 0.1f, y, y + size * 0.2f, flower, true);
+            }
+        }
+
         /// <summary>Losa de piedra y barandilla de hierro.</summary>
         private void Balcon(Vector3 at, Vector3 u, Vector3 outward, float width, float level)
         {
             Color iron = new Color(0.09f, 0.09f, 0.1f);
             float half = width / 2f - 0.02f;
+            if (Propio(at.x, at.z + level) < 0.45f)
+                foreach (float e in new[] { -0.72f, 0.72f }) Tiesto(at + u * (half * e) + outward * 0.5f, u, outward, level + 0.03f, 0.24f);
             obra.Box(3, at + outward * 0.35f, u, outward, width, 0.7f, level - 0.1f, level + 0.03f, Color.white);
             obra.Box(0, at + outward * 0.67f, u, outward, width, 0.04f, level + 0.93f, level + 0.98f, iron);
             foreach (float e in new[] { -half, half }) obra.Box(0, at + u * e + outward * 0.35f, u, outward, 0.04f, 0.68f, level + 0.93f, level + 0.98f, iron);
@@ -1038,7 +1201,7 @@ namespace Frente.Game
                 Vector2 f = (ring[(plaza + 1) % ring.Length] - ring[plaza]).normalized;
                 if (e.y - e.x > f.y - f.x) plaza = i;
             }
-            Esquinas(ring, low - 0.5f, shoulder);
+            Esquinas(ring, low - 0.5f, shoulder, PuebloRojiza);
             foreach (int[] t in Triangulate(ring))
                 obra.Tri(3, obra.P(ring[t[0]].x, ring[t[0]].y, shoulder), obra.P(ring[t[1]].x, ring[t[1]].y, shoulder), obra.P(ring[t[2]].x, ring[t[2]].y, shoulder), Vector3.up, Color.white);
             {
@@ -1200,6 +1363,26 @@ namespace Frente.Game
                     break;
                 case "surcos":
                     PuebloSurcos(world, m, u, v);
+                    break;
+                case "arco":
+                    ArcoVolado(world, m, u, v, c);
+                    break;
+                case "portal":
+                    PortalBlasonado(c, u, -v, w / 2f, Cota(world, m.X - v.x * 0.4f, m.Y + v.z * 0.4f));
+                    break;
+                case "maceta":
+                    // Tiestos en fila al pie de la pared.
+                    int pots = Mathf.Max(2, Mathf.RoundToInt(w / 0.45f));
+                    for (int k = 0; k < pots; k++) Tiesto(c + u * (((k + 0.5f) / pots - 0.5f) * w) - v * 0.24f, u, -v, g - 0.06f, 0.26f + 0.08f * (k % 2));
+                    break;
+                case "farol":
+                    // Brazo de hierro y farol colgado, a 3 m.
+                    Color forged = new Color(0.08f, 0.08f, 0.09f);
+                    box(0, 0f, -0.3f, 0.035f, 0.6f, 3.35f, 3.385f, forged);
+                    box(0, 0f, -0.02f, 0.05f, 0.04f, 3f, 3.5f, forged);
+                    obra.Drum(0, c - v * 0.55f, 6, 0.09f, 0.14f, g + 2.92f, g + 3.2f, new Color(0.88f, 0.8f, 0.58f), true);
+                    obra.Drum(0, c - v * 0.55f, 6, 0.18f, 0.04f, g + 3.2f, g + 3.34f, forged, true);
+                    obra.Drum(0, c - v * 0.55f, 6, 0.06f, 0.1f, g + 2.88f, g + 2.92f, forged, true);
                     break;
                 case "verja":
                     // Hoja de hierro: chapa abajo y barrotes arriba.

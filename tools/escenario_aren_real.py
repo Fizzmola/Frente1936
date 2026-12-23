@@ -34,10 +34,23 @@ CERRADAS = [(70.35, 161.7), (358.6, 315.95), (184.406, 212.838)]  # puertas a la
 BAJO_ARCO = [(296.3, 311.1)]   # cuerpos del Catastro que en realidad se cruzan por debajo: la boca sur del pasadizo a la Calle del Sol
 PUERTA = 1.9
 # Edificios con carácter propio, por un punto de dentro (coordenadas del mapa): estilo de su fachada.
-ESTILOS = [((201, 187), "almagre"), ((207, 191), "almagre"), ((216, 191), "mamposteria"), ((218, 201.5), "mamposteria"), ((223, 198), "blanco"), ((221, 208), "revoco"),
+ESTILOS = [((201, 187), "almagre"), ((207, 191), "almagre"), ((216, 191), "mamposteria"), ((218, 201.5), "mamposteria"), ((223, 198), "blanco"), ((221, 208), "revoco"), ((195.5, 207), "mamposteria"),
            ((211, 214), "mamposteria"), ((238, 254), "ocre")]
-# Soportales de la Plaza Mayor: punto de dentro, punto medio de la fachada, arcos y fondo.
-SOPORTALES = [((216, 191), (215.5, 193.5), 3, 2.8), ((218, 201.5), (216.15, 201.4), 1, 2.4)]
+# Soportales de la Plaza Mayor: punto de dentro, punto medio de la fachada, arcos, fondo y remate.
+SOPORTALES = [((216, 191), (215.5, 193.5), 3, 2.8, "apuntado"), ((218, 201.5), (216.15, 201.4), 1, 2.4, ""),
+              ((222, 197), (219.95, 196.6), 1, 2.8, ""), ((195.5, 207), (195.75, 207.15), 3, 2.2, "dintel")]
+# Dos parcelas de 2,6 m de fachada con un arco común: van en una pieza para que el arco se pueda cruzar.
+FUNDIDAS = [((222, 194.6), None), ((222, 197), [(220.2, 194), (221.6, 194.2), (223.3, 193.8), (231.6, 193.9), (231.3, 197.2), (226.9, 196.9), (226.8, 199.2), (219.7, 199.2)])]
+# Casas que cruzan la calle por encima. El Catastro rotula «PJE+II» (pasaje y dos plantas) en las dos primeras;
+# la entrada de poniente a la Plaza Mayor tiene parcela propia. Punto de dentro si ya es un edificio, o su planta.
+PASADIZOS = [((248, 228), 9.1),   # Arco de Simó, de la Calle Mayor a San Martín
+             ([(228.4, 171.6), (236.5, 170.73), (236.6, 173.53), (228.47, 174.07)], 9.1),   # Calle Castillo
+             ([(185.67, 212.87), (193.87, 213.27), (191, 215.6), (185.33, 214.93)], 11.5)]  # Pérez Mañanet a Plaza Mayor
+# Arcos volados de casa a casa: punto de la calle, dirección que cruza (grados) y grosor. Vistos los dos primeros;
+# los demás son sitios probables: las fuentes dicen que abundan, pero no dónde.
+ARCOS = [(257.2, 240.3, 75, 0.7), (247, 218, 70, 0.8), (262, 239, 80, 0.6), (75, 160, 90, 0.6), (115, 200, 90, 0.8), (156, 204, 100, 0.6), (209, 172, 100, 0.7), (309, 210, 130, 0.6)]
+# Portal con dovelas y escudo de la antigua casa de la villa, en Calle Mayor 3.
+CASA_VILLA = (241, 226)
 # Casa baja con cochera en San Martín: el Catastro la da en una pieza con un patio cubierto; aquí van aparte.
 COCHERA = [(244.2, 250.4), (255.9, 250.5), (261, 254.5), (256.2, 257.6), (260.7, 261.3), (249.3, 266.4), (246.5, 260.1), (247.2, 258.1), (244.2, 251.8)]
 PATIO = [(241.1, 258.5), (245.6, 257.9), (245.9, 258.6), (247.2, 258.1), (246.5, 260.1), (241.4, 261.1)]
@@ -303,6 +316,11 @@ def main():
         if (e.get("ano") or 0) > 1936:
             modernas += 1
             continue
+        fundida = next((f for f in FUNDIDAS if dentro(p, *f[0])), None)
+        if fundida:
+            if fundida[1] is None:
+                continue
+            p = limpia(fundida[1])
         pisos = e["plantas"] or 0
         alt = [cota(x, y) - cero for x, y in p]
         tipo = e.get("especial") or ("pasadizo" if e.get("pasadizo") or any(math.dist(q, (sum(x for x, _ in p) / len(p), sum(y for _, y in p) / len(p))) < 0.5 for q in BAJO_ARCO) else "")
@@ -318,7 +336,16 @@ def main():
             alt = [cota(x, y) - cero for x, y in p]
             estilo, alza, tipo = "cochera", 3.9, "cochera"
         estilo = next((e for q, e in ESTILOS if dentro(p, *q)), estilo)
+        for q, a in PASADIZOS:
+            if isinstance(q, tuple) and dentro(p, *q):
+                tipo, alza, estilo = "pasadizo", a, "mamposteria"
         casas.append(dict(p=p, bajo=min(alt), alto=max(alt), alza=alza, estilo=estilo, tipo=tipo, pisos=pisos, puerta=None, m2=area(p)))
+
+    for q, a in PASADIZOS:
+        if isinstance(q, list):
+            p = limpia(q)
+            alt = [cota(x, y) - cero for x, y in p]
+            casas.append(dict(p=p, bajo=min(alt), alto=max(alt), alza=a, estilo="mamposteria", tipo="pasadizo", pisos=2, puerta=None, m2=area(p)))
 
     tapias = []
     for t, tt in zip(d["tapias"], d["tapiaTipos"]):
@@ -380,9 +407,8 @@ def main():
     tapias += bancales
 
     solidos = [c for c in casas if c["tipo"] != "pasadizo"]
-    # Bajo los arcos, el mismo empedrado que en la plaza.
-    for q, medio, _, _ in SOPORTALES:
-        c = next(c for c in casas if dentro(c["p"], *q))
+    # Bajo los soportales y los pasadizos, el mismo empedrado que en la calle.
+    for c in [next(c for c in casas if dentro(c["p"], *q[0])) for q in SOPORTALES] + [c for c in casas if c["tipo"] == "pasadizo"]:
         for j in range(int(min(y for _, y in c["p"])), int(max(y for _, y in c["p"])) + 1):
             for i in range(int(min(x for x, _ in c["p"])), int(max(x for x, _ in c["p"])) + 1):
                 if dentro(c["p"], i + 0.5, j + 0.5):
@@ -544,10 +570,10 @@ def main():
             amuebla(c, numero)
             # Con el suelo ya en terraza, el alero se mide desde el umbral.
             alero = n(max(3.2, c["alto"] + c["alza"] - c["nivel"]))
-        for q, medio, arcos, fondo in SOPORTALES:
+        for q, medio, arcos, fondo, remate in SOPORTALES:
             if dentro(c["p"], *q):
                 lado = min(range(len(c["p"])), key=lambda i: math.dist(medio, [(a + b) / 2 for a, b in zip(c["p"][i], c["p"][(i + 1) % len(c["p"])])]))
-                clase, extra = "soportal", f" {lado}@{arcos}@{fondo}"
+                clase, extra = "soportal", f" {lado}@{arcos}@{fondo}" + (f"@{remate}" if remate else "")
         lineas.append(f"{clase} {c['estilo']} {alero}{extra} " + " ".join(f"{n(x)} {n(y)}" for x, y in c["p"]))
 
     for q in d["mobiliario"]:
@@ -590,6 +616,43 @@ def main():
             continue
         objetos.append((x, y))
         pon("carro" if carro else "lena", x, y, w, f, math.degrees(math.atan2(uy, ux)))
+
+    # Arcos volados: de muro a muro, por el rumbo dado.
+    def muro(x, y, ux, uy):
+        t = 0.0
+        while t < 4 and not any(b[0] <= x + ux * t <= b[2] and b[1] <= y + uy * t <= b[3] and dentro(c["p"], x + ux * t, y + uy * t) for c, b in zip(solidos, cajas)):
+            t += 0.05
+        return t
+    for x, y, g, grosor in ARCOS:
+        ux, uy = math.cos(math.radians(g)), math.sin(math.radians(g))
+        a, b = muro(x, y, ux, uy), muro(x, y, -ux, -uy)
+        assert a < 4 and b < 4 and a + b > 1.8, f"arco sin muros en {x} {y}: {a} {b}"
+        pon("arco", x + ux * (a - b) / 2, y + uy * (a - b) / 2, a + b, grosor, g)
+    # En las fachadas: faroles, macetas junto a la pared y el portal de la casa de la villa.
+    villa = next(c for c in casas if dentro(c["p"], *CASA_VILLA))
+    k = min(range(len(villa["p"])), key=lambda i: villa["p"][i][1] + villa["p"][(i + 1) % len(villa["p"])][1])
+    a, b = villa["p"][k], villa["p"][(k + 1) % len(villa["p"])]
+    pon("portal", (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 1.8, 0.3, math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])))
+    portal = muebles[-1][1:3]
+    macizas = [c for c in solidos if c["estilo"] not in ("corral", "campanario") and not c["puerta"]]
+    for clase, cuantos, separa in (("farol", 46, 15), ("maceta", 70, 6)):
+        puestos = [portal]
+        for _ in range(20000):
+            if len(puestos) > cuantos:
+                break
+            c = azar.choice(macizas)
+            k = azar.randrange(len(c["p"]))
+            a, b = c["p"][k], c["p"][(k + 1) % len(c["p"])]
+            l = math.dist(a, b)
+            if l < 2.4 or any(math.dist(q[1], ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) < 1 for q in SOPORTALES):
+                continue
+            s = azar.choice((0.45, l - 0.45)) if clase == "farol" else azar.uniform(0.7, l - 0.7)
+            ux, uy = (b[0] - a[0]) / l, (b[1] - a[1]) / l
+            x, y = a[0] + ux * s, a[1] + uy * s
+            if en_firme(x + uy * 1.2, y - ux * 1.2) and despejado(x + uy * 0.8, y - ux * 0.8, 0.7) and not any(dentro(o["p"], x + uy * 0.5, y - ux * 0.5) for o in casas) \
+                    and all(math.dist((x, y), q) > separa for q in puestos) and all(math.dist((x, y), q) > 2 for q in objetos):
+                puestos.append((x, y))
+                pon(clase, x, y, azar.uniform(0.9, 1.6) if clase == "maceta" else 0.5, 0.35, math.degrees(math.atan2(uy, ux)))
 
     arboles = [(x, y, 1.7) for x, y in ARBOLES_PLAZA if despejado(x, y, 1.5)] + FRUTALES
     for x, z, r, _ in d["arboles"]:
@@ -751,6 +814,7 @@ def main():
          "about Sin los edificios que el Catastro fecha después de 1936. Fachadas, puertas e interiores son inventados;",
          "about la batalla también: no representa un combate documentado.",
          "feature Callejones de 2 y 3 m, travesías y plazas en su sitio",
+         "feature Arco de Simó, pasadizos bajo las casas y soportales de la Plaza Mayor",
          f"feature {numero} edificios en los que se entra, con la iglesia",
          f"feature Ruinas del castillo y de San Martín en lo alto · {suelo.max():.0f} m de desnivel", "feature F6 Plaza de la Iglesia · F7 Vista aérea · F8 Castillo",
          f"size {ANCHO} {ALTO}", "side 0 Republicanos", "side 1 Nacionales", "base 40 440 100 370",

@@ -448,7 +448,7 @@ namespace Frente.Core
             return points;
         }
 
-        /// <summary>solar|pasadizo estilo alero x y ... y casa estilo alero lado@metros x y ... (la puerta); soportal estilo alero lado@arcos@fondo x y ...</summary>
+        /// <summary>solar|pasadizo estilo alero x y ... y casa estilo alero lado@metros x y ... (la puerta); soportal estilo alero lado@arcos@fondo[@apuntado|dintel] x y ...</summary>
         private string ReadPlanta(string[] w)
         {
             bool hollow = w[0].Equals("casa");
@@ -476,11 +476,11 @@ namespace Frente.Core
             if (arcade)
             {
                 string[] part = TextTools.Cut(w[3], "@");
-                if (part.Length != 3) return usage;
+                if (part.Length != 3 && (part.Length != 4 || Array.IndexOf(Planta.Shapes, part[3]) < 0)) return usage;
                 double side = TextTools.Number(part[0]), arches = TextTools.Number(part[1]), depth = TextTools.Number(part[2]);
                 if (double.IsNaN(side) || double.IsNaN(arches) || double.IsNaN(depth) || side < 0 || side >= points.Length / 2 || arches < 1 || arches > 12) return "el soportal está en un lado que no existe o no tiene de 1 a 12 arcos";
                 if (depth < 1.8 || depth > 8.0) return "el fondo del soportal debe estar entre 1,8 y 8 m";
-                Planta porch = new Planta(w[1], eaves, points, (int)side, (int)arches, depth);
+                Planta porch = new Planta(w[1], eaves, points, (int)side, (int)arches, depth) { Shape = part.Length == 4 ? part[3] : "" };
                 if ((porch.Side((int)side)[4] - Planta.Pillar) / (int)arches - Planta.Pillar < 1.9) return "los arcos del soportal no dejan 1,9 m libres";
                 double[] solid = porch.BehindArcade();
                 if (solid.Length < 6 || Polygon.SignedArea(solid) < 1.0) return "el soportal no deja edificio detrás";
@@ -1690,7 +1690,7 @@ namespace Frente.Core
             {
                 o.Append(p.Kind).Append(" ").Append(p.Style).Append(" ").Append(Plain(p.Eaves));
                 if (p.Hollow) o.Append(" ").Append(p.DoorEdge).Append("@").Append(Plain(p.DoorOffset));
-                if (p.Arcade) o.Append(" ").Append(p.DoorEdge).Append("@").Append(p.Arches).Append("@").Append(Plain(p.Depth));
+                if (p.Arcade) o.Append(" ").Append(p.DoorEdge).Append("@").Append(p.Arches).Append("@").Append(Plain(p.Depth)).Append(p.Shape.Length > 0 ? "@" + p.Shape : "");
                 WritePoints(o, p.Points);
             }
             foreach (Tapia t in s.Tapias)

@@ -21,7 +21,26 @@ El año del Catastro es aproximado en las casas antiguas: muchas figuran con la 
 - **Edificios con carácter:** iglesia (rosetón, portada, esquinas de sillares), torre (reloj, dos pisos de campanas, corona de hierro), dos soportales en la Plaza Mayor, casas almagre con marcos azules, casa baja con cochera en San Martín y su huerto. Modelos propios y aproximados, hechos por código tras mirar el pueblo actual en Street View; sin imágenes, texturas ni medidas de Google. El huerto se colocó con la ortofoto PNOA. Es el aspecto de hoy: el reloj, los colores, los árboles de la plaza y la verja pueden ser posteriores a 1936.
 - **Sexto sector, Castillo.** Para equilibrarlo, los bandos despliegan en x = 40 y x = 440.
 
+## Pasadizos y arcos del casco (23-12-2026)
+
+Las fuentes coinciden en que son lo propio de Arén: el [Ayuntamiento](https://www.xn--arn-cma.es/patrimonio) habla de pasos ocultos y plazas porticadas; [Casa Bernat](https://www.casabernat.es/actividades/cultura/el-municipio-de-aren/), de arcos que cruzan las calles como contrafuerte o como paso de casa a casa; [Joréate por Aragón](https://www.joreate.com/noguera-ribagorzana-el-rio-mas-oriental-de-aragon/) sitúa el Arco de San Simó en la entrada de la Calle Mayor. El [folleto municipal](http://www.areny.com/pdf/aren.pdf) lo llama Arco de Simó y lo numera en su plano.
+
+| Elemento | Certeza |
+|---|---|
+| Arco de Simó, de la Calle Mayor a San Martín | Posición y planta: Catastro, rótulo «PJE+II» (pasaje y dos plantas). Boca redonda arriba y apuntada abajo, vistas en Street View. Que ese pasaje sea el Arco de Simó es deducción propia: cuadra con el texto y, solo a grandes rasgos, con el plano del folleto |
+| Pasadizo de la Calle Castillo | Catastro («PJE+II») y Street View |
+| Entrada de poniente a la Plaza Mayor | Street View; la planta es la parcela que cubre la calle en el Catastro |
+| Plaza Mayor: tres arcos apuntados, arco de la casa blanca y pórtico de vigas | Folleto y Street View; medidas ajustadas para que quepa un soldado. Dos parcelas de 2,6 m comparten un arco |
+| Arcos volados de la Calle Los Arcos (257, 240) y junto a Simó (247, 219) | Vistos en Street View; medidas aproximadas |
+| Otros seis arcos volados | Sitio inventado: las fuentes dicen que abundan, no dónde |
+| Portal con dovelas y escudo en Calle Mayor 3 | Que existe lo dice Joréate; forma y lugar exacto en la fachada, inventados |
+| Canes de los aleros, esquinas de piedra, zócalos, faroles y tiestos | Ambientación inventada |
+
+De Street View no se copia ni se calca nada. Faltan la Font Vella, que queda en el borde o fuera del mapa, y el pasadizo largo del camino de Iscles, que no se ha podido situar.
+
 ## Qué cambia en el núcleo
+
+- Remate opcional de los soportales (`lado@arcos@fondo@apuntado` o `@dintel`), solo de dibujo, y muebles `arco`, `farol`, `maceta` y `portal`, que no estorban.
 
 - Órdenes `ruina` (muro con grosor), `cortado` (borde que no se cruza, no tapa y no protege), muebles `roca` y `almiar`, y franja de despliegue opcional en `base`.
 - Órdenes `soportal` (lado, arcos y fondo: se pisa entre los pilares) y `cerca` (tapia con pilares y alambre), muebles `verja` y `surcos` (estos se pisan), y estilos `almagre` y `cochera`.
@@ -32,6 +51,7 @@ El año del Catastro es aproximado en las casas antiguas: muchas figuran con la 
 
 ## Comprobado
 
+- **Pasadizos y arcos (23-12-2026):** 340/340 pruebas (31 de `ArenRealTests`: los tres pasadizos nuevos se cruzan, los ocho arcos no estorban y se cabe en los soportales). 48 batallas, semillas 1 a 48: 18–29 y un empate (10–21 en las 32 primeras, 8–8 en las otras 16); no está claro si hay ventaja. Atasco medio del 9 %. 1920 × 1080, 20 s: 6,5 ms de media y 10,5 ms el p99.
 - Pruebas del núcleo: 333/333 (26 de `ArenRealTests`). CompileCheck: 0 errores y 0 avisos.
 - Unido a `task/mapa-pruebas-edificios`: 335/335 pruebas, 32 batallas 17–15 con atasco medio del 9 %, compilación de Unity sin errores, 6,8 ms de media y 10,3 ms el p99 a 1920 × 1080 (20 s). Arén, la Comarca y la Vega abren sin excepciones.
 - Compilación con Unity 6000.3.23f1: 0 errores. Partida abierta sin excepciones, con capturas de calles, plazas, iglesia e interiores.

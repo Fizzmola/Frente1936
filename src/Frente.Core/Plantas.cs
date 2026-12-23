@@ -29,6 +29,9 @@ namespace Frente.Core
         /// <summary>Solo en un soportal: arcos de la fachada y fondo de la franja abierta.</summary>
         public readonly int Arches;
         public readonly double Depth;
+        /// <summary>Remate de los arcos, que solo cambia el dibujo: "" medio punto, "apuntado" o "dintel" (viga recta).</summary>
+        public string Shape = "";
+        public static readonly string[] Shapes = { "apuntado", "dintel" };
         public readonly double X0, Y0, X1, Y1;
 
         public Planta(string style, double eaves, double[] points, int front, int arches, double depth) : this("soportal", style, eaves, points, front, 0.0)
@@ -175,9 +178,10 @@ namespace Frente.Core
     /// <summary>Mueble u objeto urbano: caja girada, siempre baja.</summary>
     public sealed class Mueble
     {
-        public static readonly string[] Kinds = { "mesa", "banco", "cama", "arcon", "tonel", "hogar", "altar", "fuente", "carro", "lena", "roca", "almiar", "verja", "surcos" };
-        /// <summary>Los surcos de un huerto se pisan.</summary>
-        public bool Solid { get { return !Kind.Equals("surcos"); } }
+        public static readonly string[] Kinds = { "mesa", "banco", "cama", "arcon", "tonel", "hogar", "altar", "fuente", "carro", "lena", "roca", "almiar", "verja", "surcos", "arco", "farol", "maceta", "portal" };
+        /// <summary>Los surcos se pisan, por debajo de un arco volado se pasa y lo colgado de una fachada no estorba.</summary>
+        public static readonly string[] Passable = { "surcos", "arco", "farol", "maceta", "portal" };
+        public bool Solid { get { return Array.IndexOf(Passable, Kind) < 0; } }
         public readonly string Kind;
         public readonly double X, Y, Width, Depth;
         /// <summary>Grados en el sentido de las agujas del reloj, vista la planta con el norte arriba.</summary>

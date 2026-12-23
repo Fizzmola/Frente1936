@@ -221,6 +221,53 @@ namespace Frente.Core.Tests
             Assert.Contains("soportal mamposteria 8 2@3@2.8", Scenario.Write(s));
         }
 
+        [Theory]
+        [InlineData(242, 218.5, 252.5, 236.5, 26)]    // Arco de Simó: Calle Mayor - San Martín
+        [InlineData(226.5, 172.8, 239, 172, 18)]      // Calle Castillo
+        [InlineData(182, 213, 196, 216.5, 20)]        // Entrada de poniente a la Plaza Mayor
+        public void SeCruzanLosPasadizosDelCasco(double ax, double ay, double bx, double by, double most)
+        {
+            World w = Town.Value.CreateWorld();
+            int[] path = new Pathfinder(w).Find(w.NearestFree(ax, ay, 1), w.NearestFree(bx, by, 1), 1);
+            Assert.NotEmpty(path);
+            double walked = 0;
+            for (int i = 1; i < path.Length; i++)
+                walked += Math.Sqrt(Math.Pow(w.CellX(path[i]) - w.CellX(path[i - 1]), 2) + Math.Pow(w.CellY(path[i]) - w.CellY(path[i - 1]), 2));
+            Assert.True(walked < most, "rodeo de " + walked + " m");
+        }
+
+        [Fact]
+        public void SePasaBajoLosArcosVoladosYSeCabeEnLosSoportales()
+        {
+            World w = Town.Value.CreateWorld();
+            int arches = 0;
+            foreach (Mueble m in w.Muebles)
+            {
+                if (m.Kind != "arco") continue;
+                arches++;
+                Assert.False(m.Solid);
+                Assert.False(w.Collides(m.X, m.Y), "arco cegado en " + m.X + " " + m.Y);
+            }
+            Assert.Equal(8, arches);
+            foreach (Planta p in w.Plantas)
+            {
+                if (!p.Arcade) continue;
+                double[] s = p.Side(p.DoorEdge);
+                double bay = (s[4] - Planta.Pillar) / p.Arches, along = Planta.Pillar / 2.0 + bay / 2.0;
+                Assert.False(w.Collides(s[0] + s[2] * along - s[3] * 1.2, s[1] + s[3] * along + s[2] * 1.2), "soportal cegado en " + s[0] + " " + s[1]);
+            }
+        }
+
+        [Fact]
+        public void ElRemateDelSoportalSeLeeYSeEscribe()
+        {
+            Scenario s = Scenario.Read(Base + "soportal mamposteria 8 2@3@2.8@apuntado 20 20 40 20 40 30 20 30\n").Scenario;
+            Assert.Equal("apuntado", s.Plantas[0].Shape);
+            string written = Scenario.Write(s);
+            Assert.True(written.Contains("2@3@2.800@apuntado "), written);
+            Assert.Null(Scenario.Read(Base + "soportal mamposteria 8 2@3@2.8@torcido 20 20 40 20 40 30 20 30\n").Scenario);
+        }
+
         [Fact]
         public void SeEntraEnElHuertoPorLaVerjaYEnLosSoportalesDeLaPlaza()
         {
