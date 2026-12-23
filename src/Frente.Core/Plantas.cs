@@ -7,23 +7,35 @@ namespace Frente.Core
     /// Edificio con su planta real, girada y con los lados que tenga ('solar', 'casa' y 'pasadizo' del escenario).
     /// Macizo si no tiene puerta. Con puerta es una casa hueca: el núcleo ve sus muros, de 0,4 m hacia dentro.
     /// Un pasadizo solo tiene volumen a la altura del primer piso: se dibuja, pero no estorba.
+    /// Un soportal es macizo menos una franja abierta en su fachada, con pilares entre los arcos.
     /// </summary>
     public sealed class Planta
     {
         public const double WallThickness = 0.4;
         /// <summary>Hueco de la puerta: caben dos cuerpos y queda margen para el buscador de caminos.</summary>
         public const double DoorWidth = 1.9;
-        public static readonly string[] Styles = { "mamposteria", "revoco", "ocre", "blanco", "silleria", "campanario", "corral" };
+        public static readonly string[] Styles = { "mamposteria", "revoco", "ocre", "blanco", "silleria", "campanario", "corral", "almagre", "cochera" };
+        /// <summary>Lado del pilar de un soportal, en metros a lo largo de la fachada y hacia dentro.</summary>
+        public const double Pillar = 0.8;
 
-        /// <summary>solar, casa o pasadizo.</summary>
+        /// <summary>solar, casa, pasadizo o soportal.</summary>
         public readonly string Kind;
         public readonly string Style;
         public readonly double Eaves;
         public readonly double[] Points;
-        /// <summary>Lado de la puerta (0 a n-1) y metros desde el primer vértice del lado hasta su centro. -1 si es maciza.</summary>
+        /// <summary>Lado de la puerta (0 a n-1) y metros desde el primer vértice del lado hasta su centro. -1 si es maciza. En un soportal, el lado de los arcos.</summary>
         public readonly int DoorEdge;
         public readonly double DoorOffset;
+        /// <summary>Solo en un soportal: arcos de la fachada y fondo de la franja abierta.</summary>
+        public readonly int Arches;
+        public readonly double Depth;
         public readonly double X0, Y0, X1, Y1;
+
+        public Planta(string style, double eaves, double[] points, int front, int arches, double depth) : this("soportal", style, eaves, points, front, 0.0)
+        {
+            Arches = arches;
+            Depth = depth;
+        }
 
         /// <summary>Los puntos quedan siempre con el interior a la izquierda de cada lado, en ejes x este e y sur.</summary>
         public Planta(string kind, string style, double eaves, double[] points, int doorEdge, double doorOffset)
@@ -45,7 +57,8 @@ namespace Frente.Core
             }
         }
 
-        public bool Hollow { get { return DoorEdge >= 0; } }
+        public bool Arcade { get { return Kind.Equals("soportal"); } }
+        public bool Hollow { get { return DoorEdge >= 0 && !Arcade; } }
         public int Sides { get { return Points.Length / 2; } }
 
         public bool Contains(double x, double y)
@@ -74,6 +87,7 @@ namespace Frente.Core
         public Obstacle[] Bodies()
         {
             if (Kind.Equals("pasadizo")) return new Obstacle[0];
+            if (Arcade) return ArcadeBodies();
             if (!Hollow) return new[] { new Obstacle(Points, true) };
             List<Obstacle> walls = new List<Obstacle>();
             for (int i = 0; i < Sides; i++)
@@ -91,6 +105,32 @@ namespace Frente.Core
             return walls.ToArray();
         }
 
+        /// <summary>La parte maciza de un soportal: lo que queda por detrás de la franja abierta.</summary>
+        public double[] BehindArcade()
+        {
+            double[] s = Side(DoorEdge);
+            return Polygon.Cut(Points, s[0] - s[3] * Depth, s[1] + s[2] * Depth, s[2], s[3]);
+        }
+
+        private Obstacle[] ArcadeBodies()
+        {
+            List<Obstacle> bodies = new List<Obstacle> { new Obstacle(BehindArcade(), true) };
+            double[] s = Side(DoorEdge);
+            for (int i = 0; i <= Arches; i++)
+            {
+                double c = Pillar / 2.0 + (s[4] - Pillar) * i / Arches;
+                double ax = s[0] + s[2] * (c - Pillar / 2.0), ay = s[1] + s[3] * (c - Pillar / 2.0), bx = ax + s[2] * Pillar, by = ay + s[3] * Pillar;
+                double nx = -s[3] * Pillar, ny = s[2] * Pillar;
+                bodies.Add(new Obstacle(new[] { ax, ay, bx, by, bx + nx, by + ny, ax + nx, ay + ny }, true));
+            }
+            // Los dos testeros van cerrados.
+            int next = (DoorEdge + 1) % Sides, last = (DoorEdge + Sides - 1) % Sides;
+            double after = Side(next)[4], before = Side(last)[4];
+            bodies.Add(Wall(next, 0.0, Math.Min(Depth, after)));
+            bodies.Add(Wall(last, Math.Max(0.0, before - Depth), before));
+            return bodies.ToArray();
+        }
+
         private Obstacle Wall(int side, double from, double to)
         {
             double[] s = Side(side);
@@ -106,11 +146,18 @@ namespace Frente.Core
         public const double Thickness = 0.45, TallFrom = 1.5;
         public readonly double Height;
         public readonly double[] Points;
+        /// <summary>"tapia"; "ruina": muro roto de sillería con su grosor; "cortado": borde de un precipicio, que no se cruza ni tapa ni protege; "cerca": tapia de huerto con pilares y alambre, que solo cambia el dibujo.</summary>
+        public readonly string Kind;
+        public readonly double Width;
 
-        public Tapia(double height, double[] points)
+        public Tapia(double height, double[] points) : this(height, points, "tapia", Thickness) { }
+
+        public Tapia(double height, double[] points, string kind, double width)
         {
             Height = height;
             Points = points;
+            Kind = kind;
+            Width = width;
         }
 
         public Obstacle[] Bodies()
@@ -118,8 +165,8 @@ namespace Frente.Core
             List<Obstacle> bodies = new List<Obstacle>();
             for (int i = 0; i + 3 < Points.Length; i += 2)
             {
-                double[] q = Polygon.Strip(Points[i], Points[i + 1], Points[i + 2], Points[i + 3], Thickness);
-                bodies.Add(new Obstacle(q, Height >= TallFrom));
+                double[] q = Polygon.Strip(Points[i], Points[i + 1], Points[i + 2], Points[i + 3], Width);
+                bodies.Add(new Obstacle(q, Height >= TallFrom) { Water = Kind.Equals("cortado") });
             }
             return bodies.ToArray();
         }
@@ -128,7 +175,9 @@ namespace Frente.Core
     /// <summary>Mueble u objeto urbano: caja girada, siempre baja.</summary>
     public sealed class Mueble
     {
-        public static readonly string[] Kinds = { "mesa", "banco", "cama", "arcon", "tonel", "hogar", "altar", "fuente", "carro", "lena" };
+        public static readonly string[] Kinds = { "mesa", "banco", "cama", "arcon", "tonel", "hogar", "altar", "fuente", "carro", "lena", "roca", "almiar", "verja", "surcos" };
+        /// <summary>Los surcos de un huerto se pisan.</summary>
+        public bool Solid { get { return !Kind.Equals("surcos"); } }
         public readonly string Kind;
         public readonly double X, Y, Width, Depth;
         /// <summary>Grados en el sentido de las agujas del reloj, vista la planta con el norte arriba.</summary>
@@ -147,7 +196,7 @@ namespace Frente.Core
         public Obstacle Body()
         {
             double a = Turn * Math.PI / 180.0, c = Math.Cos(a) * Width / 2.0, s = Math.Sin(a) * Width / 2.0;
-            return new Obstacle(Polygon.Strip(X - c, Y - s, X + c, Y + s, Depth), false);
+            return new Obstacle(Polygon.Strip(X - c, Y - s, X + c, Y + s, Depth), Kind.Equals("almiar"));
         }
     }
 
@@ -195,6 +244,23 @@ namespace Frente.Core
                 if (x < (p[j] - p[i]) * (y - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) inside = !inside;
             }
             return inside;
+        }
+
+        /// <summary>Lo que queda a la izquierda (el interior) de la recta que pasa por x, y con esa dirección.</summary>
+        public static double[] Cut(double[] p, double x, double y, double ux, double uy)
+        {
+            List<double> kept = new List<double>();
+            for (int j = 0; j < p.Length; j += 2)
+            {
+                int i = (j + 2) % p.Length;
+                double da = (p[j + 1] - y) * ux - (p[j] - x) * uy, db = (p[i + 1] - y) * ux - (p[i] - x) * uy;
+                if (da >= 0.0) { kept.Add(p[j]); kept.Add(p[j + 1]); }
+                if (da >= 0.0 == db >= 0.0) continue;
+                double t = da / (da - db);
+                kept.Add(p[j] + (p[i] - p[j]) * t);
+                kept.Add(p[j + 1] + (p[i + 1] - p[j + 1]) * t);
+            }
+            return kept.ToArray();
         }
 
         /// <summary>Distancia al polígono, 0 dentro.</summary>

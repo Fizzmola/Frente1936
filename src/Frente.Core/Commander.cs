@@ -54,7 +54,7 @@ namespace Frente.Core
             contactY = new double[population];
             contactTick = new int[population];
             homeEnemyX = side == 0 ? world.Width : 0.0;
-            homeEnemyY = world.Height / 2.0;
+            homeEnemyY = world.BaseY;
         }
 
         public void Sync(StateCodec c)

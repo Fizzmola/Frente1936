@@ -247,7 +247,7 @@ Proceden de las dos fuentes CC0 ya registradas arriba: `free-firearm-sound-libra
 
 ## `aren-real` — cartografía del casco de Arén
 
-- **Archivos:** `aren_real.scenario`, `aren_real_casco.inc`, `aren_real_relieve.inc` y `game/Assets/Resources/Aren/valle.txt`, generados por `tools/escenario_aren_real.py`.
+- **Archivos:** `aren_real.scenario`, `aren_real_casco.inc`, `aren_real_relieve.inc` y `game/Assets/Resources/Aren/` (`valle.txt`, `cubierta_cerca.txt`, `cubierta_lejos.txt` y `afueras.txt`; la cubierta y el arbolado se leen en la ortofoto PNOA del IGN, CC BY 4.0, sin incluir la imagen), generados por `tools/escenario_aren_real.py`.
 - **Edificios, plantas, año, parcelas y vía pública:** Dirección General del Catastro. Datos descargados en diciembre de 2026 y modificados: recorte, simplificación, retirada de lo posterior a 1936 y alturas estimadas por número de plantas. No se incluyen números de portal ni referencias catastrales.
 - **Relieve:** modelo digital del terreno, CC BY 4.0 ign.es. Remuestreado cada 2 m en el pueblo y cada 40 m en el valle.
 - **Calles y caminos:** © colaboradores de OpenStreetMap, ODbL 1.0 (https://www.openstreetmap.org/copyright). Lo derivado de esos datos conserva esa licencia.
