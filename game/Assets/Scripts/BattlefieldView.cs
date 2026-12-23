@@ -40,6 +40,10 @@ namespace Frente.Game
             public float ThrowAt = -10f;
             /// <summary>Modelo de Blender animado que se ve en lugar de los cubos; null si se usan los cubos.</summary>
             public FiguraAnimada Animated;
+            /// <summary>Brazos en alto de la figura de cubos: 0 a 1.</summary>
+            public float HandsUp;
+            /// <summary>Ya ha soltado el arma en esta rendición.</summary>
+            public bool Yielded;
         }
 
         private sealed class Effect
@@ -699,6 +703,7 @@ namespace Frente.Game
             barricades = null;
             effects.Clear();
             fallen.Clear();
+            ClearPrisoners();
             batches.Clear();
             copas.Clear();
             streets.Clear();
@@ -2318,7 +2323,14 @@ namespace Frente.Game
                     f.Root.transform.position = seatAt;
                     f.Root.transform.rotation = Quaternion.Euler(0f, truckYaw, 0f);
                     if (f.Gun != null) Animate(f, s, dt, now);
-                    if (f.Animated != null) f.Animated.Actualizar(s, now, false, f.ThrowAt, f.Flinch);
+                    if (f.Animated != null)
+                    {
+                        Vector3 eye;
+                        f.Animated.AlturaAsiento = RiderEye(s.Id, out eye) ? Mathf.Clamp(eye.y - seatAt.y - 0.66f, 0.12f, 0.6f) : 0.49f;
+                        f.Animated.EnElAire = false;
+                        f.Animated.Puerta = 0f;
+                        f.Animated.Actualizar(s, now, false, f.ThrowAt, f.Flinch);
+                    }
                     continue;
                 }
                 f.Root.transform.position = session.PositionOf(s.Id);
@@ -2328,11 +2340,18 @@ namespace Frente.Game
                 Animate(f, s, dt, now);
                 if (f.Animated != null)
                 {
-                    bool treating = s.IsMedic && s.BandageTarget >= 0 && s.BandageTarget != s.Id && s.BandageProgress > 0;
-                    f.Animated.Reanimando = treating && !session.Sim.Soldiers[s.BandageTarget].Alive;
+                    // También se ve a quien se venda a sí mismo: antes solo se agachaba y se quedaba quieto.
+                    bool other = s.IsMedic && s.BandageTarget >= 0 && s.BandageTarget != s.Id;
+                    bool treating = s.BandageProgress > 0 && !s.Prone && (other || s.Speed < 0.3);
+                    f.Animated.Reanimando = treating && other && !session.Sim.Soldiers[s.BandageTarget].Alive;
+                    World world = session.Sim.World;
+                    f.Animated.Puerta = !s.Prone && s.Speed > 0.5 && world.IsNarrow(world.CellAt(s.X, s.Y)) ? 1f : 0f;
+                    f.Animated.EnElAire = session.Sim.Airborne(s);
                     f.Animated.Actualizar(s, now, treating, f.ThrowAt, f.Flinch);
                 }
             }
+            UpdateSurrenders(dt);
+            LeaderGestures();
             for (int i = 0; i < flags.Length; i++)
             {
                 Sector sec = session.Sim.World.Sectors[i];
@@ -2498,7 +2517,14 @@ namespace Frente.Game
             float recoil = sinceShot < 0.15f ? (0.15f - sinceShot) / 0.15f : 0f;
             f.Weapon.localPosition = at + new Vector3(0f, 0f, -recoil * 0.05f);
             f.Weapon.localRotation = Quaternion.Euler(-flat * 84f, 0f, 0f) * turn * Quaternion.Euler(work.x - recoil * 6f, work.y, work.z);
+            f.HandsUp = Mathf.MoveTowards(f.HandsUp, s.Surrendered ? 1f : 0f, dt * 2.2f);
             if (!f.ArmsVisible) return;
+            if (f.Weapon.gameObject.activeSelf == s.Surrendered) f.Weapon.gameObject.SetActive(!s.Surrendered);
+            if (f.HandsUp > 0f)
+            {
+                RaiseArms(f);
+                return;
+            }
             Transform body = f.Root.transform;
             Vector3 gunAt = f.Weapon.position;
             Quaternion gunTurn = f.Weapon.rotation;
@@ -2551,6 +2577,12 @@ namespace Frente.Game
             {
                 if (!IsTrainingTarget(session.Sim.Soldiers[e.A])) ShowFallen(e);
             }
+            else if (e.Type == GameEvent.Surrendered) TakePrisoner(e);
+            else if (e.Type == GameEvent.AmmoBoxPlaced)
+            {
+                Figure giver = figures == null ? null : figures[e.A];
+                if (giver != null && giver.Animated != null && session.Sim.Soldiers[e.A].Speed < 0.5) giver.Animated.Accion("Apoyo_Dar_Municion", 1.8f);
+            }
             else if (e.Type == GameEvent.Revived)
             {
                 for (int i = fallen.Count - 1; i >= 0; i--)
@@ -2576,7 +2608,17 @@ namespace Frente.Game
                 bool target = IsTrainingTarget(session.Sim.Soldiers[e.A]);
                 Color impact = target ? new Color(0.8f, 0.65f, 0.43f) : new Color(0.45f, 0.12f, 0.1f);
                 Puff(session.ToWorld(e.X, e.Y) + Vector3.up * 1.1f, impact, 0.1f, 0.25f, 2f);
-                if (!target && figures != null) figures[e.A].Flinch = 1f;
+                if (!target && figures != null)
+                {
+                    Figure hurt = figures[e.A];
+                    hurt.Flinch = 1f;
+                    if (hurt.Animated != null && e.B >= 0 && e.B < figures.Length && e.B != e.A)
+                    {
+                        Soldier from = session.Sim.Soldiers[e.B];
+                        Vector3 side = hurt.Root.transform.InverseTransformPoint(session.ToWorld(from.X, from.Y));
+                        hurt.Animated.LadoDelGolpe = Mathf.Atan2(side.x, side.z) * Mathf.Rad2Deg;
+                    }
+                }
             }
         }
 

@@ -817,29 +817,62 @@ namespace Frente.Game
             return Clip(label, data);
         }
 
+        /// <summary>Bucle de n muestras sin salto: el sobrante del final se funde sobre el principio.</summary>
+        private static float[] Seamless(float[] raw, int n, int seam)
+        {
+            float[] data = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float mix = i < seam ? i / (float)seam : 1f;
+                data[i] = raw[i] * mix + (i < seam ? raw[n + i] * (1f - mix) : 0f);
+            }
+            return data;
+        }
+
+        /// <summary>Agua que corre: siseo suave con borboteos graves, en bucle.</summary>
+        public static AudioClip Water(string label, float seconds)
+        {
+            int n = (int)(seconds * Rate), seam = Rate / 2;
+            float[] raw = new float[n + seam];
+            System.Random random = new System.Random(91);
+            float low = 0f, body = 0f, phase = 0f, pitch = 500f, bubble = 0f;
+            for (int i = 0; i < raw.Length; i++)
+            {
+                low += ((float)random.NextDouble() * 2f - 1f - low) * 0.16f;
+                body += (low - body) * 0.3f;
+                if (random.NextDouble() < 26.0 / Rate) { bubble = 0.1f + 0.2f * (float)random.NextDouble(); pitch = 380f + 700f * (float)random.NextDouble(); }
+                bubble *= 0.9988f;
+                pitch *= 1.00002f;
+                phase += pitch / Rate * Mathf.PI * 2f;
+                raw[i] = body * 0.5f + Mathf.Sin(phase) * bubble * 0.35f;
+            }
+            return Clip(label, Seamless(raw, n, seam));
+        }
+
         /// <summary>Viento: ruido muy grave que sube y baja, en bucle sin cortes.</summary>
         public static AudioClip Wind(string label, float seconds)
         {
-            float[] data = new float[(int)(seconds * Rate)];
+            // Se genera un trozo de más y se funde sobre el principio: la última muestra enlaza con la primera. La
+            // versión anterior acababa en la muestra 11 025 y saltaba a la 0: un chasquido en cada vuelta del bucle.
+            int n = (int)(seconds * Rate), seam = Rate / 2;
+            float[] raw = new float[n + seam];
             System.Random random = new System.Random(5);
             float low = 0f;
             float lower = 0f;
-            for (int i = 0; i < data.Length; i++)
+            for (int i = -Rate / 10; i < 0; i++)
             {
-                float t = i / (float)data.Length;
+                low += ((float)random.NextDouble() * 2f - 1f - low) * 0.02f;
+                lower += (low - lower) * 0.05f;
+            }
+            for (int i = 0; i < raw.Length; i++)
+            {
+                float t = i / (float)n;
                 low += ((float)random.NextDouble() * 2f - 1f - low) * 0.02f;
                 lower += (low - lower) * 0.05f;
                 float gust = 0.55f + 0.45f * Mathf.Sin(t * Mathf.PI * 2f * 3f) * Mathf.Sin(t * Mathf.PI * 2f * 2f);
-                data[i] = lower * 3.2f * gust;
+                raw[i] = lower * 3.2f * gust;
             }
-            // Funde el final con el principio para que el bucle no chasquee.
-            int blend = Rate / 4;
-            for (int i = 0; i < blend; i++)
-            {
-                float k = i / (float)blend;
-                data[data.Length - blend + i] = Mathf.Lerp(data[data.Length - blend + i], data[i], k);
-            }
-            return Clip(label, data);
+            return Clip(label, Seamless(raw, n, seam));
         }
 
         /// <summary>

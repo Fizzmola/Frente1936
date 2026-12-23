@@ -12,7 +12,7 @@ namespace Frente.Game
     /// entero (granada, curar) sustituyen a las piernas mientras duran. Solo imagen: no decide nada del juego.
     /// La figura de cubos de BattlefieldView sigue debajo, oculta, para la boca del arma y como respaldo.
     /// </summary>
-    public sealed class FiguraAnimada
+    public sealed partial class FiguraAnimada
     {
         // ---- recursos compartidos -------------------------------------------------
 
@@ -50,7 +50,8 @@ namespace Frente.Game
                 "Reposo_Fusil", "Paso_Fusil", "Paso_Atras_Fusil", "Paso_Lateral_Izq", "Paso_Lateral_Der", "Carrera_Fusil",
                 "Trote_Atras", "Trote_Lateral_Izq", "Trote_Lateral_Der", "Pie_A_Tumbado", "Tumbado_A_Pie", "Agachado_A_Tumbado", "Tumbado_A_Agachado", "Agachado_Reposo", "Agachado_Paso", "Tumbado_Reposo", "Tumbado_Arrastre",
                 "Granada_Lanzar", "Granada_Lanzar_Agachado", "Sanitario_Curar", "Ingeniero_Martillar", "Tumbado_Disparo", "Tumbado_Cerrojo",
-                "Impacto_Frente", "Muerte_Atras", "Muerte_Frente", "Muerte_Rodillas",
+                "Salto_Vuelo", "Salto_Aterrizaje", "Apoyo_Dar_Municion", "Gesto_Avanzar", "Gesto_Alto", "Gesto_Agruparse",
+                "Impacto_Frente", "Impacto_Izq", "Impacto_Der", "Impacto_Espalda", "Muerte_Atras", "Muerte_Frente", "Muerte_Rodillas",
                 "Ametralladora_Servir", "Ametralladora_Rafaga", "Ametralladora_Cinta", "Mortero_Cargar",
             };
             foreach (GaleriaFamilia f in GaleriaFamilia.Todas.Values)
@@ -235,6 +236,16 @@ namespace Frente.Game
         /// <param name="golpe">1 justo tras recibir un impacto; baja a 0.</param>
         public void Actualizar(Soldier s, float now, bool tratando, float lanzo, float golpe)
         {
+            if (s.Surrendered)
+            {
+                Rendido(true, 0f);
+                recargando = false;
+                ultimoDisparo = s.LastShotTick;
+                ultimoCambio = s.SwitchTick;
+                ultimoGolpe = golpe;
+                return;
+            }
+            alto = Mathf.MoveTowards(alto, 0f, Time.deltaTime * 2.5f);
             float t = Time.time;
             GaleriaCatalogo.Arma arma;
             GaleriaFamilia fam = Familia(s, out arma);
@@ -251,6 +262,9 @@ namespace Frente.Game
                 ultimaGranada = lanzo;
                 if (Time.time - lanzo < 0.3f && !s.Prone) Unico(s.Crouched ? "Granada_Lanzar_Agachado" : "Granada_Lanzar");
             }
+            // Salto: el arco lo da el núcleo; aquí, las piernas recogidas y, si cae casi parado, la flexión al aterrizar.
+            if (enElAire && !EnElAire && speed < 1.5f && !s.Prone) Unico("Salto_Aterrizaje", 1.5f);
+            enElAire = EnElAire;
             // Tumbarse y levantarse pasan por la rodilla y las manos en vez de fundir de pie a tumbado.
             if (s.Prone != tumbado && !sentado && !tratando)
             {
@@ -275,7 +289,8 @@ namespace Frente.Game
                 if (tratando) want = "Sanitario_Curar";
                 else if (!sentado && s.RebuildTarget >= 0 && s.RebuildProgress > 0) want = "Ingeniero_Martillar";
                 else if (plantado) want = ClipDelPuesto(s, now);
-                else if (sentado) want = "Agachado_Reposo";
+                else if (sentado) want = "Reposo_Fusil";
+                else if (EnElAire) want = "Salto_Vuelo";
                 else if (s.Prone) want = anda ? "Tumbado_Arrastre" : "Tumbado_Reposo";
                 else if (s.Crouched) want = anda ? "Agachado_Paso" : "Agachado_Reposo";
                 else if (corre) want = "Carrera_Fusil";
@@ -354,14 +369,22 @@ namespace Frente.Game
                     {
                         // Postura sostenida.
                         string steady = null;
-                        if (corre) steady = null;
+                        if (gesto != null && !s.Intent.Aim && sinceShot > 1.5f && !corre)
+                        {
+                            string g = gesto;
+                            gesto = null;
+                            TorsoUnico(g, M.Tiene(g) ? M.Anim[g].length : -1f, null);
+                            steady = torso;
+                        }
+                        else if (corre || EnElAire) steady = null;
+                        else if (Puerta > 0.5f && !s.Intent.Fire && sinceShot > 0.6f) steady = fam.Reposo;
                         else if (s.Intent.Aim || sinceShot < 2f) steady = fam.Mira;
                         else steady = fam.Reposo;
                         Torso(steady, 0.2f);
                     }
                 }
             }
-            if (golpe > 0.95f && ultimoGolpe <= 0.95f && libre && t >= torsoHasta) TorsoUnico("Impacto_Frente", -1f, null);
+            if (golpe > 0.95f && ultimoGolpe <= 0.95f && libre && t >= torsoHasta) TorsoUnico(ClipDeImpacto(), -1f, null);
             ultimoGolpe = golpe;
 
             // Al reanimar, el gesto de curar lleva la jeringuilla en la mano en lugar de la venda.
@@ -375,10 +398,14 @@ namespace Frente.Game
                     GaleriaMuneco.Colgar(Resources.Load<GameObject>("Galeria/Piezas/04_Sanitario_Jeringuilla"), nodo);
                 else M.PiezaEnNodo("Sanitario_Vendaje");
             }
+            Ladear();
+            if (!sentado) Asentar(0f);
             M.Ocultar();
             ColocarArma(fam, arma);
             if (pesada) CargarALaEspalda(plantado);
-            else Agarrar(arma);
+            else if (!(sentado && s.Seat == 0)) Agarrar(arma);
+            if (sentado) Sentado(s.Seat == 0);
+            if (alto > 0f) BrazosEnAlto(Suave(alto));
         }
 
         // ---- armas que se montan ---------------------------------------------------

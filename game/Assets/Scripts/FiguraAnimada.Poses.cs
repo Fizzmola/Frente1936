@@ -1,0 +1,194 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+using Frente.Core;
+
+namespace Frente.Game
+{
+    /// <summary>
+    /// Posturas que no traen clip propio y se calculan sobre los huesos después de la animación: brazos en alto al
+    /// rendirse, sentado en un vehículo (con las manos al volante el conductor) y el cuerpo ladeado al cruzar una puerta.
+    /// </summary>
+    public sealed partial class FiguraAnimada
+    {
+        /// <summary>Lo pone la vista antes de Actualizar: 0 en campo abierto, 1 en el hueco de una puerta.</summary>
+        public float Puerta;
+        /// <summary>Lo pone la vista: va por el aire (salto o franqueo).</summary>
+        public bool EnElAire;
+        /// <summary>Lo pone la vista: altura de la cadera sobre el punto del asiento.</summary>
+        public float AlturaAsiento = 0.49f;
+        /// <summary>De dónde vino el último impacto, en grados respecto al frente (positivo, a su derecha).</summary>
+        public float LadoDelGolpe;
+
+        private float alto;          // 0..1: brazos en alto
+        private float ladeo;         // Puerta suavizada
+        private bool enElAire;
+        private string gesto;        // gesto de mando pendiente
+        private Transform[] piernaDer, piernaIzq;
+
+        /// <summary>Gesto de mando con el brazo, cuando no tenga el arma ocupada.</summary>
+        public void Gesto(string clip) { gesto = clip; }
+
+        /// <summary>Acción de cuerpo entero de una vez (dejar la caja de munición), si está de pie y quieto.</summary>
+        public void Accion(string clip, float ritmo)
+        {
+            if (unico == null && !tumbado) Unico(clip, ritmo);
+        }
+
+        private string ClipDeImpacto()
+        {
+            float a = Mathf.Abs(LadoDelGolpe);
+            string clip = a < 50f ? "Impacto_Frente" : a > 130f ? "Impacto_Espalda" : LadoDelGolpe > 0f ? "Impacto_Der" : "Impacto_Izq";
+            return M.Tiene(clip) ? clip : "Impacto_Frente";
+        }
+
+        /// <summary>Entregándose o ya prisionero: arrodillado o andando despacio, sin arma y con los brazos en alto.</summary>
+        public void Rendido(bool rodillas, float velocidad)
+        {
+            alto = Mathf.MoveTowards(alto, 1f, Time.deltaTime * 2.2f);
+            unico = null;
+            unicoLuego = null;
+            despues = null;
+            torsoHasta = 0f;
+            Torso(null, 0.25f);
+            string want = velocidad > 0.2f ? "Paso_Fusil" : rodillas ? "Agachado_Reposo" : "Reposo_Fusil";
+            if (want != piernas) Piernas(want, 0.45f);
+            AnimationState st = piernas == null ? null : M.Anim[piernas];
+            if (st != null)
+            {
+                float natural = VelocidadNatural(piernas);
+                st.speed = natural > 0f ? Mathf.Clamp(velocidad / natural, 0.4f, 1.4f) : 1f;
+            }
+            Asentar(0f);
+            M.Ocultar();
+            SinArma();
+            BrazosEnAlto(Suave(alto));
+        }
+
+        /// <summary>Con el arma en el suelo no se ve ninguna de sus piezas.</summary>
+        private void SinArma()
+        {
+            if (armaMalla != null && armaMalla.activeSelf) armaMalla.SetActive(false);
+            foreach (KeyValuePair<string, Transform> n in M.Nodos) if (NodoDeArma(n.Key)) n.Value.localScale = Vector3.zero;
+        }
+
+        private static float Suave(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
+
+        private void Brazos()
+        {
+            if (brazoDer != null) return;
+            brazoDer = Brazo("Right");
+            brazoIzq = Brazo("Left");
+        }
+
+        /// <summary>Manos por encima de la cabeza, abiertas y a la vista, con los codos hacia fuera.</summary>
+        private void BrazosEnAlto(float peso)
+        {
+            if (peso <= 0.001f || !M.Muestreado) return;
+            Brazos();
+            Transform cuerpo = M.Raiz.transform.parent;
+            Subir(brazoDer, M.PalmaDer, cuerpo, 1f, peso);
+            Subir(brazoIzq, M.PalmaIzq, cuerpo, -1f, peso);
+        }
+
+        private static void Subir(Transform[] brazo, Vector3 palma, Transform cuerpo, float lado, float peso)
+        {
+            if (brazo[0] == null || brazo[1] == null || brazo[2] == null) return;
+            float largo = (brazo[1].position - brazo[0].position).magnitude + (brazo[2].position - brazo[1].position).magnitude;
+            // Un temblor leve: nadie sostiene los brazos quietos del todo.
+            float pulso = Mathf.Sin(Time.time * 2.3f + lado) * 0.012f;
+            Vector3 mano = brazo[0].position + (cuerpo.right * (lado * 0.34f) + cuerpo.up * (0.80f + pulso) + cuerpo.forward * 0.10f) * largo;
+            Doblar(brazo, mano, cuerpo.right * lado - cuerpo.forward * 0.25f, peso);
+            brazo[2].localScale = Vector3.one;
+            Vector3 dedos = brazo[2].TransformPoint(palma) - brazo[2].position;
+            if (dedos.sqrMagnitude > 0.00001f)
+                brazo[2].rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(dedos, cuerpo.up + cuerpo.right * (lado * 0.15f)), peso) * brazo[2].rotation;
+        }
+
+        /// <summary>Lleva la punta de un miembro de dos tramos a un punto, doblando la articulación hacia un lado.</summary>
+        private static void Doblar(Transform[] miembro, Vector3 hasta, Vector3 hacia, float peso)
+        {
+            Vector3 raiz = miembro[0].position, medio = miembro[1].position, punta = miembro[2].position;
+            float arriba = (medio - raiz).magnitude, abajo = (punta - medio).magnitude;
+            float tope = (arriba + abajo) * 0.995f;
+            if ((hasta - raiz).magnitude > tope) hasta = raiz + (hasta - raiz).normalized * tope;
+            Vector3 dobla = Gunsmith.Elbow(raiz, hasta, arriba, abajo, hacia);
+            miembro[0].rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(medio - raiz, dobla - raiz), peso) * miembro[0].rotation;
+            Vector3 ahora = miembro[2].position - miembro[1].position;
+            // Con peso entero la articulación ya está en su sitio; a medias, se gira lo mismo que faltaría.
+            miembro[1].rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(ahora, hasta - dobla), peso) * miembro[1].rotation;
+        }
+
+        /// <summary>Sentado: cadera a la altura del asiento, muslos al frente, piernas colgando y, al volante, las manos delante.</summary>
+        private void Sentado(bool conduce)
+        {
+            if (!M.Muestreado) return;
+            if (piernaDer == null) { piernaDer = Pierna("Right"); piernaIzq = Pierna("Left"); }
+            if (piernaDer[0] == null || piernaIzq[0] == null || piernaDer[2] == null || piernaIzq[2] == null) return;
+            Transform cuerpo = M.Raiz.transform.parent;
+            float cadera = cuerpo.InverseTransformPoint((piernaDer[0].position + piernaIzq[0].position) * 0.5f).y;
+            Asentar(M.Raiz.transform.localPosition.y + AlturaAsiento - cadera);
+            Sentar(piernaDer, cuerpo, 1f);
+            Sentar(piernaIzq, cuerpo, -1f);
+            if (!conduce) return;
+            Brazos();
+            SinArma();
+            for (int i = 0; i < 2; i++)
+            {
+                Transform[] b = i == 0 ? brazoDer : brazoIzq;
+                float lado = i == 0 ? 1f : -1f;
+                if (b[0] == null || b[1] == null || b[2] == null) continue;
+                Doblar(b, b[0].position + cuerpo.forward * 0.40f - cuerpo.up * 0.20f - cuerpo.right * (lado * 0.03f), cuerpo.right * (lado * 0.5f) - cuerpo.up, 1f);
+            }
+        }
+
+        private static void Sentar(Transform[] pierna, Transform cuerpo, float lado)
+        {
+            float muslo = (pierna[1].position - pierna[0].position).magnitude, cana = (pierna[2].position - pierna[1].position).magnitude;
+            Quaternion pie = pierna[2].rotation;
+            Vector3 al = (cuerpo.forward + cuerpo.right * (lado * 0.12f) - cuerpo.up * 0.05f).normalized;
+            Vector3 rodilla = pierna[0].position + al * muslo;
+            pierna[0].rotation = Quaternion.FromToRotation(pierna[1].position - pierna[0].position, rodilla - pierna[0].position) * pierna[0].rotation;
+            pierna[1].rotation = Quaternion.FromToRotation(pierna[2].position - pierna[1].position, (cuerpo.forward * 0.18f - cuerpo.up) * cana) * pierna[1].rotation;
+            pierna[2].rotation = pie;
+        }
+
+        private Transform[] Pierna(string lado)
+        {
+            Transform m = M.Modelo.transform;
+            return new[] { GaleriaMuneco.Buscar(m, lado + "UpperLeg"), GaleriaMuneco.Buscar(m, lado + "LowerLeg"), GaleriaMuneco.Buscar(m, lado + "Foot") };
+        }
+
+        private void Asentar(float y)
+        {
+            Transform r = M.Raiz.transform;
+            if (Mathf.Abs(r.localPosition.y - y) > 0.0005f) r.localPosition = new Vector3(0f, y, 0f);
+        }
+
+        /// <summary>
+        /// En el hueco de una puerta entra de medio lado, algo encogido y sin encarar el arma, en vez de cruzar con
+        /// los codos y el fusil abiertos por dentro de las jambas.
+        /// </summary>
+        private void Ladear()
+        {
+            ladeo = Mathf.MoveTowards(ladeo, Puerta, Time.deltaTime * 4f);
+            float w = Suave(ladeo);
+            M.Raiz.transform.localRotation = Quaternion.Euler(w * 4f, Giro + w * 20f, 0f);
+        }
+
+        /// <summary>El arma del soldado, tumbada en el suelo donde la suelta.</summary>
+        public static GameObject ArmaEnElSuelo(Transform padre, Soldier s, Vector3 punto, float rumbo)
+        {
+            GaleriaCatalogo.Arma arma = MallaEnMano(s);
+            if (arma == null) return null;
+            GameObject g = GaleriaMuneco.Colgar(Resources.Load<GameObject>("Galeria/Armas/" + arma.Clave), padre);
+            if (g == null) return null;
+            // En los ejes del modelo el cañón va hacia -y y el dorso hacia +z: de costado, los dos quedan a ras de suelo.
+            Vector3 canon = Quaternion.Euler(0f, rumbo, 0f) * Vector3.forward;
+            Vector3 dorso = Quaternion.Euler(0f, rumbo + 90f, 0f) * Vector3.forward;
+            g.transform.rotation = Quaternion.LookRotation(dorso, -canon);
+            g.transform.position = punto + Vector3.up * 0.04f;
+            return g;
+        }
+    }
+}

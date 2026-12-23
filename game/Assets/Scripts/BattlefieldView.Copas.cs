@@ -47,9 +47,33 @@ namespace Frente.Game
             if (largo < 0.6f || copas.Count == 0) return camara;
             long a = CopaClave(cabeza.x, cabeza.z), b = CopaClave(camara.x, camara.z);
             libre = Mathf.Min(libre, EntradaEnCopa(a, cabeza, camara));
-            if (b != a) libre = Mathf.Min(libre, EntradaEnCopa(b, cabeza, camara));
+            if (b != a)
+            {
+                libre = Mathf.Min(libre, EntradaEnCopa(b, cabeza, camara));
+                // En diagonal el tramo puede cruzar por una tercera celda.
+                long c = CopaClave(cabeza.x, camara.z), d = CopaClave(camara.x, cabeza.z);
+                if (c != a && c != b)
+                {
+                    libre = Mathf.Min(libre, EntradaEnCopa(c, cabeza, camara));
+                    libre = Mathf.Min(libre, EntradaEnCopa(d, cabeza, camara));
+                }
+            }
+            // Bajo las ramas de un olivo la cámara se pega al soldado: más lejos solo se verían hojas.
+            if (EnCopa(a, cabeza) && EnCopa(b, camara)) libre = Mathf.Min(libre, 1.1f / largo);
             if (libre >= 1f) return camara;
             return Vector3.Lerp(cabeza, camara, Mathf.Max(0.7f / largo, libre - 0.2f / largo));
+        }
+
+        private bool EnCopa(long celda, Vector3 punto)
+        {
+            List<Copa> l;
+            if (!copas.TryGetValue(celda, out l)) return false;
+            foreach (Copa c in l)
+            {
+                Vector3 p = punto - c.Centro;
+                if (new Vector3(p.x / c.Radio.x, p.y / c.Radio.y, p.z / c.Radio.z).sqrMagnitude < 1f) return true;
+            }
+            return false;
         }
 
         private float EntradaEnCopa(long celda, Vector3 desde, Vector3 hasta)

@@ -46,6 +46,12 @@ namespace Frente.Game
         private float swaySmooth;
         private float shownDistance = -1f;
         private float orbit;
+        private bool aimLatched;
+        private float cinematicHeight = -1000f;
+        /// <summary>Tercera persona: distancia a la cabeza que la cámara tiene ahora, y cuánto se ciñe en interiores.</summary>
+        private float reach = 3f;
+        private float tight;
+        private bool tooClose;
         // F03-023: cámara de conducción.
         private int rider = -1;
         private float chaseYaw;
@@ -90,6 +96,9 @@ namespace Frente.Game
             lastAction = -1;
             controlled = -1;
             rider = -1;
+            cinematicHeight = -1000f;
+            tooClose = false;
+            aimLatched = false;
             Director = session.InMenu;
             cam.clearFlags = view.HasSky ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor;
             if (side < 0 || session.AwaitingDeploy) Overview();
@@ -173,7 +182,10 @@ namespace Frente.Game
             BinocularsActive = controlling && free && captured && Mode == ViewMode.FirstPerson && me.Riding < 0
                 && (me.Kind == Arsenal.Officer || me.Kind == Arsenal.Sniper)
                 && (Keys.Held(Act.Binoculars) || (GetComponent<PlayerInput>() != null && GetComponent<PlayerInput>().BinocularsInHand(me)));
-            Aiming = controlling && captured && !BinocularsActive && Input.GetMouseButton(1) && !Keys.Held(Act.Run)
+            // Apuntar alternando: correr, recargar o cambiar de soldado no lo dejan puesto para después.
+            if (!Prefs.AimToggle || me == null || Keys.Held(Act.Run) || me.Riding >= 0) aimLatched = false;
+            else if (captured && Input.GetMouseButtonDown(1)) aimLatched = !aimLatched;
+            Aiming = controlling && captured && !BinocularsActive && (Prefs.AimToggle ? aimLatched : Input.GetMouseButton(1)) && !Keys.Held(Act.Run)
                 && me.ReloadUntil == 0 && me.Riding < 0
                 // Un arma pesada solo se encara montada, y el mortero no tiene mira: se apunta en el mapa.
                 && !(me.Weapon.NeedsDeploy && (me.Weapon.Mortar || !session.Sim.GunReady(me)));
@@ -353,7 +365,7 @@ namespace Frente.Game
             else if (waiting)
             {
                 // Tras caer, la cámara se eleva despacio sobre el lugar; aún se puede mirar.
-                float lift = cam.transform.position.y < 7f ? Time.deltaTime * 1.5f : 0f;
+                float lift = cam.transform.position.y < GroundUnder(cam.transform.position) + 7f && !UnderRoof(cam.transform.position) ? Time.deltaTime * 1.5f : 0f;
                 cam.transform.position += Vector3.up * lift;
                 cam.transform.rotation = Quaternion.Euler(Pitch, Yaw, 0f);
             }
@@ -383,7 +395,7 @@ namespace Frente.Game
             }
             shake = Mathf.Max(0f, shake - Time.deltaTime * 1.6f);
             float t = Time.time * 38f;
-            float amount = shake * 1.8f;
+            float amount = shake * 1.8f * Prefs.CameraShake;
             cam.transform.rotation = cam.transform.rotation * Quaternion.Euler(Mathf.Sin(t) * amount, Mathf.Sin(t * 1.3f + 1f) * amount, Mathf.Sin(t * 0.9f + 2f) * amount * 0.6f);
         }
 
@@ -411,17 +423,58 @@ namespace Frente.Game
                 : s.Crouched ? 0.012f : 0.025f;
             swaySmooth = Mathf.Lerp(swaySmooth, swayWanted, 1f - Mathf.Exp(-6f * Time.deltaTime));
             float pant = s.Winded ? Mathf.Sin(Time.time * 9f) * 0.008f : 0f;
-            float lift = Mode == ViewMode.FirstPerson ? Mathf.Abs(Mathf.Sin(bob)) * swaySmooth + pant : 0f;
+            float lift = Mode == ViewMode.FirstPerson ? Mathf.Abs(Mathf.Sin(bob)) * swaySmooth * Prefs.HeadBob + pant : 0f;
             Vector3 head = session.PositionOf(subject) + Vector3.up * (eyeHeight + lift);
             Vector3 target = head;
             int hide = -1;
-            if (Mode == ViewMode.ThirdPerson) target = view.FueraDeCopas(head, KeepOutOfWalls(head, head + aim * new Vector3(0.55f, 0.35f, Aiming ? -1.6f : -3.2f)));
+            if (Mode == ViewMode.ThirdPerson)
+            {
+                target = Behind(s, head, aim);
+                // Pegada a la nuca, el cuerpo tapa la pantalla: mejor no dibujarlo. Con margen, para que no parpadee.
+                float gap = Vector3.Distance(target, head);
+                tooClose = gap < (tooClose ? 0.95f : 0.7f);
+                if (tooClose) hide = subject;
+            }
             else hide = subject;
             bool near = Vector3.Distance(cam.transform.position, target) < 12f;
             float smooth = own || !near ? 1f : 1f - Mathf.Exp(-9f * Time.deltaTime);
             cam.transform.position = Vector3.Lerp(cam.transform.position, target, smooth);
             cam.transform.rotation = Quaternion.Slerp(cam.transform.rotation, aim, own ? 1f : smooth);
             return hide;
+        }
+
+        /// <summary>
+        /// Cámara por encima del hombro. En interiores, puertas y callejones se centra y se acerca; al chocar se
+        /// recoge en el acto (nunca queda dentro de un muro) y vuelve a salir despacio, sin tirones al rozar esquinas.
+        /// </summary>
+        private Vector3 Behind(Soldier s, Vector3 head, Quaternion aim)
+        {
+            World world = session.Sim.World;
+            bool close = world.Covered(s.X, s.Y) || world.IsNarrow(world.CellAt(s.X, s.Y));
+            tight = Mathf.MoveTowards(tight, close ? 1f : 0f, Time.deltaTime * 2.5f);
+            float k = tight * tight * (3f - 2f * tight);
+            Vector3 open = new Vector3(0.55f, 0.35f, Aiming ? -1.6f : -3.2f);
+            Vector3 indoors = new Vector3(0.32f, 0.18f, Aiming ? -1.1f : -1.9f);
+            Vector3 safe = view.FueraDeCopas(head, KeepOutOfWalls(head, head + aim * Vector3.Lerp(open, indoors, k)));
+            // La cámara nunca baja del suelo al mirar hacia arriba en una ladera.
+            safe.y = Mathf.Max(safe.y, GroundUnder(safe) + 0.25f);
+            Vector3 away = safe - head;
+            float free = away.magnitude;
+            if (free < 0.01f) return safe;
+            reach = free < reach ? free : Mathf.Lerp(reach, free, 1f - Mathf.Exp(-5f * Time.deltaTime));
+            return head + away / free * Mathf.Min(reach, free);
+        }
+
+        private float GroundUnder(Vector3 p)
+        {
+            World world = session.Sim.World;
+            return (float)world.Ground(System.Math.Max(0.0, System.Math.Min(world.Width, p.x)), System.Math.Max(0.0, System.Math.Min(world.Height, world.Height - p.z)));
+        }
+
+        private bool UnderRoof(Vector3 p)
+        {
+            World world = session.Sim.World;
+            return p.x > 0f && p.z > 0f && p.x < world.Width && p.z < world.Height && world.Covered(p.x, world.Height - p.z) && p.y < GroundUnder(p) + 3f;
         }
 
         /// <summary>
@@ -452,7 +505,9 @@ namespace Frente.Game
                 if (!view.TruckAt(s.Riding, out truckAt, out yaw)) truckAt = seatAt;
                 chaseYaw = Mathf.LerpAngle(chaseYaw, truckYaw, 1f - Mathf.Exp(-3f * Time.deltaTime));
                 if (own) Yaw = chaseYaw;
-                Vector3 target = KeepOutOfWalls(truckAt + Vector3.up * 2f, truckAt + Quaternion.Euler(0f, chaseYaw, 0f) * new Vector3(0f, 4f, -9f));
+                Vector3 from = truckAt + Vector3.up * 2f;
+                Vector3 target = view.FueraDeCopas(from, KeepOutOfWalls(from, truckAt + Quaternion.Euler(0f, chaseYaw, 0f) * new Vector3(0f, 4f, -9f)));
+                target.y = Mathf.Max(target.y, GroundUnder(target) + 0.6f);
                 cam.transform.position = target;
                 cam.transform.rotation = Quaternion.LookRotation(truckAt + Vector3.up * 1.5f - target);
                 return -1;
@@ -485,9 +540,23 @@ namespace Frente.Game
             float cx = (float)world.Width / 2f;
             float cz = (float)world.Height / 2f;
             float radius = (float)world.Width * 0.55f;
+            if (world.Width > 300.0 && world.Sectors.Length > 0)
+            {
+                // En un mapa grande el centro puede ser monte: se rodea la zona de los sectores.
+                cx = cz = 0f;
+                foreach (Sector s in world.Sectors) { cx += (float)s.X; cz += (float)(world.Height - s.Y); }
+                cx /= world.Sectors.Length;
+                cz /= world.Sectors.Length;
+                radius = 150f;
+            }
             float a = orbit * Mathf.Deg2Rad;
-            Vector3 position = new Vector3(cx + Mathf.Cos(a) * radius, 26f + Mathf.Sin(orbit * 0.05f) * 6f, cz + Mathf.Sin(a) * radius);
-            Vector3 target = new Vector3(cx + Mathf.Sin(orbit * 0.07f) * 30f, 0f, cz);
+            float floor = GroundUnder(new Vector3(cx, 0f, cz));
+            Vector3 position = new Vector3(cx + Mathf.Cos(a) * radius, 0f, cz + Mathf.Sin(a) * radius);
+            // Sobre el relieve: a altura fija, en Arén la cámara pasaba por dentro de las laderas.
+            position.y = Mathf.Max(floor + 26f, GroundUnder(position) + 14f) + Mathf.Sin(orbit * 0.05f) * 6f;
+            cinematicHeight = cinematicHeight < -900f ? position.y : Mathf.Lerp(cinematicHeight, position.y, 1f - Mathf.Exp(-0.8f * Time.unscaledDeltaTime));
+            position.y = Mathf.Max(cinematicHeight, GroundUnder(position) + 6f);
+            Vector3 target = new Vector3(cx + Mathf.Sin(orbit * 0.07f) * 30f, floor, cz);
             cam.transform.position = position;
             cam.transform.rotation = Quaternion.LookRotation(target - position);
             cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 50f, Time.unscaledDeltaTime * 2f);
@@ -506,7 +575,7 @@ namespace Frente.Game
             if (Keys.Held(Act.Down)) move.y -= 1f;
             cam.transform.rotation = Quaternion.Euler(Pitch, Yaw, 0f);
             Vector3 p = cam.transform.position + cam.transform.rotation * move * (speed * Time.unscaledDeltaTime);
-            cam.transform.position = new Vector3(p.x, Mathf.Clamp(p.y, 1f, 200f), p.z);
+            cam.transform.position = new Vector3(p.x, Mathf.Clamp(p.y, GroundUnder(p) + 1f, GroundUnder(p) + 200f), p.z);
         }
 
         private const float EaveMargin = 0.6f;

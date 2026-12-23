@@ -228,6 +228,7 @@ namespace UnityEngine
         public void PlayOneShot(AudioClip clip) { }
         public void PlayOneShot(AudioClip clip, float volumeScale) { }
     }
+    public sealed class AudioLowPassFilter : Behaviour { public float cutoffFrequency { get; set; } }
     public enum TextureWrapMode { Repeat, Clamp }
     public enum FilterMode { Point, Bilinear, Trilinear }
     public enum TextureFormat { RGB24 = 3, RGBA32 = 4 }

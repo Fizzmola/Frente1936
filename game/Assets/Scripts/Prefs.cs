@@ -51,6 +51,16 @@ namespace Frente.Game
         public static float Music = 0.5f;
         public static float Effects = 1f;
         public static float Interface = 0.6f;
+        /// <summary>Volumen aparte de armas y explosiones, vehículos y pasos y herramientas; todos bajo «Efectos».</summary>
+        public static float Weapons = 1f;
+        public static float Vehicles = 0.8f;
+        public static float Actions = 1f;
+        /// <summary>Accesibilidad: cuánto se mueve la vista al andar y cuánto tiembla con las explosiones.</summary>
+        public static float HeadBob = 1f;
+        public static float CameraShake = 1f;
+        /// <summary>Apuntar con una pulsación y dejar de apuntar con otra, en vez de mantener el botón.</summary>
+        public static bool AimToggle;
+        public static float HudScale = 1f;
         public static int Hud;
         public static int Crosshair;
         public static bool Hints = true;
@@ -112,6 +122,13 @@ namespace Frente.Game
             Music = PlayerPrefs.GetFloat("volumen_musica", 0.5f);
             Effects = PlayerPrefs.GetFloat("volumen_efectos", 1f);
             Interface = PlayerPrefs.GetFloat("volumen_interfaz", 0.6f);
+            Weapons = PlayerPrefs.GetFloat("volumen_armas", 1f);
+            Vehicles = PlayerPrefs.GetFloat("volumen_vehiculos", 0.8f);
+            Actions = PlayerPrefs.GetFloat("volumen_acciones", 1f);
+            HeadBob = PlayerPrefs.GetFloat("balanceo", 1f);
+            CameraShake = PlayerPrefs.GetFloat("sacudida", 1f);
+            AimToggle = PlayerPrefs.GetInt("apuntar_alternar", 0) == 1;
+            HudScale = PlayerPrefs.GetFloat("escala_interfaz", 1f);
             Hud = PlayerPrefs.GetInt("interfaz", 0);
             Crosshair = PlayerPrefs.GetInt("mira", 0);
             Hints = PlayerPrefs.GetInt("consejos", 1) == 1;
@@ -140,6 +157,9 @@ namespace Frente.Game
             Fov = Mathf.Clamp(Fov, 60f, 100f);
             Sensitivity = Mathf.Clamp(Sensitivity, 0.1f, 4f);
             AimSensitivity = Mathf.Clamp(AimSensitivity, 0.2f, 1.5f);
+            HeadBob = Mathf.Clamp01(HeadBob);
+            CameraShake = Mathf.Clamp01(CameraShake);
+            HudScale = Mathf.Clamp(HudScale, 0.8f, 1.25f);
             Hud = Mathf.Clamp(Hud, 0, HudNames.Length - 1);
             Crosshair = Mathf.Clamp(Crosshair, 0, CrosshairNames.Length - 1);
         }
@@ -164,6 +184,13 @@ namespace Frente.Game
             PlayerPrefs.SetFloat("volumen_musica", Music);
             PlayerPrefs.SetFloat("volumen_efectos", Effects);
             PlayerPrefs.SetFloat("volumen_interfaz", Interface);
+            PlayerPrefs.SetFloat("volumen_armas", Weapons);
+            PlayerPrefs.SetFloat("volumen_vehiculos", Vehicles);
+            PlayerPrefs.SetFloat("volumen_acciones", Actions);
+            PlayerPrefs.SetFloat("balanceo", HeadBob);
+            PlayerPrefs.SetFloat("sacudida", CameraShake);
+            PlayerPrefs.SetInt("apuntar_alternar", AimToggle ? 1 : 0);
+            PlayerPrefs.SetFloat("escala_interfaz", HudScale);
             PlayerPrefs.SetInt("interfaz", Hud);
             PlayerPrefs.SetInt("mira", Crosshair);
             PlayerPrefs.SetInt("consejos", Hints ? 1 : 0);

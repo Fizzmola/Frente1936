@@ -6,7 +6,7 @@ namespace Frente.Game
     /// <summary>Ajustes del juego. Lo comparten el menú principal y el menú de pausa.</summary>
     public static class SettingsPanel
     {
-        private static readonly string[] Tabs = { "Pantalla", "Gráficos", "Controles", "Sonido", "Interfaz", "Idioma" };
+        private static readonly string[] Tabs = { "Pantalla", "Gráficos", "Controles", "Sonido", "Interfaz", "Accesibilidad", "Idioma" };
         private static int tab;
         private static int capturing = -1;
         private static Vector2 scroll;
@@ -16,7 +16,7 @@ namespace Frente.Game
         {
             float x = area.x;
             float w = area.width;
-            float tabWidth = (w - 5f * 6f) / Tabs.Length;
+            float tabWidth = (w - (Tabs.Length - 1) * 6f) / Tabs.Length;
             for (int i = 0; i < Tabs.Length; i++)
             {
                 if (Look.Button(new Rect(x + i * (tabWidth + 6f), area.y, tabWidth, 38f), Tabs[i], tab == i, false, Look.Small))
@@ -121,10 +121,13 @@ namespace Frente.Game
             else if (tab == 3)
             {
                 Prefs.Master = Volume(x, ref y, w, "Volumen general", Prefs.Master, ref changed);
-                Prefs.Effects = Volume(x, ref y, w, "Efectos y combate", Prefs.Effects, ref changed);
-                Prefs.Music = Volume(x, ref y, w, "Música y ambiente", Prefs.Music, ref changed);
+                Prefs.Effects = Volume(x, ref y, w, "Efectos (los tres siguientes)", Prefs.Effects, ref changed);
+                Prefs.Weapons = Volume(x, ref y, w, "   Armas y explosiones", Prefs.Weapons, ref changed);
+                Prefs.Vehicles = Volume(x, ref y, w, "   Vehículos", Prefs.Vehicles, ref changed);
+                Prefs.Actions = Volume(x, ref y, w, "   Pasos, voces y herramientas", Prefs.Actions, ref changed);
+                Prefs.Music = Volume(x, ref y, w, "Ambiente", Prefs.Music, ref changed);
                 Prefs.Interface = Volume(x, ref y, w, "Interfaz", Prefs.Interface, ref changed);
-                Look.Text(new Rect(x, y + 8f, w, 60f), "Aún no hay música compuesta: este control regula el ambiente sonoro del menú y del frente.", Look.Small, Look.Pending);
+                Look.Text(new Rect(x, y + 8f, w, 60f), "Ambiente: viento, pájaros, agua y combate lejano. Aún no hay música compuesta.", Look.Small, Look.Pending);
             }
             else if (tab == 4)
             {
@@ -139,6 +142,22 @@ namespace Frente.Game
                 y += h + gap + 8f;
                 Look.Text(new Rect(x, y, w, 90f), "Completa: todo. Reducida: sin minimapa ni escuadra. Inmersiva: solo lo imprescindible, y el marcador al pulsar la tecla de interfaz (" + Keys.Name(Act.Interface) + ").", Look.Small, Look.PaperDim);
             }
+            else if (tab == 5)
+            {
+                float bob = Look.Slider(new Rect(x, y, w, h), "Balanceo de la vista al andar", Prefs.HeadBob, 0f, 1f, Percent(Prefs.HeadBob));
+                if (Mathf.Abs(bob - Prefs.HeadBob) > 0.001f) { Prefs.HeadBob = bob; changed = true; }
+                y += h + gap;
+                float shake = Look.Slider(new Rect(x, y, w, h), "Temblor por explosiones", Prefs.CameraShake, 0f, 1f, Percent(Prefs.CameraShake));
+                if (Mathf.Abs(shake - Prefs.CameraShake) > 0.001f) { Prefs.CameraShake = shake; changed = true; }
+                y += h + gap;
+                float size = Look.Slider(new Rect(x, y, w, h), "Tamaño de la interfaz en combate", Prefs.HudScale, 0.8f, 1.25f, Percent(Prefs.HudScale));
+                if (Mathf.Abs(size - Prefs.HudScale) > 0.001f) { Prefs.HudScale = Mathf.Round(size * 20f) / 20f; changed = true; }
+                y += h + gap;
+                bool toggle = Look.Toggle(new Rect(x, y, w, h), "Apuntar sin mantener el botón", Prefs.AimToggle);
+                if (toggle != Prefs.AimToggle) { Prefs.AimToggle = toggle; changed = true; }
+                y += h + gap + 8f;
+                Look.Text(new Rect(x, y, w, 90f), "Los bandos van en violeta y ámbar, que se distinguen con las formas habituales de daltonismo. La sensibilidad, el campo de visión y todas las teclas se cambian en Pantalla y Controles.", Look.Small, Look.PaperDim);
+            }
             else
             {
                 Look.Stepper(new Rect(x, y, w, h), "Idioma", Prefs.Languages[0]);
@@ -150,6 +169,8 @@ namespace Frente.Game
                 Prefs.Apply();
             }
         }
+
+        private static string Percent(float v) { return (int)(v * 100f + 0.5f) + " %"; }
 
         private static float Volume(float x, ref float y, float w, string label, float value, ref bool changed)
         {

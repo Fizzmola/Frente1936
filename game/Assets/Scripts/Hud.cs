@@ -333,10 +333,13 @@ namespace Frente.Game
         {
             if (session.Sim == null || session.InMenu) return;
             Look.Styles();
-            scale = Screen.height / 900f;
+            // El tamaño elegido vale para el combate; los mapas y paneles a pantalla completa van siempre al suyo.
+            bool panels = session.AwaitingDeploy || input.Busy || session.Paused || session.Sim.Finished || (session.Seat != null && session.Seat.SoldierId < 0);
+            float zoom = panels ? 1f : Prefs.HudScale;
+            scale = Screen.height / 900f * zoom;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             width = Screen.width / scale;
-            height = 900f;
+            height = 900f / zoom;
             bool waiting = session.Seat != null && session.Seat.SoldierId < 0 && rig.Mode != ViewMode.Free && !session.Sim.Finished;
             contextHint = null;
             contextHintGeneric = false;

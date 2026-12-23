@@ -12,6 +12,30 @@ namespace Frente.Game
     {
         private const int Voices = 32;
 
+        /// <summary>Grupo de volumen de un sonido. Raw: ya viene con el suyo aplicado (pájaros).</summary>
+        private enum Bus { Weapons, Actions, Vehicles, Interface, Raw }
+
+        private static float Level(Bus bus)
+        {
+            if (bus == Bus.Raw) return 1f;
+            if (bus == Bus.Interface) return Prefs.Interface;
+            return Prefs.Effects * (bus == Bus.Weapons ? Prefs.Weapons : bus == Bus.Vehicles ? Prefs.Vehicles : Prefs.Actions);
+        }
+
+        /// <summary>Prioridad de la voz que suena: un paso nunca corta un disparo cercano ni una explosión.</summary>
+        private readonly int[] rank = new int[Voices];
+        private readonly float[] since = new float[Voices];
+        private AudioLowPassFilter[] muffle;
+        private AudioSource shots;
+        private AudioSource water;
+        private AudioClip[] soil, stone, floor;
+        private float[] strides = new float[0];
+        private float nextNearStep;
+        private float lastShotHeard = -100f;
+        /// <summary>Quien escucha está bajo techo (se mira cuatro veces por segundo).</summary>
+        private bool indoors;
+        private float nextRoomCheck;
+
         private GameSession session;
         private CameraRig rig;
         private AudioSource[] pool;
@@ -45,7 +69,6 @@ namespace Frente.Game
         private AudioClip confirm;
         private AudioClip pain;
         private AudioClip signal;
-        private AudioClip step;
         private AudioClip snap;
         private AudioClip echo;
         private AudioClip blast;
@@ -74,6 +97,7 @@ namespace Frente.Game
             public float When;
             public float Volume;
             public bool Own;
+            public Bus Bus;
             /// <summary>Eco de las lomas: fuente propia, para cambiar de tono sin tocar los sonidos del jugador.</summary>
             public bool Hills;
             // F03-039: mecánica de un soldado. Suena en el tick de la animación, en su posición de ese momento,
@@ -151,7 +175,10 @@ namespace Frente.Game
             leverFar = Recorded("LeverFar");
             shellIn = Resources.Load<AudioClip>("Audio/Weapons/ShellIn");
             bolt = Synth.Noise("Cerrojo", 0.09f, 60f, 0.7f, 900f, 4);
-            step = Synth.Noise("Paso", 0.1f, 45f, 0.07f, 60f, 5);
+            // Pasos según lo que se pisa: tierra sorda, piedra seca y suelo de casa, dos tomas de cada uno.
+            soil = new[] { Synth.Noise("Paso en tierra", 0.1f, 45f, 0.07f, 60f, 5), Synth.Noise("Paso en tierra 2", 0.11f, 40f, 0.09f, 54f, 65) };
+            stone = new[] { Synth.Noise("Paso en piedra", 0.09f, 58f, 0.3f, 98f, 66), Synth.Noise("Paso en piedra 2", 0.09f, 62f, 0.26f, 108f, 67) };
+            floor = new[] { Synth.Noise("Paso en casa", 0.13f, 34f, 0.14f, 122f, 68), Synth.Noise("Paso en casa 2", 0.13f, 36f, 0.12f, 134f, 69) };
             pain = Synth.Noise("Impacto", 0.2f, 24f, 0.06f, 55f, 6);
             snap = Synth.Noise("Chasquido", 0.05f, 90f, 0.9f, 2500f, 7);
             echo = Synth.Noise("Eco", 1.4f, 3.2f, 0.03f, 40f, 9);
@@ -173,6 +200,7 @@ namespace Frente.Game
             confirm = Synth.Tone("Acierto", 0.07f, 1250f, 1250f, 0.35f);
             signal = Synth.Tone("Aviso", 0.7f, 440f, 660f, 0.35f);
             pool = new AudioSource[Voices];
+            muffle = new AudioLowPassFilter[Voices];
             for (int i = 0; i < Voices; i++)
             {
                 GameObject holder = new GameObject("Voz " + i);
@@ -184,14 +212,21 @@ namespace Frente.Game
                 pool[i].minDistance = 6f;
                 pool[i].maxDistance = 400f;
                 pool[i].dopplerLevel = 0f;
+                muffle[i] = holder.AddComponent<AudioLowPassFilter>();
+                muffle[i].enabled = false;
             }
             own = gameObject.AddComponent<AudioSource>();
             own.playOnAwake = false;
             own.spatialBlend = 0f;
+            // El arma propia va por su fuente para llevar su tono sin cambiar el de los demás sonidos del jugador.
+            shots = gameObject.AddComponent<AudioSource>();
+            shots.playOnAwake = false;
+            shots.spatialBlend = 0f;
             wind = gameObject.AddComponent<AudioSource>();
-            wind.clip = Synth.Wind("Viento", 8f);
+            wind.clip = Synth.Wind("Viento", 23f);
             wind.loop = true;
             wind.spatialBlend = 0f;
+            wind.volume = 0f;
             wind.Play();
             flameLoop = Synth.Fire("Chorro de llamas", 2f, 0.16f, 0f);
             fireLoop = Synth.Fire("Fuego", 3f, 0.05f, 1f);
@@ -200,6 +235,10 @@ namespace Frente.Game
             shellBlast = Synth.Noise("Explosión de mortero", 2.6f, 2.0f, 0.14f, 36f, 52);
             jetVoice = LoopVoice("Lanzallamas", flameLoop);
             fireVoice = LoopVoice("Fuego", fireLoop);
+            water = LoopVoice("Agua", Synth.Water("Agua", 7f));
+            water.minDistance = 3f;
+            water.maxDistance = 45f;
+            water.rolloffMode = AudioRolloffMode.Linear;
             Trace = PlayerPrefs.GetInt(TraceKey, 0) == 1;
             hills = gameObject.AddComponent<AudioSource>();
             hills.spatialBlend = 0f;
@@ -229,7 +268,7 @@ namespace Frente.Game
         private void UpdateFireSound()
         {
             bool live = session.Sim != null && !session.Paused && !session.InMenu;
-            Loop(jetVoice, live && Time.time < jetUntil ? 1f : 0f, 14f);
+            Loop(jetVoice, live && Time.time < jetUntil ? Level(Bus.Weapons) : 0f, 14f);
             float best = float.MaxValue;
             if (live)
             {
@@ -243,12 +282,40 @@ namespace Frente.Game
                     fireVoice.transform.position = at;
                 }
             }
-            Loop(fireVoice, best < 90f ? 0.7f : 0f, 3f);
+            Loop(fireVoice, best < 90f ? 0.7f * Level(Bus.Weapons) : 0f, 3f);
+        }
+
+        /// <summary>El agua se oye solo junto al arroyo o la acequia, desde el punto más cercano del cauce.</summary>
+        private void UpdateWater()
+        {
+            float best = float.MaxValue;
+            if (session.Sim != null && !session.Paused && !session.InMenu && !session.AwaitingDeploy)
+            {
+                Vector3 ear = rig.CameraPosition;
+                double x = ear.x, y = session.Sim.World.Height - ear.z;
+                foreach (Obstacle o in session.Scenario.Pieces)
+                {
+                    if (!o.Water) continue;
+                    double px = System.Math.Max(o.X0, System.Math.Min(o.X1, x)), py = System.Math.Max(o.Y0, System.Math.Min(o.Y1, y));
+                    float d = (float)System.Math.Sqrt((px - x) * (px - x) + (py - y) * (py - y));
+                    if (d >= best) continue;
+                    best = d;
+                    water.transform.position = session.ToWorld(px, py);
+                }
+            }
+            Loop(water, best < 45f ? Prefs.Music * (indoors ? 0.25f : 0.8f) : 0f, 0.8f);
+        }
+
+        private bool RoofOver(Vector3 at)
+        {
+            World world = session.Sim.World;
+            double x = at.x, y = world.Height - at.z;
+            return x > 0.0 && y > 0.0 && x < world.Width && y < world.Height && world.Covered(x, y);
         }
 
         private static void Loop(AudioSource a, float wanted, float speed)
         {
-            a.volume = Mathf.MoveTowards(a.volume, wanted * Prefs.Effects, Time.deltaTime * speed);
+            a.volume = Mathf.MoveTowards(a.volume, wanted, Time.deltaTime * speed);
             if (a.volume > 0.001f)
             {
                 if (!a.isPlaying) a.Play();
@@ -343,22 +410,61 @@ namespace Frente.Game
             return l.ReloadEnd > 0 ? who.ReloadUntil == l.ReloadEnd : who.ReloadUntil == 0;
         }
 
-        private void At(AudioClip clip, Vector3 position, float volume)
+        /// <summary>
+        /// Sonido en un punto. Usa una voz libre; si no hay, la más antigua de prioridad igual o menor, y si todas valen
+        /// más, no suena. Antes se cortaba siempre la más antigua, aunque fuera una explosión y lo nuevo, un paso lejano.
+        /// </summary>
+        private void At(AudioClip clip, Vector3 position, float volume, Bus bus = Bus.Weapons, int priority = 2, float tone = 1f)
         {
+            int chosen = -1;
+            for (int k = 0; k < pool.Length && chosen < 0; k++)
+            {
+                int i = (next + k) % pool.Length;
+                if (!pool[i].isPlaying) chosen = i;
+            }
+            if (chosen < 0)
+            {
+                for (int i = 0; i < pool.Length; i++)
+                {
+                    if (rank[i] > priority) continue;
+                    if (chosen < 0 || rank[i] < rank[chosen] || (rank[i] == rank[chosen] && since[i] < since[chosen])) chosen = i;
+                }
+                if (chosen < 0) return;
+            }
             Note(clip);
-            AudioSource voice = pool[next];
-            next = (next + 1) % pool.Length;
+            next = (chosen + 1) % pool.Length;
+            rank[chosen] = priority;
+            since[chosen] = Time.time;
+            AudioSource voice = pool[chosen];
             voice.transform.position = position;
-            voice.pitch = 0.93f + (next % 5) * 0.035f;
+            voice.pitch = (0.95f + (next % 5) * 0.025f) * tone;
             voice.clip = clip;
-            voice.volume = volume * Prefs.Effects;
+            voice.volume = Mathf.Min(1f, volume) * Level(bus);
+            // De lejos se pierden los agudos, y con un muro por medio queda el golpe sordo.
+            float away = Vector3.Distance(position, rig.CameraPosition);
+            float cut = Mathf.Lerp(14000f, 3200f, Mathf.Clamp01((away - 50f) / 200f));
+            bool under = session.Sim != null && RoofOver(position);
+            if (under != indoors || (under && away > 14f)) cut = Mathf.Min(cut, away < 3f ? 9000f : 1900f);
+            muffle[chosen].enabled = cut < 13500f;
+            muffle[chosen].cutoffFrequency = cut;
             voice.Play();
         }
 
-        private void Own(AudioClip clip, float volume)
+        private void Own(AudioClip clip, float volume, Bus bus = Bus.Weapons)
         {
             Note(clip);
-            own.PlayOneShot(clip, volume * Prefs.Effects);
+            own.PlayOneShot(clip, volume * Level(bus));
+        }
+
+        /// <summary>
+        /// Tono propio de cada arma: las que más patean suenan más graves, y dentro de una familia cada una se aparta un
+        /// poco. Con diez grabaciones, las 28 armas dejan de sonar igual que su vecina.
+        /// </summary>
+        private static float ToneOf(Weapon gun)
+        {
+            int mark = 0;
+            foreach (char c in gun.Name) mark = (mark * 31 + c) % 9973;
+            return Mathf.Lerp(1.06f, 0.86f, Mathf.Clamp01((float)gun.KickUp / 6f)) + (mark % 7 - 3) * 0.012f;
         }
 
         /// <summary>Eco en las lomas de un disparo o una explosión, espaciado y con otro tono cada vez.</summary>
@@ -394,7 +500,7 @@ namespace Frente.Game
             int me = rig.Subject();
             if (e.Type == GameEvent.SectorChange || e.Type == GameEvent.PhaseChange || e.Type == GameEvent.Secured)
             {
-                Own(signal, 0.6f);
+                Own(signal, 0.6f, Bus.Interface);
                 return;
             }
             float scale = 1f;
@@ -404,7 +510,8 @@ namespace Frente.Game
                 // vez, un trueno propio amortiguado si está cerca de quien escucha.
                 Vector3 burst = session.ToWorld(e.X, e.Y) + Vector3.up * 0.5f;
                 bool shell = e.B == 1;
-                At(shell ? shellBlast : blast, burst, 2.2f * scale);
+                At(shell ? shellBlast : blast, burst, 1f, Bus.Weapons, 4);
+                lastShotHeard = Time.time;
                 float away = me >= 0 ? Vector3.Distance(burst, session.PositionOf(me)) : 60f;
                 float near = shell ? 80f : 40f;
                 if (away < near) Own(shell ? shellBlast : blast, (shell ? 0.8f : 0.5f) * (1f - away / near));
@@ -426,8 +533,8 @@ namespace Frente.Game
             {
                 // Portezuela al subir o bajar: sonido propio si eres tú, 3D en el camión si no.
                 Vector3 truck = session.ToWorld(e.X, e.Y) + Vector3.up;
-                if (e.A == me) Own(door, 0.8f);
-                else At(door, truck, 0.7f * scale);
+                if (e.A == me) Own(door, 0.8f, Bus.Vehicles);
+                else At(door, truck, 0.7f * scale, Bus.Vehicles, 1);
                 return;
             }
             Soldier who = session.Sim.Soldiers[e.A];
@@ -440,7 +547,7 @@ namespace Frente.Game
             if (e.Type == GameEvent.MortarFired)
             {
                 if (e.A == me) Own(mortarShot, 1f);
-                else At(mortarShot, session.ToWorld(who.X, who.Y) + Vector3.up, 1.4f * scale);
+                else At(mortarShot, session.ToWorld(who.X, who.Y) + Vector3.up, 1f, Bus.Weapons, 3);
                 // El silbido acaba justo cuando el proyectil llega al suelo.
                 float flight = (e.B - e.Tick) / (float)Simulation.TicksPerSecond;
                 later.Add(new Later { Clip = whistle, At = session.ToWorld(e.X, e.Y) + Vector3.up * 3f, When = Time.time + Mathf.Max(0f, flight - 1.45f), Volume = 0.8f * scale });
@@ -464,7 +571,7 @@ namespace Frente.Game
             {
                 // F03-033: clic de funda o correa; el del propio jugador suena a su lado, el de otro apenas se oye.
                 if (e.A == me) Own(holster, 0.7f);
-                else At(holster, session.ToWorld(who.X, who.Y) + Vector3.up, 0.3f * scale);
+                else At(holster, session.ToWorld(who.X, who.Y) + Vector3.up, 0.3f * scale, Bus.Weapons, 0);
                 return;
             }
             if (e.Type == GameEvent.Shot)
@@ -507,8 +614,15 @@ namespace Frente.Game
                 else if (clip == heavy || clip == zb) clip = ShotTake(lmgNear, lmgFar, clip, close, e.Tick);
                 else if (clip == pistolShot) clip = ShotTake(pistolNear, pistolFar, pistolShot, close, e.Tick);
                 // Tu disparo, delante de todo y sin espacializar.
-                if (e.A == me) Own(clip, 1f);
-                else At(clip, at, scale);
+                float tone = ToneOf(gun);
+                if (e.A == me)
+                {
+                    Note(clip);
+                    shots.pitch = tone;
+                    shots.PlayOneShot(clip, Level(Bus.Weapons));
+                }
+                else At(clip, at, scale, Bus.Weapons, heard < NearShot ? 3 : heard > FarShot ? 1 : 2, tone);
+                if (heard < 120f) lastShotHeard = Time.time;
                 int cadence = gun.PlayerIntervalTicks > 0 && e.A == me ? gun.PlayerIntervalTicks : gun.IntervalTicks;
                 bool handCycled = !gun.Automatic() && cadence >= 10 && gun.Pellets <= 1 || gun.Name.Contains("corredera");
                 if (!handCycled) alternative = false;
@@ -550,13 +664,13 @@ namespace Frente.Game
             else if (e.Type == GameEvent.Bandaged)
             {
                 // Tela y venda: más suave que un golpe, a la altura del herido.
-                if (e.A == me) Own(wrap, 0.6f);
-                else At(wrap, session.ToWorld(who.X, who.Y) + Vector3.up, 0.5f * scale);
+                if (e.A == me) Own(wrap, 0.6f, Bus.Actions);
+                else At(wrap, session.ToWorld(who.X, who.Y) + Vector3.up, 0.5f * scale, Bus.Actions, 1);
             }
             else if (e.Type == GameEvent.Hit)
             {
-                if (e.B == me) Own(confirm, 0.7f);
-                if (e.A == me) Own(pain, 1f);
+                if (e.B == me) Own(confirm, 0.7f, Bus.Interface);
+                if (e.A == me) Own(pain, 1f, Bus.Actions);
             }
         }
 
@@ -566,20 +680,20 @@ namespace Frente.Game
             Vector3 at = session.ToWorld(e.X, e.Y) + Vector3.up * 1f;
             if (e.Type == GameEvent.BarricadeHit)
             {
-                At(woodHit, at, 1.2f * scale);
-                if (later.Count < 24) later.Add(new Later { Clip = woodCrack, At = at, When = Time.time + 0.06f, Volume = 0.5f * scale });
+                At(woodHit, at, 1f * scale, Bus.Actions);
+                if (later.Count < 24) later.Add(new Later { Clip = woodCrack, At = at, When = Time.time + 0.06f, Bus = Bus.Actions, Volume = 0.5f * scale });
             }
             else if (e.Type == GameEvent.BarricadeBroken)
             {
-                At(woodCollapse, at, 1.8f * scale);
-                At(woodHit, at, 1.5f * scale);
-                for (int i = 0; i < 4 && later.Count < 24; i++) later.Add(new Later { Clip = woodCrack, At = at, When = Time.time + 0.05f + i * 0.09f, Volume = 0.8f * scale });
-                if (later.Count < 24) later.Add(new Later { Clip = woodHit, At = at, When = Time.time + 0.55f, Volume = 0.7f * scale });
+                At(woodCollapse, at, 1f * scale, Bus.Actions);
+                At(woodHit, at, 1f * scale, Bus.Actions);
+                for (int i = 0; i < 4 && later.Count < 24; i++) later.Add(new Later { Clip = woodCrack, At = at, When = Time.time + 0.05f + i * 0.09f, Bus = Bus.Actions, Volume = 0.8f * scale });
+                if (later.Count < 24) later.Add(new Later { Clip = woodHit, At = at, When = Time.time + 0.55f, Bus = Bus.Actions, Volume = 0.7f * scale });
             }
             else
             {
-                At(woodDrag, at, 0.7f * scale);
-                for (int i = 0; i < 3 && later.Count < 24; i++) later.Add(new Later { Clip = woodHit, At = at, When = Time.time + 0.3f + i * 0.28f, Volume = 0.8f * scale });
+                At(woodDrag, at, 0.7f * scale, Bus.Actions);
+                for (int i = 0; i < 3 && later.Count < 24; i++) later.Add(new Later { Clip = woodHit, At = at, When = Time.time + 0.3f + i * 0.28f, Bus = Bus.Actions, Volume = 0.8f * scale });
             }
         }
 
@@ -629,14 +743,19 @@ namespace Frente.Game
                 a.transform.position = at + Vector3.up;
                 float speed = Mathf.Clamp01((float)(System.Math.Abs(v.Speed) / Vehicle.MaxSpeed));
                 a.pitch = Mathf.Lerp(0.8f, 2.1f, speed);
-                a.volume = Mathf.Lerp(0.3f, 0.55f, speed) * Prefs.Effects;
+                a.volume = Mathf.Lerp(0.3f, 0.55f, speed) * Level(Bus.Vehicles);
                 if (!a.isPlaying) a.Play();
             }
         }
 
         private void Update()
         {
-            wind.volume = Prefs.Music * (session.InMenu ? 0.55f : 0.35f);
+            if (Time.unscaledTime > nextRoomCheck)
+            {
+                nextRoomCheck = Time.unscaledTime + 0.25f;
+                indoors = session.Sim != null && !session.InMenu && rig.Mode != ViewMode.Free && RoofOver(rig.CameraPosition);
+            }
+            wind.volume = Mathf.MoveTowards(wind.volume, Prefs.Music * (session.InMenu ? 0.45f : indoors ? 0.1f : 0.32f), Time.unscaledDeltaTime * 0.6f);
             WriteTrace();
             float now = session.Sim == null ? 0f : session.Sim.Tick + session.Blend;
             for (int i = later.Count - 1; i >= 0; i--)
@@ -650,7 +769,7 @@ namespace Frente.Game
                     if (!StillDue(l)) continue;
                     Soldier who = l.Sim.Soldiers[l.Soldier];
                     if (l.Soldier == rig.Subject()) Own(l.Clip, l.Volume);
-                    else At(l.Clip, session.ToWorld(who.X, who.Y) + Vector3.up, l.Volume);
+                    else At(l.Clip, session.ToWorld(who.X, who.Y) + Vector3.up, l.Volume, Bus.Weapons, 1);
                     continue;
                 }
                 if (Time.time < l.When) continue;
@@ -658,32 +777,76 @@ namespace Frente.Game
                 {
                     Note(l.Clip);
                     hills.pitch = Random.Range(0.8f, 1.15f);
-                    hills.PlayOneShot(l.Clip, l.Volume * Prefs.Effects);
+                    hills.PlayOneShot(l.Clip, l.Volume * Level(Bus.Weapons) * (indoors ? 0.4f : 1f));
                 }
-                else if (l.Own) Own(l.Clip, l.Volume);
-                else At(l.Clip, l.At, l.Volume);
+                else if (l.Own) Own(l.Clip, l.Volume, l.Bus);
+                else At(l.Clip, l.At, l.Volume, l.Bus);
                 later.RemoveAt(i);
             }
             if (Time.unscaledTime > nextChirp)
             {
                 // Pájaros en los olivos, solo cuando la batalla deja oírlos.
-                nextChirp = Time.unscaledTime + Random.Range(2.5f, 9f);
-                int burst = Random.Range(1, 4);
-                for (int i = 0; i < burst; i++) later.Add(new Later { Clip = i % 2 == 0 ? chirp : chirp2, When = Time.time + i * 0.14f, Volume = Prefs.Music * 0.25f, Own = true });
+                nextChirp = Time.unscaledTime + Random.Range(6f, 20f);
+                // Tras los tiros callan un buen rato, y dentro de casa no se oyen.
+                int burst = indoors || Time.time - lastShotHeard < 12f || (session.Sim != null && session.Paused) ? 0 : Random.Range(1, 4);
+                for (int i = 0; i < burst; i++) later.Add(new Later { Clip = i % 2 == 0 ? chirp : chirp2, When = Time.time + i * 0.14f, Volume = Prefs.Music * 0.2f, Own = true, Bus = Bus.Raw });
             }
             UpdateEngines();
             UpdateFireSound();
+            UpdateWater();
+            NearSteps();
             if (session.Sim == null || session.Paused || session.InMenu) return;
             int me = rig.Subject();
             if (me < 0 || rig.Mode == ViewMode.Free) return;
             Soldier s = session.Sim.Soldiers[me];
             // Montado no hay pasos: suena el motor.
             if (s.Riding >= 0) return;
+            // En el aire no se pisa; al caer suena la caída.
+            bool up = session.Sim.Airborne(s);
+            if (airborne && !up) Own(StepOn(s, 0), 0.6f, Bus.Actions);
+            airborne = up;
+            if (up) return;
             stride += (float)s.Speed * Time.deltaTime;
             if (stride < (s.Prone ? 0.8f : 1.7f)) return;
             stride = 0f;
             // Agachado o tumbado se pisa más suave que andando; corriendo, más fuerte.
-            Own(step, s.Speed > 4.0 ? 0.45f : s.Prone ? 0.12f : s.Crouched ? 0.18f : 0.3f);
+            Own(StepOn(s, ++steps), s.Speed > 4.0 ? 0.45f : s.Prone ? 0.12f : s.Crouched ? 0.18f : 0.3f, Bus.Actions);
+        }
+
+        private bool airborne;
+        private int steps;
+
+        /// <summary>Suelo de una casa, calle o plaza empedrada, o campo.</summary>
+        private AudioClip StepOn(Soldier s, int take)
+        {
+            World world = session.Sim.World;
+            AudioClip[] takes = s.Prone ? soil : world.Covered(s.X, s.Y) ? floor : world.IsStreet(world.CellAt(s.X, s.Y)) ? stone : soil;
+            return takes[take & 1];
+        }
+
+        /// <summary>
+        /// Pasos de quien anda cerca (16 m), amigo o enemigo: sirven para oír venir a alguien. Como mucho uno cada 70 ms,
+        /// agachado casi no se oye y tumbado no se oye.
+        /// </summary>
+        private void NearSteps()
+        {
+            if (session.Sim == null || session.Paused || session.InMenu || session.AwaitingDeploy || session.Sim.Finished) return;
+            Soldier[] all = session.Sim.Soldiers;
+            if (strides.Length != all.Length) strides = new float[all.Length];
+            Vector3 ear = rig.CameraPosition;
+            int me = rig.Subject();
+            double x = ear.x, y = session.Sim.World.Height - ear.z;
+            foreach (Soldier s in all)
+            {
+                if (s.Id == me || !s.Alive || s.Riding >= 0 || s.Prone || s.Speed < 0.6) continue;
+                double dx = s.X - x, dy = s.Y - y;
+                if (dx * dx + dy * dy > 256.0) continue;
+                strides[s.Id] += (float)s.Speed * Time.deltaTime;
+                if (strides[s.Id] < 1.7f || Time.time < nextNearStep) continue;
+                strides[s.Id] = 0f;
+                nextNearStep = Time.time + 0.07f;
+                At(StepOn(s, s.Id + (int)(Time.time * 3f)), session.ToWorld(s.X, s.Y), s.Speed > 4.0 ? 0.5f : s.Crouched ? 0.1f : 0.28f, Bus.Actions, 0);
+            }
         }
     }
 }

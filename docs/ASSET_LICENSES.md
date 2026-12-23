@@ -147,24 +147,26 @@ Archivos en `game/Assets/Resources/` junto a `FieldPropsPalette.png`. Coste 0 �
 |---|---|---|
 | `RifleNear1.wav` | 1,4 s | `160408c741d40b225d46539ae1a2090e5b79a9cb0bff1655c7b70328f72865ff` |
 | `RifleNear2.wav` | 1,4 s | `d925c2baa768313666685080754f1137727fb09c5cb9f60b9f65f329ecc0daf2` |
-| `RifleFar1.wav` | 1,6 s | `44a6613c2c6cb3accbcd4a7872e0e770fb01ef24bade8110517eadc766738368` |
+| `RifleFar1.wav` | 1,6 s | `63bc88a914cb4f2654b0579fe5df15a05dfc138048bed7823c23b1bc5582abeb` |
 | `RifleFar2.wav` | 1,6 s | `9e089af4d133de7b92679e5a7c5349fffa157be110a857f285699216d7aacae2` |
 | `SmgNear1.wav` | 0,55 s | `48a458ff05a959f87b704c17dd0f4b7072052c8c8b86ac848bb4d55618db705e` |
 | `SmgNear2.wav` | 0,55 s | `0454296708a56d7b03560dd6e19561e94e4e8019d923c6c548c8b871c35c912a` |
 | `SmgFar1.wav` | 0,75 s | `1075ec2cceb0d716e99d4d4279878bc45c2e65fdb088cf183e2abfadece031bc` |
 | `SmgFar2.wav` | 0,75 s | `bfd9affffdeb41fa605e70267696ffc8055fa51005d62ecc0a6cd8c8b27e545a` |
-| `CarbineNear1.wav` | 1,3 s | `089fdd9207b9d214c2dce6f2c0bfbd09368bc0d5713ac7b1f803ccc5db9fe5e2` |
+| `CarbineNear1.wav` | 1,3 s | `d3acf7391a9f51698b079125ee745efd031555ce79929fee7a81ce2a9d4e2923` |
 | `CarbineNear2.wav` | 1,3 s | `18d70e0004e285e704534d71cc27715f4c04ec0d56b45a58e1517b57d801a194` |
 | `CarbineFar1.wav` | 1,5 s | `3b22563b539b6920caf24d5714bd3cca439e9d73a853136cad1ed9ebc1e357d7` |
-| `CarbineFar2.wav` | 1,5 s | `e5765d2635b28d0c45b56a1cfc1d465bb446b42ad651035693176d36f0eba578` |
+| `CarbineFar2.wav` | 1,5 s | `dfd45bb862ae5d71e9960a2d1c2fcab8b4692969a3017652470bf776cfa63003` |
 | `LmgNear1.wav` | 0,7 s | `2e1578781ae606fa8c3dd4a0f1864396a80d759cdcae33756a0f765a60cd16a3` |
 | `LmgNear2.wav` | 0,7 s | `53192260b4397b5b4e5579217d8ae580a1e4173edd9cb51238c4167c3919d0d9` |
 | `LmgFar1.wav` | 0,9 s | `355c58d1ab7e09fc0af466bb9f49e0cb6746ba569ffbcbbcd93d0d4de907b0cc` |
 | `LmgFar2.wav` | 0,9 s | `7ccf224e3d2b2a68e881868bc395719b62e70d8f846b8763cfdf22df257a1231` |
 | `PistolNear1.wav` | 0,8 s | `2d4e809617a1f76efe026c9fd261ef2e9de7ac2b4a613aa36d64496a4118c5d6` |
 | `PistolNear2.wav` | 0,8 s | `ef43aaa3f2fad9c0f7be25af4375e133ba77f24515974aa07690ebbeee444f51` |
-| `PistolFar1.wav` | 0,9 s | `ebb7b833099be2eff26fcea4bff15a866cadb5302dc5b6147e8d133ecb71b1c5` |
+| `PistolFar1.wav` | 0,9 s | `8e40c32ade8c69a4acd7c9b65a48c0b5017590ace7e2f8925bcfa5a29bcb81f4` |
 | `PistolFar2.wav` | 0,9 s | `49c4a8d51c9cc104ceaa1aa2200ad30e7e0c52bdc0e66ff9a87cd31bd9455397` |
+
+Modificación del 2026-12-23 (bloque 3): en `CarbineFar2`, `CarbineNear1`, `RifleFar1`, `PistolFar1`, `ShotgunFar1` y `ShotgunFar2` se ha atenuado la cola tras el disparo, porque traía un segundo golpe audible como un disparo repetido. Mismo origen y licencia (CC0); los hash de las tablas son los de los archivos modificados.
 
 - **Reproducción:** `py -3 -I tools/importar_disparos.py "<carpeta Prepared SFX Library>" game/Assets/Resources/Audio/Weapons`. Usa solo la biblioteca estándar y produce los mismos SHA-256.
 - **Uso:** todas las armas, tanto del jugador como de los bots. Si falta alguna pareja de archivos, suena la síntesis de `BattleAudio`. Mezcla y volumen pendientes de revisión en Unity.

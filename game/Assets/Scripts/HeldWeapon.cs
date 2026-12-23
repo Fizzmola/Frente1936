@@ -73,6 +73,12 @@ namespace Frente.Game
         private float lastShotSeen = -1f;
         private int shotsSeen;
         private float throwAt = -10f;
+        private float stepBlend;     // balanceo al andar: entra y sale poco a poco
+        private float crowd;         // 0..1: hay una pared delante y el arma se recoge
+        private float dip;           // el arma baja un instante al caer o al agacharse
+        private float dipVel;
+        private bool wasAirborne;
+        private int lastStance;
         private const float ThrowSeconds = 0.5f;
 
         /// <summary>P2-05: el arma en primera persona está a la vista y dibuja su propio fogonazo.</summary>
@@ -249,10 +255,11 @@ namespace Frente.Game
             bool aiming = rig.Aiming && reload < 0f;
             bool running = me.Speed > 4.2 && !aiming;
             // F03-040: encarar depende del peso del arma (pistola 0,11 s; fusil 0,15 s; escopeta y ametrallador 0,2 s).
-            aimBlend = Mathf.MoveTowards(aimBlend, aiming ? 1f : 0f, dt * AimSpeed(g.Model));
+            aimBlend = Mathf.MoveTowards(aimBlend, aiming ? 1f : 0f, dt * AimSpeed(g.Model) * (1f - 0.35f * Heft(me.Weapon)));
             runBlend = Mathf.MoveTowards(runBlend, running ? 1f : 0f, dt * 5f);
             // Muelle crítico algo blando: sube en 30-40 ms y vuelve en unos 150 ms con un rebote pequeño.
-            float stiffness = 260f, damping = 2f * Mathf.Sqrt(stiffness) * 0.72f;
+            // Un arma pesada empuja despacio y tarda en volver; una ligera da un golpe corto y seco.
+            float stiffness = Mathf.Lerp(330f, 170f, Heft(me.Weapon)), damping = 2f * Mathf.Sqrt(stiffness) * 0.72f;
             for (float left = dt; left > 0f; left -= 0.008f)
             {
                 float h = Mathf.Min(0.008f, left);
@@ -260,7 +267,7 @@ namespace Frente.Game
                 kick += kickVel * h;
             }
             if (Time.time - lastShotAt > 0.2f) climb = Mathf.MoveTowards(climb, 0f, dt * 6f);
-            sway += (float)me.Speed * dt * (running ? 2.6f : 3.1f);
+            sway += (float)me.Speed * dt * (running ? 2.6f : 3.1f) * (1.08f - 0.2f * Heft(me.Weapon));
             lag = Vector2.Lerp(lag, new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")), dt * 8f);
 
             // Con el arma al hombro, el alza queda delante del ojo; de cadera, abajo a la derecha.
@@ -284,17 +291,34 @@ namespace Frente.Game
             // Sacar o guardar: baja del todo a mitad del gesto y vuelve a subir con el arma nueva.
             if (drawing) rest += new Vector3(0.03f, -0.42f * Mathf.Sin(draw * Mathf.PI), 0.03f * Mathf.Sin(draw * Mathf.PI));
             offset = Vector3.Lerp(offset, rest, dt * 14f);
-            float step = me.Speed > 0.5 ? 1f : 0f;
-            float amount = aiming ? 0.15f : running ? 1.6f : 1f;
+            bool airborne = session.Sim.Airborne(me);
+            stepBlend = Mathf.MoveTowards(stepBlend, me.Speed > 0.5 && !airborne ? Mathf.Clamp01((float)me.Speed / 2.5f) : 0f, dt * 5f);
+            // Caer tras un salto y cambiar de postura mueven los brazos: antes el arma iba clavada a la vista.
+            int stance = me.Prone ? 2 : me.Crouched ? 1 : 0;
+            if (wasAirborne && !airborne) dipVel -= 0.9f;
+            else if (!wasAirborne && airborne) dipVel += 0.35f;
+            if (stance != lastStance) dipVel -= stance > lastStance ? 0.35f : -0.25f;
+            wasAirborne = airborne;
+            lastStance = stance;
+            for (float left = dt; left > 0f; left -= 0.008f)
+            {
+                float h = Mathf.Min(0.008f, left);
+                dipVel += (-120f * dip - 15f * dipVel) * h;
+                dip += dipVel * h;
+            }
+            crowd = Mathf.MoveTowards(crowd, WallAhead(me, g), dt * 5f);
+            float step = stepBlend * Mathf.Lerp(0.35f, 1f, Prefs.HeadBob);
+            float amount = (aiming ? 0.15f : running ? 1.6f : 1f) * (0.85f + 0.5f * Heft(me.Weapon));
             Vector3 bob = new Vector3(Mathf.Sin(sway) * 0.012f, -Mathf.Abs(Mathf.Cos(sway)) * 0.01f, 0f) * amount * step;
             // Respiración: un vaivén muy leve que el apuntado reduce.
             float breath = Mathf.Sin(Time.time * 1.6f) * (aiming ? 0.0012f : 0.004f);
-            holder.localPosition = offset + bob + new Vector3(-lag.x * 0.006f + kickSide * kick * 0.004f,
+            float tucked = Ease(crowd) * (1f - 0.6f * Ease(aimBlend));
+            holder.localPosition = offset + bob + new Vector3(0f, dip * (aiming ? 0.35f : 1f) - tucked * 0.05f, -tucked * 0.16f) + new Vector3(-lag.x * 0.006f + kickSide * kick * 0.004f,
                 -lag.y * 0.006f + breath + kick * 0.006f, -kick * (aiming ? 0.045f : 0.07f));
             Vector3 runTurn = new Vector3(14f, -38f, 22f) * Ease(runBlend);
             Vector3 hipTurn = new Vector3(0f, -2.5f, 0f) * (1f - aimBlend);
             turn = Vector3.Lerp(turn, runTurn + hipTurn + tilt, dt * 12f);
-            holder.localRotation = Quaternion.Euler(turn.x - kick * (aiming ? 3f : 6f) - climb * (aiming ? 0.6f : 1.2f) + lag.y * 1.5f,
+            holder.localRotation = Quaternion.Euler(turn.x - tucked * 24f - dip * 60f - kick * (aiming ? 3f : 6f) - climb * (aiming ? 0.6f : 1.2f) + lag.y * 1.5f,
                 turn.y + kickSide * kick * 2f - lag.x * 1.5f, turn.z + lag.x * 2f + kickSide * kick * kickWeight * 1.5f);
             gunMount.localPosition = Vector3.zero;
             gunMount.localRotation = Quaternion.identity;
@@ -328,6 +352,23 @@ namespace Frente.Game
             if (supportGrip > 0f)
                 left.Hand.rotation = Quaternion.Slerp(left.Hand.rotation, gunTurn * Quaternion.Euler(0f, 0f, 8f), supportGrip);
             Flash();
+        }
+
+        /// <summary>
+        /// Cuánto hay que recoger el arma por la pared o la jamba de delante: 0 con sitio para todo el cañón, 1 pegado.
+        /// Es solo imagen; el disparo sigue saliendo del ojo.
+        /// </summary>
+        private float WallAhead(Soldier me, GunModel g)
+        {
+            if (me.Weapon.Emplaced) return 0f;
+            float need = 0.35f + Mathf.Clamp(g.Muzzle.z, 0.1f, 0.9f);
+            World world = session.Sim.World;
+            for (float d = 0.3f; d < need; d += 0.1f)
+            {
+                Obstacle o = world.Blocking(me.X + me.LookX * d, me.Y + me.LookY * d);
+                if (o != null && o.Tall) return Mathf.Clamp01((need - d) / 0.55f);
+            }
+            return 0f;
         }
 
         private void Flash()
@@ -488,6 +529,18 @@ namespace Frente.Game
                 foreach (GunModel s in skins.Values) if (s != null && r.transform.IsChildOf(s.Root.transform)) { isSkin = true; break; }
                 if (!isSkin) r.enabled = visible;
             }
+        }
+
+        /// <summary>Peso aparente, de 0 (pistola) a 1 (fusil pesado, ametralladoras de cinta): cambia encare, retroceso y balanceo.</summary>
+        private static float Heft(Weapon w)
+        {
+            if (w.Sidearm) return 0f;
+            float heft = 0.3f + 0.12f * Mathf.Clamp((float)w.KickUp - 2.5f, 0f, 3f);
+            if (w.Automatic()) heft = w.Name.Contains("Subfusil") ? 0.25f : 0.7f;
+            if (w.Rounds >= 50) heft += 0.2f;
+            if (w.Name.Contains("Carabina") || w.Name.Contains("recortada")) heft -= 0.12f;
+            if (w.Name.Contains("pesado") || w.Flame || w.NeedsDeploy) heft = 1f;
+            return Mathf.Clamp01(heft);
         }
 
         private static float AimSpeed(int model)

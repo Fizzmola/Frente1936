@@ -10,6 +10,8 @@ namespace Frente.Game
         private GameSession session;
         private CameraRig rig;
         private bool crouched;
+        /// <summary>Soldado que se llevaba en el fotograma anterior; -1 si ninguno.</summary>
+        private int lastBody = -1;
         private bool prone;
         // Un clic más corto que un paso de la simulación no debe perderse.
         private bool fireLatched;
@@ -247,6 +249,20 @@ namespace Frente.Game
             bool now = Controlling();
             if (now && !wasControlling && !Busy) SetCursor(true);
             wasControlling = now;
+            // Otro soldado, otra postura: antes se heredaba la del anterior y se reaparecía cuerpo a tierra.
+            int body = now ? session.Seat.SoldierId : -1;
+            if (body != lastBody)
+            {
+                lastBody = body;
+                Soldier taken = body >= 0 ? session.Sim.Soldiers[body] : null;
+                prone = taken != null && taken.Prone;
+                crouched = taken != null && taken.Crouched && !taken.Prone;
+            }
+            else if (body >= 0 && !session.Sim.Soldiers[body].Alive)
+            {
+                prone = false;
+                crouched = false;
+            }
             if (session.Seat != null && Keys.Down(Act.Deploy)) OpenDeployment(!Deploying);
             // El mapa táctico también sirve al observar la batalla; mientras está abierto, las teclas de orden siguen valiendo.
             if (Keys.Down(Act.TacticalMap)) OpenMap(!MapOpen);
