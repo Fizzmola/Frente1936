@@ -5,7 +5,8 @@ namespace Frente.Game
 {
     /// <summary>
     /// Sonido del frente, sintetizado al arrancar: ningún archivo externo. Provisional.
-    /// Disparos en 3D, pasos, impactos, viento de fondo y un cañoneo lejano que no representa nada de la batalla.
+    /// Disparos en 3D, pasos, impactos y viento de fondo. Todo estampido corresponde a algo que pasa en la batalla: en el menú y en el
+    /// despliegue solo hay viento y pájaros.
     /// </summary>
     public sealed class BattleAudio : MonoBehaviour
     {
@@ -16,7 +17,7 @@ namespace Frente.Game
         private AudioSource[] pool;
         private AudioSource own;
         private AudioSource wind;
-        private AudioSource far;
+        private AudioSource hills;
         private int next;
         private AudioClip rifle;
         private AudioClip heavy;
@@ -46,7 +47,6 @@ namespace Frente.Game
         private AudioClip signal;
         private AudioClip step;
         private AudioClip snap;
-        private AudioClip rumble;
         private AudioClip echo;
         private AudioClip blast;
         private AudioClip pin;
@@ -74,6 +74,8 @@ namespace Frente.Game
             public float When;
             public float Volume;
             public bool Own;
+            /// <summary>Eco de las lomas: fuente propia, para cambiar de tono sin tocar los sonidos del jugador.</summary>
+            public bool Hills;
             // F03-039: mecánica de un soldado. Suena en el tick de la animación, en su posición de ese momento,
             // y se descarta si muere, si cambia la batalla o si su recarga ya no es la que se programó.
             public bool Tracked;
@@ -102,6 +104,17 @@ namespace Frente.Game
         private AudioClip flameLoop, fireLoop, mortarShot, whistle, shellBlast;
         private AudioSource jetVoice, fireVoice;
         private float jetUntil;
+        /// <summary>
+        /// El eco es una sola grabación y suena sin posición: uno por disparo (unos cinco por segundo) se oía como un
+        /// golpe repetido que tapaba los disparos. Ahora hay como mucho uno cada EchoGap segundos y cambia de tono.
+        /// </summary>
+        private const float EchoGap = 2.5f;
+        private float nextEcho;
+        /// <summary>Escribe en la consola qué ha sonado cada 10 s (menú Frente 1936 > Sonido del editor).</summary>
+        public static bool Trace;
+        public const string TraceKey = "sonido.registro";
+        private readonly System.Collections.Generic.SortedDictionary<string, int> heardClips = new System.Collections.Generic.SortedDictionary<string, int>();
+        private float nextTrace;
 
         public void Setup(GameSession owner, CameraRig cameraRig)
         {
@@ -141,7 +154,6 @@ namespace Frente.Game
             step = Synth.Noise("Paso", 0.1f, 45f, 0.07f, 60f, 5);
             pain = Synth.Noise("Impacto", 0.2f, 24f, 0.06f, 55f, 6);
             snap = Synth.Noise("Chasquido", 0.05f, 90f, 0.9f, 2500f, 7);
-            rumble = Synth.Noise("Cañoneo lejano", 2.5f, 1.6f, 0.01f, 32f, 8);
             echo = Synth.Noise("Eco", 1.4f, 3.2f, 0.03f, 40f, 9);
             // Explosión: golpe muy grave con ruido que decae despacio. Espoleta: tintineo metálico seco.
             blast = Synth.Noise("Explosión", 1.6f, 3.2f, 0.18f, 48f, 13);
@@ -181,9 +193,6 @@ namespace Frente.Game
             wind.loop = true;
             wind.spatialBlend = 0f;
             wind.Play();
-            far = gameObject.AddComponent<AudioSource>();
-            far.spatialBlend = 0f;
-            far.playOnAwake = false;
             flameLoop = Synth.Fire("Chorro de llamas", 2f, 0.16f, 0f);
             fireLoop = Synth.Fire("Fuego", 3f, 0.05f, 1f);
             mortarShot = Synth.Noise("Disparo de mortero", 0.5f, 9f, 0.12f, 72f, 51);
@@ -191,7 +200,13 @@ namespace Frente.Game
             shellBlast = Synth.Noise("Explosión de mortero", 2.6f, 2.0f, 0.14f, 36f, 52);
             jetVoice = LoopVoice("Lanzallamas", flameLoop);
             fireVoice = LoopVoice("Fuego", fireLoop);
+            Trace = PlayerPrefs.GetInt(TraceKey, 0) == 1;
+            hills = gameObject.AddComponent<AudioSource>();
+            hills.spatialBlend = 0f;
+            hills.playOnAwake = false;
             session.Happened += OnEvent;
+            // Lo que quedaba por sonar de una batalla no pasa a la siguiente ni al menú.
+            session.BattleStarted += () => { later.Clear(); nextEcho = 0f; };
         }
 
         private AudioSource LoopVoice(string name, AudioClip clip)
@@ -330,6 +345,7 @@ namespace Frente.Game
 
         private void At(AudioClip clip, Vector3 position, float volume)
         {
+            Note(clip);
             AudioSource voice = pool[next];
             next = (next + 1) % pool.Length;
             voice.transform.position = position;
@@ -341,19 +357,47 @@ namespace Frente.Game
 
         private void Own(AudioClip clip, float volume)
         {
+            Note(clip);
             own.PlayOneShot(clip, volume * Prefs.Effects);
+        }
+
+        /// <summary>Eco en las lomas de un disparo o una explosión, espaciado y con otro tono cada vez.</summary>
+        private void Echo(float delay, float volume)
+        {
+            if (Time.time < nextEcho || later.Count >= 24) return;
+            nextEcho = Time.time + EchoGap;
+            later.Add(new Later { Clip = echo, When = Time.time + delay, Volume = volume, Hills = true });
+        }
+
+        private void Note(AudioClip clip)
+        {
+            if (!Trace || clip == null) return;
+            int count;
+            heardClips.TryGetValue(clip.name, out count);
+            heardClips[clip.name] = count + 1;
+        }
+
+        private void WriteTrace()
+        {
+            if (!Trace || Time.unscaledTime < nextTrace) return;
+            nextTrace = Time.unscaledTime + 10f;
+            string line = "";
+            foreach (System.Collections.Generic.KeyValuePair<string, int> heard in heardClips) line += (line == "" ? "" : " · ") + heard.Key + " " + heard.Value;
+            Debug.Log("[Sonido] " + (session.InMenu ? "menú" : session.AwaitingDeploy ? "despliegue" : "batalla") + ", últimos 10 s: " + (line == "" ? "nada, solo viento" : line));
+            heardClips.Clear();
         }
 
         private void OnEvent(GameEvent e)
         {
+            // La batalla de detrás del menú se ve, pero no se oye.
+            if (session.InMenu) return;
             int me = rig.Subject();
-            bool quiet = session.InMenu;
             if (e.Type == GameEvent.SectorChange || e.Type == GameEvent.PhaseChange || e.Type == GameEvent.Secured)
             {
-                if (!quiet) Own(signal, 0.6f);
+                Own(signal, 0.6f);
                 return;
             }
-            float scale = quiet ? 0.45f : 1f;
+            float scale = 1f;
             if (e.Type == GameEvent.Explosion)
             {
                 // Atenuación por distancia igual que los disparos (fuente 3D en el punto de la explosión); a la
@@ -363,8 +407,8 @@ namespace Frente.Game
                 At(shell ? shellBlast : blast, burst, 2.2f * scale);
                 float away = me >= 0 ? Vector3.Distance(burst, session.PositionOf(me)) : 60f;
                 float near = shell ? 80f : 40f;
-                if (!quiet && away < near) Own(shell ? shellBlast : blast, (shell ? 0.8f : 0.5f) * (1f - away / near));
-                if (away > 60f && later.Count < 24) later.Add(new Later { Clip = echo, At = burst, When = Time.time + away / 340f, Volume = Mathf.Clamp01(away / 300f) * 0.4f, Own = true });
+                if (away < near) Own(shell ? shellBlast : blast, (shell ? 0.8f : 0.5f) * (1f - away / near));
+                if (away > 60f) Echo(away / 340f, Mathf.Clamp01(away / 300f) * 0.4f);
                 return;
             }
             if (e.Type == GameEvent.BarricadeHit || e.Type == GameEvent.BarricadeBroken || e.Type == GameEvent.BarricadeRebuilt)
@@ -382,7 +426,7 @@ namespace Frente.Game
             {
                 // Portezuela al subir o bajar: sonido propio si eres tú, 3D en el camión si no.
                 Vector3 truck = session.ToWorld(e.X, e.Y) + Vector3.up;
-                if (e.A == me && !quiet) Own(door, 0.8f);
+                if (e.A == me) Own(door, 0.8f);
                 else At(door, truck, 0.7f * scale);
                 return;
             }
@@ -395,7 +439,7 @@ namespace Frente.Game
             }
             if (e.Type == GameEvent.MortarFired)
             {
-                if (e.A == me && !quiet) Own(mortarShot, 1f);
+                if (e.A == me) Own(mortarShot, 1f);
                 else At(mortarShot, session.ToWorld(who.X, who.Y) + Vector3.up, 1.4f * scale);
                 // El silbido acaba justo cuando el proyectil llega al suelo.
                 float flight = (e.B - e.Tick) / (float)Simulation.TicksPerSecond;
@@ -404,7 +448,7 @@ namespace Frente.Game
             }
             if (e.Type == GameEvent.GunDeploy)
             {
-                if (e.A == me && !quiet) Own(woodDrag, 0.8f);
+                if (e.A == me) Own(woodDrag, 0.8f);
                 else At(woodDrag, session.ToWorld(who.X, who.Y) + Vector3.up, 0.5f * scale);
                 return;
             }
@@ -412,14 +456,14 @@ namespace Frente.Game
             {
                 // La espoleta suelta su palanca al salir de la mano.
                 Vector3 hand = session.ToWorld(who.X, who.Y) + Vector3.up * 1.4f;
-                if (e.A == me && !quiet) Own(pin, 0.7f);
+                if (e.A == me) Own(pin, 0.7f);
                 else At(pin, hand, 0.5f * scale);
                 return;
             }
             if (e.Type == GameEvent.WeaponSwitch)
             {
                 // F03-033: clic de funda o correa; el del propio jugador suena a su lado, el de otro apenas se oye.
-                if (e.A == me && !quiet) Own(holster, 0.7f);
+                if (e.A == me) Own(holster, 0.7f);
                 else At(holster, session.ToWorld(who.X, who.Y) + Vector3.up, 0.3f * scale);
                 return;
             }
@@ -463,7 +507,7 @@ namespace Frente.Game
                 else if (clip == heavy || clip == zb) clip = ShotTake(lmgNear, lmgFar, clip, close, e.Tick);
                 else if (clip == pistolShot) clip = ShotTake(pistolNear, pistolFar, pistolShot, close, e.Tick);
                 // Tu disparo, delante de todo y sin espacializar.
-                if (e.A == me && !quiet) Own(clip, 1f);
+                if (e.A == me) Own(clip, 1f);
                 else At(clip, at, scale);
                 int cadence = gun.PlayerIntervalTicks > 0 && e.A == me ? gun.PlayerIntervalTicks : gun.IntervalTicks;
                 bool handCycled = !gun.Automatic() && cadence >= 10 && gun.Pellets <= 1 || gun.Name.Contains("corredera");
@@ -483,10 +527,10 @@ namespace Frente.Game
                     Mechanic(e, me, boltOpen, 80, 0.33f, 0.45f * scale, false);
                     Mechanic(e, me, boltClose, 30, 0.80f, 0.45f * scale, false);
                 }
-                else if (boltAction) later.Add(new Later { Clip = bolt, At = at, When = Time.time + 0.45f, Volume = 0.3f * scale, Own = e.A == me && !quiet });
+                else if (boltAction) later.Add(new Later { Clip = bolt, At = at, When = Time.time + 0.45f, Volume = 0.3f * scale, Own = e.A == me });
                 // Eco en las lomas, más fuerte cuanto más lejos queda el disparo.
                 float distance = me >= 0 ? Vector3.Distance(at, session.PositionOf(me)) : 60f;
-                if (distance > 25f && later.Count < 24) later.Add(new Later { Clip = echo, At = at, When = Time.time + 0.18f + distance / 900f, Volume = Mathf.Clamp01(distance / 200f) * 0.25f, Own = true });
+                if (distance > 25f) Echo(0.18f + distance / 900f, Mathf.Clamp01(distance / 200f) * 0.25f);
                 // La bala que pasa cerca chasca.
                 if (me >= 0 && e.A != me && session.Sim.Soldiers[me].Side != who.Side)
                 {
@@ -499,17 +543,17 @@ namespace Frente.Game
                 // F03-039: fusil y subfusil, cada golpe en el momento de su animación (Gunsmith.Work).
                 if (!ReloadSequence(e, who, me, scale))
                 {
-                    if (e.A == me && !quiet) Own(bolt, 0.7f);
+                    if (e.A == me) Own(bolt, 0.7f);
                     else At(bolt, session.ToWorld(who.X, who.Y) + Vector3.up, 0.35f * scale);
                 }
             }
             else if (e.Type == GameEvent.Bandaged)
             {
                 // Tela y venda: más suave que un golpe, a la altura del herido.
-                if (e.A == me && !quiet) Own(wrap, 0.6f);
+                if (e.A == me) Own(wrap, 0.6f);
                 else At(wrap, session.ToWorld(who.X, who.Y) + Vector3.up, 0.5f * scale);
             }
-            else if (e.Type == GameEvent.Hit && !quiet)
+            else if (e.Type == GameEvent.Hit)
             {
                 if (e.B == me) Own(confirm, 0.7f);
                 if (e.A == me) Own(pain, 1f);
@@ -568,7 +612,7 @@ namespace Frente.Game
                 }
             }
             if (view == null) view = GetComponent<BattlefieldView>();
-            bool silent = session.Paused || session.Sim.Finished;
+            bool silent = session.Paused || session.InMenu || session.Sim.Finished;
             for (int i = 0; i < fleet.Length; i++)
             {
                 Vehicle v = fleet[i];
@@ -585,7 +629,7 @@ namespace Frente.Game
                 a.transform.position = at + Vector3.up;
                 float speed = Mathf.Clamp01((float)(System.Math.Abs(v.Speed) / Vehicle.MaxSpeed));
                 a.pitch = Mathf.Lerp(0.8f, 2.1f, speed);
-                a.volume = Mathf.Lerp(0.3f, 0.55f, speed) * Prefs.Effects * (session.InMenu ? 0.45f : 1f);
+                a.volume = Mathf.Lerp(0.3f, 0.55f, speed) * Prefs.Effects;
                 if (!a.isPlaying) a.Play();
             }
         }
@@ -593,14 +637,7 @@ namespace Frente.Game
         private void Update()
         {
             wind.volume = Prefs.Music * (session.InMenu ? 0.55f : 0.35f);
-            far.volume = Prefs.Music * 0.5f;
-            if (Time.unscaledTime > nextRumble)
-            {
-                // Cañoneo lejano de ambiente, sin relación con la batalla.
-                nextRumble = Time.unscaledTime + Random.Range(9f, 26f);
-                far.pitch = Random.Range(0.7f, 1.1f);
-                far.PlayOneShot(rumble, Random.Range(0.4f, 1f));
-            }
+            WriteTrace();
             float now = session.Sim == null ? 0f : session.Sim.Tick + session.Blend;
             for (int i = later.Count - 1; i >= 0; i--)
             {
@@ -612,12 +649,18 @@ namespace Frente.Game
                     later.RemoveAt(i);
                     if (!StillDue(l)) continue;
                     Soldier who = l.Sim.Soldiers[l.Soldier];
-                    if (l.Soldier == rig.Subject() && !session.InMenu) Own(l.Clip, l.Volume);
+                    if (l.Soldier == rig.Subject()) Own(l.Clip, l.Volume);
                     else At(l.Clip, session.ToWorld(who.X, who.Y) + Vector3.up, l.Volume);
                     continue;
                 }
                 if (Time.time < l.When) continue;
-                if (l.Own) Own(l.Clip, l.Volume);
+                if (l.Hills)
+                {
+                    Note(l.Clip);
+                    hills.pitch = Random.Range(0.8f, 1.15f);
+                    hills.PlayOneShot(l.Clip, l.Volume * Prefs.Effects);
+                }
+                else if (l.Own) Own(l.Clip, l.Volume);
                 else At(l.Clip, l.At, l.Volume);
                 later.RemoveAt(i);
             }

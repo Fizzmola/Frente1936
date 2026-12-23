@@ -56,7 +56,7 @@ namespace Frente.Game
             for (int i = 0; i < fireLights.Length; i++) fireLights[i] = FireLight("Luz de fuego " + i, 9f);
         }
 
-        private static Mesh ParticleMesh(string name)
+        internal static Mesh ParticleMesh(string name)
         {
             int n = Particulas.Tope;
             int[] triangles = new int[n * 6];

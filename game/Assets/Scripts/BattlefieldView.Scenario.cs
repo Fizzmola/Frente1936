@@ -25,13 +25,19 @@ namespace Frente.Game
             }
         }
 
-        private void Water(Obstacle water, bool irrigationChannel)
+        private Material WaterMaterial()
         {
             if (waterMaterial == null)
             {
                 waterMaterial = Textured("Agua del río", new Color(0.16f, 0.30f, 0.33f), new Color(0.26f, 0.43f, 0.44f), 2.5f, 0.01f, 113);
                 waterMaterial.SetFloat("_Glossiness", 0.65f);
             }
+            return waterMaterial;
+        }
+
+        private void Water(Obstacle water, bool irrigationChannel)
+        {
+            WaterMaterial();
             // Los bordes de cada rectángulo bloqueante son también los bordes de la superficie visible.
             Vector3 center = session.ToWorld((water.X0 + water.X1) / 2.0, (water.Y0 + water.Y1) / 2.0);
             center.y += irrigationChannel ? 0.006f : -0.85f;
@@ -65,6 +71,11 @@ namespace Frente.Game
             if (Scenario.IsBridge(d.Kind))
             {
                 Bridge(world, d);
+                return;
+            }
+            if (IsWaterwork(d.Kind))
+            {
+                Waterwork(d);
                 return;
             }
             // P3: la fuente y la utilería se colocan aquí; las casas, en el bucle de casas (AragoneseHouse).
