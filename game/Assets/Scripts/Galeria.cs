@@ -25,6 +25,8 @@ namespace Frente.Game
         /// <summary>Galería abierta (para las capturas automáticas).</summary>
         public static Galeria Instancia { get; private set; }
         public GaleriaJugador Jugador { get { return jugador; } }
+        /// <summary>Raíz de todo lo que desaparece al cerrar la galería.</summary>
+        public Transform Raiz { get { return mundo.transform; } }
         private Material baseMaterial;
         private bool niebla;
         private bool pausaAntes;

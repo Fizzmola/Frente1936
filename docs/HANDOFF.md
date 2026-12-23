@@ -2,6 +2,8 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
+- **Galería y armas de apoyo reunidas. CANDIDATA** en `task/candidata-galeria-apoyo`: une `1c9049b` y `33f5d93` (Comarca corregida) y lleva a la galería de modelos las llamas, el mortero y las explosiones nuevas (`GaleriaFuego.cs`). 358 pruebas y compilación contra los ensamblados de Unity 6000.3.23f1 sin errores; **sin ver en Unity**.
+
 - **IA más suelta y armas de apoyo. CANDIDATA** en `task/ia-y-armas-de-apoyo` (sobre `d536913`): menos amontonamiento y huidas, mortero con mapa de tiro, ametralladora con trípode, lanzallamas y explosiones nuevas. 344/344 en .NET; pendiente de jugar en Unity. [Detalle](evidence/ia-y-armas-de-apoyo.md).
 
 - **Arén real, mapa nuevo. CANDIDATA** en `task/mapa-aren-real` (sobre `c7a1857`): el casco con plantas, calles y relieve medidos. Verificado en .NET y en Unity con capturas; pendiente el recorrido a mano. [Detalle](evidence/aren-real.md).

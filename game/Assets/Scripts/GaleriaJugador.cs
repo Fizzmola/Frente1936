@@ -98,6 +98,7 @@ namespace Frente.Game
         private bool conSecundaria;
         private readonly Dictionary<string, int> municion = new Dictionary<string, int>();
         private GameObject armaMalla;
+        private GaleriaFuego fuego;
         private string armaMallaClave;
         private string torsoBase;        // bucle del torso (reposo o mira) o null
         private string torsoUnico;       // disparo, cerrojo, recarga…
@@ -165,6 +166,11 @@ namespace Frente.Game
             fogonazo.range = 6f;
             fogonazo.intensity = 0f;
             fogonazo.color = new Color(1f, 0.78f, 0.45f);
+            // Fuera del jugador: colgadas de él, las llamas se moverían a su paso.
+            GameObject efectos = new GameObject("Fuego y explosiones");
+            efectos.transform.SetParent(mundo.Raiz, false);
+            fuego = efectos.AddComponent<GaleriaFuego>();
+            fuego.Setup(cam, Boca);
             foreach (GaleriaCatalogo.Arma a in cat.Armas)
                 if (a.Familia != "fija") { armas.Add(a); municion[a.Clave] = Capacidad(a); }
             primaria = Mathf.Max(0, armas.FindIndex(a => a.Clave == "fusil_cerrojo_reglamentario"));
@@ -674,13 +680,27 @@ namespace Frente.Game
             Fuego(f);
         }
 
+        /// <summary>Punto del que sale el chorro: delante del arma, o abajo a la derecha del ojo en primera persona.</summary>
+        private Vector3 Boca()
+        {
+            Transform c = Cam.transform;
+            if (primeraPersona || armaMalla == null) return c.position + c.forward * 0.9f + c.right * 0.16f - c.up * 0.18f;
+            return armaMalla.transform.position + transform.forward * 0.7f;
+        }
+
         private void Fuego(GaleriaFamilia f)
         {
+            if (puestoClip == null && Arma != null && Arma.Clave.Contains("lanzallamas"))
+            {
+                retroceso = 0f;
+                fuego.Chorro(Cam.transform.position + Cam.transform.forward * 0.6f, Cam.transform.forward);
+                return;
+            }
             string s = f.Sonido;
             GaleriaCatalogo.Arma a = Arma;
             if (a != null && f.Id == "fusil" && (a.Clave.Contains("carabina") || a.Clave.Contains("mosqueton"))) s = "Carbine";
             if (a != null && a.Clave.Contains("palanca")) s = "Lever";
-            if (a == null || !a.Clave.Contains("lanzallamas")) Sonar(s + "Near" + (Random.value < 0.5f ? "1" : "2"));
+            Sonar(s + "Near" + (Random.value < 0.5f ? "1" : "2"));
             retroceso = f.Automatica ? 0.6f : f.Id == "pistola" || f.Id == "revolver" ? 2.2f : 3.4f;
             patada = 1f;
             Transform boca = armaMalla != null ? armaMalla.transform : transform;
@@ -865,14 +885,7 @@ namespace Frente.Game
                 Avisar("Cortina de humo.");
                 return;
             }
-            Efimero(Mundo.Bola("Explosión", en + Vector3.up * 0.4f, 1.8f, new Color(1f, 0.62f, 0.25f)), 0.18f);
-            Efimero(Mundo.Bola("Polvo", en + Vector3.up * 0.8f, 3.2f, new Color(0.5f, 0.45f, 0.38f)), 2.5f);
-            fogonazo.transform.position = en + Vector3.up;
-            fogonazo.range = 18f;
-            fogonazo.intensity = 6f;
-            fogonazoHasta = Time.time + 0.12f;
-            Mundo.Despues(0.15f, () => fogonazo.range = 6f);
-            Sonar("ShotgunNear1", 1f);
+            fuego.Explosion(en, false);
         }
 
         private void CuerpoACuerpo()
@@ -976,9 +989,13 @@ namespace Frente.Game
                 Unico("Mortero_Cargar", 0.1f);
                 Mundo.Despues(1f, () =>
                 {
-                    Sonar("ShotgunNear2", 1f);
+                    fuego.DisparoMortero(transform.position + transform.forward * 0.7f + Vector3.up * 0.9f, (transform.forward * 0.45f + Vector3.up).normalized);
                     Vector3 cae = transform.position + transform.forward * 60f;
-                    Mundo.Despues(2.5f, () => Explosion(cae, false));
+                    // Si hay un tejado debajo, revienta en él y no dentro de la casa.
+                    RaycastHit techo;
+                    if (Physics.Raycast(cae + Vector3.up * 60f, Vector3.down, out techo, 80f)) cae = techo.point;
+                    Mundo.Despues(1f, () => fuego.Silbido());
+                    Mundo.Despues(2.5f, () => fuego.Explosion(cae, true));
                 });
             }
         }
