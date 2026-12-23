@@ -267,3 +267,29 @@ Proceden de las dos fuentes CC0 ya registradas arriba: `free-firearm-sound-libra
 - **Autoría:** modelos y animaciones del proyecto Frente 1936, hechos en Blender 5.3.1. Una revisión del 23-12-2026 no encontró en ellos rastros de paquetes de terceros. Texturas: las CC0 ya registradas aquí y las propias de `acabados-modelos`, enlazadas con ruta relativa.
 - **Archivos:** los `.blend` y `.json` de `art/`. De las armas valen solo los de `art/armas`: los 43 originales anteriores que sustituyen no se publican. Los guiones de `tools/blender/animaciones` y parte de `exportar_galeria.py` aún nombran algunos de esos archivos antiguos, así que no se pueden volver a ejecutar enteros desde una copia limpia del repositorio.
 - **Uso:** fuente de los FBX de `game/Assets/Resources/Galeria`.
+
+## `foto-aren` — materiales fotográficos de Arén
+
+- **Fuente:** [Poly Haven](https://polyhaven.com), descargados a 2K el 23-12-2026 con permiso del usuario. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) para todos; atribución voluntaria, registrada aquí.
+- **Uso:** `game/Assets/Resources/Foto/`. **Modificaciones** (`tools/texturas/foto_aren.py`): tamaño y tono ajustados; oclusión, rugosidad y altura reunidas en una imagen (`m_`); hojas e hierba recortadas y recolocadas en un atlas. La cal mezcla dos materiales.
+- **Revisión:** vistos en el visor propio; pendiente de ver en Unity.
+
+| Recurso | Uso | Autoría | MD5 del color original |
+|---|---|---|---|
+| [castle_wall_slates](https://polyhaven.com/a/castle_wall_slates) | mampostería | Rob Tuytel | `abec73c50e2f2052d9c92f7ac10b8dbd` |
+| [medieval_blocks_05](https://polyhaven.com/a/medieval_blocks_05) | sillarejo | Rob Tuytel | `fa2191fcd11a80eb189a2e65de893760` |
+| [rock_face_03](https://polyhaven.com/a/rock_face_03) | caliza y roca | Dario Barresi y Rico Cilliers | `657add9e8a8dffaeed19bdfc58078b59` |
+| [clay_roof_tiles_02](https://polyhaven.com/a/clay_roof_tiles_02) | teja | Amal Kumar | `0a1350644116c58a19908b22f569bf8e` |
+| [weathered_brown_planks](https://polyhaven.com/a/weathered_brown_planks) | madera | Dimitrios Savva y Rico Cilliers | `31317a56abbee4fbf7018d9f41180827` |
+| [cobblestone_floor_08](https://polyhaven.com/a/cobblestone_floor_08) | empedrado | Rob Tuytel | `56404e8a3cdf04c8697dbbc7f9ddd65c` |
+| [dry_ground_rocks](https://polyhaven.com/a/dry_ground_rocks) | tierra | Rob Tuytel | `3106a1157ea4c6823b78494988ac0269` |
+| [forrest_ground_01](https://polyhaven.com/a/forrest_ground_01) | pasto | Rob Tuytel | `18fa30c294be21805159ca6e73a5e5fa` |
+| [aerial_grass_rock](https://polyhaven.com/a/aerial_grass_rock) | campo lejano | Rob Tuytel | `024018554c0002620127749d1f585f3d` |
+| [asphalt_02](https://polyhaven.com/a/asphalt_02) | asfalto | Rob Tuytel | `336af399fd98a39ab986d8b3bf73b4ff` |
+| [pine_bark](https://polyhaven.com/a/pine_bark) | corteza | Dimitrios Savva | `d10980446d36a65a73081cf61bc84992` |
+| [white_rough_plaster](https://polyhaven.com/a/white_rough_plaster) | cal | Rob Tuytel | `e58c989d3b5452588a31b1d249d4e7e9` |
+| [plastered_wall_04](https://polyhaven.com/a/plastered_wall_04) | desconchados de la cal | Rob Tuytel | `895416a6d0f0b41c8a53a3436bed5a05` |
+| [island_tree_02](https://polyhaven.com/a/island_tree_02) | hojas de encina, chopo y almendro (`hojas.png`) | Rob Tuytel y Rico Cilliers | `3210126439a8423b3caba28de0f3c25f` |
+| [shrub_03](https://polyhaven.com/a/shrub_03) | hojas (`hojas.png`) | Rico Cilliers | `27f9a6beb620a60bd5036e8d3bfff0af` |
+| [shrub_02](https://polyhaven.com/a/shrub_02) | hojas de boj (`hojas.png`) | Rico Cilliers | `c236bcd930367aa3a96efa01e0e503be` |
+| [grass_medium_01](https://polyhaven.com/a/grass_medium_01) | hierba (`hierba.png`) | Rob Tuytel y Rico Cilliers | `000814eb2149add70695cf71bfb52c4b` |

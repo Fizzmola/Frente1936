@@ -129,8 +129,8 @@ Shader "Frente1936/Camara"
                 }
                 c += tex2D(_Resplandor, i.uv2).rgb * 0.35;
                 // Curva: levanta medios, comprime altas luces y mantiene negros limpios.
-                c = max(0, c - 0.01) * 1.06;
-                c = c < 0.6 ? c : 0.6 + 0.4 * (1 - exp((0.6 - c) / 0.4));
+                c = max(c - 0.01, half3(0, 0, 0)) * 1.06;
+                c = min(c, half3(0.6, 0.6, 0.6)) + 0.4 * (1 - exp(-max(c - 0.6, half3(0, 0, 0)) / 0.4));
                 c = lerp(c, c * c * (3 - 2 * c), 0.14);
                 half l = dot(c, half3(0.3, 0.59, 0.11));
                 c = lerp(half3(l, l, l), c, 0.96);

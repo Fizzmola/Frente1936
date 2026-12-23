@@ -19,9 +19,11 @@ Shader "Frente1936/Cristal"
             n = normalize(n + float3(q.x + wave.x * 0.35, q.y * 0.6 + wave.y * 0.35, q.x) * 0.22);
             float3 r = reflect(v, n);
             half3 sky = lerp(half3(0.36, 0.33, 0.29), lerp(unity_FogColor.rgb, half3(0.36, 0.52, 0.76), saturate(r.y * 1.6)), smoothstep(-0.08, 0.16, r.y));
-            half f = 0.1 + 0.75 * pow(1 - saturate(dot(-v, n)), 3);
-            o.Albedo = i.color.rgb * 0.7;
+            half f = 0.3 + 0.65 * pow(1 - saturate(dot(-v, n)), 3);
+            o.Albedo = i.color.rgb * 0.7 + half3(0.03, 0.03, 0.03) * wave.x;
             o.Emission = sky * f + pow(saturate(dot(r, _WorldSpaceLightPos0.xyz)), 260) * 1.5;
+            // Vidrio visto desde dentro (color claro): la claridad de la calle.
+            o.Emission = lerp(o.Emission, unity_FogColor.rgb * (0.85 + wave.x * 0.3), step(0.5, i.color.b));
             o.Alpha = 1;
         }
         ENDCG

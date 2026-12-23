@@ -16,10 +16,14 @@ namespace Frente.Game
         private const float PuebloCeiling = 2.9f;
         /// <summary>Lado de cada trozo de pueblo: la cámara descarta los que no ve.</summary>
         private const float PuebloChunk = 70f;
-        private static readonly string[] PuebloSurfaces = { "liso", "mamposteria", "silleria", "caliza", "cal_blanca", "cal_ocre", "cal_tierra", "teja", "madera", "empedrado", "tierra", "tierra", "asfalto", "cristal", "hojas", "hierba", "paja" };
-        private static readonly float[] PuebloTiles = { 1f, 2.6f, 2.8f, 2.5f, 3f, 3f, 3f, 2.4f, 1.6f, 2.6f, 13f, 61f, 6f, 1f, 1f, 1f, 1.7f };
-        private static readonly float[] PuebloRelieve = { 0f, 2f, 2f, 1.8f, 1.3f, 1.3f, 1.3f, 2.2f, 1.6f, 2.2f, 1.6f, 0.5f, 1.6f, 0f, 0f, 0f, 2.4f };
-        private static readonly float[] PuebloBrillo = { 0.12f, 0.1f, 0.12f, 0.12f, 0.03f, 0.03f, 0.03f, 0.14f, 0.12f, 0.3f, 0.02f, 0f, 0.22f, 0f, 0f, 0f, 0.05f };
+        private static readonly string[] PuebloSurfaces = { "liso", "mamposteria", "sillarejo", "caliza", "cal_blanca", "cal_ocre", "cal_tierra", "teja", "madera", "empedrado", "tierra", "tierra", "asfalto", "cristal", "hojas", "hierba", "paja", "roca", "corteza" };
+        private static readonly float[] PuebloTiles = { 1f, 3f, 2.6f, 2.5f, 4f, 4f, 4f, 4.6f, 1.6f, 2.1f, 3f, 3f, 7f, 1f, 1f, 1f, 1.7f, 3.2f, 1f };
+        private static readonly float[] PuebloRelieve = { 0f, 1.15f, 1.1f, 1.1f, 1f, 1f, 1f, 1.1f, 1.1f, 1.1f, 1.1f, 1.1f, 0.8f, 0f, 0f, 0f, 1f, 1.5f, 1.2f };
+        /// <summary>Hondura de las juntas, en repeticiones de la textura.</summary>
+        private static readonly float[] PuebloFondo = { 0f, 0.016f, 0.02f, 0f, 0f, 0f, 0f, 0.012f, 0f, 0.022f, 0.012f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f };
+        /// <summary>Capa de lo menudo (tejas sueltas, canes, barrotes): la cámara la deja de dibujar a DetalleLejos metros.</summary>
+        public const int CapaDetalle = 21;
+        public const float DetalleLejos = 95f;
         private Material[] puebloMaterials;
 
         private sealed class Trozo
@@ -28,6 +32,8 @@ namespace Frente.Game
             public readonly List<Vector3> N = new List<Vector3>();
             public readonly List<Vector4> G = new List<Vector4>();
             public readonly List<Vector2> Uv = new List<Vector2>();
+            /// <summary>Metros sobre el suelo y bajo el alero: de ahí salen el barro del pie y la sombra de arriba.</summary>
+            public readonly List<Vector2> M = new List<Vector2>();
             public readonly List<Color> C = new List<Color>();
             public readonly List<int> T = new List<int>();
         }
@@ -47,7 +53,20 @@ namespace Frente.Game
             /// <summary>Punto del núcleo (x, y hacia el sur) a una cota.</summary>
             public Vector3 P(double x, double y, float h) { return new Vector3((float)x, h, height - (float)y); }
 
-            private long Key(int m, Vector3 a) { return m * 1000000L + (int)((a.x + 2000f) / chunk) * 1000L + (int)((a.z + 2000f) / chunk); }
+            /// <summary>Lo que se añada va a la capa de detalle, en trozos menores.</summary>
+            public bool Fino;
+            /// <summary>Interiores: sin barro ni churretes.</summary>
+            public bool Limpio;
+            public float Alero = 99f;
+            public System.Func<float, float, float> Suelo;
+            /// <summary>Casilla de la lámina de hojas que usan las tarjetas.</summary>
+            public int Cuadro;
+
+            private long Key(int m, Vector3 a)
+            {
+                float side = Fino ? chunk / 2f : chunk;
+                return (Fino ? m + 100 : m) * 1000000L + (int)((a.x + 2000f) / side) * 1000L + (int)((a.z + 2000f) / side);
+            }
 
             public void Tri(int m, Vector3 a, Vector3 b, Vector3 c, Vector3 facing, Color color)
             {
@@ -83,8 +102,11 @@ namespace Frente.Game
                     tile *= Mathf.Max(0.5f, normal.y);
                 }
                 Vector4 tangent = new Vector4(along.x, along.y, along.z, Vector3.Dot(Vector3.Cross(normal, along), up) < 0f ? -1f : 1f);
-                foreach (Vector3 v in new[] { a, b, c })
+                bool stained = wall && !Limpio && Suelo != null && m >= 1 && m <= 6;
+                for (int k = 0; k < 3; k++)
                 {
+                    Vector3 v = k == 0 ? a : k == 1 ? b : c;
+                    t.M.Add(stained ? new Vector2(v.y - Suelo(v.x, height - v.z), Alero - v.y) : new Vector2(9f, 9f));
                     t.Uv.Add(slope ? new Vector2(Vector3.Dot(v, along) / PuebloTiles[m], Vector3.Dot(v, up) / tile) : wall ? new Vector2(Vector3.Dot(v, along) / tile, v.y / tile) : new Vector2(v.x / tile, v.z / tile));
                     t.N.Add(normal);
                     t.G.Add(tangent);
@@ -124,30 +146,43 @@ namespace Frente.Game
                     t.V.Add(p);
                     t.N.Add(((p - heart).normalized + Vector3.up * lift).normalized);
                     t.G.Add(new Vector4(1f, 0f, 0f, 1f));
-                    t.Uv.Add(new Vector2(x * 0.5f + 0.5f, y * 0.5f + 0.5f));
+                    t.Uv.Add(new Vector2(Cuadro % 2 * 0.5f + 0.004f + (x * 0.5f + 0.5f) * 0.492f, 0.504f - Cuadro / 2 * 0.5f + (y * 0.5f + 0.5f) * 0.492f));
+                    t.M.Add(new Vector2(9f, 9f));
                     t.C.Add(k < 2 ? low : high);
                 }
                 foreach (int k in new[] { 0, 1, 2, 0, 2, 3 }) t.T.Add(n + k);
             }
 
-            /// <summary>Cuadro de terreno con un tono por esquina, para que las manchas se fundan.</summary>
-            public void Ground(int m, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color ca, Color cb, Color cc, Color cd)
-            {
-                Tri(m, a, b, c, Vector3.up, ca);
-                Tono(m, a, ca, cb, cc);
-                Tri(m, a, c, d, Vector3.up, ca);
-                Tono(m, a, ca, cc, cd);
-            }
-
             private bool lastTurned;
 
-            private void Tono(int m, Vector3 a, Color ca, Color cb, Color cc)
+            /// <summary>Tubo entre dos puntos cualesquiera, o media caña si 'half' da hacia dónde mira el lomo.</summary>
+            public void Tubo(int m, Vector3 a, Vector3 b, float r0, float r1, int n, Color color, bool cap, Vector3 half)
             {
-                Trozo t = Trozos[Key(m, a)];
-                int n = t.C.Count;
-                t.C[n - 3] = ca;
-                t.C[n - 2] = lastTurned ? cc : cb;
-                t.C[n - 1] = lastTurned ? cb : cc;
+                Vector3 axis = (b - a).normalized;
+                bool open = half.sqrMagnitude > 0.01f;
+                Vector3 u = open ? half.normalized : Vector3.Cross(axis, Mathf.Abs(axis.y) > 0.8f ? Vector3.right : Vector3.up).normalized, v = Vector3.Cross(axis, u);
+                for (int k = 0; k < n; k++)
+                {
+                    float p = open ? -Mathf.PI / 2f + Mathf.PI * k / n : k * Mathf.PI * 2f / n, q = p + (open ? Mathf.PI : Mathf.PI * 2f) / n;
+                    Vector3 op = u * Mathf.Cos(p) + v * Mathf.Sin(p), oq = u * Mathf.Cos(q) + v * Mathf.Sin(q);
+                    Quad(m, a + op * r0, b + op * r1, b + oq * r1, a + oq * r0, op + oq, color);
+                    for (int i = ultimo.V.Count - 6; i < ultimo.V.Count; i++)
+                    {
+                        Vector3 o = ultimo.V[i] - a;
+                        o -= axis * Vector3.Dot(o, axis);
+                        if (o.sqrMagnitude > 0.000001f) ultimo.N[i] = o.normalized;
+                    }
+                    if (!cap) continue;
+                    Tri(m, a, a + op * r0, a + oq * r0, -axis, color);
+                    Tri(m, b, b + op * r1, b + oq * r1, axis, color);
+                }
+            }
+
+            /// <summary>Triángulo de una piedra: la luz sale de su centro y no se ven las caras.</summary>
+            public void Canto(int m, Vector3 a, Vector3 b, Vector3 c, Vector3 heart, Color color)
+            {
+                Tri(m, a, b, c, (a + b + c) / 3f - heart, color);
+                for (int i = ultimo.V.Count - 3; i < ultimo.V.Count; i++) ultimo.N[i] = (ultimo.N[i] * 0.5f + (ultimo.V[i] - heart).normalized).normalized;
             }
 
             public void Quad(int m, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 facing, Color color)
@@ -169,6 +204,16 @@ namespace Frente.Game
                 }
                 Quad(m, p[0] + hi, p[1] + hi, p[2] + hi, p[3] + hi, Vector3.up, color);
                 Quad(m, p[0] + lo, p[1] + lo, p[2] + lo, p[3] + lo, Vector3.down, color);
+            }
+
+            /// <summary>Tabla vista de frente: solo la cara de fuera, los cantos y la tapa.</summary>
+            public void Liston(int m, Vector3 center, Vector3 u, Vector3 v, float w, float d, float from, float to, Color color)
+            {
+                Vector3 a = u * (w / 2f), b = v * (d / 2f), lo = Vector3.up * from, hi = Vector3.up * to, o = new Vector3(center.x, 0f, center.z);
+                Quad(m, o - a + b + lo, o + a + b + lo, o + a + b + hi, o - a + b + hi, v, color);
+                if (w > to - from) Quad(m, o - a - b + hi, o + a - b + hi, o + a + b + hi, o - a + b + hi, Vector3.up, color);
+                else
+                    foreach (float e in new[] { -1f, 1f }) Quad(m, o + a * e - b + lo, o + a * e + b + lo, o + a * e + b + hi, o + a * e - b + hi, u * e, color);
             }
 
             /// <summary>Tronco de cono de 'n' lados entre dos cotas.</summary>
@@ -197,26 +242,25 @@ namespace Frente.Game
             if (puebloMaterials == null) puebloMaterials = new Material[PuebloSurfaces.Length];
             if (puebloMaterials[index] != null) return puebloMaterials[index];
             string name = PuebloSurfaces[index];
-            bool solid = index < 13 || index == 16;
-            Shader shader = Resources.Load<Shader>("Grafica/" + (solid ? "Superficie" : index == 13 ? "Cristal" : "Follaje"));
-            if (shader == null) shader = Resources.Load<Shader>("PuebloMediterraneo/PaisajeRural");
+            bool leaves = index == 14 || index == 15, glass = index == 13;
+            if (leaves) return puebloMaterials[index] = Planta3D(name, 0.05f, 0f);
+            Shader shader = Resources.Load<Shader>(glass ? "Grafica/Cristal" : "Grafica/Muro");
             Material m = shader != null ? new Material(shader) : new Material(Base());
             m.name = "Pueblo " + name;
-            Texture2D picture = index == 0 || index == 13 ? Texture2D.whiteTexture : Resources.Load<Texture2D>("Acabados/" + name);
-            m.mainTexture = picture;
+            m.mainTexture = index == 0 || glass ? Texture2D.whiteTexture : Resources.Load<Texture2D>("Foto/" + name) ?? Resources.Load<Texture2D>("Acabados/" + name);
             m.SetTexture("_Ruido", Resources.Load<Texture2D>("Acabados/ruido"));
-            if (index > 0 && solid) m.SetTexture("_Normales", Resources.Load<Texture2D>("Acabados/n_" + name));
-            if (solid)
+            if (!glass)
             {
+                if (index > 0)
+                {
+                    m.SetTexture("_Normales", Resources.Load<Texture2D>("Foto/n_" + name) ?? Resources.Load<Texture2D>("Acabados/n_" + name));
+                    m.SetTexture("_Mapas", Resources.Load<Texture2D>("Foto/m_" + name));
+                }
                 m.SetFloat("_Relieve", PuebloRelieve[index]);
-                m.SetFloat("_Brillo", PuebloBrillo[index]);
-                m.SetFloat("_Manchas", index == 0 ? 0.3f : index == 10 || index == 11 ? 0.6f : 1f);
-                m.SetFloat("_Detalle", index == 10 ? 5.3f : index == 11 ? 7.1f : 0f);
-            }
-            if (index == 14 || index == 15)
-            {
-                picture.wrapMode = TextureWrapMode.Clamp;
-                m.SetFloat("_Viento", index == 14 ? 0.06f : 0.09f);
+                m.SetFloat("_Fondo", Prefs.Quality >= 2 ? PuebloFondo[index] : 0f);
+                m.SetFloat("_Manchas", index == 0 ? 0.25f : index == 7 || index == 9 ? 0.8f : index == 18 ? 0.4f : 0.7f);
+                m.SetFloat("_Liso", index == 0 ? 1f : 0f);
+                m.SetFloat("_Mojado", index >= 1 && index <= 6 ? 1f : 0f);
             }
             puebloMaterials[index] = m;
             return m;
@@ -227,22 +271,45 @@ namespace Frente.Game
         private void PuebloReal(World world)
         {
             bool aren = CargaAren();
+            LuzPueblo();
             obra = new Obra((float)world.Height, PuebloChunk);
-            PuebloSuelo(world);
+            obra.Suelo = (x, y) => Cota(world, x, y);
+            PreparaPlantas(world);
+            CampoCerca(world);
             int seed = 0;
             foreach (Planta p in world.Plantas) PuebloEdificio(world, p, new System.Random(1936 + 7919 * seed++));
             foreach (Tapia t in world.Tapias) PuebloTapia(world, t);
             foreach (Mueble m in world.Muebles) PuebloMueble(world, m);
-            PuebloArboles(world);
-            PuebloHierba(world);
+            int n = 0;
+            foreach (double[] t in session.Scenario.Trees) Planta1(world, t, 77 + n++);
             Levanta(true);
             // Los alrededores, en trozos mayores: se ven de lejos y así son pocas piezas que dibujar.
             obra = new Obra((float)world.Height, 280f);
-            PuebloValle(world);
+            CampoLejos(world);
             if (aren) PuebloAfueras(world);
             // Fuera del mapa nadie distingue sus sombras: no se calculan.
             Levanta(false);
             obra = null;
+        }
+
+        /// <summary>Tarde despejada: sol cálido y sombra azulada.</summary>
+        private void LuzPueblo()
+        {
+            sun.transform.rotation = Quaternion.Euler(37f, -42f, 0f);
+            sun.color = new Color(1f, 0.94f, 0.83f);
+            sun.intensity = 1.05f;
+            sun.shadowStrength = 0.92f;
+            RenderSettings.ambientSkyColor = new Color(0.52f, 0.61f, 0.76f);
+            RenderSettings.ambientEquatorColor = new Color(0.52f, 0.52f, 0.52f);
+            RenderSettings.ambientGroundColor = new Color(0.36f, 0.32f, 0.27f);
+            RenderSettings.fogColor = new Color(0.7f, 0.77f, 0.83f);
+            foreach (Camera cam in Camera.allCameras)
+            {
+                float[] far = new float[32];
+                far[CapaDetalle] = DetalleLejos;
+                cam.layerCullDistances = far;
+                cam.layerCullSpherical = true;
+            }
         }
 
         private static Vector3Int Punto(Vector3 v) { return new Vector3Int(Mathf.RoundToInt(v.x * 20f), Mathf.RoundToInt(v.y * 20f), Mathf.RoundToInt(v.z * 20f)); }
@@ -255,9 +322,8 @@ namespace Frente.Game
                 foreach (KeyValuePair<long, Trozo> pair in obra.Trozos)
                 {
                     int m = (int)(pair.Key / 1000000L);
-                    if (m < 9 || m > 12) continue;
-                    // La tierra de cerca y la de lejos son el mismo suelo.
-                    int slot = m == 11 ? 1 : m - 9;
+                    if (m != 9 && m != 10 && m != 12) continue;
+                    int slot = m - 9;
                     Dictionary<Vector3Int, Vector3> sum = sums[slot] ?? (sums[slot] = new Dictionary<Vector3Int, Vector3>());
                     Trozo t = pair.Value;
                     for (int i = 0; i < t.V.Count; i++)
@@ -271,24 +337,61 @@ namespace Frente.Game
                 }
         }
 
+        /// <summary>Une los vértices repetidos de triángulos seguidos: un cuadro pasa de seis a cuatro.</summary>
+        private static Trozo Suelda(Trozo t)
+        {
+            Trozo r = new Trozo();
+            int[] moved = new int[t.V.Count];
+            for (int i = 0; i < moved.Length; i++) moved[i] = -1;
+            for (int i = 0; i < t.T.Count; i++)
+            {
+                int v = t.T[i];
+                if (moved[v] < 0)
+                {
+                    for (int back = Mathf.Max(0, v - 5); back < v && moved[v] < 0; back++)
+                        if (moved[back] >= 0 && t.V[back].Equals(t.V[v]) && t.N[back].Equals(t.N[v]) && t.C[back].Equals(t.C[v]) && t.Uv[back].Equals(t.Uv[v]) && t.G[back].w == t.G[v].w) moved[v] = moved[back];
+                    if (moved[v] < 0)
+                    {
+                        moved[v] = r.V.Count;
+                        r.V.Add(t.V[v]);
+                        r.N.Add(t.N[v]);
+                        r.G.Add(t.G[v]);
+                        r.Uv.Add(t.Uv[v]);
+                        r.M.Add(t.M[v]);
+                        r.C.Add(t.C[v]);
+                    }
+                }
+                r.T.Add(moved[v]);
+            }
+            return r;
+        }
+
         private void Levanta(bool shadows)
         {
             Alisa();
             foreach (KeyValuePair<long, Trozo> pair in obra.Trozos)
             {
-                Trozo t = pair.Value;
+                Trozo t = Suelda(pair.Value);
                 Mesh mesh = new Mesh { name = "Pueblo" };
                 mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
                 mesh.vertices = t.V.ToArray();
                 mesh.uv = t.Uv.ToArray();
-                mesh.colors = t.C.ToArray();
+                mesh.uv2 = t.M.ToArray();
+                // El sombreador deshace este 0,8: así caben tonos algo más claros que la textura.
+                Color[] tones = t.C.ToArray();
+                for (int i = 0; i < tones.Length; i++) tones[i] = new Color(tones[i].r * 0.8f, tones[i].g * 0.8f, tones[i].b * 0.8f, tones[i].a);
+                mesh.colors = tones;
                 mesh.triangles = t.T.ToArray();
                 mesh.normals = t.N.ToArray();
                 mesh.tangents = t.G.ToArray();
                 mesh.RecalculateBounds();
+                mesh.UploadMeshData(true);
                 int index = (int)(pair.Key / 1000000L);
+                bool fine = index >= 100;
+                if (fine) index -= 100;
                 GameObject holder = new GameObject("Pueblo: " + PuebloSurfaces[index]);
                 holder.transform.SetParent(root.transform, false);
+                if (fine) holder.layer = CapaDetalle;
                 holder.AddComponent<MeshFilter>().sharedMesh = mesh;
                 MeshRenderer drawn = holder.AddComponent<MeshRenderer>();
                 drawn.sharedMaterial = PuebloMaterial(index);
@@ -298,47 +401,16 @@ namespace Frente.Game
 
         // ---- terreno -----------------------------------------------------------
 
-        private void PuebloSuelo(World world)
-        {
-            int w = (int)world.Width, h = (int)world.Height;
-            // Cada metro: con la rejilla de 2 m del núcleo, sus terrazas quedarían partidas por la diagonal del cuadro.
-            Color[] tones = new Color[(w + 1) * (h + 1)];
-            float[] levels = new float[tones.Length];
-            for (int y = 0; y <= h; y++)
-                for (int x = 0; x <= w; x++) levels[y * (w + 1) + x] = (float)world.Ground(x, y);
-            for (int y = 0; y <= h; y++)
-                for (int x = 0; x <= w; x++)
-                {
-                    int i = y * (w + 1) + x;
-                    float sx = levels[y * (w + 1) + Mathf.Min(w, x + 1)] - levels[y * (w + 1) + Mathf.Max(0, x - 1)];
-                    float sy = levels[Mathf.Min(h, y + 1) * (w + 1) + x] - levels[Mathf.Max(0, y - 1) * (w + 1) + x];
-                    float slope = Mathf.Sqrt(sx * sx + sy * sy) / 2f;
-                    tones[i] = cubiertaCerca != null ? SueloCubierto(x, y, slope) : SueloTono(x, y, slope);
-                }
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                {
-                    int i = y * (w + 1) + x, j = i + w + 1;
-                    Vector3 a = obra.P(x, y, levels[i]), b = obra.P(x + 1, y, levels[i + 1]), c = obra.P(x + 1, y + 1, levels[j + 1]), d = obra.P(x, y + 1, levels[j]);
-                    obra.Ground(10, a, b, c, d, tones[i], tones[i + 1], tones[j + 1], tones[j]);
-                }
-            if (world.Paving != null) PuebloFirme(world, levels);
-        }
-
-        /// <summary>Pasto seco, tierra o roca según la cuesta, con manchas.</summary>
-        private static Color SueloTono(float x, float y, float slope)
-        {
-            float patch = Mathf.PerlinNoise(x * 0.045f + 11f, y * 0.045f + 5f), grain = Mathf.PerlinNoise(x * 0.31f, y * 0.31f);
-            Color earth = new Color(0.98f, 0.93f, 0.84f), grass = new Color(0.62f, 0.78f, 0.56f), rock = new Color(1.12f, 1.12f, 1.14f);
-            Color tone = Color.Lerp(earth, grass, Mathf.Clamp01((patch - 0.34f) * 3f));
-            tone = Color.Lerp(tone, rock, Mathf.Clamp01((slope - 0.55f) * 1.8f));
-            return Shade(tone, 0.86f + grain * 0.24f);
-        }
-
         /// <summary>Calles: contorno suavizado de la vía pública, 5 cm sobre la malla del suelo.</summary>
         private void PuebloFirme(World world, float[] levels)
         {
             int w = (int)world.Width, h = (int)world.Height;
+            // Dentro de una casa con puerta manda su propio suelo.
+            bool[] indoors = new bool[w * h];
+            foreach (Planta p in world.Plantas)
+                for (int y = Mathf.Max(0, (int)p.Y0); p.Hollow && y <= Mathf.Min(h - 1, (int)p.Y1); y++)
+                    for (int x = Mathf.Max(0, (int)p.X0); x <= Mathf.Min(w - 1, (int)p.X1); x++)
+                        if (p.Contains(x, y) && p.Contains(x + 1, y) && p.Contains(x, y + 1) && p.Contains(x + 1, y + 1)) indoors[y * w + x] = true;
             for (int kind = 1; kind <= 3; kind++)
             {
                 float[] field = new float[(w + 1) * (h + 1)];
@@ -376,7 +448,7 @@ namespace Frente.Game
                         int[] at = { i, i + 1, i + w + 2, i + w + 1 };
                         int[] ox = { x, x + 1, x + 1, x }, oy = { y, y, y + 1, y + 1 };
                         if (field[at[0]] < 0.45f && field[at[1]] < 0.45f && field[at[2]] < 0.45f && field[at[3]] < 0.45f) continue;
-                        if (kind == 1 && Covered(world, x, y, w, h)) continue;
+                        if (indoors[y * w + x] || kind == 1 && Covered(world, x, y, w, h)) continue;
                         List<Vector3> polygon = new List<Vector3>(8);
                         for (int k = 0; k < 4; k++)
                         {
@@ -399,39 +471,6 @@ namespace Frente.Game
                 for (int dx = -1; dx <= 1; dx++)
                     if (world.Paving[Mathf.Clamp(y + dy, 0, h - 1) * w + Mathf.Clamp(x + dx, 0, w - 1)] < 2) return false;
             return true;
-        }
-
-        /// <summary>El valle de alrededor, medido cada 40 m (Resources/Aren/valle). Se empalma con el borde del mapa. Sin colisión: no se juega.</summary>
-        private void PuebloValle(World world)
-        {
-            float w = (float)world.Width, h = (float)world.Height;
-            float[] outward = { 0f, 4f, 10f, 20f, 35f, 55f, 85f, 125f, 180f, 250f, 340f, 460f, 620f, 820f, 1080f, 1360f };
-            if (valle != null)
-            {
-                // Con el relieve medido, una casilla cada 20 m: se ven los barrancos y los bancales grandes.
-                outward = new float[71];
-                float[] near = { 0f, 4f, 9f, 16f, 26f, 38f };
-                for (int i = 0; i < outward.Length; i++) outward[i] = i < near.Length ? near[i] : 38f + (i - near.Length + 1) * 20f;
-            }
-            List<float> xs = Lines(w, outward), ys = Lines(h, outward);
-            for (int j = 0; j + 1 < ys.Count; j++)
-                for (int i = 0; i + 1 < xs.Count; i++)
-                {
-                    float mx = (xs[i] + xs[i + 1]) / 2f, my = (ys[j] + ys[j + 1]) / 2f;
-                    if (mx > 0f && mx < w && my > 0f && my < h) continue;
-                    Vector3 a = obra.P(xs[i], ys[j], Cota(world, xs[i], ys[j])), b = obra.P(xs[i + 1], ys[j], Cota(world, xs[i + 1], ys[j]));
-                    Vector3 c = obra.P(xs[i + 1], ys[j + 1], Cota(world, xs[i + 1], ys[j + 1])), e = obra.P(xs[i], ys[j + 1], Cota(world, xs[i], ys[j + 1]));
-                    float run = Mathf.Max(1f, Mathf.Max(xs[i + 1] - xs[i], ys[j + 1] - ys[j]));
-                    float slope = Mathf.Max(Mathf.Abs(a.y - b.y) / Mathf.Max(1f, xs[i + 1] - xs[i]), Mathf.Abs(a.y - e.y) / Mathf.Max(1f, ys[j + 1] - ys[j]));
-                    if (cubiertaLejos != null)
-                    {
-                        obra.Ground(run > 8f ? 11 : 10, a, b, c, e, SueloCubierto(xs[i], ys[j], slope), SueloCubierto(xs[i + 1], ys[j], slope), SueloCubierto(xs[i + 1], ys[j + 1], slope), SueloCubierto(xs[i], ys[j + 1], slope));
-                        continue;
-                    }
-                    Color tone = Shade(SueloTono(mx * 0.35f, my * 0.35f, slope), run > 30f ? 0.9f : 1f);
-                    // Lejos, la textura muy ampliada: repetida cada pocos metros se vería a cuadros.
-                    obra.Quad(run > 8f ? 11 : 10, a, b, c, e, Vector3.up, tone);
-                }
         }
 
         // ---- alrededores de Arén: Resources/Aren (tools/escenario_aren_real.py) ----------------
@@ -488,30 +527,6 @@ namespace Frente.Game
             return Mathf.Lerp(level, valle.At(x, y), t * t * (3f - 2f * t));
         }
 
-        // 0 pasto, 1 roca, 2 cultivo, 3 matorral o bosque, 4 tierra rojiza.
-        private static readonly Color[] CubiertaTonos = { new Color(0.86f, 0.87f, 0.62f), new Color(1.24f, 1.25f, 1.27f), new Color(1.03f, 0.96f, 0.77f), new Color(0.56f, 0.66f, 0.42f), new Color(1.14f, 0.76f, 0.58f) };
-
-        /// <summary>Tono de la cubierta leída en la ortofoto, mezclada con las casillas de al lado para que no se vea la rejilla.</summary>
-        private Color SueloCubierto(float x, float y, float slope)
-        {
-            Rejilla g = cubiertaCerca != null && x >= 0f && y >= 0f && x <= cubiertaCerca.W * 2 && y <= cubiertaCerca.H * 2 ? cubiertaCerca : cubiertaLejos;
-            float wx = (Mathf.PerlinNoise(x * 0.4f, y * 0.4f) - 0.5f) * 2f, wy = (Mathf.PerlinNoise(x * 0.4f + 50f, y * 0.4f) - 0.5f) * 2f;
-            float half = g.Step / 2f, u = (x + wx - g.X) / g.Step - 0.5f, v = (y + wy - g.Y) / g.Step - 0.5f;
-            u -= Mathf.Floor(u);
-            v -= Mathf.Floor(v);
-            Color tone = Color.black;
-            for (int k = 0; k < 4; k++)
-            {
-                float weight = (k % 2 == 0 ? 1f - u : u) * (k / 2 == 0 ? 1f - v : v);
-                tone += CubiertaTonos[g.Cell(x + wx + (k % 2 * 2 - 1) * half, y + wy + (k / 2 * 2 - 1) * half)] * weight;
-            }
-            tone = Color.Lerp(tone, CubiertaTonos[1], Mathf.Clamp01((slope - 0.8f) * 1.6f));
-            // Surcos en lo labrado.
-            if (g.Cell(x, y) == 2 && g == cubiertaCerca && Mathf.FloorToInt(y + x * 0.35f) % 3 == 0) tone = Shade(tone, 0.86f);
-            float patch = Mathf.PerlinNoise(x * 0.05f + 11f, y * 0.05f + 5f), grain = Mathf.PerlinNoise(x * 0.31f, y * 0.31f);
-            return Shade(tone, 0.76f + patch * 0.2f + grain * 0.24f);
-        }
-
         /// <summary>Lo que se ve y no se pisa: bosque, casas de las afueras y caminos.</summary>
         private void PuebloAfueras(World world)
         {
@@ -529,9 +544,7 @@ namespace Frente.Game
                 n++;
                 if (p[0] == "arbol")
                 {
-                    float dx = Mathf.Max(0f, Mathf.Max(-(float)v[0], (float)v[0] - w)), dy = Mathf.Max(0f, Mathf.Max(-(float)v[1], (float)v[1] - h));
-                    if (dx + dy < 40f) Arbol(world, v, 5000 + n);
-                    else Copa(world, v, 5000 + n, 1.15f);
+                    Planta1(world, v, 5000 + n);
                 }
                 else if (p[0] == "casa")
                 {
@@ -558,87 +571,16 @@ namespace Frente.Game
                     if (m.x > 0f && m.y > 0f && m.x < w && m.y < h) continue;
                     float far = Mathf.Max(Mathf.Max(-m.x, m.x - w), Mathf.Max(-m.y, m.y - h));
                     float lift = Mathf.Clamp(0.08f + far * 0.005f, 0.08f, 0.8f), gq = Cota(world, q.x, q.y) + lift, gr = Cota(world, r.x, r.y) + lift;
-                    obra.Quad(10, obra.P(q.x - side.x, q.y - side.y, gq), obra.P(r.x - side.x, r.y - side.y, gr), obra.P(r.x + side.x, r.y + side.y, gr), obra.P(q.x + side.x, q.y + side.y, gq), Vector3.up, new Color(1.12f, 1.04f, 0.92f));
+                    obra.Quad(10, obra.P(q.x - side.x, q.y - side.y, gq), obra.P(r.x - side.x, r.y - side.y, gr), obra.P(r.x + side.x, r.y + side.y, gr), obra.P(q.x + side.x, q.y + side.y, gq), Vector3.up, new Color(1.05f, 1f, 0.92f));
                 }
             }
         }
 
-        /// <summary>Copa de ramas: tarjetas de hojas repartidas por un elipsoide, más oscuras abajo.</summary>
-        private void Ramaje(Vector3 heart, float wide, float tall, int cards, float size, Color green, System.Random dice)
-        {
-            Color leaf = Shade(green, 1.75f);
-            float turn = Next(dice, 0f, 6.28f);
-            for (int k = 0; k < cards; k++)
-            {
-                float y = 1f - 1.7f * (k + 0.5f) / cards, ring = Mathf.Sqrt(Mathf.Max(0f, 1f - y * y)), a = turn + k * 2.39996f;
-                Vector3 dir = new Vector3(Mathf.Cos(a) * ring, y, Mathf.Sin(a) * ring);
-                Vector3 at = heart + new Vector3(dir.x * wide, dir.y * tall, dir.z * wide) * 0.6f;
-                // De cara hacia fuera, pero cada una a su aire.
-                Vector3 face = (dir + new Vector3(Next(dice, -0.6f, 0.6f), Next(dice, -0.3f, 0.6f), Next(dice, -0.6f, 0.6f))).normalized;
-                Vector3 u = Vector3.Cross(face, Mathf.Abs(face.y) > 0.9f ? Vector3.right : Vector3.up).normalized, v = Vector3.Cross(u, face);
-                float s = size * Next(dice, 0.8f, 1.15f), light = Mathf.Lerp(0.6f, 1.12f, y * 0.5f + 0.5f) * Next(dice, 0.92f, 1.08f);
-                obra.Tarjeta(14, at, u * s, v * s, heart, 0.35f, Shade(leaf, light * 0.88f), Shade(leaf, light), 0.7f, 1f);
-            }
-        }
-
-        /// <summary>Copa sencilla sin tronco (30 vértices): árboles lejanos y matas.</summary>
-        private void Copa(World world, double[] t, int seed, float height)
-        {
-            System.Random dice = new System.Random(seed);
-            float r = (float)t[2], g = Cota(world, t[0], t[1]), turn = Next(dice, 0f, 6f);
-            Vector3 c = obra.P(t[0], t[1], 0f), top = c + Vector3.up * (g + r * height * (height < 1f ? Next(dice, 1.1f, 1.7f) : Next(dice, 1.5f, 2.1f))), low = c + Vector3.up * (g - (height < 1f ? 0.5f : 0.15f));
-            Color green = Color.Lerp(new Color(0.24f, 0.34f, 0.17f), new Color(0.41f, 0.45f, 0.24f), (float)dice.NextDouble());
-            Vector3[] ring = new Vector3[5];
-            for (int i = 0; i < 5; i++)
-            {
-                float a = turn + i * Mathf.PI * 0.4f, k = r * Next(dice, 0.85f, 1.2f);
-                ring[i] = c + new Vector3(Mathf.Cos(a) * k, g + r * height * (height < 1f ? Next(dice, -0.15f, 0.3f) : Next(dice, 0.55f, 0.85f)), Mathf.Sin(a) * k);
-            }
-            // El bulto de siempre, encogido y oscuro, hace de sombra de dentro; lo que se ve son las hojas.
-            Vector3 heart = c + Vector3.up * (g + r * height * (height < 1f ? 0.45f : 1.05f));
-            float wide = height < 1f ? 1.05f : 1.15f;
-            Ramaje(heart, r * wide, r * height * (height < 1f ? 0.75f : 1f), height < 1f ? 6 : 5, r * (height < 1f ? 0.72f : 0.95f), green, dice);
-            for (int i = 0; i < 5; i++) ring[i] = Vector3.Lerp(heart, ring[i], 0.72f);
-            top = Vector3.Lerp(heart, top, 0.72f);
-            green = Shade(green, 0.9f);
-            for (int i = 0; i < 5; i++)
-            {
-                Vector3 p = ring[i], q = ring[(i + 1) % 5], outward = (p + q) / 2f - c;
-                outward.y = 0f;
-                obra.Tri(0, p, q, top, outward + Vector3.up * r, Shade(green, Next(dice, 0.95f, 1.12f)));
-                obra.Tri(0, p, q, low, outward - Vector3.up * r * 0.3f, Shade(green, 0.7f));
-            }
-        }
-
-        /// <summary>Hierba seca suelta, solo dibujo, donde la cubierta es pasto o matorral.</summary>
         private static bool EnSurcos(World world, float x, float y)
         {
             foreach (Mueble m in world.Muebles)
                 if (m.Kind == "surcos" && Mathf.Abs(x - (float)m.X) < 1.6f && Mathf.Abs(y - (float)m.Y) < 1.6f) return true;
             return false;
-        }
-
-        private void PuebloHierba(World world)
-        {
-            if (cubiertaCerca == null) return;
-            System.Random dice = new System.Random(1957);
-            for (int n = 0; n < 34000; n++)
-            {
-                float x = Next(dice, 1f, (float)world.Width - 1f), y = Next(dice, 1f, (float)world.Height - 1f);
-                int kind = cubiertaCerca.Cell(x, y);
-                if (kind == 1 ? dice.NextDouble() < 0.8 : kind == 2 && dice.NextDouble() < 0.6) continue;
-                if (world.Paving != null && world.Paving[(int)y * (int)world.Width + (int)x] > 0 || world.Collides(x, y) || world.InsideHouse(x, y) || EnSurcos(world, x, y)) continue;
-                float g = Cota(world, x, y) - 0.03f;
-                Color tone = Color.Lerp(new Color(0.62f, 0.56f, 0.32f), new Color(0.42f, 0.48f, 0.25f), (float)dice.NextDouble());
-                float turn = Next(dice, 0f, 3.14f), size = Next(dice, 0.16f, 0.32f);
-                Vector3 foot = obra.P(x, y, g);
-                for (int k = 0; k < 2; k++)
-                {
-                    float a = turn + k * 1.45f;
-                    Vector3 u = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                    obra.Tarjeta(15, foot + Vector3.up * size * 0.94f, u * size * 1.25f, Vector3.up * size, foot - Vector3.up * 2f, 1.2f, Shade(tone, 1.05f), Shade(tone, 1.7f), 0f, 1f);
-                }
-            }
         }
 
         /// <summary>Muro de sillería roto: remate a dientes y piedras caídas al pie.</summary>
@@ -672,7 +614,7 @@ namespace Frente.Game
         {
             List<float> lines = new List<float>();
             for (int i = outward.Length - 1; i > 0; i--) lines.Add(-outward[i]);
-            int n = Mathf.CeilToInt(size / 6f);
+            int n = Mathf.CeilToInt(size / 2f);
             for (int i = 0; i <= n; i++) lines.Add(size * i / n);
             for (int i = 1; i < outward.Length; i++) lines.Add(size + outward[i]);
             return lines;
@@ -703,9 +645,9 @@ namespace Frente.Game
             float eaves = low + (float)p.Eaves;
             // La iglesia es de mampostería con esquinas de sillares, como el resto del pueblo.
             int surface = p.Style == "mamposteria" || p.Style == "corral" || p.Style == "silleria" || p.Style == "campanario" ? 1
-                : p.Style == "ocre" || p.Style == "almagre" || p.Style == "cochera" ? 5 : p.Style == "revoco" ? 6 : 4;
+                : p.Style == "ocre" || p.Style == "almagre" || p.Style == "cochera" || p.Style == "escuela" ? 5 : p.Style == "revoco" ? 6 : p.Style == "nave" ? (Propio(p.X0, p.Y0) < 0.4f ? 1 : 6) : 4;
             Color tone = Shade(Color.white, Next(dice, 0.88f, 1.06f));
-            if (p.Style == "almagre") tone = new Color(0.9f, 0.66f, 0.52f) * Next(dice, 0.92f, 1.02f);
+            if (p.Style == "almagre") tone = new Color(0.94f, 0.79f, 0.72f) * Next(dice, 0.92f, 1.02f);
             if (p.Style == "cochera") tone = new Color(1.2f, 1.04f, 0.86f);
             if (p.Style == "campanario")
             {
@@ -733,10 +675,12 @@ namespace Frente.Game
             float middle = (from + to) / 2f, half = Mathf.Max(0.5f, (to - from) / 2f), rise = Mathf.Min(half * 0.34f, 3f);
             System.Func<Vector2, float> top = v => eaves + rise * (1f - Mathf.Abs(Vector2.Dot(v, across) - middle) / half);
 
+            obra.Alero = eaves;
+            huecosDentro.Clear();
             bool passage = p.Kind == "pasadizo";
             float under = passage ? high + 3f : low - 1.5f;
             // Casa enlucida sobre un bajo de piedra vista: muy común en el pueblo.
-            bool plaster = surface > 2 && p.Style != "cochera", plinth = plaster && p.Eaves > 5.5 && dice.NextDouble() < 0.5;
+            bool plaster = surface > 2 && p.Style != "cochera" && p.Style != "escuela" && p.Style != "nave", plinth = plaster && p.Eaves > 5.5 && dice.NextDouble() < 0.5;
             float stone = high + 3.05f;
             int front = p.DoorEdge;
             float best = 0f;
@@ -766,6 +710,17 @@ namespace Frente.Game
                     cuts.Add(d0);
                     cuts.Add(d1);
                 }
+                huecos.Clear();
+                fachadaHonda = p.Hollow ? PuebloWall : 0.2f;
+                fachadaPiel = surface;
+                fachadaTono = tone;
+                if (p.Style != "corral") Fachada(world, p, i, i == front, high, eaves, trim, wood, dice);
+                if (p.Hollow) huecosDentro.Add(huecos.ToArray());
+                foreach (float[] v in huecos)
+                {
+                    cuts.Add(v[0]);
+                    cuts.Add(v[1]);
+                }
                 cuts.Sort();
                 for (int k = 0; k + 1 < cuts.Count; k++)
                 {
@@ -773,17 +728,29 @@ namespace Frente.Game
                     Vector2 q = Vector2.Lerp(a, b, cuts[k] / length), r = Vector2.Lerp(a, b, cuts[k + 1] / length);
                     float mid = (cuts[k] + cuts[k + 1]) / 2f;
                     float bottom = mid > d0 && mid < d1 ? sill + PuebloDoorHeight : p.Arcade && i == p.DoorEdge ? high + PuebloArcade : under;
-                    if (plinth && bottom < stone)
+                    // El paño, partido por los huecos que caen en esta vertical.
+                    float at = bottom;
+                    while (true)
                     {
-                        obra.Quad(1, obra.P(q.x, q.y, bottom), obra.P(r.x, r.y, bottom), obra.P(r.x, r.y, stone), obra.P(q.x, q.y, stone), outside, Color.white);
-                        bottom = stone;
+                        float[] next = null;
+                        foreach (float[] v in huecos)
+                            if (mid > v[0] && mid < v[1] && v[3] > at && (next == null || v[2] < next[2])) next = v;
+                        float lim = next == null ? Mathf.Min(top(q), top(r)) : next[2];
+                        if (plinth && at < stone && at < lim)
+                        {
+                            float to_ = Mathf.Min(stone, lim);
+                            obra.Quad(1, obra.P(q.x, q.y, at), obra.P(r.x, r.y, at), obra.P(r.x, r.y, to_), obra.P(q.x, q.y, to_), outside, Color.white);
+                            at = to_;
+                        }
+                        if (next == null) obra.Quad(surface, obra.P(q.x, q.y, at), obra.P(r.x, r.y, at), obra.P(r.x, r.y, top(r)), obra.P(q.x, q.y, top(q)), outside, tone);
+                        else if (at < lim) obra.Quad(surface, obra.P(q.x, q.y, at), obra.P(r.x, r.y, at), obra.P(r.x, r.y, lim), obra.P(q.x, q.y, lim), outside, tone);
+                        if (next == null) break;
+                        at = next[3];
                     }
-                    obra.Quad(surface, obra.P(q.x, q.y, bottom), obra.P(r.x, r.y, bottom), obra.P(r.x, r.y, top(r)), obra.P(q.x, q.y, top(q)), outside, tone);
                 }
-                if (p.Style != "corral") Fachada(world, p, i, i == front, high, eaves, trim, wood, dice);
             }
             if (p.Style != "silleria" && p.Style != "corral")
-                for (int i = 0; i < n; i++) Remates(world, p, i, ridge, top, plaster && !plinth && !passage && !p.Arcade, surface, tone);
+                for (int i = 0; i < n; i++) Remates(world, p, i, ridge, top);
             if (p.Style == "mamposteria" && !passage && Propio(p.X0, p.Y1) < 0.6f) Esquinas(ring, low - 0.5f, eaves - 0.1f, new Color(0.74f, 0.71f, 0.66f));
             if (passage) Pasadizo(world, p, under, surface, tone);
             if (p.Arcade) Soportal(p, ring, low, high, surface, tone, wood);
@@ -794,8 +761,8 @@ namespace Frente.Game
                     obra.Tri(8, obra.P(ring[t[0]].x, ring[t[0]].y, under), obra.P(ring[t[1]].x, ring[t[1]].y, under), obra.P(ring[t[2]].x, ring[t[2]].y, under), Vector3.down, new Color(0.7f, 0.65f, 0.6f));
             }
             if (p.Hollow) Interior(world, p, ring, sill, Mathf.Min(eaves - 0.15f, p.Style == "silleria" ? 99f : sill + PuebloCeiling), wood, dice);
-            Tejado(ring, top, across, middle, dice);
-            if (p.Style != "corral" && p.Style != "silleria" && !passage && dice.NextDouble() < 0.6)
+            Tejado(world, p, ring, top, across, middle, dice);
+            if (p.Style != "corral" && p.Style != "silleria" && p.Style != "nave" && !passage && dice.NextDouble() < 0.6)
             {
                 Vector2 c = Vector2.zero;
                 foreach (Vector2 v in ring) c += v / n;
@@ -810,6 +777,28 @@ namespace Frente.Game
             }
         }
 
+        /// <summary>Huecos del lado que se está levantando: desde, hasta, abajo y arriba.</summary>
+        private readonly List<float[]> huecos = new List<float[]>();
+        /// <summary>Los de cada lado de la casa con puerta, para abrirlos también por dentro.</summary>
+        private readonly List<float[][]> huecosDentro = new List<float[][]>();
+        private int fachadaPiel;
+        private float fachadaHonda;
+        private Color fachadaTono;
+
+        /// <summary>Hueco de verdad en el muro, con sus cuatro caras de fondo.</summary>
+        private void Hueco(Vector3 origin, Vector3 u, Vector3 outward, float a, float b, float y0, float y1, float deep, int m, Color tone)
+        {
+            huecos.Add(new[] { a, b, y0, y1 });
+            Vector3 p = origin + u * a, q = origin + u * b, back = -outward * deep, lo = Vector3.up * y0, hi = Vector3.up * y1;
+            bool clean = obra.Limpio;
+            obra.Limpio = true;
+            obra.Quad(m, p + lo, p + hi, p + hi + back, p + lo + back, u, tone);
+            obra.Quad(m, q + lo, q + hi, q + hi + back, q + lo + back, -u, tone);
+            obra.Quad(m, p + hi, q + hi, q + hi + back, p + hi + back, Vector3.down, Shade(tone, 0.85f));
+            obra.Quad(3, p + lo, q + lo, q + lo + back, p + lo + back, Vector3.up, Color.white);
+            obra.Limpio = clean;
+        }
+
         /// <summary>Delante de ese punto de la fachada hay aire: no es medianera.</summary>
         private static bool Outdoors(World world, Planta p, int side, double along)
         {
@@ -817,7 +806,7 @@ namespace Frente.Game
             double x = s[0] + s[2] * along + s[3] * 0.8, y = s[1] + s[3] * along - s[2] * 0.8;
             if (x < 0.5 || y < 0.5 || x > world.Width - 0.5 || y > world.Height - 0.5) return true;
             foreach (Planta o in world.Plantas)
-                if (o != p && o.Kind != "pasadizo" && o.Contains(x, y)) return false;
+                if (x > o.X0 && x < o.X1 && y > o.Y0 && y < o.Y1 && o != p && o.Kind != "pasadizo" && o.Contains(x, y)) return false;
             return true;
         }
 
@@ -931,14 +920,15 @@ namespace Frente.Game
             return (float)(v - System.Math.Floor(v));
         }
 
-        /// <summary>Canes de madera bajo el alero y zócalo oscurecido por la humedad en las casas enlucidas.</summary>
-        private void Remates(World world, Planta p, int side, Vector2 ridge, System.Func<Vector2, float> top, bool damp, int surface, Color tone)
+        /// <summary>Canes de madera bajo el alero.</summary>
+        private void Remates(World world, Planta p, int side, Vector2 ridge, System.Func<Vector2, float> top)
         {
             double[] s = p.Side(side);
             float length = (float)s[4];
             if (length < 1f) return;
             Vector3 u = new Vector3((float)s[2], 0f, -(float)s[3]), outward = new Vector3((float)s[3], 0f, (float)s[2]);
-            Color timber = new Color(0.55f, 0.46f, 0.39f);
+            Color timber = new Color(0.7f, 0.6f, 0.5f);
+            obra.Fino = true;
             if (Mathf.Abs((float)s[2] * ridge.x + (float)s[3] * ridge.y) > 0.7f)
                 for (float d = 0.3f; d < length; d += 0.8f)
                 {
@@ -946,17 +936,7 @@ namespace Frente.Game
                     Vector2 at = new Vector2((float)(s[0] + s[2] * d), (float)(s[1] + s[3] * d));
                     obra.Box(8, obra.P(at.x, at.y, 0f) + outward * 0.14f, u, outward, 0.11f, 0.3f, top(at) - 0.2f, top(at) - 0.04f, timber);
                 }
-            if (!damp) return;
-            int pieces = Mathf.Max(1, Mathf.CeilToInt(length / 1.5f));
-            for (int k = 0; k < pieces; k++)
-            {
-                float a = length * k / pieces, b = length * (k + 1f) / pieces, m = (a + b) / 2f;
-                if (!Outdoors(world, p, side, m)) continue;
-                float ga = Cota(world, s[0] + s[2] * a, s[1] + s[3] * a), gb = Cota(world, s[0] + s[2] * b, s[1] + s[3] * b);
-                Vector3 q = obra.P(s[0] + s[2] * a, s[1] + s[3] * a, 0f) + outward * 0.02f, r = obra.P(s[0] + s[2] * b, s[1] + s[3] * b, 0f) + outward * 0.02f;
-                float ha = 0.35f + 0.45f * Propio(s[0] + a, s[1]), hb = 0.35f + 0.45f * Propio(s[0] + b, s[1]);
-                obra.Quad(surface, q + Vector3.up * (ga - 0.6f), r + Vector3.up * (gb - 0.6f), r + Vector3.up * (gb + hb), q + Vector3.up * (ga + ha), outward, Shade(tone, 0.74f));
-            }
+            obra.Fino = false;
         }
 
         /// <summary>Arco suelto que apuntala dos casas por encima de la calle, con su albardilla de losas.</summary>
@@ -1086,15 +1066,23 @@ namespace Frente.Game
         {
             float q = Propio(at.x * 3.1, at.z);
             obra.Drum(0, at, 6, size * 0.38f, size * 0.52f, level, level + size, new Color(0.56f, 0.3f, 0.2f), true);
-            Color leaf = Shade(new Color(0.24f, 0.36f, 0.18f), 0.85f + 0.3f * q);
-            obra.Drum(0, at, 7, size * 0.5f, size * 0.82f, level + size * 0.95f, level + size * 1.4f, leaf, false);
-            obra.Drum(0, at, 7, size * 0.82f, size * 0.4f, level + size * 1.4f, level + size * 1.85f, Shade(leaf, 1.12f), true);
+            bool fine = obra.Fino;
+            obra.Fino = true;
+            obra.Cuadro = 3;
+            Vector3 heart = at + Vector3.up * (level + size * 1.1f);
+            for (int k = 0; k < 6; k++)
+            {
+                float a = (k + q) * 1.047f;
+                Vector3 d = u * Mathf.Cos(a) + outward * Mathf.Sin(a), up = (d * 0.6f + Vector3.up).normalized;
+                obra.Tarjeta(14, heart + up * size * 0.62f, Vector3.Cross(up, d).normalized * size * 0.72f, up * size * 0.72f, heart, 0.4f, new Color(0.8f, 0.85f, 0.7f), new Color(1.2f, 1.25f, 1f), 0f, 0.15f);
+            }
             Color flower = q < 0.6f ? new Color(0.68f, 0.13f, 0.14f) : new Color(0.82f, 0.5f, 0.56f);
             for (int k = 0; k < 6; k++)
             {
                 float a = (k + q) * Mathf.PI / 3f, r = size * (k % 2 == 0 ? 0.68f : 0.35f), y = level + size * (k % 2 == 0 ? 1.5f : 1.8f);
                 obra.Drum(0, at + u * (Mathf.Cos(a) * r) + outward * (Mathf.Sin(a) * r), 5, size * 0.15f, size * 0.1f, y, y + size * 0.2f, flower, true);
             }
+            obra.Fino = fine;
         }
 
         /// <summary>Losa de piedra y barandilla de hierro.</summary>
@@ -1107,8 +1095,22 @@ namespace Frente.Game
             obra.Box(3, at + outward * 0.35f, u, outward, width, 0.7f, level - 0.1f, level + 0.03f, Color.white);
             obra.Box(0, at + outward * 0.67f, u, outward, width, 0.04f, level + 0.93f, level + 0.98f, iron);
             foreach (float e in new[] { -half, half }) obra.Box(0, at + u * e + outward * 0.35f, u, outward, 0.04f, 0.68f, level + 0.93f, level + 0.98f, iron);
-            int bars = Mathf.Max(2, Mathf.RoundToInt(width / 0.19f));
-            for (int bar = 0; bar <= bars; bar++) obra.Box(0, at + u * (half * (2f * bar / bars - 1f)) + outward * 0.67f, u, outward, 0.025f, 0.025f, level, level + 0.95f, iron);
+            int bars = Mathf.Max(2, Mathf.RoundToInt(width / 0.14f));
+            obra.Fino = true;
+            for (int bar = 0; bar <= bars; bar++)
+            {
+                Vector3 b = at + u * (half * (2f * bar / bars - 1f)) + outward * 0.67f;
+                obra.Tubo(0, b + Vector3.up * level, b + Vector3.up * (level + 0.95f), 0.011f, 0.011f, 4, iron, false, Vector3.zero);
+            }
+            foreach (float e in new[] { -half, half })
+                for (int bar = 1; bar < 5; bar++)
+                {
+                    Vector3 b = at + u * e + outward * (0.67f * bar / 5f);
+                    obra.Tubo(0, b + Vector3.up * level, b + Vector3.up * (level + 0.95f), 0.011f, 0.011f, 4, iron, false, Vector3.zero);
+                }
+            // Ménsulas bajo la losa.
+            foreach (float e in new[] { -0.7f, 0.7f }) obra.Box(3, at + u * (half * e) + outward * 0.25f, u, outward, 0.14f, 0.5f, level - 0.32f, level - 0.1f, Color.white);
+            obra.Fino = false;
         }
 
         /// <summary>Casa baja con cochera: ventanas con reja y jambas blancas a los lados del portón, puerta y zócalo.</summary>
@@ -1154,29 +1156,50 @@ namespace Frente.Game
             // Hueco con fondo: jambas, dintel y alféizar de piedra que sobresalen, y carpintería sobre el cristal.
             System.Action<float, float, float, float, float, int, Color> window = (c, half, y0, y1, edge, m, stone) =>
             {
-                plate(13, c - half, c + half, y0, y1, 0.015f, dark);
+                Hueco(origin, u, outward, c - half, c + half, y0, y1, fachadaHonda, fachadaPiel, Shade(fachadaTono, 0.95f));
+                plate(13, c - half, c + half, y0, y1, -0.17f, dark);
+                // Por dentro, el vidrio deja luz pero no vista: los muros del núcleo tampoco la dejan.
+                if (p.Hollow)
+                {
+                    Vector3 l = origin + u * (c - half) - outward * 0.2f, o = origin + u * (c + half) - outward * 0.2f;
+                    obra.Quad(13, l + Vector3.up * y0, o + Vector3.up * y0, o + Vector3.up * y1, l + Vector3.up * y1, -outward, Color.white);
+                    foreach (float x in new[] { -half + 0.03f, 0f, half - 0.03f }) obra.Liston(8, origin + u * (c + x) - outward * 0.23f, u, -outward, 0.06f, 0.05f, y0, y1, Shade(wood, 1.9f));
+                    foreach (float q in new[] { 0.36f, 0.7f }) obra.Liston(8, origin + u * c - outward * 0.23f, u, -outward, half * 2f, 0.04f, Mathf.Lerp(y0, y1, q) - 0.02f, Mathf.Lerp(y0, y1, q) + 0.02f, Shade(wood, 1.9f));
+                }
                 Vector3 at = origin + u * c;
-                foreach (float e in new[] { -1f, 1f }) obra.Box(m, at + u * (e * (half + edge / 2f)) + outward * 0.04f, u, outward, edge, 0.1f, y0, y1, stone);
-                obra.Box(m, at + outward * 0.045f, u, outward, (half + edge) * 2f, 0.11f, y1, y1 + edge, stone);
-                obra.Box(m, at + outward * 0.07f, u, outward, (half + edge) * 2f + 0.08f, 0.16f, y0 - 0.1f, y0, Shade(stone, 0.94f));
-                Color sash = Shade(wood, 1.7f);
-                const float bar = 0.028f;
-                plate(8, c - bar, c + bar, y0, y1, 0.04f, sash);
-                foreach (float e in new[] { -1f, 1f }) plate(8, c + e * (half - bar) - bar, c + e * (half - bar) + bar, y0, y1, 0.04f, sash);
+                foreach (float e in new[] { -1f, 1f }) obra.Box(m, at + u * (e * (half + edge / 2f)), u, outward, edge, 0.08f, y0, y1, stone);
+                obra.Box(m, at + outward * 0.005f, u, outward, (half + edge) * 2f, 0.09f, y1, y1 + edge * 1.3f, stone);
+                obra.Box(m, at + outward * 0.04f, u, outward, (half + edge) * 2f + 0.08f, 0.2f, y0 - 0.1f, y0, Shade(stone, 0.94f));
+                // Carpintería con grueso, metida en el hueco.
+                Color sash = p.Style == "escuela" ? new Color(1.1f, 1.08f, 1f) : Shade(wood, 1.9f);
+                const float bar = 0.03f;
+                bool fine = obra.Fino;
+                obra.Fino = true;
+                foreach (float x in new[] { -half + bar, 0f, half - bar }) obra.Liston(8, at + u * x - outward * 0.14f, u, outward, x == 0f ? bar * 2.6f : bar * 2f, 0.06f, y0, y1, sash);
                 foreach (float q in new[] { 0f, 0.36f, 0.7f, 1f })
                 {
-                    float y = Mathf.Lerp(y0 + bar, y1 - bar, q);
-                    plate(8, c - half, c + half, y - bar * (q > 0f && q < 1f ? 0.55f : 1f), y + bar * (q > 0f && q < 1f ? 0.55f : 1f), 0.036f, sash);
+                    float y = Mathf.Lerp(y0 + bar, y1 - bar, q), thin = q > 0f && q < 1f ? 0.5f : 1f;
+                    obra.Liston(8, at - outward * 0.145f, u, outward, half * 2f, 0.045f, y - bar * thin, y + bar * thin, sash);
                 }
+                obra.Fino = fine;
             };
+            if (p.Style == "escuela")
+            {
+                FachadaEscuela(world, p, side, high, eaves, plate, window, origin, u, outward, length);
+                return;
+            }
+            if (p.Style == "nave")
+            {
+                FachadaNave(world, p, side, front, high, eaves, plate, window, origin, u, outward, length, wood);
+                return;
+            }
             if (p.Style == "silleria")
             {
                 // Iglesia: ventanas altas y estrechas, sin balcones.
                 for (float c = 2.6f; c < length - 1.6f && side != p.DoorEdge; c += 4.6f)
                 {
                     if (!Outdoors(world, p, side, c) || eaves - high < 5f) continue;
-                    plate(3, c - 0.6f, c + 0.6f, eaves - 3.3f, eaves - 1f, 0.03f, Color.white);
-                    plate(13, c - 0.35f, c + 0.35f, eaves - 3.05f, eaves - 1.25f, 0.05f, dark);
+                    window(c, 0.38f, eaves - 3.05f, eaves - 1.2f, 0.24f, 3, Color.white);
                 }
                 if (side == p.DoorEdge)
                 {
@@ -1229,8 +1252,19 @@ namespace Frente.Game
                                 Vano(8, foot + outward * 0.06f, u, outward, arch, ground - 0.3f, spring, Shade(wood, 2.2f));
                                 continue;
                             }
-                            plate(3, c - w - 0.18f, c + w + 0.18f, ground - 0.3f, t + 0.2f, 0.03f, Color.white);
-                            plate(8, c - w, c + w, ground - 0.3f, t, 0.06f, Shade(wood, 2.2f));
+                            foreach (float e in new[] { -1f, 1f }) obra.Box(3, origin + u * (c + e * (w + 0.1f)), u, outward, 0.2f, 0.08f, ground - 0.3f, t, Color.white);
+                            obra.Box(3, origin + u * c, u, outward, w * 2f + 0.4f, 0.1f, t, t + 0.24f, Color.white);
+                            Hueco(origin, u, outward, c - w, c + w, ground - 0.3f, t, 0.22f, 3, Color.white);
+                            plate(8, c - w, c + w, ground - 0.3f, t, -0.18f, Shade(wood, 2.2f));
+                            obra.Fino = true;
+                            // Dos hojas con cuarterones, herrajes y un escalón gastado.
+                            foreach (float e in new[] { -1f, 1f })
+                                foreach (float[] q in new[] { new[] { 0.12f, 0.95f }, new[] { 1.08f, t - ground - 0.14f } })
+                                    obra.Box(8, origin + u * (c + e * w * 0.5f) - outward * 0.16f, u, outward, w * 0.74f, 0.05f, ground + q[0], ground + q[1], Shade(wood, 2.5f));
+                            obra.Box(0, origin + u * (c + 0.07f) - outward * 0.12f, u, outward, 0.04f, 0.07f, ground + 1f, ground + 1.12f, new Color(0.12f, 0.11f, 0.1f));
+                            obra.Fino = false;
+                            obra.Box(3, origin + u * c + outward * 0.16f, u, outward, w * 2f + 0.5f, 0.42f, ground - 0.4f, ground + 0.09f, new Color(0.95f, 0.92f, 0.86f));
+                            if (Propio(p.X0 + c, p.Y1) < 0.3f) Parra(origin + u * c, u, outward, w + 0.35f, ground, t + 0.55f);
                             continue;
                         }
                         if (dice.NextDouble() < 0.5 || level + 2.1f > eaves - 0.2f) continue;
@@ -1243,12 +1277,22 @@ namespace Frente.Game
                     bool balcony = front && (floor == 1 && wide || dice.NextDouble() < (floor == 1 ? 0.62 : 0.4));
                     float from = level + (balcony ? 0.05f : 0.95f), to = level + 2.15f;
                     window(c, 0.45f, from, to, 0.16f, frame, frame == 0 ? trim : trim * 1.5f);
-                    if (dice.NextDouble() < 0.55)
+                    if (dice.NextDouble() < 0.6)
                     {
-                        // Contraventanas de madera, cerradas o a medio abrir.
-                        float open = dice.NextDouble() < 0.5 ? 0.02f : 0.24f;
-                        plate(8, c - 0.45f, c - open, from, to, 0.065f, Shade(wood, 2f));
-                        plate(8, c + open, c + 0.45f, from, to, 0.065f, Shade(wood, 2f));
+                        // Contraventanas abiertas contra el muro o, a la hora de la siesta, casi cerradas.
+                        bool shut = dice.NextDouble() < 0.3;
+                        foreach (float e in new[] { -1f, 1f })
+                        {
+                            float x = shut ? c + e * 0.235f : c + e * (0.45f + 0.16f + 0.23f);
+                            if (x < 0.25f || x > length - 0.25f) continue;
+                            Vector3 leafAt = origin + u * x + outward * (shut ? -0.07f : 0.055f);
+                            obra.Box(8, leafAt, u, outward, 0.43f, 0.045f, from + 0.02f, to - 0.02f, Shade(wood, 2.1f));
+                            obra.Fino = true;
+                            // Lamas: cada una, una tabla inclinada.
+                            Vector3 slat = u * 0.165f, face = leafAt + outward * 0.024f;
+                            for (float y = from + 0.12f; y < to - 0.15f; y += 0.1f) obra.Quad(8, face - slat + outward * 0.022f + Vector3.up * y, face + slat + outward * 0.022f + Vector3.up * y, face + slat + Vector3.up * (y + 0.09f), face - slat + Vector3.up * (y + 0.09f), outward + Vector3.up * 0.3f, Shade(wood, 2.6f));
+                            obra.Fino = false;
+                        }
                     }
                     if (!balcony) continue;
                     if (floor == 1 && wide) opened++;
@@ -1258,10 +1302,10 @@ namespace Frente.Game
             if (opened > 0) Balcon(origin + u * (length / 2f), u, outward, length - length / columns + 1.5f, high + 3.3f);
         }
 
-        private void Tejado(Vector2[] ring, System.Func<Vector2, float> top, Vector2 across, float middle, System.Random dice)
+        private void Tejado(World world, Planta plan, Vector2[] ring, System.Func<Vector2, float> top, Vector2 across, float middle, System.Random dice)
         {
             Vector2[] wide = Offset(ring, -0.32f);
-            Color tile = Shade(new Color(1f, Next(dice, 0.9f, 1f), Next(dice, 0.84f, 1f)), Next(dice, 0.78f, 1.02f));
+            Color tile = Shade(new Color(1f, Next(dice, 0.95f, 1.08f), Next(dice, 0.8f, 0.98f)), Next(dice, 0.82f, 1.08f));
             List<int[]> triangles = Triangulate(wide);
             foreach (int[] t in triangles)
                 for (int sign = -1; sign <= 1; sign += 2)
@@ -1294,15 +1338,179 @@ namespace Frente.Game
                     Vector3 q = obra.P(piece[0].x, piece[0].y, top(piece[0])), r = obra.P(piece[1].x, piece[1].y, top(piece[1]));
                     obra.Quad(7, q, r, r + Vector3.up * 0.14f, q + Vector3.up * 0.14f, outward, Shade(tile, 0.75f));
                 }
+                BocasDeTeja(world, plan, a, b, top, across, middle, tile);
             }
+            Cumbrera(wide, top, across, middle, tile);
+        }
+
+        /// <summary>Fila de tejas curvas asomando por el alero.</summary>
+        private void BocasDeTeja(World world, Planta plan, Vector2 a, Vector2 b, System.Func<Vector2, float> top, Vector2 across, float middle, Color tile)
+        {
+            Vector2 e = b - a;
+            float length = e.magnitude;
+            if (length < 1f || Mathf.Abs(Vector2.Dot(e / length, across)) > 0.5f) return;
+            Vector2 inward = across * (Vector2.Dot((a + b) / 2f, across) > middle ? -1f : 1f);
+            obra.Fino = true;
+            int count = Mathf.FloorToInt(length / 0.235f);
+            for (int k = 0; k < count; k++)
+            {
+                Vector2 at = Vector2.Lerp(a, b, (k + 0.5f) / count), back = at + inward * 0.42f, probe = at - inward * 0.25f;
+                bool hidden = false;
+                foreach (Planta o in world.Plantas)
+                    if (probe.x > o.X0 && probe.x < o.X1 && probe.y > o.Y0 && probe.y < o.Y1 && o != plan && o.Kind != "pasadizo") hidden = true;
+                if (hidden) continue;
+                float jig = Propio(at.x, at.y);
+                Vector3 p = obra.P(at.x, at.y, top(at) + 0.13f) - obra.P(inward.x, inward.y, 0f) * (0.05f * jig) + obra.P(0f, 0f, 0f) * (0.05f * jig), q = obra.P(back.x, back.y, top(back) + 0.13f);
+                obra.Tubo(7, p, q, 0.098f, 0.082f, 3, Shade(tile, 0.8f + 0.4f * jig), false, Vector3.up);
+            }
+            obra.Fino = false;
+        }
+
+        /// <summary>Caballete: tejas a lo largo de la línea más alta, solo donde hay tejado debajo.</summary>
+        private void Cumbrera(Vector2[] wide, System.Func<Vector2, float> top, Vector2 across, float middle, Color tile)
+        {
+            Vector2 ridge = new Vector2(across.y, -across.x);
+            List<float> hits = new List<float>();
+            for (int i = 0; i < wide.Length; i++)
+            {
+                Vector2 a = wide[i], b = wide[(i + 1) % wide.Length];
+                float da = Vector2.Dot(a, across) - middle, db = Vector2.Dot(b, across) - middle;
+                if (da * db < 0f) hits.Add(Vector2.Dot(Vector2.Lerp(a, b, da / (da - db)), ridge));
+            }
+            hits.Sort();
+            for (int i = 0; i + 1 < hits.Count; i += 2)
+            {
+                int count = Mathf.Max(1, Mathf.RoundToInt((hits[i + 1] - hits[i]) / 0.42f));
+                for (int k = 0; k < count; k++)
+                {
+                    Vector2 a = across * middle + ridge * Mathf.Lerp(hits[i], hits[i + 1], k / (float)count), b = across * middle + ridge * (Mathf.Lerp(hits[i], hits[i + 1], (k + 1f) / count) + 0.04f);
+                    obra.Tubo(7, obra.P(a.x, a.y, top(a) + 0.1f), obra.P(b.x, b.y, top(b) + 0.12f), 0.15f, 0.13f, 4, Shade(tile, 0.85f + 0.3f * Propio(a.x, a.y)), false, Vector3.up);
+                }
+            }
+        }
+
+        /// <summary>Parra que sube por un lado de la puerta y se echa sobre el dintel.</summary>
+        private void Parra(Vector3 at, Vector3 u, Vector3 outward, float half, float ground, float top)
+        {
+            float side = Propio(at.x, at.z) < 0.5f ? -1f : 1f;
+            Vector3 foot = at + u * (side * half) + outward * 0.12f;
+            obra.Tubo(18, foot + Vector3.up * (ground - 0.2f), foot + Vector3.up * top, 0.045f, 0.03f, 6, Color.white, false, Vector3.zero);
+            obra.Tubo(18, foot + Vector3.up * top, foot - u * (side * half * 2.4f) + Vector3.up * (top + 0.15f), 0.03f, 0.015f, 5, Color.white, false, Vector3.zero);
+            obra.Cuadro = 1;
+            for (int k = 0; k < 34; k++)
+            {
+                float q = Propio(at.x + k, at.z), z = Propio(at.x, at.z + k * 1.7f), run = k / 34f;
+                Vector3 heart = run < 0.35f ? foot + Vector3.up * Mathf.Lerp(ground + 0.9f, top, run / 0.35f) : foot - u * (side * half * 2.5f * (run - 0.35f) / 0.65f) + Vector3.up * (top + 0.05f);
+                heart += u * ((q - 0.5f) * 0.35f) + Vector3.up * ((z - 0.5f) * 0.4f);
+                Vector3 up = (u * (q - 0.5f) * 1.6f + Vector3.up * (z - 0.62f) * 1.6f + outward * 0.35f).normalized, wide = Vector3.Cross(up, outward).normalized;
+                float light = 0.8f + 0.45f * z;
+                obra.Tarjeta(14, heart + outward * (0.08f + 0.16f * q), wide * 0.3f, up * 0.3f, heart - outward * 0.4f, 0.25f, new Color(light * 0.8f, light * 0.8f, light * 0.75f), new Color(light, light, light * 0.95f), 0.1f, 0.35f);
+            }
+        }
+
+        /// <summary>Colegio: dos plantas de ventanales con recercos claros, zócalo de piedra, impostas y pórtico. Alzados inventados sobre la planta del Catastro.</summary>
+        private void FachadaEscuela(World world, Planta p, int side, float high, float eaves, System.Action<int, float, float, float, float, float, Color> plate, System.Action<float, float, float, float, float, int, Color> window, Vector3 origin, Vector3 u, Vector3 outward, float length)
+        {
+            Color white = new Color(1.12f, 1.1f, 1.05f), stone = new Color(0.98f, 0.94f, 0.88f);
+            bool entry = side == p.DoorEdge;
+            float door = (float)p.DoorOffset, w = (float)Planta.DoorWidth / 2f, second = high + 3.55f;
+            // Zócalo de sillarejo, imposta entre plantas y cornisa bajo el alero.
+            System.Action<float, float> plinth = (a, b) => { if (b - a > 0.1f) obra.Box(2, origin + u * ((a + b) / 2f), u, outward, b - a, 0.14f, high - 1.6f, high + 0.8f, stone); };
+            if (entry)
+            {
+                plinth(0f, door - w - 0.3f);
+                plinth(door + w + 0.3f, length);
+            }
+            else plinth(0f, length);
+            obra.Box(4, origin + u * (length / 2f), u, outward, length + 0.1f, 0.16f, second - 0.32f, second - 0.1f, white);
+            obra.Box(4, origin + u * (length / 2f), u, outward, length + 0.16f, 0.3f, eaves - 0.38f, eaves - 0.12f, white);
+            foreach (float e in new[] { 0.28f, length - 0.28f }) obra.Box(4, origin + u * e, u, outward, 0.56f, 0.12f, high + 0.8f, eaves - 0.38f, white);
+            int columns = Mathf.Max(1, Mathf.FloorToInt((length - 1.4f) / 2.35f));
+            for (int k = 0; k < columns; k++)
+            {
+                float c = 0.7f + (length - 1.4f) * (k + 0.5f) / columns;
+                if (!Outdoors(world, p, side, c)) continue;
+                if (!(entry && Mathf.Abs(c - door) < w + 1.3f)) window(c, 0.62f, high + 0.95f, high + 2.75f, 0.16f, 4, white);
+                if (eaves > second + 2.6f && !(entry && Mathf.Abs(c - door) < 0.9f)) window(c, 0.62f, second + 0.7f, Mathf.Min(eaves - 0.75f, second + 2.6f), 0.16f, 4, white);
+            }
+            if (!entry) return;
+            // Pórtico: dos pilares, losa y rótulo encima.
+            Vector3 at = origin + u * door;
+            foreach (float e in new[] { -1f, 1f })
+            {
+                obra.Box(2, at + u * (e * (w + 0.55f)) + outward * 1.35f, u, outward, 0.42f, 0.42f, high - 1.2f, high + 2.75f, stone);
+                obra.Box(4, at + u * (e * (w + 0.55f)) + outward * 1.35f, u, outward, 0.54f, 0.54f, high + 2.62f, high + 2.75f, white);
+                obra.Box(3, at + u * (e * (w + 0.13f)), u, outward, 0.26f, 0.2f, high - 0.4f, high + PuebloDoorHeight, stone);
+            }
+            obra.Box(3, at, u, outward, w * 2f + 0.52f, 0.2f, high + PuebloDoorHeight, high + PuebloDoorHeight + 0.3f, stone);
+            obra.Box(4, at + outward * 0.85f, u, outward, w * 2f + 1.9f, 1.7f, high + 2.75f, high + 3f, white);
+            obra.Box(7, at + outward * 0.85f, u, outward, w * 2f + 2.1f, 1.9f, high + 3f, high + 3.08f, Color.white);
+            Rotulo("SchoolSign", at + outward * 0.14f + Vector3.up * (second + 0.42f), outward, 2.6f, 0.65f);
+            // Mástil sobre el pórtico y campana de llamada junto a la puerta.
+            Vector3 pole = at + u * (w + 0.55f) + outward * 1.35f;
+            obra.Tubo(0, pole + Vector3.up * (high + 3f), pole + Vector3.up * (eaves + 2.2f), 0.045f, 0.03f, 8, new Color(0.82f, 0.8f, 0.74f), true, Vector3.zero);
+            obra.Drum(0, pole, 8, 0.07f, 0.02f, eaves + 2.2f, eaves + 2.36f, new Color(0.7f, 0.55f, 0.22f), true);
+            Vector3 bell = at + u * (w + 0.75f) + outward * 0.3f;
+            obra.Box(0, bell - outward * 0.12f, u, outward, 0.04f, 0.4f, high + 2.42f, high + 2.46f, new Color(0.1f, 0.1f, 0.1f));
+            obra.Drum(0, bell, 10, 0.13f, 0.07f, high + 2.18f, high + 2.4f, new Color(0.55f, 0.42f, 0.18f), true);
+        }
+
+        private void Rotulo(string picture, Vector3 at, Vector3 outward, float width, float height)
+        {
+            Texture2D image = Resources.Load<Texture2D>(picture);
+            if (image == null) return;
+            Vector3 u = new Vector3(-outward.z, 0f, outward.x);
+            Mesh mesh = new Mesh { name = "Rótulo" };
+            Vector3 a = u * (width / 2f), b = Vector3.up * (height / 2f);
+            mesh.vertices = new[] { at - a - b, at + a - b, at + a + b, at - a + b };
+            mesh.uv = new[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f) };
+            mesh.normals = new[] { outward, outward, outward, outward };
+            mesh.triangles = new[] { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 };
+            mesh.RecalculateBounds();
+            GameObject holder = new GameObject("Rótulo");
+            holder.transform.SetParent(root.transform, false);
+            holder.AddComponent<MeshFilter>().sharedMesh = mesh;
+            holder.AddComponent<MeshRenderer>().sharedMaterial = new Material(Base()) { mainTexture = image, color = Color.white };
+        }
+
+        /// <summary>Nave de labor: portón, ventanas altas y contrafuertes.</summary>
+        private void FachadaNave(World world, Planta p, int side, bool front, float high, float eaves, System.Action<int, float, float, float, float, float, Color> plate, System.Action<float, float, float, float, float, int, Color> window, Vector3 origin, Vector3 u, Vector3 outward, float length, Color wood)
+        {
+            Color stone = new Color(0.9f, 0.86f, 0.8f);
+            double[] s = p.Side(side);
+            float mid = length / 2f, ground = Cota(world, s[0] + s[2] * mid + s[3] * 0.5, s[1] + s[3] * mid - s[2] * 0.5);
+            bool gate = front && length > 5f && eaves - ground > 3f;
+            if (gate)
+            {
+                float half = Mathf.Min(1.7f, length / 2f - 0.8f), t = Mathf.Min(ground + 3.2f, eaves - 0.45f);
+                Hueco(origin, u, outward, mid - half, mid + half, ground - 0.4f, t, 0.25f, fachadaPiel, fachadaTono);
+                plate(8, mid - half, mid + half, ground - 0.4f, t, -0.2f, Shade(wood, 1.9f));
+                obra.Box(8, origin + u * mid, u, outward, half * 2f + 0.7f, 0.12f, t, t + 0.28f, new Color(0.75f, 0.66f, 0.56f));
+                obra.Fino = true;
+                foreach (float e in new[] { -1f, 1f })
+                {
+                    foreach (float y in new[] { 0.35f, 1.55f, t - ground - 0.35f }) obra.Box(8, origin + u * (mid + e * half * 0.5f) - outward * 0.17f, u, outward, half * 0.94f, 0.06f, ground + y - 0.08f, ground + y + 0.08f, Shade(wood, 2.5f));
+                    obra.Box(0, origin + u * (mid + e * 0.12f) - outward * 0.14f, u, outward, 0.05f, 0.06f, ground + 1.1f, ground + 1.35f, new Color(0.12f, 0.11f, 0.1f));
+                }
+                obra.Fino = false;
+            }
+            for (float c = 2f; c < length - 1.2f; c += 3.8f)
+            {
+                if (!Outdoors(world, p, side, c)) continue;
+                if (gate && Mathf.Abs(c - mid) < 2.6f || eaves - high < 2.6f) continue;
+                window(c, 0.5f, eaves - 1.35f, eaves - 0.65f, 0.12f, 3, stone);
+            }
+            for (float c = 0.2f; c < length; c += 3.8f)
+                if (Outdoors(world, p, side, c) && !(gate && Mathf.Abs(c - mid) < 2.2f)) obra.Box(fachadaPiel, origin + u * c + outward * 0.08f, u, outward, 0.4f, 0.3f, high - 1.5f, eaves - 0.5f, fachadaTono);
         }
 
         /// <summary>Interior de una casa con puerta: caras de dentro de los muros del núcleo, jambas, suelo y techo.</summary>
         private void Interior(World world, Planta p, Vector2[] ring, float floor, float ceiling, Color wood, System.Random dice)
         {
             Vector2[] inner = Offset(ring, PuebloWall);
+            obra.Limpio = true;
             bool church = p.Style == "silleria";
-            int lining = church ? 2 : dice.NextDouble() < 0.7 ? 4 : 5;
+            int lining = church ? 2 : p.Style == "escuela" ? 4 : dice.NextDouble() < 0.7 ? 4 : 5;
             Color tone = Shade(Color.white, church ? 1f : Next(dice, 0.86f, 1f));
             for (int i = 0; i < p.Sides; i++)
             {
@@ -1310,7 +1518,31 @@ namespace Frente.Game
                 Vector2 a = inner[i], b = inner[(i + 1) % inner.Length], u = new Vector2((float)s[2], (float)s[3]);
                 Vector3 inward = -new Vector3((float)s[3], 0f, (float)s[2]);
                 System.Action<Vector2, Vector2, float, float> face = (q, r, lo, hi) =>
-                    obra.Quad(lining, obra.P(q.x, q.y, lo), obra.P(r.x, r.y, lo), obra.P(r.x, r.y, hi), obra.P(q.x, q.y, hi), inward, tone);
+                {
+                    // El paño, abierto en las ventanas de este lado.
+                    float sq = Vector2.Dot(q - new Vector2((float)s[0], (float)s[1]), u), sr = Vector2.Dot(r - new Vector2((float)s[0], (float)s[1]), u);
+                    List<float> cuts = new List<float> { sq, sr };
+                    float[][] open = i < huecosDentro.Count ? huecosDentro[i] : new float[0][];
+                    foreach (float[] v in open)
+                        foreach (float x in new[] { v[0], v[1] }) if (x > sq && x < sr) cuts.Add(x);
+                    cuts.Sort();
+                    for (int k = 0; k + 1 < cuts.Count; k++)
+                    {
+                        if (cuts[k + 1] - cuts[k] < 0.005f) continue;
+                        Vector2 m = Vector2.Lerp(q, r, (cuts[k] - sq) / (sr - sq)), n = Vector2.Lerp(q, r, (cuts[k + 1] - sq) / (sr - sq));
+                        float mid = (cuts[k] + cuts[k + 1]) / 2f, at = lo;
+                        while (at < hi - 0.005f)
+                        {
+                            float[] next = null;
+                            foreach (float[] v in open)
+                                if (mid > v[0] && mid < v[1] && v[3] > at && v[2] < hi && (next == null || v[2] < next[2])) next = v;
+                            float lim = next == null ? hi : Mathf.Max(at, next[2]);
+                            if (lim > at) obra.Quad(lining, obra.P(m.x, m.y, at), obra.P(n.x, n.y, at), obra.P(n.x, n.y, lim), obra.P(m.x, m.y, lim), inward, tone);
+                            if (next == null) break;
+                            at = next[3];
+                        }
+                    }
+                };
                 if (i != p.DoorEdge)
                 {
                     face(a, b, floor - 0.3f, ceiling);
@@ -1332,13 +1564,14 @@ namespace Frente.Game
                 Vector2 hinge = door + n * (1f + 0.47f / PuebloWall) + u * 0.03f;
                 obra.Box(8, obra.P(hinge.x, hinge.y, 0f), new Vector3(n.x, 0f, -n.y).normalized, along, 0.92f, 0.05f, floor + 0.06f, lintel - 0.03f, Shade(wood, 2.2f));
             }
-            int paving = church ? 3 : dice.NextDouble() < 0.5 ? 9 : 8;
+            int paving = church ? 3 : p.Style == "escuela" ? 8 : dice.NextDouble() < 0.5 ? 9 : 8;
             foreach (int[] t in Triangulate(inner))
             {
                 Vector2 a = inner[t[0]], b = inner[t[1]], c = inner[t[2]];
                 obra.Tri(paving, obra.P(a.x, a.y, floor + 0.05f), obra.P(b.x, b.y, floor + 0.05f), obra.P(c.x, c.y, floor + 0.05f), Vector3.up, Color.white);
-                obra.Tri(church ? 4 : 8, obra.P(a.x, a.y, ceiling), obra.P(b.x, b.y, ceiling), obra.P(c.x, c.y, ceiling), Vector3.down, new Color(0.85f, 0.82f, 0.78f));
+                obra.Tri(church || p.Style == "escuela" ? 4 : 8, obra.P(a.x, a.y, ceiling), obra.P(b.x, b.y, ceiling), obra.P(c.x, c.y, ceiling), Vector3.down, new Color(1.25f, 1.2f, 1.12f));
             }
+            obra.Limpio = false;
         }
 
         /// <summary>Base cuadrada con reloj y cuerpo octogonal de 3,05 m de radio, con dos pisos de campanas, remate plano y corona de hierro.</summary>
@@ -1439,6 +1672,17 @@ namespace Frente.Game
                         obra.Quad(1, obra.P(q.x + o.x, q.y + o.y, gq - 0.7f), obra.P(r.x + o.x, r.y + o.y, gr - 0.7f), obra.P(r.x + o.x, r.y + o.y, gr + h), obra.P(q.x + o.x, q.y + o.y, gq + h), new Vector3(o.x, 0f, -o.y), tone);
                     }
                     obra.Quad(3, obra.P(q.x - n.x, q.y - n.y, gq + h), obra.P(r.x - n.x, r.y - n.y, gr + h), obra.P(r.x + n.x, r.y + n.y, gr + h), obra.P(q.x + n.x, q.y + n.y, gq + h), Vector3.up, tone);
+                    // Piedras de remate, cada una a su altura.
+                    obra.Fino = true;
+                    float run = length / pieces;
+                    int caps = Mathf.Max(1, Mathf.RoundToInt(run / 0.48f));
+                    for (int j = 0; j < caps; j++)
+                    {
+                        Vector2 m = Vector2.Lerp(q, r, (j + 0.5f) / caps);
+                        float jig = Propio(m.x, m.y), g0 = Mathf.Lerp(gq, gr, (j + 0.5f) / caps) + h;
+                        obra.Box(3, obra.P(m.x, m.y, 0f), new Vector3(u.x, 0f, -u.y), new Vector3(-u.y, 0f, -u.x), run / caps * (0.9f + 0.08f * jig), (float)Tapia.Thickness + 0.06f + 0.08f * jig, g0 - 0.03f, g0 + 0.05f + 0.09f * jig, Shade(tone, 0.82f + 0.3f * Propio(m.y, m.x)));
+                    }
+                    obra.Fino = false;
                     foreach (float e in new[] { -1f, 1f })
                     {
                         if (e < 0f ? k > 0 : k + 1 < pieces) continue;
@@ -1500,6 +1744,34 @@ namespace Frente.Game
                     obra.Drum(0, at, 6, r, r * 0.35f, g + 0.12f, g + 0.12f + h, Shade(green, Next(dice, 0.8f, 1.15f)), true);
                 }
             }
+        }
+
+        /// <summary>Peña caliza: esfera deformada a golpes de ruido, medio enterrada.</summary>
+        private void Pena(Mueble m, Vector3 c, Vector3 u, Vector3 v, float w, float d, float g)
+        {
+            System.Random chip = new System.Random((int)(m.X * 100.0) + (int)(m.Y * 7.0));
+            const int rings = 7, around = 12;
+            float peak = Mathf.Min(1.4f, (w + d) * 0.4f), ox = Next(chip, 0f, 90f), oy = Next(chip, 0f, 90f);
+            Vector3 heart = c + Vector3.up * (g + peak * 0.1f);
+            Vector3[,] knob = new Vector3[rings + 1, around];
+            for (int j = 0; j <= rings; j++)
+                for (int k = 0; k < around; k++)
+                {
+                    float b = Mathf.Lerp(-0.7f, Mathf.PI / 2f, j / (float)rings), a = k * Mathf.PI * 2f / around;
+                    float cx = Mathf.Cos(a) * Mathf.Cos(b), cz = Mathf.Sin(a) * Mathf.Cos(b), cy = Mathf.Sin(b);
+                    float bump = 0.72f + 0.42f * Mathf.PerlinNoise(ox + cx * 1.3f + cy, oy + cz * 1.3f) + 0.2f * Mathf.PerlinNoise(ox + cx * 3.7f, oy + cz * 3.7f + cy * 3f);
+                    // Caras planas, como parte la caliza.
+                    cy = Mathf.Min(cy, 0.72f + 0.1f * cx);
+                    knob[j, k] = heart + u * (cx * w * 0.52f * bump) + v * (cz * d * 0.52f * bump) + Vector3.up * (cy * peak * bump);
+                }
+            Color stone = Shade(new Color(1.06f, 1.04f, 1f), Next(chip, 0.86f, 1.08f));
+            for (int j = 0; j < rings; j++)
+                for (int k = 0; k < around; k++)
+                {
+                    Vector3 a = knob[j, k], b = knob[j, (k + 1) % around], e = knob[j + 1, (k + 1) % around], f = knob[j + 1, k];
+                    obra.Canto(17, a, b, e, heart, stone);
+                    if (j + 1 < rings) obra.Canto(17, a, e, f, heart, stone);
+                }
         }
 
         private void PuebloMueble(World world, Mueble m)
@@ -1590,24 +1862,13 @@ namespace Frente.Game
                     obra.Drum(3, c, 8, 0.36f, 0.12f, g + 1.6f, g + 1.95f, plain, true);
                     break;
                 case "roca":
-                    // Peña: tres anillos deformados.
-                    System.Random chip = new System.Random((int)(m.X * 100.0) + (int)(m.Y * 7.0));
-                    float peak = Mathf.Min(1.25f, (w + d) * 0.36f);
-                    Vector3[,] knob = new Vector3[3, 7];
-                    for (int j = 0; j < 3; j++)
-                        for (int k = 0; k < 7; k++)
-                        {
-                            float turn = k * Mathf.PI * 2f / 7f, size = (j == 0 ? 0.56f : j == 1 ? 0.5f : 0.28f) * Next(chip, 0.84f, 1.12f);
-                            knob[j, k] = c + u * (Mathf.Cos(turn) * w * size) + v * (Mathf.Sin(turn) * d * size) + Vector3.up * (g + (j == 0 ? -0.5f : j == 1 ? peak * Next(chip, 0.45f, 0.7f) : peak * Next(chip, 0.88f, 1f)));
-                        }
-                    Color stone = Shade(new Color(1.02f, 1.02f, 1.02f), Next(chip, 0.82f, 1.05f));
-                    for (int k = 0; k < 7; k++)
-                    {
-                        int next = (k + 1) % 7;
-                        for (int j = 0; j < 2; j++)
-                            obra.Quad(3, knob[j, k], knob[j, next], knob[j + 1, next], knob[j + 1, k], (knob[j, k] + knob[j, next]) / 2f - c - Vector3.up * g + Vector3.up * 0.2f, stone);
-                        obra.Tri(3, knob[2, k], knob[2, next], c + Vector3.up * (g + peak), Vector3.up, stone);
-                    }
+                    Pena(m, c, u, v, w, d, g);
+                    break;
+                case "malecon":
+                    // Guardarruedas encalado, con la cabeza redondeada y una franja negra.
+                    obra.Drum(4, c, 10, 0.2f, 0.17f, g - 0.4f, g + 0.72f, new Color(1.08f, 1.07f, 1.03f), false);
+                    obra.Drum(0, c, 10, 0.183f, 0.178f, g + 0.48f, g + 0.6f, new Color(0.08f, 0.08f, 0.08f), false);
+                    obra.Drum(4, c, 10, 0.17f, 0.09f, g + 0.72f, g + 0.82f, new Color(1.08f, 1.07f, 1.03f), true);
                     break;
                 case "almiar":
                     Color straw = new Color(1f, 0.96f, 0.86f);
@@ -1643,51 +1904,13 @@ namespace Frente.Game
                     for (int row = 0; row < rows; row++)
                         for (int k = 0; k < across - row % 2; k++)
                         {
-                            float x = -w / 2f + (k + 0.5f + row % 2 * 0.5f) * w / across, tint = 0.75f + 0.4f * Mathf.PerlinNoise(k * 0.9f + (float)m.X, row * 0.9f + (float)m.Y);
-                            box(8, x, 0f, 0.175f, d * (0.9f + 0.1f * tint), row * 0.18f, row * 0.18f + 0.17f, Shade(plain, tint));
+                            float x = -w / 2f + (k + 0.5f + row % 2 * 0.5f) * w / across, tint = 0.8f + 0.4f * Propio(m.X + k, m.Y + row), r0 = 0.085f + 0.02f * tint, y0 = g + 0.09f + row * 0.165f, l = d * (0.42f + 0.07f * tint);
+                            Vector3 at = c + u * x + Vector3.up * y0;
+                            obra.Tubo(18, at - v * l, at + v * l, r0, r0 * 0.94f, 7, Shade(plain, tint), false, Vector3.zero);
+                            foreach (float e in new[] { -1f, 1f }) Disco(8, at + v * (e * l), u, v * e, r0, 0f, Mathf.PI * 2f, 7, Shade(new Color(1.25f, 1.15f, 0.95f), tint));
                         }
                     break;
             }
-        }
-
-        private void PuebloArboles(World world)
-        {
-            int n = 0;
-            foreach (double[] t in session.Scenario.Trees)
-            {
-                if (t[2] < 0.8) Copa(world, t, 77 + n++, 0.8f);
-                else Arbol(world, t, 77 + n++);
-            }
-        }
-
-        private void Arbol(World world, double[] t, int seed)
-        {
-            System.Random dice = new System.Random(seed);
-            float r = Mathf.Clamp((float)t[2], 0.8f, 3.2f) * 1.15f, g = Cota(world, t[0], t[1]);
-            float trunk = r * Next(dice, 0.55f, 0.95f), tall = r * Next(dice, 0.85f, 1.35f);
-            Vector3 c = obra.P(t[0], t[1], 0f);
-            obra.Drum(0, c, 5, 0.09f * r + 0.04f, 0.05f * r + 0.03f, g - 0.3f, g + trunk + tall * 0.5f, new Color(0.33f, 0.27f, 0.21f), false);
-            Color green = Color.Lerp(new Color(0.26f, 0.36f, 0.17f), new Color(0.42f, 0.47f, 0.24f), (float)dice.NextDouble());
-            const int around = 7, layers = 4;
-            Vector3[,] v = new Vector3[layers + 1, around];
-            for (int j = 0; j <= layers; j++)
-                for (int i = 0; i < around; i++)
-                {
-                    float b = -Mathf.PI / 2f + Mathf.PI * j / layers, a = (i + j * 0.5f) * Mathf.PI * 2f / around;
-                    float bump = j == 0 || j == layers ? 1f : Next(dice, 0.82f, 1.14f);
-                    v[j, i] = c + new Vector3(Mathf.Cos(a) * Mathf.Cos(b) * r * bump, g + trunk + tall * (1f + Mathf.Sin(b) * bump), Mathf.Sin(a) * Mathf.Cos(b) * r * bump);
-                }
-            Vector3 heart = c + Vector3.up * (g + trunk + tall);
-            Ramaje(heart, r * 1.12f, tall * 1.12f, 20, r * 0.62f, green, dice);
-            for (int j = 0; j <= layers; j++)
-                for (int i = 0; i < around; i++) v[j, i] = Vector3.Lerp(heart, v[j, i], 0.52f);
-            green = Shade(green, 1.5f);
-            for (int j = 0; j < layers; j++)
-                for (int i = 0; i < around; i++)
-                {
-                    Vector3 p = v[j, i], q = v[j, (i + 1) % around], s = v[j + 1, (i + 1) % around], o = v[j + 1, i];
-                    obra.Quad(0, p, q, s, o, (p + s) / 2f - heart, Shade(green, 0.72f + 0.12f * j + Next(dice, -0.05f, 0.05f)));
-                }
         }
 
         // ---- polígonos ---------------------------------------------------------
@@ -1746,25 +1969,27 @@ namespace Frente.Game
         private static World planWorld;
         private static Texture2D planImage;
 
-        /// <summary>Plano del pueblo como imagen (2 puntos por metro): dibujar mil muros girados en cada fotograma sería absurdo.</summary>
+        /// <summary>Plano del pueblo como imagen (1 o 2 puntos por metro): dibujar mil muros girados en cada fotograma sería absurdo.</summary>
         public static Texture2D PuebloPlan(World world)
         {
             if (planWorld == world && planImage != null) return planImage;
             if (planImage != null) Destroy(planImage);
             planWorld = world;
-            int w = (int)world.Width * 2, h = (int)world.Height * 2;
+            // En los mapas grandes basta uno por metro.
+            int z = world.Width > 700 ? 1 : 2, w = (int)world.Width * z, h = (int)world.Height * z;
+            float inv = 1f / z;
             Color[] pixels = new Color[w * h];
             Color street = new Color(0.8f, 0.74f, 0.6f), earth = new Color(0.55f, 0.51f, 0.36f);
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
                 {
-                    Color c = world.Paving != null && world.Paving[y / 2 * (w / 2) + x / 2] > 0 ? street : earth;
+                    Color c = world.Paving != null && world.Paving[y / z * (w / z) + x / z] > 0 ? street : earth;
                     // Sombreado suave de la ladera, con luz del noroeste.
-                    float light = 1f + 0.35f * Mathf.Clamp((float)(world.Ground(x / 2.0 + 1, y / 2.0 + 1) - world.Ground(x / 2.0 - 1, y / 2.0 - 1)), -0.8f, 0.8f);
+                    float light = 1f + 0.35f * Mathf.Clamp((float)(world.Ground(x * inv + 1, y * inv + 1) - world.Ground(x * inv - 1, y * inv - 1)), -0.8f, 0.8f);
                     pixels[(h - 1 - y) * w + x] = new Color(c.r * light, c.g * light, c.b * light, 1f);
                 }
             foreach (Obstacle o in world.Obstacles)
-                if (o.Points != null && !o.Open) PlanFill(pixels, w, h, o, o.Tall ? new Color(0.25f, 0.2f, 0.15f) : new Color(0.45f, 0.37f, 0.26f));
+                if (o.Points != null && !o.Open) PlanFill(pixels, w, h, z, o, o.Tall ? new Color(0.25f, 0.2f, 0.15f) : new Color(0.45f, 0.37f, 0.26f));
             planImage = new Texture2D(w, h);
             planImage.SetPixels(pixels);
             planImage.filterMode = FilterMode.Bilinear;
@@ -1773,11 +1998,11 @@ namespace Frente.Game
             return planImage;
         }
 
-        private static void PlanFill(Color[] pixels, int w, int h, Obstacle o, Color tone)
+        private static void PlanFill(Color[] pixels, int w, int h, int z, Obstacle o, Color tone)
         {
-            for (int y = Mathf.Max(0, (int)(o.Y0 * 2)); y <= Mathf.Min(h - 1, (int)(o.Y1 * 2)); y++)
-                for (int x = Mathf.Max(0, (int)(o.X0 * 2)); x <= Mathf.Min(w - 1, (int)(o.X1 * 2)); x++)
-                    if (o.Near(x / 2.0 + 0.25, y / 2.0 + 0.25, 0.12)) pixels[(h - 1 - y) * w + x] = tone;
+            for (int y = Mathf.Max(0, (int)(o.Y0 * z)); y <= Mathf.Min(h - 1, (int)(o.Y1 * z)); y++)
+                for (int x = Mathf.Max(0, (int)(o.X0 * z)); x <= Mathf.Min(w - 1, (int)(o.X1 * z)); x++)
+                    if (o.Near((x + 0.5) / z, (y + 0.5) / z, 0.24 / z)) pixels[(h - 1 - y) * w + x] = tone;
         }
     }
 }

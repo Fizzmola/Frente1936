@@ -1,0 +1,127 @@
+<!doctype html><meta charset="utf-8"><title>Visor</title><body style="margin:0;background:#222"><canvas id="c"></canvas>
+<script>
+// Pinta lo que vuelca Visor.exe con las funciones <superficie> de los sombreadores del juego, traducidas a GLSL.
+const q=new URLSearchParams(location.search), W=+(q.get('w')||1600), H=+(q.get('h')||900), R='/game/Assets/Resources/';
+const lienzo=document.getElementById('c'); lienzo.width=W; lienzo.height=H;
+const gl=lienzo.getContext('webgl2',{antialias:false,preserveDrawingBuffer:true}); gl.getExtension('EXT_color_buffer_float'); gl.getExtension('OES_texture_float_linear');
+const aniso=gl.getExtension('EXT_texture_filter_anisotropic');
+const texto=async u=>{const r=await fetch(u); if(!r.ok) throw u; return r.text()};
+function hlsl(t){ // subconjunto de HLSL a GLSL ES 3
+  t=t.replace(/\bstatic\b/g,'').replace(/tex2Dlod\(\s*(\w+)\s*,/g,'texLod($1,').replace(/tex2Dgrad/g,'textureGrad').replace(/tex2D\(/g,'texture(');
+  for(const n of [2,3,4]) t=t.replace(new RegExp('\\b(half|float|fixed)'+n+'\\b','g'),'vec'+n);
+  t=t.replace(/\b(half|fixed)\b/g,'float').replace(/\blerp\b/g,'mix').replace(/\bfrac\b/g,'fract').replace(/\bddx\b/g,'dFdx').replace(/\bddy\b/g,'dFdy');
+  return t.replace(/\binout\s+SurfaceOutput\b/g,'inout SurfaceOutput').replace(/\bcomo\b/g,'como');
+}
+function enteros(t){ return t.replace(/for\s*\(int[^)]*\)/g,m=>'@'+btoa(m)+'@').replace(/(?<![\w.@])(\d+)(?![\w.@])/g,'$1.0').replace(/@([^@]*)@/g,(m,b)=>atob(b)); }
+const CAB=`#version 300 es
+precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DShadow;
+float saturate(float x){return clamp(x,0.,1.);} vec2 saturate(vec2 x){return clamp(x,0.,1.);} vec3 saturate(vec3 x){return clamp(x,0.,1.);}
+#define clip(x) if((x)<0.) discard
+vec4 texLod(sampler2D s, vec4 p){return textureLod(s,p.xy,p.w);}
+`;
+const VERT=`layout(location=0) in vec3 pos; layout(location=1) in vec4 nor; layout(location=2) in vec4 tan_; layout(location=3) in vec2 uv; layout(location=4) in vec2 uv2; layout(location=5) in vec4 col;
+layout(location=6) in vec3 ix; layout(location=7) in vec3 iy; layout(location=8) in vec3 iz; layout(location=9) in vec3 ip;
+uniform mat4 vp; uniform bool inst; uniform vec3 ojo; uniform float alcance;
+out vec3 wp; out vec3 wn; out vec4 wt; out vec2 vuv; out vec2 vuv2; out vec4 vc; out vec3 brote;
+void main(){ vec3 p=pos,n=nor.xyz,t=tan_.xyz; brote=vec3(0.);
+ if(inst){ brote=ip; if(alcance>0.) p*=clamp((alcance-distance(ip,ojo))/(alcance*.3),0.,1.); p=ix*p.x+iy*p.y+iz*p.z+ip;
+  n=ix*n.x/dot(ix,ix)+iy*n.y/dot(iy,iy)+iz*n.z/dot(iz,iz); t=ix*t.x+iy*t.y+iz*t.z; }
+ wp=p; wn=normalize(n); wt=vec4(normalize(t+vec3(1e-5)),tan_.w); vuv=uv; vuv2=uv2; vc=col; gl_Position=vp*vec4(p,1.); }`;
+const LUZ=`
+uniform highp sampler2DShadow sombras; uniform mat4 vs[3]; uniform vec3 _WorldSpaceCameraPos, solDir, solColor, cieloC, ladoC, sueloC, brumaC; uniform float lejos; uniform int modo;
+in vec3 wp; in vec3 wn; in vec4 wt; in vec2 vuv; in vec2 vuv2; in vec4 vc; in vec3 brote; layout(location=0) out vec4 sale_;
+struct Fijo{vec4 rgba_;}; 
+float sombra(vec3 n){ for(int k=0;k<3;k++){ vec3 s=(vs[k]*vec4(wp+n*(.03+.05*float(k)),1.)).xyz*.5+.5; if(all(greaterThan(s.xy,vec2(.01)))&&all(lessThan(s.xy,vec2(.99)))){ float r=0.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++) r+=texture(sombras,vec3((s.x+float(k))/3.+float(x)/6144.,s.y+float(y)/2048.,s.z-.0006)); return r/9.; } } return 1.; }
+struct SurfaceOutput{vec3 Albedo,Normal,Emission;float Specular,Gloss,Alpha;};
+struct Input{vec2 uv_MainTex;vec2 muro;vec4 color;vec3 worldPos;vec3 viewDir;vec3 worldNormal;vec3 brote;};
+mat3 marco; vec3 WorldNormalVector(Input i, vec3 n){return normalize(marco*n);}
+#define unity_AmbientSky vec4(cieloC,1.)
+#define unity_AmbientEquator vec4(ladoC,1.)
+#define unity_AmbientGround vec4(sueloC,1.)
+#define unity_FogColor vec4(brumaC,1.)
+#define _WorldSpaceLightPos0 vec4(solDir,0.)
+#define _LightColor0 vec4(solColor,1.)
+`;
+const MAIN=(hoja,cristal)=>`
+vec3 bruma(vec3 c,vec3 p){return brumaHacia(c,p,_WorldSpaceCameraPos,brumaC,solDir,lejos*.22,lejos);}
+void main(){
+ vec3 N=normalize(wn),T=normalize(wt.xyz-N*dot(wt.xyz,N)),B=cross(N,T)*wt.w; marco=mat3(T,B,N);
+ vec3 V=normalize(_WorldSpaceCameraPos-wp);
+ Input i; i.uv_MainTex=vuv;i.muro=vuv2;i.color=vc;i.worldPos=wp;i.worldNormal=N;i.brote=brote;i.viewDir=${cristal?'V':'vec3(dot(V,T),dot(V,B),dot(V,N))'};
+ SurfaceOutput o; o.Albedo=vec3(0.);o.Normal=${hoja||cristal?'N':'vec3(0.,0.,1.)'};o.Emission=vec3(0.);o.Specular=0.;o.Gloss=0.;o.Alpha=1.;
+ surf(i,o);
+ if(modo==1){return;}
+ vec3 n=${hoja||cristal?'N':'normalize(marco*o.Normal)'}; float at=sombra(N); vec3 c;
+ ${cristal?'c=o.Albedo*solColor*max(0.,dot(n,solDir))*at+o.Albedo*.5+o.Emission;':`o.Normal=n; c=${hoja?'LightingHoja':'Lighting_'}(o,solDir,V,at).rgb+o.Emission; c=aGamma(c);`}
+ c=bruma(c,wp);
+ sale_=vec4(c,1.); }`;
+function cuerpo(t,ini,fin){const a=t.indexOf(ini); let i=t.indexOf('{',a),h=0,j=i; for(;j<t.length;j++){h+=(t[j]=='{')-(t[j]=='}'); if(!h)break;} return t.slice(a,j+1);}
+function programa(vs,fs,nombre){const p=gl.createProgram(); for(const [t,s] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o); if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)) throw nombre+': '+gl.getShaderInfoLog(o)+'\n'+s.split('\n').map((l,i)=>(i+1)+' '+l).filter((l,i)=>(gl.getShaderInfoLog(o).match(/0:(\d+)/)||[])[1]-4<i&&i<+(gl.getShaderInfoLog(o).match(/0:(\d+)/)||[])[1]+2).join('\n'); gl.attachShader(p,o);} gl.linkProgram(p); if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw nombre+gl.getProgramInfoLog(p); p.u={}; const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS); for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i); p.u[a.name.replace('[0]','')]=[gl.getUniformLocation(p,a.name),a.type];} return p;}
+const cache={};
+async function sombreador(ruta){ if(cache[ruta]) return cache[ruta]; const luz=hlsl((await texto(R+'Grafica/Luz.cginc')).replace(/#ifndef.*|#define FRENTE_LUZ|#endif/g,'')); let t=await texto(R+ruta+'.shader'); const cristal=ruta.endsWith('Cristal'), hoja=ruta.endsWith('Planta');
+  const props=[...t.matchAll(/^\s*(half|sampler2D|float4)\s+(_[\w, ]+);/gm)].map(m=>'uniform '+({half:'float',sampler2D:'sampler2D',float4:'vec4'})[m[1]]+' '+m[2]+';').join('\n');
+  let s=hlsl(cuerpo(t,'void surf(')); if(cristal) s=enteros(s).replace('- 0.5','- vec2(0.5)').replace(/- 0\.5;/g,'- vec2(0.5);');
+  const l=cristal?'':hlsl(cuerpo(t,'half4 Lighting')).replace(/LightingMuro|LightingSuelo/,'Lighting_');
+  return cache[ruta]=programa(CAB+VERT,CAB+LUZ+luz+'\n'+props+'\n'+l+'\n'+s+MAIN(hoja,cristal),ruta);}
+const imgs={};
+function textura(ruta){ if(imgs[ruta]) return imgs[ruta]; return imgs[ruta]=(async()=>{const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
+  if(!ruta){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));t.wh=[1,1];return t;}
+  const b=await createImageBitmap(await (await fetch(R+ruta)).blob(),{premultiplyAlpha:'none',imageOrientation:'flipY',colorSpaceConversion:'none'}); gl.bindTexture(gl.TEXTURE_2D,t); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,b); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,8); if(ruta.endsWith('.png')){gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);} t.wh=[b.width,b.height]; return t;})();}
+const mul=(a,b)=>{const r=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++)r[i*4+j]+=b[i*4+k]*a[k*4+j];return r;};
+const nor=v=>{const l=Math.hypot(...v);return v.map(x=>x/l)}, cru=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+function mirar(r,u,f,o){return new Float32Array([r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dot(r,o),-dot(u,o),dot(f,o),1]);}
+(async()=>{ const nombre=q.get('e');
+ try{
+ const E=JSON.parse(await texto('/'+q.get('d')+'/'+nombre+'.json')), bin=await (await fetch('/'+q.get('d')+'/'+nombre+'.bin')).arrayBuffer();
+ const ry=E.rumbo*Math.PI/180, rx=E.cabeceo*Math.PI/180, f=[Math.sin(ry)*Math.cos(rx),-Math.sin(rx),Math.cos(ry)*Math.cos(rx)], r=[Math.cos(ry),0,-Math.sin(ry)], u=cru(f,r);
+ const tall=Math.tan(E.campo*Math.PI/360), n=.05, far=E.lejos+150, P=new Float32Array([H/W/tall,0,0,0,0,1/tall,0,0,0,0,-(far+n)/(far-n),-1,0,0,-2*far*n/(far-n),0]);
+ const VP=mul(P,mirar(r,u,f,E.ojo));
+ const L=nor(E.sol), sf=L.map(x=>-x), sr=nor(cru([0,1,0],sf)), su=cru(sf,sr);
+ const VS=[14,45,140].map((s,k)=>{const c=E.ojo.map((x,i)=>x+f[i]*s*.8), t=2*s/2048, a=Math.round(dot(c,sr)/t)*t, b=Math.round(dot(c,su)/t)*t, d=dot(c,sf), o=[0,1,2].map(i=>sr[i]*a+su[i]*b+sf[i]*d); return mul(new Float32Array([1/s,0,0,0,0,1/s,0,0,0,0,-1/300,0,0,0,0,1]),mirar(sr,su,sf,o));});
+ const piezas=[];
+ for(const [m,at,nv,ni,inst,som] of E.piezas){const a=gl.createVertexArray();gl.bindVertexArray(a);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(bin,at,nv*40),gl.STATIC_DRAW);
+  [[0,3,gl.FLOAT,0,0],[1,4,gl.BYTE,1,12],[2,4,gl.BYTE,1,16],[3,2,gl.FLOAT,0,20],[4,2,gl.FLOAT,0,28],[5,4,gl.UNSIGNED_BYTE,1,36]].forEach(([l,c,t,z,o])=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,c,t,!!z,40,o);});
+  if(inst){const ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ib);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(bin,at+nv*40+ni*4,inst*48),gl.STATIC_DRAW);[6,7,8,9].forEach((l,k)=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,48,k*12);gl.vertexAttribDivisor(l,1);});}
+  const e=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,e);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint8Array(bin,at+nv*40,ni*4),gl.STATIC_DRAW);piezas.push({m,a,ni,inst,som});}
+ const mats={}; for(const k in E.materiales){const m=E.materiales[k]; const p=await sombreador(m.sombreador&&!/Paisaje/.test(m.sombreador)?m.sombreador:'Grafica/Muro'); const t={}; for(const c in m) if(c[0]=='_'&&typeof m[c]=='string') t[c]=await textura(m[c]); mats[k]={p,t,m};}
+ const SM=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,SM);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,6144,2048);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ const FS=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,FS);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,SM,0);gl.drawBuffers([gl.NONE]);
+ const nada=await textura('');
+ function pinta(vp,modo,sm){ for(const k in mats){const {p,t,m}=mats[k];gl.useProgram(p);const U=(n,fn)=>{if(p.u[n])fn(p.u[n][0])};let unidad=1;
+   for(const n in p.u){const [l,ty]=p.u[n]; if(ty==gl.SAMPLER_2D){gl.activeTexture(gl.TEXTURE0+unidad);gl.bindTexture(gl.TEXTURE_2D,t[n]||nada);gl.uniform1i(l,unidad++);} else if(n[0]=='_'&&ty==gl.FLOAT) gl.uniform1f(l,m[n]===undefined?({_Relieve:1,_Manchas:1,_Aspereza:1,_Mojado:1,_Corte:.42,_Vario:1})[n]||0:m[n]); }
+   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,modo?null:SM);U('sombras',l=>gl.uniform1i(l,0));
+   U('_MainTex_TexelSize',l=>{const s=(t._MainTex||nada).wh;gl.uniform4f(l,1/s[0],1/s[1],s[0],s[1])});
+   U('vp',l=>gl.uniformMatrix4fv(l,false,vp));VS.forEach((v,i)=>{const l=gl.getUniformLocation(p,'vs['+i+']');if(l)gl.uniformMatrix4fv(l,false,v)});
+   for(const [n,v] of [['ojo',E.ojo],['_WorldSpaceCameraPos',E.ojo],['solDir',L],['solColor',E.luz],['cieloC',E.cielo],['ladoC',E.lado],['sueloC',E.suelo],['brumaC',E.bruma]]) U(n,l=>gl.uniform3fv(l,v));
+   U('lejos',l=>gl.uniform1f(l,E.lejos));U('modo',l=>gl.uniform1i(l,modo));U('alcance',l=>gl.uniform1f(l,m._Alcance||0));
+   for(const z of piezas){if(z.m!=k||modo&&!z.som)continue;U('inst',l=>gl.uniform1i(l,z.inst?1:0));gl.bindVertexArray(z.a);z.inst?gl.drawElementsInstanced(gl.TRIANGLES,z.ni,gl.UNSIGNED_INT,0,z.inst):gl.drawElements(gl.TRIANGLES,z.ni,gl.UNSIGNED_INT,0);}}}
+ gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearDepth(1);gl.clear(gl.DEPTH_BUFFER_BIT);
+ VS.forEach((v,k)=>{gl.viewport(k*2048,0,2048,2048);pinta(v,1)});
+ // Imagen en coma flotante con cuatro muestras por píxel.
+ const FW=W,FH=H,MS=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,MS);for(const [a,fm] of [[gl.COLOR_ATTACHMENT0,gl.RGBA16F],[gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24]]){const b=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,b);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,4,fm,FW,FH);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,a,gl.RENDERBUFFER,b);}
+ gl.viewport(0,0,FW,FH);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const pantalla='layout(location=0) in vec2 p;out vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,.99999,1.);}', tri=gl.createVertexArray();gl.bindVertexArray(tri);const tb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,tb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+ // Cielo del juego.
+ const ct=await texto(R+'Grafica/Cielo.shader'), capa=enteros(hlsl(cuerpo(ct,'half capa('))), cf=enteros(hlsl(cuerpo(ct,'half4 frag('))).replace('vec4 frag(v2f i) : SV_Target','vec4 frag(vec3 dir)').replace('i.dir','dir');
+ const cielo=programa(CAB+pantalla,CAB+'in vec2 uv;out vec4 s;uniform sampler2D _Ruido;uniform vec3 F,D,A,solDir,bruma,alto;uniform float _Nubes;\n#define _GroundColor vec4(bruma,1.)\n#define _Alto vec4(alto,1.)\n#define _WorldSpaceLightPos0 vec4(solDir,0.)\n#define _Time vec4(3.)\n'+capa+'\n'+cf+'\nvoid main(){s=frag(F+D*(uv.x*2.-1.)+A*(uv.y*2.-1.));}','cielo');
+ gl.useProgram(cielo);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,await textura('Acabados/ruido.jpg'));gl.uniform1i(cielo.u._Ruido[0],1);
+ const alto=(ct.match(/_Alto \("Cenit", Color\) = \(([^)]*)\)/)||[,'.22,.4,.68'])[1].split(',').slice(0,3).map(Number);
+ for(const [n,v] of [['F',f],['D',r.map(x=>x*tall*W/H)],['A',u.map(x=>x*tall)],['solDir',L],['bruma',E.bruma],['alto',alto]])if(cielo.u[n])gl.uniform3fv(cielo.u[n][0],v);if(cielo.u._Nubes)gl.uniform1f(cielo.u._Nubes[0],+(ct.match(/_Nubes \("Nubes", Float\) = ([\d.]+)/)||[,.5])[1]);
+ gl.depthMask(false);gl.bindVertexArray(tri);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true);
+ pinta(VP,0);
+ const RT=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA16F,FW,FH);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);const b=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,b);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return [t,b];};
+ gl.activeTexture(gl.TEXTURE1);const [img,ib]=RT();const D=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,D);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,FW,FH);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,D,0);
+ gl.bindFramebuffer(gl.READ_FRAMEBUFFER,MS);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,ib);gl.blitFramebuffer(0,0,FW,FH,0,0,FW,FH,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST);
+ // Acabado: la sombra de contacto y la curva de Camara.shader (paso 4).
+ const cam=await texto(R+'Grafica/Camara.shader'); let c4=cam.slice(cam.indexOf('Pass // 4')); c4=enteros(hlsl(cuerpo(c4,'half4 frag('))).replace('vec4 frag(v2f i) : SV_Target','vec4 frag(I i)');
+ const fin=programa(CAB+pantalla,CAB+`in vec2 uv;out vec4 s;uniform sampler2D img,D;uniform vec2 lente;uniform float far;struct I{vec2 uv;vec2 uv2;vec4 pos;};const float _ConContacto=1.;float ao_;vec3 glo_;
+ float zz(vec2 u){float d=texture(D,u).r*2.-1.;return 2.*far*.05/(far+.05-d*(far-.05));} vec3 punto(vec2 u){u=(floor(u*vec2(${W}.,${H}.))+.5)/vec2(${W}.,${H}.);float z=zz(u);return vec3((u*2.-1.)*lente*z,z);}
+ float contacto(vec2 c){vec3 p=punto(c);if(p.z>160.)return 1.;vec2 e=1./vec2(${W}.,${H}.);vec3 r=punto(c+vec2(e.x,0.))-p,l=p-punto(c-vec2(e.x,0.)),u=punto(c+vec2(0.,e.y))-p,d=p-punto(c-vec2(0.,e.y));vec3 n=normalize(cross(abs(u.z)<abs(d.z)?u:d,abs(r.z)<abs(l.z)?r:l));if(dot(n,p)>0.)n=-n;float sp=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))*6.28,sum=0.;vec2 sz=min(.75/(lente*p.z)*.5,vec2(.12));for(int k=0;k<24;k++){float a=sp+float(k)*2.39996,t=(float(k)+.5)/24.;vec3 q=punto(c+vec2(cos(a),sin(a))*sz*t)-p;float di=length(q);sum+=saturate(dot(n,q/max(di,.001))-.12)*saturate(1.-di/1.2);}return saturate(1.-sum/24.*2.4);}
+ vec4 tex_(int k,vec2 u){return k==0?texture(img,u):k==1?vec4(ao_,0.,0.,1.):vec4(glo_,1.);}
+ `+c4.replace(/texture\(_MainTex,/g,'tex_(0,').replace(/texture\(_Contacto,/g,'tex_(1,').replace(/texture\(_Resplandor,/g,'tex_(2,')+`
+ void main(){ao_=contacto(uv);glo_=vec3(0.);for(int k=0;k<40;k++){float a=float(k)*2.4,t=sqrt(float(k)/40.)*.05;vec3 q=texture(img,uv+vec2(cos(a),sin(a)*1.78)*t).rgb;float b=max(q.r,max(q.g,q.b));glo_+=min(q*saturate((b-.82)*2.2),vec3(3.))/40.;}s=vec4(frag(I(uv,uv,gl_FragCoord)).rgb,1.);}`,'camara');
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(fin);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,img);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,D);gl.uniform1i(fin.u.img[0],1);gl.uniform1i(fin.u.D[0],2);gl.uniform2f(fin.u.lente[0],tall*W/H,tall);gl.uniform1f(fin.u.far[0],far);gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(tri);gl.drawArrays(gl.TRIANGLES,0,3);
+ const err=gl.getError(); const blob=await new Promise(z=>lienzo.toBlob(z,'image/png')); await fetch('/foto?'+nombre,{method:'POST',body:blob}); await fetch('/fin?'+nombre+'&gl='+err,{method:'POST',body:gl.getParameter(gl.VERSION)});
+ }catch(e){await fetch('/fin?'+nombre,{method:'POST',body:'ERROR '+(e.stack||e)+e});}
+})();
+</script>
