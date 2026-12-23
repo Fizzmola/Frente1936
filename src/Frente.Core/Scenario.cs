@@ -234,9 +234,9 @@ namespace Frente.Core
         public bool Mirror;
         /// <summary>Callejones de menos de 3 m en un mapa de muros rectos: las casillas buscan su punto de paso ('rejilla fina').</summary>
         public bool Tight;
-        /// <summary>Para qué sirve el mapa ('clase'): jugable, historico, experimental o entrenamiento.</summary>
+        /// <summary>Para qué sirve el mapa ('clase'): jugable, historico, experimental, entrenamiento, galeria (muestra de modelos) o antiguo.</summary>
         public string Purpose = "";
-        public static readonly string[] Purposes = { "jugable", "historico", "experimental", "entrenamiento" };
+        public static readonly string[] Purposes = { "jugable", "historico", "experimental", "entrenamiento", "galeria", "antiguo" };
         public readonly List<Obstacle> Pieces = new List<Obstacle>();
         public readonly List<Sector> Sectors = new List<Sector>();
         public readonly List<Phase> Phases = new List<Phase>();
@@ -651,7 +651,7 @@ namespace Frente.Core
             if (order.Equals("rejilla") && w.Length == 2 && w[1] == "fina") { Tight = true; return ""; }
             if (order.Equals("clase"))
             {
-                if (w.Length != 2 || Array.IndexOf(Purposes, w[1]) < 0) return "clase: jugable, historico, experimental o entrenamiento";
+                if (w.Length != 2 || Array.IndexOf(Purposes, w[1]) < 0) return "clase: " + string.Join(", ", Purposes);
                 Purpose = w[1];
                 return "";
             }

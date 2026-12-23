@@ -20,6 +20,33 @@ namespace Frente.Game
         public readonly int[] ClassTicks = new int[Arsenal.Classes.Length];
         public bool Recorded;
         public BattleRecord Record;
+
+        /// <summary>Todas las cifras en fila, para el guardado. Las que se añadan van al final.</summary>
+        public int[] Pack()
+        {
+            List<int> all = new List<int> { Kills, Deaths, Shots, Hits, Fallen[0], Fallen[1] };
+            foreach (int[] row in Rows()) all.AddRange(row);
+            return all.ToArray();
+        }
+
+        /// <summary>Recupera lo de Pack. Un guardado anterior, sin cifras, empieza la cuenta de cero.</summary>
+        public void Unpack(int[] all)
+        {
+            int[][] rows = Rows();
+            if (all.Length != 6 + rows.Length * Arsenal.Classes.Length) return;
+            Kills = all[0];
+            Deaths = all[1];
+            Shots = all[2];
+            Hits = all[3];
+            Fallen[0] = all[4];
+            Fallen[1] = all[5];
+            for (int r = 0; r < rows.Length; r++) Array.Copy(all, 6 + r * Arsenal.Classes.Length, rows[r], 0, Arsenal.Classes.Length);
+        }
+
+        private int[][] Rows()
+        {
+            return new[] { ByClass.Kills, ByClass.Deaths, ByClass.Shots, ByClass.Hits, ClassTicks };
+        }
     }
 
     /// <summary>
@@ -98,6 +125,7 @@ namespace Frente.Game
             root.AddComponent<Hud>().Setup(session, session.rig);
             root.AddComponent<TrainingCoach>().Setup(session);
             root.AddComponent<MainMenu>().Setup(session, session.rig);
+            root.AddComponent<MapPhotos>().Setup(session);
             root.AddComponent<Pantallazos>().Setup(session);
             if (!benchmark.Requested) session.StartBackground();
         }
@@ -158,7 +186,7 @@ namespace Frente.Game
             return rank < 0 ? Scenario.Purposes.Length : rank;
         }
 
-        public static readonly string[] PurposeNames = { "PARA JUGAR", "HISTÓRICOS (PROVISIONALES)", "EXPERIMENTALES Y DE PRUEBAS", "ENTRENAMIENTO", "SIN CLASIFICAR" };
+        public static readonly string[] PurposeNames = { "Principales", "Históricos", "Experimentales", "Entrenamiento", "Galerías", "Antiguos", "Sin clasificar" };
 
         /// <summary>Escenario del campo de entrenamiento, o null si falta o no es válido.</summary>
         public Scenario TrainingScenario()
@@ -220,6 +248,8 @@ namespace Frente.Game
             return scenario.MapName == "Pueblo Mediterráneo" && !scenario.Config.Offensive;
         }
 
+        private const int MenuSoldiers = 12;
+
         /// <summary>Batalla de bots detrás del menú, con otra semilla cada vez.</summary>
         public void StartBackground()
         {
@@ -232,9 +262,12 @@ namespace Frente.Game
                 if (MainVillage(s) && !MainVillage(pick)) pick = s;
             }
             pick.Config.Seed = new System.Random().Next(1, 999999);
+            // Es un fondo: con una docena por bando hay vida de sobra y el menú gasta mucho menos.
+            pick.Resize(MenuSoldiers);
             InMenu = true;
             TimeScale = 1f;
             playedSide = -1;
+            Prefs.Relax(true);
             Scenario = pick;
             Show(pick.Start(), -1);
             if (BattleStarted != null) BattleStarted();
@@ -255,6 +288,7 @@ namespace Frente.Game
             Sim = sim;
             Previous = new Vector3[Sim.Soldiers.Length];
             RememberPositions();
+            if (!InMenu) Prefs.Relax(false);
             pending = 0f;
             Blend = 0f;
             seenEvents = Sim.Events.Count;
@@ -349,7 +383,7 @@ namespace Frente.Game
             try
             {
                 // P6-06: primero a batalla.guardado.nuevo y después un reemplazo atómico: nunca falta una batalla válida.
-                string side = (Seat == null ? -1 : Seat.Side) + "\n";
+                string side = SaveFile.Header(Seat == null ? -1 : Seat.Side, Tally.Pack());
                 SaveFile.Write(SavePath(), side + SaveGame.Save(Scenario, Sim));
                 Message = "Batalla guardada.";
             }
@@ -383,14 +417,15 @@ namespace Frente.Game
                 Message = "El guardado está dañado.";
                 return;
             }
-            int cut = text.IndexOf('\n');
             int side;
-            if (cut < 0 || !int.TryParse(text.Substring(0, cut), out side) || side < -1 || side > 1)
+            int[] personal;
+            string battle;
+            if (!SaveFile.Split(text, out side, out personal, out battle))
             {
                 Message = "El guardado está dañado.";
                 return;
             }
-            LoadResult loaded = SaveGame.Load(text.Substring(cut + 1));
+            LoadResult loaded = SaveGame.Load(battle);
             if (loaded.Sim == null)
             {
                 Message = "No se pudo cargar: " + loaded.Error + ".";
@@ -405,6 +440,7 @@ namespace Frente.Game
             Scenario = loaded.Scenario;
             playedSide = side;
             Show(loaded.Sim, side);
+            Tally.Unpack(personal);
             Message = "Batalla cargada.";
             if (BattleStarted != null) BattleStarted();
         }

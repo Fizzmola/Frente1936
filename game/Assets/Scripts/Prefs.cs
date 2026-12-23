@@ -227,8 +227,7 @@ namespace Frente.Game
                 int h = Height > 0 ? Height : Screen.currentResolution.height;
                 if (Screen.width != w || Screen.height != h || Screen.fullScreenMode != mode) Screen.SetResolution(w, h, mode);
             }
-            QualitySettings.vSyncCount = VSync ? 1 : 0;
-            Application.targetFrameRate = VSync || Fps <= 0 ? -1 : Fps;
+            ApplyRate();
             QualitySettings.antiAliasing = Quality == 0 ? 0 : Quality == 1 ? 2 : 4;
             QualitySettings.anisotropicFiltering = Quality == 0 ? AnisotropicFiltering.Disable : AnisotropicFiltering.ForceEnable;
             QualitySettings.shadows = Shadows == 0 ? ShadowQuality.Disable : Shadows == 1 ? ShadowQuality.HardOnly : ShadowQuality.All;
@@ -237,6 +236,22 @@ namespace Frente.Game
             QualitySettings.shadowCascades = Quality <= 1 ? 2 : 4;
             QualitySettings.lodBias = Quality <= 0 ? 0.7f : Quality == 1 ? 1f : 1.5f;
             AudioListener.volume = Master;
+        }
+
+        private static bool relaxed;
+
+        /// <summary>En el menú basta con 60 imágenes por segundo: sin tope, la gráfica trabajaba a fondo para nada.</summary>
+        public static void Relax(bool menu)
+        {
+            relaxed = menu;
+            ApplyRate();
+        }
+
+        private static void ApplyRate()
+        {
+            QualitySettings.vSyncCount = VSync && !relaxed ? 1 : 0;
+            if (relaxed) Application.targetFrameRate = Fps > 0 && !VSync ? Mathf.Min(Fps, 60) : 60;
+            else Application.targetFrameRate = VSync || Fps <= 0 ? -1 : Fps;
         }
 
         public static string KeyName(KeyCode key)

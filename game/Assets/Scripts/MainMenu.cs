@@ -296,7 +296,7 @@ namespace Frente.Game
             Look.Panel(news);
             Look.Section(new Rect(news.x + 22f, news.y + 16f, news.width - 44f, 20f), "Parte de guerra", Look.Gold);
             Look.Text(new Rect(news.x + 22f, news.y + 44f, news.width - 44f, 100f),
-                "Mapas y uniformes todavía son provisionales. El primer escenario histórico será Belchite (agosto-septiembre de 1937); está en fase de documentación. Detrás de este menú combaten bots de verdad.",
+                "Los mapas históricos son aproximaciones provisionales. En «Mapas» están ordenados por categorías, con su plano, su desnivel y los modos de cada uno. Detrás de este menú combaten bots de verdad.",
                 Look.Small, Look.PaperDim);
             float bw = (hero.width - 12f) / 2f;
             float by = news.yMax + 12f;
@@ -445,7 +445,7 @@ namespace Frente.Game
             if (step != 0) { mode = Wrap(mode + step, modes.Count); map = 0; minutes = 0; }
             y += h + gap;
             List<int> maps = MapsOfMode();
-            step = Look.Stepper(new Rect(x, y, col, h), "Mapa", GameSession.MapName(chosen) + (GameSession.PurposeRank(chosen) == 0 ? "" : chosen.Purpose == "historico" ? " · histórico" : " · pruebas"));
+            step = Look.Stepper(new Rect(x, y, col, h), "Mapa", GameSession.MapName(chosen) + (GameSession.PurposeRank(chosen) == 0 ? "" : " · " + GameSession.PurposeNames[GameSession.PurposeRank(chosen)].ToLower()));
             if (step != 0) map = Wrap(map + step, maps.Count);
             index = Chosen();
             chosen = scenarios[index];
@@ -603,91 +603,141 @@ namespace Frente.Game
         // ---- mapas ---------------------------------------------------------------
 
         private int mapCard;
+        private int mapGroup;
+        private List<Scenario> drills;
+        private float slope;
+        private World slopeOf;
+        private static readonly int[] GroupOrder = { 0, 1, 3, 2, 4, 5, 6 };
+        private static readonly string[] GroupAbout =
+        {
+            "Los mapas cuidados: batallas completas con todos los modos disponibles.",
+            "Lugares y fechas reales, todavía como aproximación provisional; no son reconstrucciones exactas.",
+            "Campos abstractos para probar la IA y las reglas.",
+            "Sin historial ni experiencia: practica a tu ritmo.",
+            "Muestras de edificios y utilería montadas en un mapa jugable.",
+            "Versiones anteriores que se conservan para comparar.",
+            "Escenarios sin clase declarada."
+        };
 
         /// <summary>
-        /// Revisión 6: ficha de cada mapa (plano, tamaño, modos, combatientes y rasgos), leída de los escenarios.
-        /// Un mapa nuevo solo necesita sus archivos .scenario con 'map', 'about' y 'feature'.
+        /// Ficha de cada mapa por categorías: imagen del juego, plano, medidas, desnivel, modos y combatientes, todo leído
+        /// del escenario. Un mapa nuevo solo necesita sus archivos .scenario con 'clase', 'map', 'about' y 'feature'.
         /// </summary>
         private void Maps(Rect area)
         {
             LoadScenarios();
             Look.Panel(area);
-            List<string> names = new List<string>();
-            List<int> ranks = new List<int>();
-            foreach (Scenario s in scenarios)
+            if (drills == null)
             {
-                if (s.Config.Training) continue;
-                string n = GameSession.MapName(s);
-                if (names.Contains(n)) continue;
-                names.Add(n);
-                ranks.Add(GameSession.PurposeRank(s));
+                drills = new List<Scenario>();
+                foreach (Scenario d in new[] { session.TrainingScenario(), session.TrainingScenario(GameSession.FlatRangeFile) }) if (d != null) drills.Add(d);
             }
-            if (names.Count == 0)
+            List<Scenario> all = new List<Scenario>(scenarios);
+            all.AddRange(drills);
+            float x = area.x + 24f;
+            float y = area.y + 18f;
+            // Categorías con algún mapa.
+            List<int> groups = new List<int>();
+            foreach (int g in GroupOrder) if (all.Exists(s => GameSession.PurposeRank(s) == g)) groups.Add(g);
+            if (groups.Count == 0)
             {
                 Look.Text(Inset(area, 24f), "No hay escenarios válidos. " + session.Message, Look.Body, Look.Bad);
                 return;
             }
+            if (!groups.Contains(mapGroup)) mapGroup = groups[0];
+            float gw = (area.width - 48f - (groups.Count - 1) * 6f) / groups.Count;
+            for (int i = 0; i < groups.Count; i++)
+            {
+                if (!Look.Button(new Rect(x + i * (gw + 6f), y, gw, 36f), GameSession.PurposeNames[groups[i]], groups[i] == mapGroup, false, Look.Small)) continue;
+                mapGroup = groups[i];
+                mapCard = 0;
+            }
+            y += 44f;
+            Look.Text(new Rect(x, y, area.width - 48f, 22f), GroupAbout[mapGroup], Look.Small, Look.PaperDim);
+            y += 32f;
+            List<string> names = new List<string>();
+            foreach (Scenario s in all)
+            {
+                string n = GameSession.MapName(s);
+                if (GameSession.PurposeRank(s) == mapGroup && !names.Contains(n)) names.Add(n);
+            }
             mapCard = Mathf.Clamp(mapCard, 0, names.Count - 1);
-            float x = area.x + 24f;
-            float y = area.y + 20f;
-            Look.Text(new Rect(x, y, 400f, 30f), "MAPAS", Look.Heading, Look.Paper);
             const float listWidth = 250f;
-            // Agrupados por clase; las filas se aprietan para que quepan todos los mapas.
-            int groups = 0;
-            for (int i = 0; i < ranks.Count; i++) if (i == 0 || ranks[i] != ranks[i - 1]) groups++;
-            float row = Mathf.Clamp((area.height - 84f - groups * 24f) / names.Count, 22f, 40f), ly = y + 40f;
+            float row = Mathf.Clamp((area.yMax - 20f - y) / names.Count, 28f, 48f);
             for (int i = 0; i < names.Count; i++)
-            {
-                if (i == 0 || ranks[i] != ranks[i - 1])
-                {
-                    Look.Text(new Rect(x, ly, listWidth, 22f), GameSession.PurposeNames[ranks[i]], Look.Tiny, Look.Gold);
-                    ly += 24f;
-                }
-                if (Look.Button(new Rect(x, ly, listWidth, row - 4f), names[i], i == mapCard, false, Look.Small)) mapCard = i;
-                ly += row;
-            }
+                if (Look.Button(new Rect(x, y + i * row, listWidth, row - 6f), names[i], i == mapCard, false, Look.Small)) mapCard = i;
             string name = names[mapCard];
-            List<int> family = new List<int>();
-            for (int i = 0; i < scenarios.Count; i++)
-            {
-                if (!scenarios[i].Config.Training && GameSession.MapName(scenarios[i]) == name) family.Add(i);
-            }
-            int main = family[0];
-            foreach (int i in family) if (GameSession.ModeName(scenarios[i]) == "Conquista") { main = i; break; }
-            Scenario chosen = scenarios[main];
+            List<Scenario> family = all.FindAll(s => GameSession.PurposeRank(s) == mapGroup && GameSession.MapName(s) == name);
+            Scenario chosen = family.Find(s => GameSession.ModeName(s) == "Conquista") ?? family[0];
             float cx = x + listWidth + 20f;
             float cw = area.xMax - 24f - cx;
-            Look.Text(new Rect(cx, y, cw, 30f), name.ToUpper(), Look.Heading, Look.Gold);
-            MapPreview(new Rect(cx, y + 40f, cw, 250f), chosen);
-            float ty = y + 300f;
-            List<string> modesHere = new List<string>();
-            foreach (int i in family)
+            Look.Text(new Rect(cx, y - 4f, cw, 30f), name.ToUpper(), Look.Heading, Look.Gold);
+
+            // Imagen y plano, lado con lado.
+            float half = (cw - 14f) / 2f, top = y + 32f;
+            float tall = Mathf.Min(half * 0.5625f, 236f);
+            Rect photo = new Rect(cx, top, half, tall);
+            Texture2D image = MapPhotos.Of(name);
+            Look.Fill(photo, new Color(0.1f, 0.095f, 0.085f, 0.9f));
+            if (image != null) GUI.DrawTexture(photo, image, ScaleMode.ScaleAndCrop);
+            else Look.Text(new Rect(photo.x + 20f, photo.y, photo.width - 40f, photo.height), "La imagen se toma del propio juego la primera vez que abres este mapa.", Look.Mid(Look.Center), Look.Pending);
+            Look.Frame(photo, new Color(0f, 0f, 0f, 0.6f), 2f);
+            MapPreview(new Rect(cx + half + 14f, top, half, tall), chosen);
+            if (slopeOf != preview)
             {
-                Scenario s = scenarios[i];
-                string m = GameSession.ModeName(s) + " (" + s.Sectors.Count + " sectores)";
+                slopeOf = preview;
+                slope = Slope(preview);
+            }
+
+            // Datos en fila.
+            float ty = top + tall + 14f, fx = cx;
+            fx += Fact(fx, ty, "DIMENSIONES", Mathf.RoundToInt((float)chosen.Width) + " × " + Mathf.RoundToInt((float)chosen.Height) + " m");
+            fx += Fact(fx, ty, "DESNIVEL", slope < 1f ? "Llano" : Mathf.RoundToInt(slope) + " m");
+            fx += Fact(fx, ty, "RECOMENDADO", chosen.Config.Size0 + " contra " + chosen.Config.Size1);
+            List<string> modesHere = new List<string>();
+            foreach (Scenario s in family)
+            {
+                string m = GameSession.ModeName(s);
                 if (!modesHere.Contains(m)) modesHere.Add(m);
             }
-            string facts = "Tamaño: " + Mathf.RoundToInt((float)chosen.Width) + " × " + Mathf.RoundToInt((float)chosen.Height) + " m"
-                + "\nModos: " + string.Join(" · ", modesHere.ToArray())
-                + "\nCombatientes recomendados: " + chosen.Config.Size0 + " contra " + chosen.Config.Size1
-                + (chosen.Mesas.Count > 0 ? " · relieve con " + chosen.Mesas.Count + " lomas" : chosen.Terreno.Levels.Count > 0 ? " · relieve medido" : " · terreno llano");
-            Look.Text(new Rect(cx, ty, cw, 66f), facts, Look.Small, Look.Paper);
-            ty += 70f;
+            fx += Fact(fx, ty, modesHere.Count > 1 ? "MODOS" : "MODO", string.Join(" · ", modesHere.ToArray()));
+            Fact(fx, ty, "SECTORES", chosen.Sectors.Count.ToString());
+            ty += 56f;
             if (!string.IsNullOrEmpty(chosen.About))
             {
-                Look.Text(new Rect(cx, ty, cw, 66f), chosen.About, Look.Small, Look.PaperDim);
-                ty += 70f;
+                Look.Text(new Rect(cx, ty, cw, 62f), chosen.About, Look.Small, Look.Paper);
+                ty += 66f;
             }
+            // Los rasgos llegan hasta donde empieza el botón; los que no caben no se cortan a media línea.
             string features = "";
-            foreach (string f in chosen.Features) features += "· " + f + "\n";
-            if (features.Length > 0) Look.Text(new Rect(cx, ty, cw, area.yMax - ty - 70f), features, Look.Small, Look.PaperDim);
-            if (Look.Primary(new Rect(area.xMax - 340f, area.yMax - 70f, 316f, 52f), "Jugar en este mapa"))
+            int room = Mathf.Max(0, Mathf.FloorToInt((area.yMax - 84f - ty) / 20f));
+            for (int i = 0; i < chosen.Features.Count && i < room; i++) features += "· " + chosen.Features[i] + "\n";
+            if (features.Length > 0) Look.Text(new Rect(cx, ty, cw, room * 20f + 4f), features, Look.Small, Look.PaperDim);
+            if (!Look.Primary(new Rect(area.xMax - 340f, area.yMax - 70f, 316f, 52f), chosen.Config.Training ? "Entrenar aquí" : "Jugar en este mapa")) return;
+            if (chosen.Config.Training)
             {
-                Preset(1);
-                mode = Mathf.Max(0, modes.IndexOf(GameSession.ModeName(chosen)));
-                map = Mathf.Max(0, MapsOfMode().IndexOf(main));
-                Open(Page.Custom);
+                drills = null;
+                StartDrill(chosen);
+                return;
             }
+            Preset(1);
+            mode = Mathf.Max(0, modes.IndexOf(GameSession.ModeName(chosen)));
+            map = Mathf.Max(0, MapsOfMode().IndexOf(scenarios.IndexOf(chosen)));
+            Open(Page.Custom);
+        }
+
+        /// <summary>Metros entre el punto más bajo y el más alto del mapa, en una rejilla de 48 por 48.</summary>
+        private static float Slope(World w)
+        {
+            double low = double.MaxValue, high = double.MinValue;
+            for (int i = 0; i <= 48; i++)
+                for (int j = 0; j <= 48; j++)
+                {
+                    double g = w.Ground(w.Width * i / 48.0, w.Height * j / 48.0);
+                    low = System.Math.Min(low, g);
+                    high = System.Math.Max(high, g);
+                }
+            return (float)(high - low);
         }
 
         // ---- otras páginas -----------------------------------------------------

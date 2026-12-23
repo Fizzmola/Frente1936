@@ -3,7 +3,7 @@
 # las huellas son las de art/casas/medidas.json y art/utileria/medidas.json (las pruebas lo comprueban).
 version 1
 name Tramo con utileria aragonesa 8 contra 8
-clase experimental
+clase galeria
 map Tramo con utilería aragonesa (P3-08)
 about Prueba de presentación: casa baja con corral, pajar, casa de labor y casa de esquina a una calle que remata en una fuente, con carro, barriles, sacos, abrevadero, leñera y tinajas. Diseño original, aproximación plausible, no reconstrucción histórica.
 feature Cuatro fachadas distintas de los mismos módulos: casa baja, pajar, casa de labor y casa de esquina

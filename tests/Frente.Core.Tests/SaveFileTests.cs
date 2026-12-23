@@ -52,6 +52,29 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
+        public void LasCifrasPersonalesViajanConLaBatallaYLosGuardadosViejosSiguenValiendo()
+        {
+            string old = GameText(1, 30);
+            string battle = old.Substring(old.IndexOf('\n') + 1);
+            int side;
+            int[] personal;
+            string rest;
+            string saved = SaveFile.Header(1, new[] { 7, 2, 40, 9 }) + battle;
+            Assert.True(SaveFile.Playable(saved));
+            Assert.True(SaveFile.Split(saved, out side, out personal, out rest));
+            Assert.Equal(1, side);
+            Assert.Equal(new[] { 7, 2, 40, 9 }, personal);
+            Assert.Equal(battle, rest);
+            Assert.True(SaveFile.Split(old, out side, out personal, out rest));
+            Assert.Empty(personal);
+            Assert.Equal(battle, rest);
+            // Unas cifras dañadas se pierden, pero la batalla se carga.
+            Assert.True(SaveFile.Split("0|7,x\n" + battle, out side, out personal, out rest));
+            Assert.Empty(personal);
+            Assert.False(SaveFile.Split("3|7\n" + battle, out side, out personal, out rest));
+        }
+
+        [Fact]
         public void WritingCreatesAndThenReplacesTheSaveWithoutLeavingThePendingFile()
         {
             string first = GameText(1, 30);

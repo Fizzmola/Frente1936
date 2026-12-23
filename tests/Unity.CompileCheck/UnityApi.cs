@@ -253,6 +253,7 @@ namespace UnityEngine
         public void Apply() { }
         public void Apply(bool updateMipmaps) { }
     }
+    public static class ImageConversion { public static bool LoadImage(this Texture2D tex, byte[] data) { return true; } }
     public sealed class Font : Object
     {
         public static Font CreateDynamicFontFromOSFont(string fontname, int size) { return null; }

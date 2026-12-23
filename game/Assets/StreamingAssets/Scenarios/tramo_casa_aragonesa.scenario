@@ -3,7 +3,7 @@
 # las huellas de abajo son las de art/casas/medidas.json (las pruebas lo comprueban).
 version 1
 name Tramo de calle aragonesa 8 contra 8
-clase experimental
+clase galeria
 map Tramo de calle aragonesa (P3)
 about Prueba de presentación: una casa de labor aragonesa entre dos pajares, a una calle que remata en una fuente. Diseño original, aproximación plausible, no reconstrucción histórica.
 feature Casa de labor con portada de medio punto, zaguán pasante y puerta al corral

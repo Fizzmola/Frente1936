@@ -43,15 +43,49 @@ namespace Frente.Core
         }
 
         /// <summary>
-        /// Formato del archivo del juego: una línea con el bando del jugador (-1, 0 o 1) y después el guardado.
+        /// Primera línea del archivo: el bando del jugador y, tras una barra, sus cifras personales de la batalla. Los
+        /// guardados anteriores solo llevan el bando y se siguen cargando.
+        /// </summary>
+        public static string Header(int side, int[] personal)
+        {
+            string line = side.ToString();
+            if (personal != null && personal.Length > 0) line += "|" + string.Join(",", personal);
+            return line + "\n";
+        }
+
+        /// <summary>
+        /// Separa la primera línea del guardado. Las cifras personales vuelven vacías si no están o no se entienden:
+        /// perderlas no debe impedir cargar la batalla.
+        /// </summary>
+        public static bool Split(string text, out int side, out int[] personal, out string battle)
+        {
+            side = -1;
+            personal = new int[0];
+            battle = "";
+            int cut = text == null ? -1 : text.IndexOf('\n');
+            if (cut < 0) return false;
+            string[] parts = text.Substring(0, cut).Trim().Split('|');
+            if (!int.TryParse(parts[0], out side) || side < -1 || side > 1) return false;
+            battle = text.Substring(cut + 1);
+            if (parts.Length != 2) return true;
+            string[] figures = parts[1].Split(',');
+            int[] values = new int[figures.Length];
+            for (int i = 0; i < figures.Length; i++)
+                if (!int.TryParse(figures[i], out values[i]) || values[i] < 0) return true;
+            personal = values;
+            return true;
+        }
+
+        /// <summary>
+        /// Formato del archivo del juego: la línea de <see cref="Header"/> y después el guardado.
         /// Sirve para decidir si un <c>.nuevo</c> que quedó a medias se puede recuperar.
         /// </summary>
         public static bool Playable(string text)
         {
-            int cut = text.IndexOf('\n');
             int side;
-            if (cut < 0 || !int.TryParse(text.Substring(0, cut).Trim(), out side) || side < -1 || side > 1) return false;
-            return SaveGame.Load(text.Substring(cut + 1)).Sim != null;
+            int[] personal;
+            string battle;
+            return Split(text, out side, out personal, out battle) && SaveGame.Load(battle).Sim != null;
         }
     }
 }
