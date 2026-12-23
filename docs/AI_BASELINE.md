@@ -471,3 +471,16 @@ Con el umbral anterior de 50 m de ahorro, las vueltas eran frecuentes pero pocos
 
 Se supera la referencia de 2,36 transportes completos por partida de F03-026, con la media dentro del margen de equilibrio y los tres lotes por debajo de 3,8 % de atasco. El primer lote favoreció al bando 0, por lo que conviene vigilar esa diferencia en futuras mediciones. En los siete escenarios sin el camión del Pueblo, las huellas y todas las columnas por partida coinciden con `7a22287` en las semillas 61 y 62. La observación del recorrido y la mezcla de la puerta siguen pendientes en Unity.
 
+## Reutilización externa: sanitarios, detección, alarma y contraataque (24-12-2026)
+
+Antes y después con las mismas semillas. Se pueden apagar por separado con `FRENTE_SIN=reanimar,vista,alerta,pasos,contraataque,registro` en `Frente.Headless`.
+
+| Mapa | Partidas | Gana bando 0 | Atasco | Cambios de decisión por bot y minuto |
+|---|---:|---:|---:|---:|
+| `front_32` | 30 | 60 % → 60 % | 1,03 % → 1,0 % | 14,0 → 13,9 |
+| `pueblo_mediterraneo` | 30 | 43 % → 50 % | 1,4 % → 1,3 % | 15,3 → 15,4 |
+| `aren_1936` | 12 | 25 % → 33 % | 0,08 % → 0 % | sin comparar |
+
+En `pueblo_mediterraneo` los bots reaniman a 2,3 compañeros por partida; en `aren_1936`, a 0,3. El arrastre se usa muy poco (0,2 m por partida). Con tan pocas partidas, las diferencias de victorias no demuestran un cambio de equilibrio; sí que no empeoran el atasco ni la indecisión.
+
+Para saber dónde se separan dos ejecuciones: `Frente.Headless divergencia archivo.scenario semilla [cada_pasos] [guardar_en_paso] [regla_apagada]`.

@@ -34,6 +34,8 @@ La simulación y la IA se escriben en C# sin dependencias gráficas, en `src/Fre
 7. **Aleatoriedad del núcleo.** Una semilla y un generador propio. Se promete repetir la batalla con la misma build y máquina; nada más hasta comprobarlo.
 8. **Información por bando.** Lo que conoce cada bando está separado de la verdad global. Hoy evita la omnisciencia; mañana limita lo que recibe un cliente.
 
+**Prueba de transporte (24-12-2026).** `tools/red` conecta un servidor y un cliente en el mismo equipo con LiteNetLib, fuera del juego: `dotnet run -c Release --project tools/red -- escenario.scenario 90`. El cliente pide puesto, manda intenciones y recibe a los suyos y solo a los adversarios que ve su bando. En dos mapas de 32 contra 32 ocupó 51 kbit/s por cliente a 20 Hz, rechazó datos falsos y devolvió el soldado a la IA al desconectar. No prueba Internet, latencia ni pérdida de paquetes.
+
 No se construye ahora: transporte, predicción, contraseñas, administración, votaciones ni voz.
 
 ## 3. Módulos iniciales

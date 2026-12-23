@@ -48,12 +48,17 @@ Para edificios girados o de contorno irregular. Los puntos van en metros, `x y x
 |---|---|
 | `solar estilo alero x y…` | Edificio macizo. Estilos: `mamposteria`, `revoco`, `ocre`, `blanco`, `silleria`, `campanario`, `corral`, `escuela` y `nave`. `alero` es la altura sobre el punto más bajo del terreno |
 | `casa estilo alero lado@metros x y…` | Edificio en el que se entra: puerta de 1,9 m en ese lado, a esos metros de su esquina. El suelo se allana solo |
+| `ficha nombre estilo clave=valor…` | Tipo de casa propio. Va antes de usarlo y luego `casa` o `solar` llevan su nombre en lugar del estilo |
 | `pasadizo estilo alero x y…` | Paso cubierto: se dibuja encima de la calle y no estorba |
 | `tapia alto x y…` | Muro por tramos. Desde 1,5 m tapa la vista |
 | `mueble clase x y ancho fondo giro` | `mesa`, `banco`, `cama`, `arcon`, `tonel`, `hogar`, `altar`, `fuente`, `carro`, `lena` o `malecon` (guardacantón de carretera). Da cobertura baja |
 | `arbol x y radio` | Solo se dibuja |
 | `cotas d d d…` | Una fila del relieve cada 2 m, en decímetros |
 | `firme metros clase…` | Una fila del suelo cada metro: 0 campo, 1 empedrado, 2 camino de tierra, 3 asfalto |
+
+Claves de `ficha`; las que falten quedan como en su estilo: `paso` entre ventanas, `ancho` y `alto` de ventana, `bajo` y `piso` (altura de la planta baja y de cada piso), en metros; `balcones` y `contraventanas`, de 0 a 1; `tejado`, pendiente; `tono` y `marco`, color `r@g@b`. La ficha solo cambia el aspecto, no las colisiones. `fichas_casas.scenario` es el muestrario.
+
+Para revisar edificios sin abrir Unity: `dotnet build tools/visor -c Release` y `python tools/visor/laminas.py fichas_casas carpeta --plantas 0-8`. Con `--antes otra_carpeta` señala los que han cambiado.
 
 Si a una puerta no se puede llegar andando, el escenario se rechaza y dice cuál.
 

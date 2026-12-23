@@ -44,6 +44,9 @@ Reglas:
 - **Sin omnisciencia.** Un bot solo usa lo que ha visto, oído o recibido de los suyos, y esa información envejece.
 - **La dificultad no hace trampas.** Cambia reacción, coordinación y precisión, nunca la información disponible.
 - **Se puede explicar.** Cada decisión guarda su motivo para el diagnóstico visual.
+- **Ver lleva tiempo.** A un enemigo lejano, agachado o de lado se le detecta poco a poco; oír pasos o disparos pone alerta y hace mirar, sin dar la posición exacta. Quien descubre a alguien avisa a los suyos.
+- **Los caídos cuentan.** El sanitario bot reanima y, si hace falta, arrastra al herido a cubierto. El jugador arrastra manteniendo la tecla de usar.
+- **Recuperar lo perdido.** El mando contraataca un sector recién perdido solo con ventaja, y al tomar un sector la escuadra lo registra.
 - Son algoritmos de videojuego locales. No hay modelos de lenguaje.
 
 ## 4. Modos

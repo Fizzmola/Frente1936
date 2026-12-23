@@ -301,3 +301,43 @@ Proceden de las dos fuentes CC0 ya registradas arriba: `free-firearm-sound-libra
 | [shrub_03](https://polyhaven.com/a/shrub_03) | hojas (`hojas.png`) | Rico Cilliers | `27f9a6beb620a60bd5036e8d3bfff0af` |
 | [shrub_02](https://polyhaven.com/a/shrub_02) | hojas de boj (`hojas.png`) | Rico Cilliers | `c236bcd930367aa3a96efa01e0e503be` |
 | [grass_medium_01](https://polyhaven.com/a/grass_medium_01) | hierba (`hierba.png`) | Rob Tuytel y Rico Cilliers | `000814eb2149add70695cf71bfb52c4b` |
+
+## `pasos-impactos-explosion` — pasos, impactos de bala y explosión
+
+Tres paquetes CC0 consultados el 23-12-2026. Los archivos se importan sin modificar en `game/Assets/Resources/Audio/`; Unity los pasa a mono. Revisión: licencia comprobada; **falta oírlos en Unity**.
+
+- **Pasos:** Fantozzi. [Fantozzi's Footsteps](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). `Fantozzi-footsteps.7z`, SHA-256 `415d360e0911c1c1c5355ee94023b772e6f4044f59b9b580610e7dbffd1840fd`.
+- **Impactos:** Kenney. [Impact Sounds 1.0](https://kenney.nl/assets/impact-sounds), CC0 1.0 (`License.txt` del ZIP). SHA-256 `029d734af1582474edf3a694d1b0cebc97c1c152f2f39fa34d4c2bafc5de77f8`. `Muro` es `impactMining`, `Suelo` es `impactSoft_medium` y `Madera` es `impactWood_medium`, tomas 000 a 003.
+- **Explosión:** Joth. [Chunky Explosion](https://opengameart.org/content/chunky-explosion), CC0 1.0.
+
+| Archivo | SHA-256 |
+|---|---|
+| `Pasos/Piedra1.ogg` | `2d85768f04a85b6068f3548b33d6e0b0424c5e62b0941042d593affd3a9555d4` |
+| `Pasos/Piedra2.ogg` | `d6949efd0255d50efe4853cc077b18e3ee96b155707ccf4199fd530aaac82d58` |
+| `Pasos/Piedra3.ogg` | `1cdd36f02590d2b968b1dd311334e71db8514d7c276e62ad474d01c26b37d4de` |
+| `Pasos/Piedra4.ogg` | `075c27afbf29b7771cb01a7bf51530b835e82c56698ca5551318fa0c6b7adb9f` |
+| `Pasos/Piedra5.ogg` | `6e008bba3c24c6adc20151126768eba8c9259ec9f40b7c0b8399d60a9ca67812` |
+| `Pasos/Piedra6.ogg` | `73bbdfc3d9e891bc1afbab7050de3bd59adf13cf5145ff3fb2f1fa7b251d6d82` |
+| `Pasos/Tierra1.ogg` | `fe6ec00cbe8790be0f37540cb8db8d245ca062337b121003685b6a96700cd0ae` |
+| `Pasos/Tierra2.ogg` | `439ffe4d6fdf38194caf87e103897354756d69607bd4e48cef923e1ade68ee70` |
+| `Pasos/Tierra3.ogg` | `68ba66063efa32b3a83979194582b1420f808cd217ccb5839c382d0e08522e18` |
+| `Pasos/Tierra4.ogg` | `5eec48117da8fa433963ba06a93f67705f0bbd86ac3f473ab7b3bd120bf55fce` |
+| `Pasos/Tierra5.ogg` | `0a526053424687c18735bca107b7234e48aceeb6bf12eec1f182d89aaf792b71` |
+| `Pasos/Tierra6.ogg` | `7498c4e50282acc4e7e0442a9f2e551fae685898f8261152dbc627f04901ddbe` |
+| `Impactos/Madera1.ogg` | `1723a9fd25103ed41af06054814e84e65f4a772bac86ab2dc927da93d9592ff5` |
+| `Impactos/Madera2.ogg` | `15271dbe8e2872dbb0ff1aeb7b12b2d2b92b7c1951c88532b9ab9158c36dfc73` |
+| `Impactos/Madera3.ogg` | `3f3f1917428b828f733a963167833c707bf88296ff158e1559c57c5cb813d799` |
+| `Impactos/Madera4.ogg` | `635c37cfcd854b187d643d450ff0397798dcc29ae94da32192b814fae6bd854c` |
+| `Impactos/Muro1.ogg` | `36b4ea107222d073c67ca64dde26944975609202d5090b2f2021213c1a7e35cd` |
+| `Impactos/Muro2.ogg` | `61235a18de3f3d92118235398222dbf51d448f1be70b1c8bc962b10b86f2d9c6` |
+| `Impactos/Muro3.ogg` | `059558ec751115ca6b1441e00f0adc837c1a3eeb0a066b109e0fd879fc5d0b0c` |
+| `Impactos/Muro4.ogg` | `4237fa2cd80364ad81cd0af44f67d7497f1c5edcc7bdb02cd22be2ba4580c83d` |
+| `Impactos/Suelo1.ogg` | `7d3ba0bb5e60a11b5d3e558c141303dcf494256675fbf753c0d252d2cf0481e3` |
+| `Impactos/Suelo2.ogg` | `7642a4fd43e547afe4f7adfadb3dabb681c0ff512f52c1674bae30a726841faf` |
+| `Impactos/Suelo3.ogg` | `5069e3571a77d7f7aae9ef71d0364aa245fb7d64a7c8cc9956f221d03088c089` |
+| `Impactos/Suelo4.ogg` | `5c4a1f35fde7e14046931da7bc3d1b23736541b7190ba107e08a379c4ca43cd6` |
+| `Impactos/Explosion.mp3` | `4de53bffac187e59d3f5b43096df2f8fcb4160076b65b71a67074947950e025f` |
+
+## `litenetlib` — biblioteca de red, solo en la herramienta de prueba
+
+- **Autor:** Ruslan Pyrch. **Licencia:** MIT. [Repositorio](https://github.com/RevenantX/LiteNetLib), versión 2.1.4, descargada de NuGet al compilar `tools/red`. No se copia su código al repositorio ni va dentro del juego. Si algún día se incluye en una build, hay que acompañarla de su aviso de licencia.
