@@ -19,7 +19,7 @@ El año del Catastro es aproximado en las casas antiguas: muchas figuran con la 
 - **Ladera y afueras:** roca, bosque y campos salen de la ortofoto PNOA actual; los bancales de poniente y los campos donde hoy hay barrios nuevos, del vuelo de 1956. No hay foto aérea de 1936: el bosque de entonces era seguramente menor.
 - **Pasadizo de la Calle del Sol:** la boca sur estaba tapiada por un cuerpo bajo del Catastro; ahora se cruza. Se detectó comparando a ojo con Street View (solo consulta: no se copia ni se calca nada de Google).
 - **Edificios con carácter:** iglesia (rosetón, portada, esquinas de sillares), torre (reloj, dos pisos de campanas, corona de hierro), dos soportales en la Plaza Mayor, casas almagre con marcos azules, casa baja con cochera en San Martín y su huerto. Modelos propios y aproximados, hechos por código tras mirar el pueblo actual en Street View; sin imágenes, texturas ni medidas de Google. El huerto se colocó con la ortofoto PNOA. Es el aspecto de hoy: el reloj, los colores, los árboles de la plaza y la verja pueden ser posteriores a 1936.
-- **Sexto sector, Castillo.** Para equilibrarlo, los bandos despliegan en x = 55 y x = 440.
+- **Sexto sector, Castillo.** Para equilibrarlo, los bandos despliegan en x = 46 y x = 440.
 
 ## Pasadizos y arcos del casco (23-12-2026)
 
@@ -44,8 +44,8 @@ De Street View no se copia ni se calca nada. Faltan la Font Vella, que queda en 
 - **Materiales:** relieve por mapas de normales, manchas que rompen la repetición, brillo leve, suelo con grano de cerca y tejas orientadas a la pendiente (antes iban al norte).
 - **Vegetación:** copas y matas de hojas recortadas, hierba mecida por el viento. **Ventanas:** jambas, alféizar, carpintería y reflejo del cielo.
 - **Cámara (todos los mapas):** sombra de contacto, resplandor, curva de color y cielo con nubes. En calidad mínima no se usa; en la siguiente, sin sombra de contacto. El suavizado de bordes máximo baja de 8 a 4 muestras.
-- **Medida:** con dos partidas abiertas a la vez, 1920 × 1080, 15 s, dos tandas alternas: 10,7 y 10,1 ms de media (antes, 15,0 y 14,7); p99 de 37,6 y 30,2 ms (antes, 35,8 y 35,4). Falta medirlo con el equipo libre.
-- **Equilibrio:** con la IA de `1c9049b`, el mapa anterior daba 10–21 en 32 batallas y este, 6–24. Con la salida republicana en x = 55, 14–22 y un empate en 37: sigue habiendo ventaja nacional.
+- **Medida:** 1920 × 1080, 15 s, equipo libre: 5,2 ms de media y 9,9 ms el p99 (antes, 6,5 y 10,5 en 20 s). Con dos partidas abiertas a la vez y tandas alternas: 10,7 y 10,1 ms (antes, 15,0 y 14,7).
+- **Equilibrio:** con la IA de `8960909`, 32 batallas (semillas 1 a 32) por cada salida republicana: x = 40, 12–20; 43, 10–22; 46, 20–12; 55, 23–9. Se queda en 46. Atasco medio del 1 % (10 % con la IA anterior). Pruebas: 353/353.
 
 ## Qué cambia en el núcleo
 

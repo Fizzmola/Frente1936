@@ -831,7 +831,7 @@ def main():
          "feature Arco de Simó, pasadizos bajo las casas y soportales de la Plaza Mayor",
          f"feature {numero} edificios en los que se entra, con la iglesia",
          f"feature Ruinas del castillo y de San Martín en lo alto · {suelo.max():.0f} m de desnivel", "feature F6 Plaza de la Iglesia · F7 Vista aérea · F8 Castillo",
-         f"size {ANCHO} {ALTO}", "side 0 Republicanos", "side 1 Nacionales", "base 55 440 100 370",
+         f"size {ANCHO} {ALTO}", "side 0 Republicanos", "side 1 Nacionales", "base 46 440 100 370",
          "include aren_real_relieve.inc", "include aren_real_casco.inc",
          *(f"sector {k} {x + DX} {y + DY} {r}" for k, x, y, r in SECTORES),
          f"landmark {104 + DX} {77 + DY} Plaza de la Iglesia", f"landmark {DX} {3 + DY} Plaza Mayor",
