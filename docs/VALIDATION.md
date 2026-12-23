@@ -688,7 +688,7 @@ Las pruebas dirigidas comprueban la colocación, la duración, el guardado, el r
 
 ### Ruta de cinco minutos en Unity
 
-Abre la **copia principal**, `C:\Users\34659\Documents\Frente1936\game`, con la rama `fix/revision-jugable-pueblo` actualizada. El menú debe decir **«Alfa 0.3.0 · Pueblo de la Vega · revisión 3»**.
+Abre la **copia principal**, `C:\Users\<usuario>\Documents\Frente1936\game`, con la rama `fix/revision-jugable-pueblo` actualizada. El menú debe decir **«Alfa 0.3.0 · Pueblo de la Vega · revisión 3»**.
 
 1. **Hitmarker.** **Jugar** → Republicanos → desplegar como Fusilero. En tercera persona, pon la cruz sobre un enemigo a 20–40 m y dispara. *Esperado:* X blanca al herirle, roja y aviso «Enemigo abatido» al abatirle, nada al fallar o si el muro tapa. Repite en primera persona. En la consola no debe aparecer ninguna excepción.
 2. **Ingeniero y Francotirador.** Pulsa **M**. Bajo la lista aparece «Plazas libres: Fusilero 17/18 · … · Ingeniero 1/1 · Francotirador 1/1». Cambia la clase a Ingeniero: la línea verde dice «Libre: Ingeniero en la escuadra 2 (plaza única)». En partida, el cambio se guarda para la próxima reaparición. Para probarlo al momento: **Entrenamiento** → **M** → Ingeniero → Desplegar. Mantén la tecla de vendar junto a la caja de obra (x 40, y 44) para levantar sacos. Después elige Francotirador, apunta con el visor a un blanco y dispara: debe salir la X.

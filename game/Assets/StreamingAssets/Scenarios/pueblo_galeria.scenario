@@ -1,0 +1,83 @@
+# Mapa de pruebas con los edificios de la galería. Generado por tools/escenario_pueblo_galeria.py: no editar a mano.
+# Pueblo ficticio de 1936; los edificios son macizos para el núcleo (no se entra) y llevan encima su modelo.
+version 1
+name Pueblo de la galería 16 contra 16
+map Pueblo de la galería
+about Mapa de pruebas con los edificios nuevos de Blender: calle mayor, Plaza con iglesia y ayuntamiento,
+about era al noroeste y huerta al sureste. Los edificios son macizos: se ven, tapan y protegen, pero no se entra.
+feature Edificios nuevos de Blender sobre su huella real
+feature Plaza con iglesia y ayuntamiento con soportales
+feature Era con granero al noroeste; huerta con molino al sureste
+feature F6 Plaza a pie · F7 Vista aérea
+size 200 140
+side 0 Republicanos
+side 1 Nacionales
+base 6 194
+
+# Calles: mayor este-oeste, Plaza y caminos a la era y a la huerta.
+street -6 70 88 70 7 road
+street 88 70 114 70 12 plaza
+street 114 70 206 70 7 road
+street 28 73.5 28 106 4 path
+street 28 106 64 106 4 path
+street 116 66.5 116 30 4 path
+street 116 30 160 30 4 path
+
+# Edificios: clave x y ancho fondo giro (huella del catálogo menos 0.6 m).
+edificio Casas__casa_aragonesa 32 75 10.1 8.86 0
+edificio Casas__casa_estrecha_medianeras 43.7 75 5.5 9.66 0
+edificio Casas__casa_plaza_balcon 50.8 75 10.1 10.43 0
+edificio Casas__casa_galeria_madera 62.5 75 9.1 14.07 0
+edificio Plaza_Era_Huerta__taberna 73.2 75 6.5 11.13 0
+edificio Edificios_Rurales__escuela_rural 32 57.42 14.1 7.58 180
+edificio Edificios_Rurales__horno_pan 47.7 56.9 6.1 8.1 180
+edificio Casas__casa_baja_corral 55.4 51.94 8 13.06 180
+edificio Interiores_Paisaje__taller_carpinteria 65 55.34 7.5 9.66 180
+edificio Casas__casa_esquina 120 75 9.1 9.86 0
+edificio Casas__casa_escalonada 130.7 75 8.1 15.2 0
+edificio Casas__casa_labranza_L 140.4 75 10.26 13.11 0
+edificio Estacion_Socorro__casa_socorro 152.26 75 5.5 9.66 0
+edificio Edificios_Rurales__cuartel_rural 120 55.07 14.1 9.93 180
+edificio Edificios_Rurales__herreria 135.7 58.42 9.9 6.58 180
+edificio Casas__casa_estrecha_medianeras 147.2 55.34 5.5 9.66 180
+edificio Plaza_Era_Huerta__iglesia_campanario 93 83 15.08 20.3 0
+edificio Calles_Molino_Ruinas__ayuntamiento_soportales 92 46.3 16.1 12.66 180
+edificio Plaza_Era_Huerta__granero 22 112 16.2 10.68 0
+edificio Casas__pajar_aragones 44 116 8 8.64 0
+edificio Edificios_Rurales__palomar 60 110 4.9 5.12 0
+edificio Calles_Molino_Ruinas__molino_agua 150 14 15.4 9.3 90
+edificio Edificios_Rurales__lavadero 132 34 9.2 6.46 0
+edificio Edificios_Rurales__paridera 170 34 11.8 12.97 0
+edificio Edificios_Rurales__bodega_excavada 118 6 10.9 10.9 0
+edificio Edificios_Rurales__ermita 20 12 7.6 16.19 0
+edificio Edificios_Rurales__masada_torre 166 104 13.7 15.14 0
+edificio Edificios_Rurales__fortin_hormigon 182 78 7.6 10.06 90
+edificio Edificios_Rurales__transformador 116 98 3 3.28 0
+
+# Cobertura baja en calles y campos (carros, pretiles, sacos).
+cover 54 100 4 1
+cover 36 96 1 4
+cover 124 42 4 1
+cover 146 46 1 4
+cover 16 60 1 5
+cover 184 60 1 5
+cover 20 84 4 1
+cover 176 52 4 1
+sandbags 86 74 1 2
+sandbags 110 57 1 2
+sandbags 66 100 1 2
+sandbags 140 28 1 2
+
+landmark 100 70 Plaza
+landmark 40 108 Era
+landmark 152 42 Huerta
+sector Era 42 100 11
+sector Plaza 101 70 12
+sector Huerta 152 42 11
+camera Plaza 100 68 1.7 90 0
+camera General 100 4 60 0 35
+
+mode conquest
+minutes 15
+force 0 16 100
+force 1 16 100

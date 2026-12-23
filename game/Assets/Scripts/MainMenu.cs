@@ -554,8 +554,11 @@ namespace Frente.Game
             if (GameSession.MediterraneanVillage(s))
                 foreach (StreetSegment street in preview.Streets)
                     if (street.Area == "exterior") Look.PlanStreet(street, ox, oy, k);
+            if (preview.Plantas.Length > 0)
+                GUI.DrawTexture(new Rect(ox, oy, (float)preview.Width * k, (float)preview.Height * k), BattlefieldView.PuebloPlan(preview));
             foreach (Obstacle o in preview.Obstacles)
             {
+                if (o.Points != null) continue;
                 Color tone = o.Water ? new Color(0.24f, 0.38f, 0.48f) : o.Tall ? new Color(0.25f, 0.2f, 0.15f) : new Color(0.4f, 0.34f, 0.24f);
                 Look.Fill(new Rect(ox + (float)o.X0 * k, oy + (float)o.Y0 * k, Mathf.Max(1.5f, (float)(o.X1 - o.X0) * k), Mathf.Max(1.5f, (float)(o.Y1 - o.Y0) * k)), tone);
             }
@@ -654,7 +657,7 @@ namespace Frente.Game
             string facts = "Tamaño: " + Mathf.RoundToInt((float)chosen.Width) + " × " + Mathf.RoundToInt((float)chosen.Height) + " m"
                 + "\nModos: " + string.Join(" · ", modesHere.ToArray())
                 + "\nCombatientes recomendados: " + chosen.Config.Size0 + " contra " + chosen.Config.Size1
-                + (chosen.Mesas.Count > 0 ? " · relieve con " + chosen.Mesas.Count + " lomas" : " · terreno llano");
+                + (chosen.Mesas.Count > 0 ? " · relieve con " + chosen.Mesas.Count + " lomas" : chosen.Terreno.Levels.Count > 0 ? " · relieve medido" : " · terreno llano");
             Look.Text(new Rect(cx, ty, cw, 66f), facts, Look.Small, Look.Paper);
             ty += 70f;
             if (!string.IsNullOrEmpty(chosen.About))
@@ -694,7 +697,7 @@ namespace Frente.Game
             // L0-01: campo llano con blancos a 50-200 m y una pista de medidas fijas; cámaras F6, F7, F8 y F10.
             if (Look.Button(new Rect(r.x, r.y + 378f, 380f, 44f), "Campo de pruebas plano (L0)")) StartDrill(session.TrainingScenario(GameSession.FlatRangeFile));
             Look.Text(new Rect(r.x + 396f, r.y + 378f, r.width - 396f, 44f),
-                "Muro, parapeto, escalón, ventana, puerta y rampa de medidas fijas detrás de la línea de tiro. " + Keys.Name(Act.Spectate) + " para observar y F6, F7, F8 o F10 para las cámaras.",
+                "Muro, parapeto, escalón, ventana, puerta y rampa de medidas fijas detrás de la línea de tiro. " + Keys.Name(Act.Spectate) + " para observar y 6, 7, 8 o 9 para las cámaras.",
                 Look.Tiny, Look.PaperDim);
             // Galería: llano sin enemigos con los edificios, soldados, armas y animaciones exportados de Blender.
             if (Look.Button(new Rect(r.x, r.y + 434f, 380f, 44f), "Galería de modelos (sin enemigos)"))
@@ -703,7 +706,7 @@ namespace Frente.Game
                 if (error != null) session.Say(error);
             }
             Look.Text(new Rect(r.x + 396f, r.y + 434f, r.width - 396f, 44f),
-                "Todas las armas, soldados, edificios y animaciones en un llano. F1 muestra los controles y Esc vuelve aquí.",
+                "Todas las armas, soldados, edificios y animaciones en un llano. H muestra los controles y Esc vuelve aquí.",
                 Look.Tiny, Look.PaperDim);
         }
 

@@ -13,7 +13,7 @@ namespace Frente.Editor
         private const string Carpeta = "Assets/Resources/Galeria";
 
         /// <summary>Subir este número hace que Unity vuelva a importar los modelos con los ajustes nuevos.</summary>
-        public override uint GetVersion() { return 2; }
+        public override uint GetVersion() { return 3; }
 
         private void OnPreprocessModel()
         {
@@ -31,6 +31,8 @@ namespace Frente.Editor
             mi.animationType = clip || soldado ? ModelImporterAnimationType.Legacy : ModelImporterAnimationType.None;
             mi.importAnimation = clip;
             mi.addCollider = ruta.Contains("/Edificios/");
+            // Los edificios se leen en el juego para quitar las hojas de puerta (se entra por el hueco).
+            if (ruta.Contains("/Edificios/")) mi.isReadable = true;
         }
 
         [MenuItem("Frente 1936/Galería/Reimportar modelos")]

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using Frente.Core;
@@ -81,18 +81,98 @@ namespace Frente.Core.Tests
             int reinforcements = sim.Reinforcements[0];
             for (int i = 0; i < Simulation.ReviveDuration; i++)
             {
-                Assert.True(sim.Submit(1, medic.Id, new Intent { Bandage = true }));
+                Assert.True(sim.Submit(1, medic.Id, new Intent { Revive = true }));
                 sim.Step();
             }
             Assert.True(patient.Alive);
             Assert.True(patient.HasBeenRevived);
             Assert.True(medic.UsedRevival);
+            Assert.Equal(Soldier.SyringesPerLife - 1, medic.Syringes);
             Assert.Equal(45.0, patient.Health);
             Assert.Equal(reinforcements, sim.Reinforcements[0]);
             LoadResult loaded = SaveGame.Load(SaveGame.Save(scenario, sim));
             Assert.Equal("", loaded.Error);
             Assert.True(loaded.Sim.Soldiers[medic.Id].UsedRevival);
             Assert.Equal(2, loaded.Sim.Soldiers[medic.Id].AidCharges);
+        }
+
+        /// <summary>Un caído de un tiro en la cabeza no se puede reanimar; el resto sí, mientras queden jeringuillas.</summary>
+        [Fact]
+        public void HeadshotCannotBeRevivedAndSyringesRunOut()
+        {
+            Scenario scenario = Vega();
+            Simulation sim = scenario.Start();
+            Soldier medic = sim.Soldiers.First(s => s.Side == 0 && s.IsMedic);
+            Soldier enemy = sim.Soldiers.First(s => s.Side == 1);
+            Soldier[] fallen = sim.Soldiers.Where(s => s.Side == 0 && s.Kind == 0).Take(4).ToArray();
+            Assert.True(sim.AssignController(medic.Id, 1));
+            Assert.Equal(Soldier.SyringesPerLife, medic.Syringes);
+            medic.X = 32;
+            medic.Y = 20;
+            for (int k = 0; k < fallen.Length; k++)
+            {
+                Soldier p = fallen[k];
+                p.X = 33;
+                p.Y = 20;
+                p.PendingDamage = 500.0;
+                p.PendingFrom = enemy.Id;
+                p.PendingHead = k == 0;
+                sim.Step();
+                Assert.False(p.Alive);
+                if (k == 0)
+                {
+                    Assert.Equal(-1, p.DownedAt);
+                    Assert.Null(sim.RevivalPatient(medic));
+                    p.X = 60;
+                    continue;
+                }
+                Assert.True(p.DownedAt >= 0);
+                for (int i = 0; i < Simulation.ReviveDuration; i++)
+                {
+                    Assert.True(sim.Submit(1, medic.Id, new Intent { Revive = true }));
+                    sim.Step();
+                }
+                Assert.True(p.Alive, "reanimado " + k);
+                p.X = 70 + k;
+            }
+            Assert.Equal(0, medic.Syringes);
+            Soldier last = sim.Soldiers.Where(s => s.Side == 0 && s.Kind == 0).Skip(4).First();
+            last.X = 33;
+            last.Y = 20;
+            last.PendingDamage = 500.0;
+            last.PendingFrom = enemy.Id;
+            sim.Step();
+            Assert.True(last.DownedAt >= 0);
+            Assert.Null(sim.RevivalPatient(medic));
+        }
+
+        /// <summary>Cada cura gasta una venda; sin vendas no se cura, y una caja de munición repone una.</summary>
+        [Fact]
+        public void BandagesRunOutAndAnAmmoBoxRefillsThem()
+        {
+            Scenario scenario = Vega();
+            Simulation sim = scenario.Start();
+            Soldier rifle = sim.Soldiers.First(s => s.Side == 0 && s.Kind == 0);
+            Assert.True(sim.AssignController(rifle.Id, 1));
+            Assert.Equal(Soldier.BandagesPerLife, rifle.Bandages);
+            rifle.X = 32;
+            rifle.Y = 20;
+            for (int n = 0; n < Soldier.BandagesPerLife; n++)
+            {
+                rifle.Health = 40.0;
+                for (int i = 0; i <= Soldier.BandageDuration; i++)
+                {
+                    sim.Submit(1, rifle.Id, new Intent { Bandage = true });
+                    sim.Step();
+                }
+                Assert.Equal(Soldier.BandageRecovery, rifle.Health);
+            }
+            Assert.Equal(0, rifle.Bandages);
+            rifle.Health = 40.0;
+            Assert.False(rifle.CanBandage);
+            Assert.Null(sim.Patient(rifle));
+            rifle.Reserve = rifle.MaxReserve;
+            Assert.True(Simulation.WantsSupplies(rifle));
         }
 
         [Fact]

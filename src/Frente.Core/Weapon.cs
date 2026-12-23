@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 
 namespace Frente.Core
 {
@@ -49,6 +49,10 @@ namespace Frente.Core
         /// por bando y clase, como antes. La simulación no lo usa.
         /// </summary>
         public string Model = "";
+        /// <summary>Modo de disparo: -1 por la regla antigua (cadencia), 0 tiro a tiro, 1 automático.</summary>
+        public int Mode = -1;
+        /// <summary>Cadencia del jugador en automático, en disparos por minuto. 0: la del arma en ticks.</summary>
+        public double Rpm;
 
         public Weapon(string name, int rounds, int reloadTicks, int intervalTicks, double spread, double damageMin, double damageMax, double range)
         {
@@ -65,7 +69,30 @@ namespace Frente.Core
         /// <summary>De tiro rápido: cada disparo desestabiliza menos que el de un cerrojo.</summary>
         public bool Automatic()
         {
+            if (Mode >= 0) return Mode == 1 && !Sidearm;
             return IntervalTicks < 15 && !Sidearm;
+        }
+
+        /// <summary>Automática: con el gatillo pisado dispara a esa cadencia (disparos por minuto).</summary>
+        public Weapon Auto(double rpm)
+        {
+            Mode = 1;
+            Rpm = rpm;
+            return this;
+        }
+
+        /// <summary>Cadencia del jugador en ticks, distinta de la de la IA (que conserva su ritmo y su azar).</summary>
+        public Weapon ForPlayer(int ticks)
+        {
+            PlayerIntervalTicks = ticks;
+            return this;
+        }
+
+        /// <summary>Tiro a tiro: un disparo por pulsación, aunque el arma recargue rápido.</summary>
+        public Weapon Semi()
+        {
+            Mode = 0;
+            return this;
         }
 
         /// <summary>Estabilidad que queda tras un disparo: la del perfil o, sin perfil, la regla anterior.</summary>
@@ -113,7 +140,7 @@ namespace Frente.Core
         {
             // Patea menos que un fusil, se recupera rápido y pierde fuerza pasados los 15 m.
             return new Weapon("Pistola", 8, 40, 9, 0.03, 25.0, 45.0, 25.0) { Sidearm = true }
-                .Handling(1.6, 0.5, 0.7, 0.6, 0.1).Falloff(15.0, 35.0, 0.55);
+                .Handling(1.6, 0.5, 0.7, 0.6, 0.1).Falloff(15.0, 35.0, 0.55).Semi().ForPlayer(5);
         }
     }
 
@@ -184,8 +211,8 @@ namespace Frente.Core
         private readonly Weapon[] sidearms = new Weapon[2 * Classes.Length];
         /// <summary>F03-040: otras armas largas que pueden elegirse al desplegar, en orden; vacía si la clase no tiene.</summary>
         private readonly List<Weapon>[] alternatives = new List<Weapon>[2 * Classes.Length];
-        /// <summary>Clases que llevan pistola: Apoyo y Sanitario.</summary>
-        public static readonly int[] SidearmKinds = { 1, Medic };
+        /// <summary>Clases que llevan pistola: Apoyo, Sanitario, Francotirador y Oficial.</summary>
+        public static readonly int[] SidearmKinds = { 1, Medic, Sniper, Officer };
 
         public Arsenal()
         {
@@ -193,30 +220,29 @@ namespace Frente.Core
             for (int side = 0; side < 2; side++)
             {
                 // Cerrojo: patada seca que vuelve casi entera; cada tiro exige volver a encarar.
-                Set(side, 0, new Weapon("Fusil", 5, 60, 30, 0.012, 40.0, 90.0, 150.0).Handling(3.0, 0.4, 0.6, 0.4, 0.08));
+                Set(side, 0, new Weapon("Fusil", 5, 60, 30, 0.012, 40.0, 90.0, 150.0).Handling(3.0, 0.4, 0.6, 0.4, 0.08).Semi());
                 // Fusil ametrallador: poca subida por disparo pero acumulada; mejor a ráfagas cortas.
                 Weapon support = new Weapon("Fusil ametrallador", 20, 80, 8, 0.04, 40.0, 90.0, 150.0)
-                    .Handling(0.9, 0.45, 0.35, 0.87, 0.07).Falloff(80.0, 150.0, 0.85);
-                if (side == 0) support.PlayerIntervalTicks = 4;
+                    .Handling(0.9, 0.45, 0.35, 0.87, 0.07).Falloff(80.0, 150.0, 0.85).Auto(500);
                 Set(side, 1, support);
                 // Subfusil: domina el cuerpo a cuerpo y pierde fuerza a media distancia.
                 Set(side, 2, new Weapon("Subfusil", 30, 60, 3, 0.055, 22.0, 38.0, 40.0)
-                    .Handling(0.6, 0.35, 0.5, 0.86, 0.11).Falloff(25.0, 60.0, 0.7));
+                    .Handling(0.6, 0.35, 0.5, 0.86, 0.11).Falloff(25.0, 60.0, 0.7).Auto(550));
                 // El sanitario lleva un mosquetón: fusil corto, algo menos preciso y de menos alcance.
-                Set(side, Medic, new Weapon("Mosquetón", 5, 60, 30, 0.016, 40.0, 90.0, 110.0).Handling(3.4, 0.6, 0.6, 0.4, 0.08));
+                Set(side, Medic, new Weapon("Mosquetón", 5, 60, 30, 0.016, 40.0, 90.0, 110.0).Handling(3.4, 0.6, 0.6, 0.4, 0.08).Semi().ForPlayer(28));
                 // El Ingeniero también lleva arma corta de cerrojo: la pala y los sacos le ocupan.
-                Set(side, Engineer, new Weapon("Carabina", 5, 60, 30, 0.016, 40.0, 90.0, 110.0).Handling(3.4, 0.6, 0.6, 0.4, 0.08).Shown("carabina_cerrojo_bayoneta"));
+                Set(side, Engineer, new Weapon("Carabina", 5, 60, 30, 0.016, 40.0, 90.0, 110.0).Handling(3.4, 0.6, 0.6, 0.4, 0.08).Shown("carabina_cerrojo_bayoneta").Semi().ForPlayer(27));
                 // Un impacto con visor deja al blanco fuera de combate casi siempre: el tiro cuesta, el resultado se nota.
-                Set(side, Sniper, new Weapon("Fusil con visor", 5, 76, 35, 0.006, 70.0, 100.0, 150.0).Handling(3.0, 0.3, 0.5, 0.3, 0.06));
-                Set(side, Officer, new Weapon("Carabina de mando", 5, 60, 30, 0.016, 40.0, 90.0, 110.0).Handling(3.4, 0.6, 0.6, 0.4, 0.08).Shown("fusil_cerrojo_corto"));
+                Set(side, Sniper, new Weapon("Fusil con visor", 5, 76, 35, 0.006, 70.0, 100.0, 150.0).Handling(3.0, 0.3, 0.5, 0.3, 0.06).Semi());
+                Set(side, Officer, new Weapon("Carabina de mando", 5, 60, 30, 0.016, 40.0, 90.0, 110.0).Handling(3.4, 0.6, 0.6, 0.4, 0.08).Shown("fusil_cerrojo_corto").Semi().ForPlayer(28));
                 foreach (int kind in SidearmKinds) SetSidearm(side, kind, Weapon.Pistol());
                 // F03-040: dos maneras distintas de jugar. Valores de juego; aproximaciones, no armas documentadas en 1936.
                 // Carabina de palanca: menos daño por impacto que el cerrojo, pero el doble de cadencia y siete balas.
                 SetAlternative(side, 0, new Weapon("Carabina de palanca", 7, 70, 15, 0.016, 35.0, 62.0, 110.0)
-                    .Handling(2.4, 0.5, 0.6, 0.55, 0.09).Falloff(60.0, 120.0, 0.8));
+                    .Handling(2.4, 0.5, 0.6, 0.55, 0.09).Falloff(60.0, 120.0, 0.8).Semi().ForPlayer(11));
                 // Escopeta de corredera: ocho perdigones, letal en un patio o un interior e inútil a media distancia.
                 SetAlternative(side, Assault, new Weapon("Escopeta de corredera", 5, 90, 18, 0.02, 9.0, 16.0, 25.0) { Pellets = 8, PelletSpread = 0.065 }
-                    .Handling(4.5, 0.7, 0.55, 0.3, 0.07).Falloff(8.0, 30.0, 0.3));
+                    .Handling(4.5, 0.7, 0.55, 0.3, 0.07).Falloff(8.0, 30.0, 0.3).Semi().ForPlayer(15));
                 Options(side);
             }
         }
@@ -233,49 +259,49 @@ namespace Frente.Core
 
             // Fusilero: el cerrojo, en tres maneras de jugarlo, y un semiautomático.
             AddAlternative(side, 0, new Weapon("Fusil de cerrojo largo", 5, 66, 34, 0.009, 45.0, 95.0, 160.0)
-                .Handling(3.3, 0.35, 0.55, 0.35, 0.07).Shown("fusil_cerrojo_antiguo"));
+                .Handling(3.3, 0.35, 0.55, 0.35, 0.07).Shown("fusil_cerrojo_antiguo").Semi());
             AddAlternative(side, 0, new Weapon("Fusil de peine", 10, 84, 30, 0.013, 38.0, 85.0, 140.0)
-                .Handling(3.0, 0.45, 0.6, 0.4, 0.08).Shown("fusil_cerrojo_peine"));
+                .Handling(3.0, 0.45, 0.6, 0.4, 0.08).Shown("fusil_cerrojo_peine").Semi());
             AddAlternative(side, 0, new Weapon("Fusil semiautomático", 8, 70, 14, 0.018, 32.0, 60.0, 120.0)
-                .Handling(2.6, 0.6, 0.5, 0.6, 0.08).Falloff(70.0, 130.0, 0.8).Shown("fusil_semiauto_ancho"));
+                .Handling(2.6, 0.6, 0.5, 0.6, 0.08).Falloff(70.0, 130.0, 0.8).Shown("fusil_semiauto_ancho").Semi().ForPlayer(5));
 
             // Apoyo: cinta (mucha munición, poca precisión) o un arma lenta y certera.
             AddAlternative(side, 1, new Weapon("Ametralladora de cinta", 50, 140, 7, 0.05, 35.0, 80.0, 150.0)
-                .Handling(1.0, 0.55, 0.3, 0.88, 0.06).Falloff(80.0, 150.0, 0.8).Shown("ametralladora_cinta_ligera"));
+                .Handling(1.0, 0.55, 0.3, 0.88, 0.06).Falloff(80.0, 150.0, 0.8).Shown("ametralladora_cinta_ligera").Auto(600));
             AddAlternative(side, 1, new Weapon("Fusil ametrallador lateral", 25, 90, 10, 0.032, 42.0, 90.0, 150.0)
-                .Handling(1.1, 0.4, 0.4, 0.85, 0.08).Falloff(90.0, 160.0, 0.85).Shown("arma_apoyo_lateral"));
+                .Handling(1.1, 0.4, 0.4, 0.85, 0.08).Falloff(90.0, 160.0, 0.85).Shown("arma_apoyo_lateral").Auto(450));
 
             // Asalto: tambor, tubular de cadencia alta y recortada de dos cañones.
             AddAlternative(side, Assault, new Weapon("Subfusil de tambor", 50, 100, 3, 0.06, 22.0, 36.0, 40.0)
-                .Handling(0.6, 0.4, 0.45, 0.85, 0.1).Falloff(25.0, 55.0, 0.65).Shown("subfusil_tambor"));
+                .Handling(0.6, 0.4, 0.45, 0.85, 0.1).Falloff(25.0, 55.0, 0.65).Shown("subfusil_tambor").Auto(700));
             AddAlternative(side, Assault, new Weapon("Subfusil tubular", 20, 50, 2, 0.06, 20.0, 34.0, 35.0)
-                .Handling(0.5, 0.45, 0.5, 0.86, 0.12).Falloff(20.0, 50.0, 0.65).Shown("subfusil_tubular"));
+                .Handling(0.5, 0.45, 0.5, 0.86, 0.12).Falloff(20.0, 50.0, 0.65).Shown("subfusil_tubular").Auto(650));
             AddAlternative(side, Assault, new Weapon("Escopeta recortada", 2, 70, 8, 0.03, 10.0, 18.0, 18.0) { Pellets = 9, PelletSpread = 0.09 }
-                .Handling(5.5, 0.9, 0.5, 0.3, 0.08).Falloff(6.0, 22.0, 0.25).Shown("escopeta_recortada"));
+                .Handling(5.5, 0.9, 0.5, 0.3, 0.08).Falloff(6.0, 22.0, 0.25).Shown("escopeta_recortada").Semi().ForPlayer(4));
 
             // Sanitario: carabinas ligeras.
             AddAlternative(side, Medic, new Weapon("Carabina plegable", 5, 56, 28, 0.02, 38.0, 80.0, 90.0)
-                .Handling(3.0, 0.6, 0.65, 0.45, 0.1).Shown("carabina_plegable"));
+                .Handling(3.0, 0.6, 0.65, 0.45, 0.1).Shown("carabina_plegable").Semi());
             AddAlternative(side, Medic, new Weapon("Carabina de pistolete", 10, 70, 15, 0.024, 28.0, 50.0, 80.0)
-                .Handling(1.8, 0.5, 0.6, 0.65, 0.1).Falloff(50.0, 100.0, 0.75).Shown("carabina_pistolete"));
+                .Handling(1.8, 0.5, 0.6, 0.65, 0.1).Falloff(50.0, 100.0, 0.75).Shown("carabina_pistolete").Semi().ForPlayer(5));
 
             // Ingeniero: dos cañones para los interiores o carabina corta.
             AddAlternative(side, Engineer, new Weapon("Escopeta de dos cañones", 2, 75, 10, 0.022, 10.0, 17.0, 25.0) { Pellets = 9, PelletSpread = 0.06 }
-                .Handling(5.0, 0.8, 0.5, 0.3, 0.07).Falloff(8.0, 30.0, 0.3).Shown("escopeta_dos_canones"));
+                .Handling(5.0, 0.8, 0.5, 0.3, 0.07).Falloff(8.0, 30.0, 0.3).Shown("escopeta_dos_canones").Semi().ForPlayer(4));
             AddAlternative(side, Engineer, new Weapon("Carabina de caballería", 5, 54, 28, 0.02, 38.0, 82.0, 100.0)
-                .Handling(3.2, 0.6, 0.65, 0.42, 0.09).Shown("carabina_caballeria"));
+                .Handling(3.2, 0.6, 0.65, 0.42, 0.09).Shown("carabina_caballeria").Semi());
 
             // Francotirador: tirador sin visor más rápido o el pesado de un solo tiro.
             AddAlternative(side, Sniper, new Weapon("Fusil de tirador", 5, 66, 30, 0.008, 55.0, 95.0, 150.0)
-                .Handling(3.0, 0.35, 0.55, 0.35, 0.07).Shown("fusil_cerrojo_tirador"));
+                .Handling(3.0, 0.35, 0.55, 0.35, 0.07).Shown("fusil_cerrojo_tirador").Semi());
             AddAlternative(side, Sniper, new Weapon("Fusil pesado", 1, 70, 40, 0.005, 95.0, 120.0, 180.0)
-                .Handling(6.0, 0.6, 0.4, 0.2, 0.05).Shown("fusil_antitanque"));
+                .Handling(6.0, 0.6, 0.4, 0.2, 0.05).Shown("fusil_antitanque").Semi());
 
             // Oficial: palanca o subfusil plegable.
             AddAlternative(side, Officer, new Weapon("Carabina de palanca corta", 7, 66, 15, 0.018, 33.0, 60.0, 100.0)
-                .Handling(2.3, 0.5, 0.6, 0.55, 0.09).Falloff(60.0, 110.0, 0.8).Shown("carabina_tigre"));
+                .Handling(2.3, 0.5, 0.6, 0.55, 0.09).Falloff(60.0, 110.0, 0.8).Shown("carabina_tigre").Semi().ForPlayer(11));
             AddAlternative(side, Officer, new Weapon("Subfusil plegable", 25, 56, 3, 0.058, 21.0, 36.0, 38.0)
-                .Handling(0.6, 0.4, 0.5, 0.86, 0.11).Falloff(22.0, 55.0, 0.65).Shown("subfusil_plegable"));
+                .Handling(0.6, 0.4, 0.5, 0.86, 0.11).Falloff(22.0, 55.0, 0.65).Shown("subfusil_plegable").Auto(500));
         }
 
         /// <summary>Pone o cambia la primera alternativa (F03-040); null las quita todas.</summary>

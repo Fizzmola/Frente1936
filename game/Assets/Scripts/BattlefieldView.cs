@@ -505,6 +505,15 @@ namespace Frente.Game
             }
 
             Sky();
+            if (IsPuebloReal(world))
+            {
+                PuebloReal(world);
+                galeriaMap = true;
+                flags = new GameObject[world.Sectors.Length][];
+                for (int i = 0; i < world.Sectors.Length; i++) Flagpole(i, world.Sectors[i]);
+                FinishBuild(world);
+                return;
+            }
             GameObject land = new GameObject("Terreno");
             land.transform.SetParent(root.transform, false);
             Mesh terrain = world.Mesas.Length == 0 ? Shapes.Terrain(w, h, TerrainMargin, 9f, 7)
@@ -512,6 +521,7 @@ namespace Frente.Game
             land.AddComponent<MeshFilter>().sharedMesh = terrain;
             land.AddComponent<MeshRenderer>().sharedMaterial = mediterranean ? MediterraneanGround(terrain, world)
                 : vega ? VegaGround(terrain, world)
+                : IsGaleriaMap() ? CampoGround(terrain, world)
                 : world.Mesas.Length == 0 ? dryGrass : ground;
             // Sin relieve se mantiene la losa original; con relieve, la malla es el suelo de todos los objetos.
             if (world.Mesas.Length == 0)
@@ -519,6 +529,7 @@ namespace Frente.Game
                 Static(Shapes.Cube, new Vector3(w / 2f, -0.04f, h / 2f), Quaternion.identity, new Vector3(w + 2f, 0.1f, h + 2f), ground);
                 FrayedEdge(w, h);
             }
+            galeriaMap = IsGaleriaMap();
             ScenarioDressing(world);
             bool importedLandscape = mediterranean && DrawRuralLandscape(world);
             bool importedVillage = importedLandscape && DrawMediterraneanVillage(world);
@@ -531,17 +542,26 @@ namespace Frente.Game
             if (vega) VegaRoadsAndFields();
             else if (mediterranean) DrawMediterraneanStreets(world);
             // L0-01: el campo de pruebas no lleva camino entre sectores.
+            // Los mapas con edificios de la galería traen su trazado: se dibujan sus calles, no un camino por los sectores.
+            else if (!flatRange && HasGaleriaStreets(world)) GaleriaStreets(world);
             else if (!flatRange) Roads(world);
             if (vega) VegaSectorSurfaces(world);
-            else if (!importedVillage) CaptureZones(world, belchite || village ? belchitePaving : null);
+            // En los mapas de la galería la bandera se planta en el suelo del pueblo, sin disco ni mojones.
+            else if (!importedVillage && !galeriaMap) CaptureZones(world, belchite || village ? belchitePaving : null);
             List<Obstacle> houseWalls = new List<Obstacle>();
             foreach (House hs in world.Houses) houseWalls.AddRange(hs.Walls());
             foreach (Obstacle o in world.Obstacles)
             {
+                // Paredes sacadas de los modelos de la galería: las dibuja el propio modelo.
+                if (o.Unseen) continue;
                 // Los muros de las casas huecas se dibujan con House(): la misma planta que el núcleo.
                 if (o.Tall && IsHouseWall(o, houseWalls)) continue;
                 // P3: la escalera, la cadiera y la fuente vienen con su pieza de Blender.
                 if (DrawnByAragonese(o)) continue;
+                // Edificios de la galería: su modelo de Blender va encima de la huella (BattlefieldView.Galeria).
+                if (DrawnByGaleria(o)) continue;
+                // Tapias de corral de los mapas de la galería (BattlefieldView.Campo).
+                if (galeriaMap && System.Math.Min(o.X1 - o.X0, o.Y1 - o.Y0) < 1.0) { CampoTapia(o); continue; }
                 // L0-01: muro, parapeto, escalón y ventana de medidas fijas (BattlefieldView.FlatRange).
                 if (flatRange && DrawnByFlatRange(o)) continue;
                 // Las barricadas tienen su propio objeto (BuildBarricades): no son una tapia estática.
@@ -575,7 +595,13 @@ namespace Frente.Game
                 else if (o.Tall && !SolidDressingAt(cx, cy)) Building(o, village ? belchitePlaster : null);
                 else if (!o.Tall && !SolidDressingAt(cx, cy)) Cover(o);
             }
+            GaleriaBuildings();
             Countryside(w, h);
+            if (galeriaMap)
+            {
+                GaleriaCountryside(w, h);
+                CampoGreenery(world);
+            }
             // L0-01: el campo de pruebas queda despejado, sin matorral, cráteres ni ropa tendida.
             if (!flatRange) Scrub(world);
             if (!mediterranean && !flatRange)
@@ -628,6 +654,12 @@ namespace Frente.Game
                     Static(bench, session.ToWorld(vega ? 111 : 128.8, vega ? 67 : 71.6), alongWall, benchSize, wood);
             }
             if (belchite) BelchitePatio();
+            FinishBuild(world);
+        }
+
+        /// <summary>Lo común a todos los mapas: mallas agrupadas, piezas que cambian en la partida y soldados.</summary>
+        private void FinishBuild(World world)
+        {
             Flush();
             BuildBarricades(world);
             BuildSandbags(world);
@@ -770,7 +802,7 @@ namespace Frente.Game
             streets.Add(b);
             Vector3 mid = (a + b) / 2f;
             float length = Vector3.Distance(a, b);
-            if (session.Sim.World.Mesas.Length > 0)
+            if (session.Sim.World.HasRelief)
             {
                 Static(Shapes.Ribbon(session.Sim.World, ax, ay, bx, by, width, 0.015f), Vector3.zero, Quaternion.identity, Vector3.one, surface);
                 return;
@@ -1346,13 +1378,13 @@ namespace Frente.Game
         private void Slab(double x0, double y0, double x1, double y1, float from, float to, Material m)
         {
             if (to <= from || x1 <= x0 || y1 <= y0) return;
-            if (session.Sim.World.Mesas.Length > 0 && !float.IsNaN(houseLevel))
+            if (session.Sim.World.HasRelief && !float.IsNaN(houseLevel))
             {
                 Static(Shapes.LevelFootprint(session.Sim.World, x0, y0, x1, y1, from, to, houseLevel, from <= 0.05f), Vector3.zero, Quaternion.identity, Vector3.one, m);
                 return;
             }
             // En pendiente el suelo y los zócalos siguen cada esquina, no solo el centro.
-            if (session.Sim.World.Mesas.Length > 0)
+            if (session.Sim.World.HasRelief)
             {
                 Static(Shapes.Footprint(session.Sim.World, x0, y0, x1, y1, from, to), Vector3.zero, Quaternion.identity, Vector3.one, m);
                 return;
@@ -1664,7 +1696,7 @@ namespace Frente.Game
             Material cobbleA = Paint(new Color(0.46f, 0.44f, 0.4f));
             Material cobbleB = Paint(new Color(0.38f, 0.36f, 0.33f));
             List<Obstacle> houses = new List<Obstacle>();
-            foreach (Obstacle o in world.Obstacles) if (o.Tall && !IsBarricadeBody(world, o) && !IsBreakableBody(world, o)) houses.Add(o);
+            foreach (Obstacle o in world.Obstacles) if (o.Tall && !o.Unseen && !IsBarricadeBody(world, o) && !IsBreakableBody(world, o)) houses.Add(o);
             HashSet<long> used = new HashSet<long>();
             int count = 0;
             for (int i = 0; i < houses.Count && count < maxTiles; i++)
@@ -1925,7 +1957,7 @@ namespace Frente.Game
             Vector3 at = session.ToWorld(s.X, s.Y);
             Static(Shapes.Hex, at + Vector3.up * 4.5f, Quaternion.identity, new Vector3(0.14f, 9f, 0.14f), Paint(new Color(0.3f, 0.22f, 0.16f)));
             Static(Shapes.Cube, at + Vector3.up * 0.25f, Quaternion.identity, new Vector3(1.4f, 0.5f, 1.4f), stone);
-            const int marks = 32;
+            int marks = galeriaMap ? 0 : 32;
             Material stake = Paint(new Color(0.85f, 0.82f, 0.74f));
             for (int i = 0; i < marks; i++)
             {
@@ -2281,6 +2313,7 @@ namespace Frente.Game
                 if (f.Animated != null)
                 {
                     bool treating = s.IsMedic && s.BandageTarget >= 0 && s.BandageTarget != s.Id && s.BandageProgress > 0;
+                    f.Animated.Reanimando = treating && !session.Sim.Soldiers[s.BandageTarget].Alive;
                     f.Animated.Actualizar(s, now, treating, f.ThrowAt, f.Flinch);
                 }
             }

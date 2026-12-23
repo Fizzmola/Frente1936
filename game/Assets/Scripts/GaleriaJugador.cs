@@ -254,7 +254,7 @@ namespace Frente.Game
         private void Teclas()
         {
             if (Input.GetKeyDown(KeyCode.V)) primeraPersona = !primeraPersona;
-            if (Input.GetKeyDown(KeyCode.F9))
+            if (Input.GetKeyDown(KeyCode.O))
             {
                 giroModelo = giroModelo == 0f ? 180f : 0f;
                 Muneco.Raiz.transform.localEulerAngles = new Vector3(0f, giroModelo, 0f);

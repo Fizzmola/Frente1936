@@ -134,6 +134,16 @@ def main():
     streets(False)
     for w in items:
         t = w[0]
+        if t in ("edificio", "decorado"):
+            # Modelo de la galería: 'edificio|decorado clave x y ancho fondo [giro]'. El edificio es macizo; el
+            # decorado (empedrado, acequia, arbolado) se pisa y solo se enmarca.
+            x, y, sx, sy = map(float, w[2:6])
+            for a, b, c, d in copies(x, y, x + sx, y + sy):
+                if t == "edificio":
+                    rect(a, b, c, d, (120, 84, 60))
+                else:
+                    rect(a, b, c, d, (120, 150, 90), frame=True)
+            continue
         if t in ("wall", "cover", "barricade", "sandbags", "breakable"):
             x, y, sx, sy = map(float, w[1:5])
             for a, b, c, d in copies(x, y, x + sx, y + sy):

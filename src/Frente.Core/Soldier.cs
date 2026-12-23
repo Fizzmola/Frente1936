@@ -49,6 +49,8 @@ namespace Frente.Core
         public bool Aim;
         public bool Reload;
         public bool Bandage;
+        /// <summary>Sanitario: pinchar la jeringuilla al compañero caído que tiene al lado para reanimarlo.</summary>
+        public bool Revive;
         /// <summary>Cuerpo a tierra: casi no se avanza, pero se ofrece menos blanco y se apunta mejor.</summary>
         public bool Prone;
         /// <summary>Lanzar una granada hacia donde mira, a esta distancia en metros (se limita entre 5 y 30).</summary>
@@ -106,6 +108,7 @@ namespace Frente.Core
                 HasAimSlope = c.Flag(HasAimSlope);
                 AimSlope = c.Real(AimSlope);
             }
+            if (c.FormatVersion >= 19) Revive = c.Flag(Revive);
         }
 
         public void Stop()
@@ -117,6 +120,7 @@ namespace Frente.Core
             Aim = false;
             Reload = false;
             Bandage = false;
+            Revive = false;
             Prone = false;
             Throw = false;
             Rebuild = false;
@@ -169,6 +173,16 @@ namespace Frente.Core
         /// <summary>Pasos consecutivos de vendaje.</summary>
         public int BandageProgress;
         public int DownedAt = -1;
+        /// <summary>Vendas que le quedan en esta vida: cada cura gasta una. El sanitario lleva más.</summary>
+        public int Bandages;
+        public const int BandagesPerLife = 2;
+        public const int MedicBandages = 6;
+        /// <summary>Jeringuillas del sanitario para reanimar: una por caído.</summary>
+        public int Syringes;
+        public const int SyringesPerLife = 3;
+        /// <summary>El impacto pendiente de este paso fue en la cabeza: si mata, no se puede reanimar. No se guarda.</summary>
+        public bool PendingHead;
+        public int MaxBandages { get { return IsMedic ? MedicBandages : BandagesPerLife; } }
         public bool HasBeenRevived;
         public bool UsedRevival;
         public int AidUntil;
@@ -189,7 +203,7 @@ namespace Frente.Core
         public bool PrimaryDry { get { return (Slot == 0 ? Rounds : OtherRounds) == 0 && Reserve == 0; } }
         public double AidX;
         public double AidY;
-        public bool CanBandage { get { return Alive && Health > 0.0 && Health < 60.0; } }
+        public bool CanBandage { get { return Alive && Health > 0.0 && Health < 60.0 && Bandages > 0; } }
         /// <summary>El sanitario venda más rápido y deja al compañero que atiende casi intacto.</summary>
         public const int MedicDuration = 3 * Simulation.TicksPerSecond;
         public const double MedicRecovery = 100.0;
@@ -355,6 +369,17 @@ namespace Frente.Core
             }
             if (c.FormatVersion >= 15) Supplies = c.Whole(Supplies);
             if (c.FormatVersion >= 16) Variant = c.Whole(Variant);
+            if (c.FormatVersion >= 19)
+            {
+                Bandages = c.Whole(Bandages);
+                Syringes = c.Whole(Syringes);
+            }
+            else if (!c.Writing())
+            {
+                // Partidas de antes de las vendas contadas: el equipo entero, y una jeringuilla menos si ya reanimó.
+                Bandages = MaxBandages;
+                Syringes = IsMedic ? (UsedRevival ? SyringesPerLife - 1 : SyringesPerLife) : 0;
+            }
         }
     }
 

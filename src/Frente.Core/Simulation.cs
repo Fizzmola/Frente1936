@@ -43,6 +43,8 @@ namespace Frente.Core
         /// <summary>Revisión 5: un muro o valla cambia de estado (A quien lo causó, B índice) o un Ingeniero lo rehace (A él, B índice).</summary>
         public const int StructureChanged = 23;
         public const int StructureRepaired = 24;
+        /// <summary>A: caído de un tiro en la cabeza (no se puede reanimar); B: quien disparó.</summary>
+        public const int Headshot = 25;
 
         public readonly int Tick;
         public readonly int Type;
@@ -379,6 +381,7 @@ namespace Frente.Core
             s.Intent.Aim = wanted.Aim;
             s.Intent.Reload = wanted.Reload;
             s.Intent.Bandage = wanted.Bandage;
+            s.Intent.Revive = wanted.Revive;
             s.Intent.Rebuild = wanted.Rebuild;
             s.Intent.Use = s.Intent.Use || wanted.Use;
             s.Intent.SwitchWeapon = s.Intent.SwitchWeapon || wanted.SwitchWeapon;
@@ -568,7 +571,8 @@ namespace Frente.Core
                 s.BandageProgress = 0;
                 s.BandageTarget = -1;
                 if (!s.Alive || !patient.Alive) continue;
-                // Un sanitario deja casi intacto al compañero; para sí mismo, el vendaje normal.
+                // Un sanitario deja casi intacto al compañero; para sí mismo, el vendaje normal. Gasta una venda.
+                s.Bandages = Math.Max(0, s.Bandages - 1);
                 patient.Health = other ? Math.Max(patient.Health, Soldier.MedicRecovery) : Soldier.BandageRecovery;
                 if (other) Metrics.MedicTreatments++;
                 else Metrics.SelfBandages++;
@@ -767,6 +771,15 @@ namespace Frente.Core
                 if (!Collides(nx, s.Y)) s.X = nx;
                 if (!Collides(s.X, ny)) s.Y = ny;
                 if (s.X == startX && s.Y == startY) SlideAlongTruck(s, intent.MoveX / length * step, intent.MoveY / length * step);
+                if (s.X == startX && s.Y == startY)
+                {
+                    double[] slide = World.Slide(s.X, s.Y, intent.MoveX / length * step, intent.MoveY / length * step);
+                    if (slide != null && !Collides(s.X + slide[0], s.Y + slide[1]))
+                    {
+                        s.X += slide[0];
+                        s.Y += slide[1];
+                    }
+                }
             }
             double mx = s.X - startX;
             double my = s.Y - startY;
@@ -789,7 +802,7 @@ namespace Frente.Core
                     s.AidUntil = Tick + 24 * TicksPerSecond;
                 }
             }
-            Soldier patient = intent.Bandage && still ? RevivalPatient(s) ?? Patient(s) : null;
+            Soldier patient = !still ? null : intent.Revive ? RevivalPatient(s) : intent.Bandage ? Patient(s) : null;
             int site = patient == null && intent.Rebuild && still ? RebuildSite(s) : -1;
             if (site != s.RebuildTarget) s.RebuildProgress = 0;
             s.RebuildTarget = site;
@@ -823,7 +836,7 @@ namespace Frente.Core
         public Soldier Patient(Soldier s)
         {
             if (s.CanBandage) return s;
-            if (!s.IsMedic) return null;
+            if (!s.IsMedic || s.Bandages <= 0) return null;
             Soldier best = null;
             double nearest = Soldier.MedicReach * Soldier.MedicReach;
             foreach (Soldier o in Soldiers)
@@ -1326,7 +1339,19 @@ namespace Frente.Core
         {
             Weapon weapon = shooter.Weapon;
             int interval = weapon.IntervalTicks + (int)(rng.NextDouble() * Math.Min(8, weapon.IntervalTicks));
-            if (shooter.ControllerId != Soldier.AiController && weapon.PlayerIntervalTicks > 0) interval = weapon.PlayerIntervalTicks;
+            if (shooter.ControllerId != Soldier.AiController)
+            {
+                // El jugador dispara a la cadencia del arma, sin la pausa al azar de la IA: con el gatillo pisado
+                // una automática suena seguida. Las cadencias que no caen en ticks enteros alternan sin estado.
+                interval = weapon.PlayerIntervalTicks > 0 ? weapon.PlayerIntervalTicks : weapon.IntervalTicks;
+                if (weapon.Automatic() && weapon.Rpm > 0.0)
+                {
+                    double ticks = TicksPerSecond * 60.0 / weapon.Rpm;
+                    int whole = (int)Math.Floor(ticks);
+                    double phase = (Tick * 0.6180339887498949) % 1.0;
+                    interval = Math.Max(1, whole + (ticks - whole > phase ? 1 : 0));
+                }
+            }
             shooter.NextShotTick = Tick + interval;
             shooter.LastShotTick = Tick;
             Metrics.Shots++;
@@ -1381,7 +1406,7 @@ namespace Frente.Core
                 if (pellet == 0)
                 {
                     perception.Hear(shooter, Soldiers, Tick);
-                    double reach = victim != null ? nearest : GroundReach(shooter, World.Reach(shooter.X, shooter.Y, ux, uy, scoped ? maxRange : 90.0));
+                    double reach = victim != null ? nearest : GroundReach(shooter, World.Reach(shooter.X, shooter.Y, ux, uy, scoped ? maxRange : 90.0), ux, uy);
                     Events.Add(new GameEvent(Tick, GameEvent.Shot, shooter.Id, -1, shooter.X + ux * reach, shooter.Y + uy * reach));
                 }
                 if (victim == null) continue;
@@ -1393,7 +1418,14 @@ namespace Frente.Core
                 }
                 Metrics.Hits++;
                 // F03-036: el subfusil, la pistola, la escopeta y el fusil ametrallador pierden fuerza con la distancia.
-                victim.PendingDamage += (weapon.DamageMin + rng.NextDouble() * (weapon.DamageMax - weapon.DamageMin)) * weapon.DamageScale(nearest);
+                double damage = (weapon.DamageMin + rng.NextDouble() * (weapon.DamageMax - weapon.DamageMin)) * weapon.DamageScale(nearest);
+                if (HeadHit(shooter, victim, nearest, shooter.Kind == Arsenal.Sniper))
+                {
+                    victim.PendingHead = true;
+                    // Solo el jugador apunta a una altura: su tiro a la cabeza hace más daño. La IA no cambia.
+                    if (shooter.ControllerId != Soldier.AiController && shooter.Intent.HasAimSlope) damage *= HeadMultiplier;
+                }
+                victim.PendingDamage += damage;
                 victim.PendingFrom = shooter.Id;
                 Events.Add(new GameEvent(Tick, GameEvent.Hit, victim.Id, shooter.Id, victim.X, victim.Y));
             }
@@ -1450,6 +1482,7 @@ namespace Frente.Core
             s.Health -= s.PendingDamage;
             s.PendingDamage = 0.0;
             if (s.Health <= 0.0) Kill(s, Soldiers[s.PendingFrom]);
+            s.PendingHead = false;
         }
 
         private void Kill(Soldier victim, Soldier shooter)
@@ -1457,7 +1490,9 @@ namespace Frente.Core
             Vacate(victim);
             victim.Alive = false;
             victim.Deaths++;
-            victim.DownedAt = FieldKits ? Tick : -1;
+            // Un tiro en la cabeza no deja reanimar: queda fuera de combate hasta reaparecer.
+            bool head = victim.PendingHead;
+            victim.DownedAt = FieldKits && !head ? Tick : -1;
             victim.RespawnTick = Tick + (FieldKits ? 8 * TicksPerSecond : 100);
             victim.ControllerId = Soldier.AiController;
             victim.Speed = 0.0;
@@ -1475,6 +1510,7 @@ namespace Frente.Core
             Metrics.Deaths++;
             Squads[ViewIndex(victim)].LossesSinceOrder++;
             Events.Add(new GameEvent(Tick, GameEvent.Death, victim.Id, shooter.Id, victim.X, victim.Y));
+            if (head) Events.Add(new GameEvent(Tick, GameEvent.Headshot, victim.Id, shooter.Id, victim.X, victim.Y));
         }
 
         // ---- usado por las reglas ------------------------------------------
@@ -1553,7 +1589,10 @@ namespace Frente.Core
             s.OtherRounds = s.HasSidearm ? s.Secondary.Rounds : 0;
             FillReserve(s);
             s.SwitchTick = -1000;
-            s.Grenades = s.Kind == Arsenal.Assault ? Grenade.PerLife : FieldKits && s.Kind == Arsenal.Engineer ? 1 : 0;
+            s.Grenades = s.Kind == Arsenal.Assault ? Grenade.PerLife : s.Kind == 0 || (FieldKits && s.Kind == Arsenal.Engineer) ? 1 : 0;
+            s.Bandages = s.MaxBandages;
+            s.Syringes = s.IsMedic ? Soldier.SyringesPerLife : 0;
+            s.PendingHead = false;
             s.DownedAt = -1;
             s.HasBeenRevived = false;
             s.UsedRevival = false;

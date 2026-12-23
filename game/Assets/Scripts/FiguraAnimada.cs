@@ -189,6 +189,9 @@ namespace Frente.Game
         private float ultimoGolpe;
         private GameObject armaMalla;
         private string armaClave;
+        /// <summary>Lo pone la vista antes de Actualizar: el sanitario reanima (jeringuilla en vez de venda).</summary>
+        public bool Reanimando;
+        private bool conJeringa;
 
         public FiguraAnimada(Transform padre, Soldier s)
         {
@@ -267,6 +270,7 @@ namespace Frente.Game
             {
                 string want;
                 if (tratando) want = "Sanitario_Curar";
+                else if (!sentado && s.RebuildTarget >= 0 && s.RebuildProgress > 0) want = "Ingeniero_Martillar";
                 else if (sentado) want = "Agachado_Reposo";
                 else if (s.Prone) want = anda ? "Tumbado_Arrastre" : "Tumbado_Reposo";
                 else if (s.Crouched) want = anda ? "Agachado_Paso" : "Agachado_Reposo";
@@ -283,7 +287,7 @@ namespace Frente.Game
             }
 
             // Torso: lo que pide el núcleo, de más a menos urgente.
-            bool libre = unico == null && !s.Prone && !tratando && !sentado;
+            bool libre = unico == null && !s.Prone && !tratando && !sentado && !(s.RebuildTarget >= 0 && s.RebuildProgress > 0);
             bool recarga = s.ReloadUntil > 0;
             float sinceShot = (now - s.LastShotTick) / Simulation.TicksPerSecond;
             if (s.Prone && s.LastShotTick != ultimoDisparo && (unico == null || EsTumbado(unico)) && fam.TumbadoDisparo != null)
@@ -313,8 +317,17 @@ namespace Frente.Game
                 else if (s.LastShotTick != ultimoDisparo)
                 {
                     string shot = s.Intent.Aim ? fam.DisparoMira : fam.DisparoCadera;
-                    string bolt = !fam.Automatica && fam.Accion != null && s.Rounds > 0 ? fam.Accion : null;
-                    TorsoUnico(shot, -1f, bolt);
+                    Frente.Core.Weapon w = s.Weapon;
+                    int ticks = w == null ? 30 : w.PlayerIntervalTicks > 0 ? w.PlayerIntervalTicks : w.IntervalTicks;
+                    bool rafaga = w != null && w.Automatic();
+                    // Cerrojo, palanca o corredera solo en las armas que se accionan a mano entre tiro y tiro: el
+                    // semiautomático y la recortada ya no hacen el gesto del cerrojo de su familia.
+                    string bolt = !fam.Automatica && !rafaga && ticks >= 10 && fam.Accion != null && s.Rounds > 0 ? fam.Accion : null;
+                    // En ráfaga el golpe dura lo que va de un disparo al siguiente: antes el clip volvía a empezar
+                    // cada 0,1 s y el torso quedaba clavado en el primer fotograma.
+                    float seconds = rafaga && w.Rpm > 0.0 ? Mathf.Max(0.07f, (float)(60.0 / w.Rpm)) : -1f;
+                    if (rafaga && torso == shot && t < torsoHasta) torsoHasta = Time.time + seconds;
+                    else TorsoUnico(shot, seconds, bolt);
                 }
                 else if (s.SwitchTick != ultimoCambio && fam.Sacar != null)
                 {
@@ -346,6 +359,17 @@ namespace Frente.Game
             if (golpe > 0.95f && ultimoGolpe <= 0.95f && libre && t >= torsoHasta) TorsoUnico("Impacto_Frente", -1f, null);
             ultimoGolpe = golpe;
 
+            // Al reanimar, el gesto de curar lleva la jeringuilla en la mano en lugar de la venda.
+            bool jeringa = tratando && Reanimando;
+            if (jeringa != conJeringa)
+            {
+                conJeringa = jeringa;
+                M.VaciarNodo("Sanitario_Vendaje");
+                Transform nodo;
+                if (jeringa && M.Nodos.TryGetValue("Sanitario_Vendaje", out nodo))
+                    GaleriaMuneco.Colgar(Resources.Load<GameObject>("Galeria/Piezas/04_Sanitario_Jeringuilla"), nodo);
+                else M.PiezaEnNodo("Sanitario_Vendaje");
+            }
             M.Ocultar();
             ColocarArma(fam, arma);
             Agarrar(arma);

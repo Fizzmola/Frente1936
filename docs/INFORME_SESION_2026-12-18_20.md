@@ -1,6 +1,6 @@
 # Informe de la sesión · 18–20 de diciembre de 2026
 
-Desarrollador: Claude Code (Opus 5.5), con Codex en una revisión de solo lectura. Trabajo hecho en el worktree `C:\Users\34659\Documents\Frente1936-vega`, sin tocar la copia principal `Frente1936` (sigue en `fix/revision-jugable-pueblo` con sus cambios locales sin guardar). Coste añadido: **0 €**.
+Desarrollador: Claude Code (Opus 5.5), con Codex en una revisión de solo lectura. Trabajo hecho en el worktree `C:\Users\<usuario>\Documents\Frente1936-vega`, sin tocar la copia principal `Frente1936` (sigue en `fix/revision-jugable-pueblo` con sus cambios locales sin guardar). Coste añadido: **0 €**.
 
 > **Resumen en una línea.** La Vega pasa a tener una **Ofensiva completa** (Era → Plaza → Huerta). Todas las armas **suenan con grabaciones CC0** y tienen retroceso, recarga y cerrojo propios. Hay **dos armas nuevas elegibles** y una orden de escuadra nueva, y el **atasco de la IA baja del 13 % al 4–5 %**. Todo está integrado en `develop`. **Nada se ha visto aún en Unity:** esa prueba es tuya.
 
@@ -10,7 +10,7 @@ Desarrollador: Claude Code (Opus 5.5), con Codex en una revisión de solo lectur
 |---|---|
 | Rama de integración | `develop` = commit del cierre de este informe (ver `git log`) |
 | `main` | **Sin tocar** (`ce2a1d0`). Solo avanza con `INTEGRATE.bat`, tras tu revisión |
-| Carpeta para abrir en Unity 6000.3.23f1 | `C:\Users\34659\Documents\Frente1936-vega\game` |
+| Carpeta para abrir en Unity 6000.3.23f1 | `C:\Users\<usuario>\Documents\Frente1936-vega\game` |
 | Etiqueta en el menú | **Alfa 0.5.0 · CANDIDATA F03-040 · Vega en Ofensiva · carabina de palanca y escopeta · escuadras: conmigo y cubríos** |
 | Si ves «Alfa 0.3.0 · revisión 8» | Has abierto la carpeta antigua (`Frente1936`) |
 

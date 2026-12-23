@@ -140,6 +140,8 @@ namespace Frente.Game
         private float messageUntil;
         /// <summary>Aviso contextual de Fighter (jefe, sin munición, primeros segundos); lo dibuja HelpBlock con el resto de la ayuda.</summary>
         private string contextHint;
+        /// <summary>Tarjeta de controles abierta con la tecla de interfaz.</summary>
+        private bool showControls;
         /// <summary>El aviso es la ayuda general de los primeros segundos, que repite las líneas de controles.</summary>
         private bool contextHintGeneric;
         private GUIStyle helpStyle;
@@ -174,19 +176,16 @@ namespace Frente.Game
         {
             if (session.Sim == null || session.InMenu || session.Benchmarking) return;
             RememberHealth();
-            if (Input.GetKeyDown(KeyCode.F1)) diagnosis = !diagnosis;
+            // Diagnóstico de la IA: Ctrl + D (sin teclas de función).
+            if (Input.GetKey(KeyCode.LeftControl) && Input.GetKeyDown(KeyCode.D)) diagnosis = !diagnosis;
             if (!diagnosis) watch = null;
             else
             {
                 if (watch == null || watch.Simulation != session.Sim) watch = new BotWatch(session.Sim);
                 watch.Observe();
             }
-            if (Keys.Down(Act.Interface))
-            {
-                Prefs.Hud = (Prefs.Hud + 1) % Prefs.HudNames.Length;
-                Prefs.Save();
-                Tell("Interfaz " + Prefs.HudNames[Prefs.Hud].ToLower(), Look.Paper);
-            }
+            // La tecla de interfaz abre y cierra la tarjeta de controles; el modo de interfaz se elige en Opciones.
+            if (Keys.Down(Act.Interface)) showControls = !showControls;
             if (session.Message != shownMessage)
             {
                 shownMessage = session.Message;
@@ -246,7 +245,7 @@ namespace Frente.Game
         {
             if (session.InMenu) return;
             int me = rig.Subject();
-            bool enemyHit = (e.Type == GameEvent.Hit || e.Type == GameEvent.Death)
+            bool enemyHit = (e.Type == GameEvent.Hit || e.Type == GameEvent.Death || e.Type == GameEvent.Headshot)
                 && me >= 0 && e.B == me && session.Sim.Soldiers[me].ControllerId == GameSession.PlayerId
                 && session.Sim.Soldiers[e.A].Side != session.Sim.Soldiers[me].Side;
             if (e.Type == GameEvent.Bandaged && e.B >= 0 && e.B == me)
@@ -290,6 +289,19 @@ namespace Frente.Game
                 if (enemyHit) Tell("Enemigo abatido", Color.white);
                 else if (e.A == me) Tell("Has caído", Look.Bad);
                 else if (me >= 0 && dead.SquadIndex == session.Sim.Soldiers[me].SquadIndex && dead.Side == session.Sim.Soldiers[me].Side) Tell("Ha caído un compañero de tu escuadra", new Color(1f, 0.75f, 0.5f));
+            }
+            else if (e.Type == GameEvent.Headshot)
+            {
+                if (enemyHit) Tell("Tiro en la cabeza", Look.Gold);
+                else if (e.A == me) Tell("Tiro en la cabeza · no te pueden reanimar", Look.Bad);
+            }
+            else if (e.Type == GameEvent.Revived && e.A == me)
+            {
+                Tell("Un sanitario te ha reanimado", Look.Good);
+            }
+            else if (e.Type == GameEvent.Revived && e.B == me)
+            {
+                Tell("Compañero reanimado", Look.Good);
             }
             else if (e.Type == GameEvent.SectorChange)
             {
@@ -486,7 +498,7 @@ namespace Frente.Game
         /// <summary>Tecla de la ranura de equipo y cómo se usa, para los avisos.</summary>
         public static string ToolKey(int slot)
         {
-            return Keys.Name(slot == 1 ? Act.Gadget1 : Act.Gadget2) + " y clic";
+            return Keys.Name(PlayerInput.GadgetKey(slot)) + " y clic";
         }
 
         /// <summary>
@@ -713,7 +725,7 @@ namespace Frente.Game
                 int duration = reviving ? Simulation.ReviveDuration : me.IsMedic ? Soldier.MedicDuration : Soldier.BandageDuration;
                 Rect bandage = new Rect(24f, height - LeftStack - 40f, 300f, 34f);
                 Look.Fill(bandage, Look.InkSoft);
-                string text = reviving ? (bandaging ? "REANIMANDO…" : "[" + ToolKey(1) + "] Reanimar (quieto)") : other
+                string text = reviving ? (bandaging ? "REANIMANDO…" : "[" + ToolKey(2) + "] Jeringuilla: reanimar (quieto · quedan " + me.Syringes + ")") : other
                     ? (bandaging ? "VENDANDO A " + ClassName[patient.Kind].ToUpper() + "…" : "[" + ToolKey(1) + "] Vendar a " + ClassName[patient.Kind].ToLower() + " (quieto)")
                     : (bandaging ? "VENDANDO…" : "HERIDO · " + ToolKey(1) + " (mantén) sin moverte");
                 Look.Text(new Rect(bandage.x + 12f, bandage.y + 4f, 275f, 22f), text, Look.Small, bandaging ? Look.Gold : Look.Paper);
@@ -721,8 +733,14 @@ namespace Frente.Game
                     me.BandageProgress / (float)duration, Look.Gold);
             }
             if (mine) TruckPrompt(sim, me, height - LeftStack + 110f, width);
-            if (mine && sim.CanPlaceAid(me))
-                Look.Text(new Rect(30f, height - LeftStack - 66f, 290f, 22f), "[" + Keys.Name(Act.Gadget2) + " y clic, o " + Keys.Name(Act.Grenade) + "] Dejar caja de curas (quieto)", Look.Small, Look.Paper);
+            if (mine && onFoot && patient == null && me.Alive && me.Health < 60.0 && me.Bandages <= 0)
+            {
+                Rect none = new Rect(24f, height - LeftStack - 40f, 300f, 34f);
+                Look.Fill(none, Look.InkSoft);
+                Look.Text(new Rect(none.x + 12f, none.y + 4f, 275f, 22f), "SIN VENDAS · busca un sanitario o una caja del Apoyo", Look.Small, Look.Bad);
+            }
+            if (mine && sim.CanPlaceAid(me) && input.Gadget == 3)
+                Look.Text(new Rect(30f, height - LeftStack - 66f, 290f, 22f), "Clic: dejar la caja de curas aquí (quieto)", Look.Small, Look.Paper);
             // F03-021: Apoyo junto a una barricada rota. El núcleo decide; aquí solo se explica por qué sí o no.
             if (mine && onFoot && patient == null && me.Kind == Barricade.BuilderKind) RebuildPrompt(sim, me, height - LeftStack + 110f);
             if (mine && onFoot && me.PrimaryDry)
@@ -831,9 +849,14 @@ namespace Frente.Game
             List<bool> active = new List<bool>();
             slots.Add(new[] { Keys.Name(Act.Primary), me.Primary.Name }); active.Add(input.Gadget == 0 && me.Slot == 0);
             if (me.HasSidearm) { slots.Add(new[] { Keys.Name(Act.Sidearm), me.Secondary.Name + " " + (me.Slot == 1 ? me.Rounds : me.OtherRounds) }); active.Add(input.Gadget == 0 && me.Slot == 1); }
-            string g1 = PlayerInput.GadgetName(sim, me, 1), g2 = PlayerInput.GadgetName(sim, me, 2);
-            if (!string.IsNullOrEmpty(g1)) { slots.Add(new[] { ToolKey(1), g1 }); active.Add(input.Gadget == 1); }
-            if (!string.IsNullOrEmpty(g2)) { slots.Add(new[] { ToolKey(2), g2 }); active.Add(input.Gadget == 2); }
+            for (int t = 1; t <= 3; t++)
+            {
+                string g = PlayerInput.GadgetName(sim, me, t);
+                if (string.IsNullOrEmpty(g)) continue;
+                int n = PlayerInput.GadgetCount(me, t);
+                slots.Add(new[] { Keys.Name(PlayerInput.GadgetKey(t)), n >= 0 && t != 3 ? g + " × " + n : g });
+                active.Add(input.Gadget == t);
+            }
             if (me.Grenades > 0 || me.Kind == Arsenal.Assault) { slots.Add(new[] { Keys.Name(Act.Grenade), "Granada × " + me.Grenades }); active.Add(false); }
             float x = right;
             for (int i = slots.Count - 1; i >= 0; i--)
@@ -963,59 +986,89 @@ namespace Frente.Game
         }
 
         /// <summary>
-        /// Ayuda de controles con las teclas reales (reasignables). Completa: dos líneas; Reducida: una corta;
-        /// Inmersiva: nada. La tecla de interfaz cambia entre los tres modos. El aviso contextual de Fighter
-        /// se apila encima en el mismo bloque (HelpBlock), también en Inmersiva.
+        /// Ayuda de controles. En pantalla solo queda lo imprescindible: el aviso del momento y, abajo, una pista
+        /// discreta con la tecla que abre la tarjeta de controles. La tarjeta, con las teclas reales (reasignables),
+        /// se abre y cierra con la tecla de interfaz.
         /// </summary>
         private void ControlsHelp()
         {
             bool controls = !input.Busy && Prefs.Hud < 2 && session.Seat != null && session.Seat.SoldierId >= 0 && rig.Mode != ViewMode.Free
                             && session.Sim.Soldiers[session.Seat.SoldierId].Alive;
-            // La ayuda general de los primeros segundos repite las líneas de controles: con ellas en pantalla, sobra.
-            string hint = controls && contextHintGeneric ? null : contextHint;
-            if (!controls)
-            {
-                HelpBlock(hint, null, null, null);
-                return;
-            }
+            string hint = contextHintGeneric ? null : contextHint;
+            HelpBlock(hint, null, null, null);
+            if (!controls) return;
             Soldier me = session.Sim.Soldiers[session.Seat.SoldierId];
-            // Montado, la postura no cuenta (Ctrl izq. mantenido ya no debe decir «Agachado»): lo mismo que el panel de salud.
-            string state = (me.Riding >= 0 ? (me.Seat == 0 ? "Conduciendo" : "Pasajero") : StanceName[input.Stance])
-                + (me.Riding < 0 && Keys.Held(Act.Run) && me.Speed > 3.5 ? " · corriendo" : "")
-                + (rig.Aiming ? " · apuntando" : "")
-                + (me.Winded ? " · sin aliento" : "");
-            string line1;
-            string line2 = null;
+            if (showControls) ControlsCard(me);
+            else
+            {
+                // Pista mínima, centrada bajo la fila de ranuras: tecla + «controles».
+                string key = Keys.Name(Act.Interface);
+                float kw = Mathf.Max(18f, Look.KeyCap.CalcSize(new GUIContent(key.ToUpperInvariant())).x + 12f);
+                float w = kw + 84f;
+                Rect r = new Rect((width - w) / 2f, height - 30f, w, 20f);
+                Look.Pill(r, new Color(0f, 0f, 0f, 0.28f));
+                Look.Key(r.x + 2f, r.y + 1f, key, 18f);
+                Look.Text(new Rect(r.x + kw + 8f, r.y, w - kw - 10f, 20f), "CONTROLES", Look.Mid(Look.Tiny), Look.PaperDim);
+            }
+        }
+
+        /// <summary>Tarjeta de controles: dos columnas de tecla y acción, sobre un panel de cristal en el centro.</summary>
+        private void ControlsCard(Soldier me)
+        {
+            List<string[]> left = new List<string[]>();
+            List<string[]> right = new List<string[]>();
             bool riding = me.Riding >= 0;
-            string grenade = me.Kind == Arsenal.Assault ? " · " + Keys.Name(Act.Grenade) + ": granada (mira arriba = más lejos)" : "";
             if (riding)
             {
-                // Montado: conducir o ir de pasajero. Sin disparar ni correr.
-                bool driver = me.Seat == 0;
-                line1 = (driver
-                    ? "Conducir " + Keys.Name(Act.Forward) + ": acelerar · " + Keys.Name(Act.Back) + ": frenar y marcha atrás · " + Keys.Name(Act.Left) + "/" + Keys.Name(Act.Right) + ": girar"
-                    : "Vas de pasajero")
-                    + " · " + Keys.Name(Act.Use) + ": bajar (con el camión casi parado)";
-                if (Prefs.Hud != 1) line2 = Keys.Name(Act.VehicleCamera) + ": cámara de cabina o de fuera · " + Keys.Name(Act.NextSoldier) + ": otro soldado · " + Keys.Name(Act.Interface) + ": ocultar o reducir esta ayuda";
-            }
-            else if (Prefs.Hud == 1)
-            {
-                line1 = Keys.Name(Act.Run) + ": correr · " + Keys.Name(Act.Crouch) + ": agacharse · " + Keys.Name(Act.Prone) + ": tumbarse · " + Keys.Name(Act.Jump) + ": saltar · botón der.: apuntar · "
-                      + Keys.Name(Act.Interface) + ": interfaz" + (me.Kind == Arsenal.Assault ? " · " + Keys.Name(Act.Grenade) + ": granada" : "");
+                left.Add(new[] { Keys.Name(Act.Forward) + " " + Keys.Name(Act.Back), "Acelerar · frenar" });
+                left.Add(new[] { Keys.Name(Act.Left) + " " + Keys.Name(Act.Right), "Girar" });
+                left.Add(new[] { Keys.Name(Act.Use), "Bajar (casi parado)" });
+                right.Add(new[] { Keys.Name(Act.VehicleCamera), "Cámara de cabina o de fuera" });
+                right.Add(new[] { Keys.Name(Act.NextSoldier), "Otro soldado" });
             }
             else
             {
-                line1 = "Moverse " + Keys.Name(Act.Forward) + Keys.Name(Act.Left) + Keys.Name(Act.Back) + Keys.Name(Act.Right) + " · " + Keys.Name(Act.Run) + ": correr · "
-                      + Keys.Name(Act.Crouch) + ": agacharse · " + Keys.Name(Act.Prone) + ": tumbarse · botón der.: apuntar · botón izq.: disparar · "
-                      + Keys.Name(Act.Jump) + ": saltar o franquear · " + Keys.Name(Act.Reload) + ": recargar · " + Keys.Name(Act.Primary) + (me.HasSidearm ? "/" + Keys.Name(Act.Sidearm) : "") + ": armas · "
-                      + Keys.Name(Act.Gadget1) + (PlayerInput.GadgetName(session.Sim, me, 2) != "" ? "/" + Keys.Name(Act.Gadget2) : "") + ": equipo (" + PlayerInput.GadgetName(session.Sim, me, 1).ToLower()
-                      + (PlayerInput.GadgetName(session.Sim, me, 2) != "" ? ", " + PlayerInput.GadgetName(session.Sim, me, 2).ToLower() : "") + ") y clic para usarlo";
-                line2 = Keys.Name(Act.TacticalMap) + ": mapa · " + Keys.Name(Act.Mark) + ": marcar (mantener: órdenes) · " + Keys.Name(Act.Scoreboard) + ": marcador · "
-                      + Keys.Name(Act.FireMode) + ": modo de disparo · " + Keys.Name(Act.View) + ": primera o tercera persona · " + Keys.Name(Act.NextSoldier) + ": otro soldado · "
-                      + Keys.Name(Act.Interface) + ": ayuda" + grenade
-                      + " · " + Keys.Name(Act.Use) + ": usar y subir al camión";
+                left.Add(new[] { Keys.Name(Act.Forward) + Keys.Name(Act.Left) + Keys.Name(Act.Back) + Keys.Name(Act.Right), "Moverse" });
+                left.Add(new[] { Keys.Name(Act.Run), "Correr" });
+                left.Add(new[] { Keys.Name(Act.Crouch), "Agacharse" });
+                left.Add(new[] { Keys.Name(Act.Prone), "Cuerpo a tierra" });
+                left.Add(new[] { Keys.Name(Act.Jump), "Saltar o franquear" });
+                left.Add(new[] { "CLIC DER.", "Apuntar" });
+                left.Add(new[] { "CLIC IZQ.", "Disparar · usar equipo" });
+                left.Add(new[] { Keys.Name(Act.Reload), "Recargar" });
+                left.Add(new[] { Keys.Name(Act.FireMode), "Modo de disparo" });
+                right.Add(new[] { Keys.Name(Act.Primary) + (me.HasSidearm ? " " + Keys.Name(Act.Sidearm) : ""), me.HasSidearm ? "Arma principal · pistola" : "Arma principal" });
+                for (int t = 1; t <= 3; t++)
+                {
+                    string g = PlayerInput.GadgetName(session.Sim, me, t);
+                    if (!string.IsNullOrEmpty(g)) right.Add(new[] { Keys.Name(PlayerInput.GadgetKey(t)), g });
+                }
+                if (me.Grenades > 0 || me.Kind == Arsenal.Assault) right.Add(new[] { Keys.Name(Act.Grenade), "Granada (mira arriba: más lejos)" });
+                right.Add(new[] { Keys.Name(Act.Use), "Usar · subir al camión" });
+                right.Add(new[] { Keys.Name(Act.Mark), "Marcar · mantener: órdenes" });
+                right.Add(new[] { Keys.Name(Act.TacticalMap), "Mapa" });
+                right.Add(new[] { Keys.Name(Act.Scoreboard), "Marcador" });
+                right.Add(new[] { Keys.Name(Act.View), "Primera o tercera persona" });
+                right.Add(new[] { Keys.Name(Act.NextSoldier), "Otro soldado" });
             }
-            HelpBlock(hint, state.ToUpper(), line1, line2);
+            const float rowH = 26f, colW = 300f, pad = 22f;
+            int rows = Mathf.Max(left.Count, right.Count);
+            float w = colW * 2f + pad * 3f, h = rows * rowH + 74f;
+            Rect card = new Rect((width - w) / 2f, (height - h) / 2f, w, h);
+            Look.Glass(card, 16f, 0.82f);
+            Look.Text(new Rect(card.x + pad, card.y + 14f, w - pad * 2f, 26f), "CONTROLES", Look.Label, Look.Gold);
+            Look.Text(new Rect(card.x + pad, card.y + 14f, w - pad * 2f, 26f), Keys.Name(Act.Interface) + ": cerrar", Look.RightMid(Look.Tiny), Look.PaperDim);
+            for (int c = 0; c < 2; c++)
+            {
+                List<string[]> col = c == 0 ? left : right;
+                float x = card.x + pad + c * (colW + pad);
+                for (int i = 0; i < col.Count; i++)
+                {
+                    float y = card.y + 50f + i * rowH;
+                    float kw = Look.Key(x, y + 2f, col[i][0], 20f);
+                    Look.Text(new Rect(x + Mathf.Max(kw, 64f) + 10f, y, colW - 80f, rowH), col[i][1], Look.Mid(Look.Small), Look.Paper);
+                }
+            }
         }
 
         /// <summary>
@@ -1072,7 +1125,7 @@ namespace Frente.Game
         private void SpectatorHelp()
         {
             string help = Keys.Name(Act.NextSoldier) + ": seguir a otro soldado · G: cámara automática" + (rig.Director ? " (activa)" : "") + " · B: vista general · "
-                        + Keys.Name(Act.Spectate) + ": cámara libre · " + Keys.Name(Act.View) + ": primera o tercera persona · 1, 2, 3: velocidad (" + session.TimeScale + "×) · F1: IA · Esc: pausa";
+                        + Keys.Name(Act.Spectate) + ": cámara libre · " + Keys.Name(Act.View) + ": primera o tercera persona · 1, 2, 3: velocidad (" + session.TimeScale + "×) · Ctrl+D: IA · Esc: pausa";
             // Bajo la brújula: abajo pisaba el minimapa, la escuadra, la salud y las ranuras del arma.
             Look.Text(new Rect(24f, 186f, width - 48f, 20f), help, CenterTiny(), new Color(1f, 1f, 1f, 0.7f));
         }
@@ -1321,13 +1374,13 @@ namespace Frente.Game
 
         private static readonly string[] ClassSpecial =
         {
-            "Más cargadores de reserva que nadie",
-            "Caja de munición (ranura 4) que reparte cargadores y granadas; rehace barricadas",
-            "Granadas; el subfusil manda a menos de 40 m",
-            "Caja de curas (ranura 4) y una reanimación por vida",
-            "Sacos terreros y una granada de mano",
-            "Visor y prismáticos; marca a su escuadra lo que ve",
-            "Órdenes con Q mantenida o el mapa (M); prismáticos",
+            "Más cargadores de reserva que nadie y una granada de mano",
+            "Caja de munición (ranura 4): cargadores, vendas y granadas; rehace barricadas",
+            "Dos granadas; el subfusil manda a menos de 40 m",
+            "Cura a otros; la jeringuilla reanima salvo tiro en la cabeza",
+            "Sacos terreros, rehace muros y una granada de mano",
+            "Visor, prismáticos (4) y pistola; un tiro a la cabeza no deja reanimar",
+            "Órdenes con Q mantenida o el mapa (M); prismáticos (4) y pistola",
         };
 
         /// <summary>
@@ -1395,10 +1448,13 @@ namespace Frente.Game
             Rect c3 = new Rect(c2.xMax + gap, r.y, w3, r.height);
             Card(c3, "Equipo");
             float y3 = c3.y + 30f;
-            string tool1 = PlayerInput.GadgetName(sim, sample, 1);
-            string tool2 = PlayerInput.GadgetName(sim, sample, 2);
-            if (!string.IsNullOrEmpty(tool1)) y3 = GearSlot(c3.x + 10f, y3, c3.width - 20f, ToolKey(1), tool1);
-            if (!string.IsNullOrEmpty(tool2)) y3 = GearSlot(c3.x + 10f, y3, c3.width - 20f, ToolKey(2), tool2);
+            for (int t = 1; t <= 3; t++)
+            {
+                string tool = PlayerInput.GadgetName(sim, sample, t);
+                if (string.IsNullOrEmpty(tool)) continue;
+                int n = t == 1 ? sample.MaxBandages : t == 2 && sample.IsMedic ? Soldier.SyringesPerLife : -1;
+                y3 = GearSlot(c3.x + 10f, y3, c3.width - 20f, Keys.Name(PlayerInput.GadgetKey(t)), n > 0 ? tool + " × " + n : tool);
+            }
             if (sample.Grenades > 0) y3 = GearSlot(c3.x + 10f, y3, c3.width - 20f, Keys.Name(Act.Grenade), "Granadas × " + sample.Grenades);
             if (y3 + 30f < c3.yMax) Look.Text(new Rect(c3.x + 12f, y3 + 2f, c3.width - 24f, c3.yMax - y3 - 6f), ClassSpecial[kind], WrapTiny(), Look.PaperDim);
         }
@@ -1474,10 +1530,12 @@ namespace Frente.Game
         private static float[] Raw(Weapon w)
         {
             int interval = w.PlayerIntervalTicks > 0 ? w.PlayerIntervalTicks : w.IntervalTicks;
+            // Las automáticas se comparan por su cadencia real (disparos por minuto).
+            float rate = w.Automatic() && w.Rpm > 0.0 ? (float)(w.Rpm / (Simulation.TicksPerSecond * 60.0)) : 1f / Mathf.Max(1, interval);
             return new[]
             {
                 (float)(w.DamageMax * w.Pellets),
-                1f / Mathf.Max(1, interval),
+                rate,
                 (float)w.Range,
                 1f / ((float)w.Spread + 0.004f),
             };
@@ -1588,9 +1646,9 @@ namespace Frente.Game
                 input.OpenDeployment(true);
             }
             if (session.Seat != null) y += 50f;
-            if (Look.Button(new Rect(box.x + 30f, y, w, 42f), "Guardar la batalla (F5)")) session.SaveBattle();
+            if (Look.Button(new Rect(box.x + 30f, y, w, 42f), "Guardar la batalla")) session.SaveBattle();
             y += 50f;
-            if (Look.Button(new Rect(box.x + 30f, y, w, 42f), "Cargar la batalla (F9)", false, !GameSession.HasSave())) session.LoadBattle();
+            if (Look.Button(new Rect(box.x + 30f, y, w, 42f), "Cargar la batalla", false, !GameSession.HasSave())) session.LoadBattle();
             y += 50f;
             if (session.Seat == null)
             {

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace Frente.Core
 {
@@ -28,6 +28,7 @@ namespace Frente.Core
             stamp = new int[n];
             heap = new int[n + 1];
             place = new int[n];
+            floodQueue = new int[n];
         }
 
         /// <summary>Celdas desde el origen (excluido) al destino, o un arreglo vacío si no hay camino. El reflejo
@@ -38,6 +39,9 @@ namespace Frente.Core
         public int[] Find(int start, int goal, int mirror)
         {
             int columns = world.Columns;
+            // Sin camino posible, A* recorría todo lo alcanzable (decenas de miles de casillas) para acabar
+            // devolviendo vacío. Con las zonas conectadas a mano se responde lo mismo al momento.
+            if (goal != start && !Reachable(start, goal)) return new int[0];
             search++;
             size = 0;
             Open(start, -1, 0.0, goal);
@@ -59,7 +63,11 @@ namespace Frente.Core
                         if (!Free(next)) continue;
                         bool diagonal = dx != 0 && dy != 0;
                         // Sin cortar esquinas.
-                        if (diagonal && (!Free(cy * columns + nx) || !Free(ny * columns + cx))) continue;
+                        if (!truck && world.Fine)
+                        {
+                            if (!world.Linked(current, dx * mirror, dy * mirror)) continue;
+                        }
+                        else if (diagonal && (!Free(cy * columns + nx) || !Free(ny * columns + cx))) continue;
                         // Cruzar calle abierta cuesta más que ir pegado a las fachadas (F02-013).
                         double g = cost[current] + (diagonal ? 1.41421356 : 1.0) * (!truck && world.IsStreet(next) ? StreetCost : 1.0);
                         if (stamp[next] != search || g < cost[next] - 1e-9) Open(next, current, g, goal);
@@ -67,6 +75,63 @@ namespace Frente.Core
                 }
             }
             return new int[0];
+        }
+
+        private int[] region;
+        private int regionVersion = -1;
+        private readonly int[] floodQueue;
+
+        /// <summary>Si el destino está en alguna zona libre que toca el origen (8 vecinas, sin mirar esquinas: nunca
+        /// dice que no cuando A* encontraría camino).</summary>
+        private bool Reachable(int start, int goal)
+        {
+            if (!Free(goal)) return false;
+            if (regionVersion != world.Version) Flood();
+            int target = region[goal];
+            if (Free(start) && region[start] == target) return true;
+            int columns = world.Columns;
+            int sx = start % columns, sy = start / columns;
+            for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    int nx = sx + dx, ny = sy + dy;
+                    if (nx < 0 || ny < 0 || nx >= columns || ny >= world.Rows) continue;
+                    int n = ny * columns + nx;
+                    if (Free(n) && region[n] == target) return true;
+                }
+            return false;
+        }
+
+        private void Flood()
+        {
+            int columns = world.Columns, rows = world.Rows, n = columns * rows;
+            if (region == null) region = new int[n];
+            for (int i = 0; i < n; i++) region[i] = -1;
+            int next = 0;
+            for (int seed = 0; seed < n; seed++)
+            {
+                if (region[seed] >= 0 || !Free(seed)) continue;
+                int head = 0, tail = 0;
+                floodQueue[tail++] = seed;
+                region[seed] = next;
+                while (head < tail)
+                {
+                    int c = floodQueue[head++];
+                    int cx = c % columns, cy = c / columns;
+                    for (int dy = -1; dy <= 1; dy++)
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            int nx = cx + dx, ny = cy + dy;
+                            if (nx < 0 || ny < 0 || nx >= columns || ny >= rows) continue;
+                            int m = ny * columns + nx;
+                            if (region[m] >= 0 || !Free(m)) continue;
+                            region[m] = next;
+                            floodQueue[tail++] = m;
+                        }
+                }
+                next++;
+            }
+            regionVersion = world.Version;
         }
 
         private bool Free(int cell)

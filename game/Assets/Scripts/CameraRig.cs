@@ -231,8 +231,8 @@ namespace Frente.Game
             DirectorCut();
         }
 
-        /// <summary>Teclas de los puntos de cámara del escenario 1 a 4. F5 y F9 ya guardan y cargan la batalla.</summary>
-        private static readonly KeyCode[] CameraKeys = { KeyCode.F6, KeyCode.F7, KeyCode.F8, KeyCode.F10 };
+        /// <summary>Teclas de los puntos de cámara del escenario 1 a 4, en la cámara libre (1 a 3 ya dan la velocidad).</summary>
+        private static readonly KeyCode[] CameraKeys = { KeyCode.Alpha6, KeyCode.Alpha7, KeyCode.Alpha8, KeyCode.Alpha9 };
 
         /// <summary>
         /// Cámara libre: salta a un punto de cámara del escenario. Las coordenadas del núcleo pasan a Unity con
@@ -497,8 +497,11 @@ namespace Frente.Game
         {
             World world = session.Sim.World;
             double nearest = 1.0;
+            double bx0 = System.Math.Min(from.x, to.x) - 0.3, bx1 = System.Math.Max(from.x, to.x) + 0.3;
+            double by0 = world.Height - System.Math.Max(from.z, to.z) - 0.3, by1 = world.Height - System.Math.Min(from.z, to.z) + 0.3;
             foreach (Obstacle o in world.Obstacles)
             {
+                if (o.X1 < bx0 || o.X0 > bx1 || o.Y1 < by0 || o.Y0 > by1) continue;
                 if (o.Open || (!o.Tall && to.y > 1.2f)) continue;
                 nearest = System.Math.Min(nearest, o.Enter(from.x, world.Height - from.z, to.x, world.Height - to.z, 0.25));
             }
@@ -509,6 +512,7 @@ namespace Frente.Game
             foreach (Obstacle o in world.Obstacles)
             {
                 if (o.Open || !o.Tall) continue;
+                if (o.Points != null && !o.Near(ex, ey, EaveMargin)) continue;
                 if (ex < o.X0 - EaveMargin || ex > o.X1 + EaveMargin || ey < o.Y0 - EaveMargin || ey > o.Y1 + EaveMargin) continue;
                 result.y = Mathf.Min(result.y, (float)world.Ground(ex, ey) + EaveCameraHeight);
             }
@@ -517,6 +521,10 @@ namespace Frente.Game
             foreach (House h in world.Houses)
             {
                 if (h.Inside(result.x, ry)) result.y = Mathf.Min(result.y, (float)world.Ground(result.x, ry) + 2.6f);
+            }
+            foreach (Planta p in world.Plantas)
+            {
+                if (p.Hollow && p.Contains(result.x, ry)) result.y = Mathf.Min(result.y, (float)world.Ground(result.x, ry) + 2.6f);
             }
             return result;
         }

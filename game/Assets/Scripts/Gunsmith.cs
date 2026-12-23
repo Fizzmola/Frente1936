@@ -39,6 +39,8 @@ namespace Frente.Game
         public Vector3 MagExit;
         /// <summary>El cierre va y viene con cada disparo (semiautomáticas y automáticas).</summary>
         public bool Cycles;
+        /// <summary>Segundos entre disparos del arma en la mano, para el cierre automático (0: 0,1 s).</summary>
+        public float CycleSeconds;
         /// <summary>Malla del catálogo: la palanca baja hacia delante y la mano la sigue.</summary>
         public bool Skinned;
         /// <summary>No expulsa vaina al disparar (revólver, escopetas de cañones basculantes).</summary>
@@ -837,8 +839,10 @@ namespace Frente.Game
                 else
                 {
                     float travel = g.Model == Pistol ? 0.035f : 0.07f;
-                    float cycle = (g.Cycles || g.Model == Degtyarev) && reload < 0f && sinceShot >= 0f && sinceShot < 0.1f
-                        ? Mathf.Sin(sinceShot * 10f * Mathf.PI) : open;
+                    // El cierre automático va y vuelve dentro de la cadencia del arma (a 700 por minuto, en 85 ms).
+                    float window = g.CycleSeconds > 0f ? Mathf.Min(0.1f, g.CycleSeconds * 0.9f) : 0.1f;
+                    float cycle = (g.Cycles || g.Model == Degtyarev) && reload < 0f && sinceShot >= 0f && sinceShot < window
+                        ? Mathf.Sin(sinceShot / window * Mathf.PI) : open;
                     g.Bolt.localPosition = g.BoltHome + new Vector3(0f, 0f, -cycle * travel);
                     if (open > 0f) right = g.BoltHand + new Vector3(0f, 0f, -open * travel);
                 }

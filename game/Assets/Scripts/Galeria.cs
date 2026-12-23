@@ -107,7 +107,7 @@ namespace Frente.Game
             j.transform.position = Origen + new Vector3(0f, 0.05f, -26f);
             jugador = j.AddComponent<GaleriaJugador>();
             jugador.Setup(cat, this, cam);
-            jugador.Avisar("Galería de modelos. F1 muestra u oculta los controles. Esc vuelve al menú.");
+            jugador.Avisar("Galería de modelos. H muestra u oculta los controles. Esc vuelve al menú.");
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
         }
@@ -371,7 +371,7 @@ namespace Frente.Game
         private void Update()
         {
             if (Input.GetKeyDown(KeyCode.Escape)) { Cerrar(); return; }
-            if (Input.GetKeyDown(KeyCode.F1)) ayuda = !ayuda;
+            if (Input.GetKeyDown(KeyCode.H)) ayuda = !ayuda;
             for (int i = agenda.Count - 1; i >= 0; i--)
             {
                 if (Time.time < agenda[i].Key) continue;
@@ -437,7 +437,7 @@ namespace Frente.Game
             if (!ayuda) return;
             GUI.Box(new Rect(Screen.width - 380f, 20f, 360f, 430f), "");
             GUI.Label(new Rect(Screen.width - 366f, 28f, 340f, 420f),
-                "GALERÍA DE MODELOS (F1)\n" +
+                "GALERÍA DE MODELOS (H)\n" +
                 "WASD mover · Mayús correr\n" +
                 "C agacharse · Z cuerpo a tierra\n" +
                 "Espacio saltar; ante un muro bajo, franquear\n" +
@@ -452,7 +452,7 @@ namespace Frente.Game
                 "B culatazo o bayoneta · K acción de clase\n" +
                 "5-9 gestos · J impacto · L caer abatido\n" +
                 "P cambiar de soldado · V primera/tercera persona\n" +
-                "F9 girar el modelo 180° si mira al revés\n" +
+                "O girar el modelo 180° si mira al revés\n" +
                 "Esc volver al menú", estilo);
         }
     }

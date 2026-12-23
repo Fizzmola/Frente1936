@@ -99,6 +99,7 @@ namespace UnityEngine
     }
     public sealed class MeshRenderer : Renderer { }
     public sealed class MeshFilter : Component { public Mesh sharedMesh { get; set; } }
+    public sealed class MeshCollider : Component { public Mesh sharedMesh { get; set; } }
     public sealed class Mesh : Object
     {
         public Vector3[] vertices { get; set; }
@@ -111,6 +112,10 @@ namespace UnityEngine
         public void RecalculateNormals() { }
         public void RecalculateBounds() { }
         public void CombineMeshes(CombineInstance[] combine, bool mergeSubMeshes, bool useMatrices) { }
+        public bool isReadable { get { return true; } }
+        public int subMeshCount { get; set; }
+        public int[] GetTriangles(int submesh) { return null; }
+        public void SetTriangles(System.Collections.Generic.List<int> triangles, int submesh) { }
     }
     public struct CombineInstance
     {
@@ -253,11 +258,14 @@ namespace UnityEngine
     }
     public struct Vector3
     {
+        public static Vector3 Min(Vector3 a, Vector3 b) { return a; }
+        public static Vector3 Max(Vector3 a, Vector3 b) { return a; }
         public float x, y, z;
         public Vector3(float x, float y, float z) { this.x = x; this.y = y; this.z = z; }
         public static Vector3 zero { get { return default(Vector3); } }
         public static Vector3 one { get { return default(Vector3); } }
         public static Vector3 up { get { return default(Vector3); } }
+        public static Vector3 down { get { return default(Vector3); } }
         public static Vector3 right { get { return default(Vector3); } }
         public static Vector3 forward { get { return default(Vector3); } }
         public float sqrMagnitude { get { return 0f; } }
@@ -290,6 +298,17 @@ namespace UnityEngine
         public static float Distance(Vector2 a, Vector2 b) { return 0f; }
         public static Vector2 operator +(Vector2 a, Vector2 b) { return a; }
         public static Vector2 operator -(Vector2 a, Vector2 b) { return a; }
+        public static Vector2 right { get { return default(Vector2); } }
+        public float magnitude { get { return 0f; } }
+        public float sqrMagnitude { get { return 0f; } }
+        public Vector2 normalized { get { return this; } }
+        public static float Dot(Vector2 a, Vector2 b) { return 0f; }
+        public static Vector2 operator *(Vector2 a, float d) { return a; }
+        public static Vector2 operator /(Vector2 a, float d) { return a; }
+        public static bool operator ==(Vector2 a, Vector2 b) { return false; }
+        public static bool operator !=(Vector2 a, Vector2 b) { return true; }
+        public override bool Equals(object other) { return false; }
+        public override int GetHashCode() { return 0; }
     }
     public struct Vector2Int : IEquatable<Vector2Int>
     {
@@ -303,6 +322,7 @@ namespace UnityEngine
         public static Quaternion identity { get { return default(Quaternion); } }
         public Vector3 eulerAngles { get { return default(Vector3); } }
         public static Quaternion Euler(float x, float y, float z) { return default(Quaternion); }
+        public static Quaternion Euler(Vector3 e) { return default(Quaternion); }
         public static float Angle(Quaternion a, Quaternion b) { return 0f; }
         public static Quaternion LookRotation(Vector3 f) { return default(Quaternion); }
         public static Quaternion FromToRotation(Vector3 a, Vector3 b) { return default(Quaternion); }
@@ -363,6 +383,7 @@ namespace UnityEngine
     }
     public static class Mathf
     {
+        public static bool Approximately(float a, float b) { return a == b; }
         public const float PI = 3.14159274f;
         public const float Deg2Rad = 0.0174532924f;
         public const float Rad2Deg = 57.29578f;
@@ -457,7 +478,7 @@ namespace UnityEngine
         A = 97, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z,
         Delete = 127,
         UpArrow = 273, DownArrow, RightArrow, LeftArrow,
-        F1 = 282, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12,
+        F1 = 282, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13, F14, F15,
         RightShift = 303, LeftShift, RightControl, LeftControl, RightAlt, LeftAlt,
         Mouse0 = 323, Mouse1, Mouse2, Mouse3, Mouse4
     }
@@ -547,6 +568,8 @@ namespace UnityEngine
         public void Encapsulate(Bounds bounds) { }
         public float SqrDistance(Vector3 point) { return 0f; }
         public void Encapsulate(Vector3 point) { }
+        public void SetMinMax(Vector3 min, Vector3 max) { }
+        public bool Contains(Vector3 point) { return false; }
     }
     public enum RuntimeInitializeLoadType { AfterSceneLoad, BeforeSceneLoad }
     public sealed class RuntimeInitializeOnLoadMethodAttribute : Attribute
@@ -708,6 +731,7 @@ namespace UnityEditor
         public ModelImporterAnimationType animationType { get; set; }
         public bool importAnimation { get; set; }
         public bool addCollider { get; set; }
+        public bool isReadable { get; set; }
     }
     public class TextureImporter : AssetImporter
     {
@@ -742,6 +766,10 @@ namespace UnityEditor
         public static UnityEngine.Object[] LoadAllAssetsAtPath(string path) { return null; }
         public static void SaveAssets() { }
         public static void ImportAsset(string path, ImportAssetOptions options) { }
+        public static void ImportAsset(string path) { }
+        public static string[] FindAssets(string filter, string[] folders) { return null; }
+        public static string GUIDToAssetPath(string guid) { return null; }
+        public static T LoadAssetAtPath<T>(string path) where T : UnityEngine.Object { return null; }
     }
     public sealed class SerializedProperty
     {

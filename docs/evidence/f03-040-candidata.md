@@ -1,6 +1,6 @@
 # F03-040 · Candidata: Vega en Ofensiva, combate y dos armas
 
-Fecha: 19-12-2026. Rama: `task/F03-040-candidata-enlisted`, desde `286da36`. Coste añadido: **0 €**. Etiqueta del menú: **Alfa 0.5.0 · CANDIDATA F03-040 · Vega en Ofensiva · carabina de palanca y escopeta · escuadras: conmigo y cubríos**. Carpeta para abrir: `C:\Users\34659\Documents\Frente1936-vega\game`.
+Fecha: 19-12-2026. Rama: `task/F03-040-candidata-enlisted`, desde `286da36`. Coste añadido: **0 €**. Etiqueta del menú: **Alfa 0.5.0 · CANDIDATA F03-040 · Vega en Ofensiva · carabina de palanca y escopeta · escuadras: conmigo y cubríos**. Carpeta para abrir: `C:\Users\<usuario>\Documents\Frente1936-vega\game`.
 
 La referencia es Enlisted como modelo de diseño, no como fuente de recursos. Todo lo nuevo es código propio o grabaciones CC0 registradas.
 
@@ -54,7 +54,7 @@ La referencia es Enlisted como modelo de diseño, no como fuente de recursos. To
 
 ## Ruta corta en Unity
 
-1. Abre `C:\Users\34659\Documents\Frente1936-vega\game` en Unity 6000.3.23f1. El menú debe mostrar la etiqueta **Alfa 0.5.0 · CANDIDATA F03-040**.
+1. Abre `C:\Users\<usuario>\Documents\Frente1936-vega\game` en Unity 6000.3.23f1. El menú debe mostrar la etiqueta **Alfa 0.5.0 · CANDIDATA F03-040**.
 2. **Mapa:** pulsa JUGAR, que abre la Ofensiva de la Vega. Sigue la llegada por la era hasta la Plaza (F6) y comprueba que la iglesia y el ayuntamiento se reconocen. Baja por el atajo (F10) hasta la Huerta. Los objetivos van en orden y el frente avanza.
 3. **Armas:** en el despliegue, elige Asalto y «Arma: Escopeta de corredera». Dispara en un patio a 5 m y luego a 30 m. Repite con Fusilero y la carabina de palanca: cadencia rápida y la palanca en la mano. Encara con las dos: la mano no debe tapar el punto de mira.
 4. **Combate:** el hitmarker sale en el centro solo al herir. Comprueba que tu disparo se oye por delante de los cercanos y que, al fondo de la Plaza, la batalla suena más baja.
