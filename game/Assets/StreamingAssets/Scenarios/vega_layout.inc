@@ -38,6 +38,8 @@ street 109 137 94 137 5.5 road
 street 116.8 54 116.8 44 2.4 path
 street 116.8 44 110 38 2.4 path
 street 116.8 64 116.8 58.3 2.4 path
+# El Callejón baja a la Plaza y enlaza con la Ronda.
+street 116.8 64 112.6 75.8 2.4 path
 street 116.8 53.5 116.8 54 2.4 path
 # Acceso peatonal de labor: Plaza → patio → puerta sur → interior → salida este → Huerta.
 street 101 83.8 94 83.8 2.2 path
@@ -57,6 +59,8 @@ street 96 113 98.6 113 2.2 path threshold
 street 98.6 113 99.8 117 2.2 path
 street 99.8 117 100.8 122 2.2 path
 street 100.8 122 96 128 2.2 path
+# El atajo de la Labor cruza la Huerta entre los bancales y sale al camino bajo.
+street 96 128 94 133.2 2.2 path
 # Iglesia: portada a la Plaza, pasillo central y salida al Callejón. El atrezo se coloca fuera de estas cintas.
 street 106 63.3 106 59.6 2.2 path threshold
 street 106 59.6 106 53.8 2.2 path interior
@@ -74,6 +78,9 @@ street 70 33 90 33 3 path
 street 90 33 97 32 3 path
 street 162 24 131 20 3 path
 street 131 20 118 20 3 path
+# El camino del noreste sigue por detrás de los corrales hasta el de las eras altas.
+street 118 20 110 22 3 path
+street 110 22 106.4 32.2 2.4 path
 street 164 126 160 145 3 path
 # F03-044: entrada este. Los nacionales llegan por una calle entre las manzanas orientales hasta el borde de la Plaza,
 # como los republicanos por la era. Queda a 5 m de la Ronda para no solaparse con ella.
@@ -111,6 +118,9 @@ street 154 39 157 45 2.2 path
 street 157 45 157 57 2.2 path
 street 157 57 151 64 2.2 path
 street 151 64 147 71 2.2 path
+# Del cortijo a la calle este sin pasar por dentro del taller.
+street 157.3 60 156.6 68 1.8 path
+street 156.6 68 156.3 79.9 1.8 path
 street 147 71 143.2 71 2 path threshold
 street 143.2 71 140 71 2 path interior
 street 140 71 140 77.1 2 path interior
@@ -168,7 +178,7 @@ barricade 115 55 3 2
 # Unión baja de la manzana: la Ronda pasa al este, no por encima del muro.
 wall 101 101 6 2
 # Abrevadero de la entrada nordeste.
-cover 117 64 3 1
+cover 118.4 64 2.6 1
 breakable 128 62 0.8 5 fence
 
 # ---- Era rural junto al acceso oeste, en terreno bajo -----------------------------------------------------

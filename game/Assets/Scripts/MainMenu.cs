@@ -445,7 +445,7 @@ namespace Frente.Game
             if (step != 0) { mode = Wrap(mode + step, modes.Count); map = 0; minutes = 0; }
             y += h + gap;
             List<int> maps = MapsOfMode();
-            step = Look.Stepper(new Rect(x, y, col, h), "Mapa", GameSession.MapName(chosen));
+            step = Look.Stepper(new Rect(x, y, col, h), "Mapa", GameSession.MapName(chosen) + (GameSession.PurposeRank(chosen) == 0 ? "" : chosen.Purpose == "historico" ? " · histórico" : " · pruebas"));
             if (step != 0) map = Wrap(map + step, maps.Count);
             index = Chosen();
             chosen = scenarios[index];
@@ -613,11 +613,14 @@ namespace Frente.Game
             LoadScenarios();
             Look.Panel(area);
             List<string> names = new List<string>();
+            List<int> ranks = new List<int>();
             foreach (Scenario s in scenarios)
             {
                 if (s.Config.Training) continue;
                 string n = GameSession.MapName(s);
-                if (!names.Contains(n)) names.Add(n);
+                if (names.Contains(n)) continue;
+                names.Add(n);
+                ranks.Add(GameSession.PurposeRank(s));
             }
             if (names.Count == 0)
             {
@@ -629,9 +632,19 @@ namespace Frente.Game
             float y = area.y + 20f;
             Look.Text(new Rect(x, y, 400f, 30f), "MAPAS", Look.Heading, Look.Paper);
             const float listWidth = 250f;
+            // Agrupados por clase; las filas se aprietan para que quepan todos los mapas.
+            int groups = 0;
+            for (int i = 0; i < ranks.Count; i++) if (i == 0 || ranks[i] != ranks[i - 1]) groups++;
+            float row = Mathf.Clamp((area.height - 84f - groups * 24f) / names.Count, 22f, 40f), ly = y + 40f;
             for (int i = 0; i < names.Count; i++)
             {
-                if (Look.Button(new Rect(x, y + 44f + i * 40f, listWidth, 34f), names[i], i == mapCard, false, Look.Small)) mapCard = i;
+                if (i == 0 || ranks[i] != ranks[i - 1])
+                {
+                    Look.Text(new Rect(x, ly, listWidth, 22f), GameSession.PurposeNames[ranks[i]], Look.Tiny, Look.Gold);
+                    ly += 24f;
+                }
+                if (Look.Button(new Rect(x, ly, listWidth, row - 4f), names[i], i == mapCard, false, Look.Small)) mapCard = i;
+                ly += row;
             }
             string name = names[mapCard];
             List<int> family = new List<int>();

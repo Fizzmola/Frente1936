@@ -416,7 +416,7 @@ namespace Frente.Game
         private float TileOf(Material m)
         {
             if (m == warmStucco || m == vegaAdobe) return 2.5f;
-            if (m == belchitePlaster || m == vegaLime) return 2.3f;
+            if (m == belchitePlaster || m == vegaLime || vegaTones.ContainsValue(m)) return 2.3f;
             if (m == belchitePaving) return 2.4f;
             if (m == ground) return 7f;
             if (m == road) return 4f;
@@ -608,6 +608,8 @@ namespace Frente.Game
                 GaleriaCountryside(w, h);
                 CampoGreenery(world);
             }
+            // Campos, bosquetes e hileras de árboles hasta el horizonte también alrededor de la Vega.
+            else if (vega) GaleriaCountryside(w, h);
             // L0-01: el campo de pruebas queda despejado, sin matorral, cráteres ni ropa tendida.
             if (!flatRange) Scrub(world);
             if (!mediterranean && !flatRange)

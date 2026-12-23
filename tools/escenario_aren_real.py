@@ -1258,7 +1258,7 @@ def main():
         for sufijo, modo, titulo in (("", conquista, ""), ("_ofensiva", ofensiva, " · Ofensiva")):
             # En la Ofensiva solo están los sectores que se disputan.
             suya = [q for q in base if not (sufijo and q.startswith("sector ") and q.split()[1] not in en_fase)]
-            s = [aviso + "version 1", f"name {mapa}{titulo} 32 contra 32", *suya, *modo]
+            s = [aviso + "version 1", f"name {mapa}{titulo} 32 contra 32", "clase " + ("historico" if "1936" in mapa else "jugable"), *suya, *modo]
             (DESTINO / f"{archivo}{sufijo}.scenario").write_text("\n".join(s) + "\n", "utf8", newline="\n")
     print(f"{len(casas)} edificios ({rehechas} rehechas en manzana antigua, {cortadas} cortados por el borde, {sueltas} sin Catastro; {modernas} cuerpos modernos fuera), {numero} con puerta, {len(tapias)} tapias, {len(muebles)} muebles, "
           f"{len(arboles)} árboles, {len(matas)} matas, {len(ruinas)} trozos de ruina, {len(bancales)} de bancal, fuera {len(fuera)} árboles y {lejanas} casas,"

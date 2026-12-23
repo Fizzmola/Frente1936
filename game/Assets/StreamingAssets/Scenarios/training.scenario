@@ -2,6 +2,7 @@
 # Cada escuadra de blancos se coloca a 50, 100, 150 y 200 m de la línea de tiro.
 version 1
 name Campo de entrenamiento
+clase entrenamiento
 size 260 120
 side 0 Reclutas
 side 1 Blancos

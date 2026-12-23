@@ -232,6 +232,11 @@ namespace Frente.Core
         public double Width;
         public double Height;
         public bool Mirror;
+        /// <summary>Callejones de menos de 3 m en un mapa de muros rectos: las casillas buscan su punto de paso ('rejilla fina').</summary>
+        public bool Tight;
+        /// <summary>Para qué sirve el mapa ('clase'): jugable, historico, experimental o entrenamiento.</summary>
+        public string Purpose = "";
+        public static readonly string[] Purposes = { "jugable", "historico", "experimental", "entrenamiento" };
         public readonly List<Obstacle> Pieces = new List<Obstacle>();
         public readonly List<Sector> Sectors = new List<Sector>();
         public readonly List<Phase> Phases = new List<Phase>();
@@ -643,6 +648,13 @@ namespace Frente.Core
             }
             // Variante de época de un mapa con su firme de hoy: el asfalto se lee como camino de tierra.
             if (order.Equals("sinasfalto") && w.Length == 1) { noAsphalt = true; return ""; }
+            if (order.Equals("rejilla") && w.Length == 2 && w[1] == "fina") { Tight = true; return ""; }
+            if (order.Equals("clase"))
+            {
+                if (w.Length != 2 || Array.IndexOf(Purposes, w[1]) < 0) return "clase: jugable, historico, experimental o entrenamiento";
+                Purpose = w[1];
+                return "";
+            }
             if (order.Equals("cotas") || order.Equals("firme"))
             {
                 if (w.Length < 2 || !Numbers(w, 1, w.Length - 1)) return "se esperaba: " + order + " seguido de números enteros";
@@ -1401,7 +1413,7 @@ namespace Frente.Core
                 sectors[i] = new Sector(s.Name, s.X, s.Y, s.Radius);
                 i++;
             }
-            World world = new World(Width, Height, obstacles, sectors);
+            World world = new World(Width, Height, obstacles, sectors, Tight);
             Mesa[] mesas = new Mesa[Mesas.Count * copies];
             for (int m = 0; m < Mesas.Count; m++)
             {
@@ -1622,6 +1634,8 @@ namespace Frente.Core
             o.Append("version ").Append(Version).Append("\nname ").Append(s.Name);
             o.Append("\nsize ").Append(Plain(s.Width)).Append(" ").Append(Plain(s.Height)).Append("\n");
             if (s.Mirror) o.Append("symmetry 180\n");
+            if (s.Tight) o.Append("rejilla fina\n");
+            if (s.Purpose.Length > 0) o.Append("clase ").Append(s.Purpose).Append("\n");
             if (!s.MapName.Equals("")) o.Append("map ").Append(s.MapName).Append("\n");
             if (!s.About.Equals("")) o.Append("about ").Append(s.About).Append("\n");
             foreach (string f in s.Features) o.Append("feature ").Append(f).Append("\n");

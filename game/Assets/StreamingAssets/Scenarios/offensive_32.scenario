@@ -1,6 +1,7 @@
 # Tres fases en profundidad. Ataca el bando 0.
 version 1
 name Ofensiva 32 contra 32
+clase experimental
 size 240 160
 side 0 Republicanos
 side 1 Nacionales

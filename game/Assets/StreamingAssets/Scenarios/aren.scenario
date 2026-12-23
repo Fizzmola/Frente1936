@@ -1,4 +1,5 @@
 version 1
+clase experimental
 # Arén: planta provisional compartida; cada modo tiene su propio .scenario.
 include aren_layout.inc
 mode conquest

@@ -7,6 +7,7 @@
 #   puerta de casa: 3,0 m de ancho (House.DoorWidth) y 2,2 m libres bajo el dintel.
 version 1
 name Campo de pruebas plano
+clase entrenamiento
 map Campo de pruebas plano (L0)
 about Campo llano y despejado para comprobar movimiento, armas y soldados. Blancos quietos a 50, 100, 150 y 200 m; detrás de la línea de tiro, una pista con muro, parapeto, escalón, ventana, puerta y rampa de medidas fijas. Elemento inventado para pruebas, sin valor histórico.
 feature Blancos a 50, 100, 150 y 200 m, con marca en el suelo (y otra a 25 m)

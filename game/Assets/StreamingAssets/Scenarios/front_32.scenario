@@ -2,6 +2,7 @@
 # Es el mapa con menos efecto bola de nieve.
 version 1
 name Frente 32 contra 32
+clase experimental
 size 240 160
 side 0 Republicanos
 side 1 Nacionales

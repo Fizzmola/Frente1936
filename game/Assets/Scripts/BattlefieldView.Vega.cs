@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Frente.Core;
 using UnityEngine;
 
@@ -654,8 +655,29 @@ namespace Frente.Game
             if (landmark == "Escuela" || landmark == "Puesto de Socorro" || landmark == "Taller") return vegaLime;
             if (landmark == "Cortijo") return vegaAdobe;
             if (landmark == "Almazara") return warmStucco;
-            return (int)(house.X0 + house.Y0) % 3 == 0 ? vegaLime : vegaAdobe;
+            // Cada parte del pueblo tiene su paleta: la era, adobes y ocres; el casco alto, cales; la Huerta, cal azulada.
+            Sector near = null;
+            double best = double.MaxValue, x = (house.X0 + house.X1) / 2.0, y = (house.Y0 + house.Y1) / 2.0;
+            foreach (Sector s in session.Sim.World.Sectors)
+            {
+                double d = (s.X - x) * (s.X - x) + (s.Y - y) * (s.Y - y);
+                if (d >= best) continue;
+                best = d;
+                near = s;
+            }
+            int tone = Mathf.Abs((int)(house.X0 * 7 + house.Y0 * 3)) % 3;
+            if (near == null || tone == 0) return tone == 0 ? vegaLime : vegaAdobe;
+            string key = near.Name + tone;
+            Material m;
+            if (vegaTones.TryGetValue(key, out m)) return m;
+            Color c = near.Name == "Era" ? (tone == 1 ? new Color(1.10f, 0.88f, 0.62f) : new Color(1.02f, 0.80f, 0.62f))
+                : near.Name == "Huerta" ? (tone == 1 ? new Color(0.94f, 1.00f, 1.05f) : new Color(1.08f, 1.00f, 0.84f))
+                : tone == 1 ? new Color(1.10f, 0.98f, 0.78f) : new Color(1.02f, 0.86f, 0.74f);
+            m = ImportedSurface("Revoco de " + near.Name + " " + tone, "Belchite/PolyHavenPlaster", c) ?? vegaAdobe;
+            return vegaTones[key] = m;
         }
+
+        private readonly Dictionary<string, Material> vegaTones = new Dictionary<string, Material>();
 
         /// <summary>Tejados y chimeneas de las casas, escuela, corrales y puesto de socorro.</summary>
         private void VegaHouseDetails(House house, string landmark)
@@ -692,7 +714,7 @@ namespace Frente.Game
             Material cornice = twoStoreys || VegaPlazaFacade(house) ? stone : oldTimber;
             Slab(house.X0 - 0.1, house.Y0 - 0.1, house.X1 + 0.1, house.Y1 + 0.1, wallTop - 0.2f, wallTop, cornice);
             // Sillares en las esquinas de las casas de cal y de adobe: aristas limpias y verticales.
-            if (facade == vegaLime || facade == vegaAdobe)
+            if (facade == vegaLime || facade == vegaAdobe || vegaTones.ContainsValue(facade))
             {
                 foreach (double[] c in new[] { new[] { house.X0, house.Y0 }, new[] { house.X1, house.Y0 }, new[] { house.X1, house.Y1 }, new[] { house.X0, house.Y1 } })
                 {

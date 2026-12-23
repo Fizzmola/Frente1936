@@ -1,6 +1,7 @@
 # Pueblo ficticio, adaptado de Greek Island Village and Harbour (CC0).
 version 1
 name Pueblo Mediterráneo 32 contra 32
+clase jugable
 map Pueblo Mediterráneo
 about La carretera atraviesa el pueblo por el mercado. Al norte, el camino de carros sube al molino. Al sur, tres pasos sobre la acequia llevan al lavadero y las huertas.
 feature Plaza del mercado en el cruce de caminos
@@ -9,6 +10,7 @@ feature Casas de labor atravesables con puertas que dan a los caminos
 feature F6 Plaza · F7 Vista general · F8 Molino · F10 Huertas, en cámara libre
 
 size 216 120
+rejilla fina
 base 10 206
 side 0 Republicanos
 side 1 Nacionales
@@ -94,11 +96,22 @@ street 70 62 70 65 2.1 path threshold
 street 70 65 70 73 2.1 path interior
 street 70 73 70 76 2.1 path threshold
 street 70 76 70 83 2.1 path
+street 70 83 72 84.1 2.1 path
+street 72 84.1 81.2 84.1 2.1 path
 street 146 56.5 146 62 2.1 path
 street 146 62 146 65 2.1 path threshold
 street 146 65 146 73 2.1 path interior
 street 146 73 146 76 2.1 path threshold
 street 146 76 146 83 2.1 path
+street 146 83 144 84.1 2.1 path
+street 144 84.1 134.8 84.1 2.1 path
+# Dos pasos junto a la capilla: de la Plaza a las Huertas por el puente del medio, sin rodear las manzanas.
+street 104.4 65.2 104.4 71.6 2 path
+street 104.4 71.6 107.6 72.5 2 path
+street 107.6 72.5 108 75 2 path
+street 108 75 108 84.6 2 path
+street 111.6 65.2 111.6 71.6 2 path
+street 111.6 71.6 109.9 72.2 2 path
 
 water 69 86 12 3.5
 water 84 86 22.5 3.5
@@ -157,8 +170,8 @@ cover 72 58 6 0.8
 cover 138 58 6 0.8
 cover 97 49 1.4 1.2
 cover 117.6 49 1.4 1.2
-cover 103 64 2 0.8
-cover 111 64 2 0.8
+cover 100.9 64 2 0.8
+cover 113 64 1.3 0.8
 cover 58 77 5 0.9
 cover 153 77 5 0.9
 cover 73 95 5 0.8

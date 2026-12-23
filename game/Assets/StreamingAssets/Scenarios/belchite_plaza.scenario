@@ -2,6 +2,7 @@
 # La simetría de la planta es una decisión de equilibrio.
 version 1
 name Belchite - sector provisional (no reconstrucción histórica)
+clase historico
 size 200 144
 side 0 Republicanos
 side 1 Nacionales

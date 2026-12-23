@@ -144,8 +144,21 @@ namespace Frente.Game
                 if (read.Scenario != null) found.Add(read.Scenario);
                 else Message = Path.GetFileName(file) + ": " + read.Error;
             }
-            return found;
+            // Primero los mapas para jugar, luego los históricos y al final los de pruebas; dentro, por archivo.
+            List<Scenario> sorted = new List<Scenario>();
+            for (int rank = 0; rank <= Scenario.Purposes.Length; rank++)
+                foreach (Scenario s in found) if (PurposeRank(s) == rank) sorted.Add(s);
+            return sorted;
         }
+
+        /// <summary>Posición de la clase del mapa en los menús; sin clase, al final.</summary>
+        public static int PurposeRank(Scenario s)
+        {
+            int rank = Array.IndexOf(Scenario.Purposes, s.Purpose);
+            return rank < 0 ? Scenario.Purposes.Length : rank;
+        }
+
+        public static readonly string[] PurposeNames = { "PARA JUGAR", "HISTÓRICOS (PROVISIONALES)", "EXPERIMENTALES Y DE PRUEBAS", "ENTRENAMIENTO", "SIN CLASIFICAR" };
 
         /// <summary>Escenario del campo de entrenamiento, o null si falta o no es válido.</summary>
         public Scenario TrainingScenario()

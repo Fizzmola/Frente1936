@@ -2,6 +2,7 @@
 # El frente avanza con cada fase: lo tomado queda asegurado y las bases se acercan.
 version 1
 name Pueblo de la Vega · Ofensiva 32 contra 32
+clase jugable
 map Pueblo de la Vega
 about Ofensiva en tres fases por un pueblo aragonés ficticio de 1936: la era, la Plaza alta y la bajada a la Huerta. Inspiración estructural, no reconstrucción histórica.
 feature Tres objetivos en orden: Era, Plaza y Huerta

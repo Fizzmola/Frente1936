@@ -1,6 +1,7 @@
 # Una sola fase: la variante corta de la ofensiva.
 version 1
 name Asalto 10 contra 10
+clase experimental
 size 240 160
 side 0 Republicanos
 side 1 Nacionales

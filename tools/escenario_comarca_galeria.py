@@ -1078,13 +1078,13 @@ def enlaces():
                 # Se queda corta de la otra calzada, como los demás ramales.
                 k = (L - c[4] / 2 - 0.4) / L
                 q = (round(fin[0] + (px - fin[0]) * k, 2), round(fin[1] + (py - fin[1]) * k, 2))
-                g = 2.6 if L > 3 else 2.2
+                g = 2.2
                 dx, dy = (q[0] - fin[0]) / L / k, (q[1] - fin[1]) / L / k
                 nueva = (round(fin[0] + dx * 2.6, 2), round(fin[1] + dy * 2.6, 2)) + q + (g, "path", False, False)
                 if math.hypot(q[0] - nueva[0], q[1] - nueva[1]) < 1:
                     continue
                 cin = cinta(nueva)
-                if any(solapan(caja(p[2], p[3], p[2] + p[4], p[3] + p[5]), cin) for p in piezas if p[0] == "edificio" or not blando(p[1])):
+                if any(solapan(caja(p[2] - 0.32, p[3] - 0.32, p[2] + p[4] + 0.32, p[3] + p[5] + 0.32), cin) for p in piezas if p[0] == "edificio" or not blando(p[1])):
                     continue
                 if any(solapan(caja(t[0], t[1], t[0] + t[2], t[1] + t[3]), cin) for t in tapias) or any(solapan(cinta(o), cin) for o in calles):
                     continue
@@ -1198,6 +1198,7 @@ def escribir(usados, traseras):
     w("# Generado por tools/escenario_comarca_galeria.py: no editar a mano. Pueblo ficticio de 1936.")
     w("version 1")
     w("name Comarca de la galería 32 contra 32")
+    w("clase jugable")
     w("map Comarca de la galería")
     w("about Mapa grande de pruebas, 440 x 300 m: pueblo de %d edificios con calle mayor que se tuerce" % nedif)
     w("about hasta la Plaza, caminos a la estación, la era en su altozano, la huerta junto al arroyo y la masada.")

@@ -2,6 +2,7 @@
 # Pueblo ficticio de 1936; los edificios son macizos para el núcleo (no se entra) y llevan encima su modelo.
 version 1
 name Pueblo de la galería 16 contra 16
+clase experimental
 map Pueblo de la galería
 about Mapa de pruebas con los edificios nuevos de Blender: calle mayor, Plaza con iglesia y ayuntamiento,
 about era al noroeste y huerta al sureste. Los edificios son macizos: se ven, tapan y protegen, pero no se entra.

@@ -90,6 +90,7 @@ def main():
     w("# Pueblo ficticio de 1936; los edificios son macizos para el núcleo (no se entra) y llevan encima su modelo.")
     w("version 1")
     w("name Pueblo de la galería 16 contra 16")
+    w("clase experimental")
     w("map Pueblo de la galería")
     w("about Mapa de pruebas con los edificios nuevos de Blender: calle mayor, Plaza con iglesia y ayuntamiento,")
     w("about era al noroeste y huerta al sureste. Los edificios son macizos: se ven, tapan y protegen, pero no se entra.")

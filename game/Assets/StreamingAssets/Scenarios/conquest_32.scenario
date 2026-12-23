@@ -1,6 +1,7 @@
 # Campo de pruebas abstracto. Primera batalla funcional.
 version 1
 name Conquista 32 contra 32
+clase experimental
 size 240 160
 side 0 Republicanos
 side 1 Nacionales

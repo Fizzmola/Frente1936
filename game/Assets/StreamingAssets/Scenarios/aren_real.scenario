@@ -3,6 +3,7 @@
 # Calles y caminos: © colaboradores de OpenStreetMap, ODbL.
 version 1
 name Arén real actual 32 contra 32
+clase jugable
 map Arén real actual
 about Arén entero, del castillo a la carretera nacional N-230, con sus calles, plantas y cuestas verdaderas: 1130 x 890 m.
 about Están todos los edificios del Catastro de hoy, también los posteriores a 1936. Fachadas, puertas e interiores, inventados;

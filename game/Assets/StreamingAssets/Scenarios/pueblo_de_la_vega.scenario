@@ -1,6 +1,7 @@
 # Pueblo ficticio de 1936. Revisión 10 (F03-040): trazado en vega_layout.inc, compartido con la Ofensiva.
 version 1
 name Pueblo de la Vega 32 contra 32
+clase jugable
 map Pueblo de la Vega
 about Pueblo rural aragonés ficticio de 1936, 216 × 150 m. Conquista de la era, la Plaza alta y la Huerta baja. Inspiración estructural, no reconstrucción histórica.
 feature Plaza cerrada por fachadas y calles que enlazan con el campo

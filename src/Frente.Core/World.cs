@@ -549,8 +549,9 @@ namespace Frente.Core
         private readonly bool[] street;
         private const double StreetReach = 10.0;
 
-        public World(double width, double height, Obstacle[] obstacles, Sector[] sectors)
+        public World(double width, double height, Obstacle[] obstacles, Sector[] sectors, bool tight = false)
         {
+            fine = tight;
             Width = width;
             Height = height;
             Obstacles = obstacles;
@@ -1347,8 +1348,63 @@ namespace Frente.Core
                         heights[i] = (float)(heights[i] + (level - heights[i]) * w);
                     }
             }
+            EaseBanks(plots);
             highest = 0.0;
             foreach (float v in heights) highest = Math.Max(highest, v);
+        }
+
+        /// <summary>
+        /// Entre dos terrazas a distinta cota quedaban taludes de más de 45 grados por los que pasaban calles y rutas.
+        /// Se tienden repartiendo el desnivel por el terreno libre; las plataformas de las casas no se mueven.
+        /// </summary>
+        private void EaseBanks(List<Obstacle> plots)
+        {
+            const float most = (float)(0.68 * CellSize);
+            int stride = Columns + 1, n = heights.Length;
+            bool[] held = new bool[n];
+            foreach (Obstacle p in plots)
+                for (int row = Math.Max(0, (int)((p.Y0 - TerraceMargin) / CellSize)); row <= Math.Min(Rows, (int)((p.Y1 + TerraceMargin) / CellSize) + 1); row++)
+                    for (int column = Math.Max(0, (int)((p.X0 - TerraceMargin) / CellSize)); column <= Math.Min(Columns, (int)((p.X1 + TerraceMargin) / CellSize) + 1); column++)
+                    {
+                        double dx = Math.Max(0.0, Math.Max(p.X0 - column * CellSize, column * CellSize - p.X1));
+                        double dy = Math.Max(0.0, Math.Max(p.Y0 - row * CellSize, row * CellSize - p.Y1));
+                        if (dx * dx + dy * dy <= TerraceMargin * TerraceMargin) held[row * stride + column] = true;
+                    }
+            // El rellano de cada puerta tampoco: un umbral no puede quedar en rampa.
+            foreach (House h in houses)
+                foreach (Door d in h.Doors)
+                {
+                    double x = d.Edge == 0 ? h.X0 - 1.5 : d.Edge == 1 ? h.X1 + 1.5 : h.X0 + d.Offset;
+                    double y = d.Edge == 2 ? h.Y0 - 1.5 : d.Edge == 3 ? h.Y1 + 1.5 : h.Y0 + d.Offset;
+                    int c = Math.Max(0, Math.Min(Columns - 1, (int)(x / CellSize))), r = Math.Max(0, Math.Min(Rows - 1, (int)(y / CellSize)));
+                    held[r * stride + c] = held[r * stride + c + 1] = held[(r + 1) * stride + c] = held[(r + 1) * stride + c + 1] = true;
+                }
+            float[] eased = new float[n];
+            // De una copia a otra: el resultado no depende del orden y los mapas con simetría la conservan.
+            for (int pass = 0; pass < 24; pass++)
+            {
+                bool moved = false;
+                Array.Copy(heights, eased, n);
+                for (int row = 0; row <= Rows; row++)
+                    for (int column = 0; column <= Columns; column++)
+                    {
+                        int i = row * stride + column;
+                        if (held[i]) continue;
+                        float low = float.MinValue, high = float.MaxValue;
+                        if (column > 0) { low = Math.Max(low, heights[i - 1] - most); high = Math.Min(high, heights[i - 1] + most); }
+                        if (column < Columns) { low = Math.Max(low, heights[i + 1] - most); high = Math.Min(high, heights[i + 1] + most); }
+                        if (row > 0) { low = Math.Max(low, heights[i - stride] - most); high = Math.Min(high, heights[i - stride] + most); }
+                        if (row < Rows) { low = Math.Max(low, heights[i + stride] - most); high = Math.Min(high, heights[i + stride] + most); }
+                        float h = heights[i], want = low > high ? (low + high) / 2f : Math.Min(high, Math.Max(low, h));
+                        if (Math.Abs(want - h) < 0.01f) continue;
+                        eased[i] = h + (want - h) * 0.6f;
+                        moved = true;
+                    }
+                float[] swap = heights;
+                heights = eased;
+                eased = swap;
+                if (!moved) break;
+            }
         }
 
         public void SetRelief(Mesa[] mesas)

@@ -1,8 +1,8 @@
 # Huellas CC0 del casco. Generado por tools/importar_pueblo_mediterraneo.mjs.
 # 096-cube-house-wide
-wall 95.48 66.03 5.05 4.49
+wall 94.28 66.03 5.05 4.49
 # 096-cube-house-wide reflejado
-wall 115.48 66.03 5.05 4.49
+wall 116.68 66.03 5.05 4.49
 # 096-cube-house-wide
 wall 68.48 42.53 5.05 4.49
 # 096-cube-house-wide reflejado
@@ -12,9 +12,9 @@ wall 57.48 61.53 5.05 4.49
 # 096-cube-house-wide reflejado
 wall 153.48 61.53 5.05 4.49
 # 097-cube-house-medium
-wall 100.48 66.03 4.05 4.49
+wall 99.28 66.03 4.05 4.49
 # 097-cube-house-medium reflejado
-wall 111.48 66.03 4.05 4.49
+wall 112.68 66.03 4.05 4.49
 # 097-cube-house-medium
 wall 71.98 45.53 4.05 4.49
 # 097-cube-house-medium reflejado
