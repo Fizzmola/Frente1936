@@ -297,6 +297,12 @@ namespace Frente.Core
         public double ArcX = 1.0;
         public double ArcY;
         /// <summary>Arde hasta este tick, y por culpa de quién.</summary>
+        /// <summary>Se está entregando hasta este paso; 0 si no.</summary>
+        public int SurrenderUntil;
+        public bool Surrendered { get { return SurrenderUntil > 0; } }
+        /// <summary>Carácter, de -1 (prudente) a 1 (temerario). Fijo y repetido en los dos bandos: ninguno sale más valiente.</summary>
+        public double Temper { get { return (Phase * 7 + 3) % 11 / 5.0 - 1.0; } }
+
         public int BurnUntil;
         public int BurnFrom = -1;
 
@@ -403,6 +409,7 @@ namespace Frente.Core
                 BurnUntil = c.Whole(BurnUntil);
                 BurnFrom = c.Whole(BurnFrom);
             }
+            if (c.FormatVersion >= 21) SurrenderUntil = c.Whole(SurrenderUntil);
             if (c.FormatVersion >= 19)
             {
                 Bandages = c.Whole(Bandages);
@@ -492,6 +499,9 @@ namespace Frente.Core
         public int ScanTick;
         /// <summary>Momento en que empezó la acción actual: da continuidad a las decisiones.</summary>
         public int ActionSince;
+        /// <summary>Hasta cuándo no vuelve a salir a comprobar una posición, ni a cambiar de cobertura sin necesidad.</summary>
+        public int CuriousAfter;
+        public int CoverAfter;
         /// <summary>Perdió la moral y se retira hasta recuperarla.</summary>
         public bool Shaken;
         /// <summary>Solo para medir: en su última decisión saltó bajo amenaza y si la otra mitad le cubría. No se guarda.</summary>
@@ -526,6 +536,11 @@ namespace Frente.Core
                 c.Real(0.0);
                 c.Whole(0);
             }
+            if (c.FormatVersion >= 21)
+            {
+                CuriousAfter = c.Whole(CuriousAfter);
+                CoverAfter = c.Whole(CoverAfter);
+            }
         }
 
         public void Reset(int tick)
@@ -539,6 +554,8 @@ namespace Frente.Core
             RepathTick = 0;
             CoverCell = -1;
             CoverUntil = 0;
+            CuriousAfter = 0;
+            CoverAfter = 0;
             ProgressTick = tick;
             ActionSince = tick;
             Shaken = false;

@@ -83,7 +83,8 @@ namespace Frente.Core.Tests
         [Fact]
         public void PlayerMountsDrivesIntoAWallWithoutCrossingItAndGetsOff()
         {
-            Simulation sim = Start(Yard);
+            // Con refuerzos: si no, su compañero puede ganar la escaramuza antes de que él llegue al muro.
+            Simulation sim = Start(Yard.Replace("force 1 2 0", "force 1 2 40"));
             Vehicle v = sim.World.Vehicles[0];
             Soldier me = Take(sim, 0, 1, 30.0, 47.5);
             Assert.Same(v, sim.MountableBy(me));

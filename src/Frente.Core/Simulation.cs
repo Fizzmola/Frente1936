@@ -51,6 +51,8 @@ namespace Frente.Core
         public const int MortarFired = 27;
         /// <summary>A suelta un chorro de lanzallamas que llega hasta X, Y.</summary>
         public const int FlameShot = 28;
+        /// <summary>A se ha entregado y queda fuera de combate.</summary>
+        public const int Surrendered = 29;
 
         public readonly int Tick;
         public readonly int Type;
@@ -112,6 +114,7 @@ namespace Frente.Core
         /// <summary>F03-013: vendajes completados a otro compañero por un sanitario, y a uno mismo.</summary>
         public int MedicTreatments;
         public int SelfBandages;
+        public int Surrenders;
         /// <summary>F03-019: barricadas rotas y decisiones de bots tomadas en el hueco de una rota.</summary>
         public int BarricadesBroken;
         public int BarricadesRebuilt;
@@ -547,7 +550,9 @@ namespace Frente.Core
             {
                 int phase = Tick + Squads[i].Index;
                 if (phase % 20 == 0) perception.Share(Squads[i], Tick);
-                if (phase % 10 == 0) Squads[i].Update(World, Tick);
+                if (phase % 10 != 0) continue;
+                Squads[i].Update(World, Tick);
+                Cohesion(Squads[i]);
             }
             SniperCallouts();
             if (replan || Tick % 100 == 0)
@@ -572,6 +577,7 @@ namespace Frente.Core
                 if (s.Alive) Apply(s);
             }
             foreach (Vehicle v in World.Vehicles) Drive(v);
+            UpdateSurrenders();
             Detonate();
             UpdateFire();
             foreach (Soldier s in Soldiers)
@@ -638,6 +644,16 @@ namespace Frente.Core
             }
             BotView view = views[ViewIndex(s)];
             view.Tick = Tick;
+            view.Skill = SkillOf(s);
+            if (!s.Surrendered && GivesUp(s)) s.SurrenderUntil = Tick + SurrenderTicks;
+            if (s.Surrendered)
+            {
+                s.Intent.Stop();
+                s.Intent.Crouch = true;
+                s.Mind.Action = BotAction.Hold;
+                s.Mind.Reason = "se entrega";
+                return;
+            }
             BotAction before = s.Mind.Action;
             double oldX = s.Mind.ProgressX;
             double oldY = s.Mind.ProgressY;
@@ -1681,6 +1697,7 @@ namespace Frente.Core
             s.Syringes = s.IsMedic ? Soldier.SyringesPerLife : 0;
             s.PendingHead = false;
             s.DownedAt = -1;
+            s.SurrenderUntil = 0;
             s.HasBeenRevived = false;
             s.UsedRevival = false;
             s.AidUntil = 0;

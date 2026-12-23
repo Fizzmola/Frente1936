@@ -53,7 +53,7 @@ namespace Frente.Core
             bool b = false;
             foreach (Soldier x in sim.Soldiers)
             {
-                if (!x.Alive || x.Riding >= 0 || !s.Contains(x.X, x.Y)) continue;
+                if (!x.Alive || x.Surrendered || x.Riding >= 0 || !s.Contains(x.X, x.Y)) continue;
                 if (x.Side == 0) a = true;
                 else b = true;
                 if (a && b) return true;

@@ -47,15 +47,15 @@ squadvariant officer support rifle rifle rifle rifle sniper rifle
 fieldkits
 mode offensive attacker 1
 phase 960 1112 Nacional
-phase 800 1010 Ribagorza
+phase 745 985 Ribagorza
 phase 490 720 Granjas
 phase 250 470 Colegio
 phase 200 400 Iglesia
 phase 90 310 Mayor
 phasespawn 1 1 1112 780
 phasespawn 1 0 960 700
-phasespawn 2 1 1010 720
-phasespawn 2 0 800 540
+phasespawn 2 1 985 695
+phasespawn 2 0 745 500
 phasespawn 3 1 720 490
 phasespawn 3 0 490 425
 phasespawn 4 1 470 440

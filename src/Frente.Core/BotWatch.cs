@@ -348,7 +348,7 @@ namespace Frente.Core
             string goal = Traveling(m.Action) ? "destino (" + F(m.GoalX) + ", " + F(m.GoalY) + ") a " + F(Distance(s.X, s.Y, m.GoalX, m.GoalY)) + " m · ruta "
                 + Math.Max(0, m.Path.Length - m.PathIndex) + " casillas" : "sin destino de viaje";
             return "bot " + s.Id + " · bando " + s.Side + " · " + s.Role + " · (" + F(s.X) + ", " + F(s.Y) + ") · salud " + (int)s.Health
-                + " · moral " + F(s.Morale) + " · supresión " + F(s.Suppression) + "\n"
+                + " · carácter " + F(s.Temper) + " · moral " + F(s.Morale) + " · supresión " + F(s.Suppression) + "\n"
                 + "  estado: " + ActionNames[(int)m.Action] + " desde hace " + Seconds(sim.Tick - t.ChangedTick) + " s · motivo: " + m.Reason + "\n"
                 + "  último cambio: " + ActionNames[(int)t.FromAction] + " -> " + ActionNames[(int)m.Action] + (t.FromReason.Length > 0 ? " (venía de: " + t.FromReason + ")" : "")
                 + " · cambios " + t.Changes + "\n"

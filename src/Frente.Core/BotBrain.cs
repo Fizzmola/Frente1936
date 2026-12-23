@@ -13,6 +13,8 @@ namespace Frente.Core
         public readonly Squad Squad;
         public readonly Soldier[] Friends;
         public int Tick;
+        /// <summary>-1 torpe, 0 normal, 1 hábil. Cambia cómo decide, nunca lo que sabe.</summary>
+        public int Skill;
         /// <summary>Granadas en juego. El bot solo mira las de su bando: los suyos avisan al lanzarlas.</summary>
         public List<Grenade> Grenades = new List<Grenade>();
         public List<FirePatch> Fires = new List<FirePatch>();
@@ -37,6 +39,8 @@ namespace Frente.Core
 
         /// <summary>Distancia a la que el sanitario acude a un herido de su escuadra.</summary>
         public const double MedicCallRange = 25.0;
+        /// <summary>Con más salud que esto, el sanitario no deja su puesto por él.</summary>
+        public const double WorthTheWalk = 60.0;
 
         /// <summary>El compañero de escuadra más grave que necesita vendaje y está a su alcance.</summary>
         private static Soldier WoundedMate(Soldier me, Squad squad)
@@ -44,7 +48,7 @@ namespace Frente.Core
             Soldier best = null;
             foreach (Soldier m in squad.Members)
             {
-                if (m == me || !m.Alive || !m.CanBandage) continue;
+                if (m == me || !m.Alive || m.Health >= WorthTheWalk) continue;
                 if (Distance(me.X, me.Y, m.X, m.Y) > MedicCallRange) continue;
                 if (best == null || m.Health < best.Health) best = m;
             }
@@ -151,9 +155,11 @@ namespace Frente.Core
             bool coveredGoal = false;
             int dangers = wary ? Dangers(me, threat, tick) : 0;
             // F03-040: también al seguir al jefe o al sostener un punto: su puesto pasa a la cobertura más cercana.
-            if (wary && Exposed(world, know, goalX, goalY, dangers) > 0)
+            // El puesto a cubierto que ya tenía vale mientras le proteja: antes bailaba con cada paso del enemigo.
+            bool kept = wary && KeepsCover(me, world, goalX, goalY);
+            if (kept || (wary && Exposed(world, know, goalX, goalY, dangers) > 0))
             {
-                int near = CoverNear(me, world, goalX, goalY, dangers);
+                int near = kept ? mind.GoalCell : CoverNear(me, world, goalX, goalY, dangers);
                 if (near >= 0)
                 {
                     goalX = world.CellX(near);
@@ -168,12 +174,14 @@ namespace Frente.Core
             bool myTurn = me.Member % 2 == squad.MovingHalf;
             // Salto cubierto: la otra mitad dispara o suprime ahora mismo. Es lo que el soldado ve hacer a los suyos.
             // Quien ya ha empezado el salto lo termina: pararse a mitad es peor (como en F02-010).
-            bool covered = squad.AliveCount <= 2 || Covering(squad, 1 - squad.MovingHalf);
+            // El torpe salta sin mirar si le cubren.
+            bool covered = view.Skill < 0 || squad.AliveCount <= 2 || Covering(squad, 1 - squad.MovingHalf);
             bool bound = false;
             bool inStreet = world.IsStreet(world.CellAt(me.X, me.Y));
 
-            if (me.Morale < ShakenBelow) mind.Shaken = true;
-            if (me.Morale > SteadyAbove || !squad.ReinforcementsLeft) mind.Shaken = false;
+            // Cada uno aguanta según su carácter.
+            if (me.Morale < ShakenBelow - 0.05 * me.Temper) mind.Shaken = true;
+            if (me.Morale > SteadyAbove - 0.05 * me.Temper || !squad.ReinforcementsLeft) mind.Shaken = false;
 
             BotAction best = BotAction.Hold;
             double bestValue = 0.2;
@@ -184,7 +192,10 @@ namespace Frente.Core
                 double value = 0.55;
                 string why = squad.Holding ? "se cubre donde ordenó el jefe" : squad.Following ? "se reúne con su jefe" : squad.Regrouping ? "se repliega para reorganizarse" : gathering ? "va al punto de reunión" : "avanza hacia el sector";
                 double squadDistance = Distance(squad.CenterX, squad.CenterY, goalX, goalY);
-                if (squad.AliveCount > 1 && goalDistance > 16.0 && goalDistance + 16.0 < squadDistance)
+                // Espera a los suyos, pero no para siempre: a los 20 s da otro salto.
+                int since = tick - mind.ActionSince;
+                bool patient = mind.Action == BotAction.Advance ? since > 200 : since < 400;
+                if (patient && squad.AliveCount > 1 && goalDistance > 16.0 && goalDistance + 16.0 < squadDistance)
                 {
                     value = 0.1;
                     reason = "espera a su escuadra";
@@ -205,6 +216,8 @@ namespace Frente.Core
                         why = "asalta el sector por saltos";
                     }
                     value -= me.Suppression * 0.45;
+                    // El temerario se lanza antes; sin aliento nadie empieza un salto.
+                    value += 0.05 * me.Temper - (me.Winded && mind.Action != BotAction.Advance ? 0.15 : 0.0);
                 }
                 if (value + Keep(mind, BotAction.Advance, tick) > bestValue)
                 {
@@ -230,7 +243,9 @@ namespace Frente.Core
                 && Distance(me.X, me.Y, world.CellX(mind.CoverCell), world.CellY(mind.CoverCell)) > 1.2;
             if ((threatened && cover == 0) || enRoute)
             {
-                double value = 0.58 + me.Suppression * 0.5 + (me.Health < 60.0 ? 0.15 : 0.0) + (enRoute ? 0.2 : 0.0);
+                double value = 0.58 + me.Suppression * 0.5 + (me.Health < 60.0 ? 0.15 : 0.0) + (enRoute ? 0.2 : 0.0) - 0.04 * me.Temper
+                    // Recién cambiado de cobertura y sin que le apunten, no sale corriendo a otra.
+                    - (!enRoute && tick < mind.CoverAfter && me.Suppression < 0.35 && me.Health >= 60.0 ? 0.25 : 0.0);
                 bool usable = value + Keep(mind, BotAction.TakeCover, tick) > bestValue
                     && (enRoute || FindCover(me, world, know.X[threat], know.Y[threat], tick));
                 if (usable)
@@ -255,7 +270,8 @@ namespace Frente.Core
                         reason = "cubre la última posición conocida";
                     }
                 }
-                if (!gathering && goalDistance < 18.0 && threatDistance < 32.0 && age > 40 && know.Confidence[remembered] > 0.3)
+                if (!gathering && goalDistance < 18.0 && threatDistance < 32.0 && age > 40 && know.Confidence[remembered] > 0.3
+                    && (mind.Action == BotAction.Investigate || (tick >= mind.CuriousAfter && !me.IsMedic && ItsMine(me, squad, know.X[remembered], know.Y[remembered]))))
                 {
                     double value = 0.5 + (me.Role == Role.Leader ? -0.1 : 0.0);
                     if (value + Keep(mind, BotAction.Investigate, tick) > bestValue)
@@ -293,7 +309,12 @@ namespace Frente.Core
             mind.BoundCovered = covered;
             mind.InStreet = inStreet;
             mind.StreetExposed = mind.InStreet && threatened && cover == 0;
-            if (best != mind.Action) mind.ActionSince = tick;
+            if (best != mind.Action)
+            {
+                mind.ActionSince = tick;
+                if (mind.Action == BotAction.Investigate) mind.CuriousAfter = tick + CuriousTicks;
+                if (mind.Action == BotAction.TakeCover) mind.CoverAfter = tick + CoverRestTicks;
+            }
             mind.Action = best;
             mind.Reason = reason;
             mind.Target = threat;
@@ -310,9 +331,19 @@ namespace Frente.Core
                 return;
             }
 
+            // Malherido y sin nadie encima, se venda antes de seguir la marcha; en plena calle, no.
+            if (best == BotAction.Advance && me.Health < 45.0 && seen < 0 && !threatened && !inStreet && me.Suppression < 0.25
+                && me.CanBandage && me.ReloadUntil == 0)
+            {
+                intent.Crouch = true;
+                intent.Bandage = true;
+                mind.Reason = "se venda antes de seguir";
+                return;
+            }
+
             // El sanitario atiende a los heridos de su escuadra cuando nadie le amenaza. Solo mira a los suyos:
             // de los compañeros sabe dónde están, como un jugador que los ve en el mapa.
-            if (me.IsMedic && seen < 0 && !threatened && me.Suppression < 0.25 && me.ReloadUntil == 0)
+            if (me.IsMedic && me.Bandages > 0 && seen < 0 && !threatened && me.Suppression < 0.25 && me.ReloadUntil == 0)
             {
                 Soldier patient = WoundedMate(me, squad);
                 if (patient != null)
@@ -508,6 +539,13 @@ namespace Frente.Core
                 double away = Math.Max(1.0, threatDistance);
                 double backX = me.X + (me.X - know.X[threat]) / away * 14.0 - mirror * 10.0;
                 double backY = me.Y + (me.Y - know.Y[threat]) / away * 14.0;
+                // Con los suyos a mano y más lejos del enemigo que él, se repliega hacia ellos.
+                if (squad.AliveCount > 1 && Distance(me.X, me.Y, squad.CenterX, squad.CenterY) > 8.0
+                    && Distance(squad.CenterX, squad.CenterY, know.X[threat], know.Y[threat]) > threatDistance + 4.0)
+                {
+                    backX = squad.CenterX;
+                    backY = squad.CenterY;
+                }
                 Travel(me, world, Math.Max(6.0, Math.Min(world.Width - 6.0, backX)), Math.Max(6.0, Math.Min(world.Height - 6.0, backY)), true, tick);
             }
             else if (best == BotAction.Investigate)
@@ -520,7 +558,7 @@ namespace Frente.Core
                 LookAt(me, know.X[target], know.Y[target]);
                 intent.Crouch = cover > 0 || threatDistance > 45.0;
                 // La experiencia acorta la reacción; no revela nada.
-                int reaction = 14 - (int)(me.Experience * 8.0);
+                int reaction = Reaction(me, view);
                 bool ready = best == BotAction.Suppress || tick - know.SeenSince[target] >= reaction;
                 intent.Aim = true;
                 bool blocked = FriendInLine(me, view.Friends, know.X[target], know.Y[target]);
@@ -552,7 +590,46 @@ namespace Frente.Core
             intent.SwitchWeapon = WantsSwitch(me, seen, threat, threatDistance, tick);
             if (intent.SwitchWeapon) intent.Reload = false;
             Dodge(me, view);
-            Separate(me, view.Friends);
+            Separate(me, world, view.Friends);
+        }
+
+        /// <summary>Entre dos salidas a comprobar una posición, y entre dos cambios de cobertura sin necesidad.</summary>
+        public const int CuriousTicks = 300;
+        public const int CoverRestTicks = 80;
+
+        /// <summary>Pasos que tarda en disparar a quien acaba de ver.</summary>
+        private static int Reaction(Soldier me, BotView view)
+        {
+            return 14 - (int)(me.Experience * 8.0) + (view.Skill < 0 ? 7 : view.Skill > 0 ? -3 : 0);
+        }
+
+        /// <summary>De la escuadra sale a comprobar uno: el más cercano que siga en pie, sin contar al jefe ni al sanitario.</summary>
+        private static bool ItsMine(Soldier me, Squad squad, double x, double y)
+        {
+            double mine = Distance(me.X, me.Y, x, y);
+            foreach (Soldier m in squad.Members)
+            {
+                if (m == me || !m.Alive || m.IsMedic || m.Mind.Shaken || m.ControllerId != Soldier.AiController) continue;
+                if (m.Mind.Action == BotAction.Investigate) return false;
+                if (m.Id != squad.LeaderId && Distance(m.X, m.Y, x, y) < mine) return false;
+            }
+            return true;
+        }
+
+        /// <summary>El sitio al que iba sigue junto a su puesto, le protege de la amenaza y nadie se lo ha quitado.</summary>
+        private bool KeepsCover(Soldier me, World world, double slotX, double slotY)
+        {
+            int cell = me.Mind.GoalCell;
+            if (cell < 0 || (me.Mind.Action != BotAction.Advance && me.Mind.Action != BotAction.Hold) || !world.IsCoverCell(cell) || world.IsNarrow(cell)) return false;
+            double x = world.CellX(cell), y = world.CellY(cell);
+            return Distance(x, y, slotX, slotY) <= SlotCoverReach && !GoalHeld(me, x, y)
+                && world.CoverAgainst(x, y, me.Knowledge.X[danger[0]], me.Knowledge.Y[danger[0]]) > 0;
+        }
+
+        /// <summary>Lo que estorba o ayuda un sitio: en una puerta corta el paso; en alto se ve mejor.</summary>
+        private static double Spot(Soldier me, World world, int cell, double x, double y)
+        {
+            return (world.IsNarrow(cell) ? -5.0 : 0.0) + Math.Max(-2.0, Math.Min(2.0, 0.8 * (world.Ground(x, y) - world.Ground(me.X, me.Y))));
         }
 
         /// <summary>Ánimo por debajo del cual se asusta y por encima del cual vuelve a la pelea.</summary>
@@ -573,7 +650,7 @@ namespace Frente.Core
         {
             Knowledge know = me.Knowledge;
             me.Intent.Fire = inRange && me.ReloadUntil == 0 && me.Rounds > 0
-                && tick - know.SeenSince[target] >= 14 - (int)(me.Experience * 8.0)
+                && tick - know.SeenSince[target] >= Reaction(me, view)
                 && Aimed(me, know.X[target], know.Y[target]) && !FriendInLine(me, view.Friends, know.X[target], know.Y[target]);
         }
 
@@ -1007,7 +1084,7 @@ namespace Frente.Core
                     if (walk < 0.0) continue;
                     int kind = world.CoverAgainst(x, y, threatX, threatY);
                     if (kind == 0) continue;
-                    double score = -walk + (kind == 1 ? 3.0 : 0.0) - 4.0 * Crowd(me, x, y) + (cell == kept ? 6.0 : 0.0)
+                    double score = Spot(me, world, cell, x, y) - walk + (kind == 1 ? 3.0 : 0.0) - 4.0 * Crowd(me, x, y) + (cell == kept ? 6.0 : 0.0)
                         // Cubrirse no es huir: mejor a un lado o hacia delante que retrocediendo.
                         - RetreatCost * Math.Max(0.0, Distance(x, y, threatX, threatY) - threatNow);
                     if (score > bestScore)
@@ -1099,7 +1176,7 @@ namespace Frente.Core
                     int kind = world.CoverAgainst(x, y, know.X[danger[0]], know.Y[danger[0]]);
                     if (kind == 0) continue;
                     int open = dangers > 1 ? Exposed(world, know, x, y, dangers) : 0;
-                    double score = -fromSlot - 0.5 * Distance(me.X, me.Y, x, y) + (kind == 1 ? 2.0 : 0.0) - 4.0 * open - 1.5 * Taken(me, world, cell) - 3.0 * Crowd(me, x, y) + (cell == me.Mind.GoalCell ? 5.0 : 0.0);
+                    double score = Spot(me, world, cell, x, y) - fromSlot - 0.5 * Distance(me.X, me.Y, x, y) + (kind == 1 ? 2.0 : 0.0) - 4.0 * open - 1.5 * Taken(me, world, cell) - 3.0 * Crowd(me, x, y) + (cell == me.Mind.GoalCell ? 5.0 : 0.0);
                     if (score > bestScore)
                     {
                         bestScore = score;
@@ -1274,8 +1351,10 @@ namespace Frente.Core
             return best;
         }
 
-        private static void Separate(Soldier me, Soldier[] friends)
+        private static void Separate(Soldier me, World world, Soldier[] friends)
         {
+            // En una puerta o un callejón no se empujan: pasan en fila.
+            double push = world.IsNarrow(world.CellAt(me.X, me.Y)) ? 0.3 : 1.0;
             double px = 0.0;
             double py = 0.0;
             foreach (Soldier f in friends)
@@ -1293,8 +1372,8 @@ namespace Frente.Core
                 px += dx / d * (1.4 - d);
                 py += dy / d * (1.4 - d);
             }
-            me.Intent.MoveX += px;
-            me.Intent.MoveY += py;
+            me.Intent.MoveX += px * push;
+            me.Intent.MoveY += py * push;
         }
 
         /// <summary>Algún vivo de esa mitad de la escuadra está disparando o suprimiendo.</summary>

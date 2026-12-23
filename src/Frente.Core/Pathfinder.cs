@@ -29,6 +29,18 @@ namespace Frente.Core
             heap = new int[n + 1];
             place = new int[n];
             floodQueue = new int[n];
+            if (truck || !world.HasRelief) return;
+            level = new float[n];
+            for (int i = 0; i < n; i++) level[i] = (float)world.Ground(world.CellX(i), world.CellY(i));
+        }
+
+        /// <summary>Altura de cada casilla, o null en terreno llano: a pie se prefiere rodear una cuesta fuerte.</summary>
+        private readonly float[] level;
+        public const double ClimbCost = 0.6;
+
+        private double Climb(int from, int to)
+        {
+            return level == null ? 0.0 : ClimbCost * Math.Max(0.0, level[to] - level[from]);
         }
 
         /// <summary>Celdas desde el origen (excluido) al destino, o un arreglo vacío si no hay camino. El reflejo
@@ -86,7 +98,7 @@ namespace Frente.Core
                         }
                         else if (diagonal && (!Free(cy * columns + nx) || !Free(ny * columns + cx))) continue;
                         // Cruzar calle abierta cuesta más que ir pegado a las fachadas (F02-013).
-                        double g = cost[current] + (diagonal ? 1.41421356 : 1.0) * (!truck && world.IsStreet(next) ? StreetCost : 1.0) * (taste > 0 ? Taste(next, taste, mirror) : 1.0);
+                        double g = cost[current] + (diagonal ? 1.41421356 : 1.0) * (!truck && world.IsStreet(next) ? StreetCost : 1.0) * (taste > 0 ? Taste(next, taste, mirror) : 1.0) + Climb(current, next);
                         if (stamp[next] != search || g < cost[next] - 1e-9) Open(next, current, g, goal);
                     }
                 }

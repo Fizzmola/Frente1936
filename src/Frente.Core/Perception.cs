@@ -28,7 +28,7 @@ namespace Frente.Core
             {
                 if (enemy.Side == observer.Side) continue;
                 int id = enemy.Id;
-                bool sees = enemy.Alive && CanSee(observer, enemy, tick) && (k.Visible[id] || Notices(observer, enemy, tick));
+                bool sees = enemy.Alive && !enemy.Surrendered && CanSee(observer, enemy, tick) && (k.Visible[id] || Notices(observer, enemy, tick));
                 if (sees)
                 {
                     if (!k.Visible[id]) k.SeenSince[id] = tick;

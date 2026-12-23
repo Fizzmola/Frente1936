@@ -1469,6 +1469,47 @@ namespace Frente.Core
         /// <summary>Clase de firme por metro cuadrado, o null.</summary>
         public byte[] Paving;
 
+        private bool[] narrow;
+        private int narrowVersion = -1;
+
+        /// <summary>
+        /// Puerta, pasadizo o hueco de una sola casilla: quien se para ahí corta el paso. Lo es la casilla libre que
+        /// separa a sus vecinas libres en dos grupos que no se tocan.
+        /// </summary>
+        public bool IsNarrow(int cell)
+        {
+            if (narrowVersion != Version)
+            {
+                if (narrow == null) narrow = new bool[Columns * Rows];
+                for (int c = 0; c < narrow.Length; c++) narrow[c] = Splits(c);
+                narrowVersion = Version;
+            }
+            return narrow[cell];
+        }
+
+        private bool Splits(int cell)
+        {
+            if (!IsFree(cell)) return false;
+            int cx = cell % Columns, cy = cell / Columns, groups = 0;
+            if (cx == 0 || cy == 0 || cx == Columns - 1 || cy == Rows - 1) return false;
+            bool last = Opens(cell, 7);
+            for (int k = 0; k < 8; k++)
+            {
+                bool now = Opens(cell, k);
+                if (now && !last) groups++;
+                last = now;
+            }
+            return groups > 1;
+        }
+
+        /// <summary>Vecina k, dando la vuelta: las rectas cuentan si se puede pasar; las esquinas, si están libres.</summary>
+        private bool Opens(int cell, int k)
+        {
+            int dx = k == 0 || k == 4 ? 0 : k < 4 ? 1 : -1, dy = k == 2 || k == 6 ? 0 : k < 2 || k == 7 ? -1 : 1;
+            int next = cell + dy * Columns + dx;
+            return IsFree(next) && (!fine || (dx != 0 && dy != 0) || Linked(cell, dx, dy));
+        }
+
         /// <summary>Altura del suelo: interpolación de la rejilla de 2 m. La misma para el núcleo y para Unity.</summary>
         public double Ground(double x, double y)
         {

@@ -96,7 +96,7 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
-        public void DifficultyOnlyChangesTheEnemyBotsAim()
+        public void DifficultyChangesHowWellTheEnemyBotsFight()
         {
             Assert.True(EnemyKills(0) < EnemyKills(2));
         }
@@ -104,9 +104,8 @@ namespace Frente.Core.Tests
         private static int EnemyKills(int difficulty)
         {
             int total = 0;
-            // F03-032: 12 semillas. Con 6, el ruido de una partida corta podía invertir la comparación (65 frente a 64
-            // con la pistola; en 40 semillas, 458 frente a 537).
-            for (int seed = 1; seed <= 12; seed++)
+            // 40 semillas: con 12, el ruido de una partida corta podía invertir la comparación (con 120, 1191 frente a 1521).
+            System.Threading.Tasks.Parallel.For(1, 41, seed =>
             {
                 MatchConfig config = MatchConfig.Skirmish10(seed);
                 config.Difficulty = difficulty;
@@ -115,9 +114,9 @@ namespace Frente.Core.Tests
                 Run(sim, 2400);
                 foreach (Soldier s in sim.Soldiers)
                 {
-                    if (s.Side == 1) total += s.Kills;
+                    if (s.Side == 1) System.Threading.Interlocked.Add(ref total, s.Kills);
                 }
-            }
+            });
             return total;
         }
 

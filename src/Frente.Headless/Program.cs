@@ -88,7 +88,7 @@ namespace Frente.Headless
             long exposedStreet = 0;
             long allDecisions = 0;
             long changes = 0;
-            long treatments = 0;
+            long treatments = 0, surrenders = 0;
             long selfBandages = 0;
             long thrown = 0;
             long grenadeHits = 0;
@@ -163,6 +163,7 @@ namespace Frente.Headless
                 exposedStreet += m.ExposedStreetDecisions;
                 allDecisions += m.Decisions;
                 changes += m.ActionChanges;
+                surrenders += m.Surrenders;
                 treatments += m.MedicTreatments;
                 selfBandages += m.SelfBandages;
                 thrown += m.GrenadesThrown;
@@ -204,6 +205,7 @@ namespace Frente.Headless
             double perMinute = 60.0 / Math.Max(1, allDecisions);
             Console.WriteLine("calle (s por bot y minuto): " + (streetDecisions * perMinute).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
                 + " · expuesto en calle: " + (exposedStreet * perMinute).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
+            Console.WriteLine("rendiciones por partida: " + (surrenders / (double)Math.Max(1, count)).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
             Console.WriteLine("vendajes por partida: de sanitario a otro " + (treatments / (double)Math.Max(1, count)).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)
                 + " · propios " + (selfBandages / (double)Math.Max(1, count)).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
             Console.WriteLine("granadas por partida: " + (thrown / (double)Math.Max(1, count)).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)

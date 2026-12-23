@@ -310,11 +310,17 @@ namespace Frente.Core
             Soldier best = null;
             foreach (Soldier s in Members)
             {
-                if (s.Alive && (best == null || s.Experience > best.Experience)) best = s;
+                // Antes un fusilero sereno que el sanitario o quien ha perdido el ánimo.
+                if (s.Alive && (best == null || Command(s) > Command(best))) best = s;
                 if (s.Role == Role.Leader) s.Role = Role.Rifleman;
             }
             best.Role = Role.Leader;
             LeaderId = best.Id;
+        }
+
+        private static double Command(Soldier s)
+        {
+            return s.Experience - (s.IsMedic ? 0.4 : 0.0) - (s.Mind.Shaken ? 0.3 : 0.0) - (s.Surrendered ? 1.0 : 0.0);
         }
 
         public void Order(World world, int sectorIndex, int tick, double enemyX, double enemyY)
@@ -400,6 +406,8 @@ namespace Frente.Core
             int[] cells = new int[SlotSteps * SlotSteps];
             bool[] protects = new bool[cells.Length];
             double[] busy = new double[cells.Length];
+            double ground = world.Ground(centerX, centerY);
+            double toX = enemyX - centerX, toY = enemyY - centerY, toEnemy = Math.Max(0.01, Math.Sqrt(toX * toX + toY * toY));
             int usable = 0;
             for (int row = 0; row < SlotSteps; row++)
             {
@@ -414,7 +422,12 @@ namespace Frente.Core
                     double ry = y - centerY;
                     if (!world.IsFree(cell) || rx * rx + ry * ry > radius * radius) continue;
                     cells[usable] = cell;
-                    busy[usable] = AlliedCrowd(x, y);
+                    // Lo que vale o estorba el sitio en sí: nadie se aposta en una puerta, dentro de una casa solo sirve
+                    // lo que deja ver fuera, y la altura ayuda.
+                    double place = 3.0 * AlliedCrowd(x, y) - Math.Max(-3.0, Math.Min(3.0, 1.2 * (world.Ground(x, y) - ground)));
+                    if (world.IsNarrow(cell)) place += 8.0;
+                    if (world.InsideHouse(x, y)) place += world.LineOfSight(x, y, x + toX / toEnemy * 14.0, y + toY / toEnemy * 14.0) ? -3.0 : 8.0;
+                    busy[usable] = place;
                     protects[usable] = world.IsCoverCell(cell) && world.CoverAgainst(x, y, enemyX, enemyY) >= bestCover;
                     usable++;
                 }
@@ -427,8 +440,10 @@ namespace Frente.Core
                 double fy = enemyY - centerY;
                 double f = Math.Max(0.01, Math.Sqrt(fx * fx + fy * fy));
                 // Al defender, la mitad se adelanta a los accesos y la otra mitad sostiene el sector por dentro.
-                bool outpost = inner > 0.0 && m % 2 == 1;
-                double ahead = outpost ? inner + 4.0 : 3.0;
+                // El jefe y el sanitario, en el centro y algo más atrás.
+                bool behind = Members[m].IsMedic || Members[m].Id == LeaderId;
+                bool outpost = inner > 0.0 && m % 2 == 1 && !behind;
+                double ahead = outpost ? inner + 4.0 : behind ? -2.0 : 3.0;
                 double wantX = centerX + fx / f * ahead - fy / f * spread;
                 double wantY = centerY + fy / f * ahead + fx / f * spread;
                 int best = -1;
@@ -455,7 +470,7 @@ namespace Frente.Core
                     }
                     double ddx = world.CellX(cell) - wantX;
                     double ddy = world.CellY(cell) - wantY;
-                    double score = -Math.Sqrt(ddx * ddx + ddy * ddy) - 4.0 * crowd - 3.0 * busy[i];
+                    double score = -Math.Sqrt(ddx * ddx + ddy * ddy) - 4.0 * crowd - busy[i];
                     if (protects[i]) score += bestCover == 1 ? 6.0 : 14.0;
                     // Mejor una fachada o una esquina que el centro de la calle.
                     if (world.IsStreet(cell)) score -= 4.0;

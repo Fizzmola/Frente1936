@@ -290,6 +290,11 @@ namespace Frente.Game
                 else if (e.A == me) Tell("Has caído", Look.Bad);
                 else if (me >= 0 && dead.SquadIndex == session.Sim.Soldiers[me].SquadIndex && dead.Side == session.Sim.Soldiers[me].Side) Tell("Ha caído un compañero de tu escuadra", new Color(1f, 0.75f, 0.5f));
             }
+            else if (e.Type == GameEvent.Surrendered)
+            {
+                Soldier gone = session.Sim.Soldiers[e.A];
+                if (me >= 0 && gone.SquadIndex == session.Sim.Soldiers[me].SquadIndex && gone.Side == session.Sim.Soldiers[me].Side) Tell("Un compañero de tu escuadra se ha entregado", new Color(1f, 0.75f, 0.5f));
+            }
             else if (e.Type == GameEvent.Headshot)
             {
                 if (enemyHit) Tell("Tiro en la cabeza", Look.Gold);

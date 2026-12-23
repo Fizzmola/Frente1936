@@ -34,7 +34,7 @@ namespace Frente.Core
                 int difference = 0;
                 foreach (Soldier s in sim.Soldiers)
                 {
-                    if (s.Alive && sector.Contains(s.X, s.Y)) difference += s.Side == 0 ? -1 : 1;
+                    if (s.Alive && !s.Surrendered && sector.Contains(s.X, s.Y)) difference += s.Side == 0 ? -1 : 1;
                 }
                 if (difference == 0) continue;
                 double push = Math.Max(-FullAdvantage, Math.Min(FullAdvantage, difference)) / FullAdvantage;
