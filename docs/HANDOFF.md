@@ -2,6 +2,8 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
+- **Bloque 2: mapas e IA (23-12-2026). CANDIDATA** en `task/mapas-ia-bloque2` (sobre `08b35cc`): Arén en cuatro variantes, Comarca, Vega y Mediterráneo corregidos, mapas clasificados en el menú e IA con ánimo, rendición y menos vueltas. Pasa toda la serie de pruebas y compila contra las firmas de Unity. **Falta verlo en Unity.** [Detalle y lista de comprobación](evidence/bloque2-mapas-ia.md).
+
 - **Bloque 1: motor de mapas y auditor (23-12-2026). CANDIDATA** en `task/mapas-motor` (une `2908880` y `c769b14`). [Detalle y pendientes](evidence/mapas-motor.md).
   - Los tres tipos de edificio responden igual a qué es interior, macizo, patio, ruina o pasadizo (`Edificios.cs`, `World.RecintoAt`). La Comarca ya tiene interiores para la IA, el mortero y las apariciones.
   - Auditor común: `dotnet run -c Release --project src/Frente.Headless -- auditar game/Assets/StreamingAssets/Scenarios --antes develop`. Los 18 mapas, sin fallos graves.

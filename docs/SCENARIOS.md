@@ -12,7 +12,11 @@ Cada `.scenario` de `game/Assets/StreamingAssets/Scenarios/` aparece solo en el 
 | `offensive_32` | Ofensiva en tres fases |
 | `assault_10` | Asalto: una sola fase |
 | `aren` | Arén, diseño provisional no histórico: río, relieve, cinco sectores y tres puentes. Su planta compartida es `aren_layout.inc` |
-| `aren_real` | El casco de Arén con calles, plantas y relieve medidos, su castillo en ruinas y la ladera, 450 × 370 m. Conquista 32 contra 32. Generado por `tools/escenario_aren_real.py`: no se edita a mano. [Detalle](evidence/aren-real.md) |
+| `aren_real_ofensiva` | El mismo Arén, en seis fases de la carretera a la Plaza Mayor |
+| `aren_1936`, `aren_1936_ofensiva` | Arén ambientado en 1936: sin las construcciones ni el asfalto modernos. No es una reconstrucción |
+| `comarca_galeria` | Pueblo y comarca con los modelos de la galería. Generado por `tools/escenario_comarca_galeria.py` |
+| `pueblo_mediterraneo` | Pueblo con acequia, sencillo para las primeras partidas |
+| `aren_real` | Arén entero, del castillo a la N-230, con calles, plantas y relieve medidos, 1130 × 890 m. Conquista 32 contra 32. Generado por `tools/escenario_aren_real.py`: no se edita a mano. [Detalle](evidence/aren-real.md) |
 
 ## Plantas compartidas
 
@@ -60,6 +64,10 @@ Distancias en metros. `x` va de oeste a este e `y` de norte a sur. La primera or
 | Orden | Significado |
 |---|---|
 | `name Texto` | Nombre en el menú |
+| `clase jugable` | Grupo del menú: `jugable`, `historico`, `experimental` o `entrenamiento` |
+| `rejilla fina` | Afina la navegación para pasos de unos 2 m que no caen en la rejilla |
+| `sinasfalto` | Calles y carreteras de tierra, para ambientar 1936 |
+| `phasespawn 1 0 960 700` | Fase, bando y punto donde aparece ese bando durante la fase |
 | `size 240 160` | Ancho y alto. Debe ir antes de `base` |
 | `symmetry 180` | Copia los obstáculos girados, para mapas iguales para ambos |
 | `wall x y ancho alto` | Muro o casa: tapa la vista |
