@@ -28,6 +28,7 @@ namespace UnityEngine
     {
         public float x, y, z;
         public Vector3(float x, float y, float z) { this.x = x; this.y = y; this.z = z; }
+        public float this[int i] { get { return i == 0 ? x : i == 1 ? y : z; } set { if (i == 0) x = value; else if (i == 1) y = value; else z = value; } }
         public static Vector3 zero { get { return new Vector3(0f, 0f, 0f); } }
         public static Vector3 one { get { return new Vector3(1f, 1f, 1f); } }
         public static Vector3 up { get { return new Vector3(0f, 1f, 0f); } }
@@ -113,6 +114,7 @@ namespace UnityEngine
     {
         public float r, g, b, a;
         public Color(float r, float g, float b) { this.r = r; this.g = g; this.b = b; a = 1f; }
+        public float grayscale { get { return 0.299f * r + 0.587f * g + 0.114f * b; } }
         public Color(float r, float g, float b, float a) { this.r = r; this.g = g; this.b = b; this.a = a; }
         public static Color white { get { return new Color(1f, 1f, 1f); } }
         public static Color black { get { return new Color(0f, 0f, 0f); } }
@@ -150,6 +152,7 @@ namespace UnityEngine
         public static float Max(float a, float b) { return a > b ? a : b; }
         public static int Max(int a, int b) { return a > b ? a : b; }
         public static float Tan(float f) { return MathF.Tan(f); }
+        public static ushort FloatToHalf(float f) { return (ushort)BitConverter.HalfToInt16Bits((Half)f); }
         public static float Sin(float f) { return MathF.Sin(f); }
         public static float Cos(float f) { return MathF.Cos(f); }
         public static float Exp(float f) { return MathF.Exp(f); }
@@ -298,6 +301,7 @@ namespace UnityEngine
     public class Material : Object
     {
         public readonly Dictionary<string, object> Valores = new Dictionary<string, object>();
+        public bool HasProperty(string name) { return Valores.ContainsKey(name); }
         public Shader shader { get; set; }
         public Material(Material source) { shader = source.shader; mainTexture = source.mainTexture; name = source.name; foreach (KeyValuePair<string, object> p in source.Valores) Valores[p.Key] = p.Value; }
         public Material(Shader shader) { this.shader = shader; }
@@ -323,6 +327,34 @@ namespace UnityEngine
         public Bounds bounds { get; set; }
         public Rendering.IndexFormat indexFormat { get; set; }
         public void UploadMeshData(bool b) { }
+        public Color32[] colors32 { set { colors = Array.ConvertAll(value, c => new Color(c.r / 255f, c.g / 255f, c.b / 255f, c.a / 255f)); } }
+        public void SetVertices(List<Vector3> v) { vertices = v.ToArray(); }
+        public void SetNormals(List<Vector3> v) { normals = v.ToArray(); }
+        public void SetUVs(int channel, List<Vector2> v) { if (channel == 0) uv = v.ToArray(); else if (channel == 1) uv2 = v.ToArray(); }
+        public void RecalculateTangents() { }
+        public void SetVertexBufferParams(int count, params Rendering.VertexAttributeDescriptor[] a) { }
+        /// <summary>Deshace el reparto de BattlefieldView.Empaqueta: posición y normal en el 0; tangente, color y texturas en el 1.</summary>
+        public void SetVertexBufferData<T>(T[] data, int from, int at, int count, int stream) where T : struct
+        {
+            ReadOnlySpan<byte> raw = System.Runtime.InteropServices.MemoryMarshal.AsBytes(new ReadOnlySpan<T>(data));
+            if (raw.Length != count * 20) throw new InvalidOperationException("el juego reparte los vértices de otra forma: " + raw.Length / Math.Max(1, count) + " octetos");
+            if (stream == 0) { vertices = new Vector3[count]; normals = new Vector3[count]; }
+            else { tangents = new Vector4[count]; colors = new Color[count]; uv = new Vector2[count]; uv2 = new Vector2[count]; }
+            for (int i = 0; i < count; i++)
+            {
+                ReadOnlySpan<byte> v = raw.Slice(i * 20, 20);
+                if (stream == 0)
+                {
+                    vertices[i] = new Vector3(BitConverter.ToSingle(v), BitConverter.ToSingle(v.Slice(4)), BitConverter.ToSingle(v.Slice(8)));
+                    normals[i] = new Vector3(BitConverter.ToInt16(v.Slice(12)) / 32767f, BitConverter.ToInt16(v.Slice(14)) / 32767f, BitConverter.ToInt16(v.Slice(16)) / 32767f);
+                    continue;
+                }
+                tangents[i] = new Vector4((sbyte)v[0] / 127f, (sbyte)v[1] / 127f, (sbyte)v[2] / 127f, (sbyte)v[3] / 127f);
+                colors[i] = new Color(v[4] / 255f, v[5] / 255f, v[6] / 255f, v[7] / 255f);
+                uv[i] = new Vector2(BitConverter.ToSingle(v.Slice(8)), BitConverter.ToSingle(v.Slice(12)));
+                uv2[i] = new Vector2((float)BitConverter.ToHalf(v.Slice(16)), (float)BitConverter.ToHalf(v.Slice(18)));
+            }
+        }
         public void RecalculateNormals()
         {
             Vector3[] n = new Vector3[vertices.Length];
@@ -375,6 +407,12 @@ namespace UnityEngine
         public float farClipPlane { get; set; }
         public float fieldOfView { get; set; }
         public Vector3 WorldToScreenPoint(Vector3 p) { return p; }
+        public Vector3 WorldToViewportPoint(Vector3 p) { return p; }
+        public delegate void CameraCallback(Camera cam);
+        public static CameraCallback onPreCull, onPreRender, onPostRender;
+        public int pixelWidth { get { return 1280; } }
+        public int pixelHeight { get { return 720; } }
+        public bool allowMSAA { get; set; }
         public RenderTexture targetTexture { get; set; }
         public void Render() { }
         public CameraClearFlags clearFlags { get; set; }

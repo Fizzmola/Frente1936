@@ -469,10 +469,15 @@ namespace Frente.Core
             return points;
         }
 
+        /// <summary>Tipos de casa declarados con 'ficha', por nombre.</summary>
+        public readonly Dictionary<string, Ficha> Fichas = new Dictionary<string, Ficha>();
+
         /// <summary>solar|pasadizo estilo alero x y ... y casa estilo alero lado@metros x y ... (la puerta); soportal estilo alero lado@arcos@fondo[@apuntado|dintel] x y ...</summary>
         private string ReadPlanta(string[] w)
         {
             bool hollow = w[0].Equals("casa");
+            Ficha type = null;
+            if (w.Length > 1 && Fichas.TryGetValue(w[1], out type)) w[1] = type.Style;
             bool arcade = w[0].Equals("soportal");
             int from = hollow || arcade ? 4 : 3;
             string usage = "se esperaba: " + w[0] + " " + string.Join("|", Planta.Styles) + " alero" + (hollow ? " lado@metros" : arcade ? " lado@arcos@fondo" : "") + " x y x y x y ...";
@@ -501,14 +506,14 @@ namespace Frente.Core
                 double side = TextTools.Number(part[0]), arches = TextTools.Number(part[1]), depth = TextTools.Number(part[2]);
                 if (double.IsNaN(side) || double.IsNaN(arches) || double.IsNaN(depth) || side < 0 || side >= points.Length / 2 || arches < 1 || arches > 12) return "el soportal está en un lado que no existe o no tiene de 1 a 12 arcos";
                 if (depth < 1.8 || depth > 8.0) return "el fondo del soportal debe estar entre 1,8 y 8 m";
-                Planta porch = new Planta(w[1], eaves, points, (int)side, (int)arches, depth) { Shape = part.Length == 4 ? part[3] : "" };
+                Planta porch = new Planta(w[1], eaves, points, (int)side, (int)arches, depth) { Shape = part.Length == 4 ? part[3] : "", Ficha = type };
                 if ((porch.Side((int)side)[4] - Planta.Pillar) / (int)arches - Planta.Pillar < 1.9) return "los arcos del soportal no dejan 1,9 m libres";
                 double[] solid = porch.BehindArcade();
                 if (solid.Length < 6 || Polygon.SignedArea(solid) < 1.0) return "el soportal no deja edificio detrás";
                 Plantas.Add(porch);
                 return "";
             }
-            Planta made = new Planta(w[0], w[1], eaves, points, edge, offset);
+            Planta made = new Planta(w[0], w[1], eaves, points, edge, offset) { Ficha = type };
             if (hollow && (offset - Planta.DoorWidth / 2.0 < 0.0 || offset + Planta.DoorWidth / 2.0 > made.Side(edge)[4])) return "la puerta no cabe en su lado";
             Plantas.Add(made);
             return "";
@@ -603,6 +608,15 @@ namespace Frente.Core
                 Obstacle river = new Obstacle(At(w, 1), At(w, 2), At(w, 1) + At(w, 3), At(w, 2) + At(w, 4), false);
                 river.Water = true;
                 Pieces.Add(river);
+                return "";
+            }
+            if (order.Equals("ficha"))
+            {
+                string wrong;
+                Ficha made = Ficha.Read(w, out wrong);
+                if (made == null) return wrong;
+                if (Fichas.ContainsKey(made.Name)) return "la ficha " + made.Name + " está repetida";
+                Fichas.Add(made.Name, made);
                 return "";
             }
             if (order.Equals("solar") || order.Equals("casa") || order.Equals("pasadizo") || order.Equals("soportal")) return ReadPlanta(w);

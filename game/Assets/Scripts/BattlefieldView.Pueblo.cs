@@ -794,6 +794,8 @@ namespace Frente.Game
             }
         }
 
+        private static Color TonoFicha(double[] c) { return new Color((float)c[0], (float)c[1], (float)c[2]); }
+
         private void PuebloEdificio(World world, Planta p, System.Random dice)
         {
             int n = p.Sides;
@@ -830,6 +832,7 @@ namespace Frente.Game
             if (p.Style == "cochera") tone = new Color(1.2f, 1.04f, 0.86f);
             // Un punto por debajo del blanco: a pleno sol la cal no debe quemarse.
             if (arenTono > 0f) tone = Shade(TonoCasa(p, tone), 0.84f);
+            if (p.Ficha != null && p.Ficha.Tone != null) tone = TonoFicha(p.Ficha.Tone);
             if (p.Style == "campanario")
             {
                 PuebloCampanario(p, ring, low, eaves, tone);
@@ -853,7 +856,7 @@ namespace Frente.Game
                 from = Mathf.Min(from, Vector2.Dot(v, across));
                 to = Mathf.Max(to, Vector2.Dot(v, across));
             }
-            float middle = (from + to) / 2f, half = Mathf.Max(0.5f, (to - from) / 2f), rise = Mathf.Min(half * 0.34f, 3f);
+            float middle = (from + to) / 2f, half = Mathf.Max(0.5f, (to - from) / 2f), rise = Mathf.Min(half * (p.Ficha == null ? 0.34f : (float)p.Ficha.Pitch), 3f);
             System.Func<Vector2, float> top = v => eaves + rise * (1f - Mathf.Abs(Vector2.Dot(v, across) - middle) / half);
             // La iglesia: nave central más pina y naves laterales tendidas.
             bool church = arenTono > 0f && p.Style == "silleria" && p.Hollow;
@@ -1601,19 +1604,31 @@ namespace Frente.Game
             }
             if (p.Style == "almagre") trim = new Color(0.27f, 0.32f, 0.62f);
             if (p.Style == "cochera") wood = new Color(0.2f, 0.42f, 0.24f);
-            int columns = Mathf.Max(1, Mathf.FloorToInt((length - 0.6f) / 2.7f));
+            // Medidas del tipo de casa; sin ficha, las de siempre.
+            Ficha tipo = p.Ficha;
+            float paso = 2.7f, medio = 0.45f, alto = 1.2f, bajo = 3.3f, piso = 2.9f;
+            if (tipo != null)
+            {
+                paso = (float)tipo.Spacing;
+                medio = (float)tipo.WindowWidth / 2f;
+                alto = (float)tipo.WindowHeight;
+                bajo = (float)tipo.GroundFloor;
+                piso = (float)tipo.Floor;
+                if (tipo.Trim != null) trim = TonoFicha(tipo.Trim);
+            }
+            int columns = Mathf.Max(1, Mathf.FloorToInt((length - 0.6f) / paso));
             int frame = p.Style == "almagre" ? 0 : 3;
             // Balcón corrido en el primer piso de algunas casas.
-            bool wide = front && columns > 1 && length < 14f && dice.NextDouble() < 0.28;
+            bool wide = front && columns > 1 && length < 14f && dice.NextDouble() < 0.28 && (tipo == null || tipo.Balconies != 0.0);
             int opened = 0;
-            int floors = Mathf.Max(1, Mathf.RoundToInt((eaves - high - 3.3f) / 2.9f) + 1);
+            int floors = Mathf.Max(1, Mathf.RoundToInt((eaves - high - bajo) / piso) + 1);
             for (int column = 0; column < columns; column++)
             {
                 float c = length * (column + 0.5f) / columns;
                 if (!Outdoors(world, p, side, c)) continue;
                 for (int floor = 0; floor < floors; floor++)
                 {
-                    float level = floor == 0 ? high : high + 3.3f + 2.9f * (floor - 1);
+                    float level = floor == 0 ? high : high + bajo + piso * (floor - 1);
                     if (floor == 0)
                     {
                         if (p.Kind == "pasadizo" || (p.Arcade && side == p.DoorEdge) || (p.Hollow && side == p.DoorEdge && Mathf.Abs(c - (float)p.DoorOffset) < 1.9f)) continue;
@@ -1662,23 +1677,24 @@ namespace Frente.Game
                         continue;
                     }
                     if (dice.NextDouble() < 0.12 || level + 2.3f > eaves) continue;
-                    bool balcony = front && (floor == 1 && wide || dice.NextDouble() < (floor == 1 ? 0.62 : 0.4));
-                    float from = level + (balcony ? 0.05f : 0.95f), to = level + 2.15f;
-                    window(c, 0.45f, from, to, 0.16f, frame, frame == 0 ? trim : trim * 1.5f);
-                    if (arenTono > 0f && Propio(p.X0 + c * 1.9, p.Y1 + floor * 7.7) < 0.62f) Persiana(origin + u * c, u, outward, 0.45f, from, to, p);
-                    else if (dice.NextDouble() < 0.6)
+                    bool balcony = front && (floor == 1 && wide || dice.NextDouble() < (tipo != null && tipo.Balconies >= 0.0 ? tipo.Balconies : floor == 1 ? 0.62 : 0.4));
+                    float to = level + Mathf.Max(2.15f, 0.8f + alto), from = balcony ? level + 0.05f : tipo == null ? level + 0.95f : to - alto;
+                    if (tipo != null && to + 0.25f > eaves) continue;
+                    window(c, medio, from, to, 0.16f, frame, frame == 0 ? trim : trim * 1.5f);
+                    if (arenTono > 0f && Propio(p.X0 + c * 1.9, p.Y1 + floor * 7.7) < 0.62f && (tipo == null || tipo.Shutters < 0.0)) Persiana(origin + u * c, u, outward, medio, from, to, p);
+                    else if (dice.NextDouble() < (tipo != null && tipo.Shutters >= 0.0 ? tipo.Shutters : 0.6))
                     {
                         // Contraventanas abiertas contra el muro o, a la hora de la siesta, casi cerradas.
                         bool shut = dice.NextDouble() < 0.3;
                         foreach (float e in new[] { -1f, 1f })
                         {
-                            float x = shut ? c + e * 0.235f : c + e * (0.45f + 0.16f + 0.23f);
+                            float x = shut ? c + e * (medio / 2f + 0.01f) : c + e * (medio + 0.16f + 0.23f);
                             if (x < 0.25f || x > length - 0.25f) continue;
                             Vector3 leafAt = origin + u * x + outward * (shut ? -0.07f : 0.055f);
-                            obra.Box(8, leafAt, u, outward, 0.43f, 0.045f, from + 0.02f, to - 0.02f, Shade(wood, 2.1f));
+                            obra.Box(8, leafAt, u, outward, medio - 0.02f, 0.045f, from + 0.02f, to - 0.02f, Shade(wood, 2.1f));
                             obra.Fino = true;
                             // Lamas: cada una, una tabla inclinada.
-                            Vector3 slat = u * 0.165f, face = leafAt + outward * 0.024f;
+                            Vector3 slat = u * (medio / 2f - 0.06f), face = leafAt + outward * 0.024f;
                             for (float y = from + 0.12f; y < to - 0.15f; y += 0.1f) obra.Quad(8, face - slat + outward * 0.022f + Vector3.up * y, face + slat + outward * 0.022f + Vector3.up * y, face + slat + Vector3.up * (y + 0.09f), face - slat + Vector3.up * (y + 0.09f), outward + Vector3.up * 0.3f, Shade(wood, 2.6f));
                             obra.Fino = false;
                         }
@@ -1688,7 +1704,7 @@ namespace Frente.Game
                     else Balcon(origin + u * c, u, outward, 1.7f, level);
                 }
             }
-            if (opened > 0) Balcon(origin + u * (length / 2f), u, outward, length - length / columns + 1.5f, high + 3.3f);
+            if (opened > 0) Balcon(origin + u * (length / 2f), u, outward, length - length / columns + 1.5f, high + bajo);
             if (arenTono > 0f && p.Kind == "solar" && !p.Arcade) Pegados(world, p, s, side, front, origin, u, outward, length, high, eaves);
         }
 

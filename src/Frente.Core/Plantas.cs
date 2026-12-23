@@ -32,6 +32,8 @@ namespace Frente.Core
         /// <summary>Remate de los arcos, que solo cambia el dibujo: "" medio punto, "apuntado" o "dintel" (viga recta).</summary>
         public string Shape = "";
         public static readonly string[] Shapes = { "apuntado", "dintel" };
+        /// <summary>Medidas propias del tipo de casa ('ficha' del escenario), que solo cambian el dibujo; null con las de siempre.</summary>
+        public Ficha Ficha;
         public readonly double X0, Y0, X1, Y1;
 
         public Planta(string style, double eaves, double[] points, int front, int arches, double depth) : this("soportal", style, eaves, points, front, 0.0)

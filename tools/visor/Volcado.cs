@@ -18,7 +18,7 @@ public static class Volcado
     private static string N(float v) { return v.ToString("0.#####", CultureInfo.InvariantCulture); }
     private static string C(Color c) { return "[" + N(c.r) + "," + N(c.g) + "," + N(c.b) + "]"; }
 
-    /// <summary>Uso: Visor escenario carpetaDeSalida nombre:x,y,altura,rumbo,cabeceo[,campo] ... con x, y en metros del núcleo y rumbo 0 al norte.</summary>
+    /// <summary>Uso: Visor escenario carpetaDeSalida nombre:x,y,altura,rumbo,cabeceo[,campo] | nombre:casaN | nombre:plantaN ... con x, y en metros del núcleo y rumbo 0 al norte.</summary>
     public static int Main(string[] args)
     {
         string root = AppContext.BaseDirectory;
@@ -38,7 +38,13 @@ public static class Volcado
         typeof(BattlefieldView).GetMethod("Sky", All).Invoke(view, null);
         Console.WriteLine("escenario " + clock.ElapsedMilliseconds + " ms");
         clock.Restart();
-        if (scenario.MapName == "Pueblo Mediterráneo") Mediterraneo(session, view, scenario);
+        bool real = scenario.MapName != "Pueblo Mediterráneo";
+        if (real)
+        {
+            typeof(GameSession).GetProperty("Sim", All).SetValue(session, scenario.Start());
+            world = session.Sim.World;
+        }
+        if (!real) Mediterraneo(session, view, scenario);
         else typeof(BattlefieldView).GetMethod("PuebloReal", All).Invoke(view, new object[] { world });
         Console.WriteLine("mallas " + clock.ElapsedMilliseconds + " ms");
         Dictionary<string, long> count = new Dictionary<string, long>();
@@ -69,6 +75,20 @@ public static class Volcado
                 named[1] = string.Format(CultureInfo.InvariantCulture, "{0},{1},1.7,{2},6,85", door[0], door[1], Math.Atan2(back[0] - door[0], door[1] - back[1]) * 180 / Math.PI);
                 Console.WriteLine(named[0] + " " + q.Style + " " + named[1]);
             }
+            // «nombre:planta7»: la séptima planta vista desde fuera, de frente a su puerta o a su lado más largo.
+            if (named[1].StartsWith("planta"))
+            {
+                Planta q = world.Plantas[int.Parse(named[1].Substring(6))];
+                int side = q.DoorEdge;
+                for (int k = 0; k < q.Sides && q.DoorEdge < 0; k++) if (side < 0 || q.Side(k)[4] > q.Side(side)[4]) side = k;
+                double[] s = q.Side(side);
+                double far = Math.Max(q.Eaves, s[4]) * 0.95 + 4.0, turn = 0.45;
+                double nx = s[3] * Math.Cos(turn) + s[2] * Math.Sin(turn), ny = -s[2] * Math.Cos(turn) + s[3] * Math.Sin(turn);
+                double mx = s[0] + s[2] * s[4] / 2, my = s[1] + s[3] * s[4] / 2, x = mx + nx * far, y = my + ny * far;
+                double ground = world.Ground(x, y), aim = world.Ground(mx, my) + q.Eaves * 0.5;
+                named[1] = string.Format(CultureInfo.InvariantCulture, "{0},{1},2.2,{2},{3},62", x, y, Math.Atan2(mx - x, y - my) * 180 / Math.PI, -Math.Atan2(aim - ground - 2.2, far) * 180 / Math.PI);
+                Console.WriteLine(named[0] + " " + q.Kind + " " + q.Style + " " + named[1]);
+            }
             float[] v = Array.ConvertAll(named[1].Split(','), s => float.Parse(s, CultureInfo.InvariantCulture));
             Vector3 at = new Vector3(v[0], (float)world.Ground(v[0], v[1]) + v[2], (float)world.Height - v[1]);
             eye.transform.position = at;
@@ -76,7 +96,7 @@ public static class Volcado
             for (int k = 0; k < 60; k++)
             {
                 UnityEngine.Graphics.Tiradas.Clear();
-                if (session.Sim == null) plants.Invoke(view, null);
+                if (real) plants.Invoke(view, null);
             }
             Escribe(Path.Combine(args[1], named[0]), view, drawn, at, v[3], v[4], v.Length > 5 ? v[5] : 65f);
         }
