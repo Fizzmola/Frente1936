@@ -28,6 +28,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from retoques_aren import retoca
+
 ANCHO, ALTO = 1130, 890      # del monte de poniente a la N-230
 DX, DY = 205, 200            # del origen de los datos a la esquina noroeste del mapa
 PASO = 2                     # rejilla del núcleo
@@ -48,7 +50,9 @@ ESTILOS = [((201, 187), "almagre"), ((207, 191), "almagre"), ((216, 191), "mampo
            ((318, 293), "revoco"), ((312, 297), "ocre"), ((323.5, 287), "blanco"), ((300, 306), "blanco"), ((319, 260), "blanco"), ((311.5, 257), "blanco"), ((331, 262), "blanco"), ((342, 274), "ocre")]
 # Soportales de la Plaza Mayor: punto de dentro, punto medio de la fachada, arcos, fondo y remate.
 SOPORTALES = [((216, 191), (215.5, 193.5), 3, 2.8, "apuntado"), ((218, 201.5), (216.15, 201.4), 1, 2.4, ""),
-              ((222, 197), (219.95, 196.6), 1, 2.8, ""), ((195.5, 207), (195.75, 207.15), 3, 2.2, "dintel")]
+              ((222, 197), (219.95, 196.6), 1, 2.8, ""), ((195.5, 207), (195.75, 207.15), 3, 2.2, "dintel"),
+              # Bajos abiertos de las casas blancas del fondo de la Plaza de la Iglesia. Número de arcos, supuesto.
+              ((319, 260), (316.4, 263), 3, 2.4, ""), ((331, 262), (328.25, 267.6), 2, 2.4, "")]
 # Dos parcelas de 2,6 m de fachada con un arco común: van en una pieza para que el arco se pueda cruzar.
 FUNDIDAS = [((222, 194.6), None), ((222, 197), [(220.2, 194), (221.6, 194.2), (223.3, 193.8), (231.6, 193.9), (231.3, 197.2), (226.9, 196.9), (226.8, 199.2), (219.7, 199.2)])]
 # Casas que cruzan la calle por encima. El Catastro rotula «PJE+II» (pasaje y dos plantas) en las dos primeras;
@@ -1170,7 +1174,7 @@ def main():
     aviso = "# Generado por tools/escenario_aren_real.py: no editar a mano.\n" + creditos
     with open(DESTINO / "aren_real_relieve.inc", "w", encoding="utf8", newline="\n") as o:
         o.write(aviso + f"# Cotas en decímetros cada {PASO} m sobre el punto más bajo ({cero + d['origen']['alt']:.1f} m), de norte a sur.\n")
-        for fila in np.rint(suelo * 10).astype(int):
+        for fila in retoca([list(map(int, f)) for f in np.rint(suelo * 10).astype(int)]):
             o.write("cotas " + " ".join(map(str, fila)) + "\n")
         o.write("# Firme cada metro: 0 tierra, 1 empedrado, 2 camino.\n")
         for fila in firme:

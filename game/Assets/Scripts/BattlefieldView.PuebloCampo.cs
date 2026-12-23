@@ -720,7 +720,7 @@ namespace Frente.Game
                     if (luck > 0.03f || world.Paving[(int)y * w + (int)x] > 2) continue;
                     size *= 0.4f;
                 }
-                if (world.Collides(x, y) || EnCasa(casasCerca, x, y) || EnSurcos(surcosCerca, x, y)) continue;
+                if (EnEscalinata(x, z) || world.Collides(x, y) || EnCasa(casasCerca, x, y) || EnSurcos(surcosCerca, x, y)) continue;
                 bool dry = luck * 1.4f + patch * 0.5f + (kind == 2 ? 0.4f : 0f) > 0.72f;
                 Vector3 foot = new Vector3(x, (float)world.Ground(x, y), z);
                 float sx = (float)(world.Ground(x + 0.5, y) - world.Ground(x - 0.5, y)), sy = (float)(world.Ground(x, y + 0.5) - world.Ground(x, y - 0.5));

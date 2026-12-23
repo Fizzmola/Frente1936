@@ -142,5 +142,11 @@ Petición del usuario: iglesia más parecida a la real y revisar las casas.
 - **Puerta de la iglesia:** estaba descentrada; ahora queda a eje con el frontón (`4@9.9`). Altar y bancos se han movido con ella; hay dos bancos menos junto a la torre.
 - **Casas:** en la Plaza Mayor, una ocre y otra blanca con el bajo ocre; en la de la Iglesia, hilera enlucida, casas blancas al fondo y una amarilla. La piedra varía ahora del gris rosado al dorado. El reparto es aproximado, y en 1936 los colores no tienen fuente.
 - **Cambios de escenario:** hechos a mano en `aren_real_casco.inc` y anotados en `tools/escenario_aren_real.py`, que **no se ha vuelto a ejecutar** (falta numpy en este PC).
-- **Pendiente:** la escalinata de la iglesia (exige cambiar el relieve) y los soportales de las casas blancas del fondo de la plaza.
+- **Escalinata y soportales:** hechos después; ver la sección siguiente.
 - **Comprobado:** 157 pruebas dirigidas, 8 de Python, CompileCheck y Unity 6000.7.1f1 sin errores. Sin medir FPS.
+## Escalinata y soportales de la Plaza de la Iglesia (23-12-2026)
+
+- **Escalinata:** la plaza se rebaja hasta 0,7 m ante la puerta (`tools/retoques_aren.py`), sin mover el suelo de la iglesia. Encima se dibujan el rellano y cinco escalones. El núcleo pisa una rampa: los pies pueden no coincidir unos centímetros con cada peldaño.
+- **Soportales:** tres y dos arcos en las casas blancas del fondo, transitables y con pilares que cubren. En las fotos se ven los bajos abiertos, pero **el número de arcos y su forma son supuestos**. Número de peldaños y ancho, estimados a ojo.
+- **Generador:** `escenario_aren_real.py` aplica ya estos cambios, pero no se ha vuelto a ejecutar (falta numpy en este PC).
+- **Comprobado:** 157 pruebas dirigidas con el relieve nuevo, 8 de Python, CompileCheck y Unity 6000.7.1f1 sin errores. Sin medir FPS.

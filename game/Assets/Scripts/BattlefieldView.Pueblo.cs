@@ -415,6 +415,7 @@ namespace Frente.Game
         private void TonoAren(bool aren)
         {
             arenTono = aren ? 1f : 0f;
+            escalera = null;
             for (int i = 0; puebloMaterials != null && i < puebloMaterials.Length; i++)
                 if (puebloMaterials[i] != null)
                 {
@@ -810,6 +811,15 @@ namespace Frente.Game
             {
                 double[] d = p.AtDoor(0.5);
                 sill = low = high = Cota(world, d[0], d[1]);
+            }
+            if (p.Arcade)
+            {
+                // Los arcos se miden desde la franja que se pisa: por detrás la ladera puede subir varios metros.
+                double[] s = p.Side(p.DoorEdge);
+                high = float.MinValue;
+                foreach (double t in new[] { 0.0, 0.5, 1.0 })
+                    foreach (double q in new[] { 0.0, p.Depth })
+                        high = Mathf.Max(high, Cota(world, s[0] + s[2] * s[4] * t - s[3] * q, s[1] + s[3] * s[4] * t + s[2] * q));
             }
             float eaves = low + (float)p.Eaves;
             // La iglesia es de mampostería con esquinas de sillares, como el resto del pueblo.
@@ -1386,8 +1396,48 @@ namespace Frente.Game
             obra.Drum(3, saint, 10, 0.1f, 0.03f, foot + 1.06f, foot + 1.3f, stone, true);
             // Remate en curva hasta la cornisa.
             obra.Drum(3, at + outward * 0.16f, 12, 0.5f, 0.12f, spring + 0.68f, Mathf.Min(band - 0.2f, spring + 1.15f), stone, true);
-            // Losa del umbral.
-            obra.Box(3, at + outward * 0.75f, u, outward, center * 2f + 1.3f, 1.5f, ground - 0.8f, ground + 0.05f, new Color(0.86f, 0.78f, 0.72f));
+        }
+
+        /// <summary>Escalinata levantada en este mapa: eje, dirección y hacia fuera. Null si no hay.</summary>
+        private Vector3[] escalera;
+
+        /// <summary>Entre los peldaños no nace hierba.</summary>
+        private bool EnEscalinata(float x, float z)
+        {
+            if (escalera == null) return false;
+            Vector3 q = new Vector3(x - escalera[0].x, 0f, z - escalera[0].z);
+            float away = Vector3.Dot(q, escalera[2]);
+            return away > -1f && away < 5f && Mathf.Abs(Vector3.Dot(q, escalera[1])) < 4.8f;
+        }
+
+        /// <summary>
+        /// Rellano y cinco peldaños rojizos ante la iglesia. Se apoyan en el relieve de tools/retoques_aren.py, que es lo que
+        /// se pisa; por los lados se hunden en la cuesta de la plaza.
+        /// </summary>
+        private void Escalinata(World world, Vector3 at, Vector3 u, Vector3 outward, float ground)
+        {
+            const float landing = 2.3f, tread = 0.52f, wide = 8.6f;
+            const int steps = 5;
+            Color brick = new Color(0.98f, 0.98f, 0.96f), edge = new Color(0.6f, 0.47f, 0.4f);
+            escalera = new[] { at, u, outward };
+            float above = ground + 0.07f, north = obra.P(0, 0, 0f).z;
+            for (int k = 0; k < steps; k++)
+            {
+                float from = k == 0 ? 0f : landing + tread * (k - 1), to = landing + tread * k, level = ground + 0.07f - 0.7f * k / steps;
+                // Nunca por debajo del terreno, que va de dos en dos metros.
+                if (k > 0)
+                    for (float x = -wide / 2f; x <= wide / 2f; x += wide / 16f)
+                        foreach (float d in new[] { from, (from + to) / 2f, to })
+                        {
+                            Vector3 q = at + u * x + outward * d;
+                            level = Mathf.Max(level, Cota(world, q.x, north - q.z) + 0.07f);
+                        }
+                above = level = Mathf.Min(level, above);
+                Vector3 middle = at + outward * ((from + to) / 2f);
+                obra.Box(Ladrillo, middle, u, outward, wide, to - from, ground - 1.6f, level, Shade(brick, 0.92f + 0.12f * Propio(k, 3.1)));
+                // Bordillo de piedra en el canto de cada peldaño.
+                obra.Box(0, at + outward * (to - 0.05f), u, outward, wide + 0.04f, 0.14f, level - 0.05f, level + 0.012f, Shade(edge, 0.94f + 0.1f * Propio(k, 7.7)));
+            }
         }
         /// <summary>Tiesto de barro con geranios.</summary>
         private void Tiesto(Vector3 at, Vector3 u, Vector3 outward, float level, float size)
@@ -1540,6 +1590,7 @@ namespace Frente.Game
                     float band = eaves - CornisaIglesia;
                     window(3.1f, 0.45f, eaves - 1.3f, eaves - 0.2f, 0.26f, Ladrillo, Color.white);
                     Portada(origin + u * door, u, outward, left - door, right - door, high, eaves);
+                    Escalinata(world, origin + u * door, u, outward, high);
                 }
                 return;
             }
