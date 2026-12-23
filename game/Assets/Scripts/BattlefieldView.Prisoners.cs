@@ -136,7 +136,7 @@ namespace Frente.Game
         {
             Camera c = Camera.main;
             if (c == null) return false;
-            Vector3 v = c.WorldToScreenPoint(point);
+            Vector3 v = Reescalado.EnPantalla(c, point);
             return v.z > 0f && v.z < range && v.x > -40f && v.x < Screen.width + 40f && v.y > -40f && v.y < Screen.height + 40f;
         }
 

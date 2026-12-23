@@ -41,6 +41,9 @@ namespace Frente.Game
         public static int Vegetation = 2;
         public static int Detail = 2;
         public static int Particles = 2;
+        /// <summary>0, automática; después, los pasos de Reescalado: 100, 90, 80, 70 y 60 %.</summary>
+        public static int Escala;
+        public static readonly string[] EscalaNames = { "Automática", "100 %", "90 %", "80 %", "70 %", "60 %" };
         public static int Fps;
         public static bool VSync = true;
         /// <summary>Soldados con los modelos y animaciones de Blender; si no, los muñecos de cubos de siempre.</summary>
@@ -119,6 +122,7 @@ namespace Frente.Game
             Vegetation = PlayerPrefs.GetInt("vegetacion", Quality);
             Detail = PlayerPrefs.GetInt("detalle", 2);
             Particles = PlayerPrefs.GetInt("particulas", 2);
+            Escala = PlayerPrefs.GetInt("escala_imagen", 0);
             Fps = PlayerPrefs.GetInt("fps", 0);
             VSync = PlayerPrefs.GetInt("vsync", 1) == 1;
             NewSoldiers = PlayerPrefs.GetInt("soldados_nuevos", 1) == 1;
@@ -164,6 +168,7 @@ namespace Frente.Game
             Vegetation = Mathf.Clamp(Vegetation, 0, QualityNames.Length - 1);
             Detail = Mathf.Clamp(Detail, 0, QualityNames.Length - 1);
             Particles = Mathf.Clamp(Particles, 0, QualityNames.Length - 1);
+            Escala = Mathf.Clamp(Escala, 0, EscalaNames.Length - 1);
             DrawDistance = Mathf.Clamp(DrawDistance, 250f, 1500f);
             Fov = Mathf.Clamp(Fov, 60f, 100f);
             Sensitivity = Mathf.Clamp(Sensitivity, 0.1f, 4f);
@@ -202,6 +207,7 @@ namespace Frente.Game
             PlayerPrefs.SetInt("vegetacion", Vegetation);
             PlayerPrefs.SetInt("detalle", Detail);
             PlayerPrefs.SetInt("particulas", Particles);
+            PlayerPrefs.SetInt("escala_imagen", Escala);
             PlayerPrefs.SetInt("fps", Fps);
             PlayerPrefs.SetInt("vsync", VSync ? 1 : 0);
             PlayerPrefs.SetInt("soldados_nuevos", NewSoldiers ? 1 : 0);

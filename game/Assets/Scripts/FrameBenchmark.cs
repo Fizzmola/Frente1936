@@ -18,7 +18,7 @@ namespace Frente.Game
     /// Si no, observa la batalla desde una cámara fija; 15 s de calentamiento no se cuentan.
     /// Con -capturas DIR guarda capturas de pantalla (seis, o una por punto del recorrido).
     /// Con -calidad 0..3 y -sombras 0..2 cambia los gráficos solo durante la medida. -apagar quita partes para saber
-    /// cuánto cuesta cada una: sombras, acabado, plantas, soldados, pueblo (separadas por comas).
+    /// cuánto cuesta cada una (-escala 0..5 fija la resolución interna; 0, automática): sombras, acabado, plantas, soldados, pueblo (separadas por comas).
     /// Junto al CSV deja un .txt con el resumen y qué limita: procesador, gráfica, simulación o paradas.
     /// </summary>
     [DefaultExecutionOrder(-30000)]
@@ -59,6 +59,8 @@ namespace Frente.Game
         private string off = "";
         private int quality = -1;
         private int shadows = -1;
+        /// <summary>A resolución completa si no se pide otra cosa: en automático no se podrían comparar dos medidas.</summary>
+        private int escala = 1;
         private int shots;
         private int stop = -1;
         private float settle;
@@ -90,12 +92,14 @@ namespace Frente.Game
                 if (args[i] == "-capturas") captures = args[i + 1];
                 if (args[i] == "-apagar") off = args[i + 1];
                 if (args[i] == "-calidad") int.TryParse(args[i + 1], out quality);
+                if (args[i] == "-escala") int.TryParse(args[i + 1], out escala);
                 if (args[i] == "-sombras") int.TryParse(args[i + 1], out shadows);
                 if (args[i] == "-seed") validSeed = long.TryParse(args[i + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out seed);
             }
             // Antes de que se construya el mapa: los materiales miran la calidad al crearse. No se guarda.
             if (quality >= 0) Prefs.Preset(quality);
             if (shadows >= 0) Prefs.Shadows = shadows;
+            Prefs.Escala = Mathf.Clamp(escala, 0, Prefs.EscalaNames.Length - 1);
         }
 
         private bool Apagado(string part) { return Array.IndexOf(off.Split(','), part) >= 0; }

@@ -19,7 +19,7 @@ Shader "Frente1936/Terreno"
         Tags { "RenderType"="Opaque" }
         LOD 200
         CGPROGRAM
-        #pragma surface surf Suelo finalcolor:sale addshadow noambient nolightmap exclude_path:deferred exclude_path:prepass nofog
+        #pragma surface surf Suelo finalcolor:sale noambient nolightmap exclude_path:deferred exclude_path:prepass nofog
         #pragma target 3.0
         #include "Luz.cginc"
         sampler2D _MainTex, _PastoN, _Tierra, _TierraN, _Roca, _RocaN, _Lejos, _Ruido;

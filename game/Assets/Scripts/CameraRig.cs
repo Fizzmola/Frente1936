@@ -71,6 +71,7 @@ namespace Frente.Game
                 holder.AddComponent<AudioListener>();
             }
             Acabado.Poner(cam);
+            Reescalado.Poner(cam);
             cam.fieldOfView = Prefs.Fov;
             cam.nearClipPlane = 0.03f;
             cam.farClipPlane = Prefs.DrawDistance + 150f;
@@ -302,7 +303,7 @@ namespace Frente.Game
         /// <summary>Punto de la pantalla, con el origen arriba; z negativa si queda detrás.</summary>
         public Vector3 OnScreen(Vector3 point)
         {
-            Vector3 p = cam.WorldToScreenPoint(point);
+            Vector3 p = Reescalado.EnPantalla(cam, point);
             return new Vector3(p.x, Screen.height - p.y, p.z);
         }
 

@@ -21,7 +21,7 @@ Shader "Frente1936/Muro"
         Tags { "RenderType"="Opaque" }
         LOD 200
         CGPROGRAM
-        #pragma surface surf Muro vertex:vert finalcolor:sale addshadow noambient nolightmap exclude_path:deferred exclude_path:prepass nofog
+        #pragma surface surf Muro vertex:vert finalcolor:sale noambient nolightmap exclude_path:deferred exclude_path:prepass nofog
         #pragma target 3.0
         #include "Luz.cginc"
         sampler2D _MainTex, _Normales, _Mapas, _Ruido;

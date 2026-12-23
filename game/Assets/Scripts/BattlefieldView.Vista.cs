@@ -1,0 +1,152 @@
+using System.Collections.Generic;
+using Frente.Core;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Frente.Game
+{
+    /// <summary>Lo que las casas tapan no se manda a la gráfica (sus sombras sí), y las mallas del pueblo van empaquetadas.</summary>
+    public sealed partial class BattlefieldView
+    {
+        private sealed class Pieza
+        {
+            public MeshRenderer Dibujo;
+            public Bounds Caja;
+            public bool Sombra, Tapada;
+        }
+
+        /// <summary>Solo para comparar imágenes: con false se dibuja también lo tapado.</summary>
+        public static bool Tapar = true;
+        public static int Tapadas;
+
+        private readonly List<Pieza> piezas = new List<Pieza>();
+        private readonly Horizonte horizonte = new Horizonte();
+        private Vector3 haciaSombra;
+        private bool tapando;
+        private int vista;
+
+        private void OnEnable() { Camera.onPreCull += AntesDeVer; }
+
+        private void OnDisable() { Camera.onPreCull -= AntesDeVer; }
+
+        private void PreparaVista(World world)
+        {
+            piezas.Clear();
+            horizonte.Limpia();
+            tapando = false;
+            foreach (Planta p in world.Plantas)
+            {
+                // Solo casas macizas: por una puerta, un arco o un pasadizo se ve el otro lado.
+                if (p.Kind != "solar" || p.DoorEdge >= 0 || p.Arcade || p.Style == "campanario" || p.Style == "corral") continue;
+                float low = float.MaxValue;
+                for (int i = 0; i < p.Sides; i++) low = Mathf.Min(low, Cota(world, p.Points[i * 2], p.Points[i * 2 + 1]));
+                for (int i = 0; i < p.Sides; i++)
+                {
+                    int j = (i + 1) % p.Sides;
+                    horizonte.Pon(obra.P(p.Points[i * 2], p.Points[i * 2 + 1], 0f), obra.P(p.Points[j * 2], p.Points[j * 2 + 1], 0f), low + (float)p.Eaves);
+                }
+            }
+            Vector3 rayo = sun.transform.forward;
+            haciaSombra = new Vector3(rayo.x, 0f, rayo.z) / Mathf.Max(0.2f, -rayo.y);
+        }
+
+        private void Apunta(MeshRenderer drawn)
+        {
+            piezas.Add(new Pieza { Dibujo = drawn, Caja = drawn.bounds, Sombra = drawn.shadowCastingMode != ShadowCastingMode.Off });
+        }
+
+        private void AntesDeVer(Camera c)
+        {
+            if (piezas.Count == 0 || c.cullingMask == 0) return;
+            bool vale = Tapar && c == Camera.main && !horizonte.Vacio;
+            if (!vale && !tapando) return;
+            if (vale)
+            {
+                horizonte.Mira(c.transform.position);
+                if (tapando && vista == horizonte.Vuelta) return;
+                vista = horizonte.Vuelta;
+            }
+            tapando = vale;
+            Tapadas = 0;
+            foreach (Pieza p in piezas)
+            {
+                if (p.Dibujo == null) continue;
+                bool hide = vale && horizonte.Tapa(p.Caja);
+                if (hide) Tapadas++;
+                if (hide == p.Tapada) continue;
+                p.Tapada = hide;
+                if (p.Sombra) p.Dibujo.shadowCastingMode = hide ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
+                else p.Dibujo.forceRenderingOff = hide;
+            }
+        }
+
+        /// <summary>Ni la planta ni la sombra que echa en el suelo asoman por detrás de las casas.</summary>
+        private bool PlantaTapada(Bounds caja, bool sombra)
+        {
+            if (!Tapar || horizonte.Vacio) return false;
+            if (sombra)
+            {
+                Vector3 corre = haciaSombra * (caja.size.y + 1f);
+                Vector3 min = caja.min, max = caja.max;
+                caja.Encapsulate(min + corre);
+                caja.Encapsulate(max + corre);
+            }
+            return horizonte.Tapa(caja);
+        }
+
+        // ---- mallas ------------------------------------------------------------
+
+        private struct Sitio3 { public Vector3 P; public short Nx, Ny, Nz, Nw; }
+
+        private struct Aspecto { public sbyte Tx, Ty, Tz, Tw; public Color32 C; public Vector2 Uv; public ushort Mx, My; }
+
+        private static readonly VertexAttributeDescriptor[] Reparto =
+        {
+            new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3, 0),
+            new VertexAttributeDescriptor(VertexAttribute.Normal, VertexAttributeFormat.SNorm16, 4, 0),
+            new VertexAttributeDescriptor(VertexAttribute.Tangent, VertexAttributeFormat.SNorm8, 4, 1),
+            new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4, 1),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2, 1),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float16, 2, 1)
+        };
+
+        /// <summary>
+        /// 40 octetos por vértice en vez de 72, y la posición aparte: el paso de profundidad y los de sombra, que
+        /// dibujan lo mismo otra vez, leen solo 20.
+        /// </summary>
+        private static Mesh Empaqueta(string name, List<Vector3> v, List<Vector3> n, List<Vector4> g, List<Color> c, float tono, List<Vector2> uv, List<Vector2> m, List<int> t)
+        {
+            Sitio3[] a = new Sitio3[v.Count];
+            Aspecto[] b = new Aspecto[v.Count];
+            for (int i = 0; i < a.Length; i++)
+            {
+                Vector3 e = n[i];
+                a[i] = new Sitio3 { P = v[i], Nx = Corto(e.x), Ny = Corto(e.y), Nz = Corto(e.z) };
+                Vector4 s = g != null ? g[i] : new Vector4(1f, 0f, 0f, -1f);
+                Color k = c[i];
+                b[i] = new Aspecto
+                {
+                    Tx = Mini(s.x), Ty = Mini(s.y), Tz = Mini(s.z), Tw = Mini(s.w),
+                    C = new Color32(Octeto(k.r * tono), Octeto(k.g * tono), Octeto(k.b * tono), Octeto(k.a)),
+                    Uv = uv != null && uv.Count > 0 ? uv[i] : Vector2.zero,
+                    Mx = Mathf.FloatToHalf(m != null ? m[i].x : 9f), My = Mathf.FloatToHalf(m != null ? m[i].y : 9f)
+                };
+            }
+            Mesh mesh = new Mesh { name = name };
+            mesh.indexFormat = v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
+            mesh.SetVertexBufferParams(v.Count, Reparto);
+            mesh.SetVertexBufferData(a, 0, 0, a.Length, 0);
+            mesh.SetVertexBufferData(b, 0, 0, b.Length, 1);
+            mesh.triangles = t.ToArray();
+            mesh.RecalculateBounds();
+            mesh.UploadMeshData(true);
+            return mesh;
+        }
+
+        private static short Corto(float x) { return (short)Mathf.RoundToInt(Mathf.Clamp(x, -1f, 1f) * 32767f); }
+
+        private static sbyte Mini(float x) { return (sbyte)Mathf.RoundToInt(Mathf.Clamp(x, -1f, 1f) * 127f); }
+
+        private static byte Octeto(float x) { return (byte)Mathf.RoundToInt(Mathf.Clamp01(x) * 255f); }
+    }
+}

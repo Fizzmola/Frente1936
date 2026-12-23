@@ -16,7 +16,7 @@ namespace Frente.Game
             if (campoMaterial != null) return campoMaterial;
             Shader shader = Resources.Load<Shader>("Grafica/Terreno");
             if (shader == null) return PuebloMaterial(10);
-            campoMaterial = new Material(shader) { name = "Pueblo campo" };
+            campoMaterial = new Material(shader) { name = "Pueblo campo", renderQueue = 2030 };
             campoMaterial.SetFloat("_Aren", arenTono);
             campoMaterial.SetFloat("_Detalle", Prefs.Quality >= 2 ? 1f : 0f);
             campoMaterial.mainTexture = Resources.Load<Texture2D>("Foto/pasto");
@@ -60,24 +60,9 @@ namespace Frente.Game
             public readonly List<Vector2> Uv = new List<Vector2>();
             public readonly List<int> T = new List<int>();
 
-            public Mesh Malla(string name, bool tangents)
+            public Mesh Malla(string name)
             {
-                Mesh mesh = new Mesh { name = name };
-                mesh.indexFormat = V.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
-                mesh.vertices = V.ToArray();
-                mesh.normals = N.ToArray();
-                mesh.colors = C.ToArray();
-                if (Uv.Count > 0) mesh.uv = Uv.ToArray();
-                if (tangents)
-                {
-                    Vector4[] t = new Vector4[V.Count];
-                    for (int i = 0; i < t.Length; i++) t[i] = new Vector4(1f, 0f, 0f, -1f);
-                    mesh.tangents = t;
-                }
-                mesh.triangles = T.ToArray();
-                mesh.RecalculateBounds();
-                mesh.UploadMeshData(true);
-                return mesh;
+                return Empaqueta(name, V, N, null, C, 1f, Uv, null, T);
             }
         }
 
@@ -86,10 +71,11 @@ namespace Frente.Game
             if (p.T.Count == 0) return;
             GameObject holder = new GameObject("Pueblo: campo");
             holder.transform.SetParent(root.transform, false);
-            holder.AddComponent<MeshFilter>().sharedMesh = p.Malla("Campo", true);
+            holder.AddComponent<MeshFilter>().sharedMesh = p.Malla("Campo");
             MeshRenderer drawn = holder.AddComponent<MeshRenderer>();
             drawn.sharedMaterial = CampoMaterial();
             drawn.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Apunta(drawn);
         }
 
         /// <summary>Suelo jugable: cada metro donde hay calles o casas y cada 2 m en el campo, que es la rejilla del núcleo.</summary>
@@ -325,7 +311,7 @@ namespace Frente.Game
                     foreach (int c in new[] { 0, 1, 2, 0, 2, 3 }) leaf.T.Add(n + c);
                 }
             }
-            leaves = leaf.Malla("Hojas", false);
+            leaves = leaf.Malla("Hojas");
             wood = null;
             if (kind == 3) return;
             int sides = level == 0 ? 8 : level == 1 ? 5 : 3;
@@ -341,7 +327,7 @@ namespace Frente.Game
                 Vector3 from = Vector3.Lerp(top, heart, k % 3 * 0.35f);
                 Rama(bark, from, heart + new Vector3(Mathf.Cos(a) * size.x * 0.6f, Next(dice, -0.2f, 0.5f) * size.y, Mathf.Sin(a) * size.z * 0.6f), thick * 0.5f, thick * 0.1f, Mathf.Max(3, sides - 3));
             }
-            wood = bark.Malla("Tronco", true);
+            wood = bark.Malla("Tronco");
         }
 
         private static void Rama(Lienzo p, Vector3 a, Vector3 b, float r0, float r1, int sides)
@@ -383,7 +369,7 @@ namespace Frente.Game
                 }
                 foreach (int c in new[] { 0, 1, 2, 0, 2, 3 }) p.T.Add(n + c);
             }
-            return p.Malla("Mata", false);
+            return p.Malla("Mata");
         }
 
         private void Planta1(World world, double[] t, int seed)
@@ -461,13 +447,14 @@ namespace Frente.Game
                 for (int i = 0; i < tandas.Length; i++) tandas[i] = new Tanda();
             }
             Vector3 eye = cam.transform.position;
+            horizonte.Mira(eye);
             GeometryUtility.CalculateFrustumPlanes(cam, mirada);
             float near = Prefs.Vegetation <= 0 ? 16f : Prefs.Vegetation == 1 ? 26f : Prefs.Vegetation == 2 ? 38f : 55f, middle = near * 3.2f, reach = ViewDistance;
             if (bloques == null) AgrupaBosque();
             foreach (Bloque b in bloques)
             {
                 float close = Mathf.Sqrt(b.Caja.SqrDistance(eye));
-                if (close > reach || close > 45f && !GeometryUtility.TestPlanesAABB(mirada, b.Caja)) continue;
+                if (close > reach || close > 45f && !GeometryUtility.TestPlanesAABB(mirada, b.Caja) || PlantaTapada(b.Caja, close < middle)) continue;
                 // Entero en el último nivel y dentro de lo que se ve: mismas plantas, sin preguntar una por una.
                 if (close >= middle && (b.Caja.center - eye).magnitude + b.Caja.extents.magnitude <= reach) BloqueLejano(b, eye, close, middle * 2.2f);
                 else foreach (Parcela cell in b.Celdas) DibujaParcela(cell, eye, near, middle, reach);
@@ -510,7 +497,7 @@ namespace Frente.Game
         {
             float away = Mathf.Sqrt(cell.Caja.SqrDistance(eye));
             // Lo cercano se dibuja aunque quede detrás: su sombra sí se ve.
-            if (away > reach || away > 45f && !GeometryUtility.TestPlanesAABB(mirada, cell.Caja)) return;
+            if (away > reach || away > 45f && !GeometryUtility.TestPlanesAABB(mirada, cell.Caja) || PlantaTapada(cell.Caja, away < middle)) return;
             for (int i = 0; i < cell.Tipo.Count; i++)
             {
                 float d = (cell.Pie[i] - eye).magnitude;
@@ -571,7 +558,7 @@ namespace Frente.Game
                                 praderaOrden.RemoveAt(0);
                             }
                         }
-                        if (!GeometryUtility.TestPlanesAABB(mirada, tufts.Caja)) continue;
+                        if (!GeometryUtility.TestPlanesAABB(mirada, tufts.Caja) || PlantaTapada(tufts.Caja, false)) continue;
                         for (int k = 0; k < 4; k++)
                         {
                             Matrix4x4[] sites = tufts.Matas[k];

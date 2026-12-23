@@ -15,7 +15,7 @@ namespace Frente.Game
         private const float PuebloDoorHeight = 2.25f;
         private const float PuebloCeiling = 2.9f;
         /// <summary>Lado de cada trozo de pueblo: la cámara descarta los que no ve.</summary>
-        private const float PuebloChunk = 70f;
+        private const float PuebloChunk = 42f, PuebloFino = 35f;
         private static readonly string[] PuebloSurfaces = { "liso", "mamposteria", "sillarejo", "caliza", "cal_blanca", "cal_ocre", "cal_tierra", "teja", "madera", "empedrado", "tierra", "tierra", "asfalto", "cristal", "hojas", "hierba", "paja", "roca", "corteza" };
         private static readonly float[] PuebloTiles = { 1f, 3f, 2.6f, 2.5f, 4f, 4f, 4f, 4.6f, 1.6f, 2.1f, 3f, 3f, 7f, 1f, 1f, 1f, 1.7f, 3.2f, 1f };
         private static readonly float[] PuebloRelieve = { 0f, 1.15f, 1.1f, 1.1f, 1f, 1f, 1f, 1.1f, 1.1f, 1.1f, 1.1f, 1.1f, 0.8f, 0f, 0f, 0f, 1f, 1.5f, 1.2f };
@@ -63,7 +63,7 @@ namespace Frente.Game
 
             private long Key(int m, Vector3 a)
             {
-                float side = Fino ? chunk / 2f : chunk;
+                float side = Fino ? Mathf.Max(PuebloFino, chunk / 2f) : chunk;
                 return (Fino ? m + 100 : m) * 1000000L + (int)((a.x + 2000f) / side) * 1000L + (int)((a.z + 2000f) / side);
             }
 
@@ -275,6 +275,8 @@ namespace Frente.Game
             Material m = shader != null ? new Material(shader) : new Material(Base());
             m.name = "Pueblo " + name;
             m.SetFloat("_Aren", arenTono);
+            // Primero las fachadas y luego los suelos: lo que tapa una casa ya no se colorea.
+            if (index >= 9 && index <= 12) m.renderQueue = 2020;
             m.mainTexture = index == 0 || glass ? Texture2D.whiteTexture : Resources.Load<Texture2D>("Foto/" + name) ?? Resources.Load<Texture2D>("Acabados/" + name);
             m.SetTexture("_Ruido", Resources.Load<Texture2D>("Acabados/ruido"));
             if (!glass)
@@ -304,6 +306,7 @@ namespace Frente.Game
             TonoAren(aren);
             obra = new Obra((float)world.Height, PuebloChunk);
             obra.Suelo = (x, y) => Cota(world, x, y);
+            PreparaVista(world);
             PreparaPlantas(world);
             CampoCerca(world);
             int seed = 0;
@@ -453,20 +456,8 @@ namespace Frente.Game
             foreach (KeyValuePair<long, Trozo> pair in obra.Trozos)
             {
                 Trozo t = Suelda(pair.Value);
-                Mesh mesh = new Mesh { name = "Pueblo" };
-                mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-                mesh.vertices = t.V.ToArray();
-                mesh.uv = t.Uv.ToArray();
-                mesh.uv2 = t.M.ToArray();
                 // El sombreador deshace este 0,8: así caben tonos algo más claros que la textura.
-                Color[] tones = t.C.ToArray();
-                for (int i = 0; i < tones.Length; i++) tones[i] = new Color(tones[i].r * 0.8f, tones[i].g * 0.8f, tones[i].b * 0.8f, tones[i].a);
-                mesh.colors = tones;
-                mesh.triangles = t.T.ToArray();
-                mesh.normals = t.N.ToArray();
-                mesh.tangents = t.G.ToArray();
-                mesh.RecalculateBounds();
-                mesh.UploadMeshData(true);
+                Mesh mesh = Empaqueta("Pueblo", t.V, t.N, t.G, t.C, 0.8f, t.Uv, t.M, t.T);
                 int index = (int)(pair.Key / 1000000L);
                 bool fine = index >= 100;
                 if (fine) index -= 100;
@@ -477,6 +468,7 @@ namespace Frente.Game
                 MeshRenderer drawn = holder.AddComponent<MeshRenderer>();
                 drawn.sharedMaterial = PuebloMaterial(index);
                 if (!shadows || index == 15 || index == 13 || index >= 9 && index <= 12) drawn.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                Apunta(drawn);
             }
         }
 
