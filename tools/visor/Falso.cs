@@ -277,10 +277,10 @@ namespace UnityEngine
             string key = typeof(T).Name + path;
             if (known.TryGetValue(key, out o)) return (T)o;
             string file = null;
-            foreach (string ext in typeof(T) == typeof(Shader) ? new[] { ".shader" } : typeof(T) == typeof(TextAsset) ? new[] { ".txt" } : new[] { ".jpg", ".png" })
+            foreach (string ext in typeof(T) == typeof(Shader) ? new[] { ".shader" } : typeof(T) == typeof(TextAsset) ? new[] { ".txt", ".bytes" } : new[] { ".jpg", ".png" })
                 if (File.Exists(Path.Combine(Carpeta, path + ext))) file = path + ext;
             if (file == null) o = null;
-            else if (typeof(T) == typeof(TextAsset)) o = new TextAsset(File.ReadAllText(Path.Combine(Carpeta, file)));
+            else if (typeof(T) == typeof(TextAsset)) o = new TextAsset(File.ReadAllText(Path.Combine(Carpeta, file))) { bytes = File.ReadAllBytes(Path.Combine(Carpeta, file)) };
             else if (typeof(T) == typeof(Shader)) o = new Shader { name = path };
             else o = new Texture2D(4, 4) { name = file };
             known[key] = o;
@@ -292,7 +292,7 @@ namespace UnityEngine
     {
         public TextAsset(string t) { text = t; }
         public string text { get; }
-        public byte[] bytes { get { return null; } }
+        public byte[] bytes { get; set; }
     }
     public class Material : Object
     {
@@ -322,14 +322,43 @@ namespace UnityEngine
         public Bounds bounds { get; set; }
         public Rendering.IndexFormat indexFormat { get; set; }
         public void UploadMeshData(bool b) { }
-        public void RecalculateNormals() { }
+        public void RecalculateNormals()
+        {
+            Vector3[] n = new Vector3[vertices.Length];
+            for (int i = 0; i < triangles.Length; i += 3)
+            {
+                Vector3 c = Vector3.Cross(vertices[triangles[i + 1]] - vertices[triangles[i]], vertices[triangles[i + 2]] - vertices[triangles[i]]);
+                for (int k = 0; k < 3; k++) n[triangles[i + k]] += c;
+            }
+            for (int i = 0; i < n.Length; i++) n[i] = n[i].normalized;
+            normals = n;
+        }
         public void RecalculateBounds()
         {
             Bounds b = new Bounds(vertices[0], Vector3.zero);
             foreach (Vector3 v in vertices) b.Encapsulate(v);
             bounds = b;
         }
-        public void CombineMeshes(CombineInstance[] c, bool a, bool b) { }
+        public void CombineMeshes(CombineInstance[] c, bool a, bool b)
+        {
+            List<Vector3> v = new List<Vector3>(), n = new List<Vector3>();
+            List<Vector2> t = new List<Vector2>();
+            List<int> f = new List<int>();
+            foreach (CombineInstance p in c)
+            {
+                Matrix4x4 m = p.transform;
+                int start = v.Count;
+                for (int i = 0; i < p.mesh.vertices.Length; i++)
+                {
+                    Vector3 q = p.mesh.vertices[i], w = p.mesh.normals[i];
+                    v.Add(m.X * q.x + m.Y * q.y + m.Z * q.z + m.P);
+                    n.Add((m.X * (w.x / m.X.sqrMagnitude) + m.Y * (w.y / m.Y.sqrMagnitude) + m.Z * (w.z / m.Z.sqrMagnitude)).normalized);
+                    t.Add(p.mesh.uv != null ? p.mesh.uv[i] : Vector2.zero);
+                }
+                foreach (int i in p.mesh.triangles) f.Add(start + i);
+            }
+            vertices = v.ToArray(); normals = n.ToArray(); uv = t.ToArray(); triangles = f.ToArray();
+        }
         public bool isReadable { get { return true; } }
         public int subMeshCount { get; set; }
         public int[] GetTriangles(int s) { return triangles; }

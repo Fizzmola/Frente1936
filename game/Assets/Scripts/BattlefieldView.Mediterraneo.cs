@@ -102,7 +102,7 @@ namespace Frente.Game
                         int indexCount = reader.ReadInt32();
                         int texture = reader.ReadInt32();
                         Material surface = new Material(Base());
-                        surface.color = new Color(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+                        surface.color = MediterraneanTone(i, new Color(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()));
                         if (texture >= 0)
                             surface.mainTexture = Resources.Load<Texture2D>("PuebloMediterraneo/superficie" + texture);
 

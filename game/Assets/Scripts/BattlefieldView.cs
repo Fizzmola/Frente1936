@@ -542,6 +542,7 @@ namespace Frente.Game
             ScenarioDressing(world);
             bool importedLandscape = mediterranean && DrawRuralLandscape(world);
             bool importedVillage = importedLandscape && DrawMediterraneanVillage(world);
+            if (importedVillage) DrawMediterraneanDetail(world);
             foreach (Obstacle water in world.Obstacles)
             {
                 if (water.Water && stream.Count == 0) Water(water, mediterranean);

@@ -223,8 +223,8 @@ Proceden de las dos fuentes CC0 ya registradas arriba: `free-firearm-sound-libra
 |---|---|
 | `ShotgunNear1.wav` | `4cf73f9216d89de7c062e8d0d662e0ab51c6baa1ee1df3ba6461093162aa25c4` |
 | `ShotgunNear2.wav` | `d3d9ffbf6806b014ac5e5c0020f043d449d1308537fccf38ae186e8e514b7756` |
-| `ShotgunFar1.wav` | `68114969f022d9e7be1cbb7b087ff303934ed3ca09736a280e92f953754c13ad` |
-| `ShotgunFar2.wav` | `1dfc7f5c3f39d1a623e2e83f062a3ac752f49b7c5aab0530fe70f50f97f5c45b` |
+| `ShotgunFar1.wav` | `84393ea60c409f170a6521dd81feb53661713b8af29996f3542246ec05a3bb58` |
+| `ShotgunFar2.wav` | `761c10f7cb94a608f745940e19dd97d5e24fb7965105710276257a8ac2308af6` |
 | `LeverNear1.wav` | `ecc7c3b335a037b52684c7758822b987a9bc10cc3b69f0207cd8d6f96655ec88` |
 | `LeverNear2.wav` | `e952873bf655f2cd1b0c6c85715d2eced6d7358394d66d6fee5aaae0f0cdefb3` |
 | `LeverFar1.wav` | `40b037ffd6ec11daa171b549c8ed2f87433f2237dd9a9ba4b1ab3fda8e8ca306` |
