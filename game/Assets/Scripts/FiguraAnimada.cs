@@ -51,6 +51,7 @@ namespace Frente.Game
                 "Trote_Atras", "Trote_Lateral_Izq", "Trote_Lateral_Der", "Pie_A_Tumbado", "Tumbado_A_Pie", "Agachado_A_Tumbado", "Tumbado_A_Agachado", "Agachado_Reposo", "Agachado_Paso", "Tumbado_Reposo", "Tumbado_Arrastre",
                 "Granada_Lanzar", "Granada_Lanzar_Agachado", "Sanitario_Curar", "Ingeniero_Martillar", "Tumbado_Disparo", "Tumbado_Cerrojo",
                 "Impacto_Frente", "Muerte_Atras", "Muerte_Frente", "Muerte_Rodillas",
+                "Ametralladora_Servir", "Ametralladora_Rafaga", "Ametralladora_Cinta", "Mortero_Cargar",
             };
             foreach (GaleriaFamilia f in GaleriaFamilia.Todas.Values)
             {
@@ -241,6 +242,8 @@ namespace Frente.Game
             float speed = sentado ? 0f : (float)s.Speed;
             bool corre = speed > 4f && !s.Prone && !s.Crouched;
             bool anda = speed > 0.3f;
+            bool pesada = Simulation.CarriesHeavy(s) && s.Slot == 0;
+            bool plantado = pesada && Simulation.Planted(s);
 
             // Cuerpo entero: granada y curar.
             if (lanzo > ultimaGranada + 0.05f)
@@ -271,6 +274,7 @@ namespace Frente.Game
                 string want;
                 if (tratando) want = "Sanitario_Curar";
                 else if (!sentado && s.RebuildTarget >= 0 && s.RebuildProgress > 0) want = "Ingeniero_Martillar";
+                else if (plantado) want = ClipDelPuesto(s, now);
                 else if (sentado) want = "Agachado_Reposo";
                 else if (s.Prone) want = anda ? "Tumbado_Arrastre" : "Tumbado_Reposo";
                 else if (s.Crouched) want = anda ? "Agachado_Paso" : "Agachado_Reposo";
@@ -283,11 +287,12 @@ namespace Frente.Game
                 {
                     float natural = VelocidadNatural(piernas);
                     st.speed = natural > 0f ? Mathf.Clamp(speed / natural, 0.5f, 2.2f) : 1f;
+                    if (plantado) RitmoDelPuesto(s, now, st);
                 }
             }
 
             // Torso: lo que pide el núcleo, de más a menos urgente.
-            bool libre = unico == null && !s.Prone && !tratando && !sentado && !(s.RebuildTarget >= 0 && s.RebuildProgress > 0);
+            bool libre = unico == null && !plantado && !s.Prone && !tratando && !sentado && !(s.RebuildTarget >= 0 && s.RebuildProgress > 0);
             bool recarga = s.ReloadUntil > 0;
             float sinceShot = (now - s.LastShotTick) / Simulation.TicksPerSecond;
             if (s.Prone && s.LastShotTick != ultimoDisparo && (unico == null || EsTumbado(unico)) && fam.TumbadoDisparo != null)
@@ -372,7 +377,54 @@ namespace Frente.Game
             }
             M.Ocultar();
             ColocarArma(fam, arma);
-            Agarrar(arma);
+            if (pesada) CargarALaEspalda(plantado);
+            else Agarrar(arma);
+        }
+
+        // ---- armas que se montan ---------------------------------------------------
+
+        /// <summary>Montando o desmontando se trabaja con las manos; montada, cada arma tiene sus clips con sus piezas.</summary>
+        private static string ClipDelPuesto(Soldier s, float now)
+        {
+            if (s.DeployUntil > 0) return "Ingeniero_Martillar";
+            if (s.Primary.Mortar) return "Mortero_Cargar";
+            if (s.ReloadUntil > 0) return "Ametralladora_Cinta";
+            return (now - s.LastShotTick) / Simulation.TicksPerSecond < 0.2f ? "Ametralladora_Rafaga" : "Ametralladora_Servir";
+        }
+
+        /// <summary>
+        /// La cinta dura lo que la recarga. En el mortero, coger y soltar el proyectil (fotogramas 0 a 25) va con la
+        /// carga y el final con el disparo; mientras espera, el servidor se queda preparado.
+        /// </summary>
+        private static void RitmoDelPuesto(Soldier s, float now, AnimationState st)
+        {
+            float carga = s.ReloadUntil > 0 ? Mathf.Clamp01(1f - (s.ReloadUntil - now) / s.Primary.ReloadTicks) : -1f;
+            if (st.name == "Ametralladora_Cinta" && carga >= 0f)
+            {
+                st.speed = 0f;
+                st.normalizedTime = Mathf.Min(0.99f, carga);
+            }
+            else if (st.name == "Mortero_Cargar")
+            {
+                st.speed = 0f;
+                float desde = (now - s.LastShotTick) / Simulation.TicksPerSecond;
+                st.normalizedTime = desde < 0.8f ? 0.5f + desde * 0.6f : carga >= 0f ? carga * 0.44f : 0.44f;
+            }
+        }
+
+        /// <summary>Desmontada, el arma pesada va atada a la espalda; montada, se ven las piezas del clip y no esta malla.</summary>
+        private void CargarALaEspalda(bool plantado)
+        {
+            if (armaMalla == null) return;
+            bool ver = !plantado && M.Columna != null;
+            if (armaMalla.activeSelf != ver) armaMalla.SetActive(ver);
+            if (!ver) return;
+            Transform t = armaMalla.transform;
+            if (t.parent != M.Raiz.transform) t.SetParent(M.Raiz.transform, false);
+            Vector3 frente = Quaternion.Euler(0f, -Giro, 0f) * M.Raiz.transform.forward;
+            t.rotation = Quaternion.LookRotation(-frente, Vector3.down);
+            t.position = M.Columna.position - frente * 0.14f - Vector3.up * 0.15f;
+            t.localScale = Vector3.one;
         }
 
         // ---- manos sobre el arma ---------------------------------------------------

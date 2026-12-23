@@ -101,8 +101,8 @@ namespace Frente.Game
             {
                 // Proporcional a la cercanía y al cuadrado, para que sea suave: a 45 m no se nota.
                 float distance = Vector3.Distance(cam.transform.position, session.ToWorld(e.X, e.Y));
-                float closeness = Mathf.Clamp01(1f - distance / ShakeRange);
-                shake = Mathf.Max(shake, closeness * closeness);
+                float closeness = Mathf.Clamp01(1f - distance / (e.B == 1 ? ShakeRange * 1.7f : ShakeRange));
+                shake = Mathf.Max(shake, closeness * closeness * (e.B == 1 ? 1.5f : 1f));
             }
             if (e.Type == GameEvent.BarricadeBroken && session.Sim != null && !session.InMenu)
             {
@@ -164,7 +164,9 @@ namespace Frente.Game
                 && (me.Kind == Arsenal.Officer || me.Kind == Arsenal.Sniper)
                 && (Keys.Held(Act.Binoculars) || (GetComponent<PlayerInput>() != null && GetComponent<PlayerInput>().BinocularsInHand(me)));
             Aiming = controlling && captured && !BinocularsActive && Input.GetMouseButton(1) && !Keys.Held(Act.Run)
-                && me.ReloadUntil == 0 && me.Riding < 0;
+                && me.ReloadUntil == 0 && me.Riding < 0
+                // Un arma pesada solo se encara montada, y el mortero no tiene mira: se apunta en el mapa.
+                && !(me.Weapon.NeedsDeploy && (me.Weapon.Mortar || !session.Sim.GunReady(me)));
             ScopeActive = Aiming && free && Mode == ViewMode.FirstPerson && me.Kind == Arsenal.Sniper && !me.Weapon.Sidearm;
             // Correr abre un poco la vista; apuntar la cierra. Suavizado independiente de los fotogramas.
             float wanted = BinocularsActive ? Prefs.Fov * 0.45f : ScopeActive ? Prefs.Fov * 0.36f
@@ -192,6 +194,14 @@ namespace Frente.Game
                 Pitch -= Input.GetAxis("Mouse Y") * speed * (Prefs.InvertY ? -1f : 1f);
             }
             Pitch = Mathf.Clamp(Pitch, -70f, 85f);
+            if (me != null && me.Riding < 0 && Simulation.Planted(me) && me.Primary.Emplaced)
+            {
+                // Sobre el trípode la vista no pasa del arco del arma: para mirar a otro lado hay que desmontarla.
+                float centre = Mathf.Atan2((float)me.ArcX, -(float)me.ArcY) * 180f / Mathf.PI;
+                float arc = (float)Simulation.GunArcDegrees;
+                Yaw = centre + Mathf.Clamp(Mathf.DeltaAngle(centre, Yaw), -arc, arc);
+                Pitch = Mathf.Clamp(Pitch, -20f, 25f);
+            }
         }
 
         /// <summary>Al pasar a otro soldado se mira hacia donde él miraba, no hacia donde miraba el anterior.</summary>

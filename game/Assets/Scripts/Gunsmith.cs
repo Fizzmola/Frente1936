@@ -111,6 +111,7 @@ namespace Frente.Game
             if (mesh.StartsWith("subfusil_madera") || mesh == "subfusil_tambor") return Mp28;
             if (mesh.StartsWith("subfusil") || mesh == "carabina_pistolete") return Naranjero;
             if (mesh.StartsWith("ametralladora")) return Degtyarev;
+            if (mesh == "lanzallamas" || mesh.StartsWith("mortero")) return Zb26;
             if (mesh.StartsWith("arma_apoyo") || mesh == "fusil_ametrallador") return Zb26;
             if (mesh.StartsWith("carabina") || mesh.StartsWith("mosqueton") || mesh == "fusil_cerrojo_corto") return Mosqueton;
             if (mesh.StartsWith("pistola") || mesh.StartsWith("revolver")) return Pistol;

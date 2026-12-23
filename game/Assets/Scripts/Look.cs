@@ -757,6 +757,31 @@ namespace Frente.Game
             return Clip(label, data);
         }
 
+        /// <summary>Fuego en bucle: soplido de ruido grave y, si se pide, chasquidos de brasa. El final se funde con el principio.</summary>
+        public static AudioClip Fire(string label, float seconds, float brightness, float crackle)
+        {
+            int n = (int)(seconds * Rate), seam = Rate / 4;
+            float[] raw = new float[n + seam];
+            System.Random random = new System.Random(77);
+            float low = 0f, spark = 0f;
+            for (int i = 0; i < raw.Length; i++)
+            {
+                float t = i / (float)Rate;
+                float noise = (float)random.NextDouble() * 2f - 1f;
+                low += (noise - low) * brightness;
+                if (random.NextDouble() < crackle * 14.0 / Rate) spark = 0.3f + 0.7f * (float)random.NextDouble();
+                spark *= 0.994f;
+                raw[i] = Mathf.Clamp(low * 1.7f * (0.8f + 0.2f * Mathf.Sin(t * 23f) * Mathf.Sin(t * 7.3f)) + noise * spark * 0.5f, -1f, 1f);
+            }
+            float[] data = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float mix = i < seam ? i / (float)seam : 1f;
+                data[i] = raw[i] * mix + (i < seam ? raw[n + i] * (1f - mix) : 0f);
+            }
+            return Clip(label, data);
+        }
+
         /// <summary>Viento: ruido muy grave que sube y baja, en bucle sin cortes.</summary>
         public static AudioClip Wind(string label, float seconds)
         {

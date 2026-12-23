@@ -78,6 +78,9 @@ namespace Frente.Game
         /// <summary>P2-05: el arma en primera persona está a la vista y dibuja su propio fogonazo.</summary>
         public bool Visible { get { return holder != null && holder.gameObject.activeSelf; } }
 
+        /// <summary>Boca del arma en mano, en el mundo: de ahí sale el chorro del lanzallamas.</summary>
+        public Vector3 MuzzleWorld { get { return shown < 0 ? holder.position : gunMount.position + gunMount.rotation * Shown.Muzzle; } }
+
         public void Setup(GameSession owner, CameraRig cameraRig)
         {
             session = owner;
@@ -197,6 +200,9 @@ namespace Frente.Game
             Soldier me = subject >= 0 ? session.Sim.Soldiers[subject] : null;
             bool show = me != null && me.Alive && me.Riding < 0 && !session.InMenu && !session.AwaitingDeploy
                 && rig.Mode == ViewMode.FirstPerson && !rig.ScopeActive && !rig.BinocularsActive;
+            // El arma pesada a cuestas no se ve, y el mortero montado queda en el suelo; con un útil en la mano, sí se ve el útil.
+            if (playerInput == null) playerInput = GetComponent<PlayerInput>();
+            if (show && me.Weapon.NeedsDeploy && (me.Weapon.Mortar || !session.Sim.GunReady(me)) && (playerInput == null || playerInput.Gadget == 0)) show = false;
             if (holder.gameObject.activeSelf != show) holder.gameObject.SetActive(show);
             UpdateCasings();
             if (!show) return;
@@ -268,7 +274,9 @@ namespace Frente.Game
             Vector3 shoulder = new Vector3(-g.Sight.x, -g.Sight.y, shoulderDepth);
             Vector3 sprint = pistol ? new Vector3(0.12f, -0.25f, 0.3f) : new Vector3(0.1f, -0.22f, 0.2f);
             Vector3 rest = Vector3.Lerp(Vector3.Lerp(hip, shoulder, Ease(aimBlend)), sprint, Ease(runBlend));
-            if (reload >= 0f) rest = Vector3.Lerp(rest, new Vector3(0.06f, -0.2f, 0.26f), Ease(Mathf.Min(reload, 1f - reload) * 6f));
+            // Montada, el arma está delante, centrada y baja: se mira por encima, y al apuntar, por el alza.
+            if (me.Weapon.Emplaced) rest = Vector3.Lerp(new Vector3(-g.Sight.x, -g.Sight.y - 0.11f, 0.55f), shoulder, Ease(aimBlend));
+            else if (reload >= 0f) rest = Vector3.Lerp(rest, new Vector3(0.06f, -0.2f, 0.26f), Ease(Mathf.Min(reload, 1f - reload) * 6f));
             if (me.Prone) rest += new Vector3(0f, 0.02f * (1f - Ease(aimBlend)), 0f);
             // Al lanzar, el arma y los brazos bajan y suben: baja rápido, queda abajo un instante y vuelve.
             float throwing = (Time.time - throwAt) / ThrowSeconds;

@@ -2,6 +2,8 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
+- **IA más suelta y armas de apoyo. CANDIDATA** en `task/ia-y-armas-de-apoyo` (sobre `d536913`): menos amontonamiento y huidas, mortero con mapa de tiro, ametralladora con trípode, lanzallamas y explosiones nuevas. 344/344 en .NET; pendiente de jugar en Unity. [Detalle](evidence/ia-y-armas-de-apoyo.md).
+
 - **Arén real, mapa nuevo. CANDIDATA** en `task/mapa-aren-real` (sobre `c7a1857`): el casco con plantas, calles y relieve medidos. Verificado en .NET y en Unity con capturas; pendiente el recorrido a mano. [Detalle](evidence/aren-real.md).
 
 - **Vega, rutas e interiores de escala multijugador.** Continuación local sobre F03-044. Dos flanqueos y tres interiores transitables. Pendiente el recorrido visual en Play. [Detalle](VEGA_RECORRIDO.md#segunda-pasada--calles-e-interiores-de-escala-multijugador).

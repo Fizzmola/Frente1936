@@ -29,9 +29,15 @@ namespace Frente.Core
             }
         }
 
+        /// <summary>Cargadores de reserva con esa arma: los suyos si los fija, si no los de la clase.</summary>
+        public static int SparesFor(Weapon weapon, int kind)
+        {
+            return weapon.Spares >= 0 ? weapon.Spares : SpareMagazines(kind);
+        }
+
         private void FillReserve(Soldier s)
         {
-            s.MaxReserve = s.Primary.Rounds * SpareMagazines(s.Kind);
+            s.MaxReserve = s.Primary.Rounds * SparesFor(s.Primary, s.Kind);
             s.Reserve = s.MaxReserve;
             s.AmmoUntil = 0;
             s.AmmoCharges = 0;

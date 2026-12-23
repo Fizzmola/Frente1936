@@ -75,6 +75,12 @@ namespace Frente.Core
         /// </summary>
         public bool HasAimSlope;
         public double AimSlope;
+        /// <summary>Montar o desmontar la ametralladora o el mortero. Es una pulsación.</summary>
+        public bool Deploy;
+        /// <summary>Mortero: punto del mapa al que se dispara.</summary>
+        public bool HasTarget;
+        public double TargetX;
+        public double TargetY;
 
         public void Sync(StateCodec c)
         {
@@ -109,6 +115,13 @@ namespace Frente.Core
                 AimSlope = c.Real(AimSlope);
             }
             if (c.FormatVersion >= 19) Revive = c.Flag(Revive);
+            if (c.FormatVersion >= 20)
+            {
+                Deploy = c.Flag(Deploy);
+                HasTarget = c.Flag(HasTarget);
+                TargetX = c.Real(TargetX);
+                TargetY = c.Real(TargetY);
+            }
         }
 
         public void Stop()
@@ -128,6 +141,8 @@ namespace Frente.Core
             Drive = 0.0;
             Turn = 0.0;
             SwitchWeapon = false;
+            Deploy = false;
+            HasTarget = false;
         }
     }
 
@@ -275,6 +290,16 @@ namespace Frente.Core
         /// <summary>Paso del último cambio de arma; -1000 si ninguno.</summary>
         public int SwitchTick = -1000;
 
+        /// <summary>Ametralladora o mortero montados; mientras DeployUntil no sea 0 se está montando o desmontando.</summary>
+        public bool Deployed;
+        public int DeployUntil;
+        /// <summary>Hacia dónde miraba al montar la ametralladora: el centro de su arco.</summary>
+        public double ArcX = 1.0;
+        public double ArcY;
+        /// <summary>Arde hasta este tick, y por culpa de quién.</summary>
+        public int BurnUntil;
+        public int BurnFrom = -1;
+
         /// <summary>Arma en la mano.</summary>
         public Weapon Weapon
         {
@@ -369,6 +394,15 @@ namespace Frente.Core
             }
             if (c.FormatVersion >= 15) Supplies = c.Whole(Supplies);
             if (c.FormatVersion >= 16) Variant = c.Whole(Variant);
+            if (c.FormatVersion >= 20)
+            {
+                Deployed = c.Flag(Deployed);
+                DeployUntil = c.Whole(DeployUntil);
+                ArcX = c.Real(ArcX);
+                ArcY = c.Real(ArcY);
+                BurnUntil = c.Whole(BurnUntil);
+                BurnFrom = c.Whole(BurnFrom);
+            }
             if (c.FormatVersion >= 19)
             {
                 Bandages = c.Whole(Bandages);
@@ -466,6 +500,10 @@ namespace Frente.Core
         /// <summary>Solo para medir: decidió en una calle, y si además estaba amenazado sin nada que le cubriera.</summary>
         public bool InStreet;
         public bool StreetExposed;
+        /// <summary>Punto intermedio de su carril de avance, y hasta cuándo vale.</summary>
+        public double LaneX;
+        public double LaneY;
+        public int LaneUntil;
 
         public void Sync(StateCodec c)
         {
@@ -485,6 +523,12 @@ namespace Frente.Core
             ScanTick = c.Whole(ScanTick);
             ActionSince = c.Whole(ActionSince);
             Shaken = c.Flag(Shaken);
+            if (c.FormatVersion >= 20)
+            {
+                LaneX = c.Real(LaneX);
+                LaneY = c.Real(LaneY);
+                LaneUntil = c.Whole(LaneUntil);
+            }
         }
 
         public void Reset(int tick)
@@ -501,6 +545,7 @@ namespace Frente.Core
             ProgressTick = tick;
             ActionSince = tick;
             Shaken = false;
+            LaneUntil = 0;
         }
     }
 }

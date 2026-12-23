@@ -49,6 +49,7 @@ namespace Frente.Core
             this.world = world;
             Side = side;
             Squads = squads;
+            foreach (Squad q in squads) q.Allies = squads;
             failures = new int[world.Sectors.Length];
             contactX = new double[population];
             contactY = new double[population];

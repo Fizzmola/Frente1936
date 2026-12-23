@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Frente.Core;
 using UnityEngine;
 
@@ -52,6 +52,8 @@ namespace Frente.Game
             public Vector3 Drift;
             /// <summary>Gravedad (m/s²) de un escombro; con ella el objeto vuela, gira y reposa en el suelo.</summary>
             public float Fall;
+            /// <summary>Altura del suelo donde reposa el escombro.</summary>
+            public float Floor;
             public Vector3 Spin;
             public bool Billboard;
         }
@@ -90,9 +92,6 @@ namespace Frente.Game
         private Material fieldPropsMaterial;
         private readonly Dictionary<string, Material> civicSigns = new Dictionary<string, Material>();
         private Mesh civicSignMesh;
-        private Mesh blastSpriteMesh;
-        private Material blastFlame;
-        private Material blastSmoke;
         /// <summary>Tramos del camino principal en coordenadas de Unity: pares a, b.</summary>
         private readonly List<Vector3> streets = new List<Vector3>();
         private sealed class FrontHouse
@@ -675,6 +674,7 @@ namespace Frente.Game
                 figures[s.Id] = IsTrainingTarget(s) ? CreateTrainingTarget(s) : CreateFigure(s);
             }
             BuildGrenadePool();
+            BuildParticles();
             ApplyDistance();
         }
 
@@ -687,6 +687,7 @@ namespace Frente.Game
             ammoCrates = null;
             trucks = null;
             grenades = null;
+            particles = null;
             barricades = null;
             effects.Clear();
             fallen.Clear();
@@ -2360,10 +2361,10 @@ namespace Frente.Game
                     e.Drift += Vector3.up * (-e.Fall * dt);
                     e.Item.transform.position += e.Drift * dt;
                     e.Item.transform.rotation = e.Item.transform.rotation * Quaternion.Euler(e.Spin.x * dt, e.Spin.y * dt, e.Spin.z * dt);
-                    if (e.Item.transform.position.y < 0.06f)
+                    if (e.Item.transform.position.y < e.Floor + 0.06f)
                     {
                         Vector3 p = e.Item.transform.position;
-                        e.Item.transform.position = new Vector3(p.x, 0.06f, p.z);
+                        e.Item.transform.position = new Vector3(p.x, e.Floor + 0.06f, p.z);
                         e.Fall = 0f;
                     }
                     continue;
@@ -2375,6 +2376,7 @@ namespace Frente.Game
                 e.Item.transform.localScale = e.Size * ((1f + age * e.Grow) * fade);
                 e.Item.transform.position += e.Drift * dt;
             }
+            UpdateParticles(dt);
             Ambient(dt);
         }
 
@@ -2558,7 +2560,9 @@ namespace Frente.Game
             {
                 if (figures != null) figures[e.A].ThrowAt = Time.time;
             }
-            else if (e.Type == GameEvent.Explosion) Blast(session.ToWorld(e.X, e.Y));
+            else if (e.Type == GameEvent.Explosion) Blast(session.ToWorld(e.X, e.Y), e.B == 1);
+            else if (e.Type == GameEvent.FlameShot) ShowFlameShot(e);
+            else if (e.Type == GameEvent.MortarFired) ShowMortarShot(e);
             else if (e.Type == GameEvent.BarricadeHit || e.Type == GameEvent.BarricadeBroken || e.Type == GameEvent.BarricadeRebuilt) BarricadeEvent(e);
             else if (e.Type == GameEvent.SandbagsBuilt) SandbagEvent(e);
             else if (e.Type == GameEvent.StructureChanged || e.Type == GameEvent.StructureRepaired) BreakableEvent(e);
@@ -2574,6 +2578,8 @@ namespace Frente.Game
         /// <summary>Boca del arma de un soldado: la real si su figura está montada, si no, la estimada.</summary>
         private Vector3 MuzzleOf(Soldier s)
         {
+            // Arma montada: la boca está baja y delante, no en las manos.
+            if (Simulation.Planted(s)) return session.ToWorld(s.X, s.Y) + new Vector3((float)s.LookX * 0.9f, 0.6f, -(float)s.LookY * 0.9f);
             Figure f = figures == null ? null : figures[s.Id];
             // Soldado animado: el fogonazo y el trazador salen del arma que se ve, no de la figura de cubos oculta.
             Vector3 visible;
@@ -3102,19 +3108,34 @@ namespace Frente.Game
                 float span = Mathf.Max(1f, g.LandTick - g.ThrowTick);
                 float t = Mathf.Clamp01((now - g.ThrowTick) / span);
                 Transform t3 = grenades[i];
+                t3.localScale = Vector3.one * (g.Shell ? 1.8f : 1f);
+                if (g.Shell)
+                {
+                    // El proyectil sube casi en vertical, se pierde de vista y cae con una estela fina.
+                    Vector3 path = Vector3.Lerp(from, to, t);
+                    path.y += 0.9f + 4f * (30f + 0.35f * Vector3.Distance(from, to)) * t * (1f - t);
+                    t3.position = path;
+                    t3.rotation = Quaternion.Euler(t < 0.5f ? 0f : 180f, 0f, 0f);
+                    if (Time.time >= grenadeSmoke[i] && particles != null)
+                    {
+                        grenadeSmoke[i] = Time.time + 0.03f;
+                        particles.Hilo(path, 0.16f);
+                    }
+                    continue;
+                }
                 if (t < 1f)
                 {
                     float distance = Vector3.Distance(new Vector3(from.x, 0f, from.z), new Vector3(to.x, 0f, to.z));
                     float height = Mathf.Lerp(1.5f, 0.1f, t) + 4f * 0.25f * distance * t * (1f - t);
                     Vector3 flat = Vector3.Lerp(from, to, t);
-                    t3.position = new Vector3(flat.x, height, flat.z);
+                    t3.position = flat + Vector3.up * height;
                     t3.rotation = Quaternion.Euler(Time.time * 540f, Time.time * 90f, Time.time * 260f);
                     grenadeSmoke[i] = Time.time + 0.2f;
                 }
                 else
                 {
                     // En el suelo, tumbada de lado.
-                    t3.position = new Vector3(to.x, 0.09f, to.z);
+                    t3.position = to + Vector3.up * 0.09f;
                     t3.rotation = Quaternion.Euler(80f, g.Owner * 37f % 360f, 0f);
                     if (Time.time >= grenadeSmoke[i])
                     {
@@ -3123,78 +3144,6 @@ namespace Frente.Game
                     }
                 }
             }
-        }
-
-        /// <summary>
-        /// Explosión: destello con luz, bola de polvo y tierra que sube y se disipa, y escombros que caen.
-        /// Solo es imagen; el daño ya lo decidió el núcleo.
-        /// </summary>
-        private void Blast(Vector3 at)
-        {
-            if (root == null) return;
-            Vector3 ground = new Vector3(at.x, 0f, at.z);
-            Transform flash = Part(Shapes.Ico, root.transform, ground + Vector3.up * 0.9f, Vector3.one * 1.6f, Glow(new Color(1f, 0.72f, 0.3f)));
-            flash.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            Light light = flash.gameObject.AddComponent<Light>();
-            light.type = LightType.Point;
-            light.color = new Color(1f, 0.7f, 0.35f);
-            light.range = 18f;
-            light.intensity = 6f;
-            effects.Add(new Effect { Item = flash.gameObject, Born = Time.time, Until = Time.time + 0.14f, Grow = 1.2f, Size = Vector3.one * 1.6f });
-            BlastSprite(ground + Vector3.up * 0.65f, "KenneyBlastFlame", new Color(1f, 0.62f, 0.27f, 0.9f),
-                ref blastFlame, 1.35f, 0.24f, Vector3.up * 1.2f);
-            BlastSprite(ground + Vector3.up * 1.05f, "KenneyBlastSmoke", new Color(0.52f, 0.45f, 0.37f, 0.72f),
-                ref blastSmoke, 1.7f, 1.35f, Vector3.up * 1.6f);
-            // Nube: tierra parda abajo, polvo claro arriba, algo de humo oscuro en el centro.
-            for (int i = 0; i < 9; i++)
-            {
-                float a = i * 2.4f + Rand(0f, 1f);
-                Vector3 side = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * Rand(0.4f, 1.8f);
-                Color tone = i % 3 == 0 ? new Color(0.36f, 0.31f, 0.25f) : i % 3 == 1 ? new Color(0.62f, 0.55f, 0.43f) : new Color(0.72f, 0.68f, 0.6f);
-                Puff(ground + side + Vector3.up * Rand(0.3f, 1.6f), tone, Rand(1.1f, 2.1f), Rand(1.8f, 2.8f), 2.2f, new Vector3(side.x * 0.5f, Rand(1.4f, 2.6f), side.z * 0.5f));
-            }
-            Puff(ground + Vector3.up * 1.2f, new Color(0.2f, 0.19f, 0.18f), 1.3f, 1.6f, 2.4f, new Vector3(0f, 1.6f, 0f));
-            // Escombros: terrones y piedras que salen en abanico y caen.
-            for (int i = 0; i < 12 && effects.Count < 280; i++)
-            {
-                float a = i * 0.52f + Rand(0f, 0.4f);
-                float speed = Rand(3f, 8f);
-                bool stone = i % 3 == 0;
-                float size = Rand(0.07f, 0.17f);
-                Transform piece = Part(Shapes.Cube, root.transform, ground + Vector3.up * 0.3f, new Vector3(size, size * 0.8f, size * 1.2f), Paint(stone ? new Color(0.55f, 0.52f, 0.47f) : new Color(0.38f, 0.3f, 0.22f)));
-                piece.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                effects.Add(new Effect
-                {
-                    Item = piece.gameObject, Born = Time.time, Until = Time.time + 6f, Fall = 14f,
-                    Drift = new Vector3(Mathf.Cos(a) * speed, Rand(5f, 10f), Mathf.Sin(a) * speed),
-                    Spin = new Vector3(Rand(-500f, 500f), Rand(-500f, 500f), Rand(-500f, 500f))
-                });
-            }
-        }
-
-        private void BlastSprite(Vector3 at, string resource, Color tint, ref Material material, float size, float lifetime, Vector3 drift)
-        {
-            if (effects.Count >= 280) return;
-            if (material == null)
-            {
-                Shader shader = Shader.Find("Sprites/Default");
-                Texture2D texture = Resources.Load<Texture2D>(resource);
-                if (shader == null || texture == null) return;
-                material = new Material(shader) { mainTexture = texture, color = tint };
-            }
-            if (blastSpriteMesh == null)
-            {
-                blastSpriteMesh = new Mesh { name = "Partícula de explosión" };
-                blastSpriteMesh.vertices = new[] { new Vector3(-0.5f, -0.5f, 0), new Vector3(-0.5f, 0.5f, 0),
-                    new Vector3(0.5f, 0.5f, 0), new Vector3(0.5f, -0.5f, 0) };
-                blastSpriteMesh.uv = new[] { Vector2.zero, new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) };
-                blastSpriteMesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
-                blastSpriteMesh.RecalculateBounds();
-            }
-            Vector3 scale = Vector3.one * size;
-            Transform puff = Part(blastSpriteMesh, root.transform, at, scale, material);
-            puff.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            effects.Add(new Effect { Item = puff.gameObject, Born = Time.time, Until = Time.time + lifetime, Grow = 1.2f, Size = scale, Billboard = true, Drift = drift });
         }
 
         /// <summary>
