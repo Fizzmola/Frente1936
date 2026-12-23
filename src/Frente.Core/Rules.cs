@@ -62,6 +62,7 @@ namespace Frente.Core
                 if (s.Alive || sim.Tick < s.RespawnTick || sim.Reinforcements[s.Side] <= 0) continue;
                 sim.Reinforcements[s.Side]--;
                 sim.Spawn(s);
+                if (sim.ForwardSpawn) sim.Advance(s);
             }
         }
     }
@@ -248,6 +249,8 @@ namespace Frente.Core
         public int[] SquadKinds = new int[] { 0, 1, 0, 2, Arsenal.Medic, 0 };
         public int SquadSize = 6;
         public bool FieldKits;
+        /// <summary>Los refuerzos entran por el sector propio más cercano al frente que esté tranquilo, no por la base.</summary>
+        public bool ForwardSpawn;
         public readonly List<int[]> SquadVariants = new List<int[]>();
 
         public int[] SquadComposition(int squad)

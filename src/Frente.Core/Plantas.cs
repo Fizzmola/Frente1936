@@ -14,7 +14,7 @@ namespace Frente.Core
         public const double WallThickness = 0.4;
         /// <summary>Hueco de la puerta: caben dos cuerpos y queda margen para el buscador de caminos.</summary>
         public const double DoorWidth = 1.9;
-        public static readonly string[] Styles = { "mamposteria", "revoco", "ocre", "blanco", "silleria", "campanario", "corral", "almagre", "cochera" };
+        public static readonly string[] Styles = { "mamposteria", "revoco", "ocre", "blanco", "silleria", "campanario", "corral", "almagre", "cochera", "escuela", "nave" };
         /// <summary>Lado del pilar de un soportal, en metros a lo largo de la fachada y hacia dentro.</summary>
         public const double Pillar = 0.8;
 
@@ -178,7 +178,7 @@ namespace Frente.Core
     /// <summary>Mueble u objeto urbano: caja girada, siempre baja.</summary>
     public sealed class Mueble
     {
-        public static readonly string[] Kinds = { "mesa", "banco", "cama", "arcon", "tonel", "hogar", "altar", "fuente", "carro", "lena", "roca", "almiar", "verja", "surcos", "arco", "farol", "maceta", "portal" };
+        public static readonly string[] Kinds = { "mesa", "banco", "cama", "arcon", "tonel", "hogar", "altar", "fuente", "carro", "lena", "roca", "almiar", "verja", "surcos", "arco", "farol", "maceta", "portal", "malecon" };
         /// <summary>Los surcos se pisan, por debajo de un arco volado se pasa y lo colgado de una fachada no estorba.</summary>
         public static readonly string[] Passable = { "surcos", "arco", "farol", "maceta", "portal" };
         public bool Solid { get { return Array.IndexOf(Passable, Kind) < 0; } }

@@ -22,7 +22,7 @@ namespace Frente.Core.Tests
         {
             World w = Aren().World;
             Pathfinder finder = new Pathfinder(w);
-            int home = w.NearestFree(w.BaseX[0], w.BaseY, 1);
+            int home = w.NearestFree(w.BaseX[0], w.BaseMiddle(0), 1);
             // Dentro de un patio sin puerta: el destino pasa a ser una casilla a la que se llega.
             foreach (double[] p in new[] { new[] { 125.0, 177.0 }, new[] { 119.0, 210.0 }, new[] { 40.0, 179.0 }, new[] { 279.0, 53.0 } })
             {

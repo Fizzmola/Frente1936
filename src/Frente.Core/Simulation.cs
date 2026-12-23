@@ -221,6 +221,7 @@ namespace Frente.Core
             difficulty = config.Difficulty;
             humanSide = config.HumanSide;
             FieldKits = config.FieldKits;
+            ForwardSpawn = config.ForwardSpawn;
             if (config.Training) dummySide = 1;
             rng = new Rng(config.Seed);
             arsenal = config.Arsenal;
@@ -1552,14 +1553,61 @@ namespace Frente.Core
 
         // ---- usado por las reglas ------------------------------------------
 
+        /// <summary>Los refuerzos entran por un sector propio (orden 'relevos').</summary>
+        public readonly bool ForwardSpawn;
+        /// <summary>Con un enemigo a menos de esto, por ese sector no entra nadie.</summary>
+        private const double QuietRadius = 60.0;
+
+        /// <summary>
+        /// Lleva a quien acaba de reaparecer al sector propio más avanzado: el que tiene más cerca uno que no es suyo.
+        /// Sin sector tranquilo se queda en la base. Entra por detrás de la bandera, mirando al frente.
+        /// </summary>
+        public void Advance(Soldier s)
+        {
+            Sector best = null, front = null;
+            double least = double.MaxValue;
+            foreach (Sector own in World.Sectors)
+            {
+                if (own.Owner != s.Side || !Quiet(own, s.Side)) continue;
+                foreach (Sector other in World.Sectors)
+                {
+                    if (other.Owner == s.Side) continue;
+                    double d = (own.X - other.X) * (own.X - other.X) + (own.Y - other.Y) * (own.Y - other.Y);
+                    if (d >= least) continue;
+                    least = d;
+                    best = own;
+                    front = other;
+                }
+            }
+            if (best == null) return;
+            double fx = front.X - best.X, fy = front.Y - best.Y, length = Math.Sqrt(fx * fx + fy * fy);
+            fx /= length;
+            fy /= length;
+            double back = 10.0 + s.SquadIndex % 4 * 3.0, along = (s.Member - 3.5) * 2.0;
+            int cell = World.NearestFree(best.X - fx * back - fy * along, best.Y - fy * back + fx * along, s.Side == 0 ? 1 : -1, true);
+            if (Collides(World.CellX(cell), World.CellY(cell))) return;
+            s.X = World.CellX(cell);
+            s.Y = World.CellY(cell);
+            s.LookX = fx;
+            s.LookY = fy;
+        }
+
+        private bool Quiet(Sector sector, int side)
+        {
+            foreach (Soldier o in Soldiers)
+                if (o.Side != side && o.Alive && (o.X - sector.X) * (o.X - sector.X) + (o.Y - sector.Y) * (o.Y - sector.Y) < QuietRadius * QuietRadius) return false;
+            return true;
+        }
+
         public void Spawn(Soldier s)
         {
             int squads = commanders[s.Side].Squads.Length;
-            double y = (World.BaseBottom - World.BaseTop) * (s.SquadIndex + 1.0) / (squads + 1.0) + (s.Member - 2.5) * 2.0;
+            double top = World.Top(s.Side), bottom = World.Bottom(s.Side);
+            double y = (bottom - top) * (s.SquadIndex + 1.0) / (squads + 1.0) + (s.Member - 2.5) * 2.0;
             double offset = s.Member % 2 * 2.0 - 1.0;
             // El bando 1 es el reflejo exacto del 0.
             s.X = s.Side == 0 ? World.BaseX[0] + offset : World.BaseX[1] - offset;
-            s.Y = s.Side == 0 ? World.BaseTop + y : World.BaseBottom - y;
+            s.Y = s.Side == 0 ? top + y : bottom - y;
             // En el campo de entrenamiento, cada escuadra de blancos ocupa una distancia: 50, 100, 150 y 200 m.
             if (s.Side == dummySide) s.X = World.BaseX[0] + 50.0 * (1 + s.SquadIndex % 4) + offset;
             // P1 · Era: la fase puede tener un punto de aparición propio para el bando; ahí aparece agrupado,

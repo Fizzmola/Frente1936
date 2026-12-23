@@ -246,6 +246,8 @@ namespace Frente.Core
         public readonly List<Tapia> Tapias = new List<Tapia>();
         /// <summary>Franja de norte a sur en la que despliegan los bandos; BaseBottom 0 es el alto entero del mapa.</summary>
         public double BaseTop, BaseBottom;
+        /// <summary>Franja propia del bando 1, si sale de otra altura del mapa; RivalBottom 0 es la misma.</summary>
+        public double RivalTop, RivalBottom;
         public readonly List<Mueble> Muebles = new List<Mueble>();
         public readonly List<double[]> Trees = new List<double[]>();
         public readonly Terreno Terreno = new Terreno();
@@ -541,7 +543,7 @@ namespace Frente.Core
         {
             List<Planta> lost = new List<Planta>();
             Pathfinder finder = new Pathfinder(world);
-            int start = world.NearestFree(world.BaseX[0], world.BaseY, 1);
+            int start = world.NearestFree(world.BaseX[0], world.BaseMiddle(0), 1);
             foreach (Planta p in world.Plantas)
             {
                 if (!p.Hollow) continue;
@@ -737,13 +739,18 @@ namespace Frente.Core
             }
             if (order.Equals("base"))
             {
-                if (w.Length != 5 ? !Numbers(w, 1, 2) : !Numbers(w, 1, 4)) return "se esperaba: base x_bando_0 x_bando_1 [y_desde y_hasta]";
+                int numbers = w.Length == 7 ? 6 : w.Length == 5 ? 4 : 2;
+                if (!Numbers(w, 1, numbers)) return "se esperaba: base x_bando_0 x_bando_1 [y_desde y_hasta [y_desde_1 y_hasta_1]]";
                 Base0 = At(w, 1);
                 Base1 = At(w, 2);
-                if (w.Length != 5) return "";
+                if (numbers == 2) return "";
                 BaseTop = At(w, 3);
                 BaseBottom = At(w, 4);
                 if (BaseTop < 0 || BaseBottom > Height || BaseBottom - BaseTop < 20) return "la franja de despliegue debe caber en el mapa y medir al menos 20 m";
+                if (numbers == 4) return "";
+                RivalTop = At(w, 5);
+                RivalBottom = At(w, 6);
+                if (RivalTop < 0 || RivalBottom > Height || RivalBottom - RivalTop < 20) return "la franja de despliegue debe caber en el mapa y medir al menos 20 m";
                 return "";
             }
             if (order.Equals("side"))
@@ -774,6 +781,7 @@ namespace Frente.Core
             }
             if (order.Equals("weapon")) return ReadWeapon(w);
             if (order.Equals("firemode")) return ReadFireMode(w);
+            if (order.Equals("relevos") && w.Length == 1) { Config.ForwardSpawn = true; return ""; }
             if (order.Equals("fieldkits") && w.Length == 1) { Config.FieldKits = true; return ""; }
             if (order.Equals("pistols") && w.Length == 1)
             {
@@ -1279,7 +1287,7 @@ namespace Frente.Core
                 if (!s.Contains(world.CellX(goal), world.CellY(goal))) return "el sector " + s.Name + " está ocupado por obstáculos";
                 for (int side = 0; side < 2; side++)
                 {
-                    int start = world.NearestFree(side == 0 ? Base0 : Base1, world.BaseY, 1);
+                    int start = world.NearestFree(side == 0 ? Base0 : Base1, world.BaseMiddle(side), 1);
                     if (start != goal && finder.Find(start, goal, 1).Length == 0) return "no hay camino desde la base " + side + " hasta el sector " + s.Name;
                 }
             }
@@ -1418,6 +1426,8 @@ namespace Frente.Core
             world.BaseX[1] = Base1;
             world.BaseTop = BaseTop;
             world.BaseBottom = BaseBottom > 0 ? BaseBottom : Height;
+            world.RivalTop = RivalTop;
+            world.RivalBottom = RivalBottom;
             return world;
         }
 
@@ -1597,6 +1607,7 @@ namespace Frente.Core
             }
             o.Append("base ").Append(Plain(s.Base0)).Append(" ").Append(Plain(s.Base1));
             if (s.BaseBottom > 0) o.Append(" ").Append(Plain(s.BaseTop)).Append(" ").Append(Plain(s.BaseBottom));
+            if (s.RivalBottom > 0) o.Append(" ").Append(Plain(s.RivalTop)).Append(" ").Append(Plain(s.RivalBottom));
             o.Append("\n");
             foreach (Obstacle p in s.Pieces)
             {
@@ -1618,6 +1629,7 @@ namespace Frente.Core
             o.Append("\n");
             if (c.SquadSize != 6) o.Append("squadsize ").Append(c.SquadSize).Append("\n");
             if (c.FieldKits) o.Append("fieldkits\n");
+            if (c.ForwardSpawn) o.Append("relevos\n");
             foreach (int[] variant in c.SquadVariants)
             {
                 o.Append("squadvariant");
