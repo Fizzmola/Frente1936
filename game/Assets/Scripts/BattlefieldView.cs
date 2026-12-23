@@ -505,6 +505,7 @@ namespace Frente.Game
 
             Sky();
             valle = null;
+            bosque = null;
             if (IsPuebloReal(world))
             {
                 PuebloReal(world);
@@ -2296,6 +2297,7 @@ namespace Frente.Game
         {
             if (figures == null || session.Sim == null) return;
             float dt = Time.deltaTime;
+            DibujaPlantas();
             float now = session.Sim.Tick + session.Blend;
             UpdateTrucks(dt);
             foreach (Soldier s in session.Sim.Soldiers)

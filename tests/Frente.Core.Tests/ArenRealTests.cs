@@ -42,7 +42,7 @@ namespace Frente.Core.Tests
             bool[] seen = new bool[w.Columns * w.Rows];
             int[] queue = new int[seen.Length];
             int head = 0, tail = 0;
-            queue[tail++] = w.NearestFree(w.BaseX[0], w.BaseY, 1);
+            queue[tail++] = w.NearestFree(w.BaseX[0], w.BaseMiddle(0), 1);
             seen[queue[0]] = true;
             while (head < tail)
             {
@@ -57,7 +57,7 @@ namespace Frente.Core.Tests
                         queue[tail++] = next;
                     }
             }
-            Assert.True(seen[w.NearestFree(w.BaseX[1], w.BaseY, 1)], "las bases no se comunican");
+            Assert.True(seen[w.NearestFree(w.BaseX[1], w.BaseMiddle(1), 1)], "las bases no se comunican");
             int paved = 0, reached = 0;
             string lost = "";
             for (int cell = 0; cell < seen.Length; cell++)
@@ -317,9 +317,55 @@ namespace Frente.Core.Tests
         [InlineData(43, 159, "poniente")]
         [InlineData(446, 330, "borde de levante")]
         [InlineData(210, 156, "tejado sin Catastro")]
+        [InlineData(366, 402, "el colegio")]
+        [InlineData(320, 296, "sur de la Plaza de la Iglesia")]
+        [InlineData(430, 449, "Calle Ribagorza")]
+        [InlineData(630, 414, "granjas")]
+        [InlineData(870, 500, "naves de la carretera")]
         public void NoFaltanCasasEnLasManzanasAntiguas(double x, double y, string place)
         {
             Assert.True(Array.Exists(Town.Value.CreateWorld().Plantas, p => p.Contains(x, y)), "falta el edificio de " + place);
+        }
+
+        [Fact]
+        public void ElMapaLlegaALaCarreteraNacionalYSeEntraEnElColegio()
+        {
+            World w = Town.Value.CreateWorld();
+            Assert.Equal(3, w.Paving[865 * (int)w.Width + 1100]);
+            Planta school = Array.Find(w.Plantas, p => p.Style == "escuela");
+            Assert.NotNull(school);
+            Assert.True(school.Hollow);
+            double[] hall = school.AtDoor(1.4);
+            // Desde la calzada, por la verja: sin rodear la manzana.
+            int[] path = new Pathfinder(w).Find(w.NearestFree(361, 417, 1), w.NearestFree(hall[0], hall[1], 1), 1);
+            Assert.InRange(path.Length, 1, 25);
+        }
+
+        [Fact]
+        public void CadaBandoSaleDeSuEsquinaDelMapa()
+        {
+            Simulation sim = Read("aren_real.scenario").Start();
+            foreach (Soldier s in sim.Soldiers) Assert.True(s.Side == 0 ? s.X < 80 && s.Y < 380 : s.X > 1060 && s.Y > 720, s.Side + ": " + s.X + " " + s.Y);
+        }
+
+        [Fact]
+        public void LosRelevosEntranPorElSectorPropioMasAvanzadoSiEstaTranquilo()
+        {
+            string map = "version 1\nname Prueba\nsize 400 100\nbase 10 390 20 60 40 80\nrelevos\nsector A 100 50 8\nsector B 180 50 8\nsector C 300 50 8\nforce 0 4 20\nforce 1 4 20\n";
+            Scenario read = Scenario.Read(map).Scenario;
+            Assert.Contains("relevos", Scenario.Write(read));
+            Assert.Contains("base 10 390 20 60 40 80", Scenario.Write(read));
+            Simulation sim = read.Start();
+            Soldier mine = Array.Find(sim.Soldiers, s => s.Side == 0);
+            double home = mine.X;
+            sim.Advance(mine);
+            Assert.Equal(home, mine.X);
+            sim.World.Sectors[0].Owner = sim.World.Sectors[1].Owner = 0;
+            sim.Advance(mine);
+            Assert.InRange(mine.X, 150, 180);
+            foreach (Soldier s in sim.Soldiers) if (s.Side == 1) { s.X = 200; s.Y = 50; }
+            sim.Advance(mine);
+            Assert.InRange(mine.X, 70, 100);
         }
 
         [Fact]

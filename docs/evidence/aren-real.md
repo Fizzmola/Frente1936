@@ -1,5 +1,7 @@
 # Arén real
 
+> Ampliado y rehecho después: [Arén hasta la N-230](aren-grafica/README.md). Lo de aquí describe la versión de 450 × 370 m.
+
 Rama `task/mapa-aren-real`, desde `c7a1857`. El casco de Arén a escala 1:1 como mapa de Conquista 32 contra 32, 450 × 370 m. El mapa `aren` anterior no cambia.
 
 ## Qué es seguro y qué no

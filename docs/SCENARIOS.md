@@ -42,14 +42,14 @@ Para edificios girados o de contorno irregular. Los puntos van en metros, `x y x
 
 | Orden | Significado |
 |---|---|
-| `solar estilo alero x y…` | Edificio macizo. Estilos: `mamposteria`, `revoco`, `ocre`, `blanco`, `silleria`, `campanario` y `corral`. `alero` es la altura sobre el punto más bajo del terreno |
+| `solar estilo alero x y…` | Edificio macizo. Estilos: `mamposteria`, `revoco`, `ocre`, `blanco`, `silleria`, `campanario`, `corral`, `escuela` y `nave`. `alero` es la altura sobre el punto más bajo del terreno |
 | `casa estilo alero lado@metros x y…` | Edificio en el que se entra: puerta de 1,9 m en ese lado, a esos metros de su esquina. El suelo se allana solo |
 | `pasadizo estilo alero x y…` | Paso cubierto: se dibuja encima de la calle y no estorba |
 | `tapia alto x y…` | Muro por tramos. Desde 1,5 m tapa la vista |
-| `mueble clase x y ancho fondo giro` | `mesa`, `banco`, `cama`, `arcon`, `tonel`, `hogar`, `altar`, `fuente`, `carro` o `lena`. Da cobertura baja |
+| `mueble clase x y ancho fondo giro` | `mesa`, `banco`, `cama`, `arcon`, `tonel`, `hogar`, `altar`, `fuente`, `carro`, `lena` o `malecon` (guardacantón de carretera). Da cobertura baja |
 | `arbol x y radio` | Solo se dibuja |
 | `cotas d d d…` | Una fila del relieve cada 2 m, en decímetros |
-| `firme metros clase…` | Una fila del suelo cada metro: 0 campo, 1 empedrado, 2 camino de tierra |
+| `firme metros clase…` | Una fila del suelo cada metro: 0 campo, 1 empedrado, 2 camino de tierra, 3 asfalto |
 
 Si a una puerta no se puede llegar andando, el escenario se rechaza y dice cuál.
 
@@ -65,7 +65,8 @@ Distancias en metros. `x` va de oeste a este e `y` de norte a sur. La primera or
 | `wall x y ancho alto` | Muro o casa: tapa la vista |
 | `cover x y ancho alto` | Tapia baja: cubre, pero se ve por encima |
 | `sector Nombre x y radio` | Objetivo. Nombre de una palabra |
-| `base 10 230` | Posición de las bases en Conquista |
+| `base 10 230` | Posición de las bases en Conquista. Con dos números más, la franja `y` de despliegue; con otros dos, la del segundo bando |
+| `relevos` | Los refuerzos entran por un sector propio y no solo por la base |
 | `force 0 32 200` | Bando, soldados y refuerzos |
 | `minutes 20` | Duración. En Ofensiva, por fase |
 | `mode conquest` o `mode offensive attacker 0` | Modo |

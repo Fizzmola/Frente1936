@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Ejecuta el código que dibuja los pueblos fuera de Unity y vuelca las mallas. No sustituye a una prueba en Unity. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>CS0649;CS0169;CS0414;CS0067;CS8632;CS0660;CS0661</NoWarn>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Python Condition="'$(Python)' == ''">python</Python>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Falso.cs;Volcado.cs" />
+    <Compile Include="../../game/Assets/Scripts/**/*.cs" LinkBase="game" />
+    <ProjectReference Include="../../src/Frente.Core/Frente.Core.csproj" />
+  </ItemGroup>
+  <Target Name="Api" BeforeTargets="CoreCompile">
+    <PropertyGroup><Api>$([System.IO.Path]::GetFullPath("$(IntermediateOutputPath)Api.cs", "$(MSBuildProjectDirectory)"))</Api></PropertyGroup>
+    <Exec Command="&quot;$(Python)&quot; &quot;$(MSBuildProjectDirectory)/generar_api.py&quot; &quot;$(Api)&quot;" />
+    <ItemGroup><Compile Include="$(Api)" /></ItemGroup>
+  </Target>
+</Project>

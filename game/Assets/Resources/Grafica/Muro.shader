@@ -1,0 +1,119 @@
+// Muros, tejados, maderas y calles del pueblo: textura fotográfica con profundidad, aspereza y suciedad según la altura.
+Shader "Frente1936/Muro"
+{
+    Properties
+    {
+        _MainTex ("Color", 2D) = "white" {}
+        _Normales ("Relieve", 2D) = "bump" {}
+        _Mapas ("Oclusión, aspereza y altura", 2D) = "gray" {}
+        _Ruido ("Ruido", 2D) = "gray" {}
+        _Relieve ("Fuerza del relieve", Float) = 1
+        _Fondo ("Profundidad, en repeticiones", Float) = 0
+        _Manchas ("Manchas", Float) = 1
+        _Aspereza ("Aspereza", Float) = 1
+        _Liso ("Sin mapas", Float) = 0
+        _Mojado ("Musgo y salpicaduras", Float) = 1
+    }
+    SubShader
+    {
+        Tags { "RenderType"="Opaque" }
+        LOD 200
+        CGPROGRAM
+        #pragma surface surf Muro vertex:vert finalcolor:sale addshadow noambient nolightmap exclude_path:deferred exclude_path:prepass nofog
+        #pragma target 3.0
+        #include "Luz.cginc"
+        sampler2D _MainTex, _Normales, _Mapas, _Ruido;
+        half _Relieve, _Fondo, _Manchas, _Aspereza, _Liso, _Mojado;
+        struct Input
+        {
+            float2 uv_MainTex;
+            float2 muro;
+            float4 color : COLOR;
+            float3 worldPos;
+            float3 viewDir;
+            float3 worldNormal;
+            INTERNAL_DATA
+        };
+        void vert(inout appdata_full v, out Input o)
+        {
+            UNITY_INITIALIZE_OUTPUT(Input, o);
+            o.muro = v.texcoord1.xy;
+        }
+        half4 LightingMuro(SurfaceOutput s, half3 lightDir, half3 viewDir, half atten)
+        {
+            return half4(brdf(s.Albedo, s.Normal, lightDir, viewDir, s.Specular, aLineal(_LightColor0.rgb) * 2.1 * atten), 1.0);
+        }
+        void sale(Input i, SurfaceOutput o, inout fixed4 c)
+        {
+            // unity_FogParams.z y .w son -1/(fin-inicio) y fin/(fin-inicio) de la bruma lineal.
+            float ancho = -1.0 / min(unity_FogParams.z, -0.00001), fin = unity_FogParams.w * ancho;
+            #ifdef UNITY_PASS_FORWARDADD
+            c.rgb = brumaHacia(aGamma(c.rgb), i.worldPos, _WorldSpaceCameraPos, half3(0, 0, 0), float3(0, -1, 0), fin - ancho, fin);
+            #else
+            c.rgb = brumaHacia(aGamma(c.rgb), i.worldPos, _WorldSpaceCameraPos, unity_FogColor.rgb, _WorldSpaceLightPos0.xyz, fin - ancho, fin);
+            #endif
+        }
+        // <superficie>
+        void surf(Input i, inout SurfaceOutput o)
+        {
+            float3 w = i.worldPos;
+            float lejos = distance(w, _WorldSpaceCameraPos);
+            float2 uv = i.uv_MainTex;
+            float2 dx = ddx(uv);
+            float2 dy = ddy(uv);
+            half cerca = saturate(1.6 - lejos / 14.0);
+            if (_Fondo * cerca > 0.0005)
+            {
+                // Se avanza por dentro de la textura hasta tocar su altura: la junta queda de verdad más honda que la piedra.
+                float3 v = normalize(i.viewDir);
+                float2 paso = v.xy / max(v.z, 0.3) * (_Fondo * cerca / 14.0);
+                float capa = 1.0;
+                float antes = 1.0;
+                float alto = tex2Dgrad(_Mapas, uv, dx, dy).b;
+                for (int k = 0; k < 14; k++)
+                {
+                    if (alto >= capa) break;
+                    antes = capa - alto;
+                    capa -= 1.0 / 14.0;
+                    uv -= paso;
+                    alto = tex2Dgrad(_Mapas, uv, dx, dy).b;
+                }
+                float tras = alto - capa;
+                uv += paso * saturate(tras / max(0.001, tras + antes));
+            }
+            half3 t = aLineal(tex2Dgrad(_MainTex, uv, dx, dy).rgb);
+            half3 n = tex2Dgrad(_Normales, uv, dx, dy).rgb * 2.0 - 1.0;
+            half3 m = lerp(tex2Dgrad(_Mapas, uv, dx, dy).rgb, half3(1.0, 0.7, 0.5), _Liso);
+            n.xy *= _Relieve;
+            n = normalize(lerp(n, half3(0.0, 0.0, 1.0), _Liso));
+            half3 cara = WorldNormalVector(i, half3(0.0, 0.0, 1.0));
+            half pared = saturate(1.6 - abs(cara.y) * 2.2);
+            float2 p = lerp(w.xz, float2(w.x + w.z, w.y), step(0.5, pared));
+            half grande = tex2D(_Ruido, p / 21.0).r;
+            half medio = tex2D(_Ruido, p / 5.3).g;
+            half chorro = tex2D(_Ruido, float2(p.x / 3.1, p.y / 38.0)).g;
+            // Manchas grandes que rompen la repetición y churretes en los muros.
+            half mancha = lerp(1.0, 0.66 + grande * 0.42 + medio * 0.26, _Manchas) * lerp(1.0, 0.78 + chorro * 0.44, pared * _Manchas);
+            half3 tinte = aLineal(saturate(i.color.rgb * 0.8)) * 1.6;
+            half3 color = t * tinte * mancha;
+            // Al pie, salpicaduras de barro y algo de verdín; bajo el alero, sombra de años.
+            half pie = saturate(1.0 - i.muro.x / (0.35 + medio * 1.3)) * pared * _Mojado;
+            color = lerp(color, color * half3(0.52, 0.47, 0.38), pie * 0.8);
+            color = lerp(color, dot(color, half3(0.34, 0.33, 0.33)) * half3(0.92, 1.12, 0.62), pie * saturate(grande * 2.4 - 1.0) * 0.6);
+            half alero = saturate(1.0 - i.muro.y / (0.25 + chorro * 1.5)) * pared * _Mojado;
+            color *= 1.0 - alero * 0.4;
+            half hueco = m.r * (1.0 - alero * 0.35) * (1.0 - pie * 0.25);
+            hueco *= lerp(1.0, saturate(0.55 + m.b * 0.75), step(0.0001, _Fondo));
+            o.Albedo = color;
+            o.Normal = n;
+            o.Specular = saturate(m.g * _Aspereza + pie * 0.1);
+            o.Gloss = 1.0;
+            half3 vuelta = WorldNormalVector(i, n);
+            o.Emission = color * hueco * ambiente(vuelta, unity_AmbientSky.rgb, unity_AmbientEquator.rgb, unity_AmbientGround.rgb);
+            o.Alpha = 1.0;
+        }
+        // </superficie>
+        ENDCG
+    }
+    FallBack "Diffuse"
+}

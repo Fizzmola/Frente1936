@@ -1,0 +1,86 @@
+// Campo: pasto, tierra y roca mezclados según el color de cada vértice (rojo, verde y azul; alfa, claridad).
+Shader "Frente1936/Terreno"
+{
+    Properties
+    {
+        _MainTex ("Pasto", 2D) = "white" {}
+        _PastoN ("Relieve del pasto", 2D) = "bump" {}
+        _Tierra ("Tierra", 2D) = "white" {}
+        _TierraN ("Relieve de la tierra", 2D) = "bump" {}
+        _Roca ("Roca", 2D) = "white" {}
+        _RocaN ("Relieve de la roca", 2D) = "bump" {}
+        _Lejos ("Pasto visto de lejos", 2D) = "white" {}
+        _Ruido ("Ruido", 2D) = "gray" {}
+    }
+    SubShader
+    {
+        Tags { "RenderType"="Opaque" }
+        LOD 200
+        CGPROGRAM
+        #pragma surface surf Suelo finalcolor:sale addshadow noambient nolightmap exclude_path:deferred exclude_path:prepass nofog
+        #pragma target 3.0
+        #include "Luz.cginc"
+        sampler2D _MainTex, _PastoN, _Tierra, _TierraN, _Roca, _RocaN, _Lejos, _Ruido;
+        struct Input
+        {
+            float4 color : COLOR;
+            float3 worldPos;
+            float3 worldNormal;
+            INTERNAL_DATA
+        };
+        half4 LightingSuelo(SurfaceOutput s, half3 lightDir, half3 viewDir, half atten)
+        {
+            return half4(brdf(s.Albedo, s.Normal, lightDir, viewDir, s.Specular, aLineal(_LightColor0.rgb) * 2.1 * atten), 1.0);
+        }
+        void sale(Input i, SurfaceOutput o, inout fixed4 c)
+        {
+            // unity_FogParams.z y .w son -1/(fin-inicio) y fin/(fin-inicio) de la bruma lineal.
+            float ancho = -1.0 / min(unity_FogParams.z, -0.00001), fin = unity_FogParams.w * ancho;
+            #ifdef UNITY_PASS_FORWARDADD
+            c.rgb = brumaHacia(aGamma(c.rgb), i.worldPos, _WorldSpaceCameraPos, half3(0, 0, 0), float3(0, -1, 0), fin - ancho, fin);
+            #else
+            c.rgb = brumaHacia(aGamma(c.rgb), i.worldPos, _WorldSpaceCameraPos, unity_FogColor.rgb, _WorldSpaceLightPos0.xyz, fin - ancho, fin);
+            #endif
+        }
+        // <superficie>
+        void surf(Input i, inout SurfaceOutput o)
+        {
+            float2 p = i.worldPos.xz;
+            float lejos = distance(i.worldPos, _WorldSpaceCameraPos);
+            half cerca = saturate(1.3 - lejos / 90.0);
+            half grande = tex2D(_Ruido, p / 67.0).r;
+            half medio = tex2D(_Ruido, p / 13.0).g;
+            half chico = tex2D(_Ruido, p / 3.7).r;
+            // Cada textura a dos tamaños: la grande manda a lo lejos y así no se ve la cuadrícula.
+            half3 pasto = lerp(aLineal(tex2D(_Lejos, p / 31.0).rgb) * 1.05, aLineal(tex2D(_MainTex, p / 2.6).rgb), 0.35 + 0.65 * cerca);
+            half3 tierra = lerp(lerp(aLineal(tex2D(_Tierra, p / 23.0).rgb), aLineal(tex2D(_Tierra, (p.yx + p * float2(0.45, -0.45)) / 71.0).rgb), saturate(lejos / 260.0) * 0.85), aLineal(tex2D(_Tierra, p / 2.9).rgb), 0.35 + 0.65 * cerca);
+            float2 ladera = p + i.worldPos.y * float2(0.7, 0.45);
+            half3 roca = lerp(aLineal(tex2D(_Roca, ladera / 27.0).rgb), aLineal(tex2D(_Roca, ladera / 5.5).rgb), 0.5);
+            // Pasto verde en las vaguadas y agostado en lo alto y a manchas.
+            half seco = saturate(grande * 1.5 + medio * 0.6 - 0.62);
+            pasto *= lerp(half3(0.62, 0.72, 0.5), half3(1.02, 0.84, 0.55), seco);
+            // El límite entre suelos lo decide también el grano de cada textura, no solo el vértice.
+            half3 peso = max(i.color.rgb + half3(0.0, (medio - 0.5) * 0.5 + (chico - 0.5) * 0.3, (chico - 0.5) * 0.4), half3(0.0, 0.0, 0.0));
+            peso *= half3(0.6 + dot(pasto, half3(2.0, 2.0, 2.0)), 0.6 + dot(tierra, half3(1.0, 1.0, 1.0)), 0.6 + dot(roca, half3(1.2, 1.2, 1.2)));
+            peso = pow(max(peso, half3(0.0001, 0.0001, 0.0001)), half3(2.6, 2.6, 2.6));
+            peso /= peso.x + peso.y + peso.z;
+            half3 color = pasto * peso.x + tierra * peso.y * 0.8 + roca * peso.z * 0.62;
+            half3 n = half3(0.0, 0.0, 1.0);
+            n.xy += (tex2D(_PastoN, p / 2.6).rg * 2.0 - 1.0) * peso.x * 1.1 * cerca;
+            n.xy += (tex2D(_TierraN, p / 2.9).rg * 2.0 - 1.0) * peso.y * 1.2 * cerca;
+            n.xy += (tex2D(_RocaN, ladera / 5.5).rg * 2.0 - 1.0) * peso.z * 1.5;
+            n = normalize(n);
+            color *= (0.5 + i.color.a * 0.85) * (0.8 + medio * 0.28 + chico * 0.14) * (0.8 + 0.4 * tex2D(_Ruido, p.yx / 310.0).g);
+            o.Albedo = color;
+            o.Normal = n;
+            o.Specular = 0.93;
+            o.Gloss = 1.0;
+            half3 vuelta = WorldNormalVector(i, n);
+            o.Emission = color * ambiente(vuelta, unity_AmbientSky.rgb, unity_AmbientEquator.rgb, unity_AmbientGround.rgb);
+            o.Alpha = 1.0;
+        }
+        // </superficie>
+        ENDCG
+    }
+    FallBack "Diffuse"
+}

@@ -5,8 +5,8 @@ Shader "Frente1936/Cielo"
     {
         _Ruido ("Ruido", 2D) = "gray" {}
         _GroundColor ("Horizonte", Color) = (0.74, 0.77, 0.79, 1)
-        _Alto ("Cenit", Color) = (0.22, 0.4, 0.68, 1)
-        _Nubes ("Nubes", Float) = 0.5
+        _Alto ("Cenit", Color) = (0.31, 0.49, 0.74, 1)
+        _Nubes ("Nubes", Float) = 0.56
     }
     SubShader
     {
@@ -29,7 +29,7 @@ Shader "Frente1936/Cielo"
             {
                 float3 d = normalize(i.dir), sun = _WorldSpaceLightPos0.xyz;
                 half up = saturate(d.y), s = saturate(dot(d, sun));
-                half3 c = lerp(_GroundColor.rgb, lerp(half3(0.52, 0.68, 0.86), _Alto.rgb, saturate(up * 1.7)), 1 - pow(1 - up, 7));
+                half3 c = lerp(_GroundColor.rgb, lerp(half3(0.6, 0.73, 0.87), _Alto.rgb, saturate(up * 1.7)), 1 - pow(1 - up, 5));
                 c += half3(1, 0.86, 0.62) * (pow(s, 7) * 0.13 + pow(s, 90) * 0.3);
                 if (d.y > 0.01)
                 {

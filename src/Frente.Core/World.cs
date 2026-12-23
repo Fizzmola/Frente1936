@@ -534,7 +534,12 @@ namespace Frente.Core
         public readonly double[] BaseX;
         /// <summary>Franja de norte a sur en la que despliegan los bandos: todo el mapa si el escenario no dice otra cosa.</summary>
         public double BaseTop, BaseBottom;
-        public double BaseY { get { return (BaseTop + BaseBottom) / 2.0; } }
+        /// <summary>Franja propia del bando 1. RivalBottom 0 es la misma que la del bando 0.</summary>
+        public double RivalTop, RivalBottom;
+        public double Top(int side) { return side == 1 && RivalBottom > 0 ? RivalTop : BaseTop; }
+        public double Bottom(int side) { return side == 1 && RivalBottom > 0 ? RivalBottom : BaseBottom; }
+        /// <summary>Centro de norte a sur de la base de un bando.</summary>
+        public double BaseMiddle(int side) { return (Top(side) + Bottom(side)) / 2.0; }
         public readonly int Columns;
         public readonly int Rows;
         private readonly bool[] blocked;

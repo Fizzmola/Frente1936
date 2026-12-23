@@ -25,11 +25,14 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-ANCHO, ALTO = 450, 370
+ANCHO, ALTO = 1130, 890      # del monte de poniente a la N-230
 DX, DY = 205, 200            # del origen de los datos a la esquina noroeste del mapa
 PASO = 2                     # rejilla del núcleo
 PLANTA, BAJA = 2.9, 3.3      # altura estimada por piso
-CASAS = 26
+CASAS = 38
+CASCO = (450, 370)           # el mapa anterior: lo que cae dentro se reparte primero, para que el pueblo ya conocido cambie poco
+# Colegio, en la Calle Ribagorza bajando a la carretera. Catastro 2111806CG1821S: uso público, dos plantas, 1894. Sus fachadas son inventadas.
+COLEGIO = "2111806CG1821S"
 CERRADAS = [(70.35, 161.7), (358.6, 315.95), (184.406, 212.838)]  # puertas a las que no se llega andando, según el núcleo
 # Posteriores a 1936 que se conservan: la manzana de la Calle Clemente quedaba con un hueco de 26 m. x0, y0, x1, y1.
 REPUESTAS = [(206, 247, 233, 269)]
@@ -56,6 +59,9 @@ CASA_VILLA = (241, 226)
 # Casa baja con cochera en San Martín: el Catastro la da en una pieza con un patio cubierto; aquí van aparte.
 COCHERA = [(244.2, 250.4), (255.9, 250.5), (261, 254.5), (256.2, 257.6), (260.7, 261.3), (249.3, 266.4), (246.5, 260.1), (247.2, 258.1), (244.2, 251.8)]
 PATIO = [(241.1, 258.5), (245.6, 257.9), (245.9, 258.6), (247.2, 258.1), (246.5, 260.1), (241.4, 261.1)]
+# Patio y jardín del colegio, según la ortofoto, y su verja a la carretera.
+PATIO_COLEGIO = [(346.5, 392.5), (371, 366.5), (396, 385.5), (384, 401), (378, 414), (384, 420.5), (378.5, 423.5)]
+VERJA_COLEGIO = ((363.4, 411.04), (366.26, 413.52))
 # Su huerto, leído en la ortofoto PNOA: tapia con verja a la carretera, muro del camino, bancales y frutales.
 VERJA = ((218.4, 281.1), (220.85, 283.25))
 MURO_HUERTO = [(222.4, 278.6), (229, 276.2), (236, 273.6)]
@@ -66,7 +72,8 @@ ARBOLES_PLAZA = [(302, 293), (302.6, 287), (314.8, 277.5), (316.5, 271.5), (298.
 # Se levanta sobre su planta de hoy, con tres pisos como mucho. Las sueltas, en manzanas sin nada antiguo, se quedan fuera.
 MANZANA_VIEJA = 20           # m2 anteriores a 1936 que hacen antigua a una manzana
 PISOS_REHECHA = 3
-TAMBIEN = set()              # referencias catastrales (14 cifras) de casas modernas sueltas que se quieran ver
+PISOS_SUELTA = 4             # las casas modernas sueltas también se levantan: el mapa enseña el pueblo de hoy, no el de 1936
+NAVE = 110                   # m2 desde los que una sola planta de uso industrial o agrícola es una nave
 # Tejados que se ven en la ortofoto PNOA y que el Catastro no trae. Contornos: BTN del IGN (vía Overture Maps, ODbL); el último, leído en la foto.
 SIN_CATASTRO = [(2, [(244.1, 144.2), (245.6, 133), (239.7, 132.3), (238.2, 143.5)]), (2, [(213.6, 160), (214.1, 153.4), (207.5, 152.1), (206.2, 158.5)]),
                 (2, [(78.4, 137.7), (79.6, 132.1), (70.4, 130.1), (69.1, 135.6)]), (2, [(79.8, 146.7), (79.2, 143.5), (67.5, 142.6), (67.7, 146.1), (67.2, 146.2), (66.5, 150.4), (78.4, 151.2)]),
@@ -74,7 +81,8 @@ SIN_CATASTRO = [(2, [(244.1, 144.2), (245.6, 133), (239.7, 132.3), (238.2, 143.5
 LLANO = 2.85                 # diagonal de una casilla: así ningún punto de dentro interpola con la ladera
 DESTINO = Path(__file__).resolve().parent.parent / "game/Assets/StreamingAssets/Scenarios"
 VALLE = DESTINO.parent.parent / "Resources/Aren/valle.txt"
-SECTORES = [("Poniente", -124, -14.5, 12), ("Cruce", -49.5, 24.5, 11), ("Mayor", 0, 5, 11), ("Iglesia", 104, 81, 13), ("Sol", 172, 120, 13), ("Castillo", 86, -147, 13)]
+SECTORES = [("Mayor", 0, 5, 11), ("Iglesia", 104, 81, 13), ("Colegio", 141, 209, 14), ("Granjas", 401, 225, 15), ("Cementerio", 556, 292, 16),
+            ("Ribagorza", 690, 401, 16), ("Nacional", 868, 672, 18), ("Castillo", 86, -147, 13)]
 RECURSOS = VALLE.parent
 # Todo lo que sigue, en metros desde el origen de los datos (x al este, z al sur).
 # Borde del precipicio del norte, leído en la ortofoto: no se cruza.
@@ -181,7 +189,7 @@ def manzanas(plantas):
                   for a, b in zip(p, p[1:] + p[:1]) for m in [max(1, round(math.dist(a, b) / 0.25))] for k in range(m)]
         for j in range(len(plantas)):
             c = cajas[j]
-            if raiz(i) == raiz(j) or cajas[i][0] > c[2] + 0.4 or c[0] > cajas[i][2] + 0.4 or cajas[i][1] > c[3] + 0.4 or c[1] > cajas[i][3] + 0.4:
+            if cajas[i][0] > c[2] + 0.4 or c[0] > cajas[i][2] + 0.4 or cajas[i][1] > c[3] + 0.4 or c[1] > cajas[i][3] + 0.4 or raiz(i) == raiz(j):
                 continue
             if sum(c[0] - 0.4 < x < c[2] + 0.4 and c[1] - 0.4 < y < c[3] + 0.4 and distancia(plantas[j], x, y) < 0.35 for x, y in puntos) > 6:
                 jefe[raiz(i)] = raiz(j)
@@ -215,21 +223,23 @@ def lee_firme(d):
     cob, asf = abre(p["cob"]), abre(p["asf"])
     firme = np.zeros((ALTO, ANCHO), np.uint8)
     ys, xs = np.mgrid[0:ALTO, 0:ANCHO]
+
+    def franja(pts, r, admite, clase):
+        for a, b in zip(pts, pts[1:]):
+            x0, x1 = int(max(0, min(a[0], b[0]) - r - 1)), int(min(ANCHO, max(a[0], b[0]) + r + 2))
+            y0, y1 = int(max(0, min(a[1], b[1]) - r - 1)), int(min(ALTO, max(a[1], b[1]) + r + 2))
+            if x1 <= x0 or y1 <= y0:
+                continue
+            sx, sy, zona = xs[y0:y1, x0:x1] + 0.5, ys[y0:y1, x0:x1] + 0.5, firme[y0:y1, x0:x1]
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            t = np.clip(((sx - a[0]) * dx + (sy - a[1]) * dy) / max(1e-9, dx * dx + dy * dy), 0, 1)
+            zona[(np.hypot(sx - a[0] - dx * t, sy - a[1] - dy * t) <= r) & admite(zona)] = clase
     # Caminos de fuera del casco, que no están en la vía pública urbana del Catastro.
     for calle in d["calles"]:
         if calle.get("fuente") == "catastro":
             continue
         pts = [(calle["p"][k] + DX, calle["p"][k + 2] + DY) for k in range(0, len(calle["p"]), 3)]
-        for a, b in zip(pts, pts[1:]):
-            r = max(2.3, calle["ancho"]) / 2
-            x0, x1 = int(max(0, min(a[0], b[0]) - r - 1)), int(min(ANCHO, max(a[0], b[0]) + r + 2))
-            y0, y1 = int(max(0, min(a[1], b[1]) - r - 1)), int(min(ALTO, max(a[1], b[1]) + r + 2))
-            if x1 <= x0 or y1 <= y0:
-                continue
-            sx, sy = xs[y0:y1, x0:x1] + 0.5, ys[y0:y1, x0:x1] + 0.5
-            dx, dy = b[0] - a[0], b[1] - a[1]
-            t = np.clip(((sx - a[0]) * dx + (sy - a[1]) * dy) / max(1e-9, dx * dx + dy * dy), 0, 1)
-            firme[y0:y1, x0:x1][np.hypot(sx - a[0] - dx * t, sy - a[1] - dy * t) <= r] = 2
+        franja(pts, max(2.3, calle["ancho"]) / 2, lambda q: True, 2)
     # La vía pública manda: empedrado en el casco y carretera donde hoy hay asfalto.
     i, j = xs - DX - p["x0"], ys - DY - p["z0"]
     c, a = cob[j, i], asf[j, i]
@@ -245,6 +255,12 @@ def lee_firme(d):
         q = np.pad(hoy, 1, mode="edge")
         hoy = hoy | q[2:, 1:-1] | q[:-2, 1:-1] | q[1:-1, 2:] | q[1:-1, :-2]
     firme[(firme == 2) & hoy] = 3
+    # La N-230, la carretera del pueblo y las calles asfaltadas de fuera del casco. Ancho de OpenStreetMap; la nacional, 9 m con arcenes.
+    for calle in d["calles"]:
+        if calle.get("fuente") == "catastro" or calle.get("tipo") not in ("trunk", "tertiary", "residential", "unclassified"):
+            continue
+        pts = [(calle["p"][k] + DX, calle["p"][k + 2] + DY) for k in range(0, len(calle["p"]), 3)]
+        franja(pts, max(4.0, calle["ancho"]) / 2, lambda q: (q == 2) | (calle["tipo"] in ("trunk", "tertiary")), 3)
     return firme
 
 
@@ -333,6 +349,10 @@ def main():
     azar = random.Random(1936)
     cota = lee_relieve(op.datos, d)
     firme = lee_firme(d)
+    for j in range(360, 430):
+        for i in range(340, 400):
+            if dentro(PATIO_COLEGIO, i + 0.5, j + 0.5) and firme[j, i] == 0:
+                firme[j, i] = 2
     en_firme = lambda x, y: 0 <= x < ANCHO and 0 <= y < ALTO and firme[int(y), int(x)] > 0
 
     nx, ny = ANCHO // PASO + 1, ALTO // PASO + 1
@@ -371,7 +391,8 @@ def main():
     casas, modernas, sorteo = [], 0, None
     repuesta = lambda e: (e.get("ano") or 0) > 1936 and any(a < np.mean(e["p"][::2]) + DX < c and b < np.mean(e["p"][1::2]) + DY < f for a, b, c, f in REPUESTAS)
     # Las repuestas, al final y sin gastar el azar de las demás: el resto del pueblo no cambia.
-    for e in sorted(d["edificios"], key=repuesta):
+    en_casco = lambda e: all(-DX + 0.5 < x < CASCO[0] - DX - 0.5 for x in e["p"][::2]) and all(-DY + 0.5 < z < CASCO[1] - DY - 0.5 for z in e["p"][1::2])
+    for e in sorted(d["edificios"], key=lambda e: (repuesta(e), not en_casco(e))):
         if repuesta(e) and sorteo is None:
             sorteo = azar.getstate()
         p = limpia([(e["p"][k] + DX, e["p"][k + 1] + DY) for k in range(0, len(e["p"]), 2)])
@@ -390,7 +411,10 @@ def main():
         tipo = e.get("especial") or ("pasadizo" if e.get("pasadizo") or any(math.dist(q, (sum(x for x, _ in p) / len(p), sum(y for _, y in p) / len(p))) < 0.5 for q in BAJO_ARCO) else "")
         alza = 7.5 if tipo == "iglesia" and pisos < 2 else 9.0 if tipo == "iglesia" else 18.5 if tipo == "campanario" else 2.6 if pisos < 1 else BAJA + (pisos - 1) * PLANTA
         q = azar.random()
-        estilo = "silleria" if tipo == "iglesia" else "campanario" if tipo == "campanario" else "corral" if pisos < 1 or (area(p) < 40 and pisos < 2) \
+        if e["id"].startswith(COLEGIO):
+            tipo = "colegio"
+            alza = 7.6
+        estilo = "escuela" if tipo == "colegio" else "silleria" if tipo == "iglesia" else "campanario" if tipo == "campanario" else "corral" if pisos < 1 or (area(p) < 40 and pisos < 2) \
             else "mamposteria" if q < 0.42 else "revoco" if q < 0.66 else "ocre" if q < 0.84 else "blanco"
         if dentro(p, 252, 253):
             # Una planta, con el portón y las ventanas a San Martín.
@@ -437,11 +461,12 @@ def main():
             vecinas = [q for (_, q, _), k in zip(vistos, de) if k == m and q is not p]
             medios = [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, math.dist(a, b)) for a, b in zip(p, p[1:] + p[:1])]
             libre = sum(l for x, y, l in medios if all(distancia(q, x, y) > 0.35 for q in vecinas)) / sum(l for *_, l in medios)
-            if e["id"].split("_")[0] not in TAMBIEN and vieja[m] < MANZANA_VIEJA or area(p) < 9 and libre > 0.5:
+            if area(p) < 9 and libre > 0.5:
                 continue
         x0, y0, x1, y1 = min(x for x, _ in p), min(y for _, y in p), max(x for x, _ in p), max(y for _, y in p)
         puntos = [(x, y) for x in np.arange(x0 + 0.25, x1, 0.5) for y in np.arange(y0 + 0.25, y1, 0.5) if dentro(p, x, y)]
-        pisado = sum(any(dentro(q, x, y) for q in firmes) for x, y in puntos) / max(1, len(puntos))
+        cerca_ = [q for q in firmes if min(x for x, _ in q) < x1 and max(x for x, _ in q) > x0 and min(y for _, y in q) < y1 and max(y for _, y in q) > y0]
+        pisado = sum(any(dentro(q, x, y) for q in cerca_) for x, y in puntos) / max(1, len(puntos))
         if pisado > 0.1:
             print(f"no se repone {e['id']} en {x0:.0f},{y0:.0f}: {pisado:.0%} ocupado")
             continue
@@ -449,11 +474,14 @@ def main():
         cortadas += borde
         sueltas += m < 0
         puestas[e["id"]] = p
-        pisos = min(e["plantas"] or 1, PISOS_REHECHA) if moderna(e) else e["plantas"] or 0
+        pisos = min(e["plantas"] or 1, PISOS_SUELTA if vieja.get(m, 0) < MANZANA_VIEJA else PISOS_REHECHA) if moderna(e) else e["plantas"] or 0
+        nave = e.get("uso") in ("industrial", "agricola") and pisos < 2 and area(p) > NAVE
         alt = [cota(x, y) - cero for x, y in p]
         q = otro.random()
         estilo = "corral" if pisos < 1 or (area(p) < 40 and pisos < 2) else "mamposteria" if q < 0.42 else "revoco" if q < 0.66 else "ocre" if q < 0.84 else "blanco"
-        casas.append(dict(p=p, bajo=min(alt), alto=max(alt), alza=2.6 if pisos < 1 else BAJA + (pisos - 1) * PLANTA, estilo=estilo, tipo="", pisos=pisos, puerta=None, m2=area(p), nueva=True))
+        if nave:
+            estilo = "nave"
+        casas.append(dict(p=p, bajo=min(alt), alto=max(alt), alza=4.6 if nave else 2.6 if pisos < 1 else BAJA + (pisos - 1) * PLANTA, estilo=estilo, tipo="", pisos=pisos, puerta=None, m2=area(p), nueva=True))
     modernas -= rehechas
 
     tapias = []
@@ -478,15 +506,18 @@ def main():
                 k += 1
     # La tapia del huerto se abre en la verja y lleva pilares.
     cercas = []
-    for t in list(tapias):
-        k = next((k for k in range(len(t) - 1) if a_segmento(*VERJA[0], t[k], t[k + 1]) < 0.6 and a_segmento(*VERJA[1], t[k], t[k + 1]) < 0.6), None)
-        if k is not None:
+    for verja in (VERJA, VERJA_COLEGIO):
+        for t in list(tapias):
+            k = next((k for k in range(len(t) - 1) if a_segmento(*verja[0], t[k], t[k + 1]) < 0.6 and a_segmento(*verja[1], t[k], t[k + 1]) < 0.6), None)
+            if k is None:
+                continue
             tapias.remove(t)
-            dela, dela2 = (VERJA[0], VERJA[1]) if math.dist(t[k], VERJA[0]) < math.dist(t[k], VERJA[1]) else (VERJA[1], VERJA[0])
-            for trozo in (t[:k + 1] + [dela], [dela2] + t[k + 1:]):
+            q0, q1 = verja if math.dist(t[k], verja[0]) < math.dist(t[k], verja[1]) else verja[::-1]
+            for trozo in (t[:k + 1] + [q0], [q1] + t[k + 1:]):
                 if math.dist(trozo[0], trozo[-1]) > 1:
                     cercas.append(trozo)
-    assert cercas, "no aparece la tapia del huerto"
+        print("verjas:", len(cercas))
+    assert len(cercas) >= 3, "no aparece la tapia del huerto o la del colegio"
     tapias.append(MURO_HUERTO)
 
     ruinas = []
@@ -524,15 +555,29 @@ def main():
                     firme[j, i] = 1
     cajas = [(min(x for x, _ in c["p"]), min(y for _, y in c["p"]), max(x for x, _ in c["p"]), max(y for _, y in c["p"])) for c in solidos]
 
-    def despejado(x, y, r, propio=None):
-        for c, b in zip(solidos, cajas):
-            if c is propio or not (b[0] - r < x < b[2] + r and b[1] - r < y < b[3] + r):
-                continue
-            if distancia(c["p"], x, y) < r:
-                return False
-        return all(a_segmento(x, y, a, b) >= r + 0.23 for t in tapias + cercas for a, b in zip(t, t[1:])) and all(a_segmento(x, y, a, b) >= r + g / 2 for _, g, a, b in ruinas)
+    # Lo que estorba, por casillas de 16 m: el mapa tiene ya cientos de edificios y de tapias.
+    casilla, estorbos = 16, {}
 
-    def mejor_puerta(c, hacia=None):
+    def anota(caja, cosa):
+        for i in range(int((caja[0] - 4) // casilla), int((caja[2] + 4) // casilla) + 1):
+            for j in range(int((caja[1] - 4) // casilla), int((caja[3] + 4) // casilla) + 1):
+                estorbos.setdefault((i, j), []).append(cosa)
+    for c, b in zip(solidos, cajas):
+        anota(b, (c, b))
+    for a, b, grueso in [(a, b, 0.23) for t in tapias + cercas for a, b in zip(t, t[1:])] + [(a, b, g / 2) for _, g, a, b in ruinas]:
+        anota((min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1])), (a, b, grueso))
+
+    def despejado(x, y, r, propio=None):
+        assert r <= 4
+        for cosa in estorbos.get((int(x // casilla), int(y // casilla)), ()):
+            if len(cosa) == 3:
+                if a_segmento(x, y, cosa[0], cosa[1]) < r + cosa[2]:
+                    return False
+            elif cosa[0] is not propio and cosa[1][0] - r < x < cosa[1][2] + r and cosa[1][1] - r < y < cosa[1][3] + r and distancia(cosa[0]["p"], x, y) < r:
+                return False
+        return True
+
+    def mejor_puerta(c, hacia=None, a_calle=True):
         """Lado con más fachada a la calle en el que cabe la puerta, con sitio delante y detrás."""
         mejor = None
         p = c["p"]
@@ -545,7 +590,7 @@ def main():
             s = PUERTA / 2 + 0.45
             while s <= l - PUERTA / 2 - 0.45:
                 en = lambda f: (a[0] + ux * s - uy * f, a[1] + uy * s + ux * f)
-                if en_firme(*en(-1.4)) and despejado(*en(-1.3), 1.1, c) and dentro(p, *en(1.5)) and al_borde(p, *en(1.5), i) > 1.35 and dentro(p, *en(2.4)):
+                if (en_firme(*en(-1.4)) or not a_calle) and despejado(*en(-1.3), 1.1, c) and dentro(p, *en(1.5)) and al_borde(p, *en(1.5), i) > 1.35 and dentro(p, *en(2.4)):
                     nota = l - abs(s - l / 2) if hacia is None else -math.dist(en(0), hacia)
                     if mejor is None or nota > mejor[0]:
                         mejor = (nota, i, s, en(0), en(-1.2))
@@ -562,6 +607,10 @@ def main():
     cochera["puerta"] = mejor_puerta(cochera, (250, 250.45))
     assert cochera["puerta"], "la cochera se queda sin portón"
     abiertas.append(cochera)
+    colegio = next(c for c in casas if c["tipo"] == "colegio")
+    colegio["puerta"] = mejor_puerta(colegio, (364, 402), False)
+    assert colegio["puerta"], "el colegio se queda sin puerta"
+    abiertas.append(colegio)
     centros = [(x + DX, y + DY) for _, x, y, _ in SECTORES]
     for c in casas:
         if c.get("nueva") or c["tipo"] or any(dentro(c["p"], *q[0]) for q in SOPORTALES) or c["pisos"] < 1 or not 42 <= c["m2"] <= 230 or c["alto"] - c["bajo"] > 2.4:
@@ -577,7 +626,8 @@ def main():
         # Dos casas pegadas a distinta altura no pueden tener las dos el suelo llano con una rejilla de 2 m.
         nivel = cota(*m[4])
         # Ni una casa cuyo suelo llano dejaría un escalón en la calle de al lado.
-        salto = [abs(suelo[j, i] + cero - nivel) for j in range(ny) for i in range(nx) if calle[j, i] and distancia(c["p"], i * PASO, j * PASO) <= LLANO]
+        salto = [abs(suelo[j, i] + cero - nivel) for j in range(max(0, int(min(y for _, y in c["p"]) / PASO) - 3), min(ny, int(max(y for _, y in c["p"]) / PASO) + 4))
+                 for i in range(max(0, int(min(x for x, _ in c["p"]) / PASO) - 3), min(nx, int(max(x for x, _ in c["p"]) / PASO) + 4)) if calle[j, i] and distancia(c["p"], i * PASO, j * PASO) <= LLANO]
         if max(salto, default=0) > 1.05:
             continue
         separadas = lambda o: min(min(distancia(c["p"], *q) for q in o["p"]), min(distancia(o["p"], *q) for q in c["p"]))
@@ -656,6 +706,20 @@ def main():
                         pon("banco", x, y, 2.4, 0.45, g)
                 f += 1.9
             return
+        if c is colegio:
+            # Dos aulas: filas de pupitres con su banco, estufa y armario.
+            g = math.degrees(math.atan2(uy, ux))
+            for e in np.arange(1.6, l - 1.2, 2.1):
+                for f in (1.9, 3.7, 5.5):
+                    x, y = a[0] + ux * e - uy * f, a[1] + uy * e + ux * f
+                    if abs(e - s) < 1.9 or not cabe(x, y, 1.3, 0.5, g, False) or not cabe(x - uy * 0.62, y + ux * 0.62, 1.2, 0.35, g, True):
+                        continue
+                    puestos.append((x, y, 0.75))
+                    pon("mesa", x, y, 1.3, 0.5, g)
+                    pon("banco", x - uy * 0.62, y + ux * 0.62, 1.2, 0.35, g)
+            for clase in ("arcon", "hogar"):
+                intenta(clase, *dict(arcon=(1.2, 0.55), hogar=(1.6, 0.8))[clase])
+            return
         if c is cochera:
             for clase in ("hogar", "mesa", "banco", "arcon", "tonel", "tonel", "lena", "cama"):
                 intenta(clase, *dict(hogar=(1.6, 0.8), mesa=(1.5, 0.8), arcon=(1.2, 0.55), cama=(1.9, 1.1), tonel=(0.8, 0.8), lena=(1.6, 0.7), banco=(1.5, 0.45))[clase])
@@ -692,9 +756,10 @@ def main():
     for x, y, w, f in SURCOS:
         pon("surcos", x, y, w, f, giro)
     # Las dos hojas de la verja, abiertas hacia dentro.
-    ux, uy = [(b - a) / math.dist(*VERJA) for a, b in zip(*VERJA)]
-    for (x, y), e in zip(VERJA, (1, -1)):
-        pon("verja", x + ux * 0.45 * e + uy * 0.85, y + uy * 0.45 * e - ux * 0.85, 1.5, 0.2, math.degrees(math.atan2(-ux, uy)))
+    for verja, adentro in ((VERJA, 1), (VERJA_COLEGIO, 1)):
+        ux, uy = [(b - a) / math.dist(*verja) for a, b in zip(*verja)]
+        for (x, y), e in zip(verja, (1, -1)):
+            pon("verja", x + ux * 0.45 * e + uy * 0.85 * adentro, y + uy * 0.45 * e - ux * 0.85 * adentro, 1.5, 0.2, math.degrees(math.atan2(-ux, uy)))
     pon("tonel", 237.2, 275.2, 0.8, 0.8, 0)
     # Bancos entre los árboles de la Plaza de la Iglesia.
     for a, b in zip(ARBOLES_PLAZA[:4:2], ARBOLES_PLAZA[1:4:2]):
@@ -704,7 +769,7 @@ def main():
     libres += [q[1] for q in SOPORTALES] + ARBOLES_PLAZA
     objetos = []
     for _ in range(60000):
-        if len(objetos) >= 34:
+        if len(objetos) >= 64:
             break
         c = azar.choice(solidos)
         k = azar.randrange(len(c["p"]))
@@ -744,7 +809,7 @@ def main():
     pon("portal", (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 1.8, 0.3, math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])))
     portal = muebles[-1][1:3]
     macizas = [c for c in solidos if c["estilo"] not in ("corral", "campanario") and not c["puerta"]]
-    for clase, cuantos, separa in (("farol", 46, 15), ("maceta", 70, 6)):
+    for clase, cuantos, separa in (("farol", 70, 15), ("maceta", 150, 6)):
         puestos = [portal]
         for _ in range(20000):
             if len(puestos) > cuantos:
@@ -763,18 +828,62 @@ def main():
                 puestos.append((x, y))
                 pon(clase, x, y, azar.uniform(0.9, 1.6) if clase == "maceta" else 0.5, 0.35, math.degrees(math.atan2(uy, ux)))
 
+    # Puntos ya puestos, por casillas de 4 m, para no compararlos todos con todos.
+    def apunta(puestos, x, y, r=0.0):
+        puestos.setdefault((int(x // 4), int(y // 4)), []).append((x, y, r))
+
+    def lejos_de(puestos, x, y, d, copa=0.0):
+        k = int((d + copa * 4) // 4) + 1
+        return all(math.dist((x, y), q[:2]) > d + q[2] * copa for i in range(int(x // 4) - k, int(x // 4) + k + 1) for j in range(int(y // 4) - k, int(y // 4) + k + 1) for q in puestos.get((i, j), ()))
+    en_pueblo = lambda x, y: x < CASCO[0] and y < CASCO[1]
+    copas = {}
     arboles = [(x, y, 1.7) for x, y in ARBOLES_PLAZA if despejado(x, y, 1.5)] + FRUTALES
+    for q in arboles:
+        apunta(copas, *q)
+    # Árboles de sombra en la acera de la carretera del pueblo, como los de la ortofoto, y a los dos lados de la nacional.
+    for calle in d["calles"]:
+        if calle.get("tipo") not in ("trunk", "tertiary"):
+            continue
+        nacional = calle["tipo"] == "trunk"
+        pts = [(calle["p"][k] + DX, calle["p"][k + 2] + DY) for k in range(0, len(calle["p"]), 3)]
+        for a, b in zip(pts, pts[1:]):
+            l = math.dist(a, b)
+            ux, uy = (b[0] - a[0]) / l, (b[1] - a[1]) / l
+            for k in range(1, int(l / 9)):
+                for lado in (-1, 1):
+                    for fuera_ in (6.6, 7.4) if nacional else (4.6, 5.4, 6.2):
+                        x, y = a[0] + ux * k * 9 - uy * fuera_ * lado, a[1] + uy * k * 9 + ux * fuera_ * lado
+                        if 3 < x < ANCHO - 3 and 3 < y < ALTO - 3 and all(firme[int(y + q), int(x + p)] not in (2, 3) for p in (-1.2, 0, 1.2) for q in (-1.2, 0, 1.2)) and despejado(x, y, 1.6) and lejos_de(copas, x, y, 5):
+                            arboles.append((x, y, 2.6 if nacional else 2.0))
+                            apunta(copas, *arboles[-1])
+                            break
+    # Malecones de piedra encalada a los dos lados de la nacional, como en las carreteras de la época, donde no hay cruce.
+    for calle in d["calles"]:
+        if calle.get("tipo") != "trunk":
+            continue
+        pts = [(calle["p"][k] + DX, calle["p"][k + 2] + DY) for k in range(0, len(calle["p"]), 3)]
+        for a, b in zip(pts, pts[1:]):
+            l = math.dist(a, b)
+            ux, uy = (b[0] - a[0]) / l, (b[1] - a[1]) / l
+            for k in range(1, int(l / 7)):
+                for lado in (-1, 1):
+                    x, y = a[0] + ux * k * 7 - uy * 5.3 * lado, a[1] + uy * k * 7 + ux * 5.3 * lado
+                    if 3 < x < ANCHO - 3 and 3 < y < ALTO - 3 and not en_firme(x, y) and not en_firme(x - uy * 1.6 * lado, y + ux * 1.6 * lado) and despejado(x, y, 1.0) and lejos_de(copas, x, y, 1.6):
+                        pon("malecon", x, y, 0.45, 0.45, math.degrees(math.atan2(uy, ux)))
     for x, z, r, _ in d["arboles"]:
         x, y = x + DX, z + DY
-        if 2 < x < ANCHO - 2 and 2 < y < ALTO - 2 and not en_firme(x, y) and despejado(x, y, 1.2) and all(math.dist((x, y), q[:2]) > 2.4 for q in SURCOS) and math.dist((x, y), VERJA[1]) > 3 and all(math.dist((x, y), q[:2]) > 2.6 for q in arboles):
+        if 2 < x < ANCHO - 2 and 2 < y < ALTO - 2 and not en_firme(x, y) and despejado(x, y, 1.2) and all(math.dist((x, y), q[:2]) > 2.4 for q in SURCOS) and math.dist((x, y), VERJA[1]) > 3 and lejos_de(copas, x, y, 2.6 if en_pueblo(x, y) else 3.4):
             arboles.append((x, y, r))
+            apunta(copas, x, y, r)
 
+    m_cajas = np.array(cajas)
+    cerca_casa = lambda x, y: float(np.hypot(np.maximum(0, np.maximum(m_cajas[:, 0] - x, x - m_cajas[:, 2])), np.maximum(0, np.maximum(m_cajas[:, 1] - y, y - m_cajas[:, 3]))).min())
     # La cubierta del suelo, según la ortofoto: dentro cada 2 m y fuera cada 10 m.
-    cerca = cubierta(foto(op.datos, d, "pnoa_cerca.jpg", -DX, -DY, ANCHO - DX, ALTO - DY, 2), 4)
-    im = foto(op.datos, d, "pnoa_lejos.jpg", -1610, -1610, 1680, 1580, 0.5)
+    cerca = cubierta(foto(op.datos, d, "pnoa_cerca_nacional.jpg", -DX, -DY, ANCHO - DX, ALTO - DY, 2), 4)
+    im = foto(op.datos, d, "pnoa_lejos_nacional.jpg", -1610, -1610, 2390, 2110, 0.5)
     for j, i in zip(*np.nonzero((cerca == 1) | (cerca == 4))):
         # Patios y tejados claros no son roca.
-        if cerca[j, i] == 4 or min(math.hypot(max(b[0] - i * 2, 0, i * 2 - b[2]), max(b[1] - j * 2, 0, j * 2 - b[3])) for b in cajas) < 9:
+        if cerca[j, i] == 4 or cerca_casa(i * 2, j * 2) < 9:
             cerca[j, i] = 0
     # La foto es un mosaico: el vuelo del noroeste está más apagado y se iguala con el otro.
     apagado = im[:1262, :1140]
@@ -790,20 +899,19 @@ def main():
     clase = lambda x, y: lejos[min(max(int((y - DY + 1610) / 10), 0), lejos.shape[0] - 1), min(max(int((x - DX + 1610) / 10), 0), lejos.shape[1] - 1)]
     # Los barrios posteriores a 1936 eran campos en el vuelo de 1956.
     for e in d["edificios"]:
-        if (e.get("ano") or 0) > 1936:
-            x, z = np.mean(e["p"][::2]), np.mean(e["p"][1::2])
+        x, z = np.mean(e["p"][::2]), np.mean(e["p"][1::2])
+        if (e.get("ano") or 0) > 1936 and not (0 < x + DX < ANCHO and 0 < z + DY < ALTO):
             i, j = int((x + 1610) / 10), int((z + 1610) / 10)
             lejos[j - 2:j + 3, i - 2:i + 3] = 2
 
     dentro_mapa = lambda x, y, r=0: -r < x < ANCHO + r and -r < y < ALTO + r
-    cerca_casa = lambda x, y: min((math.hypot(max(b[0] - x, 0, x - b[2]), max(b[1] - y, 0, y - b[3])) for b in cajas))
-    aire = lambda x, y, r: all(math.dist((x, y), q[:2]) > r + q[2] * 0.35 for q in arboles)
+    aire = lambda x, y, r: lejos_de(copas, x, y, r, 0.35)
 
     # Peñas en la roca y almiares y leña en las eras: dan bulto y cobertura fuera de las calles.
     banderas = [(x + DX, y + DY) for _, x, y, _ in SECTORES]
     def coloca(clase, cuantos, admite, medida, separa):
         puestos = []
-        for _ in range(40000):
+        for _ in range(120000):
             if len(puestos) >= cuantos:
                 break
             x, y = azar.uniform(16, ANCHO - 4), azar.uniform(4, ALTO - 4)
@@ -817,21 +925,22 @@ def main():
             pon(clase, x, y, w, f, azar.uniform(0, 180))
     cuesta = lambda x, y: math.hypot(cota(x + 2, y) - cota(x - 2, y), cota(x, y + 2) - cota(x, y - 2)) / 4
     al_sur = lambda x, y: y - DY > np.interp(x - DX, [q[0] for q in CORTADO], [q[1] for q in CORTADO], left=-999) + 4
-    coloca("roca", 110, lambda x, y, c: al_sur(x, y) and (c == 1 and y < 175 or cuesta(x, y) > 0.45), lambda: (azar.uniform(0.9, 2.4), azar.uniform(0.7, 1.5)), 7)
-    coloca("almiar", 9, lambda x, y, c: not (196 < x < 250 and 245 < y < 298) and cuesta(x, y) < 0.3 and cerca_casa(x, y) < 45 and al_sur(x, y), lambda: (2.8, 2.8), 28)
+    coloca("roca", 260, lambda x, y, c: al_sur(x, y) and (c == 1 and (y < 175 or not en_pueblo(x, y)) or cuesta(x, y) > 0.45), lambda: (azar.uniform(0.9, 2.4), azar.uniform(0.7, 1.5)), 7)
+    coloca("almiar", 30, lambda x, y, c: not (196 < x < 250 and 245 < y < 298) and cuesta(x, y) < 0.3 and cerca_casa(x, y) < 45 and al_sur(x, y), lambda: (2.8, 2.8), 28)
 
     # Matorral: boj, aliaga y romero donde la foto es verde o hay pasto y roca sin labrar.
-    matas = []
-    for _ in range(30000):
-        if len(matas) >= 2600:
+    matas, puestas_ = [], {}
+    for _ in range(90000):
+        if len(matas) >= 9000:
             break
         x, y = azar.uniform(1, ANCHO - 1), azar.uniform(1, ALTO - 1)
         c = cerca[int(y / 2), int(x / 2)]
         if en_firme(x, y) or azar.random() > (0.9 if c == 3 else 0.4 if c in (0, 1) else 0.12) or (c != 3 and cerca_casa(x, y) < 3):
             continue
         r = azar.uniform(0.3, 0.72)
-        if despejado(x, y, r) and all(abs(x - q[0]) > 1.3 or abs(y - q[1]) > 1.3 for q in matas):
+        if despejado(x, y, r) and lejos_de(puestas_, x, y, 1.5):
             matas.append((x, y, r))
+            apunta(puestas_, x, y)
 
     # Fuera del mapa, solo para ver: árboles de la foto y bosque sembrado, más claro cuanto más lejos.
     fuera = []
@@ -848,7 +957,7 @@ def main():
             lado = 9 if dentro_mapa(x, y, 250) else 17
             px, py = x + azar.uniform(-0.45, 0.45) * lado, y + azar.uniform(-0.45, 0.45) * paso
             c = clase(px, py)
-            en_foto = limite["x0"] < px - DX < limite["x0"] + 870 and limite["z0"] < py - DY < limite["z0"] + 685
+            en_foto = limite["x0"] < px - DX < limite["x0"] + limite["nx"] * 5 - 10 and limite["z0"] < py - DY < limite["z0"] + limite["nz"] * 5 - 10
             if not dentro_mapa(px, py, 1) and (c == 3 and not en_foto or c == 0 and azar.random() < 0.07):
                 fuera.append((px, py, azar.uniform(1.8, 3) * (1 if lado == 9 else 1.75)))
             x += lado
@@ -867,8 +976,6 @@ def main():
                     continue
                 fuera_ = [q for q in (corta(p, 0, 0.6, True), corta(p, 0, ANCHO - 0.6, False), corta(p, 1, 0.6, True), corta(p, 1, ALTO - 0.6, False)) if len(q) > 2]
                 p = limpia(max(fuera_, key=lambda q: abs(area(q))))
-            elif moderna(e):
-                continue
             if len(p) < 3 or area(p) < 12:
                 continue
             lejanas += 1
@@ -889,7 +996,7 @@ def main():
     crudo = base64.b64decode(json.loads((op.datos / "terreno.json").read_text("utf8"))["base64"])
     v = np.frombuffer(crudo, "<i2", e["nx"] * e["nz"], e["offset"]).reshape(e["nz"], e["nx"]) / 10 - cero
     detalle = lee_relieve(op.datos, d)
-    xs, ys = np.arange(-1400, ANCHO + 1401, 20), np.arange(-1400, ALTO + 1401, 20)
+    xs, ys = np.arange(-1400, ANCHO + 1410, 20), np.arange(-1400, ALTO + 1410, 20)
     with open(VALLE, "w", encoding="utf8", newline="\n") as o:
         o.write(f"{xs[0]} {ys[0]} 20 {len(xs)} {len(ys)}\n")
         for y in ys:
@@ -899,7 +1006,7 @@ def main():
             fi, fj = i - i0, j - j0
             h = (v[j0, i0] * (1 - fi) + v[j0, i0 + 1] * fi) * (1 - fj) + (v[j0 + 1, i0] * (1 - fi) + v[j0 + 1, i0 + 1] * fi) * fj
             for k, x in enumerate(xs):
-                borde = min(x - DX - limite["x0"], limite["x0"] + 875 - x + DX, limite["z0"] + 685 - y + DY)
+                borde = min(x - DX - limite["x0"], limite["x0"] + limite["nx"] * 5 - 10 - x + DX, limite["z0"] + limite["nz"] * 5 - 10 - y + DY)
                 w = min(1, max(0, borde / 80)) * min(1, max(0, 1 + (y - DY - limite["z0"]) / 80))
                 if w > 0:
                     h[k] += (detalle(x, y) - cero - h[k]) * w
@@ -929,23 +1036,23 @@ def main():
         for t in arboles + matas:
             o.write("arbol " + " ".join(n(v) for v in t) + "\n")
     s = [aviso + "version 1", "name Arén real 32 contra 32", "map Arén (pueblo real)",
-         "about El casco de Arén con sus calles, plantas y cuestas verdaderas y su castillo en ruinas, 450 x 370 m.",
-         "about Sin las casas modernas sueltas; las rehechas en manzanas antiguas, con tres pisos como mucho. Fachadas, puertas e interiores, inventados;",
+         f"about Arén entero, del castillo a la carretera nacional N-230, con sus calles, plantas y cuestas verdaderas: {ANCHO} x {ALTO} m.",
+         "about Están todos los edificios del Catastro de hoy, también los posteriores a 1936. Fachadas, puertas e interiores, inventados;",
          "about la batalla también: no representa un combate documentado.",
          "feature Callejones de 2 y 3 m, travesías y plazas en su sitio",
          "feature Arco de Simó, pasadizos bajo las casas y soportales de la Plaza Mayor",
          f"feature {numero} edificios en los que se entra, con la iglesia",
-         f"feature Ruinas del castillo y de San Martín en lo alto · {suelo.max():.0f} m de desnivel", "feature F6 Plaza de la Iglesia · F7 Vista aérea · F8 Castillo",
-         f"size {ANCHO} {ALTO}", "side 0 Republicanos", "side 1 Nacionales", "base 34 440 100 370",
+         f"feature Ruinas del castillo y de San Martín en lo alto · {suelo.max():.0f} m de desnivel", "feature Colegio de la Calle Ribagorza, granjas y carretera nacional", "feature F6 Plaza de la Iglesia · F7 Vista aérea · F8 Castillo",
+         f"size {ANCHO} {ALTO}", "side 0 Republicanos", "side 1 Nacionales", "base 34 1112 100 370 760 880",
          "include aren_real_relieve.inc", "include aren_real_casco.inc",
          *(f"sector {k} {x + DX} {y + DY} {r}" for k, x, y, r in SECTORES),
          f"landmark {104 + DX} {77 + DY} Plaza de la Iglesia", f"landmark {DX} {3 + DY} Plaza Mayor",
          f"landmark {76 + DX} {62 + DY} Iglesia de San Martín",
-         f"camera Plaza {118 + DX} {82 + DY} 1.7 250 -8", f"camera General {60 + DX} {ALTO - 6} 95 180 32",
+         f"camera Plaza {118 + DX} {82 + DY} 1.7 250 -8", f"camera General {60 + DX} {ALTO - 6} 95 180 32", f"camera Colegio {120 + DX} {222 + DY} 3 60 -4", f"camera Nacional {830 + DX} {655 + DY} 8 120 6", f"landmark {165 + DX} {196 + DY} Colegio", f"landmark {868 + DX} {672 + DY} Carretera nacional N-230",
          f"camera Castillo {104 + DX} {-112 + DY} 6 320 0", f"landmark {80 + DX} {-140 + DY} Castillo", f"landmark {212 + DX} {-88 + DY} San Martín (ruinas)", "squadsize 8", "squad officer support rifle rifle rifle rifle medic assault",
          "squadvariant officer support rifle rifle rifle rifle engineer rifle",
          "squadvariant officer support rifle rifle rifle rifle medic assault",
-         "squadvariant officer support rifle rifle rifle rifle sniper rifle", "fieldkits", "mode conquest", "minutes 20", "force 0 32 200", "force 1 32 200"]
+         "squadvariant officer support rifle rifle rifle rifle sniper rifle", "fieldkits", "relevos", "mode conquest", "minutes 25", "force 0 32 200", "force 1 32 200"]
     (DESTINO / "aren_real.scenario").write_text("\n".join(s) + "\n", "utf8", newline="\n")
     print(f"{len(casas)} edificios ({rehechas} rehechas en manzana antigua, {cortadas} cortados por el borde, {sueltas} sin Catastro; {modernas} cuerpos modernos fuera), {numero} con puerta, {len(tapias)} tapias, {len(muebles)} muebles, "
           f"{len(arboles)} árboles, {len(matas)} matas, {len(ruinas)} trozos de ruina, {len(bancales)} de bancal, fuera {len(fuera)} árboles y {lejanas} casas,"

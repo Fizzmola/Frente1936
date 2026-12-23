@@ -113,6 +113,8 @@ namespace UnityEngine
         public Vector4[] tangents { get; set; }
         public Color[] colors { get; set; }
         public Vector2[] uv { get; set; }
+        public Vector2[] uv2 { get; set; }
+        public void UploadMeshData(bool markNoLongerReadable) { }
         public int[] triangles { get; set; }
         public Rendering.IndexFormat indexFormat { get; set; }
         public void RecalculateNormals() { }
@@ -170,6 +172,8 @@ namespace UnityEngine
         public void Render() { }
         public CameraClearFlags clearFlags { get; set; }
         public bool allowHDR { get; set; }
+        public float[] layerCullDistances { get; set; }
+        public bool layerCullSpherical { get; set; }
         public DepthTextureMode depthTextureMode { get; set; }
         public Color backgroundColor { get; set; }
     }
@@ -183,8 +187,16 @@ namespace UnityEngine
     }
     [System.Flags] public enum DepthTextureMode { None = 0, Depth = 1, DepthNormals = 2 }
     public enum RenderTextureFormat { DefaultHDR = 9, RGHalf = 13 }
+    public class MaterialPropertyBlock { }
+    public struct Plane { }
+    public static class GeometryUtility
+    {
+        public static void CalculateFrustumPlanes(Camera camera, Plane[] planes) { }
+        public static bool TestPlanesAABB(Plane[] planes, Bounds bounds) { return true; }
+    }
     public static class Graphics
     {
+        public static void DrawMeshInstanced(Mesh mesh, int submeshIndex, Material material, Matrix4x4[] matrices, int count, MaterialPropertyBlock properties, Rendering.ShadowCastingMode castShadows, bool receiveShadows, int layer, Camera camera) { }
         public static void Blit(Texture source, RenderTexture dest) { }
         public static void Blit(Texture source, RenderTexture dest, Material mat, int pass) { }
     }
