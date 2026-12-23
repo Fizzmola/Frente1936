@@ -150,3 +150,14 @@ Petición del usuario: iglesia más parecida a la real y revisar las casas.
 - **Soportales:** tres y dos arcos en las casas blancas del fondo, transitables y con pilares que cubren. En las fotos se ven los bajos abiertos, pero **el número de arcos y su forma son supuestos**. Número de peldaños y ancho, estimados a ojo.
 - **Generador:** `escenario_aren_real.py` aplica ya estos cambios, pero no se ha vuelto a ejecutar (falta numpy en este PC).
 - **Comprobado:** 157 pruebas dirigidas con el relieve nuevo, 8 de Python, CompileCheck y Unity 6000.7.1f1 sin errores. Sin medir FPS.
+## Plaza Mayor, calles y castillo con Street View (24-12-2026)
+
+Petición del usuario: más imágenes del pueblo, con Street View, y que se parezca más a la realidad.
+
+- **Referencia, solo mirada:** Street View y vista aérea de Google Maps, y fotos de la búsqueda de imágenes. Nada se ha guardado en el repositorio ni usado como textura.
+- **Con Street View:** Plaza Mayor, plaza de la Iglesia y calles San Martín, Castillo, los Arcos, San Miguel, del Sol, Manuel Pérez Mañanet, del Carmen y Ribagorzana. **Sin panorama propio:** la calle la Virgen y los callejones de encima, donde solo salió una panorámica cercana subida por un usuario. No se han probado todas las calles.
+- **Plaza Mayor:** bajo almagre y faja oscura en la casa blanca; museo con ventanas altas de antepecho de madera; persianas verde agua y pilares rojizos en la casa del porche de vigas.
+- **Solo en «Arén real»:** losas grises entre fajas de canto dorado y franja acristalada bajo el alero del museo; lados de las calles más dorados y plazas abiertas más claras. Número y tamaño de las losas, aproximados.
+- **Todo el pueblo:** piedra menos amarilla, cercos más grises, persianas teja, marrón, crema y verde, y más casas con el bajo de piedra. El reparto por casa es aproximado y en 1936 no tiene fuente.
+- **Castillo:** ruinas de mampostería dorada y un arco en pie. **El sitio exacto y las medidas del arco son una aproximación**; está en un hueco por el que ya se pasaba, y sus jambas son solo dibujo.
+- **Comprobado:** 157 pruebas dirigidas, 8 de Python, CompileCheck y Unity 6000.7.1f1 sin errores; capturas de los dos mapas. Sin medir FPS y sin compilar con 6000.3.23f1.
