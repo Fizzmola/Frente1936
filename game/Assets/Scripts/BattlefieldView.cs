@@ -739,6 +739,7 @@ namespace Frente.Game
             RenderSettings.skybox = skybox;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.55f, 0.6f, 0.7f);
+            Shader.SetGlobalFloat("_LuzFigura", 0.55f);
             RenderSettings.ambientEquatorColor = new Color(0.5f, 0.5f, 0.5f);
             RenderSettings.ambientGroundColor = new Color(0.34f, 0.32f, 0.29f);
             RenderSettings.fog = true;
@@ -756,6 +757,8 @@ namespace Frente.Game
                 // El horizonte del cielo se iguala con la bruma, para que montes y campos se fundan.
                 skybox.SetColor("_GroundColor", RenderSettings.fogColor);
             }
+            // La resolución por defecto depende de la pantalla y se queda corta en Alta y Ultra.
+            if (sun != null) sun.shadowCustomResolution = Prefs.Quality >= 3 ? 8192 : Prefs.Quality == 2 ? 4096 : -1;
             if (sun != null) sun.shadows = Prefs.Shadows == 0 ? LightShadows.None : Prefs.Shadows == 1 ? LightShadows.Hard : LightShadows.Soft;
         }
 

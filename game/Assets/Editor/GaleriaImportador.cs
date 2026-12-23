@@ -13,7 +13,7 @@ namespace Frente.Editor
         private const string Carpeta = "Assets/Resources/Galeria";
 
         /// <summary>Subir este número hace que Unity vuelva a importar los modelos con los ajustes nuevos.</summary>
-        public override uint GetVersion() { return 3; }
+        public override uint GetVersion() { return 8; }
 
         private void OnPreprocessModel()
         {
@@ -33,6 +33,38 @@ namespace Frente.Editor
             mi.addCollider = ruta.Contains("/Edificios/");
             // Los edificios se leen en el juego para quitar las hojas de puerta (se entra por el hueco).
             if (ruta.Contains("/Edificios/")) mi.isReadable = true;
+        }
+
+        /// <summary>Soldados, armas y equipo salen de Blender con pocos polígonos y sin coordenadas de textura.</summary>
+        private void OnPostprocessModel(GameObject modelo)
+        {
+            string ruta = assetPath.Replace('\\', '/');
+            bool soldado = ruta.StartsWith(Carpeta + "/Soldados/");
+            if (!soldado && !ruta.StartsWith(Carpeta + "/Armas/") && !ruta.StartsWith(Carpeta + "/Piezas/") && !ruta.StartsWith(Carpeta + "/EnMano/")) return;
+            System.Collections.Generic.HashSet<Mesh> hechas = new System.Collections.Generic.HashSet<Mesh>();
+            foreach (SkinnedMeshRenderer s in modelo.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (s.sharedMesh == null || !hechas.Add(s.sharedMesh)) continue;
+                int piel = 0, pelo = 0, tipo = 0;
+                Material[] ms = s.sharedMaterials;
+                for (int k = ms.Length - 1; k >= 0; k--)
+                {
+                    string n = ms[k] != null ? ms[k].name : "";
+                    if (n.StartsWith("Soldado_Pelo")) pelo = k;
+                    if (!n.StartsWith("Soldado_Piel")) continue;
+                    piel = k;
+                    tipo = n.Contains("Morena") ? 1 : n.Contains("Clara") ? 2 : 0;
+                }
+                if (soldado)
+                {
+                    Mesh lejos = MallaFina.Sencilla(s.sharedMesh, s.transform.localToWorldMatrix, 62f, true);
+                    context.AddObjectToAsset(lejos.name, lejos);
+                }
+                MallaFina.Refinar(s.sharedMesh, s.transform.localToWorldMatrix, s.name.EndsWith("_Prenda") ? 78f : 62f, soldado, s.name, tipo, piel, pelo);
+            }
+            // Las armas y piezas se cuelgan sin la conversión de ejes del FBX: su malla ya está en metros.
+            foreach (MeshFilter f in modelo.GetComponentsInChildren<MeshFilter>(true))
+                if (f.sharedMesh != null && hechas.Add(f.sharedMesh)) MallaFina.Refinar(f.sharedMesh, soldado ? f.transform.localToWorldMatrix : Matrix4x4.identity, soldado ? 62f : 48f, soldado);
         }
 
         [MenuItem("Frente 1936/Galería/Reimportar modelos")]

@@ -69,6 +69,24 @@ Petición del usuario: aspecto más cercano a Battlefield o Enlisted, y llenar l
 - Capturas del ejecutable: calles, vega, campamento, árboles y hierba se ven como en `tools/visor`. Con `-pantallas -vistas` no salen plantas, porque se dibujan para la cámara principal; con `-benchmark … -view tour`, sí.
 - Recorrido de 30 s en `aren_real`, calidad Media, gráfica integrada Radeon 860M y otra copia del juego abierta a la vez: 27 FPS de media y 10 en el 1 % peor. No sirve para juzgar el equipo de referencia.
 
+## Más definición: soldados, armas, materiales y luz
+
+- **Soldados y armas:** al importar los FBX, `MallaFina.cs` redondea la malla y `Escultor.cs` pone cabezas, manos y botas nuevas (caras inventadas, hechas por código). `Figura.shader` y `Telas.cs` dan tela, cuero, metal, madera y piel, con cantos gastados y polvo. Sin recursos de terceros nuevos.
+- **De lejos** el soldado lleva la malla sencilla: desde 14, 22, 35 o 60 m según la calidad (Baja a Ultra), con la mira descontada. El equipo pegado al cuerpo ya no proyecta sombra propia.
+- **Escenario:** texturas con mejor compresión; grano de cerca en muros y suelo, solo en Alta y Ultra; piedra y hojas en sombra más claras; más color y bruma más azul; rayos de sol en Alta y Ultra; sombras de 4096 en Alta y 8192 en Ultra; suavizado 8x en Ultra.
+- **Coste medido** (portátil, Radeon 860M integrada, 1600 x 900, `aren_real`, recorrido, 64 combatientes, Unity 6000.7.1f1). Antes es la compilación de `982c0b7`:
+
+| Calidad | FPS medios antes | FPS medios después | Nota |
+|---|---|---|---|
+| Media | 28 | 25 | Antes de la malla sencilla de lejos |
+| Media | 21 y 21 | 20 y 20 | Versión final, alternando; a batería y con otro Frente1936 abierto |
+| Alta | 19 | 18 | Antes de la malla sencilla de lejos |
+| Ultra | sin medir | 13 | Antes de la malla sencilla de lejos |
+
+  Las filas no se comparan entre sí: cambiaron las condiciones del portátil. El 1 % peor sigue bajo (5 a 10 FPS) antes y después.
+- **Comprobado:** compila en Unity 6000.7.1f1, `Unity.CompileCheck` con 0 errores, 157 pruebas dirigidas, 8 del banco de medidas y `PruebaSoldados` correctas.
+- **Pendiente de aspecto:** cortes rectos entre asfalto y tierra, y suelo liso lejos de los cultivos.
+
 ## Comprobado y sin comprobar
 
 - `Unity.CompileCheck`: 0 errores y 0 avisos. Pruebas del banco de medidas: 8 correctas. Pruebas dirigidas del núcleo (rutas, bots, puertas, guardado, escenarios, Arén): 157 correctas, compiladas para .NET 9. No es la serie completa.
@@ -80,7 +98,7 @@ Petición del usuario: aspecto más cercano a Battlefield o Enlisted, y llenar l
 1. En el PC de sobremesa: abrir `game/` en Unity, comprobar que no hay errores en la consola y compilar con **Frente 1936 → Compilar para Windows**.
 2. Medir: `BENCHMARK.bat --caso aren_real_64_tour` y `BENCHMARK.bat --caso aren_1936_64_tour`.
 3. Según lo medido: memoria de C# (unos 890 MB, sin causa confirmada) y tirones por carga de recursos, ambos sin tocar.
-4. Aspecto pendiente: el borde del empedrado sigue siendo un corte limpio, aunque ya manchado; fachadas en sombra todavía oscuras; suelo arenoso liso entre parcelas, contacto edificio-suelo, montañas, y polvo, humo e impactos.
+4. Aspecto pendiente: el borde del empedrado sigue siendo un corte limpio, aunque ya manchado; suelo arenoso liso entre parcelas, contacto edificio-suelo, montañas, y polvo, humo e impactos.
 
 ## Retomar en otro PC
 

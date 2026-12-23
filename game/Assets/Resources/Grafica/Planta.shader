@@ -75,10 +75,10 @@ Shader "Frente1936/Planta"
             half3 tinte = lerp(half3(0.78, 0.9, 0.74), half3(1.42, 1.22, 0.82), saturate(q * 1.1 + r * 0.6 - 0.35));
             half3 color = aLineal(t.rgb) * aLineal(saturate(i.color.rgb)) * lerp(half3(1.0, 1.0, 1.0), tinte, _Vario) * 1.25;
             half gris = dot(color, half3(0.3, 0.59, 0.11));
-            color = lerp(color, half3(gris, gris, gris) * half3(1.08, 1.0, 0.8), 0.32 * _Aren);
+            color = lerp(color, half3(gris, gris, gris) * half3(1.08, 1.0, 0.8), 0.16 * _Aren);
             o.Albedo = color;
             o.Gloss = 0.55 - 0.17 * _Aren;
-            o.Emission = color * i.color.g * ambiente(half3(0.0, 0.55, 0.0), unity_AmbientSky.rgb, unity_AmbientEquator.rgb, unity_AmbientGround.rgb) * 1.35;
+            o.Emission = color * i.color.g * ambiente(half3(0.0, 0.55, 0.0), unity_AmbientSky.rgb, unity_AmbientEquator.rgb, unity_AmbientGround.rgb) * (1.35 + 0.35 * _Aren);
             o.Alpha = a;
         }
         // </superficie>

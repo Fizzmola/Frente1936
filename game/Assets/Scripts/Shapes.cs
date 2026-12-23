@@ -149,6 +149,115 @@ namespace Frente.Game
             return Faceted(name, Outward(l, Vector3.zero));
         }
 
+        private static Mesh redondo, manga, muneca;
+
+        /// <summary>Cubo de lado 1 con cantos muy redondeados y sombreado suave: dedos y palmas de primera persona.</summary>
+        public static Mesh Redondo { get { if (redondo == null) redondo = MakeRedondo(8); return redondo; } }
+        /// <summary>Manga de z = 0 a z = 1 con arrugas y puño vuelto.</summary>
+        public static Mesh Manga { get { if (manga == null) manga = MakeManga("Manga", 0.05f, true); return manga; } }
+        /// <summary>Muñeca lisa, con las medidas de la manga.</summary>
+        public static Mesh Muneca { get { if (muneca == null) muneca = MakeManga("Muñeca", 0f, false); return muneca; } }
+
+        private static Mesh MakeRedondo(int n)
+        {
+            List<Vector3> v = new List<Vector3>(), normal = new List<Vector3>();
+            List<Vector2> uv = new List<Vector2>();
+            List<int> t = new List<int>();
+            for (int cara = 0; cara < 6; cara++)
+            {
+                int eje = cara / 2;
+                float lado = cara % 2 == 0 ? 1f : -1f;
+                int primero = v.Count;
+                for (int j = 0; j <= n; j++)
+                    for (int i = 0; i <= n; i++)
+                    {
+                        // Con la tangente, los puntos quedan repartidos por igual al pasar a la forma redonda.
+                        float a = Mathf.Tan((i * 2f / n - 1f) * Mathf.PI / 4f), b = Mathf.Tan((j * 2f / n - 1f) * Mathf.PI / 4f);
+                        Vector3 p = Vector3.zero;
+                        p[eje] = lado;
+                        p[(eje + 1) % 3] = a;
+                        p[(eje + 2) % 3] = b * lado;
+                        float norma = Mathf.Pow(Mathf.Pow(Mathf.Abs(p.x), 3.2f) + Mathf.Pow(Mathf.Abs(p.y), 3.2f) + Mathf.Pow(Mathf.Abs(p.z), 3.2f), 1f / 3.2f);
+                        p /= norma;
+                        v.Add(p * 0.5f);
+                        normal.Add(new Vector3(Potencia(p.x), Potencia(p.y), Potencia(p.z)).normalized);
+                        uv.Add(new Vector2(a, b) * 0.02f);
+                    }
+                for (int j = 0; j < n; j++)
+                    for (int i = 0; i < n; i++)
+                    {
+                        int k = primero + j * (n + 1) + i;
+                        t.AddRange(new[] { k, k + 1, k + n + 2, k, k + n + 2, k + n + 1 });
+                    }
+            }
+            return Suave("Redondo", v, normal, uv, t);
+        }
+
+        private static float Potencia(float x) { return Mathf.Sign(x) * Mathf.Pow(Mathf.Abs(x), 2.2f); }
+
+        private static Mesh MakeManga(string name, float arruga, bool vuelta)
+        {
+            const int lados = 24, tramos = 28;
+            List<Vector3> v = new List<Vector3>(), normal = new List<Vector3>();
+            List<Vector2> uv = new List<Vector2>();
+            List<int> t = new List<int>();
+            for (int j = 0; j <= tramos; j++)
+                for (int i = 0; i <= lados; i++)
+                {
+                    float z = (float)j / tramos, a = i * Mathf.PI * 2f / lados;
+                    // Pliegues en espiral que se cruzan, más apretados hacia el puño.
+                    float r = Mathf.Lerp(0.5f, 0.42f, z) + arruga * (Mathf.Sin(z * 34f + Mathf.Sin(a) * 2.4f) * 0.5f + Mathf.Sin(z * 19f - Mathf.Cos(a) * 3f) * 0.5f) * (0.4f + 0.6f * z);
+                    if (vuelta && z > 0.88f) r = 0.47f;
+                    v.Add(new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, z));
+                    uv.Add(new Vector2(z * 0.28f, a / (Mathf.PI * 2f) * 0.3f));
+                }
+            for (int j = 0; j <= tramos; j++)
+                for (int i = 0; i <= lados; i++)
+                {
+                    int w = lados + 1, i0 = (i + lados - 1) % lados, i1 = (i + 1) % lados;
+                    Vector3 du = v[j * w + i1] - v[j * w + i0], dz = v[Mathf.Min(tramos, j + 1) * w + i] - v[Mathf.Max(0, j - 1) * w + i];
+                    normal.Add(Vector3.Cross(du, dz).normalized);
+                }
+            for (int j = 0; j < tramos; j++)
+                for (int i = 0; i < lados; i++)
+                {
+                    int k = j * (lados + 1) + i;
+                    t.AddRange(new[] { k, k + 1, k + lados + 2, k, k + lados + 2, k + lados + 1 });
+                }
+            // Tapa del extremo: se ve al mirar la manga por el puño.
+            int centro = v.Count;
+            v.Add(new Vector3(0f, 0f, 1f));
+            normal.Add(Vector3.forward);
+            uv.Add(Vector2.zero);
+            for (int i = 0; i <= lados; i++) { v.Add(v[tramos * (lados + 1) + i]); normal.Add(Vector3.forward); uv.Add(new Vector2(v[v.Count - 1].x, v[v.Count - 1].y) * 0.1f); }
+            for (int i = 0; i < lados; i++) t.AddRange(new[] { centro, centro + 1 + i, centro + 2 + i });
+            return Suave(name, v, normal, uv, t);
+        }
+
+        /// <summary>Malla con normales propias; pone cada triángulo mirando hacia donde dicen sus normales.</summary>
+        private static Mesh Suave(string name, List<Vector3> v, List<Vector3> normal, List<Vector2> uv, List<int> t)
+        {
+            for (int i = 0; i < t.Count; i += 3)
+            {
+                Vector3 n = Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]);
+                if (Vector3.Dot(n, normal[t[i]] + normal[t[i + 1]] + normal[t[i + 2]]) >= 0f) continue;
+                int x = t[i + 1];
+                t[i + 1] = t[i + 2];
+                t[i + 2] = x;
+            }
+            Color32[] c = new Color32[v.Count];
+            for (int i = 0; i < c.Length; i++) c[i] = new Color32(0, 0, 0, 255);
+            Mesh m = new Mesh { name = name };
+            m.SetVertices(v);
+            m.SetNormals(normal);
+            m.SetUVs(0, uv);
+            m.colors32 = c;
+            m.SetTriangles(t, 0);
+            m.RecalculateTangents();
+            m.RecalculateBounds();
+            return m;
+        }
+
         private static Mesh limb;
         private static Mesh torso;
 

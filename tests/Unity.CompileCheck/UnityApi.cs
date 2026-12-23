@@ -40,8 +40,10 @@ namespace UnityEngine
     }
     public class Behaviour : Component { public bool enabled { get; set; } }
     public class MonoBehaviour : Behaviour { public Coroutine StartCoroutine(System.Collections.IEnumerator routine) { return null; } }
-    public struct Vector4 { public float x, y, z, w; public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; } }
-    public struct Vector3Int { public Vector3Int(int x, int y, int z) { } }
+    public struct Vector4 { public float x, y, z, w; public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; } public static Vector4 operator *(Vector4 a, float d) { return a; } }
+    public struct Vector3Int { public int x, y, z; public Vector3Int(int x, int y, int z) { this.x = x; this.y = y; this.z = z; } public static Vector3Int RoundToInt(Vector3 v) { return default(Vector3Int); } }
+    public struct BoneWeight { public int boneIndex0, boneIndex1, boneIndex2, boneIndex3; public float weight0, weight1, weight2, weight3; }
+    public enum SkinWeights { OneBone = 1, TwoBones = 2, FourBones = 4, Unlimited = 255 }
     public sealed class GameObject : Object
     {
         public GameObject() { }
@@ -93,7 +95,7 @@ namespace UnityEngine
         public Transform GetChild(int index) { return null; }
     }
     public class Collider : Component { public bool enabled { get; set; } }
-    public class Shader : Object { public bool isSupported { get { return true; } } public static Shader Find(string name) { return null; } }
+    public class Shader : Object { public bool isSupported { get { return true; } } public static Shader Find(string name) { return null; } public static void SetGlobalFloat(string name, float value) { } }
     public class Material : Object
     {
         public Shader shader { get; set; }
@@ -108,6 +110,7 @@ namespace UnityEngine
         public void SetTexture(string name, Texture value) { }
         public void SetVector(string name, Vector4 value) { }
         public void EnableKeyword(string keyword) { }
+        public bool HasProperty(string name) { return false; }
     }
     public class Renderer : Component
     {
@@ -118,6 +121,7 @@ namespace UnityEngine
         public bool receiveShadows { get; set; }
         public bool isVisible { get { return false; } }
         public Bounds bounds { get { return default(Bounds); } }
+        public void SetPropertyBlock(MaterialPropertyBlock properties) { }
     }
     public sealed class MeshRenderer : Renderer { }
     public sealed class MeshFilter : Component { public Mesh sharedMesh { get; set; } }
@@ -141,6 +145,15 @@ namespace UnityEngine
         public int subMeshCount { get; set; }
         public int[] GetTriangles(int submesh) { return null; }
         public void SetTriangles(System.Collections.Generic.List<int> triangles, int submesh) { }
+        public BoneWeight[] boneWeights { get; set; }
+        public Matrix4x4[] bindposes { get; set; }
+        public Color32[] colors32 { get; set; }
+        public void SetVertices(System.Collections.Generic.List<Vector3> v) { }
+        public void SetNormals(System.Collections.Generic.List<Vector3> v) { }
+        public void SetTangents(System.Collections.Generic.List<Vector4> v) { }
+        public void SetUVs(int channel, System.Collections.Generic.List<Vector2> v) { }
+        public void SetColors(System.Collections.Generic.List<Color32> v) { }
+        public void RecalculateTangents() { }
     }
     public struct CombineInstance
     {
@@ -156,6 +169,7 @@ namespace UnityEngine
         public float intensity { get; set; }
         public LightShadows shadows { get; set; }
         public float shadowStrength { get; set; }
+        public int shadowCustomResolution { get; set; }
         public float range { get; set; }
     }
     public enum FogMode { Linear = 1, Exponential, ExponentialSquared }
@@ -185,6 +199,7 @@ namespace UnityEngine
         public float farClipPlane { get; set; }
         public float fieldOfView { get; set; }
         public Vector3 WorldToScreenPoint(Vector3 p) { return p; }
+        public Vector3 WorldToViewportPoint(Vector3 p) { return p; }
         public RenderTexture targetTexture { get; set; }
         public void Render() { }
         public CameraClearFlags clearFlags { get; set; }
@@ -204,7 +219,7 @@ namespace UnityEngine
     }
     [System.Flags] public enum DepthTextureMode { None = 0, Depth = 1, DepthNormals = 2 }
     public enum RenderTextureFormat { DefaultHDR = 9, RGHalf = 13 }
-    public class MaterialPropertyBlock { }
+    public class MaterialPropertyBlock { public void SetVector(string name, Vector4 value) { } }
     public struct Plane { }
     public static class GeometryUtility
     {
@@ -218,7 +233,7 @@ namespace UnityEngine
         public static void Blit(Texture source, RenderTexture dest, Material mat, int pass) { }
     }
     public static class ScreenCapture { public static void CaptureScreenshot(string filename) { } }
-    public sealed class SkinnedMeshRenderer : Renderer { }
+    public sealed class SkinnedMeshRenderer : Renderer { public Mesh sharedMesh { get; set; } }
     public sealed class AudioListener : Behaviour { public static float volume { get; set; } }
     public enum AudioRolloffMode { Logarithmic, Linear, Custom }
     public sealed class AudioClip : Object
@@ -252,6 +267,7 @@ namespace UnityEngine
     {
         public TextureWrapMode wrapMode { get; set; }
         public FilterMode filterMode { get; set; }
+        public int anisoLevel { get; set; }
         public int width { get { return 0; } }
         public int height { get { return 0; } }
     }
@@ -259,6 +275,9 @@ namespace UnityEngine
     {
         public Texture2D(int width, int height) { }
         public Texture2D(int width, int height, TextureFormat format, bool mipChain) { }
+        public Texture2D(int width, int height, TextureFormat format, bool mipChain, bool linear) { }
+        public void SetPixels32(Color32[] colors) { }
+        public void Apply(bool updateMipmaps, bool makeNoLongerReadable) { }
         public static Texture2D whiteTexture { get { return null; } }
         public void SetPixel(int x, int y, Color c) { }
         public void SetPixels(Color[] colors) { }
@@ -299,6 +318,8 @@ namespace UnityEngine
         public static ShadowResolution shadowResolution { get; set; }
         public static float shadowDistance { get; set; }
         public static int shadowCascades { get; set; }
+        public static Vector3 shadowCascade4Split { get; set; }
+        public static SkinWeights skinWeights { get; set; }
         public static float lodBias { get; set; }
     }
     public static class SystemInfo
@@ -327,6 +348,10 @@ namespace UnityEngine
         public static Vector3 Scale(Vector3 a, Vector3 b) { return a; }
         public static Vector3 Lerp(Vector3 a, Vector3 b, float t) { return a; }
         public static Vector3 Normalize(Vector3 v) { return v; }
+        public static float Angle(Vector3 from, Vector3 to) { return 0f; }
+        public static Vector3 ClampMagnitude(Vector3 vector, float maxLength) { return vector; }
+        public static Vector3 back { get { return default(Vector3); } }
+        public float this[int index] { get { return 0f; } set { } }
         public static Vector3 Reflect(Vector3 inDirection, Vector3 inNormal) { return inDirection; }
         public static Vector3 operator +(Vector3 a, Vector3 b) { return a; }
         public static Vector3 operator -(Vector3 a, Vector3 b) { return a; }
@@ -392,7 +417,10 @@ namespace UnityEngine
         public Matrix4x4 inverse { get { return default(Matrix4x4); } }
         public Quaternion rotation { get { return default(Quaternion); } }
         public Vector3 MultiplyPoint3x4(Vector3 point) { return point; }
+        public Vector3 MultiplyVector(Vector3 vector) { return vector; }
     }
+    public struct Color32 { public byte r, g, b, a; public Color32(byte r, byte g, byte b, byte a) { this.r = r; this.g = g; this.b = b; this.a = a; } public static implicit operator Color32(Color c) { return default(Color32); } }
+    public static class ColorUtility { public static string ToHtmlStringRGB(Color color) { return ""; } }
     public struct Color : IEquatable<Color>
     {
         public float r, g, b, a;
@@ -446,6 +474,7 @@ namespace UnityEngine
         public static float Sin(float f) { return f; }
         public static float Cos(float f) { return f; }
         public static float Exp(float f) { return f; }
+        public static float Acos(float f) { return f; }
         public static float Abs(float f) { return f; }
         public static float Sign(float f) { return f; }
         public static int Abs(int f) { return f; }
@@ -796,11 +825,13 @@ namespace UnityEditor
         public int anisoLevel { get; set; }
         public int maxTextureSize { get; set; }
     }
+    public class AssetImportContext { public void AddObjectToAsset(string identifier, UnityEngine.Object obj) { } }
     public class AssetPostprocessor
     {
         public string assetPath { get; set; }
         public AssetImporter assetImporter { get { return null; } }
         public virtual uint GetVersion() { return 0; }
+        public AssetImportContext context { get { return null; } }
     }
     [Flags] public enum ImportAssetOptions { Default = 0, ForceUpdate = 1, ForceSynchronousImport = 8, ImportRecursive = 256 }
     public static class EditorApplication

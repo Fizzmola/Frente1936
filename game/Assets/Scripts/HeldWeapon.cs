@@ -142,11 +142,11 @@ namespace Frente.Game
             Material skin = view.Paint(new Color(0.8f, 0.6f, 0.47f));
             a.Upper = new GameObject(name).transform;
             a.Upper.SetParent(holder, false);
-            Transform u = Piece(Shapes.Limb, a.Upper, Vector3.zero, new Vector3(0.105f, 0.1f, UpperLength + 0.03f), cloth);
+            Transform u = Piece(Shapes.Manga, a.Upper, Vector3.zero, new Vector3(0.105f, 0.1f, UpperLength + 0.03f), cloth);
             a.Lower = new GameObject("Antebrazo").transform;
             a.Lower.SetParent(holder, false);
-            Transform l = Piece(Shapes.Limb, a.Lower, Vector3.zero, new Vector3(0.09f, 0.085f, LowerLength - 0.04f), cloth);
-            Transform cuff = Piece(Shapes.Limb, a.Lower, new Vector3(0f, 0f, LowerLength - 0.07f), new Vector3(0.075f, 0.07f, 0.06f), skin);
+            Transform l = Piece(Shapes.Manga, a.Lower, Vector3.zero, new Vector3(0.09f, 0.085f, LowerLength - 0.04f), cloth);
+            Transform cuff = Piece(Shapes.Muneca, a.Lower, new Vector3(0f, 0f, LowerLength - 0.07f), new Vector3(0.075f, 0.07f, 0.06f), skin);
             a.Hand = new GameObject("Mano").transform;
             a.Hand.SetParent(holder, false);
             a.Flat = new GameObject("Mano plana");
@@ -226,8 +226,8 @@ namespace Frente.Game
             {
                 dressedFor = me.Id;
                 BattlefieldView.Outfit outfit = BattlefieldView.Dress(me);
-                Material sleeve = view.Paint(outfit.Jacket);
-                Material skin = view.Paint(outfit.Skin);
+                Material sleeve = Telas.Manga(outfit.Jacket) ?? view.Paint(outfit.Jacket);
+                Material skin = Telas.Piel(outfit.Skin) ?? view.Paint(outfit.Skin);
                 foreach (Arm a in new[] { right, left })
                 {
                     foreach (Renderer r in a.Sleeve) r.sharedMaterial = sleeve;

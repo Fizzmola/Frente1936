@@ -35,6 +35,7 @@ namespace Frente.Game
         /// <summary>De lejos el soldado no proyecta sombra propia: son decenas de dibujos por cada cascada para unos píxeles.</summary>
         public void Detalle(float metros)
         {
+            Mallas(metros);
             // Con margen, para no cambiar cada fotograma al borde del límite.
             float limite = Prefs.SombraSoldados;
             int nivel = metros < (detalle == 1 ? limite * 0.92f : limite) ? 0 : 1;
@@ -42,7 +43,41 @@ namespace Frente.Game
             detalle = nivel;
             if (cuerpo == null) cuerpo = M.Modelo.GetComponentsInChildren<Renderer>(true);
             foreach (Renderer r in cuerpo)
-                if (r != null) r.shadowCastingMode = nivel == 0 ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (r != null) r.shadowCastingMode = nivel == 0 && !Menudo(r.name) ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        private SkinnedMeshRenderer[] partes;
+        private Mesh[] buenas, lejanas;
+        private bool sencillo;
+
+        /// <summary>Donde ya no se distinguen las caras ni las costuras, el soldado lleva la malla sencilla. La mira lo acerca.</summary>
+        private void Mallas(float metros)
+        {
+            float limite = Prefs.DetalleSoldados;
+            bool quiere = metros > (sencillo ? limite * 0.92f : limite);
+            if (quiere == sencillo) return;
+            sencillo = quiere;
+            if (partes == null)
+            {
+                partes = M.Modelo.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                buenas = new Mesh[partes.Length];
+                lejanas = new Mesh[partes.Length];
+                for (int i = 0; i < partes.Length; i++)
+                {
+                    buenas[i] = partes[i].sharedMesh;
+                    if (buenas[i] == null || !M.Lejanas.TryGetValue(buenas[i].name, out lejanas[i])) lejanas[i] = buenas[i];
+                }
+            }
+            for (int i = 0; i < partes.Length; i++)
+                if (partes[i] != null) partes[i].sharedMesh = quiere ? lejanas[i] : buenas[i];
+        }
+
+        /// <summary>Equipo pegado al cuerpo: su sombra cae dentro de la del soldado.</summary>
+        private static bool Menudo(string n)
+        {
+            foreach (string s in new[] { "Tirante", "Cinturon", "Cartuchera", "Cuchillo", "Cantimplora", "Correa", "Bandolera", "Brazalete", "Panuelo" })
+                if (n.Contains(s)) return true;
+            return false;
         }
 
         /// <summary>Gesto de mando con el brazo, cuando no tenga el arma ocupada.</summary>

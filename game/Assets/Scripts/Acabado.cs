@@ -58,10 +58,29 @@ namespace Frente.Game
             Graphics.Blit(source, glow, material, 2);
             for (int k = 1; k <= steps; k++) glow = Paso(glow, Mathf.Max(4, w >> (k + 1)), Mathf.Max(4, h >> (k + 1)));
             for (int k = steps - 1; k >= 1; k--) glow = Paso(glow, Mathf.Max(4, w >> (k + 1)), Mathf.Max(4, h >> (k + 1)));
+            if (contact) Rayos(source, glow, w, h);
             material.SetTexture("_Resplandor", glow);
             Graphics.Blit(source, target, material, 4);
             RenderTexture.ReleaseTemporary(glow);
             if (shade != null) RenderTexture.ReleaseTemporary(shade);
+        }
+
+        /// <summary>Rayos de sol entre casas y ramas. Van sumados al resplandor, así que la mezcla final no cambia.</summary>
+        private void Rayos(RenderTexture source, RenderTexture glow, int w, int h)
+        {
+            Light sun = RenderSettings.sun;
+            if (sun == null || Cine <= 0f) return;
+            Vector3 hacia = -sun.transform.forward;
+            float frente = Vector3.Dot(cam.transform.forward, hacia);
+            if (frente < 0.15f) return;
+            Vector3 v = cam.WorldToViewportPoint(cam.transform.position + hacia * 500f);
+            material.SetVector("_Sol", new Vector4(v.x, v.y, Mathf.Clamp01((frente - 0.15f) * 2.2f) * Cine, (float)w / h));
+            material.SetVector("_SolColor", new Vector4(1.15f, 0.86f, 0.55f, 0f) * 0.9f);
+            RenderTexture rays = RenderTexture.GetTemporary(w / 4, h / 4, 0, RenderTextureFormat.DefaultHDR);
+            Graphics.Blit(source, rays, material, 5);
+            rays = Paso(rays, w / 4, h / 4);
+            Graphics.Blit(rays, glow, material, 6);
+            RenderTexture.ReleaseTemporary(rays);
         }
 
         private static RenderTexture Paso(RenderTexture from, int w, int h)

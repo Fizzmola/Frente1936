@@ -286,6 +286,7 @@ namespace Frente.Game
                 }
                 m.SetFloat("_Relieve", PuebloRelieve[index]);
                 m.SetFloat("_Fondo", Prefs.Quality >= 2 ? PuebloFondo[index] : 0f);
+                m.SetFloat("_Detalle", Prefs.Quality >= 2 && index > 0 ? 1f : 0f);
                 m.SetFloat("_Manchas", index == 0 ? 0.25f : index == 7 || index == 9 ? 0.8f : index == 18 ? 0.4f : 0.7f);
                 m.SetFloat("_Liso", index == 0 ? 1f : 0f);
                 m.SetFloat("_Mojado", index >= 1 && index <= 6 ? 1f : 0f);
@@ -335,6 +336,7 @@ namespace Frente.Game
             sun.intensity = 1.05f;
             sun.shadowStrength = 0.92f;
             RenderSettings.ambientSkyColor = new Color(0.52f, 0.61f, 0.76f);
+            Shader.SetGlobalFloat("_LuzFigura", 1f);
             RenderSettings.ambientEquatorColor = new Color(0.52f, 0.52f, 0.52f);
             RenderSettings.ambientGroundColor = new Color(0.36f, 0.32f, 0.27f);
             RenderSettings.fogColor = new Color(0.7f, 0.77f, 0.83f);
@@ -356,7 +358,12 @@ namespace Frente.Game
                 cam.layerCullSpherical = true;
             }
             for (int i = 0; puebloMaterials != null && i < puebloMaterials.Length; i++)
-                if (puebloMaterials[i] != null && i < 13) puebloMaterials[i].SetFloat("_Fondo", Prefs.Quality >= 2 ? PuebloFondo[i] : 0f);
+                if (puebloMaterials[i] != null && i < 13)
+                {
+                    puebloMaterials[i].SetFloat("_Fondo", Prefs.Quality >= 2 ? PuebloFondo[i] : 0f);
+                    puebloMaterials[i].SetFloat("_Detalle", Prefs.Quality >= 2 ? 1f : 0f);
+                }
+            if (campoMaterial != null) campoMaterial.SetFloat("_Detalle", Prefs.Quality >= 2 ? 1f : 0f);
         }
 
         private float arenTono;
@@ -380,9 +387,10 @@ namespace Frente.Game
             sun.color = new Color(1f, 0.905f, 0.77f);
             sun.intensity = 1.2f;
             RenderSettings.ambientSkyColor = new Color(0.61f, 0.66f, 0.75f);
+            Shader.SetGlobalFloat("_LuzFigura", 1f);
             RenderSettings.ambientEquatorColor = new Color(0.68f, 0.67f, 0.655f);
             RenderSettings.ambientGroundColor = new Color(0.37f, 0.33f, 0.28f);
-            RenderSettings.fogColor = new Color(0.72f, 0.735f, 0.74f);
+            RenderSettings.fogColor = new Color(0.66f, 0.72f, 0.785f);
         }
 
         private static Vector3Int Punto(Vector3 v) { return new Vector3Int(Mathf.RoundToInt(v.x * 20f), Mathf.RoundToInt(v.y * 20f), Mathf.RoundToInt(v.z * 20f)); }

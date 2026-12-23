@@ -18,6 +18,7 @@ namespace Frente.Game
             if (shader == null) return PuebloMaterial(10);
             campoMaterial = new Material(shader) { name = "Pueblo campo" };
             campoMaterial.SetFloat("_Aren", arenTono);
+            campoMaterial.SetFloat("_Detalle", Prefs.Quality >= 2 ? 1f : 0f);
             campoMaterial.mainTexture = Resources.Load<Texture2D>("Foto/pasto");
             foreach (string[] t in new[] { new[] { "_PastoN", "n_pasto" }, new[] { "_Tierra", "tierra" }, new[] { "_TierraN", "n_tierra" }, new[] { "_Roca", "roca" }, new[] { "_RocaN", "n_roca" }, new[] { "_Lejos", "lejos" } })
                 campoMaterial.SetTexture(t[0], Resources.Load<Texture2D>("Foto/" + t[1]));

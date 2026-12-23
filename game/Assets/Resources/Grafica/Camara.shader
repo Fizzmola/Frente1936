@@ -8,6 +8,7 @@ Shader "Frente1936/Camara"
     sampler2D_float _CameraDepthTexture;
     float4 _MainTex_TexelSize, _Lente, _CameraDepthTexture_TexelSize;
     float _ConContacto, _Cine;
+    float4 _Sol, _SolColor;
     struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float2 uv2 : TEXCOORD1; };
     v2f vert(appdata_img v)
     {
@@ -145,14 +146,47 @@ Shader "Frente1936/Camara"
                 // Etalonaje de Arén.
                 half3 cine = lerp(c, c * c * (3 - 2 * c), 0.22);
                 half g = dot(cine, half3(0.3, 0.59, 0.11));
-                cine = lerp(half3(g, g, g), cine, 0.84);
-                cine *= lerp(half3(0.93, 1.0, 1.07), half3(1.02, 1.0, 0.955), smoothstep(0.08, 0.62, g));
-                c = lerp(c, cine + half3(0.012, 0.014, 0.017), _Cine);
-                half2 q = i.uv - 0.5;                c *= 1 - dot(q, q) * (0.32 + 0.2 * _Cine);
+                cine = lerp(half3(g, g, g), cine, 1.02);
+                cine *= lerp(half3(0.95, 1.0, 1.06), half3(1.02, 1.0, 0.965), smoothstep(0.08, 0.62, g));
+                c = lerp(c, cine + half3(0.004, 0.005, 0.007), _Cine);
+                half2 q = i.uv - 0.5;                c *= 1 - dot(q, q) * (0.32 + 0.06 * _Cine);
                 // Grano mínimo: evita bandas en el cielo.
                 c += (frac(sin(dot(i.pos.xy, half2(12.9898, 78.233))) * 43758.5) - 0.5) / 255;
                 return half4(c, 1);
             }
+            ENDCG
+        }
+        Pass // 5: rayos de sol: lo que hay de cielo despejado entre cada punto y el sol
+        {
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 3.0
+            half4 frag(v2f i) : SV_Target
+            {
+                float2 a = i.uv2, paso = (_Sol.xy - a) / 26 * 0.85;
+                a += paso * frac(52.9829189 * frac(dot(i.pos.xy, float2(0.06711056, 0.00583715))));
+                half suma = 0, peso = 1;
+                for (int k = 0; k < 26; k++)
+                {
+                    float2 q = (a - _Sol.xy) * float2(_Sol.w, 1);
+                    float cielo = Linear01Depth(SAMPLE_DEPTH_TEXTURE_LOD(_CameraDepthTexture, float4(a, 0, 0))) > 0.98;
+                    cielo *= step(0, a.y) * step(a.y, 1) * step(0, a.x) * step(a.x, 1);
+                    suma += cielo * peso * saturate(1 - dot(q, q) * 2.2);
+                    peso *= 0.96;
+                    a += paso;
+                }
+                return half4(_SolColor.rgb * (suma / 26 * _Sol.z), 1);
+            }
+            ENDCG
+        }
+        Pass // 6: suma una imagen sobre otra
+        {
+            Blend One One
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            half4 frag(v2f i) : SV_Target { return half4(tex2D(_MainTex, i.uv).rgb, 0); }
             ENDCG
         }
     }

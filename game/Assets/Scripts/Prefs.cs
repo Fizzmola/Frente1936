@@ -257,17 +257,22 @@ namespace Frente.Game
                 if (Screen.width != w || Screen.height != h || Screen.fullScreenMode != mode) Screen.SetResolution(w, h, mode);
             }
             ApplyRate();
-            QualitySettings.antiAliasing = Quality == 0 ? 0 : Quality == 1 ? 2 : 4;
+            QualitySettings.antiAliasing = Quality == 0 ? 0 : Quality == 1 ? 2 : Quality == 2 ? 4 : 8;
+            if (Quality >= 2) QualitySettings.skinWeights = SkinWeights.FourBones;
             QualitySettings.anisotropicFiltering = Quality == 0 ? AnisotropicFiltering.Disable : AnisotropicFiltering.ForceEnable;
             QualitySettings.shadows = Shadows == 0 ? ShadowQuality.Disable : Shadows == 1 ? ShadowQuality.HardOnly : ShadowQuality.All;
             QualitySettings.shadowResolution = Quality <= 0 ? ShadowResolution.Low : Quality == 1 ? ShadowResolution.Medium : Quality == 2 ? ShadowResolution.High : ShadowResolution.VeryHigh;
             QualitySettings.shadowDistance = Quality <= 0 ? 45f : Quality == 1 ? 80f : Quality == 2 ? 130f : 200f;
             QualitySettings.shadowCascades = Quality <= 1 ? 2 : 4;
+            // Más sombra donde se mira: los primeros metros se llevan un mapa entero.
+            QualitySettings.shadowCascade4Split = new Vector3(0.055f, 0.16f, 0.42f);
             QualitySettings.lodBias = Quality <= 0 ? 0.7f : Quality == 1 ? 1f : 1.5f;
             AudioListener.volume = Master;
         }
 
         /// <summary>Hasta dónde proyectan sombra los soldados.</summary>
+        /// <summary>Metros (con la mira descontada) hasta los que un soldado lleva la malla fina.</summary>
+        public static float DetalleSoldados { get { return Quality <= 0 ? 14f : Quality == 1 ? 22f : Quality == 2 ? 35f : 60f; } }
         public static float SombraSoldados { get { return Quality <= 0 ? 25f : Quality == 1 ? 40f : Quality == 2 ? 60f : 90f; } }
 
         private static bool relaxed;

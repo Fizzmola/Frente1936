@@ -282,6 +282,7 @@ namespace Frente.Game
             GameObject g = Instantiate(prefab, padre);
             g.transform.localPosition = Vector3.zero;
             g.transform.localRotation = Quaternion.identity;
+            if (!recurso.StartsWith("Galeria/Edificios")) Telas.Vestir(g);
             return g;
         }
 

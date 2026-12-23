@@ -154,6 +154,8 @@ namespace Frente.Game
         public readonly GameObject Raiz;
         public readonly GameObject Modelo;
         public readonly Animation Anim;
+        /// <summary>Mallas sin afinar del mismo soldado, por el nombre de la buena.</summary>
+        public readonly Dictionary<string, Mesh> Lejanas = new Dictionary<string, Mesh>();
         public readonly Transform Cabeza;
         public readonly Transform Columna;
         public readonly Dictionary<string, Transform> Nodos = new Dictionary<string, Transform>();
@@ -190,6 +192,8 @@ namespace Frente.Game
         public Vector3 PalmaDer, PalmaIzq;
         public bool HayPalmas;
 
+        private static int creados;
+
         public GaleriaMuneco(GaleriaCatalogo catalogo, string soldado, Transform padre) : this(catalogo, soldado, padre, null) { }
 
         /// <summary>Con <paramref name="soloClips"/> se añaden solo esos clips (la batalla no necesita los gestos de la galería).</summary>
@@ -202,6 +206,10 @@ namespace Frente.Game
             GameObject prefab = Resources.Load<GameObject>("Galeria/Soldados/" + soldado);
             Modelo = prefab != null ? Object.Instantiate(prefab, Raiz.transform) : new GameObject("Sin modelo");
             if (prefab == null) Modelo.transform.SetParent(Raiz.transform, false);
+            foreach (Mesh m in Resources.LoadAll<Mesh>("Galeria/Soldados/" + soldado))
+                if (m.name.EndsWith("_lejos")) Lejanas[m.name.Substring(0, m.name.Length - 6)] = m;
+            Telas.Vestir(Modelo);
+            Telas.Variar(Modelo, creados++);
             Modelo.transform.localPosition = Vector3.zero;
             Modelo.transform.localRotation = Quaternion.identity;
             Cabeza = Buscar(Modelo.transform, "Head");
@@ -325,6 +333,7 @@ namespace Frente.Game
                 k.localScale = Vector3.one;
             }
             foreach (Collider c in g.GetComponentsInChildren<Collider>(true)) Object.Destroy(c);
+            Telas.Vestir(g);
             return g;
         }
 

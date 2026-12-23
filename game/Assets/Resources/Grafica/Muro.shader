@@ -14,6 +14,7 @@ Shader "Frente1936/Muro"
         _Liso ("Sin mapas", Float) = 0
         _Mojado ("Musgo y salpicaduras", Float) = 1
         _Aren ("Tono sobrio de Arén", Float) = 0
+        _Detalle ("Grano de cerca", Float) = 0
     }
     SubShader
     {
@@ -24,7 +25,7 @@ Shader "Frente1936/Muro"
         #pragma target 3.0
         #include "Luz.cginc"
         sampler2D _MainTex, _Normales, _Mapas, _Ruido;
-        half _Relieve, _Fondo, _Manchas, _Aspereza, _Liso, _Mojado, _Aren;
+        half _Relieve, _Fondo, _Manchas, _Aspereza, _Liso, _Mojado, _Aren, _Detalle;
         struct Input
         {
             float2 uv_MainTex;
@@ -85,6 +86,14 @@ Shader "Frente1936/Muro"
             half3 t = aLineal(tex2Dgrad(_MainTex, uv, dx, dy).rgb);
             half3 n = tex2Dgrad(_Normales, uv, dx, dy).rgb * 2.0 - 1.0;
             half3 m = lerp(tex2Dgrad(_Mapas, uv, dx, dy).rgb, half3(1.0, 0.7, 0.5), _Liso);
+            // A un palmo, la misma piedra más pequeña sigue dando grano donde la foto ya no llega.
+            half palmo = saturate(1.0 - lejos / 11.0) * _Detalle * (1.0 - _Liso);
+            if (palmo > 0.01)
+            {
+                float2 menudo = uv * 4.7 + 0.31;
+                n.xy += (tex2Dgrad(_Normales, menudo, dx * 4.7, dy * 4.7).rg * 2.0 - 1.0) * 0.6 * palmo;
+                t *= 1.0 + (tex2Dgrad(_Mapas, menudo, dx * 4.7, dy * 4.7).b - 0.5) * 0.55 * palmo;
+            }
             n.xy *= _Relieve;
             n = normalize(lerp(n, half3(0.0, 0.0, 1.0), _Liso));
             half3 cara = WorldNormalVector(i, half3(0.0, 0.0, 1.0));
@@ -118,7 +127,9 @@ Shader "Frente1936/Muro"
             // Tope del reflejo.
             o.Gloss = lerp(4.0, 0.3, _Aren);
             half3 vuelta = WorldNormalVector(i, n);
-            o.Emission = color * hueco * ambiente(vuelta, unity_AmbientSky.rgb, unity_AmbientEquator.rgb, unity_AmbientGround.rgb);
+            // El sol que da en el suelo y en la fachada de enfrente aclara y templa lo que queda en sombra.
+            half3 rebote = lerp(half3(1.0, 1.0, 1.0), half3(1.62, 1.5, 1.34), _Aren * (0.4 + 0.6 * pared));
+            o.Emission = color * hueco * rebote * ambiente(vuelta, unity_AmbientSky.rgb, unity_AmbientEquator.rgb, unity_AmbientGround.rgb);
             o.Alpha = 1.0;
         }
         // </superficie>

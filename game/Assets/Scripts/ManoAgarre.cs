@@ -67,7 +67,7 @@ namespace Frente.Game
             g.transform.SetParent(padre, false);
             g.transform.localPosition = centro;
             g.transform.localScale = medida;
-            g.AddComponent<MeshFilter>().sharedMesh = Shapes.Cube;
+            g.AddComponent<MeshFilter>().sharedMesh = Shapes.Redondo;
             MeshRenderer r = g.AddComponent<MeshRenderer>();
             r.sharedMaterial = piel;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

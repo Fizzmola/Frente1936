@@ -12,6 +12,7 @@ Shader "Frente1936/Terreno"
         _Lejos ("Pasto visto de lejos", 2D) = "white" {}
         _Ruido ("Ruido", 2D) = "gray" {}
         _Aren ("Tono sobrio de Arén", Float) = 0
+        _Detalle ("Grano de cerca", Float) = 0
     }
     SubShader
     {
@@ -22,7 +23,7 @@ Shader "Frente1936/Terreno"
         #pragma target 3.0
         #include "Luz.cginc"
         sampler2D _MainTex, _PastoN, _Tierra, _TierraN, _Roca, _RocaN, _Lejos, _Ruido;
-        half _Aren;
+        half _Aren, _Detalle;
         struct Input
         {
             float4 color : COLOR;
@@ -71,10 +72,20 @@ Shader "Frente1936/Terreno"
             n.xy += (tex2D(_PastoN, p / 2.6).rg * 2.0 - 1.0) * peso.x * 1.1 * cerca;
             n.xy += (tex2D(_TierraN, p / 2.9).rg * 2.0 - 1.0) * peso.y * 1.2 * cerca;
             n.xy += (tex2D(_RocaN, ladera / 5.5).rg * 2.0 - 1.0) * peso.z * 1.5;
+            // Al pie del soldado, chinas y terrones.
+            half palmo = saturate(1.0 - lejos / 16.0) * _Detalle;
+            float2 menudo = p / 0.73, mx = ddx(menudo), my = ddy(menudo);
+            if (palmo > 0.01)
+            {
+                half3 fina = tex2Dgrad(_Tierra, menudo, mx, my).rgb;
+                half3 comun = tex2Dlod(_Tierra, float4(0.5, 0.5, 0.0, 9.0)).rgb;
+                color *= lerp(half3(1.0, 1.0, 1.0), fina / max(comun, half3(0.05, 0.05, 0.05)), 0.7 * palmo);
+                n.xy += (tex2Dgrad(_TierraN, menudo, mx, my).rg * 2.0 - 1.0) * 0.9 * palmo;
+            }
             n = normalize(n);
             color *= (0.5 + i.color.a * 0.85) * (0.8 + medio * 0.28 + chico * 0.14) * (0.8 + 0.4 * tex2D(_Ruido, p.yx / 310.0).g);
             half gris = dot(color, half3(0.3, 0.59, 0.11));
-            half3 sobrio = lerp(color, half3(gris, gris, gris) * half3(1.04, 1.0, 0.9), 0.2) * lerp(half3(1.04, 1.0, 0.94), half3(0.88, 0.9, 0.9), grande);
+            half3 sobrio = lerp(color, half3(gris, gris, gris) * half3(1.04, 1.0, 0.9), 0.08) * lerp(half3(1.04, 1.0, 0.94), half3(0.88, 0.9, 0.9), grande);
             color = lerp(color, sobrio, _Aren);
             o.Albedo = color;
             o.Normal = n;
