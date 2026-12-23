@@ -62,10 +62,19 @@ MURO_HUERTO = [(222.4, 278.6), (229, 276.2), (236, 273.6)]
 SURCOS = [(229.2, 282.8, 2.6, 2.2), (232.1, 281.6, 2.2, 2.2), (234.9, 280.5, 2.4, 2.2), (230.3, 285.6, 2.6, 2.2), (233.2, 284.4, 2.4, 2.2), (225.3, 282.9, 2.4, 1.5)]
 FRUTALES = [(224.6, 286, 1.3), (240.5, 277.6, 1.4), (237.2, 288.6, 1.5)]
 ARBOLES_PLAZA = [(302, 293), (302.6, 287), (314.8, 277.5), (316.5, 271.5), (298.5, 298)]
+# El Catastro fecha la última obra, no la casa: un número posterior a 1936 dentro de una manzana antigua es una casa rehecha.
+# Se levanta sobre su planta de hoy, con tres pisos como mucho. Las sueltas, en manzanas sin nada antiguo, se quedan fuera.
+MANZANA_VIEJA = 20           # m2 anteriores a 1936 que hacen antigua a una manzana
+PISOS_REHECHA = 3
+TAMBIEN = set()              # referencias catastrales (14 cifras) de casas modernas sueltas que se quieran ver
+# Tejados que se ven en la ortofoto PNOA y que el Catastro no trae. Contornos: BTN del IGN (vía Overture Maps, ODbL); el último, leído en la foto.
+SIN_CATASTRO = [(2, [(244.1, 144.2), (245.6, 133), (239.7, 132.3), (238.2, 143.5)]), (2, [(213.6, 160), (214.1, 153.4), (207.5, 152.1), (206.2, 158.5)]),
+                (2, [(78.4, 137.7), (79.6, 132.1), (70.4, 130.1), (69.1, 135.6)]), (2, [(79.8, 146.7), (79.2, 143.5), (67.5, 142.6), (67.7, 146.1), (67.2, 146.2), (66.5, 150.4), (78.4, 151.2)]),
+                (1, [(184, 101), (184, 107.9), (189.6, 107.9), (189.6, 101)])]
 LLANO = 2.85                 # diagonal de una casilla: así ningún punto de dentro interpola con la ladera
 DESTINO = Path(__file__).resolve().parent.parent / "game/Assets/StreamingAssets/Scenarios"
 VALLE = DESTINO.parent.parent / "Resources/Aren/valle.txt"
-SECTORES = [("Poniente", -124, -14.5, 12), ("Cruce", -49.5, 24.5, 11), ("Mayor", 0, 5, 11), ("Iglesia", 104, 81, 13), ("Sol", 167, 129, 13), ("Castillo", 86, -147, 13)]
+SECTORES = [("Poniente", -124, -14.5, 12), ("Cruce", -49.5, 24.5, 11), ("Mayor", 0, 5, 11), ("Iglesia", 104, 81, 13), ("Sol", 172, 120, 13), ("Castillo", 86, -147, 13)]
 RECURSOS = VALLE.parent
 # Todo lo que sigue, en metros desde el origen de los datos (x al este, z al sur).
 # Borde del precipicio del norte, leído en la ortofoto: no se cruza.
@@ -135,6 +144,48 @@ def limpia(p):
                 cambio = True
                 break
     return p if area(p) > 0 else p[::-1]
+
+
+def corta(p, eje, limite, menor):
+    """La parte de un contorno a un lado de una recta vertical (eje 0) u horizontal (eje 1)."""
+    dentro_ = lambda q: q[eje] <= limite if menor else q[eje] >= limite
+    salida = []
+    for a, b in zip(p, p[1:] + p[:1]):
+        if dentro_(a):
+            salida.append(a)
+        if dentro_(a) != dentro_(b):
+            t = (limite - a[eje]) / (b[eje] - a[eje])
+            salida.append(tuple(limite if k == eje else a[k] + (b[k] - a[k]) * t for k in (0, 1)))
+    return salida
+
+
+def al_mapa(p):
+    """Lo que cabe en el mapa de un edificio que cruza su borde: antes se perdía entero."""
+    for eje, limite, menor in ((0, 0.6, False), (0, ANCHO - 0.6, True), (1, 0.6, False), (1, ALTO - 0.6, True)):
+        if p:
+            p = corta(p, eje, limite, menor)
+    return p
+
+
+def manzanas(plantas):
+    """Número de manzana de cada planta: dos son de la misma si comparten más de metro y medio de pared."""
+    cajas = [(min(x for x, _ in p), min(y for _, y in p), max(x for x, _ in p), max(y for _, y in p)) for p in plantas]
+    jefe = list(range(len(plantas)))
+
+    def raiz(i):
+        while jefe[i] != i:
+            i = jefe[i]
+        return i
+    for i, p in enumerate(plantas):
+        puntos = [(a[0] + (b[0] - a[0]) * (k + 0.5) / m, a[1] + (b[1] - a[1]) * (k + 0.5) / m)
+                  for a, b in zip(p, p[1:] + p[:1]) for m in [max(1, round(math.dist(a, b) / 0.25))] for k in range(m)]
+        for j in range(len(plantas)):
+            c = cajas[j]
+            if raiz(i) == raiz(j) or cajas[i][0] > c[2] + 0.4 or c[0] > cajas[i][2] + 0.4 or cajas[i][1] > c[3] + 0.4 or c[1] > cajas[i][3] + 0.4:
+                continue
+            if sum(c[0] - 0.4 < x < c[2] + 0.4 and c[1] - 0.4 < y < c[3] + 0.4 and distancia(plantas[j], x, y) < 0.35 for x, y in puntos) > 6:
+                jefe[raiz(i)] = raiz(j)
+    return [raiz(i) for i in range(len(plantas))]
 
 
 def n(v):
@@ -361,6 +412,50 @@ def main():
             alt = [cota(x, y) - cero for x, y in p]
             casas.append(dict(p=p, bajo=min(alt), alto=max(alt), alza=a, estilo="mamposteria", tipo="pasadizo", pisos=2, puerta=None, m2=area(p)))
 
+    # Casas rehechas dentro de manzanas antiguas, las que cruzan el borde y las que el Catastro no trae. Van al final y con
+    # su propio azar: lo que ya estaba no cambia. Se descarta lo que pise un edificio ya puesto, un pasadizo o una plaza.
+    otro, rehechas, cortadas, sueltas, puestas = random.Random(1937), 0, 0, 0, {}
+    moderna = lambda e: (e.get("ano") or 0) > 1936
+    vistos = []
+    for e in d["edificios"]:
+        entero = [(e["p"][k] + DX, e["p"][k + 1] + DY) for k in range(0, len(e["p"]), 2)]
+        borde = any(not (0.5 < x < ANCHO - 0.5 and 0.5 < y < ALTO - 0.5) for x, y in entero)
+        p = al_mapa(entero) if borde else entero
+        p = limpia(p) if len(p) > 2 else []
+        if len(p) > 2 and area(p) >= (12 if borde else 3):
+            vistos.append((e, p, borde))
+    de = manzanas([p for _, p, _ in vistos])
+    vieja = {}
+    for (e, p, _), m in zip(vistos, de):
+        vieja[m] = vieja.get(m, 0) + (0 if moderna(e) else area(p))
+    cola = [(e, p, m, borde) for (e, p, borde), m in zip(vistos, de) if borde or moderna(e) and not repuesta(e)]
+    cola += [(dict(id=f"sin catastro {k + 1}", plantas=pisos), limpia(p), -1, False) for k, (pisos, p) in enumerate(SIN_CATASTRO)]
+    firmes = [c["p"] for c in casas]
+    for e, p, m, borde in cola:
+        if moderna(e):
+            # Un cuerpo pequeño y con más de media pared al aire es un balcón o una terraza de la obra moderna.
+            vecinas = [q for (_, q, _), k in zip(vistos, de) if k == m and q is not p]
+            medios = [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, math.dist(a, b)) for a, b in zip(p, p[1:] + p[:1])]
+            libre = sum(l for x, y, l in medios if all(distancia(q, x, y) > 0.35 for q in vecinas)) / sum(l for *_, l in medios)
+            if e["id"].split("_")[0] not in TAMBIEN and vieja[m] < MANZANA_VIEJA or area(p) < 9 and libre > 0.5:
+                continue
+        x0, y0, x1, y1 = min(x for x, _ in p), min(y for _, y in p), max(x for x, _ in p), max(y for _, y in p)
+        puntos = [(x, y) for x in np.arange(x0 + 0.25, x1, 0.5) for y in np.arange(y0 + 0.25, y1, 0.5) if dentro(p, x, y)]
+        pisado = sum(any(dentro(q, x, y) for q in firmes) for x, y in puntos) / max(1, len(puntos))
+        if pisado > 0.1:
+            print(f"no se repone {e['id']} en {x0:.0f},{y0:.0f}: {pisado:.0%} ocupado")
+            continue
+        rehechas += moderna(e)
+        cortadas += borde
+        sueltas += m < 0
+        puestas[e["id"]] = p
+        pisos = min(e["plantas"] or 1, PISOS_REHECHA) if moderna(e) else e["plantas"] or 0
+        alt = [cota(x, y) - cero for x, y in p]
+        q = otro.random()
+        estilo = "corral" if pisos < 1 or (area(p) < 40 and pisos < 2) else "mamposteria" if q < 0.42 else "revoco" if q < 0.66 else "ocre" if q < 0.84 else "blanco"
+        casas.append(dict(p=p, bajo=min(alt), alto=max(alt), alza=2.6 if pisos < 1 else BAJA + (pisos - 1) * PLANTA, estilo=estilo, tipo="", pisos=pisos, puerta=None, m2=area(p), nueva=True))
+    modernas -= rehechas
+
     tapias = []
     for t, tt in zip(d["tapias"], d["tapiaTipos"]):
         pts = [(round(t[k] + DX, 2), round(t[k + 1] + DY, 2)) for k in range(0, len(t), 2)]
@@ -469,7 +564,7 @@ def main():
     abiertas.append(cochera)
     centros = [(x + DX, y + DY) for _, x, y, _ in SECTORES]
     for c in casas:
-        if c["tipo"] or any(dentro(c["p"], *q[0]) for q in SOPORTALES) or c["pisos"] < 1 or not 42 <= c["m2"] <= 230 or c["alto"] - c["bajo"] > 2.4:
+        if c.get("nueva") or c["tipo"] or any(dentro(c["p"], *q[0]) for q in SOPORTALES) or c["pisos"] < 1 or not 42 <= c["m2"] <= 230 or c["alto"] - c["bajo"] > 2.4:
             continue
         cx, cy = np.mean(c["p"], axis=0)
         orden.append((min(math.dist((cx, cy), q) for q in centros) * (0.7 + 0.6 * azar.random()), id(c), c))
@@ -764,7 +859,17 @@ def main():
         lejanas = 0
         for e in d["edificios"]:
             p = limpia([(e["p"][k] + DX, e["p"][k + 1] + DY) for k in range(0, len(e["p"]), 2)])
-            if (e.get("ano") or 0) > 1936 or area(p) < 12 or all(0.5 < x < ANCHO - 0.5 and 0.5 < y < ALTO - 0.5 for x, y in p) or any(dentro_mapa(x, y, 0.3) for x, y in p):
+            if all(0.5 < x < ANCHO - 0.5 and 0.5 < y < ALTO - 0.5 for x, y in p):
+                continue
+            if any(dentro_mapa(x, y, 0.3) for x, y in p):
+                # Cruza el borde: aquí va la parte de fuera, si la de dentro está en el mapa.
+                if e["id"] not in puestas:
+                    continue
+                fuera_ = [q for q in (corta(p, 0, 0.6, True), corta(p, 0, ANCHO - 0.6, False), corta(p, 1, 0.6, True), corta(p, 1, ALTO - 0.6, False)) if len(q) > 2]
+                p = limpia(max(fuera_, key=lambda q: abs(area(q))))
+            elif moderna(e):
+                continue
+            if len(p) < 3 or area(p) < 12:
                 continue
             lejanas += 1
             pisos = e["plantas"] or 0
@@ -825,13 +930,13 @@ def main():
             o.write("arbol " + " ".join(n(v) for v in t) + "\n")
     s = [aviso + "version 1", "name Arén real 32 contra 32", "map Arén (pueblo real)",
          "about El casco de Arén con sus calles, plantas y cuestas verdaderas y su castillo en ruinas, 450 x 370 m.",
-         "about Sin los edificios que el Catastro fecha después de 1936. Fachadas, puertas e interiores son inventados;",
+         "about Sin las casas modernas sueltas; las rehechas en manzanas antiguas, con tres pisos como mucho. Fachadas, puertas e interiores, inventados;",
          "about la batalla también: no representa un combate documentado.",
          "feature Callejones de 2 y 3 m, travesías y plazas en su sitio",
          "feature Arco de Simó, pasadizos bajo las casas y soportales de la Plaza Mayor",
          f"feature {numero} edificios en los que se entra, con la iglesia",
          f"feature Ruinas del castillo y de San Martín en lo alto · {suelo.max():.0f} m de desnivel", "feature F6 Plaza de la Iglesia · F7 Vista aérea · F8 Castillo",
-         f"size {ANCHO} {ALTO}", "side 0 Republicanos", "side 1 Nacionales", "base 46 440 100 370",
+         f"size {ANCHO} {ALTO}", "side 0 Republicanos", "side 1 Nacionales", "base 34 440 100 370",
          "include aren_real_relieve.inc", "include aren_real_casco.inc",
          *(f"sector {k} {x + DX} {y + DY} {r}" for k, x, y, r in SECTORES),
          f"landmark {104 + DX} {77 + DY} Plaza de la Iglesia", f"landmark {DX} {3 + DY} Plaza Mayor",
@@ -842,7 +947,7 @@ def main():
          "squadvariant officer support rifle rifle rifle rifle medic assault",
          "squadvariant officer support rifle rifle rifle rifle sniper rifle", "fieldkits", "mode conquest", "minutes 20", "force 0 32 200", "force 1 32 200"]
     (DESTINO / "aren_real.scenario").write_text("\n".join(s) + "\n", "utf8", newline="\n")
-    print(f"{len(casas)} edificios ({modernas} posteriores a 1936 fuera), {numero} con puerta, {len(tapias)} tapias, {len(muebles)} muebles, "
+    print(f"{len(casas)} edificios ({rehechas} rehechas en manzana antigua, {cortadas} cortados por el borde, {sueltas} sin Catastro; {modernas} cuerpos modernos fuera), {numero} con puerta, {len(tapias)} tapias, {len(muebles)} muebles, "
           f"{len(arboles)} árboles, {len(matas)} matas, {len(ruinas)} trozos de ruina, {len(bancales)} de bancal, fuera {len(fuera)} árboles y {lejanas} casas,"
           f" desnivel {suelo.max():.0f} m, iglesia con puerta: {bool(iglesia['puerta'])}")
 

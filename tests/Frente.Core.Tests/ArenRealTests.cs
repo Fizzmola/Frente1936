@@ -306,6 +306,29 @@ namespace Frente.Core.Tests
                     Assert.False(o.Near(q.X, q.Y, 2.0), "bandera de " + q.Name + " pegada a un muro");
         }
 
+        /// <summary>Puntos de dentro de edificios que faltaban: el año del Catastro o el borde del mapa los borraban.</summary>
+        [Theory]
+        [InlineData(334, 282, "Plaza de la Iglesia")]
+        [InlineData(330, 323, "manzana 63")]
+        [InlineData(376, 331, "manzana 65")]
+        [InlineData(393, 351, "manzana 66")]
+        [InlineData(215, 253, "manzana 45")]
+        [InlineData(246, 329, "manzana 61")]
+        [InlineData(43, 159, "poniente")]
+        [InlineData(446, 330, "borde de levante")]
+        [InlineData(210, 156, "tejado sin Catastro")]
+        public void NoFaltanCasasEnLasManzanasAntiguas(double x, double y, string place)
+        {
+            Assert.True(Array.Exists(Town.Value.CreateWorld().Plantas, p => p.Contains(x, y)), "falta el edificio de " + place);
+        }
+
+        [Fact]
+        public void NadieApareceEnUnPatioSinSalida()
+        {
+            Simulation sim = Read("aren_real.scenario").Start();
+            foreach (Soldier s in sim.Soldiers) Assert.True(sim.World.IsFree(sim.World.StandCell(s.X, s.Y, s.Side == 0 ? 1 : -1)), "encerrado en " + s.X + " " + s.Y);
+        }
+
         [Fact]
         public void LosBotsDisputanElPuebloSinAtascarse()
         {

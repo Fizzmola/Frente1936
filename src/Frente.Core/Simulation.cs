@@ -1575,7 +1575,9 @@ namespace Frente.Core
                 }
             }
             // F03-040: tampoco dentro de una casa: si no tiene puertas, no podría salir.
-            if (World.Collides(s.X, s.Y) || World.InsideHouse(s.X, s.Y))
+            // Ni en un patio sin salida: solo se conocen en los mapas de rejilla fina.
+            if (World.Collides(s.X, s.Y) || World.InsideHouse(s.X, s.Y)
+                || World.Fine && !World.IsFree(World.StandCell(s.X, s.Y, s.Side == 0 ? 1 : -1)))
             {
                 int free = World.NearestFree(s.X, s.Y, s.Side == 0 ? 1 : -1, true);
                 s.X = World.CellX(free);
