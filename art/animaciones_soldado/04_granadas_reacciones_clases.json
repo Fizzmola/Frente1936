@@ -1,0 +1,296 @@
+{
+ "Granada_Lanzar": {
+  "fotogramas": 40,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "Granada redondeada: cinturón, anilla, armar el brazo y lanzar por encima del hombro.",
+  "eventos": {
+   "7": "granada_en_mano",
+   "12": "anilla",
+   "25": "suelta"
+  }
+ },
+ "Granada_Mango_Lanzar": {
+  "fotogramas": 40,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "Granada de mango, mismo gesto con más brazo.",
+  "eventos": {
+   "7": "granada_en_mano",
+   "12": "anilla",
+   "25": "suelta"
+  }
+ },
+ "Granada_Lanzar_Agachado": {
+  "fotogramas": 40,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "Lanzamiento desde agachado.",
+  "eventos": {
+   "7": "granada_en_mano",
+   "12": "anilla",
+   "25": "suelta"
+  }
+ },
+ "Granada_Humo_Rodar": {
+  "fotogramas": 32,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0301,
+  "por_mano": {
+   "Right": 0.03,
+   "Left": 0.0
+  },
+  "nota": "Granada cilíndrica de humo rodada por el suelo.",
+  "eventos": {
+   "7": "granada_en_mano",
+   "13": "anilla",
+   "24": "suelta"
+  }
+ },
+ "Impacto_Frente": {
+  "fotogramas": 14,
+  "capa": "torso",
+  "bucle": false,
+  "error_ik_max_m": 0.0102,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.01
+  },
+  "nota": "Reacción a un impacto; se suma sobre la locomoción."
+ },
+ "Impacto_Espalda": {
+  "fotogramas": 14,
+  "capa": "torso",
+  "bucle": false,
+  "error_ik_max_m": 0.0102,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.01
+  },
+  "nota": "Reacción a un impacto; se suma sobre la locomoción."
+ },
+ "Impacto_Izq": {
+  "fotogramas": 14,
+  "capa": "torso",
+  "bucle": false,
+  "error_ik_max_m": 0.0102,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.01
+  },
+  "nota": "Reacción a un impacto; se suma sobre la locomoción."
+ },
+ "Impacto_Der": {
+  "fotogramas": 14,
+  "capa": "torso",
+  "bucle": false,
+  "error_ik_max_m": 0.0102,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.01
+  },
+  "nota": "Reacción a un impacto; se suma sobre la locomoción."
+ },
+ "Muerte_Atras": {
+  "fotogramas": 50,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0223,
+  "por_mano": {
+   "Right": 0.022,
+   "Left": 0.009
+  },
+  "nota": "Las rodillas ceden, cae sentado y de espaldas; el fusil cae a su derecha.",
+  "eventos": {
+   "6": "suelta_arma",
+   "29": "golpe_suelo"
+  }
+ },
+ "Muerte_Frente": {
+  "fotogramas": 50,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.1247,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.125
+  },
+  "nota": "Se dobla, cae de rodillas y de bruces.",
+  "eventos": {
+   "4": "suelta_arma",
+   "8": "rodillas",
+   "22": "golpe_suelo"
+  }
+ },
+ "Muerte_Rodillas": {
+  "fotogramas": 56,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0087,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.009
+  },
+  "nota": "Se arrodilla, suelta el fusil y cae de lado.",
+  "eventos": {
+   "10": "rodillas",
+   "20": "suelta_arma",
+   "38": "golpe_suelo"
+  }
+ },
+ "Sanitario_Curar": {
+  "fotogramas": 48,
+  "capa": "completo",
+  "bucle": true,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "De rodillas, venda a un compañero tumbado delante (pecho a 0,6 m)."
+ },
+ "Sanitario_Arrodillarse": {
+  "fotogramas": 16,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "Entrada a Sanitario_Curar: saca la venda.",
+  "eventos": {
+   "10": "venda_en_mano"
+  }
+ },
+ "Ingeniero_Martillar": {
+  "fotogramas": 20,
+  "capa": "completo",
+  "bucle": true,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "De rodillas, martillea delante (para reparar o clavar).",
+  "eventos": {
+   "8": "golpe"
+  }
+ },
+ "Ingeniero_Cortar_Alambre": {
+  "fotogramas": 24,
+  "capa": "completo",
+  "bucle": true,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "Corta alambrada a la altura del pecho estando de rodillas.",
+  "eventos": {
+   "10": "corte"
+  }
+ },
+ "Ingeniero_Colocar_Carga": {
+  "fotogramas": 72,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "Saca la carga del macuto, se arrodilla, la coloca a 0,6 m, arma el detonador y se levanta.",
+  "eventos": {
+   "10": "carga_en_mano",
+   "34": "colocada",
+   "48": "armada"
+  }
+ },
+ "Apoyo_Dar_Municion": {
+  "fotogramas": 64,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.084,
+  "por_mano": {
+   "Right": 0.084,
+   "Left": 0.084
+  },
+  "nota": "Se arrodilla, coge la caja con las dos manos, se levanta y la entrega a su derecha (desaparece al recogerla él).",
+  "eventos": {
+   "21": "coge_caja",
+   "52": "entrega"
+  }
+ },
+ "Gesto_Avanzar": {
+  "fotogramas": 24,
+  "capa": "torso",
+  "bucle": false,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "Brazo arriba y adelante: ¡avanzad!"
+ },
+ "Gesto_Alto": {
+  "fotogramas": 20,
+  "capa": "torso",
+  "bucle": false,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "Puño en alto: ¡alto!"
+ },
+ "Gesto_Agruparse": {
+  "fotogramas": 24,
+  "capa": "torso",
+  "bucle": true,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "Mano en círculo sobre la cabeza: ¡a mí!"
+ },
+ "Gesto_Agacharse": {
+  "fotogramas": 20,
+  "capa": "torso",
+  "bucle": false,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "Palma hacia abajo: ¡cuerpo a tierra!"
+ },
+ "Gesto_Senalar": {
+  "fotogramas": 20,
+  "capa": "torso",
+  "bucle": false,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "Señala un objetivo con el brazo extendido."
+ }
+}

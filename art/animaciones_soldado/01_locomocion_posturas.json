@@ -1,0 +1,343 @@
+{
+ "Reposo_Fusil": {
+  "fotogramas": 60,
+  "capa": "completo",
+  "bucle": true,
+  "error_ik_max_m": 0.0087,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.009
+  },
+  "nota": "Respiración; fusil bajo, preparado."
+ },
+ "Paso_Fusil": {
+  "fotogramas": 22,
+  "capa": "completo",
+  "bucle": true,
+  "error_ik_max_m": 0.0087,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.009
+  },
+  "nota": "1,56 m/s; en el sitio."
+ },
+ "Paso_Atras_Fusil": {
+  "fotogramas": 24,
+  "capa": "completo",
+  "bucle": true,
+  "error_ik_max_m": 0.0087,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.009
+  },
+  "nota": ""
+ },
+ "Paso_Lateral_Izq": {
+  "fotogramas": 20,
+  "capa": "completo",
+  "bucle": true,
+  "error_ik_max_m": 0.0087,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.009
+  },
+  "nota": ""
+ },
+ "Paso_Lateral_Der": {
+  "fotogramas": 20,
+  "capa": "completo",
+  "bucle": true,
+  "error_ik_max_m": 0.0087,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.009
+  },
+  "nota": ""
+ },
+ "Trote_Atras": {
+  "fotogramas": 16,
+  "capa": "completo",
+  "bucle": true,
+  "error_ik_max_m": 0.0087,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.009
+  },
+  "nota": "Retroceder deprisa, 2,68 m/s."
+ },
+ "Trote_Lateral_Izq": {
+  "fotogramas": 14,
+  "capa": "completo",
+  "bucle": true,
+  "error_ik_max_m": 0.0087,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.009
+  },
+  "nota": "De lado deprisa, 2,36 m/s."
+ },
+ "Trote_Lateral_Der": {
+  "fotogramas": 14,
+  "capa": "completo",
+  "bucle": true,
+  "error_ik_max_m": 0.0087,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.009
+  },
+  "nota": ""
+ },
+ "Carrera_Fusil": {
+  "fotogramas": 20,
+  "capa": "completo",
+  "bucle": true,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "Fusil cruzado delante del pecho. Se puede mezclar con la capa de torso de cualquier arma."
+ },
+ "Arranque_Carrera": {
+  "fotogramas": 12,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0087,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.009
+  },
+  "nota": "De reposo a Carrera_Fusil."
+ },
+ "Frenada": {
+  "fotogramas": 14,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0087,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.009
+  },
+  "nota": "De Carrera_Fusil a reposo."
+ },
+ "Agachado_Reposo": {
+  "fotogramas": 60,
+  "capa": "completo",
+  "bucle": true,
+  "error_ik_max_m": 0.0087,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.009
+  },
+  "nota": ""
+ },
+ "Agachado_Paso": {
+  "fotogramas": 28,
+  "capa": "completo",
+  "bucle": true,
+  "error_ik_max_m": 0.0087,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.009
+  },
+  "nota": "Paso agachado, 1,15 m/s."
+ },
+ "Pie_A_Agachado": {
+  "fotogramas": 10,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0087,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.009
+  },
+  "nota": ""
+ },
+ "Agachado_A_Pie": {
+  "fotogramas": 12,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0087,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.009
+  },
+  "nota": ""
+ },
+ "Tumbado_Reposo": {
+  "fotogramas": 60,
+  "capa": "completo",
+  "bucle": true,
+  "error_ik_max_m": 0.0252,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.025
+  },
+  "nota": "Encarado tumbado, apoyado en los codos."
+ },
+ "Tumbado_Arrastre": {
+  "fotogramas": 48,
+  "capa": "completo",
+  "bucle": true,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "Arrastre con el fusil cruzado delante; 0,45 m/s."
+ },
+ "Pie_A_Tumbado": {
+  "fotogramas": 24,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0208,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.021
+  },
+  "nota": "Rodilla, manos al suelo y tumbarse."
+ },
+ "Tumbado_A_Pie": {
+  "fotogramas": 30,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0208,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.021
+  },
+  "nota": ""
+ },
+ "Agachado_A_Tumbado": {
+  "fotogramas": 18,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0208,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.021
+  },
+  "nota": ""
+ },
+ "Tumbado_A_Agachado": {
+  "fotogramas": 20,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0208,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.021
+  },
+  "nota": ""
+ },
+ "Salto_Impulso": {
+  "fotogramas": 8,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0087,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.009
+  },
+  "nota": "Despegue en el sitio; la altura la pone el controlador."
+ },
+ "Salto_Vuelo": {
+  "fotogramas": 16,
+  "capa": "completo",
+  "bucle": true,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0,
+   "Left": 0.0
+  },
+  "nota": "En el aire, piernas recogidas."
+ },
+ "Salto_Aterrizaje": {
+  "fotogramas": 10,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0087,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.009
+  },
+  "nota": ""
+ },
+ "Aterrizaje_Fuerte": {
+  "fotogramas": 22,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0087,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.009
+  },
+  "nota": "Caída desde más de 2 m: amortigua con las rodillas y una mano."
+ },
+ "Franqueo_Muro": {
+  "fotogramas": 30,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "Muro de 0,9 m. Movimiento vertical en la cadera; el avance de 1,2 m lo aplica el controlador."
+ },
+ "Asomar_Izq": {
+  "fotogramas": 12,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "Pose final para mezclar con el encarado (0 = recto, 1 = asomado)."
+ },
+ "Asomar_Agachado_Izq": {
+  "fotogramas": 12,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": ""
+ },
+ "Asomar_Der": {
+  "fotogramas": 12,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "Pose final para mezclar con el encarado (0 = recto, 1 = asomado)."
+ },
+ "Asomar_Agachado_Der": {
+  "fotogramas": 12,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": ""
+ },
+ "Asomar_Parapeto": {
+  "fotogramas": 16,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0087,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.009
+  },
+  "nota": "De agachado tras un parapeto de 1 m a encarar por encima."
+ }
+}

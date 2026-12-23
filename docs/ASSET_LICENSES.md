@@ -253,3 +253,9 @@ Proceden de las dos fuentes CC0 ya registradas arriba: `free-firearm-sound-libra
 - **Calles y caminos:** © colaboradores de OpenStreetMap, ODbL 1.0 (https://www.openstreetmap.org/copyright). Lo derivado de esos datos conserva esa licencia.
 - **No se ha usado** código de `noentiendox/pueblo-3d`, cuya licencia no permite uso comercial.
 - **Diseño propio:** el dibujo de fachadas, tejados, muebles y árboles, por código en `BattlefieldView.Pueblo.cs`, con las texturas de `acabados-modelos`.
+
+## `originales-blender` — fuentes de edificios, soldados, equipo y animaciones
+
+- **Autoría:** modelos y animaciones del proyecto Frente 1936, hechos en Blender 5.3.1. Una revisión del 23-12-2026 no encontró en ellos rastros de paquetes de terceros. Texturas: las CC0 ya registradas aquí y las propias de `acabados-modelos`, enlazadas con ruta relativa.
+- **Archivos:** los `.blend` y `.json` de `art/`. De las armas valen solo los de `art/armas`: los 43 originales anteriores que sustituyen no se publican. Los guiones de `tools/blender/animaciones` y parte de `exportar_galeria.py` aún nombran algunos de esos archivos antiguos, así que no se pueden volver a ejecutar enteros desde una copia limpia del repositorio.
+- **Uso:** fuente de los FBX de `game/Assets/Resources/Galeria`.

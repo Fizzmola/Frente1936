@@ -1,0 +1,494 @@
+{
+ "clips": {
+  "Pistola_Reposo": {
+   "fotogramas": 40,
+   "capa": "torso",
+   "bucle": true,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": ""
+  },
+  "Pistola_Mira": {
+   "fotogramas": 30,
+   "capa": "torso",
+   "bucle": true,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": "Encarado a dos manos, brazos extendidos."
+  },
+  "Pistola_Disparo": {
+   "fotogramas": 8,
+   "capa": "torso",
+   "bucle": false,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": "",
+   "eventos": {
+    "0": "disparo"
+   }
+  },
+  "Pistola_Recarga": {
+   "fotogramas": 36,
+   "capa": "torso",
+   "bucle": false,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": "Suelta el cargador vacío, mete uno nuevo de la cartuchera izquierda, monta la corredera.",
+   "eventos": {
+    "8": "cargador_fuera",
+    "25": "cargador_dentro",
+    "29": "corredera"
+   }
+  },
+  "Pistola_Sacar": {
+   "fotogramas": 14,
+   "capa": "torso",
+   "bucle": false,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": "",
+   "eventos": {
+    "4": "agarra"
+   }
+  },
+  "Pistola_Guardar": {
+   "fotogramas": 14,
+   "capa": "torso",
+   "bucle": false,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": "",
+   "eventos": {
+    "10": "enfundada"
+   }
+  },
+  "Cambio_Fusil_A_Pistola": {
+   "fotogramas": 26,
+   "capa": "torso",
+   "bucle": false,
+   "error_ik_max_m": 0.0087,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.009
+   },
+   "nota": "Cambio rápido: fusil a la espalda y pistola de la funda.",
+   "eventos": {
+    "11": "fusil_colgado",
+    "15": "agarra_pistola"
+   }
+  },
+  "Cambio_Pistola_A_Fusil": {
+   "fotogramas": 26,
+   "capa": "torso",
+   "bucle": false,
+   "error_ik_max_m": 0.0087,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.009
+   },
+   "nota": "",
+   "eventos": {
+    "6": "enfundada",
+    "10": "agarra_fusil"
+   }
+  },
+  "Revolver_Mira": {
+   "fotogramas": 30,
+   "capa": "torso",
+   "bucle": true,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": ""
+  },
+  "Revolver_Disparo": {
+   "fotogramas": 10,
+   "capa": "torso",
+   "bucle": false,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": "",
+   "eventos": {
+    "0": "disparo"
+   }
+  },
+  "Revolver_Recarga_Inicio": {
+   "fotogramas": 18,
+   "capa": "torso",
+   "bucle": false,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": "Abrir el tambor, boca arriba para que caigan las vainas, boca abajo para cargar.",
+   "eventos": {
+    "6": "tambor_abierto",
+    "9": "vainas_fuera"
+   }
+  },
+  "Revolver_Recarga_Bala": {
+   "fotogramas": 12,
+   "capa": "torso",
+   "bucle": true,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": "Un cartucho en el tambor; repetir hasta seis.",
+   "eventos": {
+    "5": "bala_en_mano",
+    "10": "bala_dentro"
+   }
+  },
+  "Revolver_Recarga_Fin": {
+   "fotogramas": 12,
+   "capa": "torso",
+   "bucle": false,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": "",
+   "eventos": {
+    "5": "tambor_cerrado"
+   }
+  },
+  "Subfusil_Reposo": {
+   "fotogramas": 40,
+   "capa": "torso",
+   "bucle": true,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": ""
+  },
+  "Subfusil_Mira": {
+   "fotogramas": 30,
+   "capa": "torso",
+   "bucle": true,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": ""
+  },
+  "Subfusil_Rafaga_Mira": {
+   "fotogramas": 4,
+   "capa": "torso",
+   "bucle": true,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": "Ciclo de ráfaga (8 disparos/s).",
+   "eventos": {
+    "0": "disparo"
+   }
+  },
+  "Subfusil_Rafaga_Cadera": {
+   "fotogramas": 4,
+   "capa": "torso",
+   "bucle": true,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": "",
+   "eventos": {
+    "0": "disparo"
+   }
+  },
+  "Subfusil_Recarga": {
+   "fotogramas": 40,
+   "capa": "torso",
+   "bucle": false,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": "Cargador recto: fuera, nuevo de la cartuchera izquierda, montar el cerrojo.",
+   "eventos": {
+    "10": "cargador_fuera",
+    "26": "cargador_dentro",
+    "34": "montado"
+   }
+  },
+  "Subfusil_Sacar": {
+   "fotogramas": 14,
+   "capa": "torso",
+   "bucle": false,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": "",
+   "eventos": {
+    "3": "agarra"
+   }
+  },
+  "Subfusil_Guardar": {
+   "fotogramas": 18,
+   "capa": "torso",
+   "bucle": false,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": "",
+   "eventos": {
+    "12": "suelta"
+   }
+  },
+  "Escopeta_Disparo_Bombeo": {
+   "fotogramas": 22,
+   "capa": "torso",
+   "bucle": false,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": "Disparo y bombeo de la corredera (la mano izquierda hace el recorrido).",
+   "eventos": {
+    "0": "disparo",
+    "13": "corredera_atras",
+    "17": "corredera_adelante"
+   }
+  },
+  "Escopeta_Recarga_Inicio": {
+   "fotogramas": 10,
+   "capa": "torso",
+   "bucle": false,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": "Gira el arma para dejar la ventana de carga a mano."
+  },
+  "Escopeta_Recarga_Bala": {
+   "fotogramas": 14,
+   "capa": "torso",
+   "bucle": true,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": "Un cartucho al depósito tubular; repetir.",
+   "eventos": {
+    "6": "cartucho_en_mano",
+    "12": "cartucho_dentro"
+   }
+  },
+  "Escopeta_Recarga_Fin": {
+   "fotogramas": 16,
+   "capa": "torso",
+   "bucle": false,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": "",
+   "eventos": {
+    "6": "corredera_atras",
+    "10": "corredera_adelante"
+   }
+  },
+  "Escopeta2_Disparo": {
+   "fotogramas": 10,
+   "capa": "torso",
+   "bucle": false,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": "",
+   "eventos": {
+    "0": "disparo"
+   }
+  },
+  "Escopeta2_Recarga": {
+   "fotogramas": 40,
+   "capa": "torso",
+   "bucle": false,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": "Abre la báscula, saltan las dos vainas, dos cartuchos, cierra.",
+   "eventos": {
+    "10": "bascula_abierta",
+    "14": "vainas_fuera",
+    "28": "cartuchos_dentro",
+    "33": "bascula_cerrada"
+   }
+  },
+  "Apoyo_Reposo": {
+   "fotogramas": 40,
+   "capa": "torso",
+   "bucle": true,
+   "error_ik_max_m": 0.0143,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.014
+   },
+   "nota": "Arma pesada en las manos, bípode plegado."
+  },
+  "Apoyo_Rafaga_Cadera": {
+   "fotogramas": 6,
+   "capa": "torso",
+   "bucle": true,
+   "error_ik_max_m": 0.0197,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.02
+   },
+   "nota": "Ráfaga desde la cadera (5 disparos/s).",
+   "eventos": {
+    "0": "disparo"
+   }
+  },
+  "Apoyo_Recarga": {
+   "fotogramas": 40,
+   "capa": "torso",
+   "bucle": false,
+   "error_ik_max_m": 0.0197,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.02
+   },
+   "nota": "Cargador superior: fuera hacia arriba, nuevo, montar la palanca.",
+   "eventos": {
+    "11": "cargador_fuera",
+    "28": "cargador_dentro",
+    "34": "montado"
+   }
+  },
+  "Tumbado_Bipode_Desplegar": {
+   "fotogramas": 26,
+   "capa": "completo",
+   "bucle": false,
+   "error_ik_max_m": 0.0783,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.078
+   },
+   "nota": "Tumbado: despliega el bípode y pasa la mano izquierda a la culata.",
+   "eventos": {
+    "14": "bipode_abierto"
+   }
+  },
+  "Tumbado_Bipode_Rafaga": {
+   "fotogramas": 6,
+   "capa": "completo",
+   "bucle": true,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": "",
+   "eventos": {
+    "0": "disparo"
+   }
+  },
+  "Ametralladora_Servir": {
+   "fotogramas": 40,
+   "capa": "completo",
+   "bucle": true,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": "Sentado tras el trípode con las dos manos en las empuñaduras."
+  },
+  "Ametralladora_Rafaga": {
+   "fotogramas": 4,
+   "capa": "completo",
+   "bucle": true,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": "",
+   "eventos": {
+    "0": "disparo"
+   }
+  },
+  "Ametralladora_Cinta": {
+   "fotogramas": 30,
+   "capa": "completo",
+   "bucle": false,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": "Tira de la cinta para montar el primer cartucho.",
+   "eventos": {
+    "14": "cinta_montada"
+   }
+  },
+  "Mortero_Cargar": {
+   "fotogramas": 50,
+   "capa": "completo",
+   "bucle": false,
+   "error_ik_max_m": 0.0,
+   "por_mano": {
+    "Right": 0.0,
+    "Left": 0.0
+   },
+   "nota": "De rodillas junto al tubo: coge el proyectil, lo suelta en la boca y se tapa los oídos.",
+   "eventos": {
+    "10": "coge",
+    "25": "suelta",
+    "30": "disparo"
+   }
+  }
+ },
+ "caras_separadas": {
+  "Subfusil_Cargador": 12,
+  "Escopeta2_Canones": 56,
+  "Apoyo_Cargador": 14
+ }
+}

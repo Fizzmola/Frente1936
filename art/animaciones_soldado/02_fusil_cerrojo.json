@@ -1,0 +1,253 @@
+{
+ "Fusil_Encarar": {
+  "fotogramas": 8,
+  "capa": "torso",
+  "bucle": false,
+  "error_ik_max_m": 0.0087,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.009
+  },
+  "nota": "De fusil bajo a la mira."
+ },
+ "Fusil_Desencarar": {
+  "fotogramas": 8,
+  "capa": "torso",
+  "bucle": false,
+  "error_ik_max_m": 0.0087,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.009
+  },
+  "nota": ""
+ },
+ "Fusil_Mira_Reposo": {
+  "fotogramas": 40,
+  "capa": "torso",
+  "bucle": true,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "Encarado con balanceo de respiración."
+ },
+ "Fusil_Mira_Arriba": {
+  "fotogramas": 1,
+  "capa": "torso",
+  "bucle": false,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "Pose aditiva respecto a Fusil_Mira_Reposo: apuntar 45° arriba."
+ },
+ "Fusil_Mira_Abajo": {
+  "fotogramas": 1,
+  "capa": "torso",
+  "bucle": false,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0,
+   "Left": 0
+  },
+  "nota": "Pose aditiva respecto a Fusil_Mira_Reposo: apuntar 45° abajo."
+ },
+ "Fusil_Disparo_Mira": {
+  "fotogramas": 10,
+  "capa": "torso",
+  "bucle": false,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "Retroceso desde la mira.",
+  "eventos": {
+   "0": "disparo"
+  }
+ },
+ "Fusil_Disparo_Cadera": {
+  "fotogramas": 10,
+  "capa": "torso",
+  "bucle": false,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "Disparo sin encarar.",
+  "eventos": {
+   "0": "disparo"
+  }
+ },
+ "Fusil_Cerrojo": {
+  "fotogramas": 19,
+  "capa": "torso",
+  "bucle": false,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "Accionar el cerrojo sin bajar el arma del hombro.",
+  "eventos": {
+   "3": "mano_cerrojo",
+   "6": "cerrojo_arriba",
+   "9": "vaina_fuera",
+   "12": "cerrojo_adelante",
+   "15": "cerrojo_cerrado",
+   "19": "listo"
+  }
+ },
+ "Fusil_Recarga_Peine": {
+  "fotogramas": 58,
+  "capa": "torso",
+  "bucle": false,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "Peine entero de cinco cartuchos: abrir, peine, empujar con el pulgar, cerrar (el peine salta).",
+  "eventos": {
+   "10": "cerrojo_abierto",
+   "23": "peine_en_mano",
+   "30": "peine_puesto",
+   "40": "cartuchos_dentro",
+   "47": "peine_fuera",
+   "51": "cerrojo_cerrado"
+  }
+ },
+ "Fusil_Recarga_Bala_Inicio": {
+  "fotogramas": 14,
+  "capa": "torso",
+  "bucle": false,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "Abrir el cerrojo y quedarse listo para meter cartuchos.",
+  "eventos": {
+   "10": "cerrojo_abierto"
+  }
+ },
+ "Fusil_Recarga_Bala": {
+  "fotogramas": 16,
+  "capa": "torso",
+  "bucle": true,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "Un cartucho; repetir tantas veces como falten.",
+  "eventos": {
+   "6": "bala_en_mano",
+   "13": "bala_dentro"
+  }
+ },
+ "Fusil_Recarga_Bala_Fin": {
+  "fotogramas": 14,
+  "capa": "torso",
+  "bucle": false,
+  "error_ik_max_m": 0.0,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.0
+  },
+  "nota": "",
+  "eventos": {
+   "4": "cerrojo_adelante",
+   "7": "cerrojo_cerrado"
+  }
+ },
+ "Fusil_Sacar": {
+  "fotogramas": 16,
+  "capa": "torso",
+  "bucle": false,
+  "error_ik_max_m": 0.0087,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.009
+  },
+  "nota": "Del cuelgue a la espalda a las manos.",
+  "eventos": {
+   "5": "agarra",
+   "16": "listo"
+  }
+ },
+ "Fusil_Guardar": {
+  "fotogramas": 20,
+  "capa": "torso",
+  "bucle": false,
+  "error_ik_max_m": 0.0087,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.009
+  },
+  "nota": "De las manos al cuelgue a la espalda.",
+  "eventos": {
+   "12": "suelta"
+  }
+ },
+ "Culatazo": {
+  "fotogramas": 20,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0087,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.009
+  },
+  "nota": "Golpe con la culata hacia delante.",
+  "eventos": {
+   "11": "golpe"
+  }
+ },
+ "Bayoneta": {
+  "fotogramas": 20,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0479,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.048
+  },
+  "nota": "Estocada con el fusil largo de bayoneta calada.",
+  "eventos": {
+   "10": "golpe"
+  }
+ },
+ "Tumbado_Disparo": {
+  "fotogramas": 10,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0208,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.021
+  },
+  "nota": "",
+  "eventos": {
+   "0": "disparo"
+  }
+ },
+ "Tumbado_Cerrojo": {
+  "fotogramas": 19,
+  "capa": "completo",
+  "bucle": false,
+  "error_ik_max_m": 0.0208,
+  "por_mano": {
+   "Right": 0.0,
+   "Left": 0.021
+  },
+  "nota": "",
+  "eventos": {
+   "9": "vaina_fuera",
+   "15": "cerrojo_cerrado"
+  }
+ }
+}
