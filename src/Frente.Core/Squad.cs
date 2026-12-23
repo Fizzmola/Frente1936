@@ -11,7 +11,8 @@ namespace Frente.Core
         /// <summary>Escuadras de su bando: se respetan los puestos. Las pone el mando; no es estado.</summary>
         public Squad[] Allies = new Squad[0];
         private readonly int mirror;
-        private const int SlotSteps = (int)(26.0 / World.CellSize) + 1;
+        private const double SlotReach = 21.0;
+        private const int SlotSteps = (int)(2.0 * SlotReach / World.CellSize) + 1;
         public int LeaderId;
 
         public int SectorIndex = -1;
@@ -323,7 +324,8 @@ namespace Frente.Core
             LossesSinceOrder = 0;
             if (!Regrouping) Approach(world, tick);
             Sector s = world.Sectors[sectorIndex];
-            AssignSlots(world, s.X, s.Y, s.Radius, 1, enemyX, enemyY, SlotX, SlotY);
+            bool guard = s.Owner == Side;
+            AssignSlots(world, s.X, s.Y, guard ? s.Radius + OutpostReach : s.Radius, 1, enemyX, enemyY, SlotX, SlotY, guard ? s.Radius : 0.0);
         }
 
         /// <summary>Fija dónde se reúne la escuadra antes de entrar en el sector.</summary>
@@ -360,11 +362,13 @@ namespace Frente.Core
             int cell = world.NearestFree(Math.Max(8.0, Math.Min(world.Width - 8.0, x)), Math.Max(8.0, Math.Min(world.Height - 8.0, y)), mirror);
             RallyX = world.CellX(cell);
             RallyY = world.CellY(cell);
-            AssignSlots(world, RallyX, RallyY, 13.0, 2, frontX, frontY, RallySlotX, RallySlotY);
+            AssignSlots(world, RallyX, RallyY, 17.0, 2, frontX, frontY, RallySlotX, RallySlotY, 0.0);
         }
 
         /// <summary>Metros que se procura dejar entre dos puestos de la misma escuadra: juntos, caen juntos.</summary>
-        public const double SlotSpacing = 4.5;
+        public const double SlotSpacing = 6.0;
+        /// <summary>Lo que se adelanta fuera del sector la mitad de una escuadra que lo defiende.</summary>
+        public const double OutpostReach = 8.0;
 
         /// <summary>Lo cerca que cae un punto de los puestos que ya tienen otras escuadras en ese mismo sitio.</summary>
         private double AlliedCrowd(double x, double y)
@@ -389,7 +393,7 @@ namespace Frente.Core
 
         /// <summary>Reparte puestos alrededor de un punto, con preferencia por los que protegen del frente.</summary>
         private void AssignSlots(World world, double centerX, double centerY, double radius, int bestCover,
-            double enemyX, double enemyY, double[] slotX, double[] slotY)
+            double enemyX, double enemyY, double[] slotX, double[] slotY, double inner)
         {
             int[] taken = new int[Members.Length];
             // Las casillas útiles y su cobertura son las mismas para todos: se calculan una vez.
@@ -401,8 +405,8 @@ namespace Frente.Core
             {
                 for (int column = 0; column < SlotSteps; column++)
                 {
-                    double ox = -13.0 + column * World.CellSize;
-                    double oy = -13.0 + row * World.CellSize;
+                    double ox = -SlotReach + column * World.CellSize;
+                    double oy = -SlotReach + row * World.CellSize;
                     int cell = world.CellAt(centerX + ox * mirror, centerY + oy * mirror);
                     double x = world.CellX(cell);
                     double y = world.CellY(cell);
@@ -418,12 +422,15 @@ namespace Frente.Core
             for (int m = 0; m < Members.Length; m++)
             {
                 // Los miembros se abren en abanico alrededor del centro.
-                double spread = (m - (Members.Length - 1) / 2.0) * 4.5 + (Index % 3 - 1) * 6.0;
+                double spread = (m - (Members.Length - 1) / 2.0) * SlotSpacing + (Index % 3 - 1) * 6.0;
                 double fx = enemyX - centerX;
                 double fy = enemyY - centerY;
                 double f = Math.Max(0.01, Math.Sqrt(fx * fx + fy * fy));
-                double wantX = centerX + fx / f * 3.0 - fy / f * spread;
-                double wantY = centerY + fy / f * 3.0 + fx / f * spread;
+                // Al defender, la mitad se adelanta a los accesos y la otra mitad sostiene el sector por dentro.
+                bool outpost = inner > 0.0 && m % 2 == 1;
+                double ahead = outpost ? inner + 4.0 : 3.0;
+                double wantX = centerX + fx / f * ahead - fy / f * spread;
+                double wantY = centerY + fy / f * ahead + fx / f * spread;
                 int best = -1;
                 double bestScore = -1e18;
                 for (int i = 0; i < usable; i++)
@@ -440,6 +447,12 @@ namespace Frente.Core
                         if (apart < SlotSpacing) crowd += SlotSpacing - apart;
                     }
                     if (used) continue;
+                    if (inner > 0.0 && !outpost)
+                    {
+                        double ix = world.CellX(cell) - centerX;
+                        double iy = world.CellY(cell) - centerY;
+                        if (ix * ix + iy * iy > inner * inner) continue;
+                    }
                     double ddx = world.CellX(cell) - wantX;
                     double ddy = world.CellY(cell) - wantY;
                     double score = -Math.Sqrt(ddx * ddx + ddy * ddy) - 4.0 * crowd - 3.0 * busy[i];

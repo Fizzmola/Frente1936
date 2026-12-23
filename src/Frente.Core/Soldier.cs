@@ -500,10 +500,6 @@ namespace Frente.Core
         /// <summary>Solo para medir: decidió en una calle, y si además estaba amenazado sin nada que le cubriera.</summary>
         public bool InStreet;
         public bool StreetExposed;
-        /// <summary>Punto intermedio de su carril de avance, y hasta cuándo vale.</summary>
-        public double LaneX;
-        public double LaneY;
-        public int LaneUntil;
 
         public void Sync(StateCodec c)
         {
@@ -525,9 +521,10 @@ namespace Frente.Core
             Shaken = c.Flag(Shaken);
             if (c.FormatVersion >= 20)
             {
-                LaneX = c.Real(LaneX);
-                LaneY = c.Real(LaneY);
-                LaneUntil = c.Whole(LaneUntil);
+                // Hueco de los antiguos carriles de avance: se conserva para no cambiar el formato.
+                c.Real(0.0);
+                c.Real(0.0);
+                c.Whole(0);
             }
         }
 
@@ -545,7 +542,6 @@ namespace Frente.Core
             ProgressTick = tick;
             ActionSince = tick;
             Shaken = false;
-            LaneUntil = 0;
         }
     }
 }

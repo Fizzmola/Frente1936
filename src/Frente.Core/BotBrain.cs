@@ -85,10 +85,13 @@ namespace Frente.Core
 
         /// <summary>F03-041: compañeros de la decisión en curso, para no elegir la cobertura que ya tiene otro.</summary>
         private Soldier[] friends = new Soldier[0];
+        /// <summary>Cambia con cada orden: el mismo soldado no repite siempre las mismas calles.</summary>
+        private int routeOrder;
 
         public void Decide(Soldier me, BotView view)
         {
             friends = view.Friends;
+            routeOrder = view.Squad.OrderTick / 100;
             if (me.Riding >= 0)
             {
                 Ride(me, view.World);
@@ -473,10 +476,7 @@ namespace Frente.Core
             {
                 // En plena calle no se cruza al paso: se corre hasta la otra fachada.
                 bool run = !threatened || myTurn || inStreet;
-                double wayX = goalX;
-                double wayY = goalY;
-                Lane(me, squad, world, ref wayX, ref wayY, goalDistance, tick);
-                Travel(me, world, wayX, wayY, run, tick);
+                Travel(me, world, goalX, goalY, run, tick);
                 if (seen >= 0)
                 {
                     LookAt(me, know.X[seen], know.Y[seen]);
@@ -484,15 +484,23 @@ namespace Frente.Core
                     if (!inStreet && threatDistance < AssaultFireRange && inRange && me.ReloadUntil == 0 && me.Rounds > 0)
                     {
                         intent.Run = false;
-                        intent.Fire = tick - know.SeenSince[seen] >= 14 - (int)(me.Experience * 8.0)
-                            && Aimed(me, know.X[seen], know.Y[seen]) && !FriendInLine(me, view.Friends, know.X[seen], know.Y[seen]);
+                        FireOnTheMove(me, view, seen, inRange, tick);
                     }
                 }
+                // Al paso y con el enemigo cerca de donde lo recuerda, no le quita ojo.
+                else if (threatened && !run) LookAt(me, know.X[threat], know.Y[threat]);
                 else Breach(me, view, goalX, goalY);
             }
             else if (best == BotAction.TakeCover)
             {
-                Travel(me, world, world.CellX(mind.CoverCell), world.CellY(mind.CoverCell), true, tick);
+                double coverX = world.CellX(mind.CoverCell);
+                double coverY = world.CellY(mind.CoverCell);
+                Travel(me, world, coverX, coverY, true, tick);
+                if (seen >= 0 && Distance(me.X, me.Y, coverX, coverY) < FacingCoverDistance)
+                {
+                    LookAt(me, know.X[seen], know.Y[seen]);
+                    FireOnTheMove(me, view, seen, inRange, tick);
+                }
             }
             else if (best == BotAction.Withdraw)
             {
@@ -536,7 +544,7 @@ namespace Frente.Core
                 }
                 else if (tick >= mind.ScanTick)
                 {
-                    Scan(me, tick);
+                    Scan(me, squad, world, tick);
                 }
             }
             // Aprovecha que no ve a nadie para completar el cargador.
@@ -552,57 +560,21 @@ namespace Frente.Core
         public const double SteadyAbove = 0.35;
         /// <summary>A menos de esto, quien avanza dispara andando en vez de correr sin responder.</summary>
         public const double AssaultFireRange = 28.0;
-        /// <summary>Metros entre los carriles de dos soldados de la misma escuadra.</summary>
-        public const double LaneWidth = 6.0;
-        /// <summary>Más cerca de su puesto deja el carril y va directo.</summary>
-        public const double LaneUntilDistance = 20.0;
+        /// <summary>A menos de esto de su destino va por el camino más corto; más lejos, por su propia ruta.</summary>
+        public const double OwnRouteDistance = 12.0;
+        /// <summary>Lo más que anda para ponerse a cubierto.</summary>
+        public const double CoverWalk = 18.0;
+        /// <summary>Lo que pesa cada metro que una cobertura le aleja del enemigo.</summary>
+        public const double RetreatCost = 0.8;
+        /// <summary>Hasta esta distancia se va a la cobertura de cara al enemigo, disparando; más lejos, corre.</summary>
+        public const double FacingCoverDistance = 9.0;
 
-        /// <summary>
-        /// Cada soldado avanza por su carril. Antes todos pedían el camino más corto al mismo sitio y salían en fila
-        /// por la misma puerta. El punto intermedio está unos metros más adelante, desplazado a su lado del eje de la
-        /// escuadra, y se mantiene hasta alcanzarlo. En contacto los carriles se abren: unos fijan y otros envuelven.
-        /// </summary>
-        private void Lane(Soldier me, Squad squad, World world, ref double x, ref double y, double distance, int tick)
+        private static void FireOnTheMove(Soldier me, BotView view, int target, bool inRange, int tick)
         {
-            BotMind mind = me.Mind;
-            if (world.IsStreet(world.CellAt(me.X, me.Y)) || distance < LaneUntilDistance || squad.AliveCount < 2)
-            {
-                mind.LaneUntil = 0;
-                return;
-            }
-            if (tick >= mind.LaneUntil || Distance(me.X, me.Y, mind.LaneX, mind.LaneY) < 3.0)
-            {
-                double ax = x - squad.CenterX;
-                double ay = y - squad.CenterY;
-                double length = Math.Sqrt(ax * ax + ay * ay);
-                if (length < 1.0) return;
-                ax /= length;
-                ay /= length;
-                double side = me.Member - (squad.Members.Length - 1) / 2.0;
-                double wanted = side * LaneWidth * (squad.InContact ? 1.5 : 1.0);
-                double along = (me.X - squad.CenterX) * ax + (me.Y - squad.CenterY) * ay + Math.Min(18.0, distance * 0.6);
-                // Los carriles se cierran al acercarse al objetivo.
-                wanted *= Math.Min(1.0, Math.Max(0.0, length - along) / 30.0);
-                mind.LaneUntil = tick + 100;
-                mind.LaneX = x;
-                mind.LaneY = y;
-                // Si su carril cae en una casa o fuera del mapa, prueba uno más cerrado; si no, va directo.
-                for (int attempt = 0; attempt < 3; attempt++)
-                {
-                    double px = squad.CenterX + ax * along - ay * wanted;
-                    double py = squad.CenterY + ay * along + ax * wanted;
-                    int cell = px < 4.0 || py < 4.0 || px > world.Width - 4.0 || py > world.Height - 4.0 ? -1 : world.CellAt(px, py);
-                    if (cell >= 0 && world.IsFree(cell) && !world.InsideHouse(px, py) && !world.IsStreet(cell))
-                    {
-                        mind.LaneX = world.CellX(cell);
-                        mind.LaneY = world.CellY(cell);
-                        break;
-                    }
-                    wanted *= 0.55;
-                }
-            }
-            x = mind.LaneX;
-            y = mind.LaneY;
+            Knowledge know = me.Knowledge;
+            me.Intent.Fire = inRange && me.ReloadUntil == 0 && me.Rounds > 0
+                && tick - know.SeenSince[target] >= 14 - (int)(me.Experience * 8.0)
+                && Aimed(me, know.X[target], know.Y[target]) && !FriendInLine(me, view.Friends, know.X[target], know.Y[target]);
         }
 
         /// <summary>Un paso a un lado, hacia el que tenga sitio, sin dejar de mirar al enemigo.</summary>
@@ -626,7 +598,7 @@ namespace Frente.Core
         }
 
         /// <summary>Distancia que se intenta guardar entre dos soldados a cubierto.</summary>
-        public const double Spacing = 4.0;
+        public const double Spacing = 6.0;
 
         /// <summary>Lo apretado que quedaría en ese punto: 0 sin nadie cerca y más cuanto más encima estén los demás.</summary>
         private double Crowd(Soldier me, double x, double y)
@@ -974,14 +946,35 @@ namespace Frente.Core
         }
 
         /// <summary>Sin amenaza conocida, vigila alternando direcciones hacia el frente y los flancos.</summary>
-        private static void Scan(Soldier me, int tick)
+        private static void Scan(Soldier me, Squad squad, World world, int tick)
         {
             double front = me.Side == 0 ? 1.0 : -1.0;
+            double baseX = front;
+            double baseY = 0.0;
+            if (squad.SectorIndex >= 0 && squad.RallyReached)
+            {
+                // En un sector cada uno vigila hacia fuera desde donde está, no todos al mismo lado.
+                Sector s = world.Sectors[squad.SectorIndex];
+                double out1 = Math.Max(1.0, Distance(s.X, s.Y, me.X, me.Y));
+                baseX = front * 0.6 + (me.X - s.X) / out1;
+                baseY = (me.Y - s.Y) / out1;
+                double n = Math.Sqrt(baseX * baseX + baseY * baseY);
+                if (n < 0.2)
+                {
+                    baseX = front;
+                    baseY = 0.0;
+                }
+                else
+                {
+                    baseX /= n;
+                    baseY /= n;
+                }
+            }
             int phase = (tick / 60 + me.Member) % 4;
-            double lateral = (phase == 1 ? 0.8 : phase == 3 ? -0.8 : 0.0) * front;
+            double lateral = phase == 1 ? 0.8 : phase == 3 ? -0.8 : 0.0;
             double length = Math.Sqrt(1.0 + lateral * lateral);
-            me.Intent.LookX = front / length;
-            me.Intent.LookY = lateral / length;
+            me.Intent.LookX = (baseX - baseY * lateral) / length;
+            me.Intent.LookY = (baseY + baseX * lateral) / length;
             me.Mind.ScanTick = tick + 30;
         }
 
@@ -995,8 +988,13 @@ namespace Frente.Core
                 bool arrived = Distance(me.X, me.Y, world.CellX(mind.CoverCell), world.CellY(mind.CoverCell)) < 0.8;
                 if (!arrived) return true;
             }
+            // Mientras la que tenía siga protegiendo, la termina: cambiar de sitio a mitad es ir y venir al descubierto.
+            int kept = mind.Action == BotAction.TakeCover ? mind.CoverCell : -1;
             int best = -1;
             double bestScore = -12.0;
+            double threatNow = Distance(me.X, me.Y, threatX, threatY);
+            // Lo que cuenta es lo que se anda: una tapia a tres metros no sirve si hay que rodear la manzana.
+            pathfinder.Survey(world.StandCell(me.X, me.Y, me.Side == 0 ? 1 : -1), CoverWalk / World.CellSize);
             for (double oy = -12.0; oy <= 12.0; oy += World.CellSize)
             {
                 for (double ox = -12.0; ox <= 12.0; ox += World.CellSize)
@@ -1005,9 +1003,13 @@ namespace Frente.Core
                     if (!world.IsCoverCell(cell)) continue;
                     double x = world.CellX(cell);
                     double y = world.CellY(cell);
+                    double walk = pathfinder.Walk(cell);
+                    if (walk < 0.0) continue;
                     int kind = world.CoverAgainst(x, y, threatX, threatY);
                     if (kind == 0) continue;
-                    double score = -Distance(me.X, me.Y, x, y) + (kind == 1 ? 3.0 : 0.0) - 4.0 * Crowd(me, x, y);
+                    double score = -walk + (kind == 1 ? 3.0 : 0.0) - 4.0 * Crowd(me, x, y) + (cell == kept ? 6.0 : 0.0)
+                        // Cubrirse no es huir: mejor a un lado o hacia delante que retrocediendo.
+                        - RetreatCost * Math.Max(0.0, Distance(x, y, threatX, threatY) - threatNow);
                     if (score > bestScore)
                     {
                         bestScore = score;
@@ -1083,6 +1085,7 @@ namespace Frente.Core
             double mirror = me.Side == 0 ? 1.0 : -1.0;
             int best = -1;
             double bestScore = -1e18;
+            pathfinder.Survey(world.StandCell(slotX, slotY, me.Side == 0 ? 1 : -1), 1.6 * SlotCoverReach / World.CellSize);
             for (double oy = -SlotCoverReach; oy <= SlotCoverReach; oy += World.CellSize)
             {
                 for (double ox = -SlotCoverReach; ox <= SlotCoverReach; ox += World.CellSize)
@@ -1092,11 +1095,11 @@ namespace Frente.Core
                     double x = world.CellX(cell);
                     double y = world.CellY(cell);
                     double fromSlot = Distance(slotX, slotY, x, y);
-                    if (fromSlot > SlotCoverReach) continue;
+                    if (fromSlot > SlotCoverReach || pathfinder.Walk(cell) < 0.0) continue;
                     int kind = world.CoverAgainst(x, y, know.X[danger[0]], know.Y[danger[0]]);
                     if (kind == 0) continue;
                     int open = dangers > 1 ? Exposed(world, know, x, y, dangers) : 0;
-                    double score = -fromSlot - 0.5 * Distance(me.X, me.Y, x, y) + (kind == 1 ? 2.0 : 0.0) - 4.0 * open - 1.5 * Taken(me, world, cell) - 3.0 * Crowd(me, x, y);
+                    double score = -fromSlot - 0.5 * Distance(me.X, me.Y, x, y) + (kind == 1 ? 2.0 : 0.0) - 4.0 * open - 1.5 * Taken(me, world, cell) - 3.0 * Crowd(me, x, y) + (cell == me.Mind.GoalCell ? 5.0 : 0.0);
                     if (score > bestScore)
                     {
                         bestScore = score;
@@ -1158,7 +1161,9 @@ namespace Frente.Core
             {
                 int start = world.StandCell(me.X, me.Y, me.Side == 0 ? 1 : -1);
                 if (!world.IsFree(start)) start = world.NearestFree(me.X, me.Y, me.Side == 0 ? 1 : -1);
-                mind.Path = pathfinder.Find(start, cell, me.Side == 0 ? 1 : -1);
+                // Cada uno por su ruta: con el camino más corto salían todos en fila por la misma puerta.
+                bool far = Distance(me.X, me.Y, world.CellX(cell), world.CellY(cell)) > OwnRouteDistance;
+                mind.Path = pathfinder.Find(start, cell, me.Side == 0 ? 1 : -1, far ? 1 + Array.IndexOf(friends, me) + routeOrder * 97 : 0);
                 mind.PathIndex = 0;
                 mind.GoalCell = cell;
                 mind.RepathTick = tick + 200;

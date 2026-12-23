@@ -47,3 +47,24 @@ Ardiendo, tumbarse apaga la ropa antes.
 ## Pendiente de ver en Unity
 
 Colocación del arma en primera persona, animaciones del servidor, arma a la espalda, mapa de tiro, volumen de los sonidos y rendimiento con muchos fuegos. El mortero y el lanzallamas no tienen imagen propia en el despliegue.
+
+## Segunda pasada de la IA (2026-12-23)
+
+Medido con 3 batallas de 10 min por mapa (simulación sin Unity). «Antes» es `54001ae`.
+
+| Mapa | Compañero a <3 m | Ir y venir | Atascos | Quietos >10 s |
+|---|---|---|---|---|
+| Arén | 68 → 35 % | 4,9 → 3,9 % | 6,5 → 1,2 % | 43 → 19 % |
+| Pueblo de la Vega | 57 → 33 % | 10,3 → 6,8 % | 2,8 → 2,0 % | 16 → 21 % |
+| village_32 | 53 → 33 % | 8,0 → 5,9 % | 2,3 → 1,8 % | 18 → 20 % |
+| front_32 | 42 → 25 % | 11,0 → 4,8 % | 2,1 → 1,3 % | 19 → 22 % |
+
+- Arén tenía 39 zonas cerradas (patios sin puerta) que servían de puesto o cobertura: `World.SealPockets` las descarta.
+- Los carriles de la primera pasada empeoraban el ir y venir en Arén (7,3 %) y los atascos (10 %): se sustituyen por rutas propias (`Pathfinder.Taste`).
+- Cobertura por distancia andada (`Survey`), estable, sin premiar el retroceso y de cara al enemigo si está cerca.
+- La defensa se reparte: media escuadra en los accesos y vigilancia hacia fuera. En mapas grandes el mando ya no deja a casi todos guardando.
+- Retirada (`Withdraw`): 0 % redondeado en los cuatro mapas (antes 0,2-2,8 %).
+
+Victorias (bando 0-bando 1): offensive_32 16-14, assault_10 23-37, Vega ofensiva 16-14, conquest_10 26-14, conquest_32 19-21, village_32 19-21, Vega 24-16, front_32 19-21, Arén 4-8. Refuerzos ajustados en offensive_32 (85/115) y Vega (160/173; ofensiva 180/135).
+
+Paso de simulación, media: Arén 0,28 → 0,27 ms; village_32 0,06 → 0,15 ms. 353 pruebas y `Unity.CompileCheck` correctos. **Sin ver en Unity.**

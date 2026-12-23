@@ -456,7 +456,8 @@ namespace Frente.Core
             }
             double dx = s.X - q.CenterX;
             double dy = s.Y - q.CenterY;
-            value -= Math.Sqrt(dx * dx + dy * dy) / 320.0;
+            // Lo lejos que está algo depende del mapa: con 320 m fijos, en uno grande nadie salía a atacar.
+            value -= Math.Sqrt(dx * dx + dy * dy) / Math.Max(320.0, world.Width * 1.4);
             if (index == q.SectorIndex) value += 0.2;
             if (index == q.AvoidSector && tick < q.AvoidUntil) value -= 0.5;
             return value;
