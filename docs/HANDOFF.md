@@ -2,6 +2,8 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
+- **Arén: calidad gráfica y rendimiento (23-12-2026). EN CURSO (WIP)** en `task/aren-calidad-rendimiento` (sobre `bbb81f7`). Hecha solo la parte de soldados y la medición. **No integrar en `develop` ni `main`.** [Encargo, mediciones, lo pendiente y por dónde seguir](evidence/aren-calidad-rendimiento.md)
+
 - **Bloque 4, primera parte, y cierre del bloque 3 (23-12-2026). CANDIDATA para jugar** en `task/mapas-bloque3-calidad`: territorio con más peso en Conquista, rutas repartidas sin tirones en Arén, soldados por bando, interiores, polvo y sonidos. 261 pruebas dirigidas. **Falta compilar, ver y oír en Unity.** Siguiente: que el usuario elija ampliaciones. [Detalle y orden propuesto](evidence/bloque4-equilibrio-rendimiento.md)
 
 - **Bloque 3: jugabilidad y calidad audiovisual (23-12-2026). CANDIDATA** en `task/mapas-bloque3-calidad` (sobre `079034a`): rendición visible, cámara, primera persona, sonido, estadísticas en el guardado, pantalla de mapas y Pueblo Mediterráneo. 133 pruebas dirigidas y compilación contra Unity 6000.3.23f1. **Falta verlo y oírlo en Unity.** [Detalle, lo no hecho y lista de comprobación](evidence/bloque3-jugabilidad-audiovisual.md).

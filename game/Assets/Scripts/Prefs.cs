@@ -164,6 +164,12 @@ namespace Frente.Game
             Crosshair = Mathf.Clamp(Crosshair, 0, CrosshairNames.Length - 1);
         }
 
+        /// <summary>Nivel gráfico completo: 0 baja, 1 media, 2 alta, 3 muy alta.</summary>
+        public static void Preset(int level)
+        {
+            Quality = Mathf.Clamp(level, 0, QualityNames.Length - 1);
+        }
+
         public static void Save()
         {
             Clamp();
@@ -237,6 +243,9 @@ namespace Frente.Game
             QualitySettings.lodBias = Quality <= 0 ? 0.7f : Quality == 1 ? 1f : 1.5f;
             AudioListener.volume = Master;
         }
+
+        /// <summary>Hasta dónde proyectan sombra los soldados.</summary>
+        public static float SombraSoldados { get { return Quality <= 0 ? 25f : Quality == 1 ? 40f : Quality == 2 ? 60f : 90f; } }
 
         private static bool relaxed;
 

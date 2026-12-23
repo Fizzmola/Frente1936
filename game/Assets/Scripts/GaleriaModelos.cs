@@ -159,15 +159,36 @@ namespace Frente.Game
         public readonly Dictionary<string, Transform> Nodos = new Dictionary<string, Transform>();
         public readonly List<Renderer> RenderCabeza = new List<Renderer>();
         private readonly GaleriaCatalogo cat;
-        private readonly HashSet<string> movidos = new HashSet<string>();
-        private readonly HashSet<string> deTorso = new HashSet<string>();
+        /// <summary>Un nodo de atrezo y las piezas colgadas de él, que se apagan cuando el nodo no se ve.</summary>
+        private sealed class Nodo
+        {
+            public Transform T;
+            public readonly List<GameObject> Piezas = new List<GameObject>();
+            public bool Puestas = true;
+            public int Movido, DeTorso;
+        }
+
+        private sealed class Pista
+        {
+            public AnimationState Estado;
+            public bool Torso, EnUso;
+            public Nodo[] Nodos;
+        }
+
+        private readonly Dictionary<string, Nodo> porNombre = new Dictionary<string, Nodo>();
+        private readonly List<Nodo> todos = new List<Nodo>();
+        private readonly Dictionary<string, Pista> pistas = new Dictionary<string, Pista>();
+        /// <summary>Clips que pueden tener peso: preguntar cada fotograma por los sesenta de cada soldado costaba más que animarlos.</summary>
+        private readonly List<Pista> enUso = new List<Pista>();
+        private int vuelta;
+        /// <summary>La galería pone clips por su cuenta: allí se miran todos siempre.</summary>
+        private readonly bool todosEnUso;
         private readonly Transform cadera;
         private Matrix4x4 caderaRef = Matrix4x4.identity;
         private bool hayRef;
         /// <summary>Centro de la palma en coordenadas del hueso de cada mano.</summary>
         public Vector3 PalmaDer, PalmaIzq;
         public bool HayPalmas;
-        private readonly List<string> nombres = new List<string>();
 
         public GaleriaMuneco(GaleriaCatalogo catalogo, string soldado, Transform padre) : this(catalogo, soldado, padre, null) { }
 
@@ -175,6 +196,7 @@ namespace Frente.Game
         public GaleriaMuneco(GaleriaCatalogo catalogo, string soldado, Transform padre, HashSet<string> soloClips)
         {
             cat = catalogo;
+            todosEnUso = soloClips == null;
             Raiz = new GameObject("Soldado " + soldado);
             Raiz.transform.SetParent(padre, false);
             GameObject prefab = Resources.Load<GameObject>("Galeria/Soldados/" + soldado);
@@ -199,6 +221,9 @@ namespace Frente.Game
                 g.transform.SetParent(Modelo.transform, false);
                 g.transform.localScale = Vector3.zero;
                 Nodos[nodo] = g.transform;
+                Nodo n = new Nodo { T = g.transform };
+                porNombre[nodo] = n;
+                todos.Add(n);
             }
             Anim = Modelo.GetComponent<Animation>();
             if (Anim == null) Anim = Modelo.AddComponent<Animation>();
@@ -266,13 +291,18 @@ namespace Frente.Game
             string recurso;
             if (!Nodos.TryGetValue(nodo, out t) || !cat.Piezas.TryGetValue(nodo, out recurso)) return;
             if (t.childCount > 0) return;
-            Colgar(Resources.Load<GameObject>("Galeria/Piezas/" + recurso), t);
+            GameObject pieza = Colgar(Resources.Load<GameObject>("Galeria/Piezas/" + recurso), t);
+            if (pieza == null) return;
+            Nodo n = porNombre[nodo];
+            n.Piezas.Add(pieza);
+            if (!n.Puestas) pieza.SetActive(false);
         }
 
         public void VaciarNodo(string nodo)
         {
             Transform t;
             if (!Nodos.TryGetValue(nodo, out t)) return;
+            porNombre[nodo].Piezas.Clear();
             for (int i = t.childCount - 1; i >= 0; i--) Object.Destroy(t.GetChild(i).gameObject);
         }
 
@@ -316,10 +346,32 @@ namespace Frente.Game
                     if (Nodos.TryGetValue(n, out t)) st.AddMixingTransform(t, true);
                 }
             }
-            nombres.Add(c.Nombre);
+            Pista p = new Pista { Estado = st, Torso = c.Torso };
+            List<Nodo> mueve = new List<Nodo>();
+            foreach (string nodo in c.Nodos)
+            {
+                Nodo n;
+                if (porNombre.TryGetValue(nodo, out n)) mueve.Add(n);
+            }
+            p.Nodos = mueve.ToArray();
+            pistas[c.Nombre] = p;
+            if (todosEnUso) Estado(c.Nombre);
         }
 
-        public bool Tiene(string clip) { return clip != null && Anim[clip] != null; }
+        public bool Tiene(string clip) { return clip != null && pistas.ContainsKey(clip); }
+
+        /// <summary>Estado de un clip, o null si este soldado no lo tiene. Desde aquí cuenta como clip en uso.</summary>
+        public AnimationState Estado(string clip)
+        {
+            Pista p;
+            if (clip == null || !pistas.TryGetValue(clip, out p)) return null;
+            if (!p.EnUso)
+            {
+                p.EnUso = true;
+                enUso.Add(p);
+            }
+            return p.Estado;
+        }
 
         /// <summary>
         /// Oculta lo que ningún clip activo mueve y recoloca lo que mueve el torso. Se llama en LateUpdate, después
@@ -327,24 +379,35 @@ namespace Frente.Game
         /// </summary>
         public void Ocultar()
         {
-            movidos.Clear();
-            deTorso.Clear();
+            vuelta++;
             float torso = 0f;
-            foreach (string n in nombres)
+            for (int i = enUso.Count - 1; i >= 0; i--)
             {
-                AnimationState st = Anim[n];
-                if (st == null || !st.enabled || st.weight <= 0.001f) continue;
-                GaleriaCatalogo.Clip c;
-                if (!cat.Clips.TryGetValue(n, out c)) continue;
-                foreach (string nodo in c.Nodos) movidos.Add(nodo);
-                if (c.Torso)
+                Pista p = enUso[i];
+                float peso = p.Estado.enabled ? p.Estado.weight : 0f;
+                if (peso <= 0.001f)
                 {
-                    torso += st.weight;
-                    foreach (string nodo in c.Nodos) deTorso.Add(nodo);
+                    // Recién pedido aún no pesa, pero ya está encendido: solo se olvida el que se ha apagado.
+                    if (!todosEnUso && !p.Estado.enabled) { p.EnUso = false; enUso.RemoveAt(i); }
+                    continue;
+                }
+                if (p.Torso) torso += peso;
+                foreach (Nodo n in p.Nodos)
+                {
+                    n.Movido = vuelta;
+                    if (p.Torso) n.DeTorso = vuelta;
                 }
             }
-            foreach (KeyValuePair<string, Transform> kv in Nodos)
-                if (!movidos.Contains(kv.Key)) kv.Value.localScale = Vector3.zero;
+            foreach (Nodo n in todos)
+            {
+                bool ver = n.Movido == vuelta;
+                if (!ver) { if (n.Puestas || n.T.localScale.x != 0f) n.T.localScale = Vector3.zero; }
+                else ver = n.T.localScale.x > 0.01f;
+                // A escala cero no se ve, pero se dibujaba igual: cada soldado llevaba decenas de piezas de más.
+                if (n.Puestas == ver) continue;
+                n.Puestas = ver;
+                foreach (GameObject g in n.Piezas) if (g != null) g.SetActive(ver);
+            }
             Recolocar(Mathf.Clamp01(torso));
         }
 
@@ -355,27 +418,33 @@ namespace Frente.Game
         /// desplazamiento y giro que tiene la cadera respecto a la de pie.
         /// </summary>
         private Renderer[] renderers;
+        private int visto = -1;
+        private bool aLaVista;
 
         private bool Visible()
         {
             if (Anim.cullingType == AnimationCullingType.AlwaysAnimate) return true;
+            // Se pregunta varias veces por fotograma y soldado: la respuesta vale para todo el fotograma.
+            if (visto == Time.frameCount) return aLaVista;
+            visto = Time.frameCount;
             if (renderers == null) renderers = Modelo.GetComponentsInChildren<Renderer>(true);
-            foreach (Renderer r in renderers) if (r != null && r.isVisible) return true;
-            return false;
+            aLaVista = false;
+            foreach (Renderer r in renderers) if (r != null && r.isVisible) { aLaVista = true; break; }
+            return aLaVista;
         }
 
         private void Recolocar(float peso)
         {
-            if (!hayRef || peso <= 0.001f || deTorso.Count == 0) return;
+            if (!hayRef || peso <= 0.001f) return;
             // Sin muestreo nuevo (modelo fuera de cámara) los nodos conservan el desplazamiento anterior: no repetirlo.
             if (!Visible()) return;
             Matrix4x4 ahora = Modelo.transform.worldToLocalMatrix * cadera.localToWorldMatrix;
             Matrix4x4 d = ahora * caderaRef.inverse;
             Quaternion giro = d.rotation;
-            foreach (string n in deTorso)
+            foreach (Nodo n in todos)
             {
-                Transform t;
-                if (!Nodos.TryGetValue(n, out t)) continue;
+                if (n.DeTorso != vuelta) continue;
+                Transform t = n.T;
                 Vector3 p = t.localPosition;
                 t.localPosition = Vector3.Lerp(p, d.MultiplyPoint3x4(p), peso);
                 t.localRotation = Quaternion.Slerp(t.localRotation, giro * t.localRotation, peso);

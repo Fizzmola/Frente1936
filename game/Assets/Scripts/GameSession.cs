@@ -540,6 +540,8 @@ namespace Frente.Game
 
         private float quietUntil;
         private double stepMs;
+        /// <summary>Lo que ha tardado la simulación en este fotograma, en milisegundos; 0 si no tocaba paso.</summary>
+        public double StepMs { get { return stepMs; } }
         private int memoryPasses;
 
         /// <summary>

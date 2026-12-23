@@ -9,9 +9,10 @@ def leer(ruta):
     """Tiempos en ms. Lanza ValueError si el archivo no es válido."""
     lineas = [x.strip() for x in Path(ruta).read_text(encoding="utf-8").splitlines()]
     datos = [x for x in lineas if x and not x.startswith("#")]
-    if not datos or datos[0] != "ms":
+    if not datos or datos[0].split(";")[0] != "ms":
         raise ValueError("falta la cabecera 'ms'")
-    tiempos = [float(x) for x in datos[1:]]
+    # La primera columna es el fotograma; las demás son detalle de cada parte.
+    tiempos = [float(x.split(";")[0]) for x in datos[1:]]
     if len(tiempos) < 100:
         raise ValueError(f"solo {len(tiempos)} fotogramas")
     if any(not 0 < t < 60000 for t in tiempos):

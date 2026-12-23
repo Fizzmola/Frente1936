@@ -11,9 +11,25 @@ namespace UnityEngine
         public static void Destroy(Object o) { }
         public static void DontDestroyOnLoad(Object o) { }
         public static void DestroyImmediate(Object o) { }
+        public static T[] FindObjectsByType<T>(FindObjectsSortMode sortMode) where T : Object { return null; }
         public static T Instantiate<T>(T original) where T : Object { return original; }
         public static T Instantiate<T>(T original, Transform parent) where T : Object { return original; }
         public static implicit operator bool(Object o) { return o != null; }
+    }
+    public enum FindObjectsSortMode { None, InstanceID }
+    [AttributeUsage(AttributeTargets.Class)]
+    public class DefaultExecutionOrder : Attribute { public DefaultExecutionOrder(int order) { } }
+    public abstract class YieldInstruction { }
+    public sealed class WaitForEndOfFrame : YieldInstruction { }
+    public class Coroutine : YieldInstruction { }
+    public struct FrameTiming
+    {
+        public double cpuFrameTime, cpuRenderThreadFrameTime, gpuFrameTime;
+    }
+    public static class FrameTimingManager
+    {
+        public static void CaptureFrameTimings() { }
+        public static uint GetLatestTimings(uint numFrames, FrameTiming[] timings) { return 0; }
     }
     public class Component : Object
     {
@@ -23,7 +39,7 @@ namespace UnityEngine
         public T[] GetComponentsInChildren<T>(bool includeInactive) { return null; }
     }
     public class Behaviour : Component { public bool enabled { get; set; } }
-    public class MonoBehaviour : Behaviour { }
+    public class MonoBehaviour : Behaviour { public Coroutine StartCoroutine(System.Collections.IEnumerator routine) { return null; } }
     public struct Vector4 { public float x, y, z, w; public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; } }
     public struct Vector3Int { public Vector3Int(int x, int y, int z) { } }
     public sealed class GameObject : Object
@@ -860,4 +876,22 @@ namespace UnityEditor.SceneManagement
 namespace UnityEditor.Build
 {
     public struct NamedBuildTarget { public static NamedBuildTarget Standalone { get { return default(NamedBuildTarget); } } }
+}
+
+namespace Unity.Profiling
+{
+    [Flags]
+    public enum ProfilerRecorderOptions { None = 0, Default = 24 }
+    public struct ProfilerCategory
+    {
+        public static ProfilerCategory Render { get { return default(ProfilerCategory); } }
+        public static ProfilerCategory Memory { get { return default(ProfilerCategory); } }
+    }
+    public struct ProfilerRecorder : IDisposable
+    {
+        public static ProfilerRecorder StartNew(ProfilerCategory category, string statName, int capacity = 1, ProfilerRecorderOptions options = ProfilerRecorderOptions.Default) { return default(ProfilerRecorder); }
+        public bool Valid { get { return false; } }
+        public long LastValue { get { return 0; } }
+        public void Dispose() { }
+    }
 }

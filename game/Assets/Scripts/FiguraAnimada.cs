@@ -169,14 +169,26 @@ namespace Frente.Game
         {
             GaleriaCatalogo c = Catalogo;
             if (c == null) return null;
-            foreach (GaleriaCatalogo.Arma a in c.Armas) if (a.Clave == clave) return a;
-            return null;
+            GaleriaCatalogo.Arma hallada;
+            if (armasPorClave.TryGetValue(clave, out hallada)) return hallada;
+            foreach (GaleriaCatalogo.Arma a in c.Armas) if (a.Clave == clave) { hallada = a; break; }
+            return armasPorClave[clave] = hallada;
         }
+
+        private static readonly Dictionary<string, GaleriaCatalogo.Arma> armasPorClave = new Dictionary<string, GaleriaCatalogo.Arma>();
+        private static readonly Dictionary<int, GaleriaCatalogo.Arma> armasPorModelo = new Dictionary<int, GaleriaCatalogo.Arma>();
 
         public static GaleriaCatalogo.Arma ArmaPara(int modelo)
         {
             GaleriaCatalogo c = Catalogo;
             if (c == null) return null;
+            GaleriaCatalogo.Arma hallada;
+            if (!armasPorModelo.TryGetValue(modelo, out hallada)) armasPorModelo[modelo] = hallada = BuscaArma(c, modelo);
+            return hallada;
+        }
+
+        private static GaleriaCatalogo.Arma BuscaArma(GaleriaCatalogo c, int modelo)
+        {
             string clave;
             if (!ArmaModelo.TryGetValue(modelo, out clave)) clave = modelo == Gunsmith.Pistol ? "pistola_compacta" : "fusil_cerrojo_reglamentario";
             foreach (GaleriaCatalogo.Arma a in c.Armas) if (a.Clave == clave) return a;
@@ -311,7 +323,7 @@ namespace Frente.Game
                 else if (anda) want = ClipDePie(s, speed);
                 else want = "Reposo_Fusil";
                 if (want != piernas) Piernas(want, 0.22f);
-                AnimationState st = M.Anim[piernas];
+                AnimationState st = M.Estado(piernas);
                 if (st != null)
                 {
                     float natural = VelocidadNatural(piernas);
@@ -389,7 +401,7 @@ namespace Frente.Game
                         {
                             string g = gesto;
                             gesto = null;
-                            TorsoUnico(g, M.Tiene(g) ? M.Anim[g].length : -1f, null);
+                            TorsoUnico(g, M.Tiene(g) ? M.Estado(g).length : -1f, null);
                             steady = torso;
                         }
                         else if (corre || EnElAire) steady = null;
@@ -416,9 +428,13 @@ namespace Frente.Game
             }
             Ladear();
             if (!sentado) Asentar(0f);
+            // Fuera de cámara no se ha animado: no hay nada que ocultar ni que recolocar. Al volver a verse se pone al día.
+            if (!M.Muestreado) return;
             M.Ocultar();
             ColocarArma(fam, arma);
             if (pesada) CargarALaEspalda(plantado);
+            // De lejos no se distingue si la palma toca el guardamanos.
+            else if (Lejos) { }
             else if (!(sentado && s.Seat == 0)) Agarrar(arma);
             if (sentado) Sentado(s.Seat == 0);
             if (alto > 0f) BrazosEnAlto(Suave(alto));
@@ -597,11 +613,11 @@ namespace Frente.Game
             if (!M.Tiene(clip)) clip = "Reposo_Fusil";
             if (!M.Tiene(clip)) return;
             // De un paso a otro se sigue con el mismo pie; al empezar a andar o quedarse quieto, cada uno en su fase.
-            AnimationState antes = piernas != null && VelocidadNatural(piernas) > 0f ? M.Anim[piernas] : null;
+            AnimationState antes = piernas != null && VelocidadNatural(piernas) > 0f ? M.Estado(piernas) : null;
             float momento = antes != null && VelocidadNatural(clip) > 0f ? Mathf.Repeat(antes.normalizedTime, 1f) : fase;
             piernas = clip;
             M.Anim.CrossFade(clip, fade, PlayMode.StopSameLayer);
-            M.Anim[clip].normalizedTime = momento;
+            M.Estado(clip).normalizedTime = momento;
         }
 
         private static bool EsTumbado(string clip) { return clip.StartsWith("Tumbado_", System.StringComparison.Ordinal) && !clip.StartsWith("Tumbado_A_", System.StringComparison.Ordinal); }
@@ -612,7 +628,7 @@ namespace Frente.Game
         {
             unicoLuego = null;
             if (!M.Tiene(clip)) return;
-            AnimationState st = M.Anim[clip];
+            AnimationState st = M.Estado(clip);
             st.time = 0f;
             st.speed = ritmo;
             M.Anim.CrossFade(clip, 0.1f, PlayMode.StopSameLayer);
@@ -625,7 +641,7 @@ namespace Frente.Game
         private void TorsoUnico(string clip, float seconds, string luego)
         {
             if (!M.Tiene(clip)) { despues = luego; torsoHasta = 0f; return; }
-            AnimationState st = M.Anim[clip];
+            AnimationState st = M.Estado(clip);
             float length = Mathf.Max(0.05f, st.length);
             st.speed = seconds > 0f && st.wrapMode != WrapMode.Loop ? length / seconds : 1f;
             Torso(clip, 0.06f);
@@ -638,9 +654,9 @@ namespace Frente.Game
         {
             if (clip != null && !M.Tiene(clip)) clip = null;
             if (torso != null && torso != clip && M.Tiene(torso)) M.Anim.Blend(torso, 0f, fade);
-            if (clip != null && (clip != torso || M.Anim[clip].weight < 0.99f))
+            if (clip != null && (clip != torso || M.Estado(clip).weight < 0.99f))
             {
-                if (clip != torso) M.Anim[clip].time = 0f;
+                if (clip != torso) M.Estado(clip).time = 0f;
                 M.Anim.Blend(clip, 1f, fade);
             }
             torso = clip;

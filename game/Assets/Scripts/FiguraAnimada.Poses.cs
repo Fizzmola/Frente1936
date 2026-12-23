@@ -20,11 +20,30 @@ namespace Frente.Game
         /// <summary>De dónde vino el último impacto, en grados respecto al frente (positivo, a su derecha).</summary>
         public float LadoDelGolpe;
 
+        /// <summary>Lo pone la vista: tan lejos que sobran los ajustes finos de las manos.</summary>
+        public bool Lejos;
+
         private float alto;          // 0..1: brazos en alto
         private float ladeo;         // Puerta suavizada
         private bool enElAire;
         private string gesto;        // gesto de mando pendiente
         private Transform[] piernaDer, piernaIzq;
+
+        private Renderer[] cuerpo;
+        private int detalle = -1;
+
+        /// <summary>De lejos el soldado no proyecta sombra propia: son decenas de dibujos por cada cascada para unos píxeles.</summary>
+        public void Detalle(float metros)
+        {
+            // Con margen, para no cambiar cada fotograma al borde del límite.
+            float limite = Prefs.SombraSoldados;
+            int nivel = metros < (detalle == 1 ? limite * 0.92f : limite) ? 0 : 1;
+            if (nivel == detalle) return;
+            detalle = nivel;
+            if (cuerpo == null) cuerpo = M.Modelo.GetComponentsInChildren<Renderer>(true);
+            foreach (Renderer r in cuerpo)
+                if (r != null) r.shadowCastingMode = nivel == 0 ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
 
         /// <summary>Gesto de mando con el brazo, cuando no tenga el arma ocupada.</summary>
         public void Gesto(string clip) { gesto = clip; }
@@ -53,7 +72,7 @@ namespace Frente.Game
             Torso(null, 0.25f);
             string want = velocidad > 0.2f ? "Paso_Fusil" : rodillas ? "Agachado_Reposo" : "Reposo_Fusil";
             if (want != piernas) Piernas(want, 0.45f);
-            AnimationState st = piernas == null ? null : M.Anim[piernas];
+            AnimationState st = piernas == null ? null : M.Estado(piernas);
             if (st != null)
             {
                 float natural = VelocidadNatural(piernas);

@@ -2312,18 +2312,46 @@ namespace Frente.Game
             }
         }
 
+        private bool sinPlantas, sinSoldados;
+        /// <summary>Milisegundos de este fotograma en colocar soldados y en preparar la vegetación.</summary>
+        public float CosteSoldados { get; private set; }
+        public float CostePlantas { get; private set; }
+
+        private static float Pasado(long since)
+        {
+            return (System.Diagnostics.Stopwatch.GetTimestamp() - since) * 1000f / System.Diagnostics.Stopwatch.Frequency;
+        }
+
+        /// <summary>Solo para FrameBenchmark: quita partes de la imagen y así se sabe cuánto cuesta cada una.</summary>
+        public void ApagaParaMedir(bool plants, bool soldiers, bool town)
+        {
+            sinPlantas = plants;
+            sinSoldados = soldiers;
+            if (!town || root == null) return;
+            foreach (MeshRenderer r in root.GetComponentsInChildren<MeshRenderer>())
+                if (r.gameObject.name.StartsWith("Pueblo: ", System.StringComparison.Ordinal) && r.gameObject.name != "Pueblo: campo") r.enabled = false;
+        }
+
         private void LateUpdate()
         {
             if (figures == null || session.Sim == null) return;
             float dt = Time.deltaTime;
-            DibujaPlantas();
+            long planted = System.Diagnostics.Stopwatch.GetTimestamp();
+            if (!sinPlantas) DibujaPlantas();
+            CostePlantas = Pasado(planted);
             float now = session.Sim.Tick + session.Blend;
             UpdateTrucks(dt);
+            long began = System.Diagnostics.Stopwatch.GetTimestamp();
+            Camera cam = Camera.main;
+            Vector3 ojo = cam != null ? cam.transform.position : Vector3.zero;
+            // Con el visor lo lejano se ve grande: la distancia cuenta en proporción al aumento.
+            float zoom = cam != null ? Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad * 0.5f) / 0.7f : 1f;
             foreach (Soldier s in session.Sim.Soldiers)
             {
                 Figure f = figures[s.Id];
-                if (f.Root.activeSelf != s.Alive) f.Root.SetActive(s.Alive);
-                if (!s.Alive) continue;
+                bool shown = s.Alive && !sinSoldados;
+                if (f.Root.activeSelf != shown) f.Root.SetActive(shown);
+                if (!shown) continue;
                 // F03-023: montado, el soldado va sentado en su asiento y mira como el camión.
                 Vector3 seatAt;
                 float truckYaw;
@@ -2346,19 +2374,25 @@ namespace Frente.Game
                 if (f.Gun == null) continue;
                 Vector3 look = new Vector3((float)s.LookX, 0f, -(float)s.LookY);
                 if (look.sqrMagnitude > 0.001f) f.Root.transform.rotation = Quaternion.Slerp(f.Root.transform.rotation, Quaternion.LookRotation(look), dt * 12f);
-                Animate(f, s, dt, now);
+                float away = (f.Root.transform.position - ojo).magnitude * zoom;
+                // La figura de cubos va oculta bajo la animada; de lejos solo hace falta que se le pase el golpe.
+                if (f.Animated == null || away < 25f) Animate(f, s, dt, now);
+                else f.Flinch = Mathf.MoveTowards(f.Flinch, 0f, dt * 4f);
                 if (f.Animated != null)
                 {
                     // También se ve a quien se venda a sí mismo: antes solo se agachaba y se quedaba quieto.
                     bool other = s.IsMedic && s.BandageTarget >= 0 && s.BandageTarget != s.Id;
                     bool treating = s.BandageProgress > 0 && !s.Prone && (other || s.Speed < 0.3);
                     f.Animated.Reanimando = treating && other && !session.Sim.Soldiers[s.BandageTarget].Alive;
+                    f.Animated.Lejos = away > 45f;
+                    f.Animated.Detalle(away);
                     World world = session.Sim.World;
                     f.Animated.Puerta = !s.Prone && s.Speed > 0.5 && world.IsNarrow(world.CellAt(s.X, s.Y)) ? 1f : 0f;
                     f.Animated.EnElAire = session.Sim.Airborne(s);
                     f.Animated.Actualizar(s, now, treating, f.ThrowAt, f.Flinch);
                 }
             }
+            CosteSoldados = Pasado(began);
             UpdateSurrenders(dt);
             LeaderGestures();
             for (int i = 0; i < flags.Length; i++)
