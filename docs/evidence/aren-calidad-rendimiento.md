@@ -54,18 +54,26 @@ Criterio del usuario: **no recortar vegetación ni detalle visible**; solo que v
 Petición del usuario: aspecto más cercano a Battlefield o Enlisted, y llenar las zonas vacías de la parte baja con cultivos, un campamento o lo que tenga sentido.
 
 - **Contenido inventado, no histórico.** Está en `aren_bajo.inc`, generado por `tools/aren_bajo.py` (no se edita a mano), y lo cargan los cuatro escenarios de Arén, cuya descripción lo avisa. No añade ni quita edificios.
-  - 106 parcelas: trigo, huerta, viñedo, frutales y barbecho, con lindes de matas y algún árbol.
-  - Dos campamentos con tiendas, cajas, hoguera, leña y carro; 16 parapetos de sacos junto a las cuatro banderas de abajo.
+  - Una vega continua entre la carretera y el camino de abajo, y otro pago junto a las granjas: 72 parcelas de trigo, huerta, viñedo, frutales y barbecho que comparten linde, siguen los caminos y se unen por sendas de carro. Las huertas quedan junto a las casas. Sustituye a un primer reparto de parcelas sueltas que el usuario rechazó; el generador descarta los grupos de menos de cinco.
+  - Dos campamentos, uno junto a una senda de la vega y otro junto a la nacional, con tiendas, cajas, hoguera, leña y carro; 16 parapetos de sacos junto a las cuatro banderas de abajo.
   - 80 montones de escombros pegados a las fachadas, que se pueden pisar.
 - **Aspecto, solo en Arén:** sol más bajo, más contraste, nitidez y viñeta (`_Cine` en `Camara.shader`), y bordes de calle manchados de tierra.
 - **Coste:** la vista de la calle pasa de 3,60 a 4,07 millones de triángulos. La simulación no se encarece: 0,22 ms de media con el mapa anterior y con el nuevo en `aren_real` (portátil, .NET 9, 64 combatientes, 3 minutos).
 - **Fallo corregido:** la búsqueda de rutas de la segunda parte rompía tres pruebas de otros mapas (`assault_10` y `village_32`), que entonces no se pasaron. Ahora solo se aplica en Arén y las tres vuelven a pasar.
 
+- **Orden nueva del escenario:** `parcela clase x y x y x y x y`, cuatro esquinas en el sentido de las agujas del reloj; las hileras van de la primera a la segunda. La clase `camino` dibuja una senda.
+
+## Primera compilación en Unity (portátil, 6000.7.1f1)
+
+- Compila con 0 errores en una copia del proyecto, con Unity **6000.7.1f1** y no con la 6000.3.23f1 fijada. El proyecto no se ha migrado.
+- Capturas del ejecutable: calles, vega, campamento, árboles y hierba se ven como en `tools/visor`. Con `-pantallas -vistas` no salen plantas, porque se dibujan para la cámara principal; con `-benchmark … -view tour`, sí.
+- Recorrido de 30 s en `aren_real`, calidad Media, gráfica integrada Radeon 860M y otra copia del juego abierta a la vez: 27 FPS de media y 10 en el 1 % peor. No sirve para juzgar el equipo de referencia.
+
 ## Comprobado y sin comprobar
 
-- `Unity.CompileCheck`: 0 errores y 0 avisos. Pruebas del banco de medidas: 8 correctas. Pruebas dirigidas del núcleo (rutas, bots, puertas, guardado, escenarios, Arén): 156 correctas, compiladas para .NET 9. No es la serie completa.
+- `Unity.CompileCheck`: 0 errores y 0 avisos. Pruebas del banco de medidas: 8 correctas. Pruebas dirigidas del núcleo (rutas, bots, puertas, guardado, escenarios, Arén): 157 correctas, compiladas para .NET 9. No es la serie completa.
 - Aspecto visto en `tools/visor` (vistas de calle, campos y campamentos en `aren_real` y `aren_1936`), que usa las funciones de superficie del juego pero no es Unity.
-- **Sin comprobar:** compilación y sombreadores en Unity, FPS tras estos cambios, panel de ajustes en pantalla y soldados lejanos. **No se puede afirmar que se cumplan los 60 FPS estables.** `tools/medir/medir.sh` sigue sin validar.
+- **Sin comprobar:** compilación con Unity 6000.3.23f1, FPS tras estos cambios en el equipo de referencia, panel de ajustes en pantalla y soldados lejanos. **No se puede afirmar que se cumplan los 60 FPS estables.** `tools/medir/medir.sh` sigue sin validar.
 
 ## Siguiente, por orden
 

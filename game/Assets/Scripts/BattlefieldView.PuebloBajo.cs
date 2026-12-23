@@ -12,6 +12,15 @@ namespace Frente.Game
         /// <summary>¿Cae el punto dentro de un cultivo? Ahí no nace hierba silvestre.</summary>
         private static bool EnCultivo(Mueble m, float x, float y)
         {
+            if (m.Corners != null)
+            {
+                for (int i = 0; i < 8; i += 2)
+                {
+                    int j = (i + 2) % 8;
+                    if ((m.Corners[j] - m.Corners[i]) * (y - m.Corners[i + 1]) - (m.Corners[j + 1] - m.Corners[i + 1]) * (x - m.Corners[i]) < 0.0) return false;
+                }
+                return true;
+            }
             float a = (float)m.Turn * Mathf.Deg2Rad, dx = x - (float)m.X, dy = y - (float)m.Y;
             return Mathf.Abs(dx * Mathf.Cos(a) + dy * Mathf.Sin(a)) < (float)m.Width / 2f && Mathf.Abs(dy * Mathf.Cos(a) - dx * Mathf.Sin(a)) < (float)m.Depth / 2f;
         }
@@ -25,6 +34,7 @@ namespace Frente.Game
                 case "huerta":
                 case "vinedo":
                 case "barbecho": Cultivo(world, m, c, u, v, w, d); return true;
+                case "camino": Camino(world, m); return true;
                 case "tienda": Tienda(c, u, v, w, d, g); return true;
                 case "sacos": Sacos(world, c, u, v, w, d); return true;
                 case "cajas": Cajas(m, c, u, v, w, d, g); return true;
@@ -61,19 +71,19 @@ namespace Frente.Game
             int rows = Mathf.Max(1, Mathf.RoundToInt(d / gap)), steps = Mathf.Max(1, Mathf.RoundToInt(w / 2f));
             System.Func<float, float, float, Vector3> at = (along, off, up) =>
             {
-                Vector3 p = c + u * along + v * off;
-                // Lindes torcidas: cuanto más cerca del borde, más se aparta de la regla.
-                float ex = along / (w / 2f), ey = off / (d / 2f), wave = Mathf.PerlinNoise(p.x * 0.07f + 5f, p.z * 0.07f + 9f) * 2f - 1f, other = Mathf.PerlinNoise(p.x * 0.09f + 60f, p.z * 0.09f) * 2f - 1f;
-                p += u * (ex * ex * ex * wave * 3f) + v * (ey * ey * ey * other * 3f);
+                float ex = along / (w / 2f), ey = off / (d / 2f);
+                Vector3 p = m.Corners == null ? c + u * along + v * off : Esquinado(m, ex * 0.5f + 0.5f, ey * 0.5f + 0.5f);
+                // Lindes algo torcidas: cuanto más cerca del borde, más se aparta de la regla.
+                float wave = Mathf.PerlinNoise(p.x * 0.07f + 5f, p.z * 0.07f + 9f) * 2f - 1f, other = Mathf.PerlinNoise(p.x * 0.09f + 60f, p.z * 0.09f) * 2f - 1f;
+                p += u * (ex * ex * ex * wave * 0.6f) + v * (ey * ey * ey * other * 0.6f);
                 p.y = Cota(world, p.x, world.Height - p.z) + up;
                 return p;
             };
             Color wild = new Color(1.22f, 1.08f, 0.86f);
             System.Func<Vector3, Color, Color> shore = (p, color) =>
             {
-                Vector3 o = p - c;
-                float inner = Mathf.Min(w / 2f - Mathf.Abs(Vector3.Dot(o, u)), d / 2f - Mathf.Abs(Vector3.Dot(o, v)));
-                return Color.Lerp(wild, color, Mathf.Clamp01(inner / 3f + (Mathf.PerlinNoise(p.x * 0.5f, p.z * 0.5f) - 0.5f) * 1.1f));
+                float inner = Orilla(m, c, u, v, w, d, p);
+                return Color.Lerp(wild, color, Mathf.Clamp01(inner / 1.2f + (Mathf.PerlinNoise(p.x * 0.5f, p.z * 0.5f) - 0.5f) * 1.1f));
             };
             System.Action<Vector3, Vector3, Vector3, Vector3, int, Color> soil = (p, q, r, s, surface, tone) =>
             {
@@ -103,6 +113,56 @@ namespace Frente.Game
             else if (kitchen) Hortalizas(dice, at, u, v, w, d, rows);
         }
 
+        /// <summary>Punto de una parcela de cuatro esquinas: fx a lo largo de las hileras, fy de una hilera a otra.</summary>
+        private Vector3 Esquinado(Mueble m, float fx, float fy)
+        {
+            double[] q = m.Corners;
+            float x0 = Mathf.Lerp((float)q[0], (float)q[2], fx), y0 = Mathf.Lerp((float)q[1], (float)q[3], fx);
+            float x1 = Mathf.Lerp((float)q[6], (float)q[4], fx), y1 = Mathf.Lerp((float)q[7], (float)q[5], fx);
+            return obra.P(Mathf.Lerp(x0, x1, fy), Mathf.Lerp(y0, y1, fy), 0f);
+        }
+
+        /// <summary>Metros hasta la linde más cercana.</summary>
+        private float Orilla(Mueble m, Vector3 c, Vector3 u, Vector3 v, float w, float d, Vector3 p)
+        {
+            if (m.Corners == null) return Mathf.Min(w / 2f - Mathf.Abs(Vector3.Dot(p - c, u)), d / 2f - Mathf.Abs(Vector3.Dot(p - c, v)));
+            float near = 1000f;
+            for (int i = 0; i < 8; i += 2)
+            {
+                int j = (i + 2) % 8;
+                Vector3 a = obra.P(m.Corners[i], m.Corners[i + 1], 0f), side = obra.P(m.Corners[j], m.Corners[j + 1], 0f) - a, o = p - a;
+                near = Mathf.Min(near, (side.z * o.x - side.x * o.z) / Mathf.Sqrt(side.x * side.x + side.z * side.z));
+            }
+            return near;
+        }
+
+        /// <summary>Camino de carro: dos rodadas hundidas y un lomo con hierba en medio.</summary>
+        private void Camino(World world, Mueble m)
+        {
+            float[] cross = { 0f, 0.13f, 0.26f, 0.39f, 0.5f, 0.61f, 0.74f, 0.87f, 1f }, up = { 0.03f, 0.06f, 0.05f, 0.08f, 0.1f, 0.08f, 0.05f, 0.06f, 0.03f };
+            Color edge = new Color(1.18f, 1.06f, 0.86f), rut = new Color(0.86f, 0.75f, 0.6f), back = new Color(1.02f, 0.95f, 0.72f);
+            Color[] tone = { edge, Color.Lerp(edge, rut, 0.55f), rut, Color.Lerp(rut, back, 0.6f), back, Color.Lerp(rut, back, 0.6f), rut, Color.Lerp(edge, rut, 0.55f), edge };
+            int steps = Mathf.Max(1, Mathf.RoundToInt((float)m.Width / 2f));
+            System.Func<int, int, Vector3> at = (k, i) =>
+            {
+                Vector3 p = Esquinado(m, k / (float)steps, cross[i]);
+                p.y = Cota(world, p.x, world.Height - p.z) + up[i];
+                return p;
+            };
+            for (int k = 0; k < steps; k++)
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 a = at(k, i), b = at(k + 1, i), e = at(k + 1, i + 1), f = at(k, i + 1);
+                    Color near = tone[i], far = tone[i + 1];
+                    // El tono va por vértice: las rodadas se difuminan en vez de cortarse.
+                    System.Func<Vector3, Color, Color> blend = (p, old) =>
+                        Shade((p - a).sqrMagnitude < 1e-4f || (p - b).sqrMagnitude < 1e-4f ? near : far, 0.86f + 0.28f * Mathf.PerlinNoise(p.x * 0.45f, p.z * 0.45f));
+                    obra.Tri(10, a, b, e, Vector3.up, near);
+                    obra.Retinta(blend);
+                    obra.Tri(10, a, e, f, Vector3.up, near);
+                    obra.Retinta(blend);
+                }
+        }
         private void Mies(System.Random dice, System.Func<float, float, float, Vector3> at, Vector3 u, Vector3 v, float w, float d)
         {
             for (float off = -d / 2f + 0.4f; off < d / 2f - 0.2f; off += 0.6f)

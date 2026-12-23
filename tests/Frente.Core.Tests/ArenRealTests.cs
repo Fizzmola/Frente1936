@@ -259,6 +259,18 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
+        public void LaParcelaDeCuatroEsquinasSeLeeSeEscribeYSePisa()
+        {
+            Scenario s = Scenario.Read(Base + "parcela trigo 20 20 60 22 58 40 22 38\n").Scenario;
+            Assert.Equal(8, s.Muebles[0].Corners.Length);
+            Assert.False(s.Muebles[0].Solid);
+            string written = Scenario.Write(s);
+            Assert.Contains("parcela trigo 20", written);
+            Assert.Equal(written, Scenario.Write(Scenario.Read(written).Scenario));
+            Assert.Contains("convexa", Scenario.Read(Base + "parcela trigo 20 20 22 38 58 40 60 22\n").Error);
+            Assert.Contains("se esperaba: parcela", Scenario.Read(Base + "parcela banco 20 20 60 22 58 40 22 38\n").Error);
+        }
+        [Fact]
         public void ElRemateDelSoportalSeLeeYSeEscribe()
         {
             Scenario s = Scenario.Read(Base + "soportal mamposteria 8 2@3@2.8@apuntado 20 20 40 20 40 30 20 30\n").Scenario;

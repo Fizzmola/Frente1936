@@ -154,20 +154,8 @@ def lejos(x, y, r):
 
 
 # ---- campamentos -------------------------------------------------------------
-campos_ = []
-candidatos = []
-for y in range(545, 850, 5):
-    for x in range(440, 1040, 5):
-        if not lejos(x, y, 42):
-            continue
-        gx, gy = pendiente(x, y, 16)
-        candidatos.append((math.hypot(gx, gy), x, y, math.degrees(math.atan2(gx, -gy))))
-campamentos = []
-for cuesta, x, y, giro in sorted(candidatos):
-    if len(campamentos) == 2:
-        break
-    if all(math.dist((x, y), c[:2]) > 230 for c in campamentos) and cabe(x, y, 44, 32, giro, 1, 0):
-        campamentos.append((x, y, giro, cuesta))
+# Uno en una hoja sin sembrar de la vega, junto al camino que la cruza; otro al lado de la carretera nacional.
+campamentos = [(x, y, giro, math.hypot(*pendiente(x, y, 16))) for x, y, giro in ((838, 728, 23), (1035, 825, -25))]
 for x, y, giro, _ in campamentos:
     def pon(clase, a, b, ancho, fondo, g=0.0):
         mueble(clase, *al_mapa(x, y, giro, a, b), ancho, fondo, giro + g + (azar.uniform(-4, 4) if clase != "sacos" else 0))
@@ -212,73 +200,202 @@ for sx, sy in SECTORES[3:7]:
             puestos += 1
 
 # ---- cultivos ------------------------------------------------------------------
+# Una vega continua: cada pago va de un camino a otro y se reparte en hojas y parcelas que comparten linde.
+# U es la linde de arriba y L la de abajo, las dos de oeste a este; t avanza a lo largo y s de U a L.
+MARGEN, HUECO = 0.8, 0.018
 cuenta = {}
-bandas = [(430, 1100, 455, 875), (12, 330, 380, 500), (120, 330, 590, 860)]
-for ancho, fondo, tope in ((58, 40, 18), (46, 32, 22), (34, 24, 30), (24, 17, 36)):
-    puestas = 0
-    for _ in range(5000):
-        if puestas >= tope:
-            break
-        x0, x1, y0, y1 = bandas[0] if azar.random() < 0.8 else azar.choice(bandas[1:])
-        x, y = azar.uniform(x0, x1), azar.uniform(y0, y1)
-        if ocupado[int(y)][int(x)]:
-            continue
-        gx, gy = pendiente(x, y, 14)
-        if math.hypot(gx, gy) > 0.34:
-            continue
-        # Las hileras siguen la curva de nivel.
-        giro = math.degrees(math.atan2(gx, -gy)) if math.hypot(gx, gy) > 0.02 else 12.0
-        if not cabe(x, y, ancho, fondo, giro, 1.5, 3):
-            continue
-        suerte = azar.random()
-        clase = ("huerta" if suerte < 0.6 else "vinedo" if suerte < 0.8 else "frutales") if ancho <= 24 else \
-                "trigo" if suerte < 0.36 else "vinedo" if suerte < 0.62 else "frutales" if suerte < 0.82 else "barbecho"
-        cuenta[clase] = cuenta.get(clase, 0) + 1
-        puestas += 1
-        mueble("barbecho" if clase == "frutales" else clase, x, y, ancho, fondo, giro)
-        if clase == "frutales":
-            a = -ancho / 2 + 3
-            while a < ancho / 2 - 2:
-                b = -fondo / 2 + 3
-                while b < fondo / 2 - 2:
-                    if azar.random() < 0.92:
-                        px, py = al_mapa(x, y, giro, a + azar.uniform(-0.4, 0.4), b + azar.uniform(-0.4, 0.4))
-                        salida.append(f"arbol {n(px)} {n(py)} {n(azar.uniform(1.2, 1.65))}")
-                    b += 6.5
-                a += 6.5
-        if clase == "trigo":
-            for k in range(4):
-                mueble("gavilla", *al_mapa(x, y, giro, -ancho / 2 + 5 + k * 3.2, fondo / 2 + 1.4), 0.7, 0.7, azar.uniform(0, 90))
-            if azar.random() < 0.5:
-                mueble("almiar", *al_mapa(x, y, giro, ancho / 2 - 4, fondo / 2 + 2.6), 2.8, 2.8, azar.uniform(0, 90))
-        if clase == "huerta":
-            mueble("espantajo", *al_mapa(x, y, giro, 1.0, 0.5), 0.4, 0.4, azar.uniform(0, 360))
-            if azar.random() < 0.4:
-                mueble("pozo", *al_mapa(x, y, giro, ancho / 2 + 2.2, 0), 1.7, 1.7, giro)
-        # Ribazo de piedra seca en el borde de abajo, con portillos cada 13 m: da cobertura donde no la había.
-        if azar.random() < 0.55:
-            a = -ancho / 2
-            while a + 9 < ancho / 2:
-                p, q = al_mapa(x, y, giro, a, -fondo / 2 - 1.2), al_mapa(x, y, giro, a + 9.5, -fondo / 2 - 1.2)
-                salida.append(f"tapia 0.6 {n(p[0])} {n(p[1])} {n(q[0])} {n(q[1])}")
-                a += 13
-        # Linde: seto de matas con algún árbol suelto en dos o tres de los lados.
-        esquinas = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
-        for k in range(4):
-            if azar.random() < 0.35:
-                continue
-            (a0, b0), (a1, b1) = esquinas[k], esquinas[(k + 1) % 4]
-            largo = ancho if k % 2 == 0 else fondo
-            for paso in range(int(largo / 2.6)):
-                f = (paso + 0.5) / int(largo / 2.6)
-                if azar.random() < 0.35:
-                    continue
-                px, py = al_mapa(x, y, giro, (a0 + (a1 - a0) * f) * (ancho / 2 + 2.3) + azar.uniform(-0.7, 0.7), (b0 + (b1 - b0) * f) * (fondo / 2 + 2.3) + azar.uniform(-0.7, 0.7))
-                if not (6 < px < ANCHO - 6 and 6 < py < ALTO - 6) or ocupado[int(py)][int(px)]:
-                    continue
-                salida.append(f"arbol {n(px)} {n(py)} {n(azar.uniform(1.4, 2.4) if azar.random() < 0.09 else azar.uniform(0.45, 0.78))}")
-        reserva(x, y, ancho, fondo, giro, 3)
 
+
+def en_linea(p, f):
+    largos = [math.dist(a, b) for a, b in zip(p, p[1:])]
+    queda = f * sum(largos)
+    for k, l in enumerate(largos):
+        if queda <= l or k == len(largos) - 1:
+            q = queda / l
+            return p[k][0] + (p[k + 1][0] - p[k][0]) * q, p[k][1] + (p[k + 1][1] - p[k][1]) * q
+        queda -= l
+
+
+def punto(pago, t, s):
+    a, b = en_linea(pago["U"], t), en_linea(pago["L"], t)
+    return a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s
+
+
+def mezcla(q, fx, fy):
+    a = [q[0][i] + (q[1][i] - q[0][i]) * fx for i in (0, 1)]
+    b = [q[3][i] + (q[2][i] - q[3][i]) * fx for i in (0, 1)]
+    return a[0] + (b[0] - a[0]) * fy, a[1] + (b[1] - a[1]) * fy
+
+
+def medidas(q):
+    return (math.dist(q[0], q[1]) + math.dist(q[3], q[2])) / 2, (math.dist(q[0], q[3]) + math.dist(q[1], q[2])) / 2
+
+
+def encoge(q, m):
+    w, d = medidas(q)
+    x, y = m / w, m / d
+    return [mezcla(q, x, y), mezcla(q, 1 - x, y), mezcla(q, 1 - x, 1 - y), mezcla(q, x, 1 - y)]
+
+
+def convexa(q):
+    return all((q[(k + 1) % 4][0] - q[k][0]) * (q[(k + 2) % 4][1] - q[(k + 1) % 4][1]) - (q[(k + 1) % 4][1] - q[k][1]) * (q[(k + 2) % 4][0] - q[(k + 1) % 4][0]) > 0.1 for k in range(4))
+
+
+def libre(q):
+    w, d = medidas(q)
+    na, nb = max(2, int(w / 1.5)), max(2, int(d / 1.5))
+    for a in range(na + 1):
+        for b in range(nb + 1):
+            x, y = mezcla(q, a / na, b / nb)
+            if not (4 < x < ANCHO - 4 and 4 < y < ALTO - 4) or ocupado[int(y)][int(x)]:
+                return False
+    return True
+
+
+def en_parcela(q, x, y):
+    return dentro(q, x, y)
+
+
+def parcela(clase, q):
+    salida.append(f"parcela {clase} " + " ".join(f"{n(x)} {n(y)}" for x, y in q))
+
+
+def camino(pago, desde, hasta, fijo, a_lo_largo):
+    """Camino de carro de 3,2 m siguiendo t (a lo largo) o s."""
+    largo = 0
+    paso = lambda f: punto(pago, f, fijo) if a_lo_largo else punto(pago, fijo, f)
+    trozos = 10
+    p = [paso(desde + (hasta - desde) * k / trozos) for k in range(trozos + 1)]
+    lados = []
+    for k in range(trozos + 1):
+        a, b = p[max(0, k - 1)], p[min(trozos, k + 1)]
+        l = math.dist(a, b)
+        nx, ny = -(b[1] - a[1]) / l * 1.6, (b[0] - a[0]) / l * 1.6
+        lados.append(((p[k][0] - nx, p[k][1] - ny), (p[k][0] + nx, p[k][1] + ny)))
+    for k in range(trozos):
+        q = [lados[k][0], lados[k + 1][0], lados[k + 1][1], lados[k][1]]
+        medio = p[k][0] / 2 + p[k + 1][0] / 2, p[k][1] / 2 + p[k + 1][1] / 2
+        if convexa(q) and math.hypot(*pendiente(*medio, 5)) < 0.36 and all(6 < x < ANCHO - 6 and 6 < y < ALTO - 6 for x, y in q) and not any(dentro(c, *medio) for _, c in casas):
+            parcela("camino", q)
+
+
+# hojas: tramos de s; tras cada una de "sendas" corre un camino. bloques: caminos que cruzan de U a L.
+PAGOS = [
+    dict(nombre="Vega", U=[(574, 503), (600, 511), (690, 531), (745, 547), (800, 569), (850, 590), (885, 607), (938, 652)], L=[(505, 783), (600, 823), (650, 847), (712, 879), (838, 879)],
+         hojas=[0, .17, .34, .52, .69, .85, 1], sendas=(.34, .69), bloques=[0, .33, .67, 1], huertas=lambda t, s: s < .2 and (t < .36 or t > .8)),
+    dict(nombre="Ejido", U=[(447, 584), (505, 572), (560, 557)], L=[(448, 758), (492, 777)],
+         hojas=[0, .18, .4], sendas=(.18,), bloques=[0, 1], huertas=lambda t, s: s < .2),
+    dict(nombre="Granja", U=[(1003, 547), (1045, 566), (1090, 590), (1122, 600)], L=[(985, 663), (1003, 682), (1045, 710), (1074, 748), (1091, 792)],
+         hojas=[0, .3, .62, 1], sendas=(.3,), bloques=[0, .5, 1], huertas=lambda t, s: s < .2 and t < .5),
+]
+fallos = []
+puestas = []
+lotes = []
+for pago in PAGOS:
+    for s in pago["sendas"]:
+        camino(pago, 0, 1, s, True)
+    for t in pago["bloques"][1:-1]:
+        camino(pago, -0.02, 1.02, t, False)
+    for fila, (s0, s1) in enumerate(zip(pago["hojas"], pago["hojas"][1:])):
+        a0, a1 = s0 + (HUECO / 2 if s0 in pago["sendas"] else 0), s1 - (HUECO / 2 if s1 in pago["sendas"] else 0)
+        anterior = ""
+        for t0, t1 in zip(pago["bloques"], pago["bloques"][1:]):
+            b0, b1 = t0 + (.008 if t0 > 0 else 0), t1 - (.008 if t1 < 1 else 0)
+            largo = math.dist(punto(pago, b0, (a0 + a1) / 2), punto(pago, b1, (a0 + a1) / 2))
+            huerta = pago["huertas"]((b0 + b1) / 2, (a0 + a1) / 2)
+            # Cortes desiguales, como los de una vega repartida por herencias.
+            cuantas = max(1, round(largo / (20 if huerta else 41)))
+            pesos = [azar.uniform(.72, 1.35) for _ in range(cuantas)]
+            cortes = [b0]
+            for q in pesos:
+                cortes.append(cortes[-1] + (b1 - b0) * q / sum(pesos))
+            for c0, c1 in zip(cortes, cortes[1:]):
+                q = hecho = None
+                # Si toca una casa, una tapia o la calle, se recorta por el lado que estorba.
+                for r0, r1, k0, k1 in [(a, b, c, d) for z in range(5) for a in range(z + 1) for b in range(z + 1 - a) for c in range(z + 1 - a - b) for d in [z - a - b - c]]:
+                    h, g = (a1 - a0) * .16, (c1 - c0) * .16
+                    q = [punto(pago, c0 + g * k0, a0 + h * r0), punto(pago, c1 - g * k1, a0 + h * r0), punto(pago, c1 - g * k1, a1 - h * r1), punto(pago, c0 + g * k0, a1 - h * r1)]
+                    q = encoge(q, MARGEN)
+                    if convexa(q) and libre(q):
+                        hecho = q
+                        break
+                centro = mezcla(q, .5, .5)
+                cuesta = max(math.hypot(*pendiente(*mezcla(q, x, y), 6)) for x in (.2, .8) for y in (.2, .8))
+                copas = sum(en_parcela(q, tx, ty) for tx, ty, _ in troncos)
+                w, d = medidas(q)
+                if not hecho or cuesta > .34 or copas > 9 or min(w, d) < 9:
+                    fallos.append((pago["nombre"], round(centro[0]), round(centro[1]), "tapado" if not hecho else f"cuesta {cuesta:.2f} arboles {copas}"))
+                    anterior = ""
+                    continue
+                opciones = ["huerta"] if huerta else ["frutales", "vinedo", "frutales"] if cuesta > .17 or copas > 3 else ["trigo", "trigo", "vinedo", "barbecho", "trigo", "frutales"]
+                clase = azar.choice([o for o in opciones if o != anterior] or opciones)
+                anterior = clase
+                cuenta[clase] = cuenta.get(clase, 0) + 1
+                inicio = len(salida)
+                # Las hileras van a lo largo de la parcela.
+                r = q if w >= d else [q[1], q[2], q[3], q[0]]
+                w, d = max(w, d), min(w, d)
+                parcela("barbecho" if clase == "frutales" else clase, r)
+                puestas.append(r)
+                if clase == "frutales":
+                    na, nb = max(1, round((w - 4) / 6.5)), max(1, round((d - 3) / 6.5))
+                    for a in range(na):
+                        for b in range(nb):
+                            if azar.random() < .94:
+                                px, py = mezcla(r, (a + .5) / na, (b + .5) / nb)
+                                salida.append(f"arbol {n(px + azar.uniform(-.3, .3))} {n(py + azar.uniform(-.3, .3))} {n(azar.uniform(1.2, 1.65))}")
+                if clase == "trigo":
+                    for k in range(4):
+                        mueble("gavilla", *mezcla(r, (4 + k * 2.6) / w, 1.6 / d), .7, .7, azar.uniform(0, 90))
+                    if azar.random() < .3:
+                        mueble("almiar", *mezcla(r, 1 - 4 / w, 1 - 4 / d), 2.8, 2.8, azar.uniform(0, 90))
+                if clase == "huerta":
+                    if azar.random() < .5:
+                        mueble("espantajo", *mezcla(r, .5, .5), .4, .4, azar.uniform(0, 360))
+                    if azar.random() < .35:
+                        mueble("pozo", *mezcla(r, 1 - 3 / w, 3 / d), 1.7, 1.7, 0)
+                # Lindes: solo en dos lados, para que cada una la ponga una parcela y no haya dobles.
+                fuera = encoge(q, -MARGEN)
+                for a, b, suerte in ((fuera[3], fuera[2], azar.random()), (fuera[1], fuera[2], azar.random())):
+                    l = math.dist(a, b)
+                    if suerte < .3:
+                        # Pared de piedra seca con portillos: cobertura sin cerrar el paso.
+                        k = 2.5
+                        while k + 8 < l:
+                            p0, p1 = (a[0] + (b[0] - a[0]) * k / l, a[1] + (b[1] - a[1]) * k / l), (a[0] + (b[0] - a[0]) * (k + 8) / l, a[1] + (b[1] - a[1]) * (k + 8) / l)
+                            salida.append(f"tapia 0.6 {n(p0[0])} {n(p0[1])} {n(p1[0])} {n(p1[1])}")
+                            k += 12
+                    elif suerte < .62:
+                        for k in range(1, int(l / 2.4)):
+                            if azar.random() < .7:
+                                f = k * 2.4 / l
+                                salida.append(f"arbol {n(a[0] + (b[0] - a[0]) * f + azar.uniform(-.3, .3))} {n(a[1] + (b[1] - a[1]) * f + azar.uniform(-.3, .3))} {n(azar.uniform(1.6, 2.3) if azar.random() < .07 else azar.uniform(.45, .72))}")
+                lotes.append((q, clase, salida[inicio:]))
+                del salida[inicio:]
+
+
+def junto(p, q):
+    """Dos parcelas se tocan si sus lindes distan menos que un camino."""
+    return min(math.dist(mezcla(p, *a), mezcla(q, *b)) for a in BORDE for b in BORDE) < 9
+
+
+# Ninguna parcela suelta: solo quedan las que forman un pago de cinco o más.
+BORDE = [(k / 4, e) for k in range(5) for e in (0, 1)] + [(e, k / 4) for k in range(1, 4) for e in (0, 1)]
+faltan, cuenta, grupos = list(range(len(lotes))), {}, []
+while faltan:
+    grupo = [faltan.pop(0)]
+    for g in grupo:
+        for k in [k for k in faltan if junto(lotes[g][0], lotes[k][0])]:
+            faltan.remove(k)
+            grupo.append(k)
+    if len(grupo) < 5:
+        continue
+    grupos.append(len(grupo))
+    for g in grupo:
+        salida += lotes[g][2]
+        cuenta[lotes[g][1]] = cuenta.get(lotes[g][1], 0) + 1
+print("pagos", grupos)
+print("sin cultivar:", *fallos, sep="\n  ")
 # ---- escombros al pie de las casas -----------------------------------------------
 montones = []
 bordes = [(a, b, p) for clase, p in casas if clase == "solar" for a, b in zip(p, p[1:] + p[:1]) if math.dist(a, b) > 4.5]
@@ -297,7 +414,7 @@ for a, b, p in bordes:
     montones.append((x, y))
     mueble("escombros", x, y, azar.uniform(1.8, 3.2), azar.uniform(1.0, 1.4), math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])))
 
-orden = {"tapia": 0, "mueble": 1, "arbol": 2}
+orden = {"tapia": 0, "parcela": 1, "mueble": 2, "arbol": 3}
 salida.sort(key=lambda s: orden[s.split()[0]])
 with open(D / "aren_bajo.inc", "w", encoding="utf8", newline="\n") as o:
     o.write("# Generado por tools/aren_bajo.py: no editar a mano.\n# Cultivos, campamentos, puestos de sacos y escombros: inventados, sin fuente histórica.\n" + "\n".join(salida) + "\n")

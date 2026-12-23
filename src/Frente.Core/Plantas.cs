@@ -179,9 +179,9 @@ namespace Frente.Core
     public sealed class Mueble
     {
         public static readonly string[] Kinds = { "mesa", "banco", "cama", "arcon", "tonel", "hogar", "altar", "fuente", "carro", "lena", "roca", "almiar", "verja", "surcos", "arco", "farol", "maceta", "portal", "malecon",
-            "trigo", "huerta", "vinedo", "barbecho", "tienda", "sacos", "cajas", "hoguera", "pozo", "gavilla", "espantajo", "escombros" };
+            "trigo", "huerta", "vinedo", "barbecho", "tienda", "sacos", "cajas", "hoguera", "pozo", "gavilla", "espantajo", "escombros", "camino" };
         /// <summary>Cultivos: ocupan una parcela entera y se pisan.</summary>
-        public static readonly string[] Crops = { "trigo", "huerta", "vinedo", "barbecho" };
+        public static readonly string[] Crops = { "trigo", "huerta", "vinedo", "barbecho", "camino" };
         /// <summary>Los surcos se pisan, por debajo de un arco volado se pasa y lo colgado de una fachada no estorba.</summary>
         public static readonly string[] Passable = { "surcos", "arco", "farol", "maceta", "portal", "escombros" };
         public bool Crop { get { return Array.IndexOf(Crops, Kind) >= 0; } }
@@ -190,6 +190,35 @@ namespace Frente.Core
         public readonly double X, Y, Width, Depth;
         /// <summary>Grados en el sentido de las agujas del reloj, vista la planta con el norte arriba.</summary>
         public readonly double Turn;
+        /// <summary>Parcela con forma propia: cuatro esquinas x y seguidas. Las hileras van de la primera a la segunda. Null si es una caja.</summary>
+        public readonly double[] Corners;
+
+        public Mueble(string kind, double[] corners)
+        {
+            Kind = kind;
+            Corners = corners;
+            for (int i = 0; i < 8; i += 2)
+            {
+                X += corners[i] / 4.0;
+                Y += corners[i + 1] / 4.0;
+            }
+            double ax = (corners[2] - corners[0] + corners[4] - corners[6]) / 2.0, ay = (corners[3] - corners[1] + corners[5] - corners[7]) / 2.0;
+            double bx = (corners[6] - corners[0] + corners[4] - corners[2]) / 2.0, by = (corners[7] - corners[1] + corners[5] - corners[3]) / 2.0;
+            Width = Math.Sqrt(ax * ax + ay * ay);
+            Depth = Math.Sqrt(bx * bx + by * by);
+            Turn = Math.Atan2(ay, ax) * 180.0 / Math.PI;
+        }
+
+        /// <summary>Cuadrilátero convexo, con las esquinas en el sentido de las agujas del reloj (norte arriba).</summary>
+        public static bool Convex(double[] c)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                int j = (i + 1) % 4 * 2, k = (i + 2) % 4 * 2;
+                if ((c[j] - c[i * 2]) * (c[k + 1] - c[j + 1]) - (c[j + 1] - c[i * 2 + 1]) * (c[k] - c[j]) < 0.05) return false;
+            }
+            return true;
+        }
 
         public Mueble(string kind, double x, double y, double width, double depth, double turn)
         {

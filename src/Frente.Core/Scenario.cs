@@ -633,6 +633,16 @@ namespace Frente.Core
                 Tapias.Add(new Tapia(0.0, route, "cortado", 1.2));
                 return "";
             }
+            if (order.Equals("parcela"))
+            {
+                if (w.Length != 10 || !Numbers(w, 2, 8) || Array.IndexOf(Mueble.Crops, w[1]) < 0) return "se esperaba: parcela " + string.Join("|", Mueble.Crops) + " y cuatro esquinas x y";
+                double[] corners = Coordinates(w, 2);
+                if (!Mueble.Convex(corners)) return "la parcela debe ser convexa y seguir el sentido de las agujas del reloj";
+                Mueble field = new Mueble(w[1], corners);
+                if (field.Width > 120 || field.Depth > 120) return "parcela demasiado grande";
+                Muebles.Add(field);
+                return "";
+            }
             if (order.Equals("mueble"))
             {
                 if (w.Length != 7 || !Numbers(w, 2, 5) || Array.IndexOf(Mueble.Kinds, w[1]) < 0) return "se esperaba: mueble " + string.Join("|", Mueble.Kinds) + " x y ancho fondo giro";
@@ -1797,6 +1807,12 @@ namespace Frente.Core
             }
             foreach (Mueble m in s.Muebles)
             {
+                if (m.Corners != null)
+                {
+                    o.Append("parcela ").Append(m.Kind);
+                    WritePoints(o, m.Corners);
+                    continue;
+                }
                 o.Append("mueble ").Append(m.Kind);
                 WritePoints(o, new[] { m.X, m.Y, m.Width, m.Depth, m.Turn });
             }
