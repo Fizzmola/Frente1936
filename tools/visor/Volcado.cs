@@ -61,6 +61,14 @@ public static class Volcado
         for (int i = 2; i < args.Length; i++)
         {
             string[] named = args[i].Split(':');
+            // «nombre:casa7»: desde la puerta de la séptima planta hueca, mirando hacia dentro.
+            if (named[1].StartsWith("casa"))
+            {
+                Planta q = Array.FindAll(world.Plantas, p => p.Hollow)[int.Parse(named[1].Substring(4))];
+                double[] door = q.AtDoor(0.7), back = q.AtDoor(4);
+                named[1] = string.Format(CultureInfo.InvariantCulture, "{0},{1},1.7,{2},6,85", door[0], door[1], Math.Atan2(back[0] - door[0], door[1] - back[1]) * 180 / Math.PI);
+                Console.WriteLine(named[0] + " " + q.Style + " " + named[1]);
+            }
             float[] v = Array.ConvertAll(named[1].Split(','), s => float.Parse(s, CultureInfo.InvariantCulture));
             Vector3 at = new Vector3(v[0], (float)world.Ground(v[0], v[1]) + v[2], (float)world.Height - v[1]);
             eye.transform.position = at;

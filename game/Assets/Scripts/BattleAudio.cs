@@ -74,6 +74,9 @@ namespace Frente.Game
         private AudioClip blast;
         private AudioClip pin;
         private AudioClip woodHit;
+        // Herramientas y faenas: martillo, saco que cae, cartuchos al repartir, tapa de caja y hierro del trípode.
+        private AudioClip hammer, sack, rounds, lid, iron;
+        private int workBeat;
         private AudioClip woodCrack;
         private AudioClip woodCollapse;
         private AudioClip woodDrag;
@@ -187,6 +190,11 @@ namespace Frente.Game
             pin = Synth.Noise("Espoleta", 0.12f, 38f, 0.8f, 1800f, 14);
             // Barricada: golpe seco de madera, crujidos cortos, derrumbe grave con ruido y arrastre.
             woodHit = Synth.Noise("Golpe de madera", 0.2f, 28f, 0.3f, 140f, 21);
+            hammer = Synth.Noise("Martillazo", 0.15f, 34f, 0.55f, 430f, 71);
+            sack = Synth.Noise("Saco terrero", 0.22f, 19f, 0.06f, 62f, 72);
+            rounds = Synth.Noise("Cartuchos", 0.05f, 75f, 0.85f, 2100f, 73);
+            lid = Synth.Noise("Tapa de caja", 0.13f, 32f, 0.32f, 210f, 74);
+            iron = Synth.Noise("Hierro", 0.16f, 26f, 0.7f, 760f, 75);
             woodCrack = Synth.Noise("Crujido", 0.08f, 65f, 0.75f, 1300f, 22);
             woodCollapse = Synth.Noise("Derrumbe de madera", 1.1f, 4.5f, 0.2f, 62f, 23);
             woodDrag = Synth.Noise("Arrastre", 0.35f, 7f, 0.1f, 0f, 24);
@@ -377,7 +385,53 @@ namespace Frente.Game
                 Mechanic(e, me, charge, 90, 0.82f * length, volume, true);
                 return true;
             }
-            return false;
+            // El resto de armas de cargador, y las de cerrojo que no son los dos fusiles de arriba.
+            Weapon gun = who.Weapon;
+            if (gun.Mortar || gun.Pellets > 1 || gun.Flame || boltOpen == null || boltClose == null) return false;
+            if (gun.Automatic())
+            {
+                if (magOut == null || magIn == null || charge == null) return false;
+                Mechanic(e, me, magOut, 140, 0.2f * length, volume, true);
+                Mechanic(e, me, magIn, 40, 0.7f * length, volume, true);
+                Mechanic(e, me, charge, 90, 0.85f * length, volume, true);
+                return true;
+            }
+            if (clipIn1 == null || clipIn2 == null) return false;
+            Mechanic(e, me, boltOpen, 80, 0.075f * length, volume, true);
+            Mechanic(e, me, clipIn1, 100, 0.42f * length, volume, true);
+            Mechanic(e, me, clipIn2, 100, 0.68f * length, volume, true);
+            Mechanic(e, me, boltClose, 30, 0.875f * length, volume, true);
+            return true;
+        }
+
+        /// <summary>Golpe suelto de una faena, con su retraso, junto a quien la hace. Lejos no se oye y no ocupa voz.</summary>
+        private void Soon(AudioClip clip, GameEvent e, int me, float delay, float volume)
+        {
+            Vector3 at = session.ToWorld(e.X, e.Y) + Vector3.up * 0.6f;
+            if (later.Count >= 32 || Vector3.Distance(at, rig.CameraPosition) > MechanicsRange) return;
+            later.Add(new Later { Clip = clip, At = at, When = Time.time + delay, Volume = volume, Own = e.A == me, Bus = Bus.Actions });
+        }
+
+        /// <summary>
+        /// Quien trabaja cerca se oye mientras trabaja: martillo (al compás del gesto, dos por segundo), sacos y vendas.
+        /// </summary>
+        private void NearWork()
+        {
+            int beat = Mathf.FloorToInt(Time.time / 0.5f);
+            if (beat == workBeat) return;
+            workBeat = beat;
+            if (session.Sim == null || session.Paused || session.InMenu || session.AwaitingDeploy || session.Sim.Finished) return;
+            int me = rig.Subject();
+            foreach (Soldier s in session.Sim.Soldiers)
+            {
+                bool builds = s.RebuildTarget >= 0 && s.RebuildProgress > 0, heals = s.BandageProgress > 0;
+                if (!s.Alive || (!builds && !heals) || later.Count >= 24) continue;
+                Vector3 at = session.ToWorld(s.X, s.Y) + Vector3.up * 0.6f;
+                if (Vector3.Distance(at, rig.CameraPosition) > 45f) continue;
+                bool bags = builds && s.RebuildTarget >= Simulation.SandbagTarget && s.RebuildTarget < Simulation.BreakTarget;
+                if ((bags || heals) && (beat + s.Id) % 3 != 0) continue;
+                later.Add(new Later { Clip = heals ? wrap : bags ? sack : hammer, At = at, When = Time.time + (s.Id == me ? 0f : s.Id % 5 * 0.09f), Volume = heals ? 0.25f : 0.6f, Own = s.Id == me, Bus = Bus.Actions });
+            }
         }
 
         /// <summary>
@@ -557,6 +611,38 @@ namespace Frente.Game
             {
                 if (e.A == me) Own(woodDrag, 0.8f);
                 else At(woodDrag, session.ToWorld(who.X, who.Y) + Vector3.up, 0.5f * scale);
+                // Las patas y el cierre, repartidos mientras dura el montaje.
+                for (int i = 0; i < 3; i++) Soon(iron, e, me, 0.35f + 0.45f * i, 0.5f);
+                return;
+            }
+            if (e.Type == GameEvent.AmmoBoxPlaced)
+            {
+                Soon(woodHit, e, me, 0f, 0.6f);
+                Soon(lid, e, me, 0.25f, 0.6f);
+                return;
+            }
+            if (e.Type == GameEvent.Resupplied)
+            {
+                Soon(lid, e, me, 0f, 0.35f);
+                for (int i = 0; i < 4; i++) Soon(rounds, e, me, 0.12f + 0.11f * i, 0.4f);
+                return;
+            }
+            if (e.Type == GameEvent.SandbagsBuilt)
+            {
+                for (int i = 0; i < 3; i++) Soon(sack, e, me, 0.16f * i, 0.8f);
+                return;
+            }
+            if (e.Type == GameEvent.Revived)
+            {
+                Soon(wrap, e, me, 0f, 0.5f);
+                Soon(holster, e, me, 0.3f, 0.4f);
+                return;
+            }
+            if (e.Type == GameEvent.Surrendered)
+            {
+                // El fusil al suelo.
+                Soon(woodHit, e, me, 0.35f, 0.5f);
+                Soon(iron, e, me, 0.42f, 0.35f);
                 return;
             }
             if (e.Type == GameEvent.GrenadeThrown)
@@ -795,6 +881,7 @@ namespace Frente.Game
             UpdateFireSound();
             UpdateWater();
             NearSteps();
+            NearWork();
             if (session.Sim == null || session.Paused || session.InMenu) return;
             int me = rig.Subject();
             if (me < 0 || rig.Mode == ViewMode.Free) return;

@@ -1572,6 +1572,7 @@ namespace Frente.Game
                 obra.Tri(paving, obra.P(a.x, a.y, floor + 0.05f), obra.P(b.x, b.y, floor + 0.05f), obra.P(c.x, c.y, floor + 0.05f), Vector3.up, Color.white);
                 obra.Tri(church || p.Style == "escuela" ? 4 : 8, obra.P(a.x, a.y, ceiling), obra.P(b.x, b.y, ceiling), obra.P(c.x, c.y, ceiling), Vector3.down, new Color(1.25f, 1.2f, 1.12f));
             }
+            AmueblarPlanta(world, p, inner, floor, ceiling);
             obra.Limpio = false;
         }
 

@@ -1524,7 +1524,11 @@ namespace Frente.Game
             }
             // Los muebles siguen el suelo, no la cota.
             houseLevel = float.NaN;
-            if (furnish) Furnish(h, bench, cupboard);
+            if (furnish)
+            {
+                Furnish(h, bench, cupboard);
+                AmueblarCasa(h);
+            }
             // Una mesa junto al muro norte de la casa oeste y su reflejo en la otra casa del Pueblo.
             if (table != null)
             {
@@ -2669,9 +2673,15 @@ namespace Frente.Game
             // durante más de un segundo. Para quien dispara desde sus propios ojos no se dibuja.
             if (shooter.Id != firstPerson) Puff(from + direction * 0.25f, new Color(0.78f, 0.76f, 0.72f), 0.22f, 1.2f, 3f);
             // Polvo donde pega la bala, sobre el relieve de ese punto (antes, a 0,1 m de altura fija).
-            Vector3 ground = session.ToWorld(e.X, e.Y) + Vector3.up * 0.1f;
-            Puff(ground, new Color(0.66f, 0.58f, 0.45f), 0.25f, 0.6f, 3f);
-            Puff(ground + Vector3.up * 0.2f, new Color(0.6f, 0.53f, 0.42f), 0.15f, 0.8f, 4f);
+            if (particles == null || Camera.main == null) return;
+            Vector3 hit = session.ToWorld(e.X, e.Y);
+            if ((hit - Camera.main.transform.position).sqrMagnitude > 32400f) return;
+            Vector3 flat = new Vector3(direction.x, 0f, direction.z).normalized;
+            World field = session.Sim.World;
+            double bx = e.X + flat.x * 0.7, by = e.Y - flat.z * 0.7;
+            bool wall = bx > 0.0 && by > 0.0 && bx < field.Width && by < field.Height && e.X > 0.0 && e.Y > 0.0 && e.X < field.Width && e.Y < field.Height
+                && field.Covered(bx, by) != field.Covered(e.X, e.Y);
+            particles.Impacto(hit + (wall ? Vector3.up * 1.15f - flat * 0.1f : Vector3.up * 0.1f), -flat, wall);
         }
         private void Flash(Vector3 position, Vector3 size, Quaternion rotation, Color color, float seconds)
         {
@@ -2688,6 +2698,12 @@ namespace Frente.Game
 
         private void Puff(Vector3 position, Color color, float size, float seconds, float grow, Vector3 drift)
         {
+            if (particles != null)
+            {
+                // Lámina suave en la malla común: ni objeto nuevo por disparo ni bolas con aristas.
+                particles.Nube(position, drift, seconds, size * 1.5f, size * 1.5f * (1f + 0.7f * grow), color, 0.55f);
+                return;
+            }
             if (effects.Count > 260) return;
             Transform t = Part(Shapes.Ico, root.transform, position, Vector3.one * size, Paint(color));
             t.rotation = Quaternion.Euler(Rand(0f, 360f), Rand(0f, 360f), 0f);

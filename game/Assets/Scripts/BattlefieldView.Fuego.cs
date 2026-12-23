@@ -138,6 +138,7 @@ namespace Frente.Game
                 if (s.BurnUntil > sim.Tick) particles.Antorcha(session.PositionOf(s.Id), s.Prone ? 0.5f : s.Crouched ? 1.1f : 1.65f, dt);
             }
             jetLight.enabled = jet;
+            Polvo(eye, dt);
             jetLight.intensity = 3.2f * flicker;
 
             // Con muchos fuegos cada uno echa menos llamas, y los lejanos menos aún: el total no crece sin límite.
@@ -162,6 +163,28 @@ namespace Frente.Game
             particles.Componer(eye, cam.transform.right, cam.transform.up, cam.transform.forward);
             smokeShown = Upload(smokeMesh, particles.Humo, smokeShown);
             fireShown = Upload(fireMesh, particles.Fuego, fireShown);
+        }
+
+        /// <summary>Tierra seca: la levantan quien corre cerca y los camiones en marcha. En calle empedrada o bajo techo, no.</summary>
+        private void Polvo(Vector3 eye, float dt)
+        {
+            World world = session.Sim.World;
+            foreach (Soldier s in session.Sim.Soldiers)
+            {
+                if (!s.Alive || s.Riding >= 0 || s.Speed < 4.0 || s.Id == firstPerson) continue;
+                Vector3 feet = session.PositionOf(s.Id);
+                if ((feet - eye).sqrMagnitude > 2500f || world.Covered(s.X, s.Y) || world.IsStreet(world.CellAt(s.X, s.Y))) continue;
+                particles.Polvareda(feet, Vector3.zero, 7f, 0.7f, dt);
+            }
+            for (int i = 0; i < world.Vehicles.Length; i++)
+            {
+                Vehicle v = world.Vehicles[i];
+                Vector3 at;
+                float yaw;
+                if (v.Driver < 0 || System.Math.Abs(v.Speed) < 2.0 || !TruckAt(i, out at, out yaw) || (at - eye).sqrMagnitude > 22500f) continue;
+                Vector3 ahead = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+                particles.Polvareda(at - ahead * 2f, ahead * (float)v.Speed, 5f + 2f * (float)System.Math.Abs(v.Speed), 2.2f, dt);
+            }
         }
 
         private static int Upload(Mesh mesh, Particulas.Lote lote, int before)

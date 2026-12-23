@@ -189,6 +189,37 @@ namespace Frente.Game
             for (int i = 0; i < 12; i++) Smoke(mouth + dir * R(0f, 0.6f), dir * R(1.5f, 6f) + Ball() * 0.7f, R(1.2f, 2.6f), 0.3f, R(1.1f, 1.9f), 0.25f, 2.4f, 0.4f, Pale);
         }
 
+        /// <summary>Nube suelta de polvo o humo: sustituye a los poliedros opacos de antes.</summary>
+        public void Nube(Vector3 at, Vector3 speed, float seconds, float from, float to, Color color, float alpha)
+        {
+            if (count > Tope * 3 / 4) return;
+            Smoke(at, speed, seconds, from, to, 0.05f, 0.9f, alpha, color);
+        }
+
+        /// <summary>Bala que pega en tierra: un surtidor bajo y terrones. En un muro: polvo claro hacia fuera, esquirlas y alguna chispa.</summary>
+        public void Impacto(Vector3 at, Vector3 back, bool wall)
+        {
+            if (count > Tope * 3 / 4) return;
+            Color dust = wall ? Pale : Dust;
+            for (int i = 0; i < 5; i++)
+            {
+                Vector3 d = wall ? back * R(0.8f, 2.4f) + Ball() * 0.5f : Vector3.up * R(0.8f, 2.8f) + back * 0.4f + Ball() * 0.35f;
+                Smoke(at, d, R(0.5f, 1.2f), 0.12f, R(0.5f, 0.95f), wall ? -0.3f : -1.6f, 2.2f, 0.5f, dust);
+            }
+            for (int i = 0; i < 4; i++)
+                Smoke(at, back * R(1f, 3.5f) + Vector3.up * R(1f, 3.5f) + Ball(), R(0.3f, 0.6f), 0.07f, 0.04f, -9.8f, 0.3f, 1f, wall ? Dust : Dirt);
+            if (!wall) return;
+            for (int i = 0; i < 2; i++)
+                Add(new P { At = at, Speed = back * R(3f, 7f) + Ball() * 2.5f, Life = R(0.1f, 0.25f), Size0 = 0.035f, Size1 = 0.02f, Rise = -9f, Drag = 1f, Alpha = 0.9f, Stretch = 0.02f, Cell = Chispa, Tone = 1f, Color = Color.white });
+        }
+
+        /// <summary>Polvo que levantan los pies al correr o las ruedas de un camión sobre tierra.</summary>
+        public void Polvareda(Vector3 at, Vector3 speed, float perSecond, float size, float dt)
+        {
+            for (int i = Rate(perSecond, dt); i > 0 && count < Tope / 2; i--)
+                Smoke(at + new Vector3(R(-0.3f, 0.3f), 0.08f, R(-0.3f, 0.3f)) * size, speed * 0.2f + new Vector3(R(-0.2f, 0.4f), R(0.2f, 0.6f), R(-0.2f, 0.2f)), R(0.7f, 1.6f) * Mathf.Sqrt(size), 0.25f * size, R(0.7f, 1.2f) * size, 0.1f, 1f, 0.22f, Dust);
+        }
+
         /// <summary>Mecha de granada o estela del proyectil.</summary>
         public void Hilo(Vector3 at, float size)
         {

@@ -23,6 +23,7 @@ namespace Frente.Game
         /// <summary>Apunta una copa de ese tamaño (diámetros) si cae en el campo de batalla.</summary>
         private void ApuntaCopa(Vector3 centro, Vector3 medida)
         {
+            if (session.Sim == null) return;
             World world = session.Sim.World;
             if (centro.x < -4f || centro.z < -4f || centro.x > world.Width + 4.0 || centro.z > world.Height + 4.0) return;
             Copa c = new Copa { Centro = centro, Radio = medida * 0.5f };
