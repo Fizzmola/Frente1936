@@ -29,14 +29,16 @@ El menú agrupa los mapas por su orden `clase`: jugables, históricos, experimen
 - **Indecisión:** conserva la cobertura mientras le proteja, descansa entre coberturas y solo sale uno por escuadra a comprobar una posición.
 - **Altura:** las rutas evitan cuestas fuertes y los puestos prefieren terreno alto.
 - **Ánimo:** el jefe cercano rehace a los suyos; aislarse bajo el fuego desgasta. Cada soldado tiene un carácter fijo, igual en los dos bandos.
-- **Retirada y rendición:** se repliega hacia su escuadra. Se entrega quien está sin ánimo, herido o sin munición, solo y con dos enemigos a la vista; si los suyos llegan en 6 s, vuelve a la lucha. Es raro: de 0 a 1 por partida.
+- **Retirada y rendición:** se repliega hacia su escuadra. Se entrega quien está sin ánimo, herido o sin munición, solo y con dos enemigos a la vista; si los suyos llegan en 6 s, vuelve a la lucha. Es raro: de 0 a 2 por partida.
 - **Sanitario y mando:** atiende a cualquier compañero con menos de 60 de salud; el mando no recae en él si hay otro.
 - **Dificultad:** cambia puntería, tiempo de reacción y disciplina al saltar. No cambia lo que el enemigo sabe. Bajas del enemigo en 120 batallas de 10 contra 10: 1204, 1370 y 1521.
-- **Transportes:** revisados y sin cambios; en la Vega salen 3 por partida y llegan 2 o 3.
+- **Transportes:** revisados y sin cambios; en la Vega salen 2 o 3 por partida y llegan.
 
-Vueltas sin avanzar, por partida y con las semillas 21 y 22 (antes → después): Comarca 169 → 82, Vega 160 → 87, Mediterráneo 89 → 50, Arén 81 → 81, campo de pruebas 46 → 48.
+Vueltas sin avanzar, por partida y con las semillas 21 y 22 (antes → después): Comarca 169 → 94, Vega 160 → 81, Mediterráneo 89 → 65, Arén 81 → 91, campo de pruebas 46 → 66. Mejora en los pueblos; en Arén y en campo abierto sube algo y queda por afinar.
 
-Rendimiento con 64 soldados: entre 0,13 y 0,19 ms por paso de 50 ms. No hacía falta un índice espacial.
+Equilibrio en el campo simétrico, con 400 batallas y las mismas semillas: 220 – 180 antes y después. Con otras 400, 202 – 198.
+
+Rendimiento con 64 soldados: de 0,13 a 0,18 ms por paso, con un presupuesto de 50 ms. No hacía falta un índice espacial.
 
 Las partidas guardadas pasan al formato 21; las anteriores se siguen cargando.
 
