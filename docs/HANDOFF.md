@@ -6,7 +6,7 @@
   - Los tres tipos de edificio responden igual a qué es interior, macizo, patio, ruina o pasadizo (`Edificios.cs`, `World.RecintoAt`). La Comarca ya tiene interiores para la IA, el mortero y las apariciones.
   - Auditor común: `dotnet run -c Release --project src/Frente.Headless -- auditar game/Assets/StreamingAssets/Scenarios --antes develop`. Los 18 mapas, sin fallos graves.
   - Corregidas puertas con poste invisible o demasiado estrechas en la Comarca, y fincas cerradas en Arén.
-  - Pasadas 189 pruebas dirigidas, no la serie completa. Compila contra las firmas de Unity. **Falta verlo en Unity.**
+  - Pasadas 204 pruebas dirigidas, no la serie completa. Compila contra las firmas de Unity. **Falta verlo en Unity.**
 
 - **Arén hasta la N-230 y rehecho gráfico (23-12-2026). CANDIDATA** en `task/aren-nacional-y-graficos` (sobre `afd8a3f`): 1130 × 890 m, todos los edificios del Catastro, colegio, materiales fotográficos, vegetación y luz nuevas. 381/381 pruebas y 32 batallas 14–18. **Falta compilar, ver y medir FPS en Unity.** [Detalle](evidence/aren-grafica/README.md).
 

@@ -19,8 +19,8 @@ Rama `task/mapas-motor`. Sin abrir Unity.
 | Prueba | Resultado |
 |---|---|
 | Auditoría de los 18 mapas contra `5f478ac` | 0 graves (antes 2), ningún edificio desaparecido |
-| Edificios de la Comarca donde los bots no tenían sitio | De 34 a 5 |
-| Pruebas dirigidas | Todas pasan. La serie completa no se ha ejecutado |
+| Edificios de la Comarca sin sitio para los bots o cerrados | De 35 a 7 |
+| 204 pruebas dirigidas | Todas pasan. La serie completa no se ha ejecutado |
 | `Unity.CompileCheck` | 0 errores, 0 avisos |
 | Una batalla en Comarca | Termina en 914 s, atasco 1 %, 8,67 s en interiores por bot y minuto |
 | Una batalla en Arén | Termina en 1319 s, atasco 1 %, 0,67 s en interiores por bot y minuto |
