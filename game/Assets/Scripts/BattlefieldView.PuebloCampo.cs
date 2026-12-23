@@ -66,7 +66,24 @@ namespace Frente.Game
             }
         }
 
-        private void PonCampo(Lienzo p)
+        /// <summary>Faldón hacia abajo por el borde de una malla sencilla: tapa la rendija con la vecina.</summary>
+        private static void Faldon(Lienzo p, int[] borde, float hondo)
+        {
+            for (int k = 0; k + 1 < borde.Length; k++)
+            {
+                int a = borde[k], b = borde[k + 1], n = p.V.Count;
+                foreach (int i in new[] { a, b })
+                {
+                    p.V.Add(p.V[i] + Vector3.down * hondo);
+                    p.N.Add(p.N[i]);
+                    p.C.Add(p.C[i]);
+                }
+                // Por las dos caras: no hay que saber de qué lado queda el campo.
+                foreach (int i in new[] { a, b, n + 1, a, n + 1, n, a, n + 1, b, a, n, n + 1 }) p.T.Add(i);
+            }
+        }
+
+        private void PonCampo(Lienzo p, Lienzo lejos = null, float desde = 0f)
         {
             if (p.T.Count == 0) return;
             GameObject holder = new GameObject("Pueblo: campo");
@@ -75,7 +92,7 @@ namespace Frente.Game
             MeshRenderer drawn = holder.AddComponent<MeshRenderer>();
             drawn.sharedMaterial = CampoMaterial();
             drawn.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            Apunta(drawn);
+            Apunta(drawn, lejos != null && lejos.T.Count > 0 ? lejos.Malla("Campo de lejos") : null, desde);
         }
 
         /// <summary>Suelo jugable: cada metro donde hay calles o casas y cada 2 m en el campo, que es la rejilla del núcleo.</summary>
@@ -136,9 +153,56 @@ namespace Frente.Game
                             int a = j * (nx + 1) + i, c = a + nx + 1;
                             foreach (int k in new[] { a, a + 1, c + 1, a, c + 1, c }) p.T.Add(k);
                         }
-                    PonCampo(p);
+                    float error;
+                    Lienzo lejos = CampoSencillo(p, nx, ny, step == 1 ? 4 : 2, street, w, h, out error);
+                    PonCampo(p, lejos, Mathf.Max(70f, error * 900f));
                 }
             if (world.Paving != null) PuebloFirme(world, levels);
+        }
+
+        /// <summary>El mismo trozo de campo cada 4 m, y lo que se aparta del bueno en altura.</summary>
+        private static Lienzo CampoSencillo(Lienzo p, int nx, int ny, int salto, float[] street, int w, int h, out float error)
+        {
+            error = 0f;
+            if (nx < salto * 2 || ny < salto * 2) return null;
+            List<int> xs = new List<int>(), ys = new List<int>();
+            for (int i = 0; i < nx; i += salto) xs.Add(i);
+            xs.Add(nx);
+            for (int j = 0; j < ny; j += salto) ys.Add(j);
+            ys.Add(ny);
+            Lienzo r = new Lienzo();
+            foreach (int j in ys)
+                foreach (int i in xs)
+                {
+                    int at = j * (nx + 1) + i;
+                    Vector3 v = p.V[at];
+                    // Bajo las calles, algo más hondo: el empedrado va solo unos centímetros por encima.
+                    int cell = Mathf.Clamp(Mathf.RoundToInt(h - v.z), 0, h) * (w + 1) + Mathf.Clamp(Mathf.RoundToInt(v.x), 0, w);
+                    if (street[cell] > 0.5f) v.y -= 0.12f;
+                    r.V.Add(v);
+                    r.N.Add(p.N[at]);
+                    r.C.Add(p.C[at]);
+                }
+            for (int b = 0; b + 1 < ys.Count; b++)
+                for (int a = 0; a + 1 < xs.Count; a++)
+                {
+                    int q = b * xs.Count + a, s = q + xs.Count;
+                    foreach (int k in new[] { q, q + 1, s + 1, q, s + 1, s }) r.T.Add(k);
+                    float y00 = p.V[ys[b] * (nx + 1) + xs[a]].y, y10 = p.V[ys[b] * (nx + 1) + xs[a + 1]].y, y01 = p.V[ys[b + 1] * (nx + 1) + xs[a]].y, y11 = p.V[ys[b + 1] * (nx + 1) + xs[a + 1]].y;
+                    for (int j = ys[b]; j <= ys[b + 1]; j++)
+                        for (int i = xs[a]; i <= xs[a + 1]; i++)
+                        {
+                            float u = (i - xs[a]) / (float)(xs[a + 1] - xs[a]), v = (j - ys[b]) / (float)(ys[b + 1] - ys[b]);
+                            float y = u > v ? y00 + (y10 - y00) * u + (y11 - y10) * v : y00 + (y11 - y01) * u + (y01 - y00) * v;
+                            error = Mathf.Max(error, Mathf.Abs(y - p.V[j * (nx + 1) + i].y));
+                        }
+                }
+            int c = xs.Count, f = ys.Count;
+            int[] norte = new int[c], sur = new int[c], oeste = new int[f], este = new int[f];
+            for (int i = 0; i < c; i++) { norte[i] = i; sur[i] = (f - 1) * c + i; }
+            for (int j = 0; j < f; j++) { oeste[j] = j * c; este[j] = j * c + c - 1; }
+            foreach (int[] borde in new[] { norte, sur, oeste, este }) Faldon(r, borde, Mathf.Min(1.5f, error + 0.3f));
+            return r;
         }
 
         /// <summary>El valle de alrededor, medido cada 40 m (Resources/Aren/valle) y empalmado con el borde del mapa. No se juega.</summary>
@@ -150,6 +214,9 @@ namespace Frente.Game
             for (int i = 0; i < outward.Length; i++) outward[i] = i < near.Length ? near[i] : 38f + (i - near.Length + 1) * 20f;
             List<float> xs = Lines(w, outward), ys = Lines(h, outward);
             const int block = 60;
+            // De lejos, junto al mapa basta una línea de cada ocho: fuera ya van cada 20 m.
+            int fuera = outward.Length - 1;
+            System.Func<int, int, bool> guarda = (i, total) => i <= fuera || i >= total - 1 - fuera || (i - fuera) % 8 == 0 || i % block == 0;
             for (int by = 0; by + 1 < ys.Count; by += block)
                 for (int bx = 0; bx + 1 < xs.Count; bx += block)
                 {
@@ -178,7 +245,34 @@ namespace Frente.Game
                             }
                             foreach (int k in new[] { 0, 1, 2, 0, 2, 3 }) p.T.Add(q[k]);
                         }
-                    PonCampo(p);
+                    Lienzo lejos = new Lienzo();
+                    List<int> ci2 = new List<int>(), cj2 = new List<int>();
+                    for (int i = 0; i <= nx; i++) if (i == nx || guarda(bx + i, xs.Count)) ci2.Add(i);
+                    for (int j = 0; j <= ny; j++) if (j == ny || guarda(by + j, ys.Count)) cj2.Add(j);
+                    Dictionary<int, int> pasado = new Dictionary<int, int>();
+                    System.Func<int, int> trae = at =>
+                    {
+                        int id;
+                        if (pasado.TryGetValue(at, out id)) return id;
+                        int de = index[at] - 1;
+                        pasado[at] = id = lejos.V.Count;
+                        lejos.V.Add(p.V[de]);
+                        lejos.N.Add(p.N[de]);
+                        lejos.C.Add(p.C[de]);
+                        return id;
+                    };
+                    for (int j = 0; j + 1 < cj2.Count; j++)
+                        for (int i = 0; i + 1 < ci2.Count; i++)
+                        {
+                            float mx = (xs[bx + ci2[i]] + xs[bx + ci2[i] + 1]) / 2f, my = (ys[by + cj2[j]] + ys[by + cj2[j] + 1]) / 2f;
+                            if (mx > 0f && mx < w && my > 0f && my < h) continue;
+                            int a = trae(cj2[j] * (nx + 1) + ci2[i]), b = trae(cj2[j] * (nx + 1) + ci2[i + 1]), c = trae(cj2[j + 1] * (nx + 1) + ci2[i + 1]), d = trae(cj2[j + 1] * (nx + 1) + ci2[i]);
+                            foreach (int k in new[] { a, b, c, a, c, d }) lejos.T.Add(k);
+                            // Solo hay rendijas donde se junta con el mapa o con otro trozo.
+                            if (i == 0 || i + 2 == ci2.Count || Mathf.Abs(xs[bx + ci2[i]]) < 5f || Mathf.Abs(xs[bx + ci2[i + 1]] - w) < 5f) { Faldon(lejos, new[] { a, d }, 1.5f); Faldon(lejos, new[] { b, c }, 1.5f); }
+                            if (j == 0 || j + 2 == cj2.Count || Mathf.Abs(ys[by + cj2[j]]) < 5f || Mathf.Abs(ys[by + cj2[j + 1]] - h) < 5f) { Faldon(lejos, new[] { a, b }, 1.5f); Faldon(lejos, new[] { d, c }, 1.5f); }
+                        }
+                    PonCampo(p, lejos, 160f);
                 }
         }
 
@@ -317,6 +411,14 @@ namespace Frente.Game
             int sides = level == 0 ? 8 : level == 1 ? 5 : 3;
             float thick = kind == 1 ? 0.085f : 0.11f;
             Vector3 top = new Vector3(Next(dice, -0.1f, 0.1f), trunk, Next(dice, -0.1f, 0.1f)), knee = new Vector3(Next(dice, -0.05f, 0.05f), trunk * 0.45f, Next(dice, -0.05f, 0.05f));
+            if (level == 2)
+            {
+                // A más de cien metros, el pie, la rodilla y la guía son la misma raya.
+                Rama(bark, Vector3.up * -0.15f, top, thick * 1.15f, thick * 0.8f, sides);
+                Rama(bark, top, heart + Vector3.up * (size.y * 0.5f), thick * 0.75f, thick * 0.15f, sides);
+                wood = bark.Malla("Tronco");
+                return;
+            }
             Rama(bark, Vector3.up * -0.15f, Vector3.up * 0.06f, thick * 1.75f, thick * 1.15f, sides);
             Rama(bark, Vector3.up * 0.06f, knee, thick * 1.15f, thick * 0.95f, sides);
             Rama(bark, knee, top, thick * 0.95f, thick * 0.8f, sides);

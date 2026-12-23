@@ -13,7 +13,7 @@ namespace Frente.Editor
         private const string Carpeta = "Assets/Resources/Galeria";
 
         /// <summary>Subir este número hace que Unity vuelva a importar los modelos con los ajustes nuevos.</summary>
-        public override uint GetVersion() { return 8; }
+        public override uint GetVersion() { return 9; }
 
         private void OnPreprocessModel()
         {
@@ -64,7 +64,15 @@ namespace Frente.Editor
             }
             // Las armas y piezas se cuelgan sin la conversión de ejes del FBX: su malla ya está en metros.
             foreach (MeshFilter f in modelo.GetComponentsInChildren<MeshFilter>(true))
-                if (f.sharedMesh != null && hechas.Add(f.sharedMesh)) MallaFina.Refinar(f.sharedMesh, soldado ? f.transform.localToWorldMatrix : Matrix4x4.identity, soldado ? 62f : 48f, soldado);
+            {
+                if (f.sharedMesh == null || !hechas.Add(f.sharedMesh)) continue;
+                if (!soldado)
+                {
+                    Mesh lejos = MallaFina.Sencilla(f.sharedMesh, Matrix4x4.identity, 48f, false);
+                    context.AddObjectToAsset(lejos.name, lejos);
+                }
+                MallaFina.Refinar(f.sharedMesh, soldado ? f.transform.localToWorldMatrix : Matrix4x4.identity, soldado ? 62f : 48f, soldado);
+            }
         }
 
         [MenuItem("Frente 1936/Galería/Reimportar modelos")]

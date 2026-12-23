@@ -2390,7 +2390,7 @@ namespace Frente.Game
                     bool treating = s.BandageProgress > 0 && !s.Prone && (other || s.Speed < 0.3);
                     f.Animated.Reanimando = treating && other && !session.Sim.Soldiers[s.BandageTarget].Alive;
                     f.Animated.Lejos = away > 45f;
-                    f.Animated.Detalle(away);
+                    f.Animated.Detalle(away, away > 6f && Tapar && !horizonte.Vacio && horizonte.Tapa(new Bounds(f.Root.transform.position + Vector3.up, new Vector3(3f, 2.4f, 3f))));
                     World world = session.Sim.World;
                     f.Animated.Puerta = !s.Prone && s.Speed > 0.5 && world.IsNarrow(world.CellAt(s.X, s.Y)) ? 1f : 0f;
                     f.Animated.EnElAire = session.Sim.Airborne(s);

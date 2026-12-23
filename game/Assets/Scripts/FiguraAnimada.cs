@@ -680,7 +680,11 @@ namespace Frente.Game
                 GameObject prefab = referencia && cat.Piezas.TryGetValue(f.Nodo, out recurso)
                     ? Resources.Load<GameObject>("Galeria/Piezas/" + recurso)
                     : Resources.Load<GameObject>("Galeria/Armas/" + a.Clave);
-                if (prefab != null) armaMalla = GaleriaMuneco.Colgar(prefab, M.Raiz.transform);
+                if (prefab != null)
+            {
+                GaleriaMuneco.CargaLejanas((prefab.name == a.Clave ? "Galeria/Armas/" : "Galeria/Piezas/") + prefab.name);
+                armaMalla = GaleriaMuneco.Colgar(prefab, M.Raiz.transform);
+            }
                 foreach (GaleriaFamilia o in GaleriaFamilia.Todas.Values)
                     foreach (string p in o.Partes) M.VaciarNodo(p);
                 if (referencia) foreach (string p in f.Partes) M.PiezaEnNodo(p);

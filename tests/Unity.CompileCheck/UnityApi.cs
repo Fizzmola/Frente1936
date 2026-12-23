@@ -1,4 +1,4 @@
-﻿// Firmas mínimas de la API pública de Unity que usa game/. Sin implementación.
+// Firmas mínimas de la API pública de Unity que usa game/. Sin implementación.
 // Deben copiar las firmas reales de Unity 6: una firma inventada daría una comprobación falsa.
 using System;
 using System.Collections.Generic;
@@ -114,6 +114,7 @@ namespace UnityEngine
     }
     public class Renderer : Component
     {
+        public bool forceRenderingOff { get; set; }
         public bool enabled { get; set; }
         public Material[] sharedMaterials { get; set; }
         public Material sharedMaterial { get; set; }
@@ -138,6 +139,8 @@ namespace UnityEngine
         public void UploadMeshData(bool markNoLongerReadable) { }
         public int[] triangles { get; set; }
         public Rendering.IndexFormat indexFormat { get; set; }
+        public void SetVertexBufferParams(int vertexCount, params Rendering.VertexAttributeDescriptor[] attributes) { }
+        public void SetVertexBufferData<T>(T[] data, int dataStart, int meshBufferStart, int count, int stream) where T : struct { }
         public void RecalculateNormals() { }
         public void RecalculateBounds() { }
         public void CombineMeshes(CombineInstance[] combine, bool mergeSubMeshes, bool useMatrices) { }
@@ -207,11 +210,17 @@ namespace UnityEngine
         public float[] layerCullDistances { get; set; }
         public bool layerCullSpherical { get; set; }
         public DepthTextureMode depthTextureMode { get; set; }
+        public int pixelWidth { get { return 0; } }
+        public int pixelHeight { get { return 0; } }
+        public bool allowMSAA { get; set; }
+        public delegate void CameraCallback(Camera cam);
+        public static CameraCallback onPreCull;
         public Color backgroundColor { get; set; }
     }
     public sealed class RenderTexture : Texture
     {
         public RenderTexture(int width, int height, int depth) { }
+        public int antiAliasing { get; set; }
         public static RenderTexture active { get; set; }
         public static RenderTexture GetTemporary(int width, int height, int depth, RenderTextureFormat format) { return null; }
         public static void ReleaseTemporary(RenderTexture temp) { }
@@ -230,6 +239,7 @@ namespace UnityEngine
     {
         public static void DrawMeshInstanced(Mesh mesh, int submeshIndex, Material material, Matrix4x4[] matrices, int count, MaterialPropertyBlock properties, Rendering.ShadowCastingMode castShadows, bool receiveShadows, int layer, Camera camera) { }
         public static void Blit(Texture source, RenderTexture dest) { }
+        public static void Blit(Texture source, RenderTexture dest, Material mat) { }
         public static void Blit(Texture source, RenderTexture dest, Material mat, int pass) { }
     }
     public static class ScreenCapture { public static void CaptureScreenshot(string filename) { } }
@@ -461,6 +471,7 @@ namespace UnityEngine
     }
     public static class Mathf
     {
+        public static ushort FloatToHalf(float val) { return 0; }
         public static bool Approximately(float a, float b) { return a == b; }
         public const float PI = 3.14159274f;
         public const float Deg2Rad = 0.0174532924f;
@@ -779,6 +790,9 @@ namespace UnityEngine.Rendering
 {
     public enum ShadowCastingMode { Off = 0, On = 1, TwoSided = 2, ShadowsOnly = 3 }
     public enum IndexFormat { UInt16, UInt32 }
+    public enum VertexAttribute { Position, Normal, Tangent, Color, TexCoord0, TexCoord1 }
+    public enum VertexAttributeFormat { Float32, Float16, UNorm8, SNorm8, UNorm16, SNorm16 }
+    public struct VertexAttributeDescriptor { public VertexAttributeDescriptor(VertexAttribute attribute, VertexAttributeFormat format, int dimension, int stream) { } }
     public enum AmbientMode { Skybox = 0, Trilight = 1, Flat = 3, Custom = 4 }
 }
 

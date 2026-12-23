@@ -33,28 +33,46 @@ namespace Frente.Game
         private int detalle = -1;
 
         /// <summary>De lejos el soldado no proyecta sombra propia: son decenas de dibujos por cada cascada para unos píxeles.</summary>
-        public void Detalle(float metros)
+        public void Detalle(float metros, bool tapado)
         {
-            Mallas(metros);
+            bool otra = armaMalla != armaVista;
+            armaVista = armaMalla;
+            Mallas(metros, otra);
             // Con margen, para no cambiar cada fotograma al borde del límite.
             float limite = Prefs.SombraSoldados;
             int nivel = metros < (detalle == 1 ? limite * 0.92f : limite) ? 0 : 1;
-            if (nivel == detalle) return;
+            if (nivel == detalle && tapado == escondido && !otra) return;
             detalle = nivel;
+            escondido = tapado;
             if (cuerpo == null) cuerpo = M.Modelo.GetComponentsInChildren<Renderer>(true);
             foreach (Renderer r in cuerpo)
-                if (r != null) r.shadowCastingMode = nivel == 0 && !Menudo(r.name) ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (r != null) Pon(r, nivel == 0 && !Menudo(r.name), tapado);
+            if (armaMalla == null) return;
+            foreach (Renderer r in armaMalla.GetComponentsInChildren<Renderer>(true)) Pon(r, nivel == 0, tapado);
         }
+
+        /// <summary>Detrás de una casa solo queda su sombra.</summary>
+        private static void Pon(Renderer r, bool sombra, bool tapado)
+        {
+            r.forceRenderingOff = tapado && !sombra;
+            r.shadowCastingMode = !sombra ? UnityEngine.Rendering.ShadowCastingMode.Off : tapado ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly : UnityEngine.Rendering.ShadowCastingMode.On;
+        }
+
+        private GameObject armaVista;
+        private bool escondido;
 
         private SkinnedMeshRenderer[] partes;
         private Mesh[] buenas, lejanas;
         private bool sencillo;
 
         /// <summary>Donde ya no se distinguen las caras ni las costuras, el soldado lleva la malla sencilla. La mira lo acerca.</summary>
-        private void Mallas(float metros)
+        private void Mallas(float metros, bool otra)
         {
             float limite = Prefs.DetalleSoldados;
             bool quiere = metros > (sencillo ? limite * 0.92f : limite);
+            if (quiere == sencillo && !otra) return;
+            if (armaMalla != null)
+                foreach (MeshFilter f in armaMalla.GetComponentsInChildren<MeshFilter>(true)) f.sharedMesh = GaleriaMuneco.Cambia(f.sharedMesh, quiere);
             if (quiere == sencillo) return;
             sencillo = quiere;
             if (partes == null)

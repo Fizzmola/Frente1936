@@ -13,7 +13,14 @@ namespace Frente.Game
             public MeshRenderer Dibujo;
             public Bounds Caja;
             public bool Sombra, Tapada;
+            /// <summary>Malla con menos caras y desde qué distancia no se distingue de la buena.</summary>
+            public MeshFilter Malla;
+            public Mesh Cerca, Lejos;
+            public float Desde;
+            public bool Lejana;
         }
+
+        private readonly List<Pieza> conLejos = new List<Pieza>();
 
         /// <summary>Solo para comparar imágenes: con false se dibuja también lo tapado.</summary>
         public static bool Tapar = true;
@@ -32,6 +39,7 @@ namespace Frente.Game
         private void PreparaVista(World world)
         {
             piezas.Clear();
+            conLejos.Clear();
             horizonte.Limpia();
             tapando = false;
             foreach (Planta p in world.Plantas)
@@ -50,15 +58,39 @@ namespace Frente.Game
             haciaSombra = new Vector3(rayo.x, 0f, rayo.z) / Mathf.Max(0.2f, -rayo.y);
         }
 
-        private void Apunta(MeshRenderer drawn)
+        private void Apunta(MeshRenderer drawn, Mesh lejos = null, float desde = 0f)
         {
-            piezas.Add(new Pieza { Dibujo = drawn, Caja = drawn.bounds, Sombra = drawn.shadowCastingMode != ShadowCastingMode.Off });
+            Pieza p = new Pieza { Dibujo = drawn, Caja = drawn.bounds, Sombra = drawn.shadowCastingMode != ShadowCastingMode.Off };
+            piezas.Add(p);
+            if (lejos == null) return;
+            p.Malla = drawn.GetComponent<MeshFilter>();
+            p.Cerca = p.Malla.sharedMesh;
+            p.Lejos = lejos;
+            p.Desde = desde;
+            conLejos.Add(p);
+        }
+
+        /// <summary>Cambia suelos y calles por su versión con menos caras donde la diferencia no llega a un punto de pantalla.</summary>
+        private void EligeMallas(Camera c, bool principal)
+        {
+            Vector3 ojo = c.transform.position;
+            // La mira acerca; una pantalla con más líneas también distingue más.
+            float zoom = principal ? 1.3f * Mathf.Tan(c.fieldOfView * Mathf.Deg2Rad * 0.5f) * 1080f / Mathf.Max(720f, Screen.height) : 0f;
+            foreach (Pieza p in conLejos)
+            {
+                float d = p.Desde * (p.Lejana ? 0.95f : 1f);
+                bool lejos = Tapar && p.Caja.SqrDistance(ojo) * zoom * zoom > d * d;
+                if (lejos == p.Lejana || p.Malla == null) continue;
+                p.Lejana = lejos;
+                p.Malla.sharedMesh = lejos ? p.Lejos : p.Cerca;
+            }
         }
 
         private void AntesDeVer(Camera c)
         {
             if (piezas.Count == 0 || c.cullingMask == 0) return;
-            bool vale = Tapar && c == Camera.main && !horizonte.Vacio;
+            bool principal = c == Camera.main, vale = Tapar && principal && !horizonte.Vacio;
+            EligeMallas(c, principal);
             if (!vale && !tapando) return;
             if (vale)
             {

@@ -320,6 +320,31 @@ namespace Frente.Game
         /// </summary>
         public static GameObject Colgar(GameObject prefab, Transform nodo)
         {
+            return Cuelga(prefab, nodo);
+        }
+
+        private static readonly Dictionary<Mesh, Mesh> sencillas = new Dictionary<Mesh, Mesh>(), finas = new Dictionary<Mesh, Mesh>();
+        private static readonly HashSet<string> cargadas = new HashSet<string>();
+
+        /// <summary>Empareja cada malla de un arma con la suya sin afinar.</summary>
+        public static void CargaLejanas(string recurso)
+        {
+            if (!cargadas.Add(recurso)) return;
+            Mesh[] todas = Resources.LoadAll<Mesh>(recurso);
+            foreach (Mesh lejos in todas)
+                foreach (Mesh fina in todas)
+                    if (lejos.name == fina.name + "_lejos") { sencillas[fina] = lejos; finas[lejos] = fina; }
+        }
+
+        /// <summary>La versión sencilla o la fina de esa malla; si no tiene pareja, ella misma.</summary>
+        public static Mesh Cambia(Mesh m, bool sencilla)
+        {
+            Mesh otra;
+            return m != null && (sencilla ? sencillas : finas).TryGetValue(m, out otra) ? otra : m;
+        }
+
+        private static GameObject Cuelga(GameObject prefab, Transform nodo)
+        {
             if (prefab == null) return null;
             GameObject g = Object.Instantiate(prefab, nodo);
             g.transform.localPosition = Vector3.zero;
