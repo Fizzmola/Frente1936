@@ -40,3 +40,7 @@
 
 - **Perfil:** Codex propone SQLite. Se mantiene JSON con informes inmutables mientras sea local y de un jugador; SQLite se valorará con el servidor.
 - **Decisiones lejanas a menor frecuencia:** no hace falta a 64 combatientes, y podría alterar resultados. Se medirá antes.
+
+## Reutilización externa (2026-12-23)
+
+Repositorios, recursos libres, licencias y 29 tareas propuestas: [resumen ejecutivo](external-reuse/00_RESUMEN_EJECUTIVO.md) e [índice](external-reuse/README.md). Estado: **PROPUESTA**, sin aprobar.
