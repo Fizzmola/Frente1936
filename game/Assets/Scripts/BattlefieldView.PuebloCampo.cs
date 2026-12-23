@@ -161,7 +161,11 @@ namespace Frente.Game
                     Lienzo lejos = CampoSencillo(p, nx, ny, step == 1 ? 4 : 2, street, w, h, out error);
                     PonCampo(p, lejos, Mathf.Max(70f, error * 900f));
                 }
-            if (world.Paving != null) PuebloFirme(world, levels);
+            if (world.Paving != null)
+            {
+                PuebloFirme(world, levels);
+                PuebloLosas(world, levels);
+            }
         }
 
         /// <summary>El mismo trozo de campo cada 4 m, y lo que se aparta del bueno en altura.</summary>

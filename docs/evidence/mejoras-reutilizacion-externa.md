@@ -39,4 +39,11 @@ La diferencia entre pasadas (hasta 10 ms) supera con mucho la que hay entre vari
 ## Pendiente
 
 - Jugar: arrastrar a un herido con la tecla de usar, voz de alarma, cascotes, pasos, impactos y explosión.
-- Al unir con `task/aren-calidad-rendimiento` (comprobado contra `551bdb6`) hay **un choque** en `BattlefieldView.Pueblo.cs`, en el bucle de ventanas de los pisos altos. Hay que conservar los dos cambios: las ventanas del museo y las persianas azules de esa rama, y `tipo` (la ficha) de esta.
+
+## Unión con Arén (24-12-2026)
+
+Unida `task/aren-calidad-rendimiento` en `551bdb6` (Plaza Mayor, calles y castillo). Los choques, en las ventanas de `BattlefieldView.Pueblo.cs` y en `HANDOFF.md`, se resolvieron conservando los dos cambios.
+
+- **435 pruebas superadas, 0 fallos**, y compilación en Unity 6000.7.1f1 con 0 errores.
+- Tres vistas de `aren_real` comparadas con esa rama en el visor: mismos triángulos, la Plaza Mayor idéntica y 610 octetos de diferencia en las otras dos.
+- El juego compilado recorre `aren_1936` sin excepciones en el registro.
