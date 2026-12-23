@@ -84,6 +84,7 @@ namespace UnityEngine
         public Color color { get; set; }
         public Texture mainTexture { get; set; }
         public bool enableInstancing { get; set; }
+        public int renderQueue { get; set; }
         public void SetFloat(string name, float value) { }
         public void SetColor(string name, Color value) { }
         public void EnableKeyword(string keyword) { }

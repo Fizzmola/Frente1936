@@ -98,6 +98,10 @@ namespace Frente.Game
         /// <summary>Más allá, la mecánica de un bot no se programa: no se oiría y ocuparía voces de disparo.</summary>
         private const float MechanicsRange = 40f;
         private float nextRumble;
+        // Lanzallamas, fuego en el suelo y mortero, sintetizados como el resto.
+        private AudioClip flameLoop, fireLoop, mortarShot, whistle, shellBlast;
+        private AudioSource jetVoice, fireVoice;
+        private float jetUntil;
 
         public void Setup(GameSession owner, CameraRig cameraRig)
         {
@@ -180,7 +184,61 @@ namespace Frente.Game
             far = gameObject.AddComponent<AudioSource>();
             far.spatialBlend = 0f;
             far.playOnAwake = false;
+            flameLoop = Synth.Fire("Chorro de llamas", 2f, 0.16f, 0f);
+            fireLoop = Synth.Fire("Fuego", 3f, 0.05f, 1f);
+            mortarShot = Synth.Noise("Disparo de mortero", 0.5f, 9f, 0.12f, 72f, 51);
+            whistle = Synth.Tone("Silbido", 1.5f, 1500f, 480f, 0.3f);
+            shellBlast = Synth.Noise("Explosión de mortero", 2.6f, 2.0f, 0.14f, 36f, 52);
+            jetVoice = LoopVoice("Lanzallamas", flameLoop);
+            fireVoice = LoopVoice("Fuego", fireLoop);
             session.Happened += OnEvent;
+        }
+
+        private AudioSource LoopVoice(string name, AudioClip clip)
+        {
+            GameObject holder = new GameObject(name);
+            holder.transform.SetParent(transform, false);
+            AudioSource a = holder.AddComponent<AudioSource>();
+            a.clip = clip;
+            a.loop = true;
+            a.playOnAwake = false;
+            a.spatialBlend = 1f;
+            a.rolloffMode = AudioRolloffMode.Logarithmic;
+            a.minDistance = 5f;
+            a.maxDistance = 250f;
+            a.dopplerLevel = 0f;
+            return a;
+        }
+
+        /// <summary>El chorro suena mientras sale, y el fuego del suelo desde el foco más cercano a quien escucha.</summary>
+        private void UpdateFireSound()
+        {
+            bool live = session.Sim != null && !session.Paused && !session.InMenu;
+            Loop(jetVoice, live && Time.time < jetUntil ? 1f : 0f, 14f);
+            float best = float.MaxValue;
+            if (live)
+            {
+                Vector3 ear = rig.CameraPosition;
+                foreach (FirePatch f in session.Sim.Fires)
+                {
+                    Vector3 at = session.ToWorld(f.X, f.Y);
+                    float d = Vector3.Distance(at, ear);
+                    if (d >= best) continue;
+                    best = d;
+                    fireVoice.transform.position = at;
+                }
+            }
+            Loop(fireVoice, best < 90f ? 0.7f : 0f, 3f);
+        }
+
+        private static void Loop(AudioSource a, float wanted, float speed)
+        {
+            a.volume = Mathf.MoveTowards(a.volume, wanted * Prefs.Effects, Time.deltaTime * speed);
+            if (a.volume > 0.001f)
+            {
+                if (!a.isPlaying) a.Play();
+            }
+            else if (a.isPlaying) a.Stop();
         }
 
         /// <summary>Las dos tomas de una grabación, o null si falta alguna: entonces se usa la síntesis.</summary>
@@ -301,9 +359,11 @@ namespace Frente.Game
                 // Atenuación por distancia igual que los disparos (fuente 3D en el punto de la explosión); a la
                 // vez, un trueno propio amortiguado si está cerca de quien escucha.
                 Vector3 burst = session.ToWorld(e.X, e.Y) + Vector3.up * 0.5f;
-                At(blast, burst, 2.2f * scale);
+                bool shell = e.B == 1;
+                At(shell ? shellBlast : blast, burst, 2.2f * scale);
                 float away = me >= 0 ? Vector3.Distance(burst, session.PositionOf(me)) : 60f;
-                if (!quiet && away < 40f) Own(blast, 0.5f * (1f - away / 40f));
+                float near = shell ? 80f : 40f;
+                if (!quiet && away < near) Own(shell ? shellBlast : blast, (shell ? 0.8f : 0.5f) * (1f - away / near));
                 if (away > 60f && later.Count < 24) later.Add(new Later { Clip = echo, At = burst, When = Time.time + away / 340f, Volume = Mathf.Clamp01(away / 300f) * 0.4f, Own = true });
                 return;
             }
@@ -327,6 +387,27 @@ namespace Frente.Game
                 return;
             }
             Soldier who = session.Sim.Soldiers[e.A];
+            if (e.Type == GameEvent.FlameShot)
+            {
+                jetUntil = Time.time + 0.18f;
+                jetVoice.transform.position = session.ToWorld(who.X, who.Y) + Vector3.up;
+                return;
+            }
+            if (e.Type == GameEvent.MortarFired)
+            {
+                if (e.A == me && !quiet) Own(mortarShot, 1f);
+                else At(mortarShot, session.ToWorld(who.X, who.Y) + Vector3.up, 1.4f * scale);
+                // El silbido acaba justo cuando el proyectil llega al suelo.
+                float flight = (e.B - e.Tick) / (float)Simulation.TicksPerSecond;
+                later.Add(new Later { Clip = whistle, At = session.ToWorld(e.X, e.Y) + Vector3.up * 3f, When = Time.time + Mathf.Max(0f, flight - 1.45f), Volume = 0.8f * scale });
+                return;
+            }
+            if (e.Type == GameEvent.GunDeploy)
+            {
+                if (e.A == me && !quiet) Own(woodDrag, 0.8f);
+                else At(woodDrag, session.ToWorld(who.X, who.Y) + Vector3.up, 0.5f * scale);
+                return;
+            }
             if (e.Type == GameEvent.GrenadeThrown)
             {
                 // La espoleta suelta su palanca al salir de la mano.
@@ -548,6 +629,7 @@ namespace Frente.Game
                 for (int i = 0; i < burst; i++) later.Add(new Later { Clip = i % 2 == 0 ? chirp : chirp2, When = Time.time + i * 0.14f, Volume = Prefs.Music * 0.25f, Own = true });
             }
             UpdateEngines();
+            UpdateFireSound();
             if (session.Sim == null || session.Paused || session.InMenu) return;
             int me = rig.Subject();
             if (me < 0 || rig.Mode == ViewMode.Free) return;

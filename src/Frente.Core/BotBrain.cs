@@ -15,6 +15,7 @@ namespace Frente.Core
         public int Tick;
         /// <summary>Granadas en juego. El bot solo mira las de su bando: los suyos avisan al lanzarlas.</summary>
         public List<Grenade> Grenades = new List<Grenade>();
+        public List<FirePatch> Fires = new List<FirePatch>();
 
         public BotView(World world, Squad squad, Soldier[] friends)
         {
@@ -168,8 +169,8 @@ namespace Frente.Core
             bool bound = false;
             bool inStreet = world.IsStreet(world.CellAt(me.X, me.Y));
 
-            if (me.Morale < 0.25) mind.Shaken = true;
-            if (me.Morale > 0.5 || !squad.ReinforcementsLeft) mind.Shaken = false;
+            if (me.Morale < ShakenBelow) mind.Shaken = true;
+            if (me.Morale > SteadyAbove || !squad.ReinforcementsLeft) mind.Shaken = false;
 
             BotAction best = BotAction.Hold;
             double bestValue = 0.2;
@@ -267,8 +268,23 @@ namespace Frente.Core
             {
                 // A salvo si no hay amenaza cerca o si algo le protege de ella.
                 bool clear = threat < 0 || threatDistance > 60.0 || (cover > 0 && threatDistance > 18.0);
-                best = clear ? BotAction.Hold : BotAction.Withdraw;
-                reason = clear ? "recupera el ánimo" : "se retira a recuperar el ánimo";
+                // Asustado no es indefenso: a quien ve a tiro le dispara, y si está al descubierto corre a la
+                // cobertura más cercana. Solo da la espalda si no hay dónde meterse y el enemigo no está encima.
+                if (seen >= 0 && inRange && (cover > 0 || threatDistance < 25.0))
+                {
+                    best = BotAction.Engage;
+                    reason = "se defiende aunque tiene miedo";
+                }
+                else if (!clear && cover == 0 && (enRoute || FindCover(me, world, know.X[threat], know.Y[threat], tick)))
+                {
+                    best = BotAction.TakeCover;
+                    reason = "se pega a la cobertura más cercana";
+                }
+                else
+                {
+                    best = clear || cover > 0 ? BotAction.Hold : BotAction.Withdraw;
+                    reason = best == BotAction.Hold ? "recupera el ánimo" : "se retira a recuperar el ánimo";
+                }
             }
             mind.Bounding = bound && best == BotAction.Advance;
             mind.BoundCovered = covered;
@@ -457,8 +473,21 @@ namespace Frente.Core
             {
                 // En plena calle no se cruza al paso: se corre hasta la otra fachada.
                 bool run = !threatened || myTurn || inStreet;
-                Travel(me, world, goalX, goalY, run, tick);
-                if (seen >= 0) LookAt(me, know.X[seen], know.Y[seen]);
+                double wayX = goalX;
+                double wayY = goalY;
+                Lane(me, squad, world, ref wayX, ref wayY, goalDistance, tick);
+                Travel(me, world, wayX, wayY, run, tick);
+                if (seen >= 0)
+                {
+                    LookAt(me, know.X[seen], know.Y[seen]);
+                    // Con el enemigo cerca no sigue corriendo de frente: avanza al paso y dispara.
+                    if (!inStreet && threatDistance < AssaultFireRange && inRange && me.ReloadUntil == 0 && me.Rounds > 0)
+                    {
+                        intent.Run = false;
+                        intent.Fire = tick - know.SeenSince[seen] >= 14 - (int)(me.Experience * 8.0)
+                            && Aimed(me, know.X[seen], know.Y[seen]) && !FriendInLine(me, view.Friends, know.X[seen], know.Y[seen]);
+                    }
+                }
                 else Breach(me, view, goalX, goalY);
             }
             else if (best == BotAction.TakeCover)
@@ -486,7 +515,10 @@ namespace Frente.Core
                 int reaction = 14 - (int)(me.Experience * 8.0);
                 bool ready = best == BotAction.Suppress || tick - know.SeenSince[target] >= reaction;
                 intent.Aim = true;
-                intent.Fire = ready && Aimed(me, know.X[target], know.Y[target]) && !FriendInLine(me, view.Friends, know.X[target], know.Y[target]);
+                bool blocked = FriendInLine(me, view.Friends, know.X[target], know.Y[target]);
+                intent.Fire = ready && Aimed(me, know.X[target], know.Y[target]) && !blocked;
+                // Con un compañero delante del cañón busca ángulo a un lado, en vez de quedarse mirándole la espalda.
+                if (blocked && best == BotAction.Engage && cover == 0) SideOut(me, world, know.X[target], know.Y[target]);
                 if (ready && WantsGrenade(me, view, know.X[target], know.Y[target]))
                 {
                     intent.Fire = false;
@@ -513,6 +545,100 @@ namespace Frente.Core
             if (intent.SwitchWeapon) intent.Reload = false;
             Dodge(me, view);
             Separate(me, view.Friends);
+        }
+
+        /// <summary>Ánimo por debajo del cual se asusta y por encima del cual vuelve a la pelea.</summary>
+        public const double ShakenBelow = 0.15;
+        public const double SteadyAbove = 0.35;
+        /// <summary>A menos de esto, quien avanza dispara andando en vez de correr sin responder.</summary>
+        public const double AssaultFireRange = 28.0;
+        /// <summary>Metros entre los carriles de dos soldados de la misma escuadra.</summary>
+        public const double LaneWidth = 6.0;
+        /// <summary>Más cerca de su puesto deja el carril y va directo.</summary>
+        public const double LaneUntilDistance = 20.0;
+
+        /// <summary>
+        /// Cada soldado avanza por su carril. Antes todos pedían el camino más corto al mismo sitio y salían en fila
+        /// por la misma puerta. El punto intermedio está unos metros más adelante, desplazado a su lado del eje de la
+        /// escuadra, y se mantiene hasta alcanzarlo. En contacto los carriles se abren: unos fijan y otros envuelven.
+        /// </summary>
+        private void Lane(Soldier me, Squad squad, World world, ref double x, ref double y, double distance, int tick)
+        {
+            BotMind mind = me.Mind;
+            if (world.IsStreet(world.CellAt(me.X, me.Y)) || distance < LaneUntilDistance || squad.AliveCount < 2)
+            {
+                mind.LaneUntil = 0;
+                return;
+            }
+            if (tick >= mind.LaneUntil || Distance(me.X, me.Y, mind.LaneX, mind.LaneY) < 3.0)
+            {
+                double ax = x - squad.CenterX;
+                double ay = y - squad.CenterY;
+                double length = Math.Sqrt(ax * ax + ay * ay);
+                if (length < 1.0) return;
+                ax /= length;
+                ay /= length;
+                double side = me.Member - (squad.Members.Length - 1) / 2.0;
+                double wanted = side * LaneWidth * (squad.InContact ? 1.5 : 1.0);
+                double along = (me.X - squad.CenterX) * ax + (me.Y - squad.CenterY) * ay + Math.Min(18.0, distance * 0.6);
+                // Los carriles se cierran al acercarse al objetivo.
+                wanted *= Math.Min(1.0, Math.Max(0.0, length - along) / 30.0);
+                mind.LaneUntil = tick + 100;
+                mind.LaneX = x;
+                mind.LaneY = y;
+                // Si su carril cae en una casa o fuera del mapa, prueba uno más cerrado; si no, va directo.
+                for (int attempt = 0; attempt < 3; attempt++)
+                {
+                    double px = squad.CenterX + ax * along - ay * wanted;
+                    double py = squad.CenterY + ay * along + ax * wanted;
+                    int cell = px < 4.0 || py < 4.0 || px > world.Width - 4.0 || py > world.Height - 4.0 ? -1 : world.CellAt(px, py);
+                    if (cell >= 0 && world.IsFree(cell) && !world.InsideHouse(px, py) && !world.IsStreet(cell))
+                    {
+                        mind.LaneX = world.CellX(cell);
+                        mind.LaneY = world.CellY(cell);
+                        break;
+                    }
+                    wanted *= 0.55;
+                }
+            }
+            x = mind.LaneX;
+            y = mind.LaneY;
+        }
+
+        /// <summary>Un paso a un lado, hacia el que tenga sitio, sin dejar de mirar al enemigo.</summary>
+        private static void SideOut(Soldier me, World world, double x, double y)
+        {
+            double d = Distance(me.X, me.Y, x, y);
+            if (d < 0.5) return;
+            double side = me.Member % 2 == 0 ? 1.0 : -1.0;
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                double ux = -(y - me.Y) / d * side;
+                double uy = (x - me.X) / d * side;
+                if (!world.Collides(me.X + ux * 0.8, me.Y + uy * 0.8) && !world.Collides(me.X + ux * 0.4, me.Y + uy * 0.4))
+                {
+                    me.Intent.MoveX = ux;
+                    me.Intent.MoveY = uy;
+                    return;
+                }
+                side = -side;
+            }
+        }
+
+        /// <summary>Distancia que se intenta guardar entre dos soldados a cubierto.</summary>
+        public const double Spacing = 4.0;
+
+        /// <summary>Lo apretado que quedaría en ese punto: 0 sin nadie cerca y más cuanto más encima estén los demás.</summary>
+        private double Crowd(Soldier me, double x, double y)
+        {
+            double crowd = 0.0;
+            foreach (Soldier f in friends)
+            {
+                if (f == me || !f.Alive || f.Riding >= 0) continue;
+                double d = Distance(x, y, f.X, f.Y);
+                if (d < Spacing) crowd += 1.0 - d / Spacing;
+            }
+            return crowd;
         }
 
         /// <summary>F03-034: el Ingeniero solo trabaja en anclajes a esta distancia del sector de su escuadra y de él.</summary>
@@ -642,7 +768,7 @@ namespace Frente.Core
         /// </summary>
         private static bool WantsGrenade(Soldier me, BotView view, double x, double y)
         {
-            if (me.Kind != Arsenal.Assault || me.Grenades <= 0 || me.ReloadUntil > 0) return false;
+            if ((me.Kind != Arsenal.Assault && me.Kind != 0) || me.Grenades <= 0 || me.ReloadUntil > 0) return false;
             if (view.Tick - me.LastThrowTick < GrenadeGapTicks) return false;
             double d = Distance(me.X, me.Y, x, y);
             if (d < 9.0 || d > 26.0 || !Aimed(me, x, y)) return false;
@@ -698,23 +824,66 @@ namespace Frente.Core
             }
         }
 
+        /// <summary>Lo que dura el silbido que se oye antes de caer un proyectil de mortero.</summary>
+        public const int WhistleTicks = 24;
+
+        /// <summary>Corre en dirección contraria a un punto; si ahí hay un muro, hacia el lado que tenga libre.</summary>
+        private static void Flee(Soldier me, World world, double x, double y, string reason)
+        {
+            double d = Distance(me.X, me.Y, x, y);
+            double ux = d < 0.01 ? (me.Side == 0 ? -1.0 : 1.0) : (me.X - x) / d;
+            double uy = d < 0.01 ? 0.0 : (me.Y - y) / d;
+            for (int turn = 0; turn < 5; turn++)
+            {
+                double a = (turn + 1) / 2 * (turn % 2 == 0 ? 0.8 : -0.8);
+                double vx = ux * Math.Cos(a) - uy * Math.Sin(a);
+                double vy = ux * Math.Sin(a) + uy * Math.Cos(a);
+                if (turn < 4 && world.Collides(me.X + vx * 1.2, me.Y + vy * 1.2)) continue;
+                me.Intent.MoveX = vx;
+                me.Intent.MoveY = vy;
+                break;
+            }
+            me.Intent.Run = true;
+            me.Intent.Crouch = false;
+            me.Mind.Reason = reason;
+        }
+
         /// <summary>F03-019: se aparta del sitio donde va a estallar una granada de su bando.</summary>
         private static void Dodge(Soldier me, BotView view)
         {
+            if (me.BurnUntil > view.Tick && me.BurnFrom >= 0 && me.Knowledge.Tick[me.BurnFrom] >= 0)
+            {
+                // Ardiendo no piensa en nada más: corre lejos de quien le quema.
+                Flee(me, view.World, me.Knowledge.X[me.BurnFrom], me.Knowledge.Y[me.BurnFrom], "corre ardiendo");
+                return;
+            }
+            foreach (FirePatch f in view.Fires)
+            {
+                if (Distance(me.X, me.Y, f.X, f.Y) >= FirePatch.Radius + 1.2) continue;
+                Flee(me, view.World, f.X, f.Y, "se aparta del fuego");
+                return;
+            }
             foreach (Grenade g in view.Grenades)
             {
-                if (g.Side != me.Side) continue;
                 double d = Distance(me.X, me.Y, g.X, g.Y);
+                // De una granada enemiga solo se aparta si la ve caída a su lado, tras el tiempo de reaccionar.
+                bool theirs = g.Side != me.Side;
+                if (theirs && g.Shell)
+                {
+                    // Un proyectil de mortero enemigo solo se oye silbar al final de la caída.
+                    if (view.Tick < g.LandTick - WhistleTicks) continue;
+                }
+                else if (theirs && (view.Tick < g.LandTick + 10 || !view.World.LineOfSight(me.X, me.Y, g.X, g.Y))) continue;
                 // F03-032: margen de 2,5 m. Entre dos decisiones se recorre más de un metro: con 0,5 m de margen, quien
                 // avanzaba hacia la granada se metía en el radio antes de verla (seed 61 del Pueblo, brecha oeste).
-                if (d >= Grenade.Radius + DodgeMargin) continue;
+                if (d >= g.BlastRadius + DodgeMargin) continue;
                 double ux = d < 0.01 ? (me.Side == 0 ? -1.0 : 1.0) : (me.X - g.X) / d;
                 double uy = d < 0.01 ? 0.0 : (me.Y - g.Y) / d;
                 me.Intent.MoveX = ux;
                 me.Intent.MoveY = uy;
                 me.Intent.Run = true;
                 me.Intent.Crouch = false;
-                me.Mind.Reason = "se aparta de una granada de los suyos";
+                me.Mind.Reason = theirs ? "se aparta de una granada" : "se aparta de una granada de los suyos";
                 return;
             }
         }
@@ -816,7 +985,7 @@ namespace Frente.Core
             me.Mind.ScanTick = tick + 30;
         }
 
-        private static bool FindCover(Soldier me, World world, double threatX, double threatY, int tick)
+        private bool FindCover(Soldier me, World world, double threatX, double threatY, int tick)
         {
             BotMind mind = me.Mind;
             double mirror = me.Side == 0 ? 1.0 : -1.0;
@@ -838,7 +1007,7 @@ namespace Frente.Core
                     double y = world.CellY(cell);
                     int kind = world.CoverAgainst(x, y, threatX, threatY);
                     if (kind == 0) continue;
-                    double score = -Distance(me.X, me.Y, x, y) + (kind == 1 ? 3.0 : 0.0);
+                    double score = -Distance(me.X, me.Y, x, y) + (kind == 1 ? 3.0 : 0.0) - 4.0 * Crowd(me, x, y);
                     if (score > bestScore)
                     {
                         bestScore = score;
@@ -927,7 +1096,7 @@ namespace Frente.Core
                     int kind = world.CoverAgainst(x, y, know.X[danger[0]], know.Y[danger[0]]);
                     if (kind == 0) continue;
                     int open = dangers > 1 ? Exposed(world, know, x, y, dangers) : 0;
-                    double score = -fromSlot - 0.5 * Distance(me.X, me.Y, x, y) + (kind == 1 ? 2.0 : 0.0) - 4.0 * open - 1.5 * Taken(me, world, cell);
+                    double score = -fromSlot - 0.5 * Distance(me.X, me.Y, x, y) + (kind == 1 ? 2.0 : 0.0) - 4.0 * open - 1.5 * Taken(me, world, cell) - 3.0 * Crowd(me, x, y);
                     if (score > bestScore)
                     {
                         bestScore = score;

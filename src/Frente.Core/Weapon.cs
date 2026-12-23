@@ -53,6 +53,19 @@ namespace Frente.Core
         public int Mode = -1;
         /// <summary>Cadencia del jugador en automático, en disparos por minuto. 0: la del arma en ticks.</summary>
         public double Rpm;
+        /// <summary>Mortero: tiro curvo a un punto del mapa.</summary>
+        public bool Mortar;
+        /// <summary>Lanzallamas: cada disparo es un chorro corto y los cartuchos son combustible.</summary>
+        public bool Flame;
+        /// <summary>Ametralladora con trípode: solo dispara montada y dentro de su arco.</summary>
+        public bool Emplaced;
+        /// <summary>Cargadores de reserva propios; -1: los de la clase.</summary>
+        public int Spares = -1;
+
+        /// <summary>Hay que pararse y montarla para disparar.</summary>
+        public bool NeedsDeploy { get { return Mortar || Emplaced; } }
+        /// <summary>Solo la usa un jugador: la IA no sabe manejarla.</summary>
+        public bool PlayerOnly { get { return Mortar || Emplaced || Flame; } }
 
         public Weapon(string name, int rounds, int reloadTicks, int intervalTicks, double spread, double damageMin, double damageMax, double range)
         {
@@ -172,15 +185,38 @@ namespace Frente.Core
         public double Y;
         public int ThrowTick;
         public int LandTick;
+        /// <summary>Proyectil de mortero: cae de muy alto, estalla al tocar el suelo y alcanza más lejos.</summary>
+        public bool Shell;
 
-        public int ExplodeTick { get { return ThrowTick + FuseTicks; } }
+        public int ExplodeTick { get { return Shell ? LandTick : ThrowTick + FuseTicks; } }
 
         /// <summary>Daño a esa distancia, sin protección: pleno hasta el radio letal y cae hasta cero en el borde.</summary>
         public static double DamageAt(double distance)
         {
-            if (distance >= Radius) return 0.0;
-            if (distance <= LethalRadius) return MaxDamage;
-            return MaxDamage * (Radius - distance) / (Radius - LethalRadius);
+            return Falling(distance, LethalRadius, Radius, MaxDamage);
+        }
+
+        // Proyectil de mortero: el doble de radio que una granada de mano.
+        public const double ShellLethalRadius = 3.5;
+        public const double ShellRadius = 12.0;
+        public const double ShellMaxDamage = 170.0;
+        public const double ShellSuppressRadius = 24.0;
+
+        public double FullRadius { get { return Shell ? ShellLethalRadius : LethalRadius; } }
+        public double BlastRadius { get { return Shell ? ShellRadius : Radius; } }
+        public double ScareRadius { get { return Shell ? ShellSuppressRadius : SuppressRadius; } }
+
+        /// <summary>Daño de esta granada o proyectil a esa distancia, sin protección.</summary>
+        public double Damage(double distance)
+        {
+            return Shell ? Falling(distance, ShellLethalRadius, ShellRadius, ShellMaxDamage) : DamageAt(distance);
+        }
+
+        private static double Falling(double distance, double full, double edge, double most)
+        {
+            if (distance >= edge) return 0.0;
+            if (distance <= full) return most;
+            return most * (edge - distance) / (edge - full);
         }
 
         public void Sync(StateCodec c)
@@ -193,6 +229,7 @@ namespace Frente.Core
             Y = c.Real(Y);
             ThrowTick = c.Whole(ThrowTick);
             LandTick = c.Whole(LandTick);
+            if (c.FormatVersion >= 20) Shell = c.Flag(Shell);
         }
     }
 
@@ -271,6 +308,12 @@ namespace Frente.Core
             AddAlternative(side, 1, new Weapon("Fusil ametrallador lateral", 25, 90, 10, 0.032, 42.0, 90.0, 150.0)
                 .Handling(1.1, 0.4, 0.4, 0.85, 0.08).Falloff(90.0, 160.0, 0.85).Shown("arma_apoyo_lateral").Auto(450));
 
+            // Pesadas del Apoyo: solo disparan montadas y con ellas a cuestas se anda despacio.
+            AddAlternative(side, 1, new Weapon("Ametralladora con trípode", 100, 140, 3, 0.012, 45.0, 90.0, 150.0) { Emplaced = true, Spares = 3 }
+                .Handling(0.22, 0.14, 0.6, 0.97, 0.2).Falloff(100.0, 150.0, 0.85).Shown("ametralladora_pesada").Auto(550));
+            AddAlternative(side, 1, new Weapon("Mortero", 1, 60, 10, 0.0, Grenade.ShellMaxDamage, Grenade.ShellMaxDamage, Simulation.MortarMaxRange) { Mortar = true, Spares = 14 }
+                .Handling(0.0, 0.0, 0.0, 1.0, 0.2).Shown("mortero_ligero").Semi());
+
             // Asalto: tambor, tubular de cadencia alta y recortada de dos cañones.
             AddAlternative(side, Assault, new Weapon("Subfusil de tambor", 50, 100, 3, 0.06, 22.0, 36.0, 40.0)
                 .Handling(0.6, 0.4, 0.45, 0.85, 0.1).Falloff(25.0, 55.0, 0.65).Shown("subfusil_tambor").Auto(700));
@@ -290,6 +333,10 @@ namespace Frente.Core
                 .Handling(5.0, 0.8, 0.5, 0.3, 0.07).Falloff(8.0, 30.0, 0.3).Shown("escopeta_dos_canones").Semi().ForPlayer(4));
             AddAlternative(side, Engineer, new Weapon("Carabina de caballería", 5, 54, 28, 0.02, 38.0, 82.0, 100.0)
                 .Handling(3.2, 0.6, 0.65, 0.42, 0.09).Shown("carabina_caballeria").Semi());
+
+            // Lanzallamas: diez segundos de chorro por depósito, letal de cerca e inútil más allá de 18 m.
+            AddAlternative(side, Engineer, new Weapon("Lanzallamas", 100, 100, 2, 0.05, 7.0, 11.0, Simulation.FlameReach) { Flame = true, Spares = 2 }
+                .Handling(0.05, 0.08, 0.5, 1.0, 0.1).Falloff(8.0, 18.0, 0.5).Shown("lanzallamas").Auto(600));
 
             // Francotirador: tirador sin visor más rápido o el pesado de un solo tiro.
             AddAlternative(side, Sniper, new Weapon("Fusil de tirador", 5, 66, 30, 0.008, 55.0, 95.0, 150.0)

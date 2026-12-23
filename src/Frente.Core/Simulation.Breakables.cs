@@ -23,7 +23,7 @@ namespace Frente.Core
             {
                 Breakable b = World.Breakables[i];
                 if (b.Body.Open) continue;
-                double damage = Grenade.DamageAt(b.DistanceTo(g.X, g.Y)) * factor;
+                double damage = g.Damage(b.DistanceTo(g.X, g.Y)) * factor;
                 if (damage <= 0.0) continue;
                 int before = b.State;
                 b.Health = Math.Max(0.0, b.Health - damage);

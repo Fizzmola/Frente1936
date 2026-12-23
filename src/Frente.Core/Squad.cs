@@ -8,6 +8,8 @@ namespace Frente.Core
         public readonly int Index;
         public readonly int Side;
         public readonly Soldier[] Members;
+        /// <summary>Escuadras de su bando: se respetan los puestos. Las pone el mando; no es estado.</summary>
+        public Squad[] Allies = new Squad[0];
         private readonly int mirror;
         private const int SlotSteps = (int)(26.0 / World.CellSize) + 1;
         public int LeaderId;
@@ -184,14 +186,14 @@ namespace Frente.Core
             if (Regrouping)
             {
                 bool ready = AliveCount * 4 >= Members.Length * 3 && Gathered();
-                if (ready || !ReinforcementsLeft || tick - RegroupTick > 900)
+                if (ready || !ReinforcementsLeft || tick - RegroupTick > 400)
                 {
                     Regrouping = false;
                     Approach(world, tick);
                 }
                 return;
             }
-            if (!Coordinated && !Committed && ReinforcementsLeft && AliveCount * 2 <= Members.Length && Members.Length > 2 && tick - RegroupTick > 400)
+            if (!Coordinated && !Committed && ReinforcementsLeft && AliveCount * 3 <= Members.Length && Members.Length > 2 && tick - RegroupTick > 400)
             {
                 StartRegroup(world, tick);
                 return;
@@ -287,13 +289,18 @@ namespace Frente.Core
             return false;
         }
 
+        /// <summary>Lo más que retrocede una escuadra diezmada para reorganizarse, en metros.</summary>
+        public const double RegroupStep = 25.0;
+
         private void StartRegroup(World world, int tick)
         {
             Regrouping = true;
             RegroupTick = tick;
             RallyReached = false;
             double homeX = Side == 0 ? world.BaseX[0] + 14.0 : world.BaseX[1] - 14.0;
-            SetRally(world, world.Sectors[SectorIndex].X, world.Sectors[SectorIndex].Y, (CenterX + homeX) / 2.0, CenterY);
+            // Un salto atrás para rehacerse, no media vuelta hasta la base.
+            double back = Math.Max(-RegroupStep, Math.Min(RegroupStep, (homeX - CenterX) / 2.0));
+            SetRally(world, world.Sectors[SectorIndex].X, world.Sectors[SectorIndex].Y, CenterX + back, CenterY);
         }
 
         /// <summary>El mando pasa al superviviente con más experiencia.</summary>
@@ -342,8 +349,8 @@ namespace Frente.Core
             {
                 // Punto de reunión a un lado del objetivo: cada escuadra llega por un sitio distinto.
                 double side = (Index % 2 == 0) == Flanking ? 1.0 : -1.0;
-                double rx = target.X - dx / distance * 30.0 - dy / distance * side * 20.0;
-                double ry = target.Y - dy / distance * 30.0 + dx / distance * side * 20.0;
+                double rx = target.X - dx / distance * 30.0 - dy / distance * side * 28.0;
+                double ry = target.Y - dy / distance * 30.0 + dx / distance * side * 28.0;
                 SetRally(world, target.X, target.Y, rx, ry);
             }
         }
@@ -356,6 +363,30 @@ namespace Frente.Core
             AssignSlots(world, RallyX, RallyY, 13.0, 2, frontX, frontY, RallySlotX, RallySlotY);
         }
 
+        /// <summary>Metros que se procura dejar entre dos puestos de la misma escuadra: juntos, caen juntos.</summary>
+        public const double SlotSpacing = 4.5;
+
+        /// <summary>Lo cerca que cae un punto de los puestos que ya tienen otras escuadras en ese mismo sitio.</summary>
+        private double AlliedCrowd(double x, double y)
+        {
+            double crowd = 0.0;
+            foreach (Squad q in Allies)
+            {
+                if (q == this || q.AliveCount == 0 || q.SectorIndex < 0) continue;
+                bool gathering = !q.RallyReached || q.Following || q.Holding;
+                double[] qx = gathering ? q.RallySlotX : q.SlotX;
+                double[] qy = gathering ? q.RallySlotY : q.SlotY;
+                for (int k = 0; k < qx.Length; k++)
+                {
+                    double dx = qx[k] - x;
+                    double dy = qy[k] - y;
+                    double apart = dx * dx + dy * dy;
+                    if (apart < SlotSpacing * SlotSpacing) crowd += SlotSpacing - Math.Sqrt(apart);
+                }
+            }
+            return crowd;
+        }
+
         /// <summary>Reparte puestos alrededor de un punto, con preferencia por los que protegen del frente.</summary>
         private void AssignSlots(World world, double centerX, double centerY, double radius, int bestCover,
             double enemyX, double enemyY, double[] slotX, double[] slotY)
@@ -364,6 +395,7 @@ namespace Frente.Core
             // Las casillas útiles y su cobertura son las mismas para todos: se calculan una vez.
             int[] cells = new int[SlotSteps * SlotSteps];
             bool[] protects = new bool[cells.Length];
+            double[] busy = new double[cells.Length];
             int usable = 0;
             for (int row = 0; row < SlotSteps; row++)
             {
@@ -378,6 +410,7 @@ namespace Frente.Core
                     double ry = y - centerY;
                     if (!world.IsFree(cell) || rx * rx + ry * ry > radius * radius) continue;
                     cells[usable] = cell;
+                    busy[usable] = AlliedCrowd(x, y);
                     protects[usable] = world.IsCoverCell(cell) && world.CoverAgainst(x, y, enemyX, enemyY) >= bestCover;
                     usable++;
                 }
@@ -385,7 +418,7 @@ namespace Frente.Core
             for (int m = 0; m < Members.Length; m++)
             {
                 // Los miembros se abren en abanico alrededor del centro.
-                double spread = (m - (Members.Length - 1) / 2.0) * 4.5 + (Index % 3 - 1) * 3.0;
+                double spread = (m - (Members.Length - 1) / 2.0) * 4.5 + (Index % 3 - 1) * 6.0;
                 double fx = enemyX - centerX;
                 double fy = enemyY - centerY;
                 double f = Math.Max(0.01, Math.Sqrt(fx * fx + fy * fy));
@@ -397,14 +430,19 @@ namespace Frente.Core
                 {
                     int cell = cells[i];
                     bool used = false;
+                    double crowd = 0.0;
                     for (int k = 0; k < m; k++)
                     {
                         if (taken[k] == cell) used = true;
+                        double kx = world.CellX(taken[k]) - world.CellX(cell);
+                        double ky = world.CellY(taken[k]) - world.CellY(cell);
+                        double apart = Math.Sqrt(kx * kx + ky * ky);
+                        if (apart < SlotSpacing) crowd += SlotSpacing - apart;
                     }
                     if (used) continue;
                     double ddx = world.CellX(cell) - wantX;
                     double ddy = world.CellY(cell) - wantY;
-                    double score = -Math.Sqrt(ddx * ddx + ddy * ddy);
+                    double score = -Math.Sqrt(ddx * ddx + ddy * ddy) - 4.0 * crowd - 3.0 * busy[i];
                     if (protects[i]) score += bestCover == 1 ? 6.0 : 14.0;
                     // Mejor una fachada o una esquina que el centro de la calle.
                     if (world.IsStreet(cell)) score -= 4.0;

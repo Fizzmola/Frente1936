@@ -43,7 +43,67 @@ namespace Frente.Game
         /// <summary>F03-031: mapa táctico abierto. Como el despliegue: ratón libre, el soldado se queda quieto y la batalla sigue.</summary>
         public bool MapOpen { get; private set; }
         /// <summary>Despliegue o mapa abiertos: el soldado no se mueve, ni dispara ni gira.</summary>
-        public bool Busy { get { return Deploying || MapOpen; } }
+        public bool Busy { get { return Deploying || MapOpen || FireMapOpen; } }
+
+        /// <summary>Mapa de tiro del mortero abierto. Solo con el mortero montado; al desmontarlo se cierra.</summary>
+        public bool FireMapOpen { get; private set; }
+        private bool mountLatched;
+        private float fireMapSince;
+        /// <summary>El clic que abre el mapa llega también a la interfaz: no debe disparar.</summary>
+        public bool FireMapListening { get { return FireMapOpen && Time.unscaledTime - fireMapSince > 0.2f; } }
+        // Proyectil pedido en el mapa: si el mortero está cargando, sale en cuanto pueda.
+        private bool shellQueued;
+        private double shellX, shellY;
+
+        public void OpenFireMap(bool open)
+        {
+            FireMapOpen = open;
+            if (open)
+            {
+                fireMapSince = Time.unscaledTime;
+                Deploying = false;
+                MapOpen = false;
+            }
+            SetCursor(!open && Controlling());
+        }
+
+        public void ToggleMount() { mountLatched = true; }
+
+        public void FireMortarAt(double x, double y)
+        {
+            shellQueued = true;
+            shellX = x;
+            shellY = y;
+        }
+
+        public bool QueuedShell(out double x, out double y)
+        {
+            x = shellX;
+            y = shellY;
+            return shellQueued;
+        }
+
+        /// <summary>Tecla de montar y clic con un arma pesada en las manos: monta, abre el mapa o explica qué falta.</summary>
+        private void Heavy(Soldier me, bool captured)
+        {
+            if (!Simulation.CarriesHeavy(me))
+            {
+                if (Keys.Down(Act.Mount)) session.Say("Solo se montan la ametralladora con trípode y el mortero (clase Apoyo)");
+                return;
+            }
+            bool ready = session.Sim.GunReady(me);
+            if (Keys.Down(Act.Mount))
+            {
+                string problem = Simulation.Planted(me) ? "" : session.Sim.DeployProblem(me);
+                if (problem == "") mountLatched = true;
+                else session.Say("Para montar el arma: " + problem);
+            }
+            else if (captured && Gadget == 0 && me.Slot == 0 && Input.GetMouseButtonDown(0))
+            {
+                if (ready && me.Primary.Mortar) OpenFireMap(true);
+                else if (!Simulation.Planted(me)) session.Say("Así no se puede disparar: pulsa " + Keys.Name(Act.Mount) + " para montar el arma");
+            }
+        }
 
         /// <summary>Ranura de equipo elegida con 3 o 4 (0: el arma). Con una herramienta en la mano, el clic izquierdo la usa.</summary>
         public int Gadget { get; private set; }
@@ -96,14 +156,22 @@ namespace Frente.Game
         public void OpenDeployment(bool open)
         {
             Deploying = open;
-            if (open) MapOpen = false;
+            if (open)
+            {
+                MapOpen = false;
+                FireMapOpen = false;
+            }
             SetCursor(!open && Controlling());
         }
 
         public void OpenMap(bool open)
         {
             MapOpen = open;
-            if (open) Deploying = false;
+            if (open)
+            {
+                Deploying = false;
+                FireMapOpen = false;
+            }
             SetCursor(!open && Controlling());
         }
 
@@ -120,6 +188,9 @@ namespace Frente.Game
         {
             Deploying = false;
             MapOpen = false;
+            FireMapOpen = false;
+            mountLatched = false;
+            shellQueued = false;
             crouched = false;
             prone = false;
             fireLatched = false;
@@ -159,6 +230,7 @@ namespace Frente.Game
             {
                 if (Deploying) OpenDeployment(false);
                 else if (MapOpen) OpenMap(false);
+                else if (FireMapOpen) OpenFireMap(false);
                 else
                 {
                     session.Paused = !session.Paused;
@@ -180,6 +252,13 @@ namespace Frente.Game
             if (Keys.Down(Act.TacticalMap)) OpenMap(!MapOpen);
             if (MapOpen && Controlling()) GiveOrders();
             Mark();
+            if (FireMapOpen)
+            {
+                // Desmontar, caer o cambiar de soldado cierra el mapa de tiro.
+                Soldier gunner = Controlling() ? session.Sim.Soldiers[session.Seat.SoldierId] : null;
+                if (gunner == null || !gunner.Alive || !Simulation.CarriesHeavy(gunner) || !session.Sim.GunReady(gunner)) OpenFireMap(false);
+                else if (Keys.Down(Act.Mount)) mountLatched = true;
+            }
             if (Busy) return;
             bool captured = Cursor.lockState == CursorLockMode.Locked;
             Soldier me = Controlling() ? session.Sim.Soldiers[session.Seat.SoldierId] : null;
@@ -198,6 +277,13 @@ namespace Frente.Game
             if (Keys.Down(Act.Grenade)) throwLatched = true;
             if (Keys.Down(Act.Use)) useLatched = true;
             if (me != null) Slots(me, captured);
+            if (me != null && !riding) Heavy(me, captured);
+            if (me != null && Simulation.Planted(me))
+            {
+                // Montada, el arma manda la postura: de rodillas detrás de ella.
+                prone = false;
+                crouched = false;
+            }
             if (!riding)
             {
                 // C alterna; Ctrl izq. agacha mientras se mantiene (se suma en SubmitIntent).
@@ -399,7 +485,13 @@ namespace Frente.Game
             jumpLatched = false;
             bool placeNow = placeLatched;
             placeLatched = false;
-            if (!Controlling()) return;
+            bool mountNow = mountLatched;
+            mountLatched = false;
+            if (!Controlling())
+            {
+                shellQueued = false;
+                return;
+            }
             bool captured = Cursor.lockState == CursorLockMode.Locked;
             Quaternion heading = Quaternion.Euler(0f, rig.Yaw, 0f);
             Vector3 look = heading * Vector3.forward;
@@ -493,6 +585,22 @@ namespace Frente.Game
             }
             intent.Fire = !Busy && !riding && !rig.BinocularsActive && Gadget == 0
                 && (fire || (captured && mine.Weapon.Automatic() && !SemiAuto && Input.GetMouseButton(0)));
+            intent.Deploy = mountNow && !riding;
+            intent.HasTarget = false;
+            if (Simulation.CarriesHeavy(mine) && mine.Slot == 0)
+            {
+                if (mine.Primary.Mortar) intent.Fire = false;
+                if (mountNow || !session.Sim.GunReady(mine)) shellQueued = false;
+                else if (shellQueued && mine.Rounds > 0 && mine.ReloadUntil == 0 && session.Sim.Tick >= mine.NextShotTick)
+                {
+                    shellQueued = false;
+                    intent.HasTarget = true;
+                    intent.TargetX = shellX;
+                    intent.TargetY = shellY;
+                    intent.Fire = true;
+                }
+            }
+            else shellQueued = false;
             session.Sim.Submit(GameSession.PlayerId, session.Seat.SoldierId, intent);
         }
     }

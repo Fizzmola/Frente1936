@@ -352,13 +352,14 @@ namespace Frente.Game
                 if (!waiting) Fighter();
                 if (Keys.Held(Act.Scoreboard) && !input.Busy && session.Seat != null) Scoreboard();
                 if (!waiting) ControlsHelp();
-                if (full && !input.MapOpen) Map();
+                if (full && !input.MapOpen && !input.FireMapOpen) Map();
                 News();
                 Capture();
                 if (session.Sim.Finished) Results();
                 else if (session.Paused) Pause();
                 else if (waiting || (input.Deploying && session.Seat != null)) Deployment(false);
                 else if (input.MapOpen) TacticalMap();
+                else if (input.FireMapOpen && input.Controlling()) MortarMap();
                 else if (session.Seat == null) SpectatorHelp();
             }
             if (Time.unscaledTime < messageUntil && !string.IsNullOrEmpty(shownMessage))
@@ -733,6 +734,7 @@ namespace Frente.Game
                     me.BandageProgress / (float)duration, Look.Gold);
             }
             if (mine) TruckPrompt(sim, me, height - LeftStack + 110f, width);
+            if (mine && onFoot && me.Alive && !input.Busy) SupportPrompt(sim, me);
             if (mine && onFoot && patient == null && me.Alive && me.Health < 60.0 && me.Bandages <= 0)
             {
                 Rect none = new Rect(24f, height - LeftStack - 40f, 300f, 34f);
@@ -766,6 +768,7 @@ namespace Frente.Game
                 Look.Image(new Rect(right - 250f, ay - 6f, 250f, 40f), Look.WeaponIcon(me.Weapon.Name), new Color(1f, 1f, 1f, 0.6f));
                 string weaponLabel = me.Weapon.Name.ToUpper();
                 string fire = me.Weapon.Automatic() ? (input.SemiAuto ? "TIRO A TIRO" : "RÁFAGA") : me.Weapon.Pellets > 1 ? "POSTAS" : "TIRO A TIRO";
+                fire = SupportMode(me.Weapon) ?? fire;
                 if (input.Gadget != 0) { weaponLabel = PlayerInput.GadgetName(session.Sim, me, input.Gadget).ToUpper(); fire = "EN LA MANO"; }
                 Look.Text(new Rect(right - 360f, ay + 36f, 360f, 20f), weaponLabel + "   <color=#FFFFFF80>" + fire + "</color>", Look.RightMid(Look.Label), Look.Paper);
                 // Revisión 5: la reserva del arma larga. La pistola no gasta reserva.
@@ -1037,6 +1040,7 @@ namespace Frente.Game
                 left.Add(new[] { "CLIC IZQ.", "Disparar · usar equipo" });
                 left.Add(new[] { Keys.Name(Act.Reload), "Recargar" });
                 left.Add(new[] { Keys.Name(Act.FireMode), "Modo de disparo" });
+                if (Simulation.CarriesHeavy(me)) left.Add(new[] { Keys.Name(Act.Mount), "Montar o desmontar el arma" });
                 right.Add(new[] { Keys.Name(Act.Primary) + (me.HasSidearm ? " " + Keys.Name(Act.Sidearm) : ""), me.HasSidearm ? "Arma principal · pistola" : "Arma principal" });
                 for (int t = 1; t <= 3; t++)
                 {
@@ -1375,10 +1379,10 @@ namespace Frente.Game
         private static readonly string[] ClassSpecial =
         {
             "Más cargadores de reserva que nadie y una granada de mano",
-            "Caja de munición (ranura 4): cargadores, vendas y granadas; rehace barricadas",
+            "Caja de munición (4) y barricadas. Con ‹ › eliges mortero o ametralladora con trípode",
             "Dos granadas; el subfusil manda a menos de 40 m",
             "Cura a otros; la jeringuilla reanima salvo tiro en la cabeza",
-            "Sacos terreros, rehace muros y una granada de mano",
+            "Sacos terreros, rehace muros y una granada. Con ‹ › eliges el lanzallamas",
             "Visor, prismáticos (4) y pistola; un tiro a la cabeza no deja reanimar",
             "Órdenes con Q mantenida o el mapa (M); prismáticos (4) y pistola",
         };
@@ -1432,7 +1436,7 @@ namespace Frente.Game
                 Look.Text(new Rect(sx, y, sw, 16f), names[i], Look.Tiny, Look.PaperDim);
                 Look.Pips(new Rect(sx, y + 17f, sw, 5f), Mathf.RoundToInt(stats[i] * 10f), 10, Look.Paper);
             }
-            Look.Text(new Rect(sx, c1.y + 4f, sw, 18f), primary.Rounds + " + " + Simulation.SpareMagazines(kind) + "×" + primary.Rounds, Look.RightMid(Look.Tiny), Look.PaperDim);
+            Look.Text(new Rect(sx, c1.y + 4f, sw, 18f), primary.Rounds + " + " + Simulation.SparesFor(primary, kind) + "×" + primary.Rounds, Look.RightMid(Look.Tiny), Look.PaperDim);
 
             // Pistola.
             Rect c2 = new Rect(c1.xMax + gap, r.y, w2, r.height);
@@ -1479,7 +1483,9 @@ namespace Frente.Game
         /// </summary>
         private static Texture2D WeaponPicture(Weapon w)
         {
-            Texture2D t = Look.Icon("ArmasColor/" + IconKey(w.Name));
+            // La ametralladora con trípode usa la imagen de la de cinta; el mortero y el lanzallamas aún no tienen la suya.
+            Texture2D t = Look.Icon("ArmasColor/" + (w.Emplaced ? "ametralladora_de_cinta" : IconKey(w.Name)));
+            if (t == null && (w.Mortar || w.Flame)) return Look.WeaponIcon(w.Name);
             if (t != null || string.IsNullOrEmpty(w.Model)) return t ?? Look.WeaponIcon(w.Name);
             int m = Gunsmith.Closest(w.Model);
             string family = m == Gunsmith.Degtyarev || m == Gunsmith.Zb26 ? "fusil_ametrallador"

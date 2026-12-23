@@ -12,8 +12,9 @@ namespace Frente.Core
         /// <summary>
         /// 4: intención y progreso del vendaje. 17: pendiente de la mira. 18 (P6-06): la huella cubre también
         /// el escenario y no se admiten datos sobrantes tras el estado; el estado no cambia.
+        /// 20: carril de avance de la IA, armas de apoyo desplegables, proyectiles de mortero y fuego.
         /// </summary>
-        public const int Version = 19;
+        public const int Version = 20;
         /// <summary>La más antigua que se sigue cargando.</summary>
         public const int OldestVersion = 3;
         public readonly int FormatVersion;

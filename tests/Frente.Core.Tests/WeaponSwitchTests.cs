@@ -123,7 +123,7 @@ namespace Frente.Core.Tests
                     for (int v = 0; v < a.LongCount(side, kind); v++)
                     {
                         Weapon w = a.Long(side, kind, v);
-                        bool burst = w.Name.Contains("ametrallador") || w.Name.Contains("Ametrallador") || w.Name.Contains("Subfusil");
+                        bool burst = w.Name.Contains("ametrallador") || w.Name.Contains("Ametrallador") || w.Name.Contains("Subfusil") || w.Flame;
                         Assert.True(w.Mode >= 0, w.Name + " sin modo de disparo");
                         Assert.Equal(burst, w.Automatic());
                         if (burst)
