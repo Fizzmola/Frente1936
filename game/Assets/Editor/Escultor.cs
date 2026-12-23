@@ -30,6 +30,12 @@ namespace Frente.Editor
                 Tri(a, c, d, sub, centro);
             }
 
+            /// <summary>Triángulo en el orden dado: en la nariz y los labios la cara mira tan abajo que el centro engaña.</summary>
+            public void Fijo(int a, int b, int c, int sub)
+            {
+                if (a != b && b != c && a != c) Caras.Add(new MallaFina.Cara { A = a, B = b, C = c, Sub = sub });
+            }
+
             public void Tri(int a, int b, int c, int sub, Vector3 centro)
             {
                 if (a == b || b == c || a == c) return;
@@ -57,7 +63,7 @@ namespace Frente.Editor
         public static Pieza Cabeza(int tipo, int piel, int pelo)
         {
             Pieza p = new Pieza();
-            const int lon = 56, lat = 48;
+            const int lon = 96, lat = 84;
             float[] angulo = new float[lon], altura = new float[lat + 1];
             // Más puntos delante y entre la ceja y la barbilla, que es donde se mira.
             for (int i = 0; i < lon; i++)
@@ -87,7 +93,9 @@ namespace Frente.Editor
                 {
                     int k = (i + 1) % lon;
                     float m = (capa[j, i] + capa[j + 1, i] + capa[j, k] + capa[j + 1, k]) / 4f;
-                    p.Cuadro(id[j, i], id[j, k], id[j + 1, k], id[j + 1, i], m > 0.5f ? pelo : piel, Vector3.zero);
+                    int sub = m > 0.5f ? pelo : piel;
+                    p.Fijo(id[j, i], id[j + 1, k], id[j, k], sub);
+                    p.Fijo(id[j, i], id[j + 1, i], id[j + 1, k], sub);
                 }
             for (int lado = -1; lado <= 1; lado += 2)
             {
@@ -167,9 +175,12 @@ namespace Frente.Editor
         private static float Pintura(Vector3 q, int tipo)
         {
             float ax = Mathf.Abs(q.x), f = -q.y;
-            if (f > 0.05f && G(ax, q.z, 0f, -0.0565f, 0.023f, 0.0078f) > 0.4f) return 0.75f;
-            bool mandibula = f > 0.005f && q.z < -0.036f - 0.25f * Mathf.Max(0f, 0.05f - ax) * (ax > 0.024f ? 1f : 0f);
-            return mandibula ? 0.9f : 1f;
+            // Labio de arriba con su arco en el centro; el de abajo, más lleno y más corto.
+            float fino = 1f - Mathf.Clamp01(ax / 0.0225f), sube = -0.0565f + 0.0068f * Mathf.Pow(fino, 0.55f) - 0.0016f * G(ax, 0f, 0f, 0f, 0.0035f, 1f), baja = -0.0565f - 0.0092f * Mathf.Pow(Mathf.Clamp01(1f - ax / 0.019f), 0.6f);
+            if (f > 0.05f && q.z < sube && q.z > baja) return 0.75f;
+            // La barba empieza poco a poco en la mejilla y se corta alrededor de la boca.
+            float raya = -0.03f - 0.42f * Mathf.Max(0f, 0.046f - ax) * Suave(0.012f, 0.03f, ax);
+            return Mathf.Lerp(1f, 0.9f, Suave(0.004f, 0.022f, f) * Suave(raya, raya - 0.018f, q.z));
         }
 
         private static void Ojo(Pieza p, int lado, int piel)
@@ -177,7 +188,7 @@ namespace Frente.Editor
             Vector3 c = new Vector3(lado * 0.031f, -0.0645f, 0.0025f);
             float[] anillo = { 0f, 13f, 24f, 29f, 52f, 88f };
             float[] pinta = { 0f, 0f, 0.12f, 0.5f, 0.5f, 0.5f };
-            const int n = 14;
+            const int n = 24;
             int[] antes = null;
             for (int j = 0; j < anillo.Length; j++)
             {

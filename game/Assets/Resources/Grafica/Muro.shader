@@ -15,6 +15,9 @@ Shader "Frente1936/Muro"
         _Mojado ("Musgo y salpicaduras", Float) = 1
         _Aren ("Tono sobrio de Arén", Float) = 0
         _Detalle ("Grano de cerca", Float) = 0
+        _Pelado ("Revoco caído al pie", Float) = 0
+        _Bajo ("Piedra bajo el revoco", 2D) = "white" {}
+        _BajoN ("Relieve de esa piedra", 2D) = "bump" {}
     }
     SubShader
     {
@@ -25,8 +28,8 @@ Shader "Frente1936/Muro"
         #pragma target 3.0
         #pragma multi_compile_local _ BORDE
         #include "Luz.cginc"
-        sampler2D _MainTex, _Normales, _Mapas, _Ruido;
-        half _Relieve, _Fondo, _Manchas, _Aspereza, _Liso, _Mojado, _Aren, _Detalle;
+        sampler2D _MainTex, _Normales, _Mapas, _Ruido, _Bajo, _BajoN;
+        half _Relieve, _Fondo, _Manchas, _Aspereza, _Liso, _Mojado, _Aren, _Detalle, _Pelado;
         struct Input
         {
             float2 uv_MainTex;
@@ -110,6 +113,21 @@ Shader "Frente1936/Muro"
             // Manchas grandes que rompen la repetición y churretes en los muros.
             half mancha = lerp(1.0, 0.66 + grande * 0.42 + medio * 0.26, _Manchas) * lerp(1.0, 0.78 + chorro * 0.44, pared * _Manchas);
             half3 tinte = aLineal(saturate(i.color.rgb * 0.8)) * 1.6;
+            if (_Pelado > 0.5)
+            {
+                // El revoco salta al pie, donde sube la humedad, y deja ver la mampostería.
+                float2 q = uv * 4.0;
+                half roto = tex2D(_Ruido, q / 0.83).g * 0.6 + tex2D(_Ruido, q / 0.21).r * 0.4;
+                half falta = tex2D(_Ruido, q / 21.0).r * 2.4 - 0.62 - i.muro.x * 0.85 + (tex2D(_Ruido, q / 5.3).g - 0.5) * 2.6 + (roto - 0.5) * 1.5;
+                half cae = saturate(falta / 0.05) * pared;
+                float2 ub = uv * 0.8;
+                half3 nb = tex2Dgrad(_BajoN, ub, dx * 0.8, dy * 0.8).rgb * 2.0 - 1.0;
+                // Canto roto del revoco: claro por fuera y con sombra hacia dentro.
+                t *= 1.0 + 0.1 * saturate(1.0 + falta / 0.05) * (1.0 - cae);
+                t = lerp(t, aLineal(tex2Dgrad(_Bajo, ub, dx * 0.8, dy * 0.8).rgb) * (0.55 + 0.45 * saturate(falta / 0.16)), cae);
+                tinte = lerp(tinte, half3(1.0, 0.96, 0.9), cae);
+                n = normalize(lerp(n, nb, cae));
+            }
             half3 color = t * tinte * mancha;
             // Arén: la piedra oscura se aclara sin tocar la clara, los colores vivos se apagan y cada paño vira un poco.
             half gris = dot(color, half3(0.3, 0.59, 0.11));

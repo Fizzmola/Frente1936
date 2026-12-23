@@ -77,6 +77,21 @@ namespace Frente.Editor
             bool cabeza = nombre.Contains("Cabeza"), manos = nombre.EndsWith("_Piel"), botas = nombre.EndsWith("_Botas");
             // De la piel del modelo se conserva el cuello; las manos son nuevas.
             if (manos) caras.RemoveAll(c => Mathf.Abs(puntos[c.A].x) > 0.3f);
+            if (manos && afinar)
+            {
+                // El cuello se abre hacia los hombros y se marca por los lados, en vez de ser un tubo recto.
+                float abajo = float.MaxValue, arriba = float.MinValue;
+                foreach (Cara c in caras) { abajo = Mathf.Min(abajo, puntos[c.A].z); arriba = Mathf.Max(arriba, puntos[c.A].z); }
+                HashSet<int> hechos = new HashSet<int>();
+                foreach (Cara c in caras)
+                    for (int k = 0; k < 3; k++)
+                    {
+                        int i = Esquina(c, k);
+                        if (!hechos.Add(i)) continue;
+                        float bajo = 1f - Mathf.Clamp01((puntos[i].z - abajo) / Mathf.Max(1e-6f, (arriba - abajo) * 0.8f));
+                        puntos[i] = new Vector3(puntos[i].x * (0.93f + 0.32f * bajo * bajo), puntos[i].y * (0.96f + 0.1f * bajo * bajo), puntos[i].z);
+                    }
+            }
             if (afinar && !cabeza && !botas) caras = Partir(puntos, pesos, conPesos, caras, corte, nombre.EndsWith("_Prenda") ? 0.55f : 1f, (nombre.Length > 0 ? 0.012f : 0.0016f) / escala);
             if (afinar && (nombre.EndsWith("_Prenda") || nombre.EndsWith("_Pantalon")))
             {
@@ -181,7 +196,8 @@ namespace Frente.Editor
             for (int i = 0; i < n.Length; i++) puntos[i] += n[i].normalized * cuanto;
         }
 
-        private static Vector3 NormalDe(List<Vector3> p, Cara c) { return Vector3.Cross(p[c.B] - p[c.A], p[c.C] - p[c.A]).normalized; }
+        /// <summary>En milímetros: con triángulos de cara o de dedo, en metros, Unity daba la normal por nula y salían manchas sin luz.</summary>
+        private static Vector3 NormalDe(List<Vector3> p, Cara c) { return Vector3.Cross((p[c.B] - p[c.A]) * 1000f, (p[c.C] - p[c.A]) * 1000f).normalized; }
 
         private static long Clave(int a, int b) { return a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a; }
 

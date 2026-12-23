@@ -106,8 +106,8 @@ namespace Frente.Game
                     c = Color.Lerp(c, new Color(gris * 1.05f, gris, gris * 0.88f), 0.2f) * 0.95f;
                     c.a = 1f;
                     m.color = c;
-                    Pon(m, 0.05f, 0.5f, 0.5f, 0.85f, 0.3f, 0.1f, 0.9f, 0f, 0.35f, Color.Lerp(c, new Color(0.75f, 0.7f, 0.6f), 0.3f), 1f);
-                    m.SetFloat("_Pelusa", 1.4f);
+                    Pon(m, 0.05f, 0.5f, 0.5f, 0.95f, 0.3f, 0.2f, 0.9f, 0f, 0.2f, Color.Lerp(c, new Color(0.75f, 0.7f, 0.6f), 0.25f), 1f);
+                    m.SetFloat("_Pelusa", 0.7f);
                     break;
                 case Materia.Cuero:
                     Pon(m, 0.05f, 0.35f, 0.7f, 0.25f, 0.3f, 0.45f, 0.52f, 0f, 0.7f, Color.Lerp(c, new Color(0.62f, 0.43f, 0.27f), 0.6f), 0.8f);
@@ -166,7 +166,7 @@ namespace Frente.Game
             {
                 case Materia.Tela:
                     // Sarga: hilos en diagonal, cada uno con su grosor. 48 hilos en 5 cm.
-                    return finos[i] = Textura("Sarga", 256, 1.4f, (x, y) =>
+                    return finos[i] = Textura("Sarga", 512, 2.6f, (x, y) =>
                     {
                         float a = x * 48f, b = y * 48f;
                         float diagonal = Mathf.Repeat((Mathf.Floor(a) + Mathf.Floor(b)) / 4f, 1f) < 0.5f ? 1f : 0f;
@@ -174,7 +174,7 @@ namespace Frente.Game
                         return hilo * 0.55f + diagonal * 0.2f + Ruido(x, y, 24, 3) * 0.25f;
                     });
                 case Materia.Cuero:
-                    return finos[i] = Textura("Cuero", 256, 2f, (x, y) => Mathf.Clamp01(Celdas(x, y, 22) * 1.5f) * 0.75f + Ruido(x, y, 32, 2) * 0.25f);
+                    return finos[i] = Textura("Cuero", 512, 3.6f, (x, y) => Mathf.Clamp01(Celdas(x, y, 22) * 1.5f) * 0.75f + Ruido(x, y, 32, 2) * 0.25f);
                 case Materia.Metal:
                 case Materia.Pintura:
                     // Rayas finas a lo largo y picado.
@@ -185,7 +185,7 @@ namespace Frente.Game
                 case Materia.Pelo:
                     return finos[i] = Textura("Pelo", 128, 2f, (x, y) => Vetas(x, y, 4, 40));
                 default:
-                    return finos[i] = Textura("Poros", 256, 1.4f, (x, y) => Mathf.Clamp01(Celdas(x, y, 40) * 2f) * 0.7f + Ruido(x, y, 16, 3) * 0.3f);
+                    return finos[i] = Textura("Poros", 512, 2.6f, (x, y) => Mathf.Clamp01(Celdas(x, y, 40) * 2f) * 0.7f + Ruido(x, y, 16, 3) * 0.3f);
             }
         }
 
@@ -194,13 +194,13 @@ namespace Frente.Game
             int i = (int)t;
             if (grandes[i] != null) return grandes[i];
             if (t == Materia.Tela)
-                // Arrugas a través de la manga y de la pernera: crestas finas que nacen y mueren, con el valle ancho entre dos.
-                return grandes[i] = Textura("Pliegues", 512, 7f, (x, y) =>
+                // Arrugas a través de la manga y de la pernera: lomos redondos que nacen y mueren.
+                return grandes[i] = Textura("Pliegues", 512, 15f, (x, y) =>
                 {
                     float tuerce = (Ruido(x, y, 2, 3) - 0.5f) * 0.42f, u = x + tuerce, v = y + (Ruido(y, x, 3, 2) - 0.5f) * 0.16f;
-                    float a = 1f - Mathf.Abs(Malla(u * 7f, v * 2f, 7, 2) * 2f - 1f), b = 1f - Mathf.Abs(Malla(u * 13f + 0.37f, v * 3f, 13, 3) * 2f - 1f);
+                    float a = Mathf.SmoothStep(0f, 1f, Malla(u * 7f, v * 2f, 7, 2)), b = Mathf.SmoothStep(0f, 1f, Malla(u * 13f + 0.37f, v * 3f, 13, 3));
                     float donde = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Ruido(x, y, 3, 2) * 2.4f - 0.7f));
-                    return Mathf.Pow(a, 2.6f) * 0.5f + Mathf.Pow(b, 3f) * 0.32f * donde + Ruido(x, y, 6, 4) * 0.18f;
+                    return Mathf.Pow(a, 1.5f) * 0.5f + Mathf.Pow(b, 1.7f) * 0.32f * donde + Ruido(x, y, 6, 4) * 0.18f;
                 });
             if (t == Materia.Madera)
                 // Aguas de la madera: anillos estirados a lo largo de la culata.

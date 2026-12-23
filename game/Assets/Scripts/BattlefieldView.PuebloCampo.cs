@@ -350,6 +350,7 @@ namespace Frente.Game
             if (hojasInstancia == null)
             {
                 hojasInstancia = Planta3D("hojas", 0.07f, 0f);
+                hojasInstancia.SetVector("_Granate", Ciruelos());
                 hierbaInstancia = Planta3D("hierba", 0.06f, PraderaRadio);
                 troncoInstancia = new Material(PuebloMaterial(18)) { enableInstancing = true };
             }
