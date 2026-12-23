@@ -27,6 +27,33 @@ namespace Frente.Game
         /// <summary>Cuña: un lado alto y otro a ras, para terraplenes y escombros.</summary>
         public static Mesh Wedge { get { if (wedge == null) wedge = MakeWedge(); return wedge; } }
 
+        private static readonly Mesh[] chunks = new Mesh[5];
+
+        /// <summary>Cascote de muro: bloque de seis caras con las esquinas movidas, cinco formas distintas.</summary>
+        public static Mesh Chunk(int index)
+        {
+            index = (index & 0x7fffffff) % chunks.Length;
+            if (chunks[index] != null) return chunks[index];
+            System.Random r = new System.Random(4100 + index);
+            Vector3[] p = new Vector3[8];
+            for (int i = 0; i < 8; i++)
+            {
+                // Cada esquina se queda en su octante: las caras no se cruzan.
+                p[i] = new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f);
+                p[i] = new Vector3(p[i].x * (0.22f + 0.28f * (float)r.NextDouble()), p[i].y * (0.22f + 0.28f * (float)r.NextDouble()), p[i].z * (0.22f + 0.28f * (float)r.NextDouble()));
+            }
+            int[] faces = { 0, 2, 3, 1, 4, 5, 7, 6, 0, 1, 5, 4, 2, 6, 7, 3, 0, 4, 6, 2, 1, 3, 7, 5 };
+            List<Vector3> corners = new List<Vector3>();
+            for (int f = 0; f < 24; f += 4)
+            {
+                Vector3 a = p[faces[f]], b = p[faces[f + 1]], c = p[faces[f + 2]], d = p[faces[f + 3]];
+                corners.Add(a); corners.Add(b); corners.Add(c);
+                corners.Add(a); corners.Add(c); corners.Add(d);
+            }
+            chunks[index] = Faceted("Cascote " + index, corners);
+            return chunks[index];
+        }
+
         /// <summary>Malla con un vértice por esquina de cada triángulo: caras planas, aspecto facetado.</summary>
         public static Mesh Faceted(string name, List<Vector3> corners)
         {

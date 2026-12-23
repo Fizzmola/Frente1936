@@ -224,7 +224,39 @@ namespace Frente.Game
                 Puff(at, k % 2 == 0 ? dust : pale, big * 0.6f, big * 2.4f, 1.8f, new Vector3(Rand(-0.2f, 0.2f), Rand(0.15f, 0.45f), Rand(-0.2f, 0.2f)));
             }
             if (e.Type == GameEvent.StructureChanged) Chips(v.Center + Vector3.up * 1.2f, v.Source.Wall ? 14 : 10, 4.5f, 0.08f, v.Source.Wall ? 0.35f : 0.8f, 5f);
+            if (e.Type == GameEvent.StructureChanged && v.Source.Body != null) Masonry(v);
             Show(v);
+        }
+
+        /// <summary>
+        /// Cascotes que saltan a los dos lados del muro, ruedan y quedan un rato en el suelo. Solo imagen: no estorban
+        /// el paso ni la vista. Según el ajuste de partículas salen 0, 6, 12 o 18.
+        /// </summary>
+        private void Masonry(BreakableView v)
+        {
+            Obstacle body = v.Source.Body;
+            float sx = (float)(body.X1 - body.X0), sz = (float)(body.Y1 - body.Y0);
+            if (!v.Source.Wall && Mathf.Min(sx, sz) < 0.6f) return;
+            bool along = sx >= sz;
+            float top = v.Source.Wall ? 2.2f : 0.9f;
+            int count = Prefs.Particles * 6;
+            for (int k = 0; k < count && effects.Count < 280; k++)
+            {
+                float side = k % 2 == 0 ? 1f : -1f;
+                Vector3 length = along ? Vector3.right : Vector3.forward, away = (along ? Vector3.forward : Vector3.right) * side;
+                Vector3 at = v.Center + length * (Rand(-0.45f, 0.45f) * v.Length) + away * 0.2f + Vector3.up * Rand(0.3f, top);
+                float size = Rand(0.12f, 0.4f);
+                Transform piece = Part(Shapes.Chunk(k), root.transform, at, new Vector3(size * 1.3f, size * 0.8f, size), stone);
+                piece.localRotation = Quaternion.Euler(Rand(0f, 360f), Rand(0f, 360f), 0f);
+                if (size < 0.25f) piece.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                float turn = 260f * (1.3f - size * 2f);
+                effects.Add(new Effect
+                {
+                    Item = piece.gameObject, Born = Time.time, Until = Time.time + Rand(9f, 14f), Fall = 9.8f, Floor = v.Center.y + size * 0.25f - 0.06f,
+                    Drift = away * Rand(0.8f, 3.6f) + length * Rand(-1f, 1f) + Vector3.up * Rand(0.5f, 3f),
+                    Spin = new Vector3(Rand(-turn, turn), Rand(-turn, turn), Rand(-turn, turn))
+                });
+            }
         }
     }
 }
