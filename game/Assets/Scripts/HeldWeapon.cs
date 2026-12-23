@@ -9,7 +9,7 @@ namespace Frente.Game
     /// solos. Apuntado por las miras reales del modelo, retroceso, cerrojo tras cada disparo, recarga
     /// con peine o cargador, carrera, fogonazo y vainas. Solo es imagen: no cambia la batalla.
     /// </summary>
-    public sealed class HeldWeapon : MonoBehaviour
+    public sealed partial class HeldWeapon : MonoBehaviour
     {
         private sealed class Arm
         {
@@ -227,6 +227,7 @@ namespace Frente.Game
                     }
                 }
             }
+            if (UtilEnMano(me)) return;
             Skin(me, guns[shown]);
             GunModel g = Shown;
             float now = session.Sim.Tick + session.Blend;

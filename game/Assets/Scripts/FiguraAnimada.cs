@@ -189,6 +189,9 @@ namespace Frente.Game
         private float ultimoGolpe;
         private GameObject armaMalla;
         private string armaClave;
+        /// <summary>Lo pone la vista antes de Actualizar: el sanitario reanima (jeringuilla en vez de venda).</summary>
+        public bool Reanimando;
+        private bool conJeringa;
 
         public FiguraAnimada(Transform padre, Soldier s)
         {
@@ -267,6 +270,7 @@ namespace Frente.Game
             {
                 string want;
                 if (tratando) want = "Sanitario_Curar";
+                else if (!sentado && s.RebuildTarget >= 0 && s.RebuildProgress > 0) want = "Ingeniero_Martillar";
                 else if (sentado) want = "Agachado_Reposo";
                 else if (s.Prone) want = anda ? "Tumbado_Arrastre" : "Tumbado_Reposo";
                 else if (s.Crouched) want = anda ? "Agachado_Paso" : "Agachado_Reposo";
@@ -283,7 +287,7 @@ namespace Frente.Game
             }
 
             // Torso: lo que pide el núcleo, de más a menos urgente.
-            bool libre = unico == null && !s.Prone && !tratando && !sentado;
+            bool libre = unico == null && !s.Prone && !tratando && !sentado && !(s.RebuildTarget >= 0 && s.RebuildProgress > 0);
             bool recarga = s.ReloadUntil > 0;
             float sinceShot = (now - s.LastShotTick) / Simulation.TicksPerSecond;
             if (s.Prone && s.LastShotTick != ultimoDisparo && (unico == null || EsTumbado(unico)) && fam.TumbadoDisparo != null)
@@ -355,6 +359,17 @@ namespace Frente.Game
             if (golpe > 0.95f && ultimoGolpe <= 0.95f && libre && t >= torsoHasta) TorsoUnico("Impacto_Frente", -1f, null);
             ultimoGolpe = golpe;
 
+            // Al reanimar, el gesto de curar lleva la jeringuilla en la mano en lugar de la venda.
+            bool jeringa = tratando && Reanimando;
+            if (jeringa != conJeringa)
+            {
+                conJeringa = jeringa;
+                M.VaciarNodo("Sanitario_Vendaje");
+                Transform nodo;
+                if (jeringa && M.Nodos.TryGetValue("Sanitario_Vendaje", out nodo))
+                    GaleriaMuneco.Colgar(Resources.Load<GameObject>("Galeria/Piezas/04_Sanitario_Jeringuilla"), nodo);
+                else M.PiezaEnNodo("Sanitario_Vendaje");
+            }
             M.Ocultar();
             ColocarArma(fam, arma);
             Agarrar(arma);

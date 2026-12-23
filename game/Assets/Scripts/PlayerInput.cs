@@ -47,6 +47,9 @@ namespace Frente.Game
 
         /// <summary>Ranura de equipo elegida con 3 o 4 (0: el arma). Con una herramienta en la mano, el clic izquierdo la usa.</summary>
         public int Gadget { get; private set; }
+
+        /// <summary>Solo para las capturas (-equipo N): pone ese útil en la mano.</summary>
+        public void ForzarEquipo(int slot) { Gadget = slot; }
         /// <summary>Modo de disparo de las armas automáticas: tiro a tiro (B lo alterna).</summary>
         public bool SemiAuto { get; private set; }
         private Frente.Core.Weapon modeWeapon;

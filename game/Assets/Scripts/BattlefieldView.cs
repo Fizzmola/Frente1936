@@ -2313,6 +2313,7 @@ namespace Frente.Game
                 if (f.Animated != null)
                 {
                     bool treating = s.IsMedic && s.BandageTarget >= 0 && s.BandageTarget != s.Id && s.BandageProgress > 0;
+                    f.Animated.Reanimando = treating && !session.Sim.Soldiers[s.BandageTarget].Alive;
                     f.Animated.Actualizar(s, now, treating, f.ThrowAt, f.Flinch);
                 }
             }

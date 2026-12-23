@@ -28,6 +28,8 @@ namespace Frente.Game
         private bool tercera;
         /// <summary>Con -vistas: tras la tercera persona, vistas del mapa desde el aire y en cada sector.</summary>
         private bool vistas;
+        /// <summary>-equipo N: el jugador lleva en la mano la ranura N de su equipo en las capturas del HUD.</summary>
+        private int equipo;
         private int vista;
         private Camera vistaCam;
         private readonly System.Collections.Generic.List<KeyValuePair<string, Vector3[]>> poses = new System.Collections.Generic.List<KeyValuePair<string, Vector3[]>>();
@@ -44,8 +46,10 @@ namespace Frente.Game
                 if (args[i] == "-variante") int.TryParse(args[i + 1], out variant);
                 if (args[i] == "-clase") int.TryParse(args[i + 1], out kind);
                 if (args[i] == "-mirar") miradas.Add(args[i + 1]);
+                if (args[i] == "-equipo") int.TryParse(args[i + 1], out equipo);
             }
             foreach (string a in args) if (a == "-vistas") vistas = true;
+            foreach (string a in args) if (a == "-usar") HeldWeapon.PruebaUso = true;
             if (string.IsNullOrEmpty(dir)) enabled = false;
             else Directory.CreateDirectory(dir);
         }
@@ -192,6 +196,11 @@ namespace Frente.Game
                     t = 0f;
                     return;
                 case 5:
+                    if (equipo > 0 && t < 0.1f)
+                    {
+                        PlayerInput pi = session.GetComponent<PlayerInput>();
+                        if (pi != null) pi.ForzarEquipo(equipo);
+                    }
                     if (t < 4f) return;
                     Shot("4_hud_jugador");
                     step++;
