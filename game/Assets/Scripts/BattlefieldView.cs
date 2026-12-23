@@ -390,6 +390,8 @@ namespace Frente.Game
                 batches[material] = list;
             }
             list.Add(new CombineInstance { mesh = mesh, transform = Matrix4x4.TRS(position, rotation, scale) });
+            // Las copas son icosaedros de más de metro y medio; lo mayor de 12 m es monte del horizonte.
+            if (scale.x > 1.4f && scale.x < 12f && scale.y > 1f && ReferenceEquals(mesh, Shapes.Ico)) ApuntaCopa(position, scale);
         }
 
         /// <summary>Una malla por material: cientos de piezas en unas pocas llamadas de dibujo.</summary>
@@ -696,6 +698,7 @@ namespace Frente.Game
             effects.Clear();
             fallen.Clear();
             batches.Clear();
+            copas.Clear();
             streets.Clear();
             frontHouses.Clear();
         }

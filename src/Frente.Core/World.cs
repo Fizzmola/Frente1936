@@ -615,6 +615,7 @@ namespace Frente.Core
             {
                 RecomputeFine(c0, r0, c1, r1);
                 SealPockets();
+                if (settled) OpenDoors(c0, r0, c1, r1);
                 return;
             }
             for (int row = r0; row <= r1; row++)
@@ -751,13 +752,21 @@ namespace Frente.Core
         /// como puesto, cobertura ni destino: antes se mandaba allí a los bots y se quedaban empujando contra la tapia.
         /// </summary>
         private readonly bool[] sealedOff;
+        private int[] zone;
+        private int[] queue;
+        private int main;
 
         private void SealPockets()
         {
             int n = Columns * Rows;
-            int[] zone = new int[n];
-            int[] queue = new int[n];
-            int next = 0, main = 0, largest = 0;
+            if (zone == null)
+            {
+                zone = new int[n];
+                queue = new int[n];
+            }
+            Array.Clear(zone, 0, n);
+            int next = 0, largest = 0;
+            main = 0;
             for (int seed = 0; seed < n; seed++)
             {
                 if (blocked[seed] || zone[seed] != 0) continue;
@@ -782,6 +791,116 @@ namespace Frente.Core
                 main = next;
             }
             for (int i = 0; i < n; i++) sealedOff[i] = zone[i] != main;
+        }
+
+        /// <summary>
+        /// Una puerta estrecha solo se cruza de frente: si el punto más despejado de la casilla de dentro o de la de
+        /// fuera no queda enfilado con ella, la habitación entera quedaba cerrada para los bots aunque el jugador
+        /// entrase. Se busca otra pareja de puntos que la cruce sin perder ninguno de los pasos que ya había.
+        /// </summary>
+        public void AlignDoors()
+        {
+            settled = true;
+            if (fine) OpenDoors(0, 0, Columns - 1, Rows - 1);
+        }
+
+        /// <summary>Ya se sabe qué es interior y qué es calle (los recintos llegan después de la rejilla).</summary>
+        private bool settled;
+
+        private void OpenDoors(int c0, int r0, int c1, int r1)
+        {
+            bool again = true;
+            for (int pass = 0; pass < 4 && again; pass++)
+            {
+                again = false;
+                for (int row = Math.Max(1, r0 - 1); row <= Math.Min(Rows - 2, r1 + 1); row++)
+                    for (int column = Math.Max(1, c0 - 1); column <= Math.Min(Columns - 2, c1 + 1); column++)
+                    {
+                        int cell = row * Columns + column;
+                        if (blocked[cell] || !sealedOff[cell]) continue;
+                        Recinto kind = RecintoAt(spotX[cell], spotY[cell]);
+                        if (kind == Recinto.Exterior || kind == Recinto.Macizo) continue;
+                        for (int k = 0; k < 4; k++)
+                        {
+                            int other = cell + (k == 0 ? -Columns : k == 1 ? Columns : k == 2 ? -1 : 1);
+                            if (blocked[other] || sealedOff[other] || !Align(cell, other)) continue;
+                            again = true;
+                            break;
+                        }
+                    }
+            }
+        }
+
+        private bool Align(int inside, int outside)
+        {
+            double[] a = Spots(inside), b = null;
+            for (int i = 0; i < a.Length; i += 2)
+            {
+                if (b == null) b = Spots(outside);
+                for (int j = 0; j < b.Length; j += 2)
+                {
+                    if (!Passes(a[i], a[i + 1], b[j], b[j + 1], FineClearance)) continue;
+                    Move(inside, a[i], a[i + 1]);
+                    Move(outside, b[j], b[j + 1]);
+                    // Toda la habitación pasa a ser del pueblo.
+                    int room = zone[inside];
+                    for (int c = 0; c < zone.Length; c++)
+                    {
+                        if (zone[c] != room) continue;
+                        zone[c] = main;
+                        sealedOff[c] = false;
+                    }
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>Puntos de la casilla donde cabe un soldado y desde los que siguen valiendo todos sus pasos: x, y, x, y…</summary>
+        private double[] Spots(int cell)
+        {
+            double cx = (cell % Columns + 0.5) * CellSize, cy = (cell / Columns + 0.5) * CellSize;
+            Obstacle[] near = zones[Zone(cx, cy)];
+            List<double> found = new List<double>();
+            for (int k = 0; k < 81; k++)
+            {
+                int n = (k + 40) % 81;
+                double x = cx + (n % 9 - 4) * 0.2, y = cy + (n / 9 - 4) * 0.2;
+                bool fits = true;
+                foreach (Obstacle o in near)
+                {
+                    if (o.Open || o.PedestrianOnly || !o.Near(x, y, FineClearance)) continue;
+                    fits = false;
+                    break;
+                }
+                foreach (Vehicle v in Vehicles) fits &= !v.Parked || v.DistanceTo(x, y) >= ParkedMargin;
+                for (int i = 0; i < 9 && fits; i++)
+                {
+                    if (i == 4 || !Linked(cell, i % 3 - 1, i / 3 - 1)) continue;
+                    int next = cell + (i / 3 - 1) * Columns + i % 3 - 1;
+                    fits = Passes(x, y, spotX[next], spotY[next], FineClearance);
+                }
+                if (!fits) continue;
+                found.Add(x);
+                found.Add(y);
+            }
+            return found.ToArray();
+        }
+
+        private void Move(int cell, double x, double y)
+        {
+            spotX[cell] = x;
+            spotY[cell] = y;
+            int column = cell % Columns, row = cell / Columns;
+            for (int k = 0; k < 9; k++)
+            {
+                int i = column + k % 3 - 1, j = row + k / 3 - 1, next = j * Columns + i;
+                if (k == 4 || i < 0 || j < 0 || i >= Columns || j >= Rows || blocked[next]) continue;
+                int back = 8 - k;
+                if (!Passes(x, y, spotX[next], spotY[next], FineClearance)) continue;
+                links[cell] |= (byte)(1 << (k > 4 ? k - 1 : k));
+                links[next] |= (byte)(1 << (back > 4 ? back - 1 : back));
+            }
         }
 
         /// <summary>Paso recto corto (menos de 5 m) con esa holgura.</summary>

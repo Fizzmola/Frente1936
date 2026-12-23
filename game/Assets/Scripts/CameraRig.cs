@@ -415,7 +415,7 @@ namespace Frente.Game
             Vector3 head = session.PositionOf(subject) + Vector3.up * (eyeHeight + lift);
             Vector3 target = head;
             int hide = -1;
-            if (Mode == ViewMode.ThirdPerson) target = KeepOutOfWalls(head, head + aim * new Vector3(0.55f, 0.35f, Aiming ? -1.6f : -3.2f));
+            if (Mode == ViewMode.ThirdPerson) target = view.FueraDeCopas(head, KeepOutOfWalls(head, head + aim * new Vector3(0.55f, 0.35f, Aiming ? -1.6f : -3.2f)));
             else hide = subject;
             bool near = Vector3.Distance(cam.transform.position, target) < 12f;
             float smooth = own || !near ? 1f : 1f - Mathf.Exp(-9f * Time.deltaTime);

@@ -2,14 +2,14 @@
 # Plantas, pisos, año y vía pública: Dirección General del Catastro. Relieve: MDT, CC BY 4.0 ign.es.
 # Calles y caminos: © colaboradores de OpenStreetMap, ODbL.
 version 1
-name Arén real 32 contra 32
-map Arén (pueblo real)
+name Arén real actual 32 contra 32
+map Arén real actual
 about Arén entero, del castillo a la carretera nacional N-230, con sus calles, plantas y cuestas verdaderas: 1130 x 890 m.
 about Están todos los edificios del Catastro de hoy, también los posteriores a 1936. Fachadas, puertas e interiores, inventados;
 about la batalla también: no representa un combate documentado.
 feature Callejones de 2 y 3 m, travesías y plazas en su sitio
 feature Arco de Simó, pasadizos bajo las casas y soportales de la Plaza Mayor
-feature 26 edificios en los que se entra, con la iglesia
+feature 42 edificios en los que se entra, con la iglesia
 feature Ruinas del castillo y de San Martín en lo alto · 175 m de desnivel
 feature Colegio de la Calle Ribagorza, granjas y carretera nacional
 feature F6 Plaza de la Iglesia · F7 Vista aérea · F8 Castillo
@@ -19,6 +19,7 @@ side 1 Nacionales
 base 34 1112 100 370 760 880
 include aren_real_relieve.inc
 include aren_real_casco.inc
+include aren_real_nuevo.inc
 sector Mayor 205 205 11
 sector Iglesia 309 281 13
 sector Colegio 346 409 14

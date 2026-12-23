@@ -440,6 +440,13 @@ namespace Frente.Game
                 if (clave.IndexOf("#Huerta_Acequia", System.StringComparison.Ordinal) >= 0) apoyo = b.min.y + 0.27f;
                 holder.transform.position += new Vector3(centro.x - b.center.x, suelo - apoyo, centro.z - b.center.z);
                 if (entero) StreamFooting(holder);
+                if (entero) Tenir(holder, d);
+                else if (clave.Contains("Planta_Olivo") || clave.Contains("Planta_Pino") || clave.Contains("Arbol_Frutal"))
+                {
+                    // De la planta, solo la copa: la mitad de arriba.
+                    Bounds v;
+                    if (GaleriaBounds(holder, out v)) ApuntaCopa(v.center + Vector3.up * v.extents.y * 0.4f, new Vector3(v.size.x, v.size.y * 0.6f, v.size.z));
+                }
                 foreach (Renderer r in holder.GetComponentsInChildren<Renderer>(true))
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             }

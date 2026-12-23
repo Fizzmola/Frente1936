@@ -1,0 +1,53 @@
+# Generado por tools/escenario_aren_real.py: no editar a mano.
+# Plantas, pisos, año y vía pública: Dirección General del Catastro. Relieve: MDT, CC BY 4.0 ign.es.
+# Calles y caminos: © colaboradores de OpenStreetMap, ODbL.
+version 1
+name Arén 1936 32 contra 32
+map Arén 1936
+about Ambientación de 1936 sobre el Arén real: sus calles, plantas y cuestas, sin el asfalto ni las construcciones nuevas. No es una reconstrucción: el año del Catastro es aproximado
+about y las casas rehechas conservan su planta de hoy. Fachadas, puertas, interiores y batalla, inventados.
+feature Callejones de 2 y 3 m, travesías y plazas en su sitio
+feature Arco de Simó, pasadizos bajo las casas y soportales de la Plaza Mayor
+feature 34 edificios en los que se entra, con la iglesia
+feature Ruinas del castillo y de San Martín en lo alto · 175 m de desnivel
+feature Olivos y almendros donde hoy hay barrios nuevos, y caminos de tierra
+feature F6 Plaza de la Iglesia · F7 Vista aérea · F8 Castillo
+size 1130 890
+side 0 Republicanos
+side 1 Nacionales
+base 34 1112 100 370 760 880
+sinasfalto
+include aren_real_relieve.inc
+include aren_real_casco.inc
+include aren_1936_campos.inc
+sector Mayor 205 205 11
+sector Iglesia 309 281 13
+sector Colegio 346 409 14
+sector Granjas 606 425 15
+sector Cementerio 761 492 16
+sector Ribagorza 895 601 16
+sector Carretera 1073 872 18
+sector Castillo 291 53 13
+landmark 309 277 Plaza de la Iglesia
+landmark 205 203 Plaza Mayor
+landmark 281 262 Iglesia de San Martín
+camera Plaza 323 282 1.7 250 -8
+camera General 265 884 95 180 32
+camera Colegio 325 422 3 60 -4
+camera Carretera 1035 855 8 120 6
+landmark 370 396 Colegio
+landmark 1073 872 Carretera del valle
+camera Castillo 309 88 6 320 0
+landmark 285 60 Castillo
+landmark 417 112 San Martín (ruinas)
+squadsize 8
+squad officer support rifle rifle rifle rifle medic assault
+squadvariant officer support rifle rifle rifle rifle engineer rifle
+squadvariant officer support rifle rifle rifle rifle medic assault
+squadvariant officer support rifle rifle rifle rifle sniper rifle
+fieldkits
+relevos
+mode conquest
+minutes 25
+force 0 32 200
+force 1 32 200

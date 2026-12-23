@@ -131,7 +131,8 @@ namespace Frente.Core
 
         private void Flood()
         {
-            const double body = World.BodyRadius;
+            // Cuatro centímetros de menos: con muestras cada 25 cm, un vano justo de una persona salía cerrado sin estarlo.
+            const double body = World.BodyRadius - 0.04;
             for (int r = 0; r < ny; r++)
                 for (int c = 0; c < nx; c++)
                     if (Mid(c) < body || Mid(r) < body || Mid(c) > World.Width - body || Mid(r) > World.Height - body) zone[r * nx + c] = -1;
@@ -281,7 +282,7 @@ namespace Frente.Core
 
         private void Yards()
         {
-            int[] outside = new int[sizes.Count];
+            int[] outside = new int[sizes.Count], cliff = new int[sizes.Count];
             double[] sx = new double[sizes.Count], sy = new double[sizes.Count];
             for (int i = 0; i < zone.Length; i++)
             {
@@ -290,13 +291,15 @@ namespace Frente.Core
                 double x = Mid(i % nx), y = Mid(i / nx);
                 if (World.InsideHouse(x, y)) continue;
                 outside[z]++;
+                if (Steep(x, y)) cliff[z]++;
                 sx[z] += x;
                 sy[z] += y;
             }
             for (int z = 1; z < outside.Length; z++)
             {
                 double area = outside[z] * Step * Step;
-                if (area < SmallestYard) continue;
+                // Una ladera cortada: no se sube y no hace falta que se llegue.
+                if (area < SmallestYard || World.HasRelief && cliff[z] > 0.4 * outside[z]) continue;
                 bool large = area > 400.0;
                 Add(large, "patio", sx[z] / outside[z], sy[z] / outside[z], (large ? "zona aislada" : "recinto sin salida") + " de " + (int)area + " m2" + Nearest(z));
             }

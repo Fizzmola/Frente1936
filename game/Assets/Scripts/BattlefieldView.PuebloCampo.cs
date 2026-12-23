@@ -384,6 +384,7 @@ namespace Frente.Game
             cell.Caja.Encapsulate(foot + new Vector3(r, r * 5f, r));
             cell.Tipo.Add(kind * Variantes + dice.Next(Variantes));
             cell.Pie.Add(foot);
+            if (!bush) ApuntaCopa(foot + Vector3.up * r * 2.2f, new Vector3(r * 1.8f, r * 3f, r * 1.8f));
             cell.Sitio.Add(Matrix4x4.TRS(foot, Quaternion.Euler(Next(dice, -4f, 4f), Next(dice, 0f, 360f), Next(dice, -4f, 4f)), new Vector3(r, r * Next(dice, 0.86f, 1.18f), r) * (bush ? 1.35f : 1f)));
         }
 

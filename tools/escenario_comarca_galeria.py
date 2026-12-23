@@ -111,6 +111,47 @@ def paredes_modelos():
 
 
 PAREDES = paredes_modelos()
+# Patas de la mesa de amasar que quedan justo delante de la puerta del horno: enganchaban al que entraba.
+PAREDES["Edificios_Rurales__horno_pan"] = [p for p in PAREDES["Edificios_Rurales__horno_pan"] if not (not p[0] and 1.3 < p[1] < 1.4)]
+
+
+def macizos(clave, celda=0.25, minimo=3.0):
+    """Lo que el modelo deja hueco sin puerta (tierra de la bodega, base de la torre, cúpula del horno): obra llena."""
+    w = PAREDES[clave]
+    x0, y0 = min(p[1] for p in w) - 1, min(p[2] for p in w) - 1
+    nx, ny = int((max(p[3] for p in w) + 1 - x0) / celda), int((max(p[4] for p in w) + 1 - y0) / celda)
+    lleno = [[any(p[1] - 0.3 < x0 + (i + 0.5) * celda < p[3] + 0.3 and p[2] - 0.3 < y0 + (j + 0.5) * celda < p[4] + 0.3 for p in w)
+              for i in range(nx)] for j in range(ny)]
+    r = []
+    for sj in range(ny):
+        for si in range(nx):
+            if lleno[sj][si]:
+                continue
+            zona, cola = {(si, sj)}, [(si, sj)]
+            lleno[sj][si] = True
+            while cola:
+                i, j = cola.pop()
+                for a, b in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+                    if 0 <= a < nx and 0 <= b < ny and not lleno[b][a]:
+                        lleno[b][a] = True
+                        zona.add((a, b))
+                        cola.append((a, b))
+            if (0, 0) in zona or len(zona) * celda * celda < minimo:
+                continue
+            while zona:
+                i, j = min(zona, key=lambda q: (q[1], q[0]))
+                a, b = i, j
+                while (a + 1, j) in zona:
+                    a += 1
+                while all((k, b + 1) in zona for k in range(i, a + 1)):
+                    b += 1
+                zona -= {(u, v) for u in range(i, a + 1) for v in range(j, b + 1)}
+                r.append((True,) + tuple(round(v, 2) for v in (x0 + i * celda, y0 + j * celda, x0 + (a + 1) * celda, y0 + (b + 1) * celda)))
+    return r
+
+
+for _c in ("Edificios_Rurales__bodega_excavada", "Plaza_Era_Huerta__iglesia_campanario", "Edificios_Rurales__horno_pan"):
+    PAREDES[_c] = PAREDES[_c] + macizos(_c)
 with open(os.path.join(RAIZ, "tools", "galeria_techos.json"), encoding="utf-8") as f:  # tools/galeria_fbx.py techos
     TECHOS = json.load(f)
 
@@ -345,6 +386,7 @@ KITS = {
     "carro": ("Utileria_Equipo__utileria_aragonesa", "Carro_", 4.2, 1.84),
     "lenera": ("Utileria_Equipo__utileria_aragonesa", "Lenera_", 2.36, 1.12),
     "sacos": ("Utileria_Equipo__utileria_aragonesa", "Sacos_", 1.92, 0.94),
+    "banco": ("Estacion_Socorro__kit_estacion", "Kit_Banco_Anden", 1.8, 0.6),
     "tinajas": ("Utileria_Equipo__utileria_aragonesa", "Tinajas_", 1.54, 0.78),
     "puesto_sanitario": ("Estacion_Socorro__puestos_clase", "Puesto_Sanitario_", 2.06, 2.3),
     "puesto_apoyo": ("Estacion_Socorro__puestos_clase", "Puesto_Apoyo_", 3.45, 1.47),
@@ -552,6 +594,9 @@ def recortar_campos(zonas):
         campos[:] = nuevos
 
 
+zonas_agua = []
+
+
 def agua_definitiva():
     global ARROYO
     ARROYO = ARROYO_FINAL
@@ -581,6 +626,7 @@ def agua_definitiva():
     zonas = [tramo(p, q, 1.2) for c in (madre, ramal) for p, q in juntar(c)]
     zonas += [(x - 0.5, y - 0.5, x + a + 0.5, y + f + 0.5) for x, y, a, f in ARROYO]
     recortar_campos(zonas + codos)
+    zonas_agua.extend(zonas + codos)
     estrechas = [tramo(p, q, 0.6) for c in (madre, ramal) for p, q in juntar(c)] + zonas[-len(ARROYO):]
     piezas[:] = [p for p in piezas if not (blando(p[1]) and any(choca((p[2], p[3], p[2] + p[4], p[3] + p[5]), z) for z in estrechas))]
     print("acequia madre: %d m, ramal del molino: %d m, %d pasos bajo calles" % (2 * len(madre) - 2, 2 * len(ramal) - 2, len(pasos_agua)))
@@ -631,6 +677,63 @@ def atrezo():
             d = w / 2 + 0.45 + fondo
             if pieza(nombre, ax + dx * t + nx * d, ay + dy * t + ny * d, giro + (180 if AZAR.random() < 0.5 else 0)):
                 puestas += 1
+
+
+PARAPETOS = [(190, 164, 3, 1.2), (232, 142, 1.2, 3), (104, 210, 4, 1), (118, 198, 1, 4), (116, 104, 4, 1),
+             (130, 92, 1, 4), (206, 76, 4, 1), (222, 66, 1, 4), (306, 208, 4, 1), (320, 196, 1, 4),
+             (320, 104, 4, 1), (334, 92, 1, 4)]
+SACOS = [(204, 160), (108, 200), (126, 94), (218, 78), (310, 200), (332, 106)]
+# Lo que se ve en cada barrio además del utillaje común: dice de qué vive su gente. Con dado propio, para que añadir
+# o quitar piezas no mueva ni una casa ni una cobertura.
+OFICIO_BARRIO = {
+    "Estacion": [("banco", 7), ("sacos", 8), ("barriles", 5), ("carro", 3), ("cipres", 3)],
+    "Bodega": [("barriles", 10), ("tinajas", 9), ("carro", 3), ("espino", 5)],
+    "Plaza": [("banco", 9), ("cipres", 4), ("tinajas", 5), ("olivo", 2)],
+    "Huerta": [("frutal_a", 6), ("frutal_b", 5), ("tinajas", 4), ("sacos", 4), ("matorral", 6)],
+    "Era": [("gavilla", 16), ("monton", 4), ("carro", 4), ("hierbas", 8)],
+    "Masada": [("lenera", 7), ("abrevadero", 3), ("espino", 8), ("hierbas", 6), ("olivo", 3)],
+}
+
+
+def atrezo_barrios():
+    dado = random.Random(1905)
+    puestas = 0
+    for nombre, lista in OFICIO_BARRIO.items():
+        cerca = [c for c in calles if math.hypot(c[2] - c[0], c[3] - c[1]) > 6 and
+                 min(SECTORES, key=lambda s: math.hypot((c[0] + c[2]) / 2 - s[1], (c[1] + c[3]) / 2 - s[2]))[0] == nombre]
+        for clave, n in lista:
+            for _ in range(n * 50):
+                if not n:
+                    break
+                ax, ay, bx, by, w = dado.choice(cerca)[:5]
+                L = math.hypot(bx - ax, by - ay)
+                dx, dy = (bx - ax) / L, (by - ay) / L
+                lado = dado.choice((1, -1))
+                nx, ny = -dy * lado, dx * lado
+                giro = 0 if abs(dx) >= abs(dy) else 90
+                a, f = KITS[clave][2:4]
+                if giro:
+                    a, f = f, a
+                # Lo que da sombra o abulta, más apartado de la calzada: ni tapa la calle ni la cámara.
+                d = w / 2 + (1.4 if clave in ("olivo", "frutal_a", "frutal_b", "cipres") else 0.4) + (a * abs(nx) + f * abs(ny)) / 2 + dado.uniform(0, 0.8)
+                t = dado.uniform(2, L - 2)
+                x, y = ax + dx * t + nx * d, ay + dy * t + ny * d
+                if clave == "banco":
+                    giro += 180 if (ny if giro == 0 else -nx) > 0 else 0
+                x0, y0 = x - a / 2, y - f / 2
+                # Alrededor de las banderas mandan las coberturas.
+                if any(math.hypot(x - s[1], y - s[2]) < s[3] + 5 for s in SECTORES) or math.hypot(x - 210, y - 153) < 14:
+                    continue
+                if any(q[0] - 3 < x < q[0] + q[2] + 3 and q[1] - 3 < y < q[1] + q[3] + 3 for q in PARAPETOS + [s + (1, 2) for s in SACOS]):
+                    continue
+                if any(solapan(caja(q[0], q[1], q[0] + q[2], q[1] + q[3]), caja(x0, y0, x0 + a, y0 + f)) for q in tapias):
+                    continue
+                if any(choca((x0, y0, x0 + a, y0 + f), z) for z in zonas_agua):
+                    continue
+                if pieza(clave, x, y, giro):
+                    puestas += 1
+                    n -= 1
+    print("atrezo de barrio: %d piezas" % puestas)
 
 
 def junto_a(clave, nombre):
@@ -959,6 +1062,40 @@ def coberturas_banderas():
     return lineas
 
 
+def enlaces():
+    """La calleja alta nacía y moría en un solar: se une a las calles vecinas por donde las casas ya dejan paso."""
+    for fin in ((150, 180), (268, 210)):
+        mejor = None
+        for c in calles:
+            ax, ay, bx, by = c[:4]
+            if fin in ((ax, ay), (bx, by)) or c[4:6] == (4.5, "path") and (ax, ay) in ((156, 214), (190, 228), (238, 224)):
+                continue
+            for i in range(41):
+                px, py = ax + (bx - ax) * i / 40, ay + (by - ay) * i / 40
+                L = math.hypot(px - fin[0], py - fin[1])
+                if L < 2 or mejor and L >= mejor[0]:
+                    continue
+                # Se queda corta de la otra calzada, como los demás ramales.
+                k = (L - c[4] / 2 - 0.4) / L
+                q = (round(fin[0] + (px - fin[0]) * k, 2), round(fin[1] + (py - fin[1]) * k, 2))
+                g = 2.6 if L > 3 else 2.2
+                dx, dy = (q[0] - fin[0]) / L / k, (q[1] - fin[1]) / L / k
+                nueva = (round(fin[0] + dx * 2.6, 2), round(fin[1] + dy * 2.6, 2)) + q + (g, "path", False, False)
+                if math.hypot(q[0] - nueva[0], q[1] - nueva[1]) < 1:
+                    continue
+                cin = cinta(nueva)
+                if any(solapan(caja(p[2], p[3], p[2] + p[4], p[3] + p[5]), cin) for p in piezas if p[0] == "edificio" or not blando(p[1])):
+                    continue
+                if any(solapan(caja(t[0], t[1], t[0] + t[2], t[1] + t[3]), cin) for t in tapias) or any(solapan(cinta(o), cin) for o in calles):
+                    continue
+                mejor = (L, nueva)
+        print("enlace de", fin, mejor)
+        if mejor:
+            calles.append(mejor[1])
+            cin = cinta(mejor[1])
+            piezas[:] = [p for p in piezas if p[0] == "edificio" or not blando(p[1]) or not solapan(caja(p[2], p[3], p[2] + p[4], p[3] + p[5]), cin)]
+
+
 def main():
     # ---- Calles ---------------------------------------------------------------------------------------------
     # La mayor, la Plaza y la mayor del este son una sola cadena: comparten extremos y se recortan en ellos.
@@ -1043,6 +1180,8 @@ def main():
             sys.exit("sin sitio para %s junto a %s" % (nombre, clave))
     atrezo()
     agua_definitiva()
+    enlaces()
+    atrezo_barrios()
 
     usados = {c.split("#")[0] for _, c, *_ in piezas}
     faltan = [c for c in M if c not in usados and not c.startswith(FUERA)]
@@ -1118,12 +1257,10 @@ def escribir(usados, traseras):
             w("wall %g %g %g %g" % tuple(round(v, 2) for v in t))
     w("")
     w("# Cobertura baja y sacos terreros junto a los sectores.")
-    for x, y, a, f in [(190, 164, 3, 1.2), (232, 142, 1.2, 3), (104, 210, 4, 1), (118, 198, 1, 4), (116, 104, 4, 1),
-                       (130, 92, 1, 4), (206, 76, 4, 1), (222, 66, 1, 4), (306, 208, 4, 1), (320, 196, 1, 4),
-                       (320, 104, 4, 1), (334, 92, 1, 4)]:
+    for x, y, a, f in PARAPETOS:
         if libre(x, y, a, f, margen_calle=0.3, reserva=False):
             w("cover %g %g %g %g" % (x, y, a, f))
-    for x, y in [(204, 160), (108, 200), (126, 94), (218, 78), (310, 200), (332, 106)]:
+    for x, y in SACOS:
         if libre(x, y, 1, 2, margen_calle=0.3, reserva=False):
             w("sandbags %g %g 1 2" % (x, y))
     w("")

@@ -255,6 +255,7 @@ namespace Frente.Core
         public readonly List<Mueble> Muebles = new List<Mueble>();
         public readonly List<double[]> Trees = new List<double[]>();
         public readonly Terreno Terreno = new Terreno();
+        private bool noAsphalt;
         /// <summary>Calles declaradas una sola vez, en X/Y del escenario, no rectángulos ambiguos.</summary>
         public readonly List<StreetSegment> Streets = new List<StreetSegment>();
         /// <summary>Revisión 6: ficha del mapa para el menú. MapName agrupa los escenarios de un mismo mapa.</summary>
@@ -640,6 +641,8 @@ namespace Frente.Core
                 Trees.Add(new[] { At(w, 1), At(w, 2), At(w, 3) });
                 return "";
             }
+            // Variante de época de un mapa con su firme de hoy: el asfalto se lee como camino de tierra.
+            if (order.Equals("sinasfalto") && w.Length == 1) { noAsphalt = true; return ""; }
             if (order.Equals("cotas") || order.Equals("firme"))
             {
                 if (w.Length < 2 || !Numbers(w, 1, w.Length - 1)) return "se esperaba: " + order + " seguido de números enteros";
@@ -650,6 +653,7 @@ namespace Frente.Core
                     if (row[i] < 0 || row[i] > 9000) return "valor fuera de 0 a 9000 en " + order;
                 }
                 if (order.Equals("firme") && row.Length % 2 != 0) return "se esperaba: firme largo clase largo clase ...";
+                for (int i = 1; noAsphalt && order.Equals("firme") && i < row.Length; i += 2) if (row[i] == 3) row[i] = 2;
                 (order.Equals("cotas") ? Terreno.Levels : Terreno.Paving).Add(row);
                 return "";
             }
@@ -1446,6 +1450,7 @@ namespace Frente.Core
             world.BaseBottom = BaseBottom > 0 ? BaseBottom : Height;
             world.RivalTop = RivalTop;
             world.RivalBottom = RivalBottom;
+            world.AlignDoors();
             return world;
         }
 

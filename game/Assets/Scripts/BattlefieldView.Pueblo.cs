@@ -510,7 +510,8 @@ namespace Frente.Game
 
         private bool CargaAren()
         {
-            bool aren = GameSession.MapName(session.Scenario).StartsWith("Arén (pueblo real)", System.StringComparison.Ordinal);
+            string map = GameSession.MapName(session.Scenario);
+            bool aren = map == "Arén real actual" || map == "Arén 1936";
             valle = aren ? Rejilla.Read("valle", false) : null;
             cubiertaCerca = aren ? Rejilla.Read("cubierta_cerca", true) : null;
             cubiertaLejos = aren ? Rejilla.Read("cubierta_lejos", true) : null;
@@ -1871,7 +1872,7 @@ namespace Frente.Game
                     obra.Drum(4, c, 10, 0.17f, 0.09f, g + 0.72f, g + 0.82f, new Color(1.08f, 1.07f, 1.03f), true);
                     break;
                 case "almiar":
-                    Color straw = new Color(1f, 0.96f, 0.86f);
+                    Color straw = new Color(0.74f, 0.7f, 0.62f);
                     obra.Drum(16, c, 14, w * 0.44f, w * 0.52f, g - 0.4f, g + 1.3f, straw, false);
                     obra.Drum(16, c, 14, w * 0.52f, w * 0.34f, g + 1.3f, g + 2.2f, Shade(straw, 1.08f), false);
                     obra.Drum(16, c, 14, w * 0.34f, 0.08f, g + 2.2f, g + 3f, Shade(straw, 1.16f), false);
