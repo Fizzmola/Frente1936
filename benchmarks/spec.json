@@ -79,6 +79,20 @@
       "por_bando": 32,
       "vista": "player",
       "exploratorio": false
+    },
+    {
+      "id": "aren_real_64_tour",
+      "escenario": "aren_real",
+      "por_bando": 32,
+      "vista": "tour",
+      "exploratorio": false
+    },
+    {
+      "id": "aren_1936_64_tour",
+      "escenario": "aren_1936",
+      "por_bando": 32,
+      "vista": "tour",
+      "exploratorio": false
     }
   ]
 }

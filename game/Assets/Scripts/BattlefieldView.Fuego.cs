@@ -142,7 +142,7 @@ namespace Frente.Game
             jetLight.intensity = 3.2f * flicker;
 
             // Con muchos fuegos cada uno echa menos llamas, y los lejanos menos aún: el total no crece sin límite.
-            float share = Mathf.Min(1f, 16f / Mathf.Max(1, sim.Fires.Count));
+            float share = Mathf.Min(1f, 16f / Mathf.Max(1, sim.Fires.Count)) * Prefs.ParticleShare;
             for (int i = 0; i < fireLights.Length; i++) fireLights[i].enabled = false;
             int lit = 0;
             foreach (FirePatch f in sim.Fires)
@@ -174,7 +174,7 @@ namespace Frente.Game
                 if (!s.Alive || s.Riding >= 0 || s.Speed < 4.0 || s.Id == firstPerson) continue;
                 Vector3 feet = session.PositionOf(s.Id);
                 if ((feet - eye).sqrMagnitude > 2500f || world.Covered(s.X, s.Y) || world.IsStreet(world.CellAt(s.X, s.Y))) continue;
-                particles.Polvareda(feet, Vector3.zero, 7f, 0.7f, dt);
+                particles.Polvareda(feet, Vector3.zero, 7f * Prefs.ParticleShare, 0.7f, dt);
             }
             for (int i = 0; i < world.Vehicles.Length; i++)
             {
@@ -183,7 +183,7 @@ namespace Frente.Game
                 float yaw;
                 if (v.Driver < 0 || System.Math.Abs(v.Speed) < 2.0 || !TruckAt(i, out at, out yaw) || (at - eye).sqrMagnitude > 22500f) continue;
                 Vector3 ahead = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
-                particles.Polvareda(at - ahead * 2f, ahead * (float)v.Speed, 5f + 2f * (float)System.Math.Abs(v.Speed), 2.2f, dt);
+                particles.Polvareda(at - ahead * 2f, ahead * (float)v.Speed, (5f + 2f * (float)System.Math.Abs(v.Speed)) * Prefs.ParticleShare, 2.2f, dt);
             }
         }
 

@@ -17,6 +17,7 @@ namespace Frente.Game
             Shader shader = Resources.Load<Shader>("Grafica/Terreno");
             if (shader == null) return PuebloMaterial(10);
             campoMaterial = new Material(shader) { name = "Pueblo campo" };
+            campoMaterial.SetFloat("_Aren", arenTono);
             campoMaterial.mainTexture = Resources.Load<Texture2D>("Foto/pasto");
             foreach (string[] t in new[] { new[] { "_PastoN", "n_pasto" }, new[] { "_Tierra", "tierra" }, new[] { "_TierraN", "n_tierra" }, new[] { "_Roca", "roca" }, new[] { "_RocaN", "n_roca" }, new[] { "_Lejos", "lejos" } })
                 campoMaterial.SetTexture(t[0], Resources.Load<Texture2D>("Foto/" + t[1]));
@@ -249,6 +250,7 @@ namespace Frente.Game
             m.SetTexture("_Ruido", Resources.Load<Texture2D>("Acabados/ruido"));
             m.SetFloat("_Viento", wind);
             m.SetFloat("_Alcance", reach);
+            m.SetFloat("_Aren", arenTono);
             m.enableInstancing = true;
             return m;
         }
@@ -444,13 +446,14 @@ namespace Frente.Game
                 }
         }
 
-        private static float PraderaRadio { get { return Prefs.Quality <= 0 ? 0f : Prefs.Quality == 1 ? 22f : Prefs.Quality == 2 ? 36f : 50f; } }
+        private static float PraderaRadio { get { return Prefs.Vegetation <= 0 ? 0f : Prefs.Vegetation == 1 ? 22f : Prefs.Vegetation == 2 ? 36f : 50f; } }
 
         /// <summary>Vegetación de este fotograma: solo lo que ve la cámara, con menos hojas cuanto más lejos.</summary>
         private void DibujaPlantas()
         {
             Camera cam = Camera.main;
             if (bosque == null || cam == null) return;
+            if (detalleVisto != Prefs.Detail || calidadVista != Prefs.Quality) AplicaDetalle();
             if (tandas == null)
             {
                 tandas = new Tanda[Especies * Variantes * Niveles];
@@ -458,7 +461,7 @@ namespace Frente.Game
             }
             Vector3 eye = cam.transform.position;
             GeometryUtility.CalculateFrustumPlanes(cam, mirada);
-            float near = Prefs.Quality <= 0 ? 16f : Prefs.Quality == 1 ? 26f : Prefs.Quality == 2 ? 38f : 55f, middle = near * 3.2f, reach = ViewDistance;
+            float near = Prefs.Vegetation <= 0 ? 16f : Prefs.Vegetation == 1 ? 26f : Prefs.Vegetation == 2 ? 38f : 55f, middle = near * 3.2f, reach = ViewDistance;
             if (bloques == null) AgrupaBosque();
             foreach (Bloque b in bloques)
             {

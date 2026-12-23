@@ -77,6 +77,8 @@ namespace Frente.Editor
             PlayerSettings.companyName = "Frente 1936";
             PlayerSettings.productName = "Frente 1936";
             PlayerSettings.runInBackground = true;
+            // Sin esto, el banco de medidas no puede separar el tiempo de la gráfica del de la CPU.
+            PlayerSettings.enableFrameTimingStats = true;
             // Mono no necesita módulos adicionales en Windows. IL2CPP se comparará cuando haya medidas.
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
             BuildPlayerOptions options = new BuildPlayerOptions

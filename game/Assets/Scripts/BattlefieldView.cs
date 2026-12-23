@@ -734,6 +734,7 @@ namespace Frente.Game
                     skybox.SetTexture("_Ruido", Resources.Load<Texture2D>("Acabados/ruido"));
                 }
             }
+            if (skybox != null) skybox.SetFloat("_Aren", 0f);
             RenderSettings.skybox = skybox;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.55f, 0.6f, 0.7f);

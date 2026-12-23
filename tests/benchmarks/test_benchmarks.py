@@ -22,7 +22,7 @@ class Pruebas(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         for c in SPEC["casos"]:
             self.assertTrue((RAIZ / "game/Assets/StreamingAssets/Scenarios" / (c["escenario"] + ".scenario")).exists())
-            self.assertIn(c["vista"], ("free", "player"))
+            self.assertIn(c["vista"], ("free", "player", "tour"))
             self.assertEqual(c["exploratorio"], c["por_bando"] > 100)
 
     def test_la_orden_lleva_los_argumentos_que_lee_el_juego(self):

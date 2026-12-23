@@ -31,22 +31,37 @@ Convertir Arén (Real y 1936) en el mapa principal y de más calidad: ambientaci
 - Unos 890 MB de memoria de C#, sin causa confirmada. Peor punto: «Vista general» (116 FPS, 5,4 M triángulos).
 - Sin tiempos de gráfica: la build no lleva `enableFrameTimingStats`.
 
+## Segunda parte (otro PC, sin Unity)
+
+Criterio del usuario: **no recortar vegetación ni detalle visible**; solo que vaya mejor.
+
+- **Vegetación:** mismos árboles, hierba, mallas y distancias, en menos llamadas (bloques de 160 m para lo lejano, hierba en tandas de hasta 1.000) y siembra con presupuesto por fotograma. Llamadas de plantas contadas con `tools/visor` en `aren_real`: plaza 266 → 80, calle 232 → 78, vista alta 452 → 103, campo 454 → 90, con los mismos triángulos.
+- **Picos de simulación:** casi todos eran búsquedas de ruta. `Pathfinder` guarda cálculos repetidos, acota la búsqueda y no reabre casillas. 3 minutos, 64 combatientes, .NET 9 en un portátil (no es Unity):
+
+| Mapa | Media | p95 | p99 | Peor paso |
+|---|---|---|---|---|
+| `aren_real`, semilla 7 | 0,334 → 0,209 ms | 1,54 → 0,89 | 6,42 → 3,68 | 38,7 → 14,3 |
+| `aren_1936`, semilla 21 | 0,337 → 0,198 ms | 1,54 → 0,84 | 7,04 → 3,74 | 36,6 → 13,7 |
+
+  Algunas rutas largas cambian: en torno al 6 % de las búsquedas, un 2–3 % más costosas de media y un 8 % como mucho. Afecta a todos los mapas, y una misma semilla ya no da la misma partida que antes. El primer paso, al empezar, sigue en unos 36 ms.
+- **Interiores:** los muebles bajo techo van en la capa de detalle, que deja de dibujarse a 95 m en Alta. Ahorro pequeño: un 1 % de triángulos o menos.
+- **Aspecto, solo en Arén** (`_Aren` en los sombreadores, `TonoAren`): luz más cálida, piedra en sombra menos negra, verdes, maderas y cielo menos saturados, variación de tono en muros y campos, y sin puntos blancos en la piedra a contraluz.
+- **Ajustes:** Baja, Media, Alta y Ultra fijan sombras, distancia, vegetación, detalle y partículas; hay un control para cada uno. Vegetación mantiene las distancias que ya tenía cada nivel.
+- **Diagnóstico:** `BuildTool` activa `enableFrameTimingStats`; casos `aren_real_64_tour` y `aren_1936_64_tour` en `benchmarks/spec.json`. `-calidad 3` fija ahora también sombras suaves y 900 m: no es comparable sin más con la tabla de arriba.
+
 ## Comprobado y sin comprobar
 
-- `dotnet build tests/Unity.CompileCheck`: 0 errores y 0 avisos. `py -3 -m unittest tests.benchmarks.test_benchmarks`: 8 correctas.
-- **Sin compilar en Unity ni revisar a la vista** los soldados lejanos tras el cambio. `tools/visor` sin comprobar con los guiones nuevos.
+- `Unity.CompileCheck`: 0 errores y 0 avisos. Pruebas del banco de medidas: 8 correctas. Pruebas dirigidas del núcleo (rutas, bots, puertas, guardado, Arén): 121 correctas, compiladas para .NET 9.
+- Aspecto visto en `tools/visor` (cuatro vistas de `aren_real`, una de `aren_1936`), que usa las funciones de superficie del juego pero no es Unity.
+- **Sin comprobar:** compilación y sombreadores en Unity, FPS tras estos cambios, panel de ajustes en pantalla y soldados lejanos. **No se puede afirmar que se cumplan los 60 FPS estables.** `tools/medir/medir.sh` sigue sin validar.
 
 ## Siguiente, por orden
 
-1. **Vegetación** (`BattlefieldView.PuebloCampo.cs`): árboles lejanos en mallas por celda e instancias solo cerca; hierba en una malla por celda de 8 m; siembra con presupuesto de tiempo; `EnCasa` con filtro previo por caja. Hay unos 41.500 árboles y unas 600 llamadas de hierba.
-2. **Memoria:** soltar listas de construcción al acabar `FinishBuild` y medir qué baja.
-3. **Muebles interiores** en capa propia con corte a unos 45–60 m, y detalle de edificios según calidad.
-4. **Picos de simulación** y tirones por carga de recursos; partículas y efectos.
-5. **Aspecto** (`LuzPueblo`, `Luz.cginc`, `Muro`, `Terreno`, `Planta`, `Cielo`, `Camara`): adoquín quemado al sol, muros oscuros y uniformes, contraventanas y cielo saturados, campos planos, árboles lejanos repetidos; transición calle-tierra-hierba y contacto edificio-suelo.
-6. **Niveles Bajo/Medio/Alto/Ultra** con diferencias reales (`Prefs.Preset` solo cambia `Quality` por ahora) y controles de sombras, vegetación, distancia de detalle y efectos en `SettingsPanel`.
-7. **Diagnóstico:** que `BuildTool` active `PlayerSettings.enableFrameTimingStats`; casos de Arén en `benchmarks/spec.json`.
-8. **Cierre:** medir `aren_real` y `aren_1936`, compilar una vez en Unity y entregar cambios, problemas corregidos, mejoras visuales, antes/después, instrucciones, rama y limitaciones.
+1. En el PC de sobremesa: abrir `game/` en Unity, comprobar que no hay errores en la consola y compilar con **Frente 1936 → Compilar para Windows**.
+2. Medir: `BENCHMARK.bat --caso aren_real_64_tour` y `BENCHMARK.bat --caso aren_1936_64_tour`.
+3. Según lo medido: memoria de C# (unos 890 MB, sin causa confirmada) y tirones por carga de recursos, ambos sin tocar.
+4. Aspecto pendiente: transición calle-tierra-hierba (el borde del empedrado sigue siendo un corte limpio), contacto edificio-suelo, montañas, y polvo, humo e impactos.
 
 ## Retomar en otro PC
 
-`git fetch`, `git switch task/aren-calidad-rendimiento` y seguir por el punto 1. En el primer PC quedan sin subir los ajustes y `.meta` que genera Unity: no hacen falta para continuar, Unity los vuelve a crear.
+`git fetch`, `git switch task/aren-calidad-rendimiento` y seguir por el punto 1 de «Siguiente». En el primer PC quedan sin subir los ajustes y `.meta` que genera Unity: no hacen falta para continuar, Unity los vuelve a crear.

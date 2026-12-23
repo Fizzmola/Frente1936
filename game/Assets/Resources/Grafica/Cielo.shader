@@ -7,6 +7,7 @@ Shader "Frente1936/Cielo"
         _GroundColor ("Horizonte", Color) = (0.74, 0.77, 0.79, 1)
         _Alto ("Cenit", Color) = (0.31, 0.49, 0.74, 1)
         _Nubes ("Nubes", Float) = 0.56
+        _Aren ("Tono sobrio de Arén", Float) = 0
     }
     SubShader
     {
@@ -21,7 +22,7 @@ Shader "Frente1936/Cielo"
             #include "UnityCG.cginc"
             sampler2D _Ruido;
             half4 _GroundColor, _Alto;
-            half _Nubes;
+            half _Nubes, _Aren;
             struct v2f { float4 pos : SV_POSITION; float3 dir : TEXCOORD0; };
             v2f vert(appdata_base v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.dir = v.vertex.xyz; return o; }
             half capa(float2 p) { return tex2Dlod(_Ruido, float4(p * 0.11, 0, 1)).r * 0.62 + tex2Dlod(_Ruido, float4(p * 0.43 + 0.3, 0, 1)).r * 0.26 + tex2Dlod(_Ruido, float4(p * 1.7, 0, 0)).g * 0.12; }
@@ -41,6 +42,8 @@ Shader "Frente1936/Cielo"
                     c = lerp(c, cloud, cover * 0.88);
                 }
                 c += half3(1, 0.93, 0.8) * smoothstep(0.99955, 0.9998, s) * 2.5;
+                half gris = dot(c, half3(0.3, 0.59, 0.11));
+                c = lerp(c, half3(gris, gris, gris) * half3(1.02, 1.0, 0.97), 0.3 * _Aren);
                 return half4(c, 1);
             }
             ENDCG

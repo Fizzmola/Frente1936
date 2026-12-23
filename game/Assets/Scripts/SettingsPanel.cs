@@ -65,7 +65,7 @@ namespace Frente.Game
             else if (tab == 1)
             {
                 int step = Look.Stepper(new Rect(x, y, w, h), "Calidad gráfica", Prefs.QualityNames[Prefs.Quality]);
-                if (step != 0) { Prefs.Quality = Mathf.Clamp(Prefs.Quality + step, 0, Prefs.QualityNames.Length - 1); changed = true; }
+                if (step != 0) { Prefs.Preset(Prefs.Quality + step); changed = true; }
                 y += h + gap;
                 step = Look.Stepper(new Rect(x, y, w, h), "Sombras", Prefs.ShadowNames[Prefs.Shadows]);
                 if (step != 0) { Prefs.Shadows = Mathf.Clamp(Prefs.Shadows + step, 0, Prefs.ShadowNames.Length - 1); changed = true; }
@@ -73,10 +73,19 @@ namespace Frente.Game
                 float far = Look.Slider(new Rect(x, y, w, h), "Distancia de dibujado", Prefs.DrawDistance, 250f, 1500f, (int)Prefs.DrawDistance + " m");
                 if (Mathf.Abs(far - Prefs.DrawDistance) > 1f) { Prefs.DrawDistance = Mathf.Round(far / 10f) * 10f; changed = true; }
                 y += h + gap;
+                step = Look.Stepper(new Rect(x, y, w, h), "Vegetación", Prefs.QualityNames[Prefs.Vegetation]);
+                if (step != 0) { Prefs.Vegetation = Mathf.Clamp(Prefs.Vegetation + step, 0, Prefs.QualityNames.Length - 1); changed = true; }
+                y += h + gap;
+                step = Look.Stepper(new Rect(x, y, w, h), "Detalle de los edificios", Prefs.QualityNames[Prefs.Detail]);
+                if (step != 0) { Prefs.Detail = Mathf.Clamp(Prefs.Detail + step, 0, Prefs.QualityNames.Length - 1); changed = true; }
+                y += h + gap;
+                step = Look.Stepper(new Rect(x, y, w, h), "Polvo, humo y fuego", Prefs.QualityNames[Prefs.Particles]);
+                if (step != 0) { Prefs.Particles = Mathf.Clamp(Prefs.Particles + step, 0, Prefs.QualityNames.Length - 1); changed = true; }
+                y += h + gap;
                 bool animated = Look.Toggle(new Rect(x, y, w, h), "Soldados animados (modelos nuevos)", Prefs.NewSoldiers);
                 if (animated != Prefs.NewSoldiers) { Prefs.NewSoldiers = animated; changed = true; }
                 y += h + gap + 8f;
-                Look.Text(new Rect(x, y, w, 80f), "La calidad cambia el suavizado de bordes, el filtrado de texturas y la resolución y el alcance de las sombras.", Look.Small, Look.PaperDim);
+                Look.Text(new Rect(x, y, w, 80f), "La calidad fija de una vez todos los de abajo, el suavizado de bordes y el filtrado de texturas. Después puedes cambiar cada uno por separado.", Look.Small, Look.PaperDim);
             }
             else if (tab == 2)
             {

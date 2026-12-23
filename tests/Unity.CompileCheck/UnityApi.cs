@@ -770,6 +770,7 @@ namespace UnityEditor
         public static string productName { get; set; }
         public static string bundleVersion { get; set; }
         public static bool runInBackground { get; set; }
+        public static bool enableFrameTimingStats { get; set; }
         public static void SetScriptingBackend(Build.NamedBuildTarget t, ScriptingImplementation s) { }
     }
     public enum ModelImporterAnimationType { None = 0, Legacy = 1, Generic = 2, Human = 3 }

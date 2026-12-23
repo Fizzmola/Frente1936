@@ -24,7 +24,7 @@ namespace Frente.Game
     public static class Prefs
     {
         public static readonly string[] WindowNames = { "Pantalla completa (sin bordes)", "Pantalla completa exclusiva", "Ventana" };
-        public static readonly string[] QualityNames = { "Baja", "Media", "Alta", "Muy alta" };
+        public static readonly string[] QualityNames = { "Baja", "Media", "Alta", "Ultra" };
         public static readonly string[] ShadowNames = { "Desactivadas", "Duras", "Suaves" };
         public static readonly int[] FpsOptions = { 0, 30, 60, 90, 120, 144, 165, 240 };
         public static readonly string[] HudNames = { "Completa", "Reducida", "Inmersiva" };
@@ -37,6 +37,10 @@ namespace Frente.Game
         public static int Quality = 2;
         public static int Shadows = 2;
         public static float DrawDistance = 650f;
+        /// <summary>Del 0 al 3, como la calidad, que los fija a la vez; después se puede cambiar cada uno.</summary>
+        public static int Vegetation = 2;
+        public static int Detail = 2;
+        public static int Particles = 2;
         public static int Fps;
         public static bool VSync = true;
         /// <summary>Soldados con los modelos y animaciones de Blender; si no, los muñecos de cubos de siempre.</summary>
@@ -111,6 +115,10 @@ namespace Frente.Game
             Quality = PlayerPrefs.GetInt("calidad", 2);
             Shadows = PlayerPrefs.GetInt("sombras", 2);
             DrawDistance = PlayerPrefs.GetFloat("distancia", 650f);
+            // Quien no los tenga guardados sigue viendo lo mismo que le daba su nivel de calidad.
+            Vegetation = PlayerPrefs.GetInt("vegetacion", Quality);
+            Detail = PlayerPrefs.GetInt("detalle", 2);
+            Particles = PlayerPrefs.GetInt("particulas", 2);
             Fps = PlayerPrefs.GetInt("fps", 0);
             VSync = PlayerPrefs.GetInt("vsync", 1) == 1;
             NewSoldiers = PlayerPrefs.GetInt("soldados_nuevos", 1) == 1;
@@ -153,6 +161,9 @@ namespace Frente.Game
             Window = Mathf.Clamp(Window, 0, WindowNames.Length - 1);
             Quality = Mathf.Clamp(Quality, 0, QualityNames.Length - 1);
             Shadows = Mathf.Clamp(Shadows, 0, ShadowNames.Length - 1);
+            Vegetation = Mathf.Clamp(Vegetation, 0, QualityNames.Length - 1);
+            Detail = Mathf.Clamp(Detail, 0, QualityNames.Length - 1);
+            Particles = Mathf.Clamp(Particles, 0, QualityNames.Length - 1);
             DrawDistance = Mathf.Clamp(DrawDistance, 250f, 1500f);
             Fov = Mathf.Clamp(Fov, 60f, 100f);
             Sensitivity = Mathf.Clamp(Sensitivity, 0.1f, 4f);
@@ -168,7 +179,16 @@ namespace Frente.Game
         public static void Preset(int level)
         {
             Quality = Mathf.Clamp(level, 0, QualityNames.Length - 1);
+            Vegetation = Detail = Particles = Quality;
+            Shadows = Quality <= 1 ? 1 : 2;
+            DrawDistance = Quality == 0 ? 400f : Quality == 1 ? 520f : Quality == 2 ? 650f : 900f;
         }
+
+        /// <summary>Hasta dónde se dibujan canes, barrotes y tejas sueltas de los pueblos.</summary>
+        public static float DetailDistance { get { return Detail <= 0 ? 55f : Detail == 1 ? 75f : Detail == 2 ? 95f : 130f; } }
+
+        /// <summary>Parte de las partículas de polvo y fuego que se sueltan.</summary>
+        public static float ParticleShare { get { return Particles <= 0 ? 0.45f : Particles == 1 ? 0.7f : 1f; } }
 
         public static void Save()
         {
@@ -179,6 +199,9 @@ namespace Frente.Game
             PlayerPrefs.SetInt("calidad", Quality);
             PlayerPrefs.SetInt("sombras", Shadows);
             PlayerPrefs.SetFloat("distancia", DrawDistance);
+            PlayerPrefs.SetInt("vegetacion", Vegetation);
+            PlayerPrefs.SetInt("detalle", Detail);
+            PlayerPrefs.SetInt("particulas", Particles);
             PlayerPrefs.SetInt("fps", Fps);
             PlayerPrefs.SetInt("vsync", VSync ? 1 : 0);
             PlayerPrefs.SetInt("soldados_nuevos", NewSoldiers ? 1 : 0);

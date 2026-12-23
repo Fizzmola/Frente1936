@@ -13,6 +13,7 @@ Shader "Frente1936/Muro"
         _Aspereza ("Aspereza", Float) = 1
         _Liso ("Sin mapas", Float) = 0
         _Mojado ("Musgo y salpicaduras", Float) = 1
+        _Aren ("Tono sobrio de Arén", Float) = 0
     }
     SubShader
     {
@@ -23,7 +24,7 @@ Shader "Frente1936/Muro"
         #pragma target 3.0
         #include "Luz.cginc"
         sampler2D _MainTex, _Normales, _Mapas, _Ruido;
-        half _Relieve, _Fondo, _Manchas, _Aspereza, _Liso, _Mojado;
+        half _Relieve, _Fondo, _Manchas, _Aspereza, _Liso, _Mojado, _Aren;
         struct Input
         {
             float2 uv_MainTex;
@@ -41,7 +42,7 @@ Shader "Frente1936/Muro"
         }
         half4 LightingMuro(SurfaceOutput s, half3 lightDir, half3 viewDir, half atten)
         {
-            return half4(brdf(s.Albedo, s.Normal, lightDir, viewDir, s.Specular, aLineal(_LightColor0.rgb) * 2.1 * atten), 1.0);
+            return half4(brdfTope(s.Albedo, s.Normal, lightDir, viewDir, s.Specular, aLineal(_LightColor0.rgb) * 2.1 * atten, s.Gloss), 1.0);
         }
         void sale(Input i, SurfaceOutput o, inout fixed4 c)
         {
@@ -96,6 +97,12 @@ Shader "Frente1936/Muro"
             half mancha = lerp(1.0, 0.66 + grande * 0.42 + medio * 0.26, _Manchas) * lerp(1.0, 0.78 + chorro * 0.44, pared * _Manchas);
             half3 tinte = aLineal(saturate(i.color.rgb * 0.8)) * 1.6;
             half3 color = t * tinte * mancha;
+            // Arén: la piedra oscura se aclara sin tocar la clara, los colores vivos se apagan y cada paño vira un poco.
+            half gris = dot(color, half3(0.3, 0.59, 0.11));
+            half3 sobrio = lerp(color, half3(gris, gris, gris) * half3(1.05, 1.0, 0.92), 0.24);
+            sobrio = pow(max(sobrio, half3(0.0001, 0.0001, 0.0001)), half3(0.84, 0.84, 0.84)) * 0.86;
+            sobrio *= lerp(half3(1.05, 1.0, 0.93), half3(0.95, 0.99, 1.03), saturate(grande * 1.6 - 0.3));
+            color = lerp(color, sobrio, _Aren);
             // Al pie, salpicaduras de barro y algo de verdín; bajo el alero, sombra de años.
             half pie = saturate(1.0 - i.muro.x / (0.35 + medio * 1.3)) * pared * _Mojado;
             color = lerp(color, color * half3(0.52, 0.47, 0.38), pie * 0.8);
@@ -106,8 +113,10 @@ Shader "Frente1936/Muro"
             hueco *= lerp(1.0, saturate(0.55 + m.b * 0.75), step(0.0001, _Fondo));
             o.Albedo = color;
             o.Normal = n;
-            o.Specular = saturate(m.g * _Aspereza + pie * 0.1);
-            o.Gloss = 1.0;
+            // Piedra y cal secas: por debajo de esta aspereza, el sol rasante sacaba puntos blancos.
+            o.Specular = max(saturate(m.g * _Aspereza + pie * 0.1), 0.78 * _Aren);
+            // Tope del reflejo.
+            o.Gloss = lerp(4.0, 0.3, _Aren);
             half3 vuelta = WorldNormalVector(i, n);
             o.Emission = color * hueco * ambiente(vuelta, unity_AmbientSky.rgb, unity_AmbientEquator.rgb, unity_AmbientGround.rgb);
             o.Alpha = 1.0;

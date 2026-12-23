@@ -21,9 +21,8 @@ namespace Frente.Game
         private static readonly float[] PuebloRelieve = { 0f, 1.15f, 1.1f, 1.1f, 1f, 1f, 1f, 1.1f, 1.1f, 1.1f, 1.1f, 1.1f, 0.8f, 0f, 0f, 0f, 1f, 1.5f, 1.2f };
         /// <summary>Hondura de las juntas, en repeticiones de la textura.</summary>
         private static readonly float[] PuebloFondo = { 0f, 0.016f, 0.02f, 0f, 0f, 0f, 0f, 0.012f, 0f, 0.022f, 0.012f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f };
-        /// <summary>Capa de lo menudo (tejas sueltas, canes, barrotes): la cámara la deja de dibujar a DetalleLejos metros.</summary>
+        /// <summary>Capa de lo menudo (tejas sueltas, canes, barrotes): la cámara la deja de dibujar a Prefs.DetailDistance metros.</summary>
         public const int CapaDetalle = 21;
-        public const float DetalleLejos = 95f;
         private Material[] puebloMaterials;
 
         private sealed class Trozo
@@ -247,6 +246,7 @@ namespace Frente.Game
             Shader shader = Resources.Load<Shader>(glass ? "Grafica/Cristal" : "Grafica/Muro");
             Material m = shader != null ? new Material(shader) : new Material(Base());
             m.name = "Pueblo " + name;
+            m.SetFloat("_Aren", arenTono);
             m.mainTexture = index == 0 || glass ? Texture2D.whiteTexture : Resources.Load<Texture2D>("Foto/" + name) ?? Resources.Load<Texture2D>("Acabados/" + name);
             m.SetTexture("_Ruido", Resources.Load<Texture2D>("Acabados/ruido"));
             if (!glass)
@@ -272,6 +272,7 @@ namespace Frente.Game
         {
             bool aren = CargaAren();
             LuzPueblo();
+            TonoAren(aren);
             obra = new Obra((float)world.Height, PuebloChunk);
             obra.Suelo = (x, y) => Cota(world, x, y);
             PreparaPlantas(world);
@@ -279,7 +280,13 @@ namespace Frente.Game
             int seed = 0;
             foreach (Planta p in world.Plantas) PuebloEdificio(world, p, new System.Random(1936 + 7919 * seed++));
             foreach (Tapia t in world.Tapias) PuebloTapia(world, t);
-            foreach (Mueble m in world.Muebles) PuebloMueble(world, m);
+            foreach (Mueble m in world.Muebles)
+            {
+                // Lo de dentro de las casas no se distingue de lejos: va con lo menudo.
+                obra.Fino = world.Covered(m.X, m.Y);
+                PuebloMueble(world, m);
+                obra.Fino = false;
+            }
             int n = 0;
             foreach (double[] t in session.Scenario.Trees) Planta1(world, t, 77 + n++);
             Levanta(true);
@@ -303,13 +310,48 @@ namespace Frente.Game
             RenderSettings.ambientEquatorColor = new Color(0.52f, 0.52f, 0.52f);
             RenderSettings.ambientGroundColor = new Color(0.36f, 0.32f, 0.27f);
             RenderSettings.fogColor = new Color(0.7f, 0.77f, 0.83f);
+            AplicaDetalle();
+        }
+
+        private int detalleVisto = -1, calidadVista = -1;
+
+        /// <summary>Lleva a las cámaras y a los muros lo elegido en ajustes, también en plena partida.</summary>
+        private void AplicaDetalle()
+        {
+            detalleVisto = Prefs.Detail;
+            calidadVista = Prefs.Quality;
             foreach (Camera cam in Camera.allCameras)
             {
                 float[] far = new float[32];
-                far[CapaDetalle] = DetalleLejos;
+                far[CapaDetalle] = Prefs.DetailDistance;
                 cam.layerCullDistances = far;
                 cam.layerCullSpherical = true;
             }
+            for (int i = 0; puebloMaterials != null && i < puebloMaterials.Length; i++)
+                if (puebloMaterials[i] != null && i < 13) puebloMaterials[i].SetFloat("_Fondo", Prefs.Quality >= 2 ? PuebloFondo[i] : 0f);
+        }
+
+        private float arenTono;
+
+        /// <summary>
+        /// Arén, más sobrio: verdes, maderas y cielo menos vivos, piedra en sombra sin llegar al negro y bruma algo más
+        /// cálida. Los materiales se comparten con otros pueblos, así que el tono se quita al salir de Arén.
+        /// </summary>
+        private void TonoAren(bool aren)
+        {
+            arenTono = aren ? 1f : 0f;
+            for (int i = 0; puebloMaterials != null && i < puebloMaterials.Length; i++)
+                if (puebloMaterials[i] != null) puebloMaterials[i].SetFloat("_Aren", arenTono);
+            foreach (Material m in new[] { hojasInstancia, hierbaInstancia, troncoInstancia, campoMaterial })
+                if (m != null) m.SetFloat("_Aren", arenTono);
+            if (skybox != null) skybox.SetFloat("_Aren", arenTono);
+            if (!aren) return;
+            sun.color = new Color(1f, 0.92f, 0.79f);
+            sun.intensity = 1.08f;
+            RenderSettings.ambientSkyColor = new Color(0.57f, 0.62f, 0.71f);
+            RenderSettings.ambientEquatorColor = new Color(0.57f, 0.555f, 0.53f);
+            RenderSettings.ambientGroundColor = new Color(0.41f, 0.365f, 0.305f);
+            RenderSettings.fogColor = new Color(0.735f, 0.765f, 0.785f);
         }
 
         private static Vector3Int Punto(Vector3 v) { return new Vector3Int(Mathf.RoundToInt(v.x * 20f), Mathf.RoundToInt(v.y * 20f), Mathf.RoundToInt(v.z * 20f)); }

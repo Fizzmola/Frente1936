@@ -15,7 +15,7 @@ half3 ambiente(half3 n, half3 cielo, half3 lado, half3 suelo)
 }
 
 // GGX con visibilidad de Smith aproximada; el reflejo de lo no metálico, 0.04.
-half3 brdf(half3 color, half3 n, half3 l, half3 v, half aspereza, half3 sol)
+half3 brdfTope(half3 color, half3 n, half3 l, half3 v, half aspereza, half3 sol, half tope)
 {
     half3 h = normalize(l + v);
     half nl = saturate(dot(n, l));
@@ -26,8 +26,9 @@ half3 brdf(half3 color, half3 n, half3 l, half3 v, half aspereza, half3 sol)
     half d = nh * nh * (a * a - 1.0) + 1.0;
     half brillo = a * a / (4.0 * max(0.0001, d * d) * max(0.1, lh * lh) * (aspereza + 0.5));
     half f = 0.04 + 0.96 * pow(1.0 - lh, 5.0);
-    return (color + half3(1.0, 1.0, 1.0) * min(brillo * f, 4.0)) * nl * sol;
+    return (color + half3(1.0, 1.0, 1.0) * min(brillo * f, tope)) * nl * sol;
 }
+half3 brdf(half3 color, half3 n, half3 l, half3 v, half aspereza, half3 sol) { return brdfTope(color, n, l, v, aspereza, sol, 4.0); }
 
 // Bruma lineal a mano: con un final propio, no se confía en la automática. Hacia el sol tira a dorada.
 half3 brumaHacia(half3 c, float3 punto, float3 ojo, half3 bruma, float3 sol, float desde, float hasta)

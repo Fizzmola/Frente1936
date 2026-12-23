@@ -204,6 +204,7 @@ namespace UnityEngine
         public static void Destroy(Object o) { }
         public static void DontDestroyOnLoad(Object o) { }
         public static void DestroyImmediate(Object o) { }
+        public static T[] FindObjectsByType<T>(FindObjectsSortMode sortMode) where T : Object { return new T[0]; }
         public static T Instantiate<T>(T original) where T : Object { return original; }
         public static T Instantiate<T>(T original, Transform parent) where T : Object { return original; }
         public static implicit operator bool(Object o) { return !ReferenceEquals(o, null); }

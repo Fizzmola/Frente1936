@@ -11,6 +11,7 @@ Shader "Frente1936/Terreno"
         _RocaN ("Relieve de la roca", 2D) = "bump" {}
         _Lejos ("Pasto visto de lejos", 2D) = "white" {}
         _Ruido ("Ruido", 2D) = "gray" {}
+        _Aren ("Tono sobrio de Arén", Float) = 0
     }
     SubShader
     {
@@ -21,6 +22,7 @@ Shader "Frente1936/Terreno"
         #pragma target 3.0
         #include "Luz.cginc"
         sampler2D _MainTex, _PastoN, _Tierra, _TierraN, _Roca, _RocaN, _Lejos, _Ruido;
+        half _Aren;
         struct Input
         {
             float4 color : COLOR;
@@ -71,6 +73,9 @@ Shader "Frente1936/Terreno"
             n.xy += (tex2D(_RocaN, ladera / 5.5).rg * 2.0 - 1.0) * peso.z * 1.5;
             n = normalize(n);
             color *= (0.5 + i.color.a * 0.85) * (0.8 + medio * 0.28 + chico * 0.14) * (0.8 + 0.4 * tex2D(_Ruido, p.yx / 310.0).g);
+            half gris = dot(color, half3(0.3, 0.59, 0.11));
+            half3 sobrio = lerp(color, half3(gris, gris, gris) * half3(1.04, 1.0, 0.9), 0.2) * lerp(half3(1.04, 1.0, 0.94), half3(0.88, 0.9, 0.9), grande);
+            color = lerp(color, sobrio, _Aren);
             o.Albedo = color;
             o.Normal = n;
             o.Specular = 0.93;

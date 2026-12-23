@@ -102,6 +102,7 @@ public static class Volcado
         Vector3 sun = -(RenderSettings.sun.transform.rotation * Vector3.forward);
         json.Append(",\"sol\":[" + N(sun.x) + "," + N(sun.y) + "," + N(sun.z) + "],\"luz\":" + C(RenderSettings.sun.color * RenderSettings.sun.intensity));
         json.Append(",\"cielo\":" + C(RenderSettings.ambientSkyColor) + ",\"lado\":" + C(RenderSettings.ambientEquatorColor) + ",\"suelo\":" + C(RenderSettings.ambientGroundColor) + ",\"bruma\":" + C(RenderSettings.fogColor));
+        json.Append(",\"aren\":" + N((float)view.GetType().GetField("arenTono", All).GetValue(view)));
         json.Append(",\"lejos\":" + N(view.ViewDistance) + ",\"materiales\":{");
         List<Material> materials = new List<Material>();
         StringBuilder parts = new StringBuilder();
@@ -114,7 +115,7 @@ public static class Volcado
             {
                 Mesh m = g.GetComponent<MeshFilter>().sharedMesh;
                 float away = Mathf.Sqrt(m.bounds.SqrDistance(eye));
-                if (away > (g.layer > 0 ? BattlefieldView.DetalleLejos : view.ViewDistance)) continue;
+                if (away > (g.layer > 0 ? Prefs.DetailDistance : view.ViewDistance)) continue;
                 // Detrás de la cámara solo interesa lo que puede echar sombra.
                 if (away > 60f && Vector3.Dot(m.bounds.center - eye, look) + m.bounds.extents.magnitude < 0f) continue;
                 MeshRenderer r = g.GetComponent<MeshRenderer>();
