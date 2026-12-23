@@ -207,6 +207,22 @@ namespace Frente.Game
             public readonly List<Vector3> Pie = new List<Vector3>();
         }
 
+        /// <summary>16 celdas juntas. Las que están lejos enteras se copian de una vez, sin mirar árbol por árbol.</summary>
+        private sealed class Bloque
+        {
+            public Bounds Caja;
+            public readonly List<Parcela> Celdas = new List<Parcela>();
+            public readonly Matrix4x4[][] Sitio = new Matrix4x4[Especies * Variantes][];
+            public readonly Vector3[][] Pie = new Vector3[Especies * Variantes][];
+        }
+
+        /// <summary>Hierba ya sembrada de un cuadro de 8 m.</summary>
+        private sealed class Cuadro
+        {
+            public Bounds Caja;
+            public readonly Matrix4x4[][] Matas = new Matrix4x4[4][];
+        }
+
         private sealed class Tanda
         {
             public readonly Matrix4x4[] M = new Matrix4x4[1000];
@@ -216,11 +232,14 @@ namespace Frente.Game
         private Dictionary<long, Parcela> bosque;
         private static Mesh[,] hojasMallas, troncoMallas;
         private static Mesh[] hierbaMallas;
-        private Tanda[] tandas;
+        private Tanda[] tandas, tandasHierba;
+        private List<Bloque> bloques;
+        private readonly List<Planta> casasCerca = new List<Planta>();
+        private readonly List<Mueble> surcosCerca = new List<Mueble>();
         private Material hojasInstancia, troncoInstancia, hierbaInstancia;
         private readonly Plane[] mirada = new Plane[6];
         private World praderaMundo;
-        private Dictionary<long, Matrix4x4[][]> pradera;
+        private Dictionary<long, Cuadro> pradera;
         private readonly List<long> praderaOrden = new List<long>();
 
         private Material Planta3D(string picture, float wind, float reach)
@@ -237,7 +256,8 @@ namespace Frente.Game
         private void PreparaPlantas(World world)
         {
             bosque = new Dictionary<long, Parcela>();
-            pradera = new Dictionary<long, Matrix4x4[][]>();
+            bloques = null;
+            pradera = new Dictionary<long, Cuadro>();
             praderaOrden.Clear();
             praderaMundo = world;
             if (hojasInstancia == null)
@@ -388,6 +408,42 @@ namespace Frente.Game
             cell.Sitio.Add(Matrix4x4.TRS(foot, Quaternion.Euler(Next(dice, -4f, 4f), Next(dice, 0f, 360f), Next(dice, -4f, 4f)), new Vector3(r, r * Next(dice, 0.86f, 1.18f), r) * (bush ? 1.35f : 1f)));
         }
 
+        private void AgrupaBosque()
+        {
+            Dictionary<long, Bloque> found = new Dictionary<long, Bloque>();
+            bloques = new List<Bloque>();
+            foreach (KeyValuePair<long, Parcela> pair in bosque)
+            {
+                long key = pair.Key / 10000L / 4L * 10000L + pair.Key % 10000L / 4L;
+                Bloque b;
+                if (!found.TryGetValue(key, out b))
+                {
+                    found[key] = b = new Bloque { Caja = pair.Value.Caja };
+                    bloques.Add(b);
+                }
+                b.Caja.Encapsulate(pair.Value.Caja.min);
+                b.Caja.Encapsulate(pair.Value.Caja.max);
+                b.Celdas.Add(pair.Value);
+            }
+            List<Matrix4x4> sites = new List<Matrix4x4>();
+            List<Vector3> feet = new List<Vector3>();
+            foreach (Bloque b in bloques)
+                for (int type = 0; type < b.Sitio.Length; type++)
+                {
+                    sites.Clear();
+                    feet.Clear();
+                    foreach (Parcela cell in b.Celdas)
+                        for (int i = 0; i < cell.Tipo.Count; i++)
+                            if (cell.Tipo[i] == type)
+                            {
+                                sites.Add(cell.Sitio[i]);
+                                feet.Add(cell.Pie[i]);
+                            }
+                    b.Sitio[type] = sites.ToArray();
+                    b.Pie[type] = feet.ToArray();
+                }
+        }
+
         private static float PraderaRadio { get { return Prefs.Quality <= 0 ? 0f : Prefs.Quality == 1 ? 22f : Prefs.Quality == 2 ? 36f : 50f; } }
 
         /// <summary>Vegetación de este fotograma: solo lo que ve la cámara, con menos hojas cuanto más lejos.</summary>
@@ -403,26 +459,65 @@ namespace Frente.Game
             Vector3 eye = cam.transform.position;
             GeometryUtility.CalculateFrustumPlanes(cam, mirada);
             float near = Prefs.Quality <= 0 ? 16f : Prefs.Quality == 1 ? 26f : Prefs.Quality == 2 ? 38f : 55f, middle = near * 3.2f, reach = ViewDistance;
-            foreach (KeyValuePair<long, Parcela> pair in bosque)
+            if (bloques == null) AgrupaBosque();
+            foreach (Bloque b in bloques)
             {
-                Parcela cell = pair.Value;
-                float away = Mathf.Sqrt(cell.Caja.SqrDistance(eye));
-                // Lo cercano se dibuja aunque quede detrás: su sombra sí se ve.
-                if (away > reach || away > 45f && !GeometryUtility.TestPlanesAABB(mirada, cell.Caja)) continue;
-                for (int i = 0; i < cell.Tipo.Count; i++)
-                {
-                    float d = (cell.Pie[i] - eye).magnitude;
-                    bool bush = cell.Tipo[i] / Variantes == 3;
-                    if (bush && d > middle * 2.2f) continue;
-                    if (bush) d *= 1.6f;
-                    int slot = cell.Tipo[i] * Niveles + (d < near ? 0 : d < middle ? 1 : 2);
-                    Tanda t = tandas[slot];
-                    t.M[t.N++] = cell.Sitio[i];
-                    if (t.N == t.M.Length) Suelta(slot);
-                }
+                float close = Mathf.Sqrt(b.Caja.SqrDistance(eye));
+                if (close > reach || close > 45f && !GeometryUtility.TestPlanesAABB(mirada, b.Caja)) continue;
+                // Entero en el último nivel y dentro de lo que se ve: mismas plantas, sin preguntar una por una.
+                if (close >= middle && (b.Caja.center - eye).magnitude + b.Caja.extents.magnitude <= reach) BloqueLejano(b, eye, close, middle * 2.2f);
+                else foreach (Parcela cell in b.Celdas) DibujaParcela(cell, eye, near, middle, reach);
             }
             for (int slot = 0; slot < tandas.Length; slot++) Suelta(slot);
             DibujaPradera(eye);
+        }
+
+        private void BloqueLejano(Bloque b, Vector3 eye, float close, float bushReach)
+        {
+            for (int type = 0; type < b.Sitio.Length; type++)
+            {
+                Matrix4x4[] sites = b.Sitio[type];
+                int slot = type * Niveles + 2;
+                Tanda t = tandas[slot];
+                if (type / Variantes != 3)
+                {
+                    for (int from = 0; from < sites.Length;)
+                    {
+                        int n = Mathf.Min(sites.Length - from, t.M.Length - t.N);
+                        System.Array.Copy(sites, from, t.M, t.N, n);
+                        from += n;
+                        t.N += n;
+                        if (t.N == t.M.Length) Suelta(slot);
+                    }
+                    continue;
+                }
+                if (close > bushReach) continue;
+                Vector3[] feet = b.Pie[type];
+                for (int i = 0; i < sites.Length; i++)
+                {
+                    if ((feet[i] - eye).magnitude > bushReach) continue;
+                    t.M[t.N++] = sites[i];
+                    if (t.N == t.M.Length) Suelta(slot);
+                }
+            }
+        }
+
+        private void DibujaParcela(Parcela cell, Vector3 eye, float near, float middle, float reach)
+        {
+            float away = Mathf.Sqrt(cell.Caja.SqrDistance(eye));
+            // Lo cercano se dibuja aunque quede detrás: su sombra sí se ve.
+            if (away > reach || away > 45f && !GeometryUtility.TestPlanesAABB(mirada, cell.Caja)) return;
+            for (int i = 0; i < cell.Tipo.Count; i++)
+            {
+                float d = (cell.Pie[i] - eye).magnitude;
+                bool bush = cell.Tipo[i] / Variantes == 3;
+                if (bush && d > middle * 2.2f) continue;
+                if (bush) d *= 1.6f;
+                int slot = cell.Tipo[i] * Niveles + (d < near ? 0 : d < middle ? 1 : 2);
+                Tanda t = tandas[slot];
+                t.M[t.N++] = cell.Sitio[i];
+                if (t.N == t.M.Length) Suelta(slot);
+            }
         }
 
         private void Suelta(int slot)
@@ -443,6 +538,12 @@ namespace Frente.Game
             float reach = PraderaRadio;
             if (reach <= 0f || cubiertaCerca == null) return;
             hierbaInstancia.SetFloat("_Alcance", reach);
+            if (tandasHierba == null)
+            {
+                tandasHierba = new Tanda[4];
+                for (int i = 0; i < 4; i++) tandasHierba[i] = new Tanda();
+            }
+            long started = System.Diagnostics.Stopwatch.GetTimestamp(), budget = System.Diagnostics.Stopwatch.Frequency * 3L / 2000L;
             int cx = Mathf.FloorToInt(eye.x / PraderaCelda), cz = Mathf.FloorToInt(eye.z / PraderaCelda), span = Mathf.CeilToInt(reach / PraderaCelda), made = 0;
             // Al llegar a un sitio nuevo se siembra de cerca a lejos, sin parar el juego.
             for (int ring = 0; ring <= span; ring++)
@@ -452,10 +553,12 @@ namespace Frente.Game
                         long key = (cx + x + 4000L) * 10000L + cz + z + 4000L;
                         Vector3 middle = new Vector3((cx + x + 0.5f) * PraderaCelda, eye.y, (cz + z + 0.5f) * PraderaCelda);
                         if ((middle - eye).magnitude > reach + PraderaCelda) continue;
-                        Matrix4x4[][] tufts;
+                        Cuadro tufts;
                         if (!pradera.TryGetValue(key, out tufts))
                         {
-                            if (made++ >= 6) continue;
+                            // Al menos uno por fotograma y, si hay más, hasta 1,5 ms: sembrar no debe notarse.
+                            if (made >= 6 || made > 0 && System.Diagnostics.Stopwatch.GetTimestamp() - started > budget) continue;
+                            made++;
                             pradera[key] = tufts = Siembra(praderaMundo, cx + x, cz + z);
                             praderaOrden.Add(key);
                             if (praderaOrden.Count > 900)
@@ -464,17 +567,42 @@ namespace Frente.Game
                                 praderaOrden.RemoveAt(0);
                             }
                         }
+                        if (!GeometryUtility.TestPlanesAABB(mirada, tufts.Caja)) continue;
                         for (int k = 0; k < 4; k++)
-                            if (tufts[k].Length > 0) Graphics.DrawMeshInstanced(hierbaMallas[k], 0, hierbaInstancia, tufts[k], tufts[k].Length, null, UnityEngine.Rendering.ShadowCastingMode.Off, true, 0, null);
+                        {
+                            Matrix4x4[] sites = tufts.Matas[k];
+                            if (sites.Length == 0) continue;
+                            Tanda t = tandasHierba[k];
+                            if (t.N + sites.Length > t.M.Length) SueltaHierba(k);
+                            System.Array.Copy(sites, 0, t.M, t.N, sites.Length);
+                            t.N += sites.Length;
+                        }
                     }
+            for (int k = 0; k < 4; k++) SueltaHierba(k);
+        }
+
+        /// <summary>La hierba de muchos cuadros en una sola llamada; no da sombra.</summary>
+        private void SueltaHierba(int k)
+        {
+            Tanda t = tandasHierba[k];
+            if (t.N > 0) Graphics.DrawMeshInstanced(hierbaMallas[k], 0, hierbaInstancia, t.M, t.N, null, UnityEngine.Rendering.ShadowCastingMode.Off, true, 0, null);
+            t.N = 0;
         }
 
         /// <summary>Hierba de un cuadro de 8 m: siempre la misma en el mismo sitio.</summary>
-        private Matrix4x4[][] Siembra(World world, int cellX, int cellZ)
+        private Cuadro Siembra(World world, int cellX, int cellZ)
         {
             System.Random dice = new System.Random(cellX * 7349 + cellZ * 911);
             List<Matrix4x4>[] found = { new List<Matrix4x4>(), new List<Matrix4x4>(), new List<Matrix4x4>(), new List<Matrix4x4>() };
             int w = (int)world.Width, h = (int)world.Height;
+            // Solo las casas y los surcos que tocan este cuadro, no todos los del pueblo por cada mata.
+            float x0 = cellX * PraderaCelda, x1 = x0 + PraderaCelda, y1 = h - cellZ * PraderaCelda, y0 = y1 - PraderaCelda;
+            casasCerca.Clear();
+            surcosCerca.Clear();
+            foreach (Planta p in world.Plantas) if (p.X1 >= x0 && p.X0 <= x1 && p.Y1 >= y0 && p.Y0 <= y1) casasCerca.Add(p);
+            foreach (Mueble m in world.Muebles) if (m.Kind == "surcos" && m.X > x0 - 2f && m.X < x1 + 2f && m.Y > y0 - 2f && m.Y < y1 + 2f) surcosCerca.Add(m);
+            Cuadro result = new Cuadro();
+            bool any = false;
             for (int n = 0; n < 420; n++)
             {
                 float x = (cellX + (float)dice.NextDouble()) * PraderaCelda, z = (cellZ + (float)dice.NextDouble()) * PraderaCelda, y = h - z;
@@ -489,22 +617,26 @@ namespace Frente.Game
                     if (luck > 0.03f || world.Paving[(int)y * w + (int)x] > 2) continue;
                     size *= 0.4f;
                 }
-                if (world.Collides(x, y) || EnCasa(world, x, y) || EnSurcos(world, x, y)) continue;
+                if (world.Collides(x, y) || EnCasa(casasCerca, x, y) || EnSurcos(surcosCerca, x, y)) continue;
                 bool dry = luck * 1.4f + patch * 0.5f + (kind == 2 ? 0.4f : 0f) > 0.72f;
                 Vector3 foot = new Vector3(x, (float)world.Ground(x, y), z);
                 float sx = (float)(world.Ground(x + 0.5, y) - world.Ground(x - 0.5, y)), sy = (float)(world.Ground(x, y + 0.5) - world.Ground(x, y - 0.5));
                 if (sx * sx + sy * sy > 1.4f) continue;
                 Quaternion lie = Quaternion.FromToRotation(Vector3.up, new Vector3(-sx, 1.3f, sy).normalized) * Quaternion.Euler(0f, turn, 0f);
+                if (!any) result.Caja = new Bounds(foot, Vector3.zero);
+                any = true;
+                // La mata mide menos de 1,2 m con la altura mayor, más lo que la mueve el viento.
+                result.Caja.Encapsulate(foot - new Vector3(1f, 0.5f, 1f));
+                result.Caja.Encapsulate(foot + new Vector3(1f, 1.5f, 1f));
                 found[(dry ? 2 : 0) + n % 2].Add(Matrix4x4.TRS(foot, lie, new Vector3(size, size * Next(dice, 0.8f, 1.7f), size)));
             }
-            Matrix4x4[][] result = new Matrix4x4[4][];
-            for (int k = 0; k < 4; k++) result[k] = found[k].ToArray();
+            for (int k = 0; k < 4; k++) result.Matas[k] = found[k].ToArray();
             return result;
         }
 
-        private static bool EnCasa(World world, float x, float y)
+        private static bool EnCasa(List<Planta> near, float x, float y)
         {
-            foreach (Planta p in world.Plantas) if (p.Contains(x, y)) return true;
+            foreach (Planta p in near) if (p.Contains(x, y)) return true;
             return false;
         }
     }

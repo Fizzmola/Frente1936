@@ -679,6 +679,9 @@ namespace Frente.Core
             return (links[cell] & (1 << (k > 4 ? k - 1 : k))) != 0;
         }
 
+        /// <summary>Los ocho pasos posibles desde una casilla, un bit cada uno en el orden de Linked.</summary>
+        internal int LinksOf(int cell) { return links[cell]; }
+
         private void RecomputeFine(int c0, int r0, int c1, int r1)
         {
             for (int row = r0; row <= r1; row++)

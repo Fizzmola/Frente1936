@@ -8,6 +8,8 @@ namespace Frente.Core
         private readonly World world;
         private readonly double[] cost;
         private readonly double[] estimate;
+        /// <summary>Lo que falta desde cada casilla hasta el destino: no cambia durante una búsqueda.</summary>
+        private readonly double[] ahead;
         private readonly int[] parent;
         private readonly int[] stamp;
         private readonly int[] heap;
@@ -24,6 +26,10 @@ namespace Frente.Core
             int n = world.Columns * world.Rows;
             cost = new double[n];
             estimate = new double[n];
+            ahead = new double[n];
+            tasteColumns = world.Columns / TasteBlock + 1;
+            tasteValue = new double[tasteColumns * (world.Rows / TasteBlock + 1)];
+            tasteStamp = new int[tasteValue.Length];
             parent = new int[n];
             stamp = new int[n];
             heap = new int[n + 1];
@@ -57,6 +63,8 @@ namespace Frente.Core
         /// cada ruta larga. La ruta puede salir hasta un 20 % más cara que la mejor, y sigue siendo la suya.
         /// </summary>
         private const double TastePull = 1.2;
+        /// <summary>La vuelta solo se usa en rutas largas o encerradas: tira algo más. Salen de media un 3 % más largas.</summary>
+        private const double BackPull = 1.35;
         private double pull = 1.0;
 
         /// <summary>Gusto de ruta: recargo fijo por manzana, distinto para cada 'taste'. Con el mismo gusto sale siempre
@@ -70,6 +78,27 @@ namespace Frente.Core
             h *= 0x5bd1e995;
             h ^= h >> 15;
             return 1.0 + TasteCost * (h % 1000) / 1000.0;
+        }
+
+        private readonly int tasteColumns;
+        private readonly double[] tasteValue;
+        private readonly int[] tasteStamp;
+
+        /// <summary>El mismo valor que Taste, calculado una sola vez por manzana y búsqueda.</summary>
+        private double TasteAt(int x, int y, int cell, int taste, int mirror)
+        {
+            if (mirror < 0)
+            {
+                x = world.Columns - 1 - x;
+                y = world.Rows - 1 - y;
+            }
+            int block = y / TasteBlock * tasteColumns + x / TasteBlock;
+            if (tasteStamp[block] != search)
+            {
+                tasteStamp[block] = search;
+                tasteValue[block] = Taste(cell, taste, mirror);
+            }
+            return tasteValue[block];
         }
 
         /// <summary>Casillas abiertas desde que se creó: mide el trabajo hecho sin mirar el reloj, para poder repartirlo.</summary>
@@ -86,7 +115,7 @@ namespace Frente.Core
             return path ?? Backward(start, goal, mirror, taste);
         }
 
-        private const int ForwardLimit = 30000;
+        private const int ForwardLimit = 12000;
 
         /// <summary>La misma búsqueda del destino al origen, con el coste de cada paso en su sentido real.</summary>
         private int[] Backward(int start, int goal, int mirror, int taste)
@@ -94,7 +123,7 @@ namespace Frente.Core
             int columns = world.Columns;
             search++;
             size = 0;
-            pull = taste > 0 ? TastePull : 1.0;
+            pull = taste > 0 ? BackPull : 1.0;
             Open(goal, -1, 0.0, start);
             while (size > 0)
             {
@@ -109,7 +138,7 @@ namespace Frente.Core
                     return path;
                 }
                 int cx = current % columns, cy = current / columns;
-                double enter = (!truck && world.IsStreet(current) ? StreetCost : 1.0) * (taste > 0 ? Taste(current, taste, mirror) : 1.0);
+                double enter = (!truck && world.IsStreet(current) ? StreetCost : 1.0) * (taste > 0 ? TasteAt(cx, cy, current, taste, mirror) : 1.0);
                 for (int dy = -1; dy <= 1; dy++)
                     for (int dx = -1; dx <= 1; dx++)
                     {
@@ -125,7 +154,9 @@ namespace Frente.Core
                         }
                         else if (diagonal && (!Free(cy * columns + nx) || !Free(ny * columns + cx))) continue;
                         double g = cost[current] + (diagonal ? 1.41421356 : 1.0) * enter + Climb(next, current);
-                        if (stamp[next] != search || g < cost[next] - 1e-9) Open(next, current, g, start);
+                        // Una casilla ya recorrida (place 0) no se reabre: con la estimación aumentada eso llegaba a repasar el mapa
+                        // varias veces por una mejora mínima.
+                        if (stamp[next] != search || place[next] > 0 && g < cost[next] - 1e-9) Open(next, current, g, start);
                     }
             }
             return new int[0];
@@ -134,7 +165,8 @@ namespace Frente.Core
         /// <summary>A* de ida. Null si pasa del límite sin llegar.</summary>
         private int[] Forward(int start, int goal, int mirror, int taste)
         {
-            int columns = world.Columns;
+            int columns = world.Columns, rows = world.Rows;
+            bool linked = !truck && world.Fine;
             int opened = 0;
             search++;
             size = 0;
@@ -148,6 +180,7 @@ namespace Frente.Core
                 if (++opened > ForwardLimit) return null;
                 int cx = current % columns;
                 int cy = current / columns;
+                int links = linked ? world.LinksOf(current) : 0;
                 for (int dy = -1; dy <= 1; dy++)
                 {
                     for (int dx = -1; dx <= 1; dx++)
@@ -155,19 +188,23 @@ namespace Frente.Core
                         if (dx == 0 && dy == 0) continue;
                         int nx = cx + dx * mirror;
                         int ny = cy + dy * mirror;
-                        if (nx < 0 || ny < 0 || nx >= columns || ny >= world.Rows) continue;
+                        if (nx < 0 || ny < 0 || nx >= columns || ny >= rows) continue;
+                        if (linked)
+                        {
+                            int k = (dy * mirror + 1) * 3 + dx * mirror + 1;
+                            if ((links & (1 << (k > 4 ? k - 1 : k))) == 0) continue;
+                        }
                         int next = ny * columns + nx;
+                        bool seen = stamp[next] == search;
+                        // Ningún paso cuesta menos que esto: si ni así mejora, no hace falta calcular el resto.
+                        if (seen && (place[next] == 0 || cost[current] + 1.0 >= cost[next])) continue;
                         if (!Free(next)) continue;
                         bool diagonal = dx != 0 && dy != 0;
                         // Sin cortar esquinas.
-                        if (!truck && world.Fine)
-                        {
-                            if (!world.Linked(current, dx * mirror, dy * mirror)) continue;
-                        }
-                        else if (diagonal && (!Free(cy * columns + nx) || !Free(ny * columns + cx))) continue;
+                        if (!linked && diagonal && (!Free(cy * columns + nx) || !Free(ny * columns + cx))) continue;
                         // Cruzar calle abierta cuesta más que ir pegado a las fachadas (F02-013).
-                        double g = cost[current] + (diagonal ? 1.41421356 : 1.0) * (!truck && world.IsStreet(next) ? StreetCost : 1.0) * (taste > 0 ? Taste(next, taste, mirror) : 1.0) + Climb(current, next);
-                        if (stamp[next] != search || g < cost[next] - 1e-9) Open(next, current, g, goal);
+                        double g = cost[current] + (diagonal ? 1.41421356 : 1.0) * (!truck && world.IsStreet(next) ? StreetCost : 1.0) * (taste > 0 ? TasteAt(nx, ny, next, taste, mirror) : 1.0) + Climb(current, next);
+                        if (!seen || g < cost[next] - 1e-9) Open(next, current, g, goal);
                     }
                 }
             }
@@ -281,9 +318,13 @@ namespace Frente.Core
             stamp[cell] = search;
             parent[cell] = from;
             cost[cell] = g;
-            double dx = Math.Abs(cell % world.Columns - goal % world.Columns);
-            double dy = Math.Abs(cell / world.Columns - goal / world.Columns);
-            estimate[cell] = g + pull * (Math.Max(dx, dy) + 0.41421356 * Math.Min(dx, dy));
+            if (!known)
+            {
+                double dx = Math.Abs(cell % world.Columns - goal % world.Columns);
+                double dy = Math.Abs(cell / world.Columns - goal / world.Columns);
+                ahead[cell] = pull * (Math.Max(dx, dy) + 0.41421356 * Math.Min(dx, dy));
+            }
+            estimate[cell] = g + ahead[cell];
             if (!known || place[cell] == 0)
             {
                 size++;

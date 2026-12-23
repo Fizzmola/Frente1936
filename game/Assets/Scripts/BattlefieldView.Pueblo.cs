@@ -577,10 +577,10 @@ namespace Frente.Game
             }
         }
 
-        private static bool EnSurcos(World world, float x, float y)
+        private static bool EnSurcos(List<Mueble> near, float x, float y)
         {
-            foreach (Mueble m in world.Muebles)
-                if (m.Kind == "surcos" && Mathf.Abs(x - (float)m.X) < 1.6f && Mathf.Abs(y - (float)m.Y) < 1.6f) return true;
+            foreach (Mueble m in near)
+                if (Mathf.Abs(x - (float)m.X) < 1.6f && Mathf.Abs(y - (float)m.Y) < 1.6f) return true;
             return false;
         }
 
