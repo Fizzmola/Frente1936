@@ -538,9 +538,34 @@ namespace Frente.Game
             Tally.Record = r;
         }
 
+        private float quietUntil;
+        private double stepMs;
+        private int memoryPasses;
+
+        /// <summary>
+        /// Deja en el registro del jugador cada parón de más de 50 ms con lo que coincidió: así se sabe si viene de la
+        /// simulación, de la memoria o del dibujo sin abrir el Profiler. Uno por segundo como mucho.
+        /// </summary>
+        private void NoteHitch()
+        {
+            int passes = System.GC.CollectionCount(0);
+            float frame = Time.unscaledDeltaTime * 1000f;
+            if (frame > 50f && Time.unscaledTime > quietUntil && !InMenu && Sim.Tick > 100)
+            {
+                quietUntil = Time.unscaledTime + 1f;
+                string what = "";
+                for (int i = Sim.Events.Count - 1; i >= 0 && Sim.Events[i].Tick >= Sim.Tick - 3; i--)
+                    if (Sim.Events[i].Type != GameEvent.Shot) what += " " + Sim.Events[i].Type;
+                Debug.Log("[TIRÓN] " + frame.ToString("0") + " ms · paso " + Sim.Tick + " · simulación " + stepMs.ToString("0.0") + " ms" + (passes > memoryPasses ? " · recogida de memoria" : "") + " · sucesos:" + what);
+            }
+            memoryPasses = passes;
+        }
+
         private void Update()
         {
             if (Sim == null) return;
+            NoteHitch();
+            stepMs = 0.0;
             // Guardar y cargar: desde la pausa (Esc). Sin teclas de función, que muchos teclados no tienen.
             if (InMenu && Sim.Finished)
             {
@@ -557,7 +582,9 @@ namespace Frente.Game
                 pending -= StepTime;
                 RememberPositions();
                 input.SubmitIntent();
+                long began = System.Diagnostics.Stopwatch.GetTimestamp();
                 Sim.Step();
+                stepMs += (System.Diagnostics.Stopwatch.GetTimestamp() - began) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                 for (; seenEvents < Sim.Events.Count; seenEvents++)
                 {
                     Count(Sim.Events[seenEvents]);

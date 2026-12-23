@@ -19,7 +19,7 @@ namespace Frente.Headless
     {
         private static string F(double v) { return v.ToString("0.0", CultureInfo.InvariantCulture); }
 
-        private static Simulation Start(string path, long seed)
+        internal static Simulation Start(string path, long seed)
         {
             string folder = Path.GetDirectoryName(path);
             ScenarioResult read = Scenario.Read(File.ReadAllText(path), relative => File.ReadAllText(Path.Combine(folder, relative)));

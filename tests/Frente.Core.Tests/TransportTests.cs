@@ -189,7 +189,8 @@ namespace Frente.Core.Tests
                 for (; events < sim.Events.Count; events++)
                 {
                     GameEvent e = sim.Events[events];
-                    if (e.Type == GameEvent.TransportEnded && e.A == index) ended = e;
+                    // El número de escuadra se repite en cada bando: el viaje que acaba tiene que ser el de esta.
+                    if (e.Type == GameEvent.TransportEnded && e.A == index && q.TruckPhase == Simulation.NoTransport) ended = e;
                 }
             }
             Assert.NotNull(ended);

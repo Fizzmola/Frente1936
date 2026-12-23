@@ -39,6 +39,20 @@ namespace Frente.Game
         public static float Giro { get { return PlayerPrefs.GetInt(ClaveGiro, 0) == 1 ? 180f : 0f; } }
         public const string ClaveGiro = "galeria.giro";
 
+        // Referencias vivas: sin ellas Unity puede soltar los modelos al descargar recursos sin uso.
+        private static readonly List<GameObject> precargados = new List<GameObject>();
+
+        /// <summary>
+        /// Armas, piezas sueltas y equipo en mano, cargados antes de empezar. La primera pistola, peine o jeringuilla de
+        /// la partida se leía del disco en mitad del combate y paraba la imagen.
+        /// </summary>
+        public static void Precargar()
+        {
+            if (precargados.Count > 0) return;
+            foreach (string carpeta in new[] { "Galeria/Armas", "Galeria/Piezas", "Galeria/EnMano" })
+                foreach (GameObject g in Resources.LoadAll<GameObject>(carpeta)) precargados.Add(g);
+        }
+
         // Clips que usa la batalla: el resto (gestos, puestos fijos, galería) no se cargan en cada soldado.
         private static HashSet<string> clipsBatalla;
 

@@ -43,6 +43,11 @@ namespace Frente.Headless
 
         public static void Main(string[] args)
         {
+            if (args.Length > 1 && args[0].Equals("bench"))
+            {
+                Benchmark.Map(args[1], args.Length > 2 ? long.Parse(args[2]) : 21, args.Length > 3 ? int.Parse(args[3]) : 5);
+                return;
+            }
             if (args.Length > 0 && args[0].Equals("bench"))
             {
                 Benchmark.Run();

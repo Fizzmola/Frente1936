@@ -67,17 +67,24 @@ namespace Frente.Core
         }
     }
 
-    /// <summary>El bando con menos sectores pierde refuerzos poco a poco.</summary>
+    /// <summary>
+    /// El bando con menos sectores pierde refuerzos, tanto más deprisa cuanto mayor es la desventaja y el tamaño de la
+    /// batalla: con 32 por bando, de 6 por minuto con un tercio de ventaja a 18 con todo el mapa en manos enemigas.
+    /// Recuperar terreno lo frena enseguida: perder el mapa se paga, pero tiene remedio.
+    /// </summary>
     public sealed class BleedRule : Rule
     {
-        private const int BleedTicks = 400;
+        private const int BleedTicks = 10 * Simulation.TicksPerSecond;
 
         public override void Tick(Simulation sim)
         {
             if (sim.Tick % BleedTicks != 0) return;
             int difference = sim.SectorsOwned(0) - sim.SectorsOwned(1);
-            if (difference > 0 && sim.Reinforcements[1] > 0) sim.Reinforcements[1]--;
-            if (difference < 0 && sim.Reinforcements[0] > 0) sim.Reinforcements[0]--;
+            if (difference == 0) return;
+            int behind = difference > 0 ? 1 : 0;
+            double lead = Math.Abs(difference) / (double)sim.World.Sectors.Length;
+            int loss = Math.Max(1, (int)Math.Round(lead * sim.SideSize(behind) / 12.0));
+            sim.Reinforcements[behind] = Math.Max(0, sim.Reinforcements[behind] - loss);
         }
     }
 
@@ -101,9 +108,15 @@ namespace Frente.Core
                 return;
             }
             if (sim.Tick < limit) return;
-            int a = sim.Reinforcements[0] + sim.AliveCount(0) + sim.SectorsOwned(0) * 5;
-            int b = sim.Reinforcements[1] + sim.AliveCount(1) + sim.SectorsOwned(1) * 5;
+            int a = Score(sim, 0);
+            int b = Score(sim, 1);
             sim.Finish(a == b ? -1 : a > b ? 0 : 1, "fin del tiempo");
+        }
+
+        /// <summary>Al acabar el tiempo cuentan las fuerzas que quedan y el terreno: el mapa entero vale una dotación completa.</summary>
+        private static int Score(Simulation sim, int side)
+        {
+            return sim.Reinforcements[side] + sim.AliveCount(side) + sim.SectorsOwned(side) * sim.SideSize(side) / Math.Max(1, sim.World.Sectors.Length);
         }
     }
 

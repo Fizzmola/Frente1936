@@ -52,6 +52,13 @@ namespace Frente.Core
         private const int TasteBlock = 6;
         public const double TasteCost = 0.45;
 
+        /// <summary>
+        /// Con gusto propio cada casilla cuesta de media 1,22, no 1: estimar con 1 obligaba a abrir casi todo el mapa en
+        /// cada ruta larga. La ruta puede salir hasta un 20 % más cara que la mejor, y sigue siendo la suya.
+        /// </summary>
+        private const double TastePull = 1.2;
+        private double pull = 1.0;
+
         /// <summary>Gusto de ruta: recargo fijo por manzana, distinto para cada 'taste'. Con el mismo gusto sale siempre
         /// la misma ruta, así que nadie cambia de idea a mitad de camino.</summary>
         private double Taste(int cell, int taste, int mirror)
@@ -65,19 +72,80 @@ namespace Frente.Core
             return 1.0 + TasteCost * (h % 1000) / 1000.0;
         }
 
+        /// <summary>Casillas abiertas desde que se creó: mide el trabajo hecho sin mirar el reloj, para poder repartirlo.</summary>
+        public long Visited { get; private set; }
+
         public int[] Find(int start, int goal, int mirror, int taste = 0)
         {
-            int columns = world.Columns;
             // Sin camino posible, A* recorría todo lo alcanzable (decenas de miles de casillas) para acabar
             // devolviendo vacío. Con las zonas conectadas a mano se responde lo mismo al momento.
             if (goal != start && !Reachable(start, goal)) return new int[0];
+            // Un destino al fondo de un recinto obliga a abrir medio mapa antes de dar con su entrada. Buscando desde el
+            // destino se sale por ella enseguida: si la ida se alarga, se deja y se hace la vuelta.
+            int[] path = Forward(start, goal, mirror, taste);
+            return path ?? Backward(start, goal, mirror, taste);
+        }
+
+        private const int ForwardLimit = 30000;
+
+        /// <summary>La misma búsqueda del destino al origen, con el coste de cada paso en su sentido real.</summary>
+        private int[] Backward(int start, int goal, int mirror, int taste)
+        {
+            int columns = world.Columns;
             search++;
             size = 0;
+            pull = taste > 0 ? TastePull : 1.0;
+            Open(goal, -1, 0.0, start);
+            while (size > 0)
+            {
+                int current = Pop();
+                Visited++;
+                if (current == start)
+                {
+                    int length = 0;
+                    for (int c = start; c != goal; c = parent[c]) length++;
+                    int[] path = new int[length];
+                    for (int c = start, i = 0; c != goal; i++) path[i] = c = parent[c];
+                    return path;
+                }
+                int cx = current % columns, cy = current / columns;
+                double enter = (!truck && world.IsStreet(current) ? StreetCost : 1.0) * (taste > 0 ? Taste(current, taste, mirror) : 1.0);
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        if (dx == 0 && dy == 0) continue;
+                        int nx = cx + dx * mirror, ny = cy + dy * mirror;
+                        if (nx < 0 || ny < 0 || nx >= columns || ny >= world.Rows) continue;
+                        int next = ny * columns + nx;
+                        if (next != start && !Free(next)) continue;
+                        bool diagonal = dx != 0 && dy != 0;
+                        if (!truck && world.Fine)
+                        {
+                            if (!world.Linked(next, -dx * mirror, -dy * mirror)) continue;
+                        }
+                        else if (diagonal && (!Free(cy * columns + nx) || !Free(ny * columns + cx))) continue;
+                        double g = cost[current] + (diagonal ? 1.41421356 : 1.0) * enter + Climb(next, current);
+                        if (stamp[next] != search || g < cost[next] - 1e-9) Open(next, current, g, start);
+                    }
+            }
+            return new int[0];
+        }
+
+        /// <summary>A* de ida. Null si pasa del límite sin llegar.</summary>
+        private int[] Forward(int start, int goal, int mirror, int taste)
+        {
+            int columns = world.Columns;
+            int opened = 0;
+            search++;
+            size = 0;
+            pull = taste > 0 ? TastePull : 1.0;
             Open(start, -1, 0.0, goal);
             while (size > 0)
             {
                 int current = Pop();
+                Visited++;
                 if (current == goal) return Trace(start, goal);
+                if (++opened > ForwardLimit) return null;
                 int cx = current % columns;
                 int cy = current / columns;
                 for (int dy = -1; dy <= 1; dy++)
@@ -111,6 +179,7 @@ namespace Frente.Core
         {
             search++;
             size = 0;
+            pull = 1.0;
             Open(start, -1, 0.0, start);
             while (size > 0)
             {
@@ -214,7 +283,7 @@ namespace Frente.Core
             cost[cell] = g;
             double dx = Math.Abs(cell % world.Columns - goal % world.Columns);
             double dy = Math.Abs(cell / world.Columns - goal / world.Columns);
-            estimate[cell] = g + Math.Max(dx, dy) + 0.41421356 * Math.Min(dx, dy);
+            estimate[cell] = g + pull * (Math.Max(dx, dy) + 0.41421356 * Math.Min(dx, dy));
             if (!known || place[cell] == 0)
             {
                 size++;

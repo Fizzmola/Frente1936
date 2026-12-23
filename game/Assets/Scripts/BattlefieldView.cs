@@ -2247,7 +2247,11 @@ namespace Frente.Game
             f.Weapon = Pivot("Arma", f.Torso, new Vector3(0.12f, 0.3f, 0.3f));
             f.Gun = Gunsmith.Build(Gunsmith.ModelFor(s), f.Weapon, this, true);
             f.Showing = f.Gun;
-            if (FiguraAnimada.Disponible) Animar(f, s);
+            if (FiguraAnimada.Disponible)
+            {
+                FiguraAnimada.Precargar();
+                Animar(f, s);
+            }
             return f;
         }
 

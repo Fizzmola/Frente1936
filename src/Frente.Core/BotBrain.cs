@@ -1264,6 +1264,24 @@ namespace Frente.Core
             Travel(me, world, x, y, run, tick);
         }
 
+        /// <summary>
+        /// Casillas que cada bando puede explorar por paso buscando rutas. Al cambiar las órdenes, en un mapa grande, todos
+        /// buscaban en el mismo paso (hasta 60 ms). Quien no cabe sigue su ruta anterior y lo intenta en la decisión siguiente.
+        /// </summary>
+        private const int RouteBudget = 24000;
+        private readonly long[] spent = new long[2];
+        private int spentTick = -1;
+
+        private bool Overspent(int side, int tick)
+        {
+            if (spentTick != tick)
+            {
+                spentTick = tick;
+                spent[0] = spent[1] = 0;
+            }
+            return spent[side] >= RouteBudget;
+        }
+
         private void Travel(Soldier me, World world, double x, double y, bool run, int tick)
         {
             BotMind mind = me.Mind;
@@ -1277,8 +1295,16 @@ namespace Frente.Core
                 mind.ProgressY = me.Y;
                 mind.ProgressTick = tick;
             }
-            if (cell != mind.GoalCell || stuck || tick >= mind.RepathTick)
+            bool wanted = cell != mind.GoalCell || stuck || tick >= mind.RepathTick;
+            if (wanted && Overspent(me.Side, tick) && !stuck && Distance(me.X, me.Y, world.CellX(cell), world.CellY(cell)) > OwnRouteDistance)
             {
+                // Sin ruta que seguir mientras tanto, espera su turno: son décimas de segundo.
+                if (mind.PathIndex >= mind.Path.Length) return;
+                wanted = false;
+            }
+            if (wanted)
+            {
+                long before = pathfinder.Visited;
                 int start = world.StandCell(me.X, me.Y, me.Side == 0 ? 1 : -1);
                 if (!world.IsFree(start)) start = world.NearestFree(me.X, me.Y, me.Side == 0 ? 1 : -1);
                 // Cada uno por su ruta: con el camino más corto salían todos en fila por la misma puerta.
@@ -1286,7 +1312,9 @@ namespace Frente.Core
                 mind.Path = pathfinder.Find(start, cell, me.Side == 0 ? 1 : -1, far ? 1 + Array.IndexOf(friends, me) + routeOrder * 97 : 0);
                 mind.PathIndex = 0;
                 mind.GoalCell = cell;
-                mind.RepathTick = tick + 200;
+                // Repaso cada diez segundos y pico, distinto en cada uno: con el mismo plazo repasaban todos a la vez.
+                mind.RepathTick = tick + 200 + me.Id * 13 % 60;
+                spent[me.Side] += pathfinder.Visited - before;
             }
             mind.GoalX = world.CellX(cell);
             mind.GoalY = world.CellY(cell);
