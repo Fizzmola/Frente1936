@@ -151,6 +151,9 @@ namespace Frente.Game
         {
             int cut = objectName.LastIndexOf('_');
             string key = cut >= 0 ? objectName.Substring(cut + 1) : objectName;
+            // Blender numera los nombres repetidos (_cal.001): el número no forma parte del material.
+            int number = key.IndexOf('.');
+            if (number > 0) key = key.Substring(0, number);
             Material m;
             if (aragoneseMaterials.TryGetValue(key, out m)) return m;
             // Los acabados de la galería (tools/blender/acabados.py; docs/ASSET_LICENSES.md, «acabados-modelos»).

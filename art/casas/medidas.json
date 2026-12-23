@@ -151,7 +151,7 @@
       "passage_free": true,
       "problems": []
     },
-    "triangles": 5380,
+    "triangles": 6092,
     "materials": [
       "cal",
       "hierro",
@@ -172,7 +172,7 @@
     "sealed": true,
     "roof": "un agua",
     "note": "Portón y boca del pajar cerrados: es una fachada sin interior.",
-    "triangles": 1840
+    "triangles": 2127
   },
   "fuente_aragonesa": {
     "basin": [
@@ -283,7 +283,7 @@
       "passage_free": true,
       "problems": []
     },
-    "triangles": 3532
+    "triangles": 4106
   },
   "casa_esquina": {
     "footprint": [
@@ -342,6 +342,6 @@
       "passage_free": true,
       "problems": []
     },
-    "triangles": 5188
+    "triangles": 5834
   }
 }
