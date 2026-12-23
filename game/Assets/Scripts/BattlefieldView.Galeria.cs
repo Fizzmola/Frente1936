@@ -102,6 +102,18 @@ namespace Frente.Game
                 Vector3[] v = m.vertices;
                 Vector3[] local = new Vector3[v.Length];
                 for (int i = 0; i < v.Length; i++) local[i] = raiz.InverseTransformPoint(mf.transform.TransformPoint(v[i]));
+                string pieza = mf.gameObject.name.ToLowerInvariant();
+                // Los pilares y marcos de una puerta se quedan aunque rocen la caja de la hoja.
+                if (pieza.Contains("pilar") || pieza.Contains("marco")) continue;
+                if (v.Length > 0 && (pieza.Contains("hoja") || pieza.Contains("herraje")))
+                {
+                    // Hoja con nombre propio o sus herrajes: fuera entera, sin dejar travesaños ni bisagras en el aire.
+                    Bounds caja = new Bounds(local[0], Vector3.zero);
+                    foreach (Vector3 q in local) caja.Encapsulate(q);
+                    bool toca = false;
+                    foreach (Bounds h in hojas) if (h.Intersects(caja)) { toca = true; break; }
+                    if (toca) { DestroyImmediate(mf.gameObject); continue; }
+                }
                 Mesh nueva = Instantiate(m);
                 bool cambia = false;
                 for (int sub = 0; sub < m.subMeshCount; sub++)
@@ -118,6 +130,7 @@ namespace Frente.Game
                     }
                     nueva.SetTriangles(quedan, sub);
                 }
+                cambia |= DosCaras(nueva, local, hojas);
                 if (!cambia) { Destroy(nueva); continue; }
                 MeshCollider mc = mf.GetComponent<MeshCollider>();
                 bool vacia = true;
@@ -133,6 +146,50 @@ namespace Frente.Game
                 if (mc != null) mc.sharedMesh = nueva;
             }
             return copia;
+        }
+
+        /// <summary>
+        /// Las jambas quedaban tapadas por la hoja y el modelo no las cierra: al quitarla se veía el reverso del muro,
+        /// que no se dibuja, y el canto de la puerta parecía hueco. Se da la vuelta a las caras que tocan la puerta.
+        /// </summary>
+        private static bool DosCaras(Mesh m, Vector3[] local, List<Bounds> hojas)
+        {
+            List<Vector3> v = new List<Vector3>(m.vertices), n = new List<Vector3>(m.normals);
+            List<Vector2> uv = new List<Vector2>(m.uv);
+            if (n.Count != v.Count) return false;
+            int antes = v.Count;
+            List<int>[] nuevos = new List<int>[m.subMeshCount];
+            for (int sub = 0; sub < m.subMeshCount; sub++)
+            {
+                int[] tri = m.GetTriangles(sub);
+                List<int> l = new List<int>(tri);
+                for (int i = 0; i + 2 < tri.Length; i += 3)
+                {
+                    Bounds t = new Bounds(local[tri[i]], Vector3.zero);
+                    t.Encapsulate(local[tri[i + 1]]);
+                    t.Encapsulate(local[tri[i + 2]]);
+                    t.Expand(0.3f);
+                    bool cerca = false;
+                    foreach (Bounds caja in hojas) if (caja.Intersects(t)) { cerca = true; break; }
+                    if (!cerca) continue;
+                    for (int k = 2; k >= 0; k--)
+                    {
+                        l.Add(v.Count);
+                        v.Add(v[tri[i + k]]);
+                        n.Add(-n[tri[i + k]]);
+                        if (uv.Count > 0) uv.Add(uv[tri[i + k]]);
+                    }
+                }
+                nuevos[sub] = l;
+            }
+            if (v.Count == antes) return false;
+            if (v.Count > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            m.vertices = v.ToArray();
+            m.normals = n.ToArray();
+            if (uv.Count > 0) m.uv = uv.ToArray();
+            for (int sub = 0; sub < nuevos.Length; sub++) m.SetTriangles(nuevos[sub], sub);
+            m.RecalculateBounds();
+            return true;
         }
 
         /// <summary>El muro macizo de un edificio de la galería no se dibuja: lo cubre su modelo.</summary>
@@ -241,8 +298,8 @@ namespace Frente.Game
                 Paint(new Color(0.30f, 0.42f, 0.18f)),  // alfalfa
             };
             Material furrow = Paint(new Color(0.38f, 0.29f, 0.19f));
-            System.Func<float, float, Vector3> at = (x, z) => new Vector3(x, Shapes.TerrainHeight(w, h, x, z, 7), z);
-            System.Func<float, float, bool> inside = (x, z) => x > -10f && x < w + 10f && z > -10f && z < h + 10f;
+            System.Func<float, float, Vector3> at = (x, z) => new Vector3(x, OuterHeight(w, h, x, z), z);
+            System.Func<float, float, bool> inside = (x, z) => (x > -10f && x < w + 10f && z > -10f && z < h + 10f) || OuterStream(w, h, x, z);
             // Parcelas: teselas de 2,5 m que siguen la loma, con surcos en el barbecho y cepas o olivos en algunas.
             for (int f = 0; f < 240; f++)
             {
@@ -314,8 +371,44 @@ namespace Frente.Game
             return false;
         }
 
+        /// <summary>
+        /// Cota de un edificio en cuesta: la media entre lo más alto y lo más bajo de su huella, con un zócalo de
+        /// piedra bajo sus paredes hasta el terreno. Apoyado en la esquina baja quedaba hundido hasta 0,9 m por arriba.
+        /// </summary>
+        private float SlopeLevel(World world, Dressing d)
+        {
+            double lo = double.MaxValue, hi = double.MinValue;
+            for (int i = 0; i <= 4; i++)
+                for (int j = 0; j <= 4; j++)
+                {
+                    double g = world.Ground(d.X0 + (d.X1 - d.X0) * i / 4.0, d.Y0 + (d.Y1 - d.Y0) * j / 4.0);
+                    lo = System.Math.Min(lo, g);
+                    hi = System.Math.Max(hi, g);
+                }
+            if (hi - lo < 0.15) return (float)lo;
+            float level = (float)((lo + hi) / 2.0);
+            if (!d.Hollow)
+            {
+                SlopeFooting(d.X0, d.Y0, d.X1, d.Y1, (float)lo, level);
+                return level;
+            }
+            foreach (Obstacle o in session.Scenario.Pieces)
+                if (o.Unseen && o.Tall && o.X0 >= d.X0 - 0.6 && o.X1 <= d.X1 + 0.6 && o.Y0 >= d.Y0 - 0.6 && o.Y1 <= d.Y1 + 0.6)
+                    SlopeFooting(o.X0, o.Y0, o.X1, o.Y1, (float)lo, level);
+            return level;
+        }
+
+        private void SlopeFooting(double x0, double y0, double x1, double y1, float lo, float level)
+        {
+            Vector3 c = session.ToWorld((x0 + x1) / 2.0, (y0 + y1) / 2.0);
+            float bottom = lo - 0.2f, top = level + 0.02f;
+            c.y = (bottom + top) / 2f;
+            Static(Shapes.Cube, c, Quaternion.identity, new Vector3((float)(x1 - x0), top - bottom, (float)(y1 - y0)), stone);
+        }
+
         private void GaleriaBuildings()
         {
+            World world = session.Sim.World;
             foreach (Dressing d in session.Scenario.Dresses)
             {
                 if (!d.Kind.StartsWith(GaleriaPrefix) && !d.Kind.StartsWith(DecoradoPrefix)) continue;
@@ -331,15 +424,22 @@ namespace Frente.Game
                 Bounds b;
                 if (!GaleriaBounds(holder, out b)) { Destroy(holder); continue; }
                 double cx = (d.X0 + d.X1) / 2.0, cy = (d.Y0 + d.Y1) / 2.0;
-                // Se apoya en el punto más bajo de la huella para que no quede flotando en una pendiente.
+                // Las piezas sueltas, en el punto más bajo de su huella; los edificios, en SlopeLevel.
                 float suelo = Mathf.Min(Mathf.Min(session.ToWorld(d.X0, d.Y0).y, session.ToWorld(d.X1, d.Y1).y),
                     Mathf.Min(session.ToWorld(d.X0, d.Y1).y, session.ToWorld(d.X1, d.Y0).y));
+                bool entero = clave.IndexOf('#') < 0;
+                if (entero) suelo = SlopeLevel(world, d);
                 Vector3 centro = session.ToWorld(cx, cy);
                 // Las piezas sueltas de un kit (acequias, andén, puente) bajan del suelo de Blender: se hunden como
                 // mucho 15 cm, para que el cauce no quede encima del terreno como un cajón ni desaparezca bajo él.
-                float apoyo = b.min.y;
+                // Un edificio entero se apoya en su cota cero de Blender: lo que baja de ahí (el andén de la estación, el
+                // canal del molino) va enterrado. Apoyar el punto más bajo los dejaba flotando de 0,4 a 0,7 m.
+                float apoyo = holder.transform.position.y;
                 if (clave.IndexOf('#') >= 0) apoyo = Mathf.Min(holder.transform.position.y, b.min.y + 0.15f);
+                // La acequia deja el agua justo por encima del terreno, a la altura de la que embalsa el azud.
+                if (clave.IndexOf("#Huerta_Acequia", System.StringComparison.Ordinal) >= 0) apoyo = b.min.y + 0.27f;
                 holder.transform.position += new Vector3(centro.x - b.center.x, suelo - apoyo, centro.z - b.center.z);
+                if (entero) StreamFooting(holder);
                 foreach (Renderer r in holder.GetComponentsInChildren<Renderer>(true))
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             }

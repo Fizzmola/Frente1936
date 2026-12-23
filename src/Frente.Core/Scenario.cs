@@ -258,7 +258,16 @@ namespace Frente.Core
         /// <summary>Ropaje a ras de suelo: no ocupa sitio en el núcleo y puede ir en cualquier parte.</summary>
         public static readonly string[] GroundDress = { "road", "path", "rails", "platform", "field", "vines", "olives", "orchard", "plaza", "bridge", "railbridge", "footbridge", "rocks", "trees", "beds", "steps",
             // L0-01: franja pintada en el suelo (línea de tiro, marcas de distancia, zona del soldado de referencia).
-            "marca" };
+            "marca",
+            // Riego de la comarca: presa de la toma, paso enterrado bajo una calle y arqueta de reparto.
+            "azud", "paso_agua", "partidor" };
+        /// <summary>Dos tramos de agua son el mismo cauce si comparten más de 1,3 m de borde.</summary>
+        public static bool WaterJoins(Obstacle a, Obstacle b)
+        {
+            double x = Math.Min(a.X1, b.X1) - Math.Max(a.X0, b.X0), y = Math.Min(a.Y1, b.Y1) - Math.Max(a.Y0, b.Y0);
+            return x > -0.001 && y > -0.001 && Math.Max(x, y) > 1.3;
+        }
+
         /// <summary>Pasos fluviales: además de dibujarse, abren la única franja transitable del agua que cruzan.</summary>
         public static bool IsBridge(string kind)
         {
@@ -1195,14 +1204,22 @@ namespace Frente.Core
                 }
                 if (crossed == 0) return "el puente " + bridge.Kind + " [" + Plain(bridge.X0) + "," + Plain(bridge.Y0) + " a " + Plain(bridge.X1) + "," + Plain(bridge.Y1) + "] no cubre el cauce de una orilla a la otra (tramos: " + waterways.Count + ")";
             }
-            foreach (Obstacle water in waterways)
+            // Un cauce que tuerce son varios rectángulos que se tocan: basta con un puente en el cauce entero.
+            List<Obstacle> pending = new List<Obstacle>(waterways);
+            while (pending.Count > 0)
             {
+                List<Obstacle> course = new List<Obstacle> { pending[0] };
+                pending.RemoveAt(0);
+                for (int i = 0; i < course.Count; i++)
+                    for (int j = pending.Count - 1; j >= 0; j--)
+                        if (WaterJoins(course[i], pending[j])) { course.Add(pending[j]); pending.RemoveAt(j); }
                 int crossings = 0;
-                foreach (Dressing bridge in Dresses)
-                {
-                    bool northSouth;
-                    if (IsBridge(bridge.Kind) && bridge.Crosses(water, out northSouth)) crossings++;
-                }
+                foreach (Obstacle water in course)
+                    foreach (Dressing bridge in Dresses)
+                    {
+                        bool northSouth;
+                        if (IsBridge(bridge.Kind) && bridge.Crosses(water, out northSouth)) crossings++;
+                    }
                 if (crossings == 0) return "hay un tramo de río sin ningún puente que lo cruce";
             }
             string town = ValidateTown();

@@ -562,6 +562,8 @@ namespace UnityEngine
     public struct Bounds
     {
         public Bounds(Vector3 center, Vector3 size) { }
+        public bool Intersects(Bounds bounds) { return false; }
+        public void Expand(float amount) { }
         public Vector3 center { get { return default(Vector3); } }
         public Vector3 size { get { return default(Vector3); } }
         public Vector3 extents { get { return default(Vector3); } }

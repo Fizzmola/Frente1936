@@ -518,6 +518,8 @@ namespace Frente.Game
             land.transform.SetParent(root.transform, false);
             Mesh terrain = world.Mesas.Length == 0 ? Shapes.Terrain(w, h, TerrainMargin, 9f, 7)
                 : Shapes.Relief(world, TerrainMargin, mediterranean ? MediterraneanTerrainStep : (float)World.CellSize, 7);
+            FindStream(world);
+            CarveStream(terrain, w, h);
             land.AddComponent<MeshFilter>().sharedMesh = terrain;
             land.AddComponent<MeshRenderer>().sharedMaterial = mediterranean ? MediterraneanGround(terrain, world)
                 : vega ? VegaGround(terrain, world)
@@ -535,8 +537,9 @@ namespace Frente.Game
             bool importedVillage = importedLandscape && DrawMediterraneanVillage(world);
             foreach (Obstacle water in world.Obstacles)
             {
-                if (water.Water) Water(water, mediterranean);
+                if (water.Water && stream.Count == 0) Water(water, mediterranean);
             }
+            DrawStream(w);
 
             // La Vega tiene su propio trazado (calles mayores, callejones y caminos); los demás, un camino por los sectores.
             if (vega) VegaRoadsAndFields();
@@ -1804,8 +1807,8 @@ namespace Frente.Game
             {
                 float x = Rand(-380f, w + 380f);
                 float z = Rand(-380f, h + 380f);
-                if (x > -14f && x < w + 14f && z > -14f && z < h + 14f) continue;
-                Vector3 at = new Vector3(x, Shapes.TerrainHeight(w, h, x, z, 7) - 0.1f, z);
+                if ((x > -14f && x < w + 14f && z > -14f && z < h + 14f) || OuterStream(w, h, x, z)) continue;
+                Vector3 at = new Vector3(x, OuterHeight(w, h, x, z) - 0.1f, z);
                 float kind = (float)random.NextDouble();
                 float s = Rand(0.8f, 1.3f);
                 if (kind < 0.6f)
@@ -1890,7 +1893,7 @@ namespace Frente.Game
             for (float x = -120f; x < w + 120f; x += 32f)
             {
                 Vector3 at = new Vector3(x, 0f, lineZ + Mathf.Sin(x * 0.01f) * 4f);
-                at.y = Shapes.TerrainHeight(w, h, at.x, at.z, 7);
+                at.y = OuterHeight(w, h, at.x, at.z);
                 Static(Shapes.Hex, at + Vector3.up * 3.5f, Quaternion.Euler(Rand(-3f, 3f), 0f, Rand(-3f, 3f)), new Vector3(0.2f, 7f, 0.2f), pole);
                 Static(Shapes.Cube, at + Vector3.up * 6.7f, Quaternion.identity, new Vector3(0.1f, 0.1f, 1.2f), pole);
                 if (x > -120f)
@@ -1945,7 +1948,7 @@ namespace Frente.Game
                 for (int i = 0; i < 18; i++)
                 {
                     Vector3 at = village + new Vector3(Rand(-45f, 45f), 0f, Rand(-35f, 35f));
-                    at.y = Shapes.TerrainHeight(w, h, at.x, at.z, 7) - 0.5f;
+                    at.y = OuterHeight(w, h, at.x, at.z) - 0.5f;
                     float sx = Rand(6f, 11f);
                     float sz = Rand(5f, 8f);
                     float tall = Rand(4f, 7f);

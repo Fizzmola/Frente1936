@@ -13,6 +13,7 @@ Giro de los edificios (fachada hacia): 0 sur, 90 este, 180 norte, 270 oeste.
 
 Uso: python -I tools/escenario_comarca_galeria.py
 """
+import heapq
 import math
 import os
 import random
@@ -305,6 +306,7 @@ KITS = {
     "anden": ("Estacion_Socorro__estacion_piezas", "Anden_Plataforma_4m", 4.0, 3.52),
     "anden_rampa": ("Estacion_Socorro__estacion_piezas", "Anden_Rampa_Extremo", 3.0, 3.45),
     "acequia": ("Plaza_Era_Huerta__kit_huerta", "Huerta_Acequia_Recta", 0.9, 2.0),
+    "acequia_curva": ("Plaza_Era_Huerta__kit_huerta", "Huerta_Acequia_Curva", 2.45, 2.45),
     "bancal": ("Plaza_Era_Huerta__kit_huerta", "Huerta_Bancal", 4.0, 2.0),
     "frutal_a": ("Plaza_Era_Huerta__kit_huerta", "Huerta_Arbol_Frutal_A", 2.38, 2.38),
     "frutal_b": ("Plaza_Era_Huerta__kit_huerta", "Huerta_Arbol_Frutal_B", 3.0, 2.88),
@@ -372,6 +374,214 @@ def acequias():
         for k in range(int(largo / 2)):
             if not pieza("acequia", x, orilla + 1 + 2 * k, margen_calle=0.5, cadena=True):
                 break
+
+
+# ---- Agua definitiva ----------------------------------------------------------------------------------------------
+# El pueblo se reparte con el trazado antiguo (ARROYO y los ramales rectos de acequias()), que solo guarda el sitio:
+# así las casas salen donde estaban. Al final se cambia por el cauce continuo y la acequia con toma y desagüe.
+# El arroyo entra por el este y sale por el oeste. Baja en escalones de 2 m (el núcleo solo tiene rectángulos), pasa
+# pegado al molino y se corta en el azud: aguas arriba el agua va casi a ras de la orilla y entra en la acequia.
+AZUD_X = 414
+ARROYO_FINAL = [(0, 32, 144, 6), (144, 34, 4, 8), (148, 36, 86, 6), (234, 34, 4, 8), (238, 32, 4, 8),
+                (242, 30, 20, 10), (262, 30, 14, 6), (276, 28, AZUD_X - 276, 6), (AZUD_X, 28, 440 - AZUD_X, 6)]
+AZUD = ("azud", AZUD_X - 0.6, 27, 1.2, 7)
+RED_X, RED_Y = 1.7, 0.5  # la malla de 2 m de la acequia pasa por el eje del canal del molino (259,7, 38,5)
+red = []       # [(nombre, [nodos])]: el trazado, para el plano y las pruebas
+pasos_agua = []  # (x, y, ancho, fondo): pasos enterrados bajo las calles
+partidores = []
+codos = []
+
+
+def tramo(p, q, medio):
+    return (min(p[0], q[0]) - medio, min(p[1], q[1]) - medio, max(p[0], q[0]) + medio, max(p[1], q[1]) + medio)
+
+
+def choca(a, b):
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def buscar_acequia(salidas, llega, prohibido):
+    """Camino más barato en la malla de 2 m. Cada curva gasta 2 m a cada lado: entre dos curvas hay al menos 4 m."""
+    fijos = [(x, y, x + a, y + f) for o, c, x, y, a, f, _ in piezas if o == "edificio" or not (blando(c) or "#Huerta_Acequia" in c)]
+    fijos += [tuple(c) for c in corrales] + [(x, y, x + a, y + f) for x, y, a, f in prohibido]
+    cintas = [cinta(c) for c in calles]
+    memo = {}
+
+    def coste(p, q):
+        k = (min(p, q), max(p, q))
+        if k not in memo:
+            r = tramo(p, q, 0.85)
+            v, calle = 1.0, False
+            if r[0] < 1 or r[1] < 26 or r[2] > ANCHO - 1 or r[3] > 128 or any(choca(r, f) for f in fijos):
+                v = None
+            elif any(math.hypot(max(r[0] - x, 0, x - r[2]), max(r[1] - y, 0, y - r[3])) < rr * 0.85 for _, x, y, rr in SECTORES):
+                v = None
+            elif max(suelo(r[0], r[1]), suelo(r[2], r[3]), suelo(r[0], r[3]), suelo(r[2], r[1])) > 0.01:
+                v = None
+            else:
+                if any(choca(r, (x, y, x + a, y + f)) for _, x, y, a, f in campos):
+                    v += 1.0
+                # Pegada al arroyo no riega nada: si hay sitio, la acequia se mete en la huerta.
+                if any(choca((r[0], r[1] - 6, r[2], r[3]), (x, y, x + a, y + f)) for x, y, a, f in ARROYO):
+                    v += 0.8
+                b = caja(r[0] + 0.2, r[1] + 0.2, r[2] - 0.2, r[3] - 0.2)
+                if any(solapan(b, c) for c in cintas) or bajo_puente(r):
+                    v, calle = v + 9.0, True
+            memo[k] = (v, calle)
+        return memo[k]
+
+    cola, visto, n = [], {}, 0
+    for p, d in salidas:
+        heapq.heappush(cola, (0.0, n, p, d, 2, None))
+        n += 1
+    while cola:
+        g, _, p, d, recto, padre = heapq.heappop(cola)
+        k = (p, d, min(recto, 2))
+        if k in visto:
+            continue
+        visto[k] = padre
+        if llega(p, d) and recto >= 1:
+            camino = [p]
+            while padre:
+                camino.append(padre[0])
+                padre = visto[padre]
+            return camino[::-1]
+        for e in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if e == (-d[0], -d[1]) or (e != d and recto < 2):
+                continue
+            q = (round(p[0] + 2 * e[0], 2), round(p[1] + 2 * e[1], 2))
+            v, calle = coste(p, q)
+            if v is None:
+                continue
+            if e != d:
+                antes = (round(p[0] - 2 * d[0], 2), round(p[1] - 2 * d[1], 2))
+                if calle or coste(antes, p)[1]:
+                    continue  # las calles se cruzan en recto
+                if any(choca(caja_codo(p, (-d[0], -d[1]), e), f) for f in fijos):
+                    continue
+                v += 3.0
+            n += 1
+            heapq.heappush(cola, (g + v, n, q, e, 1 if e != d else recto + 1, k))
+    sys.exit("la acequia no encuentra paso")
+
+
+def blando(clave):
+    """Lo que la acequia puede quitar de en medio: matas, frutales, bancales y aperos sueltos de la orilla."""
+    return any(t in clave for t in ("#Planta_", "#Huerta_Arbol", "#Huerta_Bancal", "Utileria_Equipo__utileria_aragonesa#"))
+
+
+GIRO_CURVA = {frozenset([(0, -1), (-1, 0)]): 0, frozenset([(1, 0), (0, -1)]): 90,
+              frozenset([(0, 1), (1, 0)]): 180, frozenset([(-1, 0), (0, 1)]): 270}
+
+
+def caja_codo(p, a, b):
+    """Caja de 2,45 m de un codo en p cuyos brazos salen hacia a y hacia b."""
+    cx, cy = p[0] + (a[0] + b[0]) * (2.45 / 2 - 0.45), p[1] + (a[1] + b[1]) * (2.45 / 2 - 0.45)
+    return (cx - 1.225, cy - 1.225, cx + 1.225, cy + 1.225)
+
+
+def bajo_puente(r):
+    return any(choca(r, (x - 0.3, y, x + a + 0.3, y + f)) for _, x, y, a, f in PUENTES)
+
+
+def montar_acequia(nombre, camino):
+    """Pone las piezas del camino: rectas de 2 m, codos y pasos enterrados donde cruza una calle."""
+    red.append((nombre, camino))
+    dirs = [((q[0] - p[0]) / 2, (q[1] - p[1]) / 2) for p, q in zip(camino, camino[1:])]
+    dirs = [(round(x), round(y)) for x, y in dirs]
+    usado = set()
+    for i in range(1, len(dirs)):
+        if dirs[i] == dirs[i - 1]:
+            continue
+        a, b = (-dirs[i - 1][0], -dirs[i - 1][1]), dirs[i]  # hacia dónde salen los dos brazos del codo
+        x, y = camino[i]
+        q = caja_codo((x, y), a, b)
+        codos.append(q)
+        pieza("acequia_curva", (q[0] + q[2]) / 2, (q[1] + q[3]) / 2, GIRO_CURVA[frozenset([a, b])], comprobar=False)
+        usado |= {i - 1, i}
+    paso = None
+    for i, d in enumerate(dirs):
+        p, q = camino[i], camino[i + 1]
+        r = tramo(p, q, 0.55)
+        # Bajo una calle o bajo el tablero de una pasarela (llegan más allá de la orilla) va enterrada.
+        if i not in usado and (any(solapan(caja(*r), cinta(c)) for c in calles) or toca_union(*r, 0.0) or bajo_puente(r)):
+            paso = r if paso is None else (min(paso[0], r[0]), min(paso[1], r[1]), max(paso[2], r[2]), max(paso[3], r[3]))
+            continue
+        if paso:
+            pasos_agua.append(paso)
+            paso = None
+        if i not in usado:
+            pieza("acequia", (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 90 if d[0] else 0, comprobar=False)
+    if paso:
+        pasos_agua.append(paso)
+
+
+def recortar_campos(zonas):
+    """Quita de cada cultivo o arboleda las franjas de agua: la parcela queda partida, con margen a cada lado."""
+    for z in zonas:
+        nuevos = []
+        for t, x, y, a, f in campos:
+            x1, y1 = x + a, y + f
+            if not choca((x, y, x1, y1), z):
+                nuevos.append((t, x, y, a, f))
+                continue
+            minimo = 1.9 if t in ("trees", "beds") else 5.0
+            if z[2] - z[0] > z[3] - z[1]:
+                trozos = [(x, y, x1, z[1]), (x, z[3], x1, y1), (x, y, z[0], y1), (z[2], y, x1, y1)]
+            else:
+                trozos = [(x, y, z[0], y1), (z[2], y, x1, y1), (x, y, x1, z[1]), (x, z[3], x1, y1)]
+            hechos = []
+            for q in trozos:
+                q = tuple(round(v, 1) for v in q)
+                if q[2] - q[0] >= minimo and q[3] - q[1] >= minimo and not any(choca(q, h) for h in hechos):
+                    hechos.append(q)
+            nuevos += [(t, q[0], q[1], round(q[2] - q[0], 1), round(q[3] - q[1], 1)) for q in hechos]
+        campos[:] = nuevos
+
+
+def agua_definitiva():
+    global ARROYO
+    ARROYO = ARROYO_FINAL
+    # El puente de carros se centra en el cauce nuevo, un metro más al norte: deja sitio a la acequia en la orilla sur.
+    PUENTES[0] = ("bridge", 211.5, 35, 11, 8)
+    piezas[:] = [p[:3] + (round(p[3] - 1, 2),) + p[4:] if "#Puente_Carros_" in p[1] else p for p in piezas if "#Huerta_Acequia" not in p[1]]
+    cauces = [(x, y, a, f) for x, y, a, f in ARROYO]
+    xs = [round(RED_X + 2 * i, 2) for i in range(220)]
+    # Delante de la boca del molino se guarda sitio para su ramal.
+    # Madre: de la toma, justo encima del azud, al desagüe en el tramo bajo del arroyo.
+    # La orilla sur está en y=34 aguas arriba y en y=38 abajo; el primer y el último tramo cuelgan sobre el agua.
+    salidas = [((x, 34.5), (0, 1)) for x in xs if AZUD_X + 1.5 < x < AZUD_X + 5]
+    madre = buscar_acequia(salidas, lambda p, d: d == (0, -1) and p[1] == 38.5 and 6 < p[0] < 30, [(x, y, a, f - 0.5) for x, y, a, f in cauces] + [(260, 36, 12, 10)])
+    madre = [(madre[0][0], 32.5)] + madre + [(madre[-1][0], 36.5)]
+    montar_acequia("madre", madre)
+    # Ramal del molino: sale de un tramo recto de la madre y entra por la boca este del canal, donde está la compuerta.
+    rectos = {madre[i]: (round((madre[i][0] - madre[i - 1][0]) / 2), round((madre[i][1] - madre[i - 1][1]) / 2))
+              for i in range(3, len(madre) - 3) if len({(round(madre[j + 1][0] - madre[j][0]), round(madre[j + 1][1] - madre[j][1])) for j in range(i - 2, i + 2)}) == 1}
+    boca = (259.7, 38.5)
+    # Se busca del molino hacia la madre y se da la vuelta: la llegada es cualquier recto, de través.
+    sin_madre = [(min(p[0], q[0]), min(p[1], q[1]), abs(p[0] - q[0]) or 0.1, abs(p[1] - q[1]) or 0.1)
+                 for p, q in zip(madre, madre[1:]) if p not in rectos and q not in rectos]
+    ramal = buscar_acequia([((261.7, 38.5), (1, 0))], lambda p, d: p in rectos and d[0] * rectos[p][0] + d[1] * rectos[p][1] == 0, sin_madre +
+                           [c for c in cauces if c[0] not in (242, 262)])[::-1] + [boca]
+    montar_acequia("molino", ramal)
+    partidores.append((round(ramal[0][0] - 0.8, 2), round(ramal[0][1] - 0.8, 2), 1.6, 1.6))
+    zonas = [tramo(p, q, 1.2) for c in (madre, ramal) for p, q in juntar(c)]
+    zonas += [(x - 0.5, y - 0.5, x + a + 0.5, y + f + 0.5) for x, y, a, f in ARROYO]
+    recortar_campos(zonas + codos)
+    estrechas = [tramo(p, q, 0.6) for c in (madre, ramal) for p, q in juntar(c)] + zonas[-len(ARROYO):]
+    piezas[:] = [p for p in piezas if not (blando(p[1]) and any(choca((p[2], p[3], p[2] + p[4], p[3] + p[5]), z) for z in estrechas))]
+    print("acequia madre: %d m, ramal del molino: %d m, %d pasos bajo calles" % (2 * len(madre) - 2, 2 * len(ramal) - 2, len(pasos_agua)))
+
+
+def juntar(camino):
+    """Tramos rectos del camino, de esquina a esquina."""
+    r, a = [], camino[0]
+    for i in range(1, len(camino) - 1):
+        p, q, s = camino[i - 1], camino[i], camino[i + 1]
+        if (q[0] - p[0], q[1] - p[1]) != (s[0] - q[0], s[1] - q[1]) and abs((q[0] - p[0]) * (s[1] - q[1]) - (q[1] - p[1]) * (s[0] - q[0])) > 0.01:
+            r.append((a, q))
+            a = q
+    return r + [(a, camino[-1])]
 
 
 def matas(x0, y0, ancho, fondo, cuantas):
@@ -819,7 +1029,7 @@ def main():
         if not junto_a(clave, nombre):
             sys.exit("sin sitio para %s junto a %s" % (nombre, clave))
     atrezo()
-
+    agua_definitiva()
 
     usados = {c.split("#")[0] for _, c, *_ in piezas}
     faltan = [c for c in M if c not in usados and not c.startswith(FUERA)]
@@ -842,7 +1052,7 @@ def escribir(usados, traseras):
     w("about Se entra en las casas por sus puertas, en los patios, corrales y pasadizos; las paredes salen de los modelos.")
     w("feature Calle mayor sinuosa, callejas y callejones entre corrales")
     w("feature Plaza mayor con iglesia, ayuntamiento con soportales y fuente")
-    w("feature Era en un altozano, huerta con molino junto al arroyo y estación con vía")
+    w("feature Era en un altozano, estación con vía y huerta con molino; acequia desde el azud hasta el arroyo")
     w("feature F6 Plaza a pie · F7 Vista aérea")
     w("size %g %g" % (ANCHO, ALTO))
     w("side 0 Republicanos")
@@ -856,6 +1066,13 @@ def escribir(usados, traseras):
         w("water %g %g %g %g" % a)
     for b in PUENTES:
         w("dress %s %g %g %g %g" % b)
+    w("dress %s %g %g %g %g" % AZUD)
+    for b in pasos_agua:
+        w("dress paso_agua %g %g %g %g" % (round(b[0], 2), round(b[1], 2), round(b[2] - b[0], 2), round(b[3] - b[1], 2)))
+    for b in partidores:
+        w("dress partidor %g %g %g %g" % b)
+    for nombre, camino in red:
+        w("# Acequia %s: " % nombre + " ".join("%g,%g" % q for q in [juntar(camino)[0][0]] + [t[1] for t in juntar(camino)]))
     w("")
     w("# Campiña: campos de cereal, viñas, olivares, frutales y arboledas en los huecos sin casas.")
     for c in campos:

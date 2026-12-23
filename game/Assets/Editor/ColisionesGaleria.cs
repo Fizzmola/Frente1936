@@ -9,8 +9,9 @@ namespace Frente.Editor
 {
     /// <summary>
     /// Paredes reales de los edificios de la galería para el núcleo. Corta cada modelo a 0,5, 1,0 y 1,5 m sobre su
-    /// base, marca en una rejilla de 0,25 m lo que corta, quita las hojas de puerta y une las casillas en
+    /// cota cero, marca en una rejilla de 0,25 m lo que corta, quita las hojas de puerta y une las casillas en
     /// rectángulos. Así se entra por las puertas, en los patios, corrales y pasadizos que el modelo deja abiertos.
+    /// tools/galeria_fbx.py hace lo mismo sin abrir Unity.
     /// Escribe Resources/Galeria/colisiones_edificios.txt:
     ///   P|clave|alto(1)/bajo(0)|x0|y0|x1|y1   pared en metros del escenario respecto al centro del modelo, sin girar
     ///   H|clave|x0|y0|z0|x1|y1|z1            caja de una hoja de puerta en el espacio del modelo: la vista la quita
@@ -62,16 +63,36 @@ namespace Frente.Editor
             Bounds b = renderers[0].bounds;
             foreach (Renderer r in renderers) b.Encapsulate(r.bounds);
 
+            // El suelo del modelo es su cota cero, la misma en que lo apoya la vista; el andén o un canal bajan de ahí.
+            float suelo = root.position.y;
+
             // Triángulos en espacio de mundo (el modelo está en el origen sin girar) y piezas conexas.
             List<Tri> tris = new List<Tri>();
             List<Bounds> piezas = new List<Bounds>();
             List<bool> hojaPorNombre = new List<bool>();
+            List<bool> obraFija = new List<bool>(), tablero = new List<bool>();
             foreach (MeshFilter mf in g.GetComponentsInChildren<MeshFilter>(true))
             {
                 Mesh m = mf.sharedMesh;
                 if (m == null) continue;
                 string nombre = mf.gameObject.name.ToLowerInvariant();
                 bool hoja = nombre.Contains("hoja") || nombre.Contains("porton") || nombre.Contains("portón") || nombre.Contains("cancela") || nombre.Contains("portillo");
+                // Los pilares y marcos llevan el nombre de su puerta, pero son obra: se quedan y hacen de pared.
+                bool obra = nombre.Contains("pilar") || nombre.Contains("marco");
+                if (obra) hoja = false;
+                // Una hoja con nombre propio, o sus herrajes, es una sola pieza aunque la malla venga en tablas sueltas:
+                // si se miran una a una, los travesaños quedan de pared invisible en mitad de la puerta.
+                if (!obra && m.vertices.Length > 0 && (nombre.Contains("hoja") || nombre.Contains("herraje")))
+                {
+                    Vector3 o0 = mf.transform.TransformPoint(m.vertices[0]);
+                    Bounds entera = new Bounds(o0, Vector3.zero);
+                    foreach (Vector3 q in m.vertices) entera.Encapsulate(mf.transform.TransformPoint(q));
+                    if (entera.min.y - suelo <= 0.45f && entera.size.y >= 1.2f)
+                    {
+                        if (nombre.Contains("hoja")) CajaHoja(clave, root, entera, o, inv);
+                        continue;
+                    }
+                }
                 Vector3[] v = m.vertices;
                 int[] t = m.triangles;
                 Vector3[] w = new Vector3[v.Length];
@@ -106,6 +127,8 @@ namespace Frente.Editor
                         comp[r] = ci;
                         piezas.Add(new Bounds(w[t[i]], Vector3.zero));
                         hojaPorNombre.Add(hoja);
+                        obraFija.Add(obra);
+                        tablero.Add(nombre.Contains("madera"));
                     }
                     Bounds pb = piezas[ci];
                     pb.Encapsulate(w[t[i]]); pb.Encapsulate(w[t[i + 1]]); pb.Encapsulate(w[t[i + 2]]);
@@ -121,14 +144,13 @@ namespace Frente.Editor
                 Bounds p = piezas[i];
                 float alto = p.size.y, fino = Mathf.Min(p.size.x, p.size.z), ancho = Mathf.Max(p.size.x, p.size.z);
                 // Una hoja mide de 1,6 a 2,7 m y como mucho 1,8 m de ancho: los tabiques llegan al techo y no se quitan.
-                esHoja[i] = alto >= 1.6f && alto <= 2.7f && fino <= 0.3f && ancho >= 0.6f && ancho <= 1.8f && p.min.y - b.min.y <= 0.45f;
-                if (hojaPorNombre[i] && p.min.y - b.min.y <= 0.45f && alto >= 1.2f) esHoja[i] = true;
+                esHoja[i] = alto >= 1.6f && alto <= 2.7f && fino <= 0.3f && ancho >= 0.6f && ancho <= 1.8f && p.min.y - suelo <= 0.45f;
+                if (hojaPorNombre[i] && p.min.y - suelo <= 0.45f && alto >= 1.2f) esHoja[i] = true;
+                // Portón de pajar: un solo tablero de 3 m con las dos hojas pintadas.
+                if (tablero[i] && p.min.y - suelo <= 0.45f && fino <= 0.12f && ancho >= 2.5f && ancho <= 3.1f && alto >= 2.3f && alto <= 2.9f) esHoja[i] = true;
+                if (obraFija[i]) esHoja[i] = false;
                 if (!esHoja[i]) continue;
-                Vector3 lo = root.InverseTransformPoint(p.min), hi = root.InverseTransformPoint(p.max);
-                Vector3 mn = Vector3.Min(lo, hi), mx = Vector3.Max(lo, hi);
-                o.Append("H|").Append(clave);
-                foreach (float f in new[] { mn.x, mn.y, mn.z, mx.x, mx.y, mx.z }) o.Append('|').Append(f.ToString("0.###", inv));
-                o.Append('\n');
+                CajaHoja(clave, root, p, o, inv);
             }
 
             // Rejilla en planta sobre la caja del modelo.
@@ -140,7 +162,7 @@ namespace Frente.Editor
                 if (esHoja[tr.Comp]) continue;
                 for (int k = 0; k < Cortes.Length; k++)
                 {
-                    float y = b.min.y + Cortes[k];
+                    float y = suelo + Cortes[k];
                     Vector3 p, q;
                     if (!Corte(tr, y, out p, out q)) continue;
                     bool[] marca = k == 0 ? baja : alta;
@@ -159,6 +181,15 @@ namespace Frente.Editor
             int n = Rectangulos(clave, alta, true, nx, nz, x0, z0, b, o, inv);
             n += Rectangulos(clave, baja, false, nx, nz, x0, z0, b, o, inv);
             return n;
+        }
+
+        private static void CajaHoja(string clave, Transform root, Bounds p, StringBuilder o, CultureInfo inv)
+        {
+            Vector3 lo = root.InverseTransformPoint(p.min), hi = root.InverseTransformPoint(p.max);
+            Vector3 mn = Vector3.Min(lo, hi), mx = Vector3.Max(lo, hi);
+            o.Append("H|").Append(clave);
+            foreach (float f in new[] { mn.x, mn.y, mn.z, mx.x, mx.y, mx.z }) o.Append('|').Append(f.ToString("0.###", inv));
+            o.Append('\n');
         }
 
         /// <summary>Segmento en que el plano horizontal y corta al triángulo.</summary>
