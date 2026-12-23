@@ -132,6 +132,15 @@ namespace Frente.Game
             Pitch = 48f;
             float w = session.Sim == null ? 240f : (float)session.Sim.World.Width;
             cam.transform.position = new Vector3(w / 2f, w * 0.35f, -w * 0.06f);
+            if (w > 700f && session.Sim.World.Plantas.Length > 0 && session.Sim.World.Sectors.Length > 0)
+            {
+                // En un mapa muy grande, desde ahí todo es bruma: se enseña el pueblo, no el término entero.
+                Frente.Core.Sector center = session.Sim.World.Sectors[session.Sim.World.Sectors.Length > 2 ? 2 : 0];
+                float ground = (float)session.Sim.World.Ground(center.X, center.Y);
+                Yaw = -25f;
+                Pitch = 24f;
+                cam.transform.position = new Vector3((float)center.X, ground + 75f, (float)(session.Sim.World.Height - center.Y)) - Quaternion.Euler(0f, Yaw, 0f) * Vector3.forward * 150f;
+            }
             cam.transform.rotation = Quaternion.Euler(Pitch, Yaw, 0f);
         }
 

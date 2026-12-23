@@ -65,7 +65,8 @@ Distancias en metros. `x` va de oeste a este e `y` de norte a sur. La primera or
 | `wall x y ancho alto` | Muro o casa: tapa la vista |
 | `cover x y ancho alto` | Tapia baja: cubre, pero se ve por encima |
 | `sector Nombre x y radio` | Objetivo. Nombre de una palabra |
-| `base 10 230` | Posición de las bases en Conquista |
+| `base 10 230` | Posición de las bases en Conquista. Con dos números más, la franja `y` de despliegue; con otros dos, la del segundo bando |
+| `relevos` | Los refuerzos entran por un sector propio y no solo por la base |
 | `force 0 32 200` | Bando, soldados y refuerzos |
 | `minutes 20` | Duración. En Ofensiva, por fase |
 | `mode conquest` o `mode offensive attacker 0` | Modo |

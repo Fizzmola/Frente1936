@@ -2,6 +2,8 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
+- **Arén hasta la N-230 y rehecho gráfico (23-12-2026). CANDIDATA** en `task/aren-nacional-y-graficos` (sobre `afd8a3f`): 1130 × 890 m, todos los edificios del Catastro, colegio, materiales fotográficos, vegetación y luz nuevas. 381/381 pruebas y 32 batallas 14–18. **Falta compilar, ver y medir FPS en Unity.** [Detalle](evidence/aren-grafica/README.md).
+
 - **Revisión visual de la candidata (23-12-2026).** Arreglos de HUD, shader de cámara, letras de sector, cámara de la Vega e imágenes de armas; 373/373. **Falta compilar en Unity.** [Detalle](evidence/revision-visual-2026-12-23.md).
 
 - **TODO REUNIDO (23-12-2026). CANDIDATA para jugar** en `fix/revision-jugable-pueblo`, carpeta principal `Frente1936`: armas, soldados, casas, Arén, IA nueva, armas de apoyo, galería, Comarca corregida y casas repuestas de Arén. Sustituye como punto de partida a `task/mapa-aren-real`, `task/mapa-pruebas-edificios`, `task/candidata-galeria-apoyo`, `fix/revision-comarca-ruido` y `fix/revision-aren-real`. **Sin compilar ni ver en Unity.** [Detalle](evidence/candidata-reunida-2026-12-23.md).

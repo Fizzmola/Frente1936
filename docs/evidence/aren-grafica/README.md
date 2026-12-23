@@ -24,10 +24,17 @@ Imagen del **visor propio, no de Unity**: iglesia, colegio, aula, Plaza Mayor, v
 - Fachada propia del colegio.
 - Cuatro especies de árbol con tres niveles de detalle, y pradera alrededor de la cámara según la calidad elegida.
 - Terreno mezclado por zonas, luz nueva para muros, suelo y plantas, y cielo más claro.
+- La vista inicial de los mapas muy grandes enseña el pueblo y no el término entero.
 
 ## Comprobado
 
-RESULTADOS
+| Prueba | Resultado |
+|---|---|
+| Núcleo | 381/381 (49 de Arén) |
+| Orquestador y mediciones (Python) | 131 correctas, 1 omitida |
+| Batallas de bots, semillas 100 a 803 | 32: 14–18, atasco medio 0,41 %, 380 bajas, 24 min de media |
+| C# contra las bibliotecas de Unity 6000.3.23f1 | 0 errores |
+| Sombreadores con el compilador de Direct3D (`tools/visor/sombreadores.py`) | Sin errores; no pasa por el generador de sombreadores de Unity |
 
 ## Pendiente
 

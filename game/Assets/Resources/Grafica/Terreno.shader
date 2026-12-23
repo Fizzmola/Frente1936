@@ -53,7 +53,7 @@ Shader "Frente1936/Terreno"
             half chico = tex2D(_Ruido, p / 3.7).r;
             // Cada textura a dos tamaños: la grande manda a lo lejos y así no se ve la cuadrícula.
             half3 pasto = lerp(aLineal(tex2D(_Lejos, p / 31.0).rgb) * 1.05, aLineal(tex2D(_MainTex, p / 2.6).rgb), 0.35 + 0.65 * cerca);
-            half3 tierra = lerp(aLineal(tex2D(_Tierra, p / 23.0).rgb), aLineal(tex2D(_Tierra, p / 2.9).rgb), 0.35 + 0.65 * cerca);
+            half3 tierra = lerp(lerp(aLineal(tex2D(_Tierra, p / 23.0).rgb), aLineal(tex2D(_Tierra, (p.yx + p * float2(0.45, -0.45)) / 71.0).rgb), saturate(lejos / 260.0) * 0.85), aLineal(tex2D(_Tierra, p / 2.9).rgb), 0.35 + 0.65 * cerca);
             float2 ladera = p + i.worldPos.y * float2(0.7, 0.45);
             half3 roca = lerp(aLineal(tex2D(_Roca, ladera / 27.0).rgb), aLineal(tex2D(_Roca, ladera / 5.5).rgb), 0.5);
             // Pasto verde en las vaguadas y agostado en lo alto y a manchas.
@@ -70,7 +70,7 @@ Shader "Frente1936/Terreno"
             n.xy += (tex2D(_TierraN, p / 2.9).rg * 2.0 - 1.0) * peso.y * 1.2 * cerca;
             n.xy += (tex2D(_RocaN, ladera / 5.5).rg * 2.0 - 1.0) * peso.z * 1.5;
             n = normalize(n);
-            color *= (0.5 + i.color.a * 0.85) * (0.8 + medio * 0.28 + chico * 0.14);
+            color *= (0.5 + i.color.a * 0.85) * (0.8 + medio * 0.28 + chico * 0.14) * (0.8 + 0.4 * tex2D(_Ruido, p.yx / 310.0).g);
             o.Albedo = color;
             o.Normal = n;
             o.Specular = 0.93;
