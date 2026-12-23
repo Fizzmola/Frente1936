@@ -433,6 +433,7 @@ namespace UnityEngine
     public static class ColorUtility { public static string ToHtmlStringRGB(Color color) { return ""; } }
     public struct Color : IEquatable<Color>
     {
+        public float grayscale { get { return 0f; } }
         public float r, g, b, a;
         public Color(float r, float g, float b) { this.r = r; this.g = g; this.b = b; a = 1f; }
         public Color(float r, float g, float b, float a) { this.r = r; this.g = g; this.b = b; this.a = a; }

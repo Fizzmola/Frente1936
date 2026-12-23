@@ -85,7 +85,25 @@ Petición del usuario: aspecto más cercano a Battlefield o Enlisted, y llenar l
 
   Las filas no se comparan entre sí: cambiaron las condiciones del portátil. El 1 % peor sigue bajo (5 a 10 FPS) antes y después.
 - **Comprobado:** compila en Unity 6000.7.1f1, `Unity.CompileCheck` con 0 errores, 157 pruebas dirigidas, 8 del banco de medidas y `PruebaSoldados` correctas.
-- **Pendiente de aspecto:** cortes rectos entre asfalto y tierra, y suelo liso lejos de los cultivos.
+- **Pendiente de aspecto entonces:** cortes rectos entre asfalto y tierra, y suelo liso lejos de los cultivos. Tratado en el apartado siguiente.
+
+## Más rápido sin quitar nada, y ropa, orillas y copas mejores
+
+- **Lo que tapan las casas no se dibuja** (`Horizonte.cs`, `BattlefieldView.Vista.cs`): muros macizos sin puerta como pantalla; las sombras de lo tapado se conservan. Comparadas 60 vistas con y sin ello: 0 con diferencias.
+- **Mallas compactas** (40 octetos por vértice en vez de 72), fachadas antes que suelos y sombras sin sombreador propio en muros y campo.
+- **Versiones con menos caras** de campo, troncos y armas donde apenas se distinguen. En 24 vistas a 960 x 540, 18 sin diferencias apreciables y el resto con un 0,3 % de píxeles distintos como mucho (tonos del monte lejano).
+- **Resolución interna** (`Reescalado.cs`, `Reescala.shader`), ajuste nuevo en Gráficos: en «Automática» calcula el mundo entre el 60 y el 100 % de la pantalla y lo amplía siguiendo los bordes, solo si la gráfica no llega a 60 FPS. La interfaz va siempre a tamaño real. Con «100 %» no actúa. El banco de medidas usa 100 % salvo `-escala`.
+- **Aspecto:** ropa con pliegues en malla y textura y colores menos vivos, piel menos naranja, correas sin zigzag; copas sin planos cruzados a la vista; orillas de calles y caminos deshechas en vez de cortadas; límites del monte ondulados y con rodales. Corregido que en la galería los soldados salieran como siluetas de color niebla.
+- **Medido** alternando versiones (portátil, Radeon 860M, recorrido de `aren_real`, 64 combatientes, Unity 6000.7.1f1, con otras dos copias del juego abiertas). Antes es la compilación de `0971b5b`:
+
+| Caso | FPS medios antes | FPS medios ahora |
+|---|---|---|
+| Alta, 1600 x 900 | 11 y 11 | 15 y 15 |
+| Media, 1600 x 900 | 14 | 22 |
+| Alta, 2880 x 1800, resolución interna automática | 7 | 10 y 11 |
+
+  En la calle Mayor, en Media, de 14 a 40. Las vistas abiertas del valle mejoran poco: ahí no hay casas que tapen. El 1 % peor sigue bajo (5 a 8 FPS).
+- **Comprobado:** compila con 0 errores, `Unity.CompileCheck` con 0 errores, 157 pruebas dirigidas, 8 del banco de medidas y `PruebaSoldados` correctas; `village_32` y la galería, vistos en captura.
 
 ## Comprobado y sin comprobar
 
@@ -98,7 +116,7 @@ Petición del usuario: aspecto más cercano a Battlefield o Enlisted, y llenar l
 1. En el PC de sobremesa: abrir `game/` en Unity, comprobar que no hay errores en la consola y compilar con **Frente 1936 → Compilar para Windows**.
 2. Medir: `BENCHMARK.bat --caso aren_real_64_tour` y `BENCHMARK.bat --caso aren_1936_64_tour`.
 3. Según lo medido: memoria de C# (unos 890 MB, sin causa confirmada) y tirones por carga de recursos, ambos sin tocar.
-4. Aspecto pendiente: el borde del empedrado sigue siendo un corte limpio, aunque ya manchado; suelo arenoso liso entre parcelas, contacto edificio-suelo, montañas, y polvo, humo e impactos.
+4. Aspecto pendiente: suelo de las lomas todavía algo uniforme visto desde el aire, contacto edificio-suelo, montañas, y polvo, humo e impactos.
 
 ## Retomar en otro PC
 

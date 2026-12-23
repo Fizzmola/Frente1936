@@ -69,6 +69,8 @@ Shader "Frente1936/Figura"
         void sale(Input i, SalidaFigura o, inout fixed4 c)
         {
             float ancho = -1.0 / min(unity_FogParams.z, -0.00001), fin = unity_FogParams.w * ancho;
+            // Sin niebla en la escena (la galería) esos números vienen a cero.
+            if (unity_FogParams.z > -0.00001) { ancho = 1; fin = 1000000; }
             #ifdef UNITY_PASS_FORWARDADD
             c.rgb = brumaHacia(aGamma(c.rgb), i.worldPos, _WorldSpaceCameraPos, half3(0, 0, 0), float3(0, -1, 0), fin - ancho, fin);
             #else

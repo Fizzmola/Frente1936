@@ -14,8 +14,8 @@ namespace Frente.Game
         private RenderTexture imagen;
         private Material material;
         private readonly FrameTiming[] tiempo = new FrameTiming[1];
-        private readonly float[] medidas = new float[24];
-        private int paso, tomadas, espera = 60, holgados, sube = 3;
+        private readonly float[] medidas = new float[12];
+        private int paso, tomadas, espera = 15, holgados, sube = 6;
 
         /// <summary>Parte de la resolución que se usa ahora.</summary>
         public static float Actual { get; private set; }
@@ -92,7 +92,7 @@ namespace Frente.Game
             if (salida != null) Destroy(salida.gameObject);
         }
 
-        /// <summary>Cada 24 fotogramas mira lo que tarda la gráfica. Baja enseguida y sube con calma, para no ir y venir.</summary>
+        /// <summary>Cada 12 fotogramas mira lo que tarda la gráfica. Baja enseguida y sube con calma, para no ir y venir.</summary>
         private void Regula()
         {
             FrameTimingManager.CaptureFrameTimings();
@@ -110,7 +110,7 @@ namespace Frente.Game
                 // Si acababa de subir, estaba bien donde estaba: tardará más en volver a probar.
                 sube = Mathf.Min(40, sube * 2);
                 paso = Mathf.Min(Pasos.Length - 1, paso + (ms > 24f ? 2 : 1));
-                espera = 30;
+                espera = 10;
                 return;
             }
             if (paso == 0) return;
@@ -119,7 +119,7 @@ namespace Frente.Game
             if (holgados < sube) return;
             holgados = 0;
             paso--;
-            espera = 30;
+            espera = 10;
         }
 
         private sealed class Salida : MonoBehaviour
