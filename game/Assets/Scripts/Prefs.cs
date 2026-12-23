@@ -202,7 +202,7 @@ namespace Frente.Game
             }
             QualitySettings.vSyncCount = VSync ? 1 : 0;
             Application.targetFrameRate = VSync || Fps <= 0 ? -1 : Fps;
-            QualitySettings.antiAliasing = Quality == 0 ? 0 : Quality == 1 ? 2 : Quality == 2 ? 4 : 8;
+            QualitySettings.antiAliasing = Quality == 0 ? 0 : Quality == 1 ? 2 : 4;
             QualitySettings.anisotropicFiltering = Quality == 0 ? AnisotropicFiltering.Disable : AnisotropicFiltering.ForceEnable;
             QualitySettings.shadows = Shadows == 0 ? ShadowQuality.Disable : Shadows == 1 ? ShadowQuality.HardOnly : ShadowQuality.All;
             QualitySettings.shadowResolution = Quality <= 0 ? ShadowResolution.Low : Quality == 1 ? ShadowResolution.Medium : Quality == 2 ? ShadowResolution.High : ShadowResolution.VeryHigh;

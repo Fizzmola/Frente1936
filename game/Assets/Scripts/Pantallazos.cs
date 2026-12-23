@@ -222,6 +222,7 @@ namespace Frente.Game
                         GameObject c = new GameObject("Cámara de vistas");
                         vistaCam = c.AddComponent<Camera>();
                         vistaCam.depth = 60f;
+                        Acabado.Poner(vistaCam);
                         vistaCam.farClipPlane = 2000f;
                         vista = 0;
                         t = 0f;

@@ -24,6 +24,8 @@ namespace UnityEngine
     }
     public class Behaviour : Component { public bool enabled { get; set; } }
     public class MonoBehaviour : Behaviour { }
+    public struct Vector4 { public float x, y, z, w; public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; } }
+    public struct Vector3Int { public Vector3Int(int x, int y, int z) { } }
     public sealed class GameObject : Object
     {
         public GameObject() { }
@@ -75,7 +77,7 @@ namespace UnityEngine
         public Transform GetChild(int index) { return null; }
     }
     public class Collider : Component { public bool enabled { get; set; } }
-    public class Shader : Object { public static Shader Find(string name) { return null; } }
+    public class Shader : Object { public bool isSupported { get { return true; } } public static Shader Find(string name) { return null; } }
     public class Material : Object
     {
         public Shader shader { get; set; }
@@ -87,6 +89,8 @@ namespace UnityEngine
         public int renderQueue { get; set; }
         public void SetFloat(string name, float value) { }
         public void SetColor(string name, Color value) { }
+        public void SetTexture(string name, Texture value) { }
+        public void SetVector(string name, Vector4 value) { }
         public void EnableKeyword(string keyword) { }
     }
     public class Renderer : Component
@@ -106,6 +110,7 @@ namespace UnityEngine
         public Vector3[] vertices { get; set; }
         public Bounds bounds { get; set; }
         public Vector3[] normals { get; set; }
+        public Vector4[] tangents { get; set; }
         public Color[] colors { get; set; }
         public Vector2[] uv { get; set; }
         public int[] triangles { get; set; }
@@ -164,13 +169,24 @@ namespace UnityEngine
         public RenderTexture targetTexture { get; set; }
         public void Render() { }
         public CameraClearFlags clearFlags { get; set; }
+        public bool allowHDR { get; set; }
+        public DepthTextureMode depthTextureMode { get; set; }
         public Color backgroundColor { get; set; }
     }
     public sealed class RenderTexture : Texture
     {
         public RenderTexture(int width, int height, int depth) { }
         public static RenderTexture active { get; set; }
+        public static RenderTexture GetTemporary(int width, int height, int depth, RenderTextureFormat format) { return null; }
+        public static void ReleaseTemporary(RenderTexture temp) { }
         public void Release() { }
+    }
+    [System.Flags] public enum DepthTextureMode { None = 0, Depth = 1, DepthNormals = 2 }
+    public enum RenderTextureFormat { DefaultHDR = 9, RGHalf = 13 }
+    public static class Graphics
+    {
+        public static void Blit(Texture source, RenderTexture dest) { }
+        public static void Blit(Texture source, RenderTexture dest, Material mat, int pass) { }
     }
     public static class ScreenCapture { public static void CaptureScreenshot(string filename) { } }
     public sealed class SkinnedMeshRenderer : Renderer { }
@@ -206,6 +222,8 @@ namespace UnityEngine
     {
         public TextureWrapMode wrapMode { get; set; }
         public FilterMode filterMode { get; set; }
+        public int width { get { return 0; } }
+        public int height { get { return 0; } }
     }
     public sealed class Texture2D : Texture
     {
@@ -393,6 +411,7 @@ namespace UnityEngine
         public static int Min(int a, int b) { return a; }
         public static float Max(float a, float b) { return a; }
         public static int Max(int a, int b) { return a; }
+        public static float Tan(float f) { return 0f; }
         public static float Sin(float f) { return f; }
         public static float Cos(float f) { return f; }
         public static float Exp(float f) { return f; }

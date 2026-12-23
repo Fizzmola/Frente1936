@@ -706,28 +706,24 @@ namespace Frente.Game
             light.transform.rotation = Quaternion.Euler(vega ? 34f : 42f, vega ? -38f : -32f, 0f);
             sun = light.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = vega ? new Color(1f, 0.95f, 0.86f) : new Color(1f, 0.96f, 0.9f);
-            sun.intensity = vega ? 0.92f : 1.0f;
+            sun.color = vega ? new Color(1f, 0.95f, 0.86f) : new Color(1f, 0.97f, 0.92f);
+            sun.intensity = vega ? 1f : 1.06f;
             sun.shadowStrength = vega ? 0.74f : 0.82f;
             RenderSettings.sun = sun;
             if (skybox == null)
             {
-                Shader procedural = Shader.Find("Skybox/Procedural");
+                Shader procedural = Resources.Load<Shader>("Grafica/Cielo");
                 if (procedural != null)
                 {
                     skybox = new Material(procedural);
-                    skybox.SetFloat("_SunSize", 0.035f);
-                    skybox.SetFloat("_AtmosphereThickness", 1.15f);
-                    skybox.SetColor("_SkyTint", new Color(0.55f, 0.62f, 0.75f));
-                    skybox.SetColor("_GroundColor", new Color(0.46f, 0.44f, 0.41f));
-                    skybox.SetFloat("_Exposure", 1.05f);
+                    skybox.SetTexture("_Ruido", Resources.Load<Texture2D>("Acabados/ruido"));
                 }
             }
             RenderSettings.skybox = skybox;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.52f, 0.57f, 0.68f);
-            RenderSettings.ambientEquatorColor = new Color(0.47f, 0.47f, 0.45f);
-            RenderSettings.ambientGroundColor = new Color(0.27f, 0.25f, 0.22f);
+            RenderSettings.ambientSkyColor = new Color(0.55f, 0.6f, 0.7f);
+            RenderSettings.ambientEquatorColor = new Color(0.5f, 0.5f, 0.5f);
+            RenderSettings.ambientGroundColor = new Color(0.34f, 0.32f, 0.29f);
             RenderSettings.fog = true;
             RenderSettings.fogColor = vega ? new Color(0.70f, 0.76f, 0.80f) : new Color(0.74f, 0.76f, 0.77f);
             RenderSettings.fogMode = FogMode.Linear;
@@ -740,9 +736,8 @@ namespace Frente.Game
             RenderSettings.fogEndDistance = ViewDistance;
             if (skybox != null)
             {
-                // En un valle medido se ven los montes: el horizonte del cielo se iguala con la bruma.
-                skybox.SetFloat("_AtmosphereThickness", valle != null ? 0.85f : 1.15f);
-                skybox.SetColor("_GroundColor", valle != null ? new Color(0.72f, 0.74f, 0.75f) : new Color(0.46f, 0.44f, 0.41f));
+                // El horizonte del cielo se iguala con la bruma, para que montes y campos se fundan.
+                skybox.SetColor("_GroundColor", RenderSettings.fogColor);
             }
             if (sun != null) sun.shadows = Prefs.Shadows == 0 ? LightShadows.None : Prefs.Shadows == 1 ? LightShadows.Hard : LightShadows.Soft;
         }

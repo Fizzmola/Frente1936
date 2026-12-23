@@ -212,7 +212,7 @@ namespace Frente.Core
     {
         /// <summary>Filas de norte a sur, con Columns + 1 valores de oeste a este.</summary>
         public readonly List<int[]> Levels = new List<int[]>();
-        /// <summary>Firme: una fila por metro de norte a sur, en tramos 'largo clase'. 0 tierra, 1 empedrado, 2 camino.</summary>
+        /// <summary>Firme: una fila por metro de norte a sur, en tramos 'largo clase'. 0 tierra, 1 empedrado, 2 camino, 3 asfalto.</summary>
         public readonly List<int[]> Paving = new List<int[]>();
 
         public byte[] PavingGrid(int width, int height)

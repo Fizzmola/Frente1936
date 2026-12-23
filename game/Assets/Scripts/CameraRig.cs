@@ -64,6 +64,7 @@ namespace Frente.Game
                 cam = holder.AddComponent<Camera>();
                 holder.AddComponent<AudioListener>();
             }
+            Acabado.Poner(cam);
             cam.fieldOfView = Prefs.Fov;
             cam.nearClipPlane = 0.03f;
             cam.farClipPlane = Prefs.DrawDistance + 150f;

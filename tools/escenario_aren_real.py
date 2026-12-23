@@ -31,6 +31,8 @@ PASO = 2                     # rejilla del núcleo
 PLANTA, BAJA = 2.9, 3.3      # altura estimada por piso
 CASAS = 26
 CERRADAS = [(70.35, 161.7), (358.6, 315.95), (184.406, 212.838)]  # puertas a las que no se llega andando, según el núcleo
+# Posteriores a 1936 que se conservan: la manzana de la Calle Clemente quedaba con un hueco de 26 m. x0, y0, x1, y1.
+REPUESTAS = [(206, 247, 233, 269)]
 BAJO_ARCO = [(296.3, 311.1)]   # cuerpos del Catastro que en realidad se cruzan por debajo: la boca sur del pasadizo a la Calle del Sol
 PUERTA = 1.9
 # Edificios con carácter propio, por un punto de dentro (coordenadas del mapa): estilo de su fachada.
@@ -177,7 +179,7 @@ def lee_firme(d):
             dx, dy = b[0] - a[0], b[1] - a[1]
             t = np.clip(((sx - a[0]) * dx + (sy - a[1]) * dy) / max(1e-9, dx * dx + dy * dy), 0, 1)
             firme[y0:y1, x0:x1][np.hypot(sx - a[0] - dx * t, sy - a[1] - dy * t) <= r] = 2
-    # La vía pública manda: empedrado en el casco y camino de tierra donde hoy hay carretera asfaltada.
+    # La vía pública manda: empedrado en el casco y carretera donde hoy hay asfalto.
     i, j = xs - DX - p["x0"], ys - DY - p["z0"]
     c, a = cob[j, i], asf[j, i]
     firme[c >= 8] = 1
@@ -185,7 +187,14 @@ def lee_firme(d):
     plaza = (np.hypot(xs - DX - 104, ys - DY - 81) < 24) | (np.hypot(xs - DX, ys - DY - 5) < 16)
     firme[(a >= 8) & ~plaza] = 2
     firme[(a >= 8) & plaza] = 1
-    return une_calles(firme, plaza)
+    firme = une_calles(firme, plaza)
+    # El asfalto de hoy (3) dentro de lo que ya es camino, sin los flecos de las aceras.
+    hoy = a >= 8
+    for _ in range(3):
+        q = np.pad(hoy, 1, mode="edge")
+        hoy = hoy | q[2:, 1:-1] | q[:-2, 1:-1] | q[1:-1, 2:] | q[1:-1, :-2]
+    firme[(firme == 2) & hoy] = 3
+    return firme
 
 
 
@@ -308,12 +317,16 @@ def main():
         return float((suelo[j, i] * (1 - fu) + suelo[j, i + 1] * fu) * (1 - fw) + (suelo[j + 1, i] * (1 - fu) + suelo[j + 1, i + 1] * fu) * fw) + cero
 
     # Edificios en pie en 1936 según el año del Catastro.
-    casas, modernas = [], 0
-    for e in d["edificios"]:
+    casas, modernas, sorteo = [], 0, None
+    repuesta = lambda e: (e.get("ano") or 0) > 1936 and any(a < np.mean(e["p"][::2]) + DX < c and b < np.mean(e["p"][1::2]) + DY < f for a, b, c, f in REPUESTAS)
+    # Las repuestas, al final y sin gastar el azar de las demás: el resto del pueblo no cambia.
+    for e in sorted(d["edificios"], key=repuesta):
+        if repuesta(e) and sorteo is None:
+            sorteo = azar.getstate()
         p = limpia([(e["p"][k] + DX, e["p"][k + 1] + DY) for k in range(0, len(e["p"]), 2)])
         if any(not (0.5 < x < ANCHO - 0.5 and 0.5 < y < ALTO - 0.5) for x, y in p) or area(p) < 3:
             continue
-        if (e.get("ano") or 0) > 1936:
+        if (e.get("ano") or 0) > 1936 and not repuesta(e):
             modernas += 1
             continue
         fundida = next((f for f in FUNDIDAS if dentro(p, *f[0])), None)
@@ -340,6 +353,7 @@ def main():
             if isinstance(q, tuple) and dentro(p, *q):
                 tipo, alza, estilo = "pasadizo", a, "mamposteria"
         casas.append(dict(p=p, bajo=min(alt), alto=max(alt), alza=alza, estilo=estilo, tipo=tipo, pisos=pisos, puerta=None, m2=area(p)))
+    azar.setstate(sorteo)
 
     for q, a in PASADIZOS:
         if isinstance(q, list):
@@ -709,7 +723,7 @@ def main():
     cuesta = lambda x, y: math.hypot(cota(x + 2, y) - cota(x - 2, y), cota(x, y + 2) - cota(x, y - 2)) / 4
     al_sur = lambda x, y: y - DY > np.interp(x - DX, [q[0] for q in CORTADO], [q[1] for q in CORTADO], left=-999) + 4
     coloca("roca", 110, lambda x, y, c: al_sur(x, y) and (c == 1 and y < 175 or cuesta(x, y) > 0.45), lambda: (azar.uniform(0.9, 2.4), azar.uniform(0.7, 1.5)), 7)
-    coloca("almiar", 9, lambda x, y, c: not (216 < x < 250 and 272 < y < 298) and cuesta(x, y) < 0.3 and cerca_casa(x, y) < 45 and al_sur(x, y), lambda: (2.8, 2.8), 28)
+    coloca("almiar", 9, lambda x, y, c: not (196 < x < 250 and 245 < y < 298) and cuesta(x, y) < 0.3 and cerca_casa(x, y) < 45 and al_sur(x, y), lambda: (2.8, 2.8), 28)
 
     # Matorral: boj, aliaga y romero donde la foto es verde o hay pasto y roca sin labrar.
     matas = []
@@ -817,7 +831,7 @@ def main():
          "feature Arco de Simó, pasadizos bajo las casas y soportales de la Plaza Mayor",
          f"feature {numero} edificios en los que se entra, con la iglesia",
          f"feature Ruinas del castillo y de San Martín en lo alto · {suelo.max():.0f} m de desnivel", "feature F6 Plaza de la Iglesia · F7 Vista aérea · F8 Castillo",
-         f"size {ANCHO} {ALTO}", "side 0 Republicanos", "side 1 Nacionales", "base 40 440 100 370",
+         f"size {ANCHO} {ALTO}", "side 0 Republicanos", "side 1 Nacionales", "base 55 440 100 370",
          "include aren_real_relieve.inc", "include aren_real_casco.inc",
          *(f"sector {k} {x + DX} {y + DY} {r}" for k, x, y, r in SECTORES),
          f"landmark {104 + DX} {77 + DY} Plaza de la Iglesia", f"landmark {DX} {3 + DY} Plaza Mayor",

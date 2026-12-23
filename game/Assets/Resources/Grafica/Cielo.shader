@@ -1,0 +1,49 @@
+// Cielo con nubes. El horizonte toma el color de la bruma para que los montes se fundan.
+Shader "Frente1936/Cielo"
+{
+    Properties
+    {
+        _Ruido ("Ruido", 2D) = "gray" {}
+        _GroundColor ("Horizonte", Color) = (0.74, 0.77, 0.79, 1)
+        _Alto ("Cenit", Color) = (0.22, 0.4, 0.68, 1)
+        _Nubes ("Nubes", Float) = 0.5
+    }
+    SubShader
+    {
+        Tags { "Queue"="Background" "RenderType"="Background" "PreviewType"="Skybox" }
+        Cull Off ZWrite Off
+        Pass
+        {
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 3.0
+            #include "UnityCG.cginc"
+            sampler2D _Ruido;
+            half4 _GroundColor, _Alto;
+            half _Nubes;
+            struct v2f { float4 pos : SV_POSITION; float3 dir : TEXCOORD0; };
+            v2f vert(appdata_base v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.dir = v.vertex.xyz; return o; }
+            half capa(float2 p) { return tex2Dlod(_Ruido, float4(p * 0.11, 0, 1)).r * 0.62 + tex2Dlod(_Ruido, float4(p * 0.43 + 0.3, 0, 1)).r * 0.26 + tex2Dlod(_Ruido, float4(p * 1.7, 0, 0)).g * 0.12; }
+            half4 frag(v2f i) : SV_Target
+            {
+                float3 d = normalize(i.dir), sun = _WorldSpaceLightPos0.xyz;
+                half up = saturate(d.y), s = saturate(dot(d, sun));
+                half3 c = lerp(_GroundColor.rgb, lerp(half3(0.52, 0.68, 0.86), _Alto.rgb, saturate(up * 1.7)), 1 - pow(1 - up, 7));
+                c += half3(1, 0.86, 0.62) * (pow(s, 7) * 0.13 + pow(s, 90) * 0.3);
+                if (d.y > 0.01)
+                {
+                    float2 p = d.xz / (d.y + 0.13) + _Time.y * float2(0.0022, 0.0012);
+                    half a = capa(p), b = capa(p + sun.xz * 0.16);
+                    half cover = smoothstep(1 - _Nubes, 1.22 - _Nubes, a) * smoothstep(0.02, 0.2, d.y);
+                    half light = saturate(0.72 + (a - b) * 3.2);
+                    half3 cloud = lerp(half3(0.62, 0.67, 0.75), half3(1.02, 1, 0.96), light) + pow(s, 5) * 0.12;
+                    c = lerp(c, cloud, cover * 0.88);
+                }
+                c += half3(1, 0.93, 0.8) * smoothstep(0.99955, 0.9998, s) * 2.5;
+                return half4(c, 1);
+            }
+            ENDCG
+        }
+    }
+}

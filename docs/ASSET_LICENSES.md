@@ -245,6 +245,11 @@ Proceden de las dos fuentes CC0 ya registradas arriba: `free-firearm-sound-libra
 - **Derivadas de Poly Haven (CC0 1.0), ya registradas en este documento:** `cal_blanca`, `cal_ocre`, `cal_rosada` y `cal_tierra` (de `PolyHavenPlaster`), `madera` (de `PolyHavenTimber`), `teja` (de `roof_09_diff_1k`) y `empedrado` (de `PolyHavenCobbles`). Se han corregido color y contraste, y en la madera se han regularizado las tablas.
 - **Uso:** Galería y casas aragonesas de la partida (`BattlefieldView.Aragonesa.cs`). Pendiente comprobar el aspecto en Unity.
 
+## `aren-graficos` — relieve, asfalto, hojas y sombreadores
+
+- **Archivos:** `Acabados/n_*.jpg`, `asfalto.jpg`, `ruido.jpg`, `hojas.png`, `hierba.png` y `game/Assets/Resources/Grafica/*.shader`.
+- **Autoría:** originales del proyecto, por código (`tools/texturas_relieve.py`). Los `n_*` se calculan a partir de las texturas de `acabados-modelos` y heredan su origen (CC0 o propio).
+
 ## `aren-real` — cartografía del casco de Arén
 
 - **Pasajes cubiertos (23-12-2026):** rótulos «PJE» leídos en el servicio WMS de la Dirección General del Catastro.

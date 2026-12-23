@@ -7,7 +7,7 @@ Rama `task/mapa-aren-real`, desde `c7a1857`. El casco de Arén a escala 1:1 como
 | Grado | Qué |
 |---|---|
 | Documentado | Contornos, número de plantas, año y vía pública (Catastro), relieve (IGN), parte de las calles y caminos (OpenStreetMap) |
-| Plausible | Alturas según las plantas, tejados a dos aguas, árboles vistos en la foto aérea, tierra donde hoy hay asfalto, edificios de 1936 según el año del Catastro (76 posteriores retirados), trazado y altura de las ruinas, bancales |
+| Plausible | Alturas según las plantas, tejados a dos aguas, árboles vistos en la foto aérea, edificios de 1936 según el año del Catastro (72 posteriores retirados), trazado y altura de las ruinas, bancales |
 | Inventado | Rocas, matas, almiares y bosque lejano uno a uno; fachadas, materiales, ventanas, las 20 puertas e interiores, muebles, empedrado completo de las dos plazas, sectores y batalla |
 
 El año del Catastro es aproximado en las casas antiguas: muchas figuran con la misma fecha redonda.
@@ -19,7 +19,7 @@ El año del Catastro es aproximado en las casas antiguas: muchas figuran con la 
 - **Ladera y afueras:** roca, bosque y campos salen de la ortofoto PNOA actual; los bancales de poniente y los campos donde hoy hay barrios nuevos, del vuelo de 1956. No hay foto aérea de 1936: el bosque de entonces era seguramente menor.
 - **Pasadizo de la Calle del Sol:** la boca sur estaba tapiada por un cuerpo bajo del Catastro; ahora se cruza. Se detectó comparando a ojo con Street View (solo consulta: no se copia ni se calca nada de Google).
 - **Edificios con carácter:** iglesia (rosetón, portada, esquinas de sillares), torre (reloj, dos pisos de campanas, corona de hierro), dos soportales en la Plaza Mayor, casas almagre con marcos azules, casa baja con cochera en San Martín y su huerto. Modelos propios y aproximados, hechos por código tras mirar el pueblo actual en Street View; sin imágenes, texturas ni medidas de Google. El huerto se colocó con la ortofoto PNOA. Es el aspecto de hoy: el reloj, los colores, los árboles de la plaza y la verja pueden ser posteriores a 1936.
-- **Sexto sector, Castillo.** Para equilibrarlo, los bandos despliegan en x = 40 y x = 440.
+- **Sexto sector, Castillo.** Para equilibrarlo, los bandos despliegan en x = 55 y x = 440.
 
 ## Pasadizos y arcos del casco (23-12-2026)
 
@@ -37,6 +37,15 @@ Las fuentes coinciden en que son lo propio de Arén: el [Ayuntamiento](https://w
 | Canes de los aleros, esquinas de piedra, zócalos, faroles y tiestos | Ambientación inventada |
 
 De Street View no se copia ni se calca nada. Faltan la Font Vella, que queda en el borde o fuera del mapa, y el pasadizo largo del camino de Iscles, que no se ha podido situar.
+
+## Asfalto, manzana de la Calle Clemente y gráficos (23-12-2026)
+
+- **A petición del usuario, dos cosas son de hoy y no de 1936:** el asfalto de la carretera (firme 3, leído del pavimento actual) y la manzana entre x 206 y 232, que el Catastro fecha en 1985 y 2012 y que dejaba un hueco de 26 m. Contorno y plantas, del Catastro; fachadas, inventadas.
+- **Materiales:** relieve por mapas de normales, manchas que rompen la repetición, brillo leve, suelo con grano de cerca y tejas orientadas a la pendiente (antes iban al norte).
+- **Vegetación:** copas y matas de hojas recortadas, hierba mecida por el viento. **Ventanas:** jambas, alféizar, carpintería y reflejo del cielo.
+- **Cámara (todos los mapas):** sombra de contacto, resplandor, curva de color y cielo con nubes. En calidad mínima no se usa; en la siguiente, sin sombra de contacto. El suavizado de bordes máximo baja de 8 a 4 muestras.
+- **Medida:** con dos partidas abiertas a la vez, 1920 × 1080, 15 s, dos tandas alternas: 10,7 y 10,1 ms de media (antes, 15,0 y 14,7); p99 de 37,6 y 30,2 ms (antes, 35,8 y 35,4). Falta medirlo con el equipo libre.
+- **Equilibrio:** con la IA de `1c9049b`, el mapa anterior daba 10–21 en 32 batallas y este, 6–24. Con la salida republicana en x = 55, 14–22 y un empate en 37: sigue habiendo ventaja nacional.
 
 ## Qué cambia en el núcleo
 
