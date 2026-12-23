@@ -87,6 +87,13 @@ namespace Frente.Core
             return best;
         }
 
+        /// <summary>La casilla a la que <see cref="Travel"/> lleva para llegar a esa caja.</summary>
+        private static int BoxCell(Soldier me, World world, Soldier box)
+        {
+            int cell = world.CellAt(box.AmmoX, box.AmmoY);
+            return world.IsFree(cell) ? cell : world.NearestFree(box.AmmoX, box.AmmoY, me.Side == 0 ? 1 : -1);
+        }
+
         /// <summary>F03-041: compañeros de la decisión en curso, para no elegir la cobertura que ya tiene otro.</summary>
         private Soldier[] friends = new Soldier[0];
         /// <summary>Cambia con cada orden: el mismo soldado no repite siempre las mismas calles.</summary>
@@ -164,6 +171,13 @@ namespace Frente.Core
                 {
                     goalX = world.CellX(near);
                     goalY = world.CellY(near);
+                    coveredGoal = true;
+                }
+                else if (KeepsShelter(me, world, goalX, goalY, tick))
+                {
+                    // Sin nada que proteja su puesto, vuelve a él por turnos y no en cuanto pisa la cobertura.
+                    goalX = world.CellX(mind.CoverCell);
+                    goalY = world.CellY(mind.CoverCell);
                     coveredGoal = true;
                 }
             }
@@ -374,10 +388,12 @@ namespace Frente.Core
 
             // Revisión 5: sin munición para el arma larga, va a la caja de su bando más cercana si la hay y nadie le
             // ve. Las cajas de los suyos son visibles en el mapa, como para un jugador.
-            if (me.Reserve == 0 && (me.Slot == 1 ? me.OtherRounds : me.Rounds) * 2 <= me.Primary.Rounds && seen < 0 && me.Suppression < 0.5)
+            if (me.Reserve == 0 && (me.Slot == 1 ? me.OtherRounds : me.Rounds) * 2 <= me.Primary.Rounds && me.Suppression < 0.6)
             {
                 Soldier box = AmmoBoxFor(me, view.Friends, tick);
-                if (box != null)
+                // Una vez en camino, ver a alguien a lo lejos no le hace dar media vuelta: antes iba y volvía a cada aviso.
+                bool going = box != null && mind.GoalCell == BoxCell(me, world, box);
+                if (box != null && (going ? seen < 0 || threatDistance > AssaultFireRange : seen < 0 && me.Suppression < 0.5))
                 {
                     mind.Target = -1;
                     if (Distance(me.X, me.Y, box.AmmoX, box.AmmoY) <= 1.5)
@@ -564,7 +580,7 @@ namespace Frente.Core
                 bool blocked = FriendInLine(me, view.Friends, know.X[target], know.Y[target]);
                 intent.Fire = ready && Aimed(me, know.X[target], know.Y[target]) && !blocked;
                 // Con un compañero delante del cañón busca ángulo a un lado, en vez de quedarse mirándole la espalda.
-                if (blocked && best == BotAction.Engage && cover == 0) SideOut(me, world, know.X[target], know.Y[target]);
+                if (blocked && best == BotAction.Engage && cover == 0) SideOut(me, world, know.X[target], know.Y[target], goalX, goalY);
                 if (ready && WantsGrenade(me, view, know.X[target], know.Y[target]))
                 {
                     intent.Fire = false;
@@ -626,6 +642,26 @@ namespace Frente.Core
                 && world.CoverAgainst(x, y, me.Knowledge.X[danger[0]], me.Knowledge.Y[danger[0]]) > 0;
         }
 
+        /// <summary>Lo más que se aparta de su puesto buscando ángulo de tiro.</summary>
+        public const double SideReach = 3.0;
+        /// <summary>Con el puesto al descubierto, cuánto aguanta en la cobertura cercana y a qué distancia de él vale.</summary>
+        public const int ShelterTicks = 240;
+        public const double ShelterReach = 14.0;
+
+        /// <summary>
+        /// Se cubrió hace poco, cerca de su puesto, y ese sitio aún le protege. En un sector vacío el puesto no tiene
+        /// dónde cubrirse: sin esto corría de la cobertura al puesto y vuelta cada dos segundos.
+        /// </summary>
+        private bool KeepsShelter(Soldier me, World world, double slotX, double slotY, int tick)
+        {
+            BotMind mind = me.Mind;
+            int cell = mind.CoverCell;
+            if (cell < 0 || tick >= mind.CoverUntil + ShelterTicks || world.IsNarrow(cell)) return false;
+            double x = world.CellX(cell), y = world.CellY(cell);
+            return Distance(me.X, me.Y, x, y) < 2.0 && Distance(x, y, slotX, slotY) <= ShelterReach
+                && world.CoverAgainst(x, y, me.Knowledge.X[danger[0]], me.Knowledge.Y[danger[0]]) > 0;
+        }
+
         /// <summary>Lo que estorba o ayuda un sitio: en una puerta corta el paso; en alto se ve mejor.</summary>
         private static double Spot(Soldier me, World world, int cell, double x, double y)
         {
@@ -655,16 +691,23 @@ namespace Frente.Core
         }
 
         /// <summary>Un paso a un lado, hacia el que tenga sitio, sin dejar de mirar al enemigo.</summary>
-        private static void SideOut(Soldier me, World world, double x, double y)
+        /// <remarks>
+        /// Empieza por el lado de su puesto y no se aleja de él más de <see cref="SideReach"/>: antes seguía de costado
+        /// varios metros y luego volvía corriendo.
+        /// </remarks>
+        private static void SideOut(Soldier me, World world, double x, double y, double homeX, double homeY)
         {
             double d = Distance(me.X, me.Y, x, y);
             if (d < 0.5) return;
-            double side = me.Member % 2 == 0 ? 1.0 : -1.0;
+            double home = Distance(me.X, me.Y, homeX, homeY);
+            double toHome = -(y - me.Y) * (homeX - me.X) + (x - me.X) * (homeY - me.Y);
+            double side = home > 1.0 && Math.Abs(toHome) > 0.3 * d * home ? (toHome > 0.0 ? 1.0 : -1.0) : me.Member % 2 == 0 ? 1.0 : -1.0;
             for (int attempt = 0; attempt < 2; attempt++)
             {
                 double ux = -(y - me.Y) / d * side;
                 double uy = (x - me.X) / d * side;
-                if (!world.Collides(me.X + ux * 0.8, me.Y + uy * 0.8) && !world.Collides(me.X + ux * 0.4, me.Y + uy * 0.4))
+                double then = Distance(me.X + ux * 0.8, me.Y + uy * 0.8, homeX, homeY);
+                if ((then < home || then < SideReach) && !world.Collides(me.X + ux * 0.8, me.Y + uy * 0.8) && !world.Collides(me.X + ux * 0.4, me.Y + uy * 0.4))
                 {
                     me.Intent.MoveX = ux;
                     me.Intent.MoveY = uy;
