@@ -37,7 +37,7 @@ Ruinas, tapiales caídos, chimeneas, pórticos y lavadero abierto son intenciona
 
 ## Comprobado
 
-- Núcleo: 332/332, con 4 pruebas nuevas en `ComarcaAguaTests`. CompileCheck: 0 errores y 0 avisos; no sustituye a Unity.
+- Núcleo: 333/333, con 4 pruebas nuevas en `ComarcaAguaTests`. CompileCheck: 0 errores y 0 avisos; no sustituye a Unity.
 - El atasco de los bots, que había subido del 33 % al 40 % al abrir las puertas, queda en el 2 %. Ver abajo.
 
 ## Atasco de los bots
@@ -52,7 +52,26 @@ Ruinas, tapiales caídos, chimeneas, pórticos y lavadero abierto son intenciona
 | Con rejilla fina (12) | 11 % | 5–7 |
 | Y sin casillas encerradas (32) | 2 % | 3–29 |
 
-- **Pendiente:** el bando 1 gana casi siempre. El desequilibrio ya existía; no se ha tocado.
+- El bando 1 ganaba casi siempre. Corregido después: ver «Equilibrio de bandos».
 - **Otros mapas:** siete dan la misma huella que antes con la semilla 3 (Vega, Vega Ofensiva, Pueblo Galería, Pueblo Mediterráneo, Village 32, Arén antiguo y Belchite). La versión de Arén real de esta rama baja del 7,6 % al 2 % en 8 batallas; la rama `fix/revision-aren-real` no se ha tocado.
 - **Coste:** una batalla completa simulada pasa de 2,5 a 3,5 s, una sola medida.
 - 3 pruebas nuevas en `ComarcaBotsTests`.
+
+## Equilibrio de bandos
+
+- **Causa:** el terreno, no el código. Con las bases cruzadas y el orden de sectores invertido seguía ganando quien salía del este (24 de 32). Quitar el relieve no cambiaba nada.
+  - La bandera de la Plaza estaba en x=218, 8 m hacia el este del centro de la plaza (de 186 a 234).
+  - El oeste cruza más casas: su escuadra de la Plaza andaba unos 28 m más que la del este y llegaba 7 s después.
+- **Arreglo, en el generador:** bandera de la Plaza en x=210 y salida del oeste en x=24 (antes 6). No se mueve ninguna casa, calle ni cobertura.
+
+| 20 minutos, 32 contra 32 | Bando 0 | Bando 1 | Empates |
+|---|---|---|---|
+| Antes, semillas 1–32 | 3 | 29 | 0 |
+| Después, semillas 1–32 | 13 | 19 | 0 |
+| Después, semillas 1001–1256, no usadas para ajustar | 135 | 120 | 1 |
+
+- **Cada cambio por separado no basta** (128 batallas): solo la base en 24, 50–75; solo la bandera, 31–95.
+- **Efecto secundario:** el bando 0 toma ahora primero la Plaza y la Huerta en casi todas las batallas, y el bando 1 lo recupera después.
+- **Descartado:** quitar casas sueltas. Lo que parecía ayudar con unas semillas casi desaparecía con otras.
+- **Regla cambiada:** la prueba `FlagsAreAsFarForBothSides` exigía la misma distancia a pie (±15 m) para los dos bandos. Ahora es `TheWestWalksLessButNotByMuch`: el oeste puede tener hasta 50 m menos de camino.
+- Medido entre bots; con un jugador humano no está comprobado.

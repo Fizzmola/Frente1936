@@ -25,6 +25,8 @@ SALIDA = os.path.join(RAIZ, "game", "Assets", "StreamingAssets", "Scenarios", "c
 
 ANCHO, ALTO = 440.0, 300.0
 BASE0, BASE1 = 6.0, 434.0
+# Equilibrio: el oeste cruza más casas y llegaba tarde al centro; sale 18 m más adelante. El trazado sigue usando BASE0.
+SALIDA0 = 24.0
 AZAR = random.Random(1936)
 
 FUERA = ("Utileria_Equipo__equipo_", "Utileria_Equipo__armas_", "Utileria_Equipo__granadas_", "Utileria_Equipo__deposito_",
@@ -75,6 +77,8 @@ PUENTES = [("bridge", 211.5, 35, 11, 10), ("footbridge", 68, 31, 3, 10), ("footb
 MESAS = [(370, 244, 20, 55, 7), (34, 92, 10, 40, 4)]  # la era en lo alto; las banderas quedan en llano  # la era sobre un altozano y la ermita en un cerrete
 SECTORES = [("Estacion", 113, 206, 10), ("Bodega", 124, 100, 10), ("Plaza", 218, 153, 11), ("Huerta", 222, 71, 10),
             ("Era", 316, 200, 10), ("Masada", 320, 100, 10)]  # todas dentro del caserío, lejos de los inicios
+# La bandera va en el centro de la plaza (x 186 a 234). El trazado de casas se hizo con 218 y se conserva así.
+BANDERA = {"Plaza": (210, 153)}
 
 
 def medidas():
@@ -1057,7 +1061,7 @@ def escribir(usados, traseras):
     w("size %g %g" % (ANCHO, ALTO))
     w("side 0 Republicanos")
     w("side 1 Nacionales")
-    w("base %g %g" % (BASE0, BASE1))
+    w("base %g %g" % (SALIDA0, BASE1))
     w("")
     w("# Relieve y agua.")
     for m in MESAS:
@@ -1110,6 +1114,7 @@ def escribir(usados, traseras):
             w("sandbags %g %g 1 2" % (x, y))
     w("")
     for nombre, x, y, r in SECTORES:
+        x, y = BANDERA.get(nombre, (x, y))
         w("landmark %g %g %s" % (x, y, nombre))
         w("sector %s %g %g %g" % (nombre, x, y, radio_bandera(x, y, r)))
     w("")

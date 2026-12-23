@@ -13,7 +13,7 @@ feature F6 Plaza a pie · F7 Vista aérea
 size 440 300
 side 0 Republicanos
 side 1 Nacionales
-base 6 434
+base 24 434
 
 # Relieve y agua.
 mesa 370 244 20 55 7
@@ -12421,8 +12421,8 @@ landmark 113 206 Estacion
 sector Estacion 113 206 8
 landmark 124 100 Bodega
 sector Bodega 124 100 11
-landmark 218 153 Plaza
-sector Plaza 218 153 10.4
+landmark 210 153 Plaza
+sector Plaza 210 153 10.8
 landmark 222 71 Huerta
 sector Huerta 222 71 8.3
 landmark 316 200 Era

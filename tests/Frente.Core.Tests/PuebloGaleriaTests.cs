@@ -173,10 +173,13 @@ namespace Frente.Core.Tests
             }
         }
 
-        /// <summary>Mapa grande: cada bando tiene sus dos banderas a la misma distancia a pie que el otro las suyas,
-        /// y las dos del centro quedan a la misma distancia de las dos bases (margen de 15 m).</summary>
+        /// <summary>
+        /// Mapa grande: con la misma distancia a pie para los dos bandos, el del este ganaba 29 de 32 batallas, porque el
+        /// oeste cruza más casas. El oeste sale por eso 18 m más adelante y nunca tiene el camino más largo (salvo 5 m de
+        /// rejilla), pero tampoco más de 50 m de ventaja. Medidas en docs/evidence/revision-comarca/README.md.
+        /// </summary>
         [Fact]
-        public void FlagsAreAsFarForBothSides()
+        public void TheWestWalksLessButNotByMuch()
         {
             Scenario s = Load("comarca_galeria");
             World world = s.CreateWorld();
@@ -193,7 +196,7 @@ namespace Frente.Core.Tests
             foreach (string[] par in new[] { new[] { "Plaza", "Plaza" }, new[] { "Huerta", "Huerta" }, new[] { "Estacion", "Masada" }, new[] { "Bodega", "Era" } })
             {
                 double rep = walk(s.Base0, par[0]), nac = walk(s.Base1, par[1]);
-                Assert.True(Math.Abs(rep - nac) <= 15, par[0] + " " + rep.ToString("0") + " m frente a " + par[1] + " " + nac.ToString("0") + " m");
+                Assert.True(nac - rep >= -5 && nac - rep <= 50, par[0] + " " + rep.ToString("0") + " m frente a " + par[1] + " " + nac.ToString("0") + " m");
             }
         }
 

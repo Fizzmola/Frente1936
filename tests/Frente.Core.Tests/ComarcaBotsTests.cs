@@ -24,6 +24,14 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
+        public void ThePlazaFlagStandsInTheMiddleOfTheSquare()
+        {
+            // Estaba 8 m hacia la base del este y ayudaba a que ese bando ganara 29 de 32 batallas.
+            Sector plaza = System.Linq.Enumerable.Single(Start(1).World.Sectors, s => s.Name == "Plaza");
+            Assert.Equal((186.0 + 234.0) / 2.0, plaza.X, 3);
+        }
+
+        [Fact]
         public void ARouteGoesThroughADoorOneMetreAndAHalfWide()
         {
             // Muro de lado a lado con un hueco de 1,5 m que no coincide con el centro de ninguna casilla de 2 m.
