@@ -133,3 +133,14 @@ Petición del usuario: que Arén se parezca más al real y que gráficos, textur
 - **Fallo corregido:** Unity daba por nula la normal de los triángulos muy pequeños; dejaba ojos grises y manchas sin luz en la cara.
 - **Comprobado:** compila con Unity 6000.7.1f1 con 0 errores; capturas de Arén real y 1936; 157 pruebas dirigidas, 8 de Python y CompileCheck. **Sin medir FPS** en este cambio y sin compilar con 6000.3.23f1.
 - **Pendiente:** correas con borde irregular, solapas y bolsillos planos, y hombros algo angulosos.
+## Iglesia de San Martín y casas de las plazas (23-12-2026)
+
+Petición del usuario: iglesia más parecida a la real y revisar las casas.
+
+- **Referencia, solo mirada:** fotos de la iglesia y de las plazas en la búsqueda de imágenes de Google (Casa Bernat, Heraldo de Aragón, Rutas con Historia, Románico Aragonés, Fotocasa) y Street View. Ninguna se ha guardado ni usado como textura.
+- **Iglesia:** mampostería grisácea con esquinas, pilastras y canto del frontón de ladrillo; nave central más alta que las laterales; óculo con rosca de ladrillo; cornisa; portada barroca con columnas, frontón partido y hornacina; torre con base cuadrada, reloj y cuerpo octogonal de ladrillo con dos pisos de campanas. Proporciones estimadas a ojo sobre la planta del Catastro.
+- **Puerta de la iglesia:** estaba descentrada; ahora queda a eje con el frontón (`4@9.9`). Altar y bancos se han movido con ella; hay dos bancos menos junto a la torre.
+- **Casas:** en la Plaza Mayor, una ocre y otra blanca con el bajo ocre; en la de la Iglesia, hilera enlucida, casas blancas al fondo y una amarilla. La piedra varía ahora del gris rosado al dorado. El reparto es aproximado, y en 1936 los colores no tienen fuente.
+- **Cambios de escenario:** hechos a mano en `aren_real_casco.inc` y anotados en `tools/escenario_aren_real.py`, que **no se ha vuelto a ejecutar** (falta numpy en este PC).
+- **Pendiente:** la escalinata de la iglesia (exige cambiar el relieve) y los soportales de las casas blancas del fondo de la plaza.
+- **Comprobado:** 157 pruebas dirigidas, 8 de Python, CompileCheck y Unity 6000.7.1f1 sin errores. Sin medir FPS.

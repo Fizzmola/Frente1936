@@ -1,7 +1,7 @@
-# Fabrica la mampostería y el revoco de Arén: dibujo propio (piedras repartidas por hiladas) con el grano de dos
+# Fabrica la mampostería, el revoco y el ladrillo de Arén: dibujo propio (piedras repartidas por hiladas) con el grano de dos
 # fotos CC0 que ya están en el proyecto (roca y caliza). No sale nada de Google: allí solo se miró qué aspecto tienen.
 # Uso: powershell -File tools\texturas_aren.ps1      (tarda alrededor de un minuto; solo Windows)
-param([string]$Sale = "$PSScriptRoot\..\game\Assets\Resources\Foto", [int]$Lado = 4096)
+param([string]$Sale = "$PSScriptRoot\..\game\Assets\Resources\Foto", [int]$Lado = 4096, [switch]$SoloLadrillo)
 $fuente = @'
 using System; using System.Collections.Generic; using System.Drawing; using System.Drawing.Imaging; using System.Runtime.InteropServices; using System.Threading.Tasks;
 public static class TexturasAren
@@ -130,6 +130,34 @@ public static class TexturasAren
         Guarda(dir + "/m_mamposteria_aren.jpg", n / 2, (x, y) => { int q = y * 2 * n + x * 2; float ao = C(1f - Math.Max(0f, lejos[q] - alt[q]) * 1.25f - Math.Max(0f, cerca[q] - alt[q]) * 1.2f, 0.35f, 1f); return new[] { ao, d0[q] < 0f ? 0.84f : 0.95f, alt[q] }; });
     }
 
+    /// Ladrillo viejo de la iglesia: 40 hiladas a rompejuntas en 2,32 x 2,32 m, con la junta clara y algo comida.
+    public static void Ladrillo(string dir, int n)
+    {
+        const int F0 = 40, C0 = 8; Grano g = Lee(dir + "/roca.jpg"); float[] alt = new float[n * n], tono = new float[n * n], en = new float[n * n];
+        Parallel.For(0, n, y =>
+        {
+            for (int x = 0; x < n; x++)
+            {
+                float u = (x + 0.5f) / n, v = (y + 0.5f) / n, wu = u + (F(u, v, 40, 201, 3) - 0.5f) * 0.004f, wv = v + (F(u, v, 34, 205, 3) - 0.5f) * 0.006f;
+                float fy = wv * F0; int j = (int)Math.Floor(fy); int jj = ((j % F0) + F0) % F0; float fx = wu * C0 + (jj % 2) * 0.5f + (H(jj, 3, 207) - 0.5f) * 0.12f; int i = (int)Math.Floor(fx), ii = ((i % C0) + C0) % C0;
+                float px = fx - i, py = fy - j, bx = Math.Min(px, 1f - px) * 29f, by = Math.Min(py, 1f - py) * 5.8f, d = Math.Min(bx, by) - 0.34f - 0.25f * H(ii, jj, 209) + (F(u, v, 150, 211, 2) - 0.5f) * 0.7f;
+                float w = S(-0.15f, 0.3f, d), gr = g.At(x * 0.7f + ii * 97, y * 0.7f + jj * 53); int q = y * n + x;
+                en[q] = w; tono[q] = H(ii, jj, 213); alt[q] = C(L(0.36f + (F(u, v, 200, 215, 2) - 0.5f) * 0.2f, 0.62f + 0.2f * H(ii, jj, 217) + (gr - 1f) * 0.3f, w), 0f, 1f);
+            }
+        });
+        float[] cerca = Borra(alt, n, 5);
+        float[][] tierra = { new[]{.62f,.30f,.20f}, new[]{.68f,.35f,.24f}, new[]{.55f,.26f,.19f}, new[]{.70f,.41f,.29f}, new[]{.49f,.27f,.21f} };
+        Guarda(dir + "/ladrillo_aren.jpg", n, (x, y) =>
+        {
+            int q = y * n + x; float u = (x + 0.5f) / n, v = (y + 0.5f) / n; float[] b = tierra[Math.Min(4, (int)(tono[q] * 5f))]; float[] mo = { .60f, .46f, .37f }; float[] c = new float[3];
+            float sucio = 0.86f + 0.26f * F(u, v, 6, 221, 5), polvo = S(0.52f, 0.7f, F(u, v, 26, 223, 4)) * 0.4f, gr = L(1f, g.At(x * 0.7f, y * 0.7f), 0.6f);
+            for (int e = 0; e < 3; e++) c[e] = L(mo[e], L(b[e], mo[e], polvo) * gr, en[q]) * sucio * C(1f + (alt[q] - cerca[q]) * 0.8f, 0.7f, 1.15f);
+            return c;
+        });
+        Guarda(dir + "/n_ladrillo_aren.jpg", n, (x, y) => Normal(alt, n, x, y, 5f * n / 2048f));
+        Guarda(dir + "/m_ladrillo_aren.jpg", n / 2, (x, y) => { int q = y * 2 * n + x * 2; return new[] { C(1f - Math.Max(0f, cerca[q] - alt[q]) * 1.6f, 0.4f, 1f), 0.9f, alt[q] }; });
+    }
+
     /// Revoco de cal alisado a llana, casi blanco: el color de cada casa lo ponen los vértices. 4 x 4 m.
     public static void Revoco(string dir, int n)
     {
@@ -157,6 +185,9 @@ public static class TexturasAren
 '@
 Add-Type -TypeDefinition $fuente -ReferencedAssemblies System.Drawing
 $d = (Resolve-Path $Sale).Path
-[TexturasAren]::Mamposteria($d, $Lado)
-[TexturasAren]::Revoco($d, [int]($Lado / 2))
+if (-not $SoloLadrillo) {
+    [TexturasAren]::Mamposteria($d, $Lado)
+    [TexturasAren]::Revoco($d, [int]($Lado / 2))
+}
+[TexturasAren]::Ladrillo($d, [int]($Lado / 2))
 Get-ChildItem $d -Filter *_aren.jpg | ForEach-Object { "$($_.Name) $([int]($_.Length / 1kb)) KB" }

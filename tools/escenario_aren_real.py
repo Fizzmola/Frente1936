@@ -43,7 +43,9 @@ BAJO_ARCO = [(296.3, 311.1)]   # cuerpos del Catastro que en realidad se cruzan 
 PUERTA = 1.9
 # Edificios con carácter propio, por un punto de dentro (coordenadas del mapa): estilo de su fachada.
 ESTILOS = [((201, 187), "almagre"), ((207, 191), "almagre"), ((216, 191), "mamposteria"), ((218, 201.5), "mamposteria"), ((223, 198), "blanco"), ((221, 208), "revoco"), ((195.5, 207), "mamposteria"),
-           ((211, 214), "mamposteria"), ((238, 254), "ocre")]
+           ((211, 214), "mamposteria"), ((238, 254), "ocre"),
+           # Plaza de la Iglesia: hilera enlucida, blancas al fondo y la casa amarilla de la esquina, vistas en fotos.
+           ((318, 293), "revoco"), ((312, 297), "ocre"), ((323.5, 287), "blanco"), ((300, 306), "blanco"), ((319, 260), "blanco"), ((311.5, 257), "blanco"), ((331, 262), "blanco"), ((342, 274), "ocre")]
 # Soportales de la Plaza Mayor: punto de dentro, punto medio de la fachada, arcos, fondo y remate.
 SOPORTALES = [((216, 191), (215.5, 193.5), 3, 2.8, "apuntado"), ((218, 201.5), (216.15, 201.4), 1, 2.4, ""),
               ((222, 197), (219.95, 196.6), 1, 2.8, ""), ((195.5, 207), (195.75, 207.15), 3, 2.2, "dintel")]
@@ -713,7 +715,8 @@ def main():
 
     abiertas, orden = [], []
     iglesia = max((c for c in casas if c["tipo"] == "iglesia"), key=lambda c: c["m2"])
-    m = mejor_puerta(iglesia, (104 + DX, 80 + DY))
+    # A eje con el frontón, junto a la torre, como en las fotos.
+    m = mejor_puerta(iglesia, (295.9, 271.9))
     if m:
         iglesia["puerta"] = m
         abiertas.append(iglesia)
