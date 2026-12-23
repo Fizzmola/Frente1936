@@ -2,6 +2,8 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
+- **Bloque 3: jugabilidad y calidad audiovisual (23-12-2026). CANDIDATA** en `task/mapas-bloque3-calidad` (sobre `079034a`): rendición visible, cámara, primera persona, sonido, estadísticas en el guardado, pantalla de mapas y Pueblo Mediterráneo. 133 pruebas dirigidas y compilación contra Unity 6000.3.23f1. **Falta verlo y oírlo en Unity.** [Detalle, lo no hecho y lista de comprobación](evidence/bloque3-jugabilidad-audiovisual.md).
+
 - **Bloque 2: mapas e IA (23-12-2026). CANDIDATA** en `task/mapas-ia-bloque2` (sobre `08b35cc`): Arén en cuatro variantes, Comarca, Vega y Mediterráneo corregidos, mapas clasificados en el menú e IA con ánimo, rendición y menos vueltas. Pasa toda la serie de pruebas y compila contra las firmas de Unity. **Falta verlo en Unity.** [Detalle y lista de comprobación](evidence/bloque2-mapas-ia.md).
 
 - **Bloque 1: motor de mapas y auditor (23-12-2026). CANDIDATA** en `task/mapas-motor` (une `2908880` y `c769b14`). [Detalle y pendientes](evidence/mapas-motor.md).

@@ -9,6 +9,10 @@
 - Última sincronización conocida: develop subido a GitHub en esta sesión
 <!-- /AUTO -->
 
+## Bloque 3 · candidata
+
+En `task/mapas-bloque3-calidad`, sin integrar y sin ver en Unity: [bloque3-jugabilidad-audiovisual.md](evidence/bloque3-jugabilidad-audiovisual.md).
+
 ## Alfa 0.5.0 · candidata F03-040
 
 **Jugar** abre la **Ofensiva de la Vega**: Era → Plaza → Huerta. La Conquista sigue en Partida personalizada sobre el mismo trazado (`vega_layout.inc`). Fusilero y Asalto pueden elegir al desplegar una **carabina de palanca** o una **escopeta de corredera**. El jefe tiene la orden **«Cubríos aquí» (U)**. Todas las armas suenan con grabaciones CC0. Detalle, pruebas y ruta en Unity: [f03-040-candidata.md](evidence/f03-040-candidata.md). **F03-041:** la IA ya entra por todas las puertas y no se cubre dentro de fachadas cerradas. Con F03-042 el atasco baja al 4–5 % (era del 13 %) ([detalle](evidence/f03-041-atascos-vega.md)). **Pendiente:** revisión en Unity antes de pasar a `main`.
