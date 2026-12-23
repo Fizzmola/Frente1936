@@ -99,7 +99,13 @@ namespace Frente.Game
                 PlanLandmark(v, 136, 140, "Puesto de Socorro");
             }
             if (v.Large)
-                foreach (var landmark in session.Scenario.Landmarks) PlanLandmark(v, landmark.X, landmark.Y, landmark.Name);
+                foreach (var landmark in session.Scenario.Landmarks)
+                {
+                    // El sector ya escribe su letra y su nombre: un rótulo en el mismo sitio los taparía.
+                    bool covered = false;
+                    foreach (Sector s in world.Sectors) covered |= System.Math.Abs(s.X - landmark.X) < 12.0 && System.Math.Abs(s.Y - landmark.Y) < 6.0;
+                    if (!covered) PlanLandmark(v, landmark.X, landmark.Y, landmark.Name);
+                }
             // Pasos: barricada en pie = cerrado (naranja macizo); rota = abierto (marco verde).
             foreach (Barricade bar in world.Barricades)
             {

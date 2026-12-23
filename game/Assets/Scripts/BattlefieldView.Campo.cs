@@ -208,7 +208,9 @@ namespace Frente.Game
                     Static(Shapes.Ico, at + Vector3.up * 5.2f * s, spin, new Vector3(2.2f, 7.5f, 2.2f) * s, campoPoplar[random.Next(campoPoplar.Length)]);
                     break;
                 case 2:
-                    Static(Shapes.Ico, at + Vector3.up * 3.6f * s, spin, new Vector3(1.5f, 7.8f, 1.5f) * s, campoCypress);
+                    // La copa acaba en punta por abajo: sin tronco parecía apoyado en ella.
+                    Static(Shapes.Hex, at + Vector3.up * 0.8f * s, lean, new Vector3(0.34f, 1.6f, 0.34f) * s, campoTrunk);
+                    Static(Shapes.Ico, at + Vector3.up * 4.2f * s, spin, new Vector3(1.5f, 7.8f, 1.5f) * s, campoCypress);
                     break;
                 case 3:
                     Static(Shapes.Hex, at + Vector3.up * 2.8f * s, lean, new Vector3(0.38f, 5.6f, 0.38f) * s, campoTrunk);

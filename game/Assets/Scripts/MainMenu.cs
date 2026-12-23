@@ -221,7 +221,7 @@ namespace Frente.Game
             {
                 Look.Glow(new Rect(figure.x - figure.width * 0.4f, figure.y + figure.height * 0.02f, figure.width * 1.8f, figure.height * 0.95f), new Color(1f, 0.72f, 0.42f, 0.22f));
                 Look.Image(figure, Look.Icon("Heroes/" + Records.ClassNames[shown]), Color.white);
-                Look.FadeUp(new Rect(figure.x - 120f, height - 330f, width - figure.x + 120f, 330f), 1f);
+                Look.FadeUp(new Rect(figure.x - 120f, height - 330f, width - figure.x + 120f, 330f), 1f, true, false);
                 float nx = figure.x - 140f;
                 Look.Text(new Rect(nx, height - 214f, width - nx - 60f, 20f), "CLASE", Look.Label, Look.Gold);
                 Look.Text(new Rect(nx, height - 200f, width - nx - 60f, 70f), Records.ClassNames[shown].ToUpperInvariant(), Look.Mid(Look.Huge), Look.Paper);
@@ -273,7 +273,7 @@ namespace Frente.Game
 
             // Accesos.
             string[] titles = { "Personalizada", "Entrenamiento", "Espectador", "Galería" };
-            string[] lines = { "Mapa, modo, bando, clase y tamaño", "Campo de tiro y pista de medidas", "Solo bots, cámara libre", "Modelos y animaciones nuevos" };
+            string[] lines = { "Mapa, modo, bando y clase", "Campo de tiro y pista de medidas", "Solo bots, cámara libre", "Modelos y animaciones nuevos" };
             float tw = (hero.width - 3f * 12f) / 4f;
             for (int i = 0; i < titles.Length; i++)
             {

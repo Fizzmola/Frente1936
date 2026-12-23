@@ -525,10 +525,9 @@ namespace Frente.Game
         }
 
         /// <summary>Letra del sector para casillas pequeñas: la inicial, o dos letras si otra empieza igual.</summary>
-        public static string Tag(Sector s)
+        private string Tag(Sector s)
         {
-            if (string.IsNullOrEmpty(s.Name)) return "?";
-            return s.Name.Length <= 2 ? s.Name.ToUpper() : s.Name.Substring(0, 1).ToUpper();
+            return s.Tag(session.Sim.World.Sectors);
         }
 
         private GUIStyle centerHeading;
@@ -605,7 +604,7 @@ namespace Frente.Game
                 if (Mathf.Abs(delta) > fov / 2f) continue;
                 float x = cx + delta / fov * span;
                 Color c = s.Owner < 0 ? Look.Neutral : Look.Side[s.Owner];
-                Look.Text(new Rect(x - 12f, top + 22f, 24f, 20f), Tag(s), CenterBold(), c);
+                Look.Text(new Rect(x - 20f, top + 22f, 40f, 20f), Tag(s), CenterBold(), c);
             }
         }
 
@@ -705,7 +704,7 @@ namespace Frente.Game
             {
                 // Abajo a la izquierda, bajo el minimapa (como en Battlefield): salud en número y barra, aliento debajo.
                 float hy = height - 46f;
-                Look.FadeUp(new Rect(0f, height - 300f, 560f, 300f), 0.5f);
+                Look.FadeUp(new Rect(0f, height - 300f, 640f, 300f), 0.5f, false, true);
                 // El ancho del número se mide: con «100» la barra no lo pisa, sea cual sea la letra del sistema.
                 string hp = Mathf.CeilToInt((float)me.Health).ToString();
                 float nw = Mathf.Max(48f, Look.Title.CalcSize(new GUIContent("100")).x + 8f);
@@ -762,10 +761,10 @@ namespace Frente.Game
             {
                 // Abajo a la derecha, como en Battlefield: cartuchos en grande con la reserva al lado, el arma y su modo
                 // encima, y debajo las ranuras con su tecla (la que está en la mano, resaltada).
-                Look.FadeUp(new Rect(width - 560f, height - 300f, 560f, 300f), 0.5f);
+                Look.FadeUp(new Rect(width - 640f, height - 300f, 640f, 300f), 0.5f, true, false);
                 float right = width - 32f;
                 float ay = height - 180f;
-                Look.Image(new Rect(right - 250f, ay - 6f, 250f, 40f), Look.WeaponIcon(me.Weapon.Name), new Color(1f, 1f, 1f, 0.6f));
+                Look.Image(new Rect(right - 250f, ay - 6f, 250f, 40f), Look.WeaponIcon(PictureName(me.Weapon, Gunsmith.ModelOf(me))), new Color(1f, 1f, 1f, 0.6f));
                 string weaponLabel = me.Weapon.Name.ToUpper();
                 string fire = me.Weapon.Automatic() ? (input.SemiAuto ? "TIRO A TIRO" : "RÁFAGA") : me.Weapon.Pellets > 1 ? "POSTAS" : "TIRO A TIRO";
                 fire = SupportMode(me.Weapon) ?? fire;
@@ -1216,8 +1215,9 @@ namespace Frente.Game
             Texture2D heroImage = Look.Icon("Heroes/" + ClassName[kind < 0 ? 0 : kind]);
             Look.Glow(new Rect(heroX - 120f, 120f, heroW + 240f, bottom - 60f), new Color(1f, 0.72f, 0.42f, 0.2f));
             Look.Image(hero, heroImage, kind < 0 ? new Color(0.45f, 0.45f, 0.43f, 0.7f) : Color.white);
-            Look.FadeUp(new Rect(heroX - 20f, bottom - 80f, heroW + 40f, 140f), 0.95f);
-            Look.Text(new Rect(heroX, bottom - 66f, heroW, 44f), (kind < 0 ? "CUALQUIERA" : ClassName[kind].ToUpper()), Look.RightMid(Look.Title), Look.Paper);
+            Look.FadeUp(new Rect(heroX - 20f, bottom - 80f, heroW + 40f, 140f), 0.95f, true, true);
+            string heroName = kind < 0 ? "CUALQUIERA" : ClassName[kind].ToUpper();
+            Look.Text(new Rect(heroX, bottom - 66f, heroW, 44f), heroName, Look.Fit(Look.RightMid(Look.Title), heroName, heroW), Look.Paper);
             string role = kind < 0 ? "Entras donde haya plaza" : ClassRole[kind];
             Look.Text(new Rect(heroX, bottom - 24f, heroW, 20f), role, Look.Fit(Look.RightMid(Look.Small), role, heroW), Look.Gold);
 
@@ -1284,7 +1284,8 @@ namespace Frente.Game
                 Look.Text(new Rect(r.x, r.y + 2f, r.width - 6f, 16f), free + "/" + total, Look.RightMid(Look.Tiny), free > 0 ? (selected ? ink : Look.PaperDim) : Look.Bad);
             }
             else Look.Text(new Rect(r.x, r.y + 8f, r.width, 40f), "?", Look.Mid(CenterTitle()), ink);
-            Look.Text(new Rect(r.x, r.y + 52f, r.width, 22f), (kind < 0 ? "Cualquiera" : ClassName[kind]).ToUpperInvariant(), Look.Mid(CenterLabel()), ink);
+            string label = (kind < 0 ? "Cualquiera" : ClassName[kind]).ToUpperInvariant();
+            Look.Text(new Rect(r.x, r.y + 52f, r.width, 22f), label, Look.Fit(Look.Mid(CenterLabel()), label, r.width - 10f), ink);
             bool pressed = GUI.Button(r, "", GUIStyle.none);
             if (pressed) Look.PlayClick();
             return pressed;
@@ -1415,7 +1416,7 @@ namespace Frente.Game
             Rect c1 = new Rect(r.x, r.y, w1, r.height);
             Card(c1, "Arma principal");
             float imgW = c1.width * 0.6f;
-            Look.Image(new Rect(c1.x + 10f, c1.y + 26f, imgW - 10f, c1.height - 64f), WeaponPicture(primary), Color.white);
+            Look.Image(new Rect(c1.x + 10f, c1.y + 26f, imgW - 10f, c1.height - 64f), WeaponPicture(primary, Gunsmith.ModelFor(side, kind, sample.Id)), Color.white);
             string wname = primary.Name.ToUpperInvariant();
             float nameW = imgW - (count > 1 ? 124f : 0f);
             Look.Text(new Rect(c1.x + 14f, c1.yMax - 36f, nameW, 30f), wname, Look.Fit(Look.Mid(ClassStyle()), wname, nameW), Look.Paper);
@@ -1481,10 +1482,9 @@ namespace Frente.Game
         /// <summary>
         /// Imagen del arma: la suya si existe y, si no (las armas del catálogo de Blender), la de su familia.
         /// </summary>
-        private static Texture2D WeaponPicture(Weapon w)
+        private static Texture2D WeaponPicture(Weapon w, int model)
         {
-            // La ametralladora con trípode usa la imagen de la de cinta; el mortero y el lanzallamas aún no tienen la suya.
-            Texture2D t = Look.Icon("ArmasColor/" + (w.Emplaced ? "ametralladora_de_cinta" : IconKey(w.Name)));
+            Texture2D t = Look.Icon("ArmasColor/" + IconKey(PictureName(w, model)));
             if (t == null && (w.Mortar || w.Flame)) return Look.WeaponIcon(w.Name);
             if (t != null || string.IsNullOrEmpty(w.Model)) return t ?? Look.WeaponIcon(w.Name);
             int m = Gunsmith.Closest(w.Model);
@@ -1497,6 +1497,12 @@ namespace Frente.Game
                 : m == Gunsmith.Shotgun ? "escopeta_de_corredera"
                 : "fusil";
             return Look.Icon("ArmasColor/" + family) ?? Look.WeaponIcon(w.Name);
+        }
+
+        /// <summary>El fusil ametrallador republicano lleva plato encima y el nacional, cargador: cada uno con su imagen.</summary>
+        private static string PictureName(Weapon w, int model)
+        {
+            return string.IsNullOrEmpty(w.Model) && model == Gunsmith.Degtyarev ? "Fusil ametrallador de plato" : w.Name;
         }
 
         private static string IconKey(string weaponName)

@@ -52,6 +52,7 @@ namespace Frente.Game
         private static Font light;
         private static Texture2D fadeRight;
         private static Texture2D fadeUp;
+        private static Texture2D fadeCorner;
         private static AudioSource voice;
         private static AudioClip hover;
         private static AudioClip click;
@@ -396,6 +397,40 @@ namespace Frente.Game
             if (fadeRight == null) fadeRight = Ramp(true);
             GUI.DrawTexture(area, fadeRight);
             GUI.color = before;
+        }
+
+        /// <summary>Degradado oscuro desde abajo. Los lados que no llegan al borde de la pantalla se desvanecen: si no, se ve el corte.</summary>
+        public static void FadeUp(Rect area, float alpha, bool softLeft, bool softRight)
+        {
+            if (softLeft && softRight)
+            {
+                float half = area.width / 2f;
+                FadeUp(new Rect(area.x, area.y, half, area.height), alpha, true, false);
+                FadeUp(new Rect(area.x + half, area.y, half, area.height), alpha, false, true);
+                return;
+            }
+            if (!softLeft && !softRight) { FadeUp(area, alpha); return; }
+            if (fadeCorner == null) fadeCorner = CornerRamp();
+            Color before = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, alpha * before.a);
+            GUI.DrawTextureWithTexCoords(area, fadeCorner, softRight ? new Rect(0f, 0f, 1f, 1f) : new Rect(1f, 0f, -1f, 1f));
+            GUI.color = before;
+        }
+
+        /// <summary>Como Ramp(false), y además la mitad derecha se desvanece hacia su borde.</summary>
+        private static Texture2D CornerRamp()
+        {
+            Texture2D t = new Texture2D(64, 64);
+            t.wrapMode = TextureWrapMode.Clamp;
+            for (int y = 0; y < 64; y++)
+                for (int x = 0; x < 64; x++)
+                {
+                    float a = 1f - y / 63f;
+                    float side = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(0.4f, 1f, x / 63f));
+                    t.SetPixel(x, y, new Color(0.03f, 0.033f, 0.032f, a * a * 0.96f * side));
+                }
+            t.Apply();
+            return t;
         }
 
         public static void FadeUp(Rect area, float alpha)

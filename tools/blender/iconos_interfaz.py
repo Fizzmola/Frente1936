@@ -9,7 +9,7 @@ Escribe en game/Assets/Resources/UI/:
   Heroes/<Clase>.png   soldado grande en color (Eevee, luz de recorte), para el menú y el despliegue
   ArmasColor/<arma>.png perfil del arma con sus materiales, para la tarjeta de equipo
   Iconos/<Clase>.png   icono de clase: el objeto típico de la clase en blanco sombreado
-Opciones tras la raíz: --solo-armas (siluetas y armas en color), --solo-retratos, --solo-nuevos (héroes, armas en color e iconos).
+Opciones tras la raíz: --solo-armas [clave,clave...] (siluetas y armas en color; todas o solo esas), --solo-retratos, --solo-nuevos (héroes, armas en color e iconos).
 No guarda ningún .blend: abre, renderiza y descarta.
 """
 import bpy
@@ -27,6 +27,7 @@ CLASES = {"Fusilero": "Fusilero", "Apoyo": "Apoyo", "Asalto": "Asalto", "Sanitar
           "Ingeniero": "Ingeniero", "Francotirador": "Explorador", "Oficial": "Oficial"}
 # Arma del juego (Weapon.Name, sin tildes ni espacios) → modelo de art/armas, el mismo que se ve en la mano.
 ARMAS = {
+    "ametralladora_con_tripode": "armas/ametralladora_pesada",
     "ametralladora_de_cinta": "armas/ametralladora_cinta_ligera",
     "carabina": "armas/carabina_cerrojo_bayoneta",
     "carabina_de_caballeria": "armas/carabina_caballeria",
@@ -40,6 +41,7 @@ ARMAS = {
     "escopeta_recortada": "armas/escopeta_recortada",
     "fusil": "armas/fusil_cerrojo_reglamentario",
     "fusil_ametrallador": "armas/fusil_ametrallador",
+    "fusil_ametrallador_de_plato": "armas/ametralladora_plato",
     "fusil_ametrallador_lateral": "armas/arma_apoyo_lateral",
     "fusil_con_visor": "armas/fusil_largo_visor",
     "fusil_de_cerrojo_largo": "armas/fusil_cerrojo_antiguo",
@@ -47,6 +49,8 @@ ARMAS = {
     "fusil_de_tirador": "armas/fusil_cerrojo_tirador",
     "fusil_pesado": "armas/fusil_antitanque",
     "fusil_semiautomatico": "armas/fusil_semiauto_ancho",
+    "lanzallamas": "armas/lanzallamas",
+    "mortero": "armas/mortero_ligero",
     "mosqueton": "armas/mosqueton_corto",
     "pistola": "armas/pistola_compacta",
     "subfusil": "armas/subfusil_compacto",
@@ -311,6 +315,9 @@ def iconos():
 
 
 if "--solo-armas" in sys.argv:
+    pedidas = sys.argv[sys.argv.index("--solo-armas") + 1:]
+    if pedidas:
+        ARMAS = {k: ARMAS[k] for k in pedidas[0].split(",")}
     siluetas()
     armas_color()
 elif "--solo-nuevos" in sys.argv:

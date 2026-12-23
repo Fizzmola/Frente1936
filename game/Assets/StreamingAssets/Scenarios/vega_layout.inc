@@ -279,6 +279,6 @@ landmark 151 109 Almazara
 
 # ---- Cámaras de comparación: una a pie y otra aérea; interiores y atajo ----------------------------------
 camera Plaza 109 81 1.7 188 0
-camera General 75 128 62 25 32
+camera General 75 128 62 144 45
 camera Iglesia 106 55 1.65 180 3
 camera Bajada 79 105.5 1.7 14 8

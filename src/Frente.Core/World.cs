@@ -145,6 +145,23 @@ namespace Frente.Core
 
     public sealed class Sector
     {
+        /// <summary>
+        /// Letras para casillas pequeñas: la inicial, o dos si otro sector de la lista empieza igual
+        /// (Estación y Era: ES y ER). Los nombres de una o dos letras van enteros.
+        /// </summary>
+        public string Tag(Sector[] all)
+        {
+            if (string.IsNullOrEmpty(Name)) return "?";
+            string upper = Name.ToUpperInvariant();
+            if (upper.Length <= 2) return upper;
+            foreach (Sector other in all)
+            {
+                if (other == this || string.IsNullOrEmpty(other.Name)) continue;
+                if (other.Name.ToUpperInvariant()[0] == upper[0]) return upper.Substring(0, 2);
+            }
+            return upper.Substring(0, 1);
+        }
+
         public readonly string Name;
         public readonly double X;
         public readonly double Y;

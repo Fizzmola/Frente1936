@@ -2,6 +2,8 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
+- **Revisión visual de la candidata (23-12-2026).** Arreglos de HUD, shader de cámara, letras de sector, cámara de la Vega e imágenes de armas; 373/373. **Falta compilar en Unity.** [Detalle](evidence/revision-visual-2026-12-23.md).
+
 - **TODO REUNIDO (23-12-2026). CANDIDATA para jugar** en `fix/revision-jugable-pueblo`, carpeta principal `Frente1936`: armas, soldados, casas, Arén, IA nueva, armas de apoyo, galería, Comarca corregida y casas repuestas de Arén. Sustituye como punto de partida a `task/mapa-aren-real`, `task/mapa-pruebas-edificios`, `task/candidata-galeria-apoyo`, `fix/revision-comarca-ruido` y `fix/revision-aren-real`. **Sin compilar ni ver en Unity.** [Detalle](evidence/candidata-reunida-2026-12-23.md).
 
 - **Galería y armas de apoyo reunidas. CANDIDATA** en `task/candidata-galeria-apoyo`: une `1c9049b` y `33f5d93` (Comarca corregida) y lleva a la galería de modelos las llamas, el mortero y las explosiones nuevas (`GaleriaFuego.cs`). 358 pruebas y compilación contra los ensamblados de Unity 6000.3.23f1 sin errores; **sin ver en Unity**.

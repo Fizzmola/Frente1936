@@ -19,8 +19,12 @@ Shader "Frente1936/Camara"
         #endif
         return o;
     }
+    // A media resolución la muestra cae justo entre dos texeles y el redondeo elegía uno u otro según la fila:
+    // la normal salía mal y se veían bandas oscuras en el suelo. Se lee siempre en el centro del texel.
+    float2 centro(float2 uv) { return (floor(uv * _CameraDepthTexture_TexelSize.zw) + 0.5) * _CameraDepthTexture_TexelSize.xy; }
     float3 punto(float2 uv)
     {
+        uv = centro(uv);
         float z = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE_LOD(_CameraDepthTexture, float4(uv, 0, 0)));
         return float3((uv * 2 - 1) * _Lente.xy * z, z);
     }
@@ -36,12 +40,13 @@ Shader "Frente1936/Camara"
             #pragma target 3.0
             float4 frag(v2f i) : SV_Target
             {
-                float3 p = punto(i.uv2);
+                float2 c = centro(i.uv2);
+                float3 p = punto(c);
                 if (p.z > 160) return float4(1, p.z, 0, 1);
                 float2 e = _CameraDepthTexture_TexelSize.xy;
                 // Vecino más cercano en profundidad por cada eje: no inventa normales en los bordes.
-                float3 r = punto(i.uv2 + float2(e.x, 0)) - p, l = p - punto(i.uv2 - float2(e.x, 0));
-                float3 u = punto(i.uv2 + float2(0, e.y)) - p, d = p - punto(i.uv2 - float2(0, e.y));
+                float3 r = punto(c + float2(e.x, 0)) - p, l = p - punto(c - float2(e.x, 0));
+                float3 u = punto(c + float2(0, e.y)) - p, d = p - punto(c - float2(0, e.y));
                 float3 n = normalize(cross(abs(u.z) < abs(d.z) ? u : d, abs(r.z) < abs(l.z) ? r : l));
                 if (dot(n, p) > 0) n = -n;
                 float radius = 0.75, spin = frac(52.9829189 * frac(dot(i.pos.xy, float2(0.06711056, 0.00583715)))) * 6.2832, sum = 0;
@@ -49,7 +54,7 @@ Shader "Frente1936/Camara"
                 for (int k = 0; k < 9; k++)
                 {
                     float a = spin + k * 2.39996, t = (k + 0.5) / 9;
-                    float3 q = punto(i.uv2 + float2(cos(a), sin(a)) * size * t) - p;
+                    float3 q = punto(c + float2(cos(a), sin(a)) * size * t) - p;
                     float dist = length(q);
                     sum += saturate(dot(n, q / max(dist, 0.001)) - 0.12) * saturate(1 - dist / (radius * 1.6));
                 }
