@@ -46,7 +46,7 @@ Suma de las semillas 21 y 22, antes → después: campo de pruebas 211 → 78, M
 7. **Sonido:** pasos en tierra, piedra y casa; filtro interior; agua de la acequia; cada volumen por separado.
 8. **Ajustes:** tamaño del HUD y apuntar alternando.
 9. **Guardado:** guardar con bajas propias, cargar y comprobar que siguen ahí.
-10. **Soldados, de cerca:** los seis oficios de cada bando, corriendo, agachados y tumbados.
+10. **Soldados, de cerca:** todas las clases de cada bando, corriendo, agachados y tumbados.
 11. **Interiores:** que ningún mueble tape una puerta o una ventana.
 12. **Polvo e impactos** en tapia, piedra y tierra; humo al alejarse.
 13. **Herramientas:** martillo, sacos, cajas de munición y recargas.

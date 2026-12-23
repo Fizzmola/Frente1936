@@ -25,7 +25,7 @@ Ofensiva y Asalto ya se deciden por objetivos y no se han cambiado. Con 4 batall
 
 ## Pruebas
 
-268 pruebas dirigidas sin fallos. Una del camión confundía escuadras del mismo número de bandos distintos: se corrigió la prueba, no el juego. No se ha pasado la serie completa.
+261 pruebas dirigidas sin fallos. Una del camión confundía escuadras del mismo número de bandos distintos: se corrigió la prueba, no el juego. No se ha pasado la serie completa.
 
 ## Por comprobar en Unity
 
