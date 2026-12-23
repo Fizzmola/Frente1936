@@ -29,6 +29,7 @@ namespace Frente.Game
         private AudioSource shots;
         private AudioSource water;
         private AudioClip[] soil, stone, floor;
+        private AudioClip[] onWall, onSoil, onWood;
         private float[] strides = new float[0];
         private float nextNearStep;
         private float lastShotHeard = -100f;
@@ -181,12 +182,21 @@ namespace Frente.Game
             // Pasos según lo que se pisa: tierra sorda, piedra seca y suelo de casa, dos tomas de cada uno.
             soil = new[] { Synth.Noise("Paso en tierra", 0.1f, 45f, 0.07f, 60f, 5), Synth.Noise("Paso en tierra 2", 0.11f, 40f, 0.09f, 54f, 65) };
             stone = new[] { Synth.Noise("Paso en piedra", 0.09f, 58f, 0.3f, 98f, 66), Synth.Noise("Paso en piedra 2", 0.09f, 62f, 0.26f, 108f, 67) };
+            // Grabaciones CC0 de pasos; dentro de casa, la de piedra. Si falta alguna, queda la síntesis.
+            soil = Takes("Pasos/Tierra", 6) ?? soil;
+            AudioClip[] recordedStone = Takes("Pasos/Piedra", 6);
+            stone = recordedStone ?? stone;
+            onWall = Takes("Impactos/Muro", 4);
+            onSoil = Takes("Impactos/Suelo", 4);
+            onWood = Takes("Impactos/Madera", 4);
             floor = new[] { Synth.Noise("Paso en casa", 0.13f, 34f, 0.14f, 122f, 68), Synth.Noise("Paso en casa 2", 0.13f, 36f, 0.12f, 134f, 69) };
+            floor = recordedStone ?? floor;
             pain = Synth.Noise("Impacto", 0.2f, 24f, 0.06f, 55f, 6);
             snap = Synth.Noise("Chasquido", 0.05f, 90f, 0.9f, 2500f, 7);
             echo = Synth.Noise("Eco", 1.4f, 3.2f, 0.03f, 40f, 9);
             // Explosión: golpe muy grave con ruido que decae despacio. Espoleta: tintineo metálico seco.
             blast = Synth.Noise("Explosión", 1.6f, 3.2f, 0.18f, 48f, 13);
+            blast = Resources.Load<AudioClip>("Audio/Impactos/Explosion") ?? blast;
             pin = Synth.Noise("Espoleta", 0.12f, 38f, 0.8f, 1800f, 14);
             // Barricada: golpe seco de madera, crujidos cortos, derrumbe grave con ruido y arrastre.
             woodHit = Synth.Noise("Golpe de madera", 0.2f, 28f, 0.3f, 140f, 21);
@@ -332,6 +342,18 @@ namespace Frente.Game
         }
 
         /// <summary>Las dos tomas de una grabación, o null si falta alguna: entonces se usa la síntesis.</summary>
+        /// <summary>Tomas numeradas desde 1, o null si falta alguna.</summary>
+        private static AudioClip[] Takes(string name, int count)
+        {
+            AudioClip[] takes = new AudioClip[count];
+            for (int i = 0; i < count; i++)
+            {
+                takes[i] = Resources.Load<AudioClip>("Audio/" + name + (i + 1));
+                if (takes[i] == null) return null;
+            }
+            return takes;
+        }
+
         private static AudioClip[] Recorded(string name)
         {
             AudioClip[] takes = { Resources.Load<AudioClip>("Audio/Weapons/" + name + "1"), Resources.Load<AudioClip>("Audio/Weapons/" + name + "2") };
@@ -731,6 +753,7 @@ namespace Frente.Game
                 // Eco en las lomas, más fuerte cuanto más lejos queda el disparo.
                 float distance = me >= 0 ? Vector3.Distance(at, session.PositionOf(me)) : 60f;
                 if (distance > 25f) Echo(0.18f + distance / 900f, Mathf.Clamp01(distance / 200f) * 0.25f);
+                if (who.Weapon.Pellets <= 1) BulletHit(e, who);
                 // La bala que pasa cerca chasca.
                 if (me >= 0 && e.A != me && session.Sim.Soldiers[me].Side != who.Side)
                 {
@@ -766,7 +789,7 @@ namespace Frente.Game
             Vector3 at = session.ToWorld(e.X, e.Y) + Vector3.up * 1f;
             if (e.Type == GameEvent.BarricadeHit)
             {
-                At(woodHit, at, 1f * scale, Bus.Actions);
+                At(onWood != null ? onWood[e.Tick % onWood.Length] : woodHit, at, 0.8f * scale, Bus.Actions);
                 if (later.Count < 24) later.Add(new Later { Clip = woodCrack, At = at, When = Time.time + 0.06f, Bus = Bus.Actions, Volume = 0.5f * scale });
             }
             else if (e.Type == GameEvent.BarricadeBroken)
@@ -908,8 +931,31 @@ namespace Frente.Game
         {
             World world = session.Sim.World;
             AudioClip[] takes = s.Prone ? soil : world.Covered(s.X, s.Y) ? floor : world.IsStreet(world.CellAt(s.X, s.Y)) ? stone : soil;
-            return takes[take & 1];
+            return takes[(take & 0x7fffffff) % takes.Length];
         }
+
+        /// <summary>
+        /// Dónde pega la bala: golpe seco en un muro y sordo en tierra, a menos de 35 m de quien escucha.
+        /// Como mucho uno cada 60 ms, con la prioridad más baja: nunca corta un disparo.
+        /// </summary>
+        private void BulletHit(GameEvent e, Soldier who)
+        {
+            if (onWall == null || onSoil == null || Time.time < nextImpact) return;
+            World field = session.Sim.World;
+            if (e.X <= 0.0 || e.Y <= 0.0 || e.X >= field.Width || e.Y >= field.Height) return;
+            Vector3 at = session.ToWorld(e.X, e.Y);
+            if ((at - rig.CameraPosition).sqrMagnitude > 35f * 35f) return;
+            nextImpact = Time.time + 0.06f;
+            double dx = e.X - who.X, dy = e.Y - who.Y;
+            double length = System.Math.Sqrt(dx * dx + dy * dy);
+            if (length < 2.0) return;
+            double bx = e.X + dx / length * 0.7, by = e.Y + dy / length * 0.7;
+            bool wall = bx > 0.0 && by > 0.0 && bx < field.Width && by < field.Height && field.Covered(bx, by) != field.Covered(e.X, e.Y);
+            AudioClip[] takes = wall ? onWall : onSoil;
+            At(takes[e.Tick % takes.Length], at + Vector3.up * (wall ? 1.1f : 0.1f), wall ? 0.45f : 0.3f, Bus.Actions, 0);
+        }
+
+        private float nextImpact;
 
         /// <summary>
         /// Pasos de quien anda cerca (16 m), amigo o enemigo: sirven para oír venir a alguien. Como mucho uno cada 70 ms,

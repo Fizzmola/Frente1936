@@ -2346,6 +2346,7 @@ namespace Frente.Game
             CostePlantas = Pasado(planted);
             float now = session.Sim.Tick + session.Blend;
             UpdateTrucks(dt);
+            MoveDragged();
             long began = System.Diagnostics.Stopwatch.GetTimestamp();
             Camera cam = Camera.main;
             Vector3 ojo = cam != null ? cam.transform.position : Vector3.zero;
@@ -2613,6 +2614,23 @@ namespace Frente.Game
         {
             t = Mathf.Clamp01(t);
             return t * t * (3f - 2f * t);
+        }
+
+        /// <summary>El cuerpo de quien está siendo arrastrado sigue la posición que da el núcleo, con los pies atrás.</summary>
+        private void MoveDragged()
+        {
+            foreach (Soldier s in session.Sim.Soldiers)
+            {
+                if (!s.Alive || s.Dragging < 0) continue;
+                for (int i = fallen.Count - 1; i >= 0; i--)
+                {
+                    if (fallen[i].SoldierId != s.Dragging) continue;
+                    Soldier p = session.Sim.Soldiers[s.Dragging];
+                    Transform body = fallen[i].Model.transform;
+                    body.position = Vector3.Lerp(body.position, session.ToWorld(p.X, p.Y), 1f - Mathf.Exp(-12f * Time.deltaTime));
+                    break;
+                }
+            }
         }
 
         // ---- efectos ----------------------------------------------------------

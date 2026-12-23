@@ -578,6 +578,8 @@ namespace Frente.Game
             // F03-023: subir o bajar del camión es una pulsación; conducir, un acelerador y un giro continuos.
             // Con y invertida al pasar a Unity, un giro positivo del núcleo lleva el morro hacia la derecha.
             intent.Use = useNow && !Busy;
+            // Mantener la tecla de usar junto a un compañero caído lo arrastra.
+            intent.Drag = !Busy && !riding && Keys.Held(Act.Use);
             intent.SwitchWeapon = switchNow && !Busy && session.Sim.CanSwitch(session.Sim.Soldiers[session.Seat.SoldierId]);
             intent.Drive = 0.0;
             intent.Turn = 0.0;

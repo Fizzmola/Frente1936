@@ -113,6 +113,8 @@ namespace Frente.Game
             {
                 Vehicle near = sim.MountableBy(me);
                 if (near != null) text = "[" + Keys.Name(Act.Use) + "] Subir al camión";
+                else if (me.Dragging >= 0) text = "Arrastrando · suelta [" + Keys.Name(Act.Use) + "] para dejarlo";
+                else if (sim.DragPatient(me) != null) text = "[" + Keys.Name(Act.Use) + "] mantén: arrastrar al compañero";
             }
             if (text == null) return;
             Rect box = new Rect(24f, height - 168f, 300f, 30f);
@@ -300,6 +302,18 @@ namespace Frente.Game
                 if (enemyHit) Tell("Tiro en la cabeza", Look.Gold);
                 else if (e.A == me) Tell("Tiro en la cabeza · no te pueden reanimar", Look.Bad);
             }
+            else if (e.Type == GameEvent.Alarm && me >= 0 && e.A != me && Time.time > alarmAfter)
+            {
+                // Es una voz: solo la oye quien está cerca y es de los suyos.
+                Soldier voice = session.Sim.Soldiers[e.A];
+                Soldier ear = session.Sim.Soldiers[me];
+                double ax = voice.X - ear.X, ay = voice.Y - ear.Y;
+                if (voice.Side == ear.Side && ear.Alive && ax * ax + ay * ay < 50.0 * 50.0)
+                {
+                    alarmAfter = Time.time + 12f;
+                    Tell("«¡Enemigo a la vista!»", new Color(1f, 0.85f, 0.55f));
+                }
+            }
             else if (e.Type == GameEvent.Revived && e.A == me)
             {
                 Tell("Un sanitario te ha reanimado", Look.Good);
@@ -322,6 +336,8 @@ namespace Frente.Game
                 Tell("El frente avanza. Fase " + (e.A + 1), Look.Gold);
             }
         }
+
+        private float alarmAfter;
 
         private void Tell(string what, Color color)
         {
