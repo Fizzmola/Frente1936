@@ -51,5 +51,5 @@ phase 95 232 Cuatro
 
 # minutos por fase
 minutes 5
-force 0 32 110
+force 0 32 85
 force 1 32 115

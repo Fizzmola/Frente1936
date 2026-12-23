@@ -563,6 +563,7 @@ namespace Frente.Core
                 spotX = new double[Columns * Rows];
                 spotY = new double[Columns * Rows];
                 links = new byte[Columns * Rows];
+                sealedOff = new bool[Columns * Rows];
             }
             Recompute(0, 0, Columns - 1, Rows - 1);
         }
@@ -589,6 +590,7 @@ namespace Frente.Core
             if (fine)
             {
                 RecomputeFine(c0, r0, c1, r1);
+                SealPockets();
                 return;
             }
             for (int row = r0; row <= r1; row++)
@@ -720,6 +722,44 @@ namespace Frente.Core
                 }
         }
 
+        /// <summary>
+        /// Casillas de patios cerrados y otros rincones a los que no se llega andando desde el resto del mapa. No valen
+        /// como puesto, cobertura ni destino: antes se mandaba allí a los bots y se quedaban empujando contra la tapia.
+        /// </summary>
+        private readonly bool[] sealedOff;
+
+        private void SealPockets()
+        {
+            int n = Columns * Rows;
+            int[] zone = new int[n];
+            int[] queue = new int[n];
+            int next = 0, main = 0, largest = 0;
+            for (int seed = 0; seed < n; seed++)
+            {
+                if (blocked[seed] || zone[seed] != 0) continue;
+                next++;
+                int head = 0, tail = 0;
+                queue[tail++] = seed;
+                zone[seed] = next;
+                while (head < tail)
+                {
+                    int c = queue[head++];
+                    for (int k = 0; k < 9; k++)
+                    {
+                        if (k == 4 || !Linked(c, k % 3 - 1, k / 3 - 1)) continue;
+                        int m = c + (k / 3 - 1) * Columns + k % 3 - 1;
+                        if (zone[m] != 0) continue;
+                        zone[m] = next;
+                        queue[tail++] = m;
+                    }
+                }
+                if (tail <= largest) continue;
+                largest = tail;
+                main = next;
+            }
+            for (int i = 0; i < n; i++) sealedOff[i] = zone[i] != main;
+        }
+
         /// <summary>Paso recto corto (menos de 5 m) con esa holgura.</summary>
         private bool Passes(double ax, double ay, double bx, double by, double margin)
         {
@@ -745,7 +785,7 @@ namespace Frente.Core
                     int i = cx + di * mirror, j = cy + dj * mirror;
                     if (i < 0 || j < 0 || i >= Columns || j >= Rows) continue;
                     int next = j * Columns + i;
-                    if (blocked[next]) continue;
+                    if (!IsFree(next)) continue;
                     double dx = spotX[next] - x, dy = spotY[next] - y, d = dx * dx + dy * dy;
                     if (d >= nearest || !Passes(x, y, spotX[next], spotY[next], BodyRadius - 0.05)) continue;
                     nearest = d;
@@ -869,7 +909,7 @@ namespace Frente.Core
 
         public bool IsFree(int cell)
         {
-            return !blocked[cell];
+            return !blocked[cell] && (!fine || !sealedOff[cell]);
         }
 
         /// <summary>Un camión cabe centrado en esta casilla con holgura para girar.</summary>
@@ -884,7 +924,7 @@ namespace Frente.Core
 
         public bool IsCoverCell(int cell)
         {
-            return !blocked[cell] && nearObstacle[cell];
+            return IsFree(cell) && nearObstacle[cell];
         }
 
         public bool IsStreet(int cell)
@@ -1330,7 +1370,7 @@ namespace Frente.Core
                         int j = cy + dj * mirror;
                         if (i < 0 || j < 0 || i >= Columns || j >= Rows) continue;
                         int cell = j * Columns + i;
-                        if (blocked[cell] || (outdoors && InsideHouse(CellX(cell), CellY(cell)))) continue;
+                        if (!IsFree(cell) || (outdoors && InsideHouse(CellX(cell), CellY(cell)))) continue;
                         double dx = CellX(cell) - x;
                         double dy = CellY(cell) - y;
                         double d = dx * dx + dy * dy;

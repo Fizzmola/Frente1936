@@ -36,7 +36,24 @@ namespace Frente.Core
         /// <summary>Recargo por casilla de calle. El mínimo sigue siendo 1, así que la estimación es válida. Con 1,8 los atacantes de Ofensiva daban demasiado rodeo (de 109-91 a 65-135).</summary>
         public const double StreetCost = 1.3;
 
-        public int[] Find(int start, int goal, int mirror)
+        /// <summary>Lado, en casillas, de las manzanas que cada soldado prefiere o evita, y el recargo máximo por evitarlas.</summary>
+        private const int TasteBlock = 6;
+        public const double TasteCost = 0.45;
+
+        /// <summary>Gusto de ruta: recargo fijo por manzana, distinto para cada 'taste'. Con el mismo gusto sale siempre
+        /// la misma ruta, así que nadie cambia de idea a mitad de camino.</summary>
+        private double Taste(int cell, int taste, int mirror)
+        {
+            // Girado para el otro bando: en un campo simétrico los dos eligen igual.
+            if (mirror < 0) cell = world.Columns * world.Rows - 1 - cell;
+            uint h = (uint)(cell % world.Columns / TasteBlock * 73856093) ^ (uint)(cell / world.Columns / TasteBlock * 19349663) ^ (uint)(taste * 83492791);
+            h ^= h >> 13;
+            h *= 0x5bd1e995;
+            h ^= h >> 15;
+            return 1.0 + TasteCost * (h % 1000) / 1000.0;
+        }
+
+        public int[] Find(int start, int goal, int mirror, int taste = 0)
         {
             int columns = world.Columns;
             // Sin camino posible, A* recorría todo lo alcanzable (decenas de miles de casillas) para acabar
@@ -69,12 +86,50 @@ namespace Frente.Core
                         }
                         else if (diagonal && (!Free(cy * columns + nx) || !Free(ny * columns + cx))) continue;
                         // Cruzar calle abierta cuesta más que ir pegado a las fachadas (F02-013).
-                        double g = cost[current] + (diagonal ? 1.41421356 : 1.0) * (!truck && world.IsStreet(next) ? StreetCost : 1.0);
+                        double g = cost[current] + (diagonal ? 1.41421356 : 1.0) * (!truck && world.IsStreet(next) ? StreetCost : 1.0) * (taste > 0 ? Taste(next, taste, mirror) : 1.0);
                         if (stamp[next] != search || g < cost[next] - 1e-9) Open(next, current, g, goal);
                     }
                 }
             }
             return new int[0];
+        }
+
+        /// <summary>Mide lo que se anda desde una casilla a las de alrededor, hasta ese límite en casillas. Se consulta con Walk.</summary>
+        public void Survey(int start, double limit)
+        {
+            search++;
+            size = 0;
+            Open(start, -1, 0.0, start);
+            while (size > 0)
+            {
+                int current = Pop();
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        if (dx == 0 && dy == 0) continue;
+                        int next = Step(current, dx, dy);
+                        if (next < 0) continue;
+                        double g = cost[current] + (dx != 0 && dy != 0 ? 1.41421356 : 1.0);
+                        if (g <= limit && (stamp[next] != search || g < cost[next] - 1e-9)) Open(next, current, g, start);
+                    }
+            }
+        }
+
+        /// <summary>Metros andando hasta esa casilla según el último Survey, o -1 si queda fuera de su límite.</summary>
+        public double Walk(int cell)
+        {
+            return stamp[cell] == search ? cost[cell] * World.CellSize : -1.0;
+        }
+
+        /// <summary>Casilla vecina a la que se puede dar el paso, o -1.</summary>
+        private int Step(int cell, int dx, int dy)
+        {
+            int nx = cell % world.Columns + dx, ny = cell / world.Columns + dy;
+            if (nx < 0 || ny < 0 || nx >= world.Columns || ny >= world.Rows) return -1;
+            int next = ny * world.Columns + nx;
+            if (!Free(next)) return -1;
+            if (!truck && world.Fine) return world.Linked(cell, dx, dy) ? next : -1;
+            return dx != 0 && dy != 0 && (!Free(cell + dx) || !Free(cell + dy * world.Columns)) ? -1 : next;
         }
 
         private int[] region;

@@ -97,7 +97,16 @@ namespace Frente.Core
                 Knowledge k = s.Knowledge;
                 if (k.Tick[shooter.Id] >= 0 && k.Confidence[shooter.Id] > 0.4) continue;
                 double error = 3.0 + d * 0.12;
-                k.Learn(shooter.Id, shooter.X + rng.NextCentered() * error, shooter.Y + rng.NextCentered() * error, tick, 0.35);
+                double hx = shooter.X + rng.NextCentered() * error;
+                double hy = shooter.Y + rng.NextCentered() * error;
+                // Con cada disparo afina de dónde viene. Antes cada uno cambiaba la posición entera y el que lo oía
+                // cambiaba de cobertura una y otra vez.
+                if (k.Tick[shooter.Id] >= 0 && tick - k.Tick[shooter.Id] < 200)
+                {
+                    hx = k.X[shooter.Id] * 0.65 + hx * 0.35;
+                    hy = k.Y[shooter.Id] * 0.65 + hy * 0.35;
+                }
+                k.Learn(shooter.Id, hx, hy, tick, 0.35);
             }
         }
 
