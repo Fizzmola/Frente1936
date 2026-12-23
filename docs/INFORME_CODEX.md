@@ -43,7 +43,7 @@ Regla central: **el núcleo decide y Unity solo dibuja**. El jugador y la IA env
 | | `Hud*.cs`, `Look.cs`, `MainMenu.cs`, `Prefs.cs` | Interfaz IMGUI, estilo, menú, teclas y ajustes |
 | | `BattleAudio.cs`, `Particulas.cs` | Sonido y partículas |
 | | `Pantallazos.cs`, `FrameBenchmark.cs` | Capturas y rendimiento por línea de comandos |
-| `src/Frente.Headless` | `Program.cs`, `BotReport.cs`, `StuckReport.cs` | Batallas sin gráficos y diagnósticos |
+| `src/Frente.Headless` | `Program.cs`, `BotReport.cs`, `StuckReport.cs`, `AuditReport.cs` | Batallas sin gráficos, diagnósticos y auditor de mapas (`auditar`) |
 | `tests` | `Frente.Core.Tests`, `Unity.CompileCheck`, `benchmarks`, `orchestrator` | 373 pruebas del núcleo; compilación de los scripts contra firmas de Unity |
 
 ## 4. Armas

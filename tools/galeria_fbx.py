@@ -2,6 +2,8 @@
 
   python tools/galeria_fbx.py rendijas     cierra las cuñas entre hastial y teja y las juntas de 2 cm de las medianeras
   python tools/galeria_fbx.py colisiones   rehace colisiones_edificios.txt (el mismo cálculo que ColisionesGaleria.cs)
+  python tools/galeria_fbx.py techos       rehace galeria_techos.json: qué parte de cada huella está bajo techo
+  python tools/galeria_fbx.py verificar    compara los dos ficheros con los modelos sin escribir nada
 
 'rendijas' solo mueve vértices de remate de muro: el resto del fichero queda byte a byte igual. Los .blend de origen
 no se tocan, así que un modelo exportado de nuevo hay que volver a pasarlo; los ya pasados se reconocen por su huella
@@ -243,6 +245,8 @@ def parchear(ruta,ver=False,hmax=.3):
             b=zlib.compress(loc_.astype('<f8').tobytes(),1);vn[1][0]=b'd'+struct.pack('<III',loc_.size,1,len(b))+b
     return escribir(r,cab,pie,big),inf
 CELDA=.25;CORTES=(.5,1.,1.5)
+HERRAJE=.03                      # lo que sobresale de la hoja un herraje suyo: el margen con que la vista la quita
+AJUSTE=.03                       # un canto se recorta a la obra si sobra más que esto
 def g3(v):
     s=f"{float(np.float32(v)):.3f}".rstrip('0').rstrip('.');return '0' if s in('-0','') else s
 def piezas(ruta,pre=None):
@@ -252,9 +256,11 @@ def piezas(ruta,pre=None):
         yield nm,u,[(c[0],c[i],c[i+1]) for c in caras for i in range(1,len(c)-1)]
 def modelo_colisiones(clave,ruta,pre=None,suelo0=True,pilares=True):
     P=list(piezas(ruta,pre));V=np.concatenate([p[1] for p in P]);mn,mx=V.min(0),V.max(0);base=0. if suelo0 else mn[1]
-    out=[];T=[];
+    out=[];T=[];macizos=[]
     for nm,u,tri in P:
-        n=nm.lower();hoja=any(s in n for s in('hoja','porton','portón','cancela','portillo'))
+        n=nm.lower()
+        if 'contencion' in n and np.ptp(u[:,1])>1.8:macizos.append((u.min(0),u.max(0)))   # terraplén: lleno por dentro
+        hoja=any(s in n for s in('hoja','porton','portón','cancela','portillo'))
         if pilares and any(s in n for s in('pilar','marco')):hoja=False
         key={};idv=[key.setdefault(tuple(np.rint(p*1000).astype(int)),len(key)) for p in u];pa=list(range(len(key)))
         def r(x):
@@ -276,8 +282,12 @@ def modelo_colisiones(clave,ruta,pre=None,suelo0=True,pilares=True):
             if 'madera' in n and bajo and fi<=.12 and 2.5<=an<=3.1 and 2.3<=al<=2.9:e=True   # portón de pajar en un solo tablero
             if e:out.append('|'.join(['H',clave]+[g3(x) for x in (*lo,*hi)]))
             else:T.append(w)
+    # El cerrojo y los clavos se van con su hoja: si no, quedan de poste invisible en mitad de la puerta.
+    cajas=[np.array([float(v) for v in l.split('|')[2:]]).reshape(2,3) for l in out]
+    T=[w for w in T if not any((w.min((0,1))>=q[0]-HERRAJE).all() and (w.max((0,1))<=q[1]+HERRAJE).all() for q in cajas)]
     T=np.concatenate(T);sz=mx-mn;x0,z0=mn[0]-CELDA,mn[2]-CELDA;nx,nz=math.ceil((sz[0]+.5)/CELDA-1e-6),math.ceil((sz[2]+.5)/CELDA-1e-6)
     m=[np.zeros((nz,nx),bool),np.zeros((nz,nx),bool)]
+    B=np.full((nz,nx,4),np.inf);B[:,:,2:]=-np.inf       # lo que la obra ocupa de verdad en cada celda: x0, z0, x1, z1
     for k,co in enumerate(CORTES):
         y=base+co
         for w in T[(T[:,:,1].min(1)<=y)&(T[:,:,1].max(1)>=y)]:
@@ -290,7 +300,10 @@ def modelo_colisiones(clave,ruta,pre=None,suelo0=True,pilares=True):
             p,q=pts[:2];n=max(1,math.ceil(math.hypot(p[0]-q[0],p[2]-q[2])/.05));s=np.linspace(0,1,n+1)[:,None];e=p+(q-p)*s
             cx=np.floor((e[:,0]-x0)/CELDA+1e-5).astype(int);cz=np.floor((e[:,2]-z0)/CELDA+1e-5).astype(int);ok=(cx>=0)&(cz>=0)&(cx<nx)&(cz<nz)
             m[0 if k else 1][cz[ok],cx[ok]]=True
-    m[1]&=~m[0];c=(mn+mx)/2
+            for j,f,v in((0,np.minimum,e[:,0]),(1,np.minimum,e[:,2]),(2,np.maximum,e[:,0]),(3,np.maximum,e[:,2])):f.at(B[:,:,j],(cz[ok],cx[ok]),v[ok])
+    for lo,hi in macizos:
+        a,b=[(int((q[0]-x0)/CELDA+1e-5),int((q[2]-z0)/CELDA+1e-5)) for q in(lo+.01,hi-.01)];m[0][a[1]:b[1]+1,a[0]:b[0]+1]=True
+    m[1]&=~m[0];c=(mn+mx)/2;lleno=np.pad(m[0]|m[1],1)
     for alto,g in((1,m[0]),(0,m[1])):
         g=g.copy()
         for z in range(nz):
@@ -301,7 +314,16 @@ def modelo_colisiones(clave,ruta,pre=None,suelo0=True,pilares=True):
                 b=z
                 while b+1<nz and g[b+1,x:a+1].all():b+=1
                 g[z:b+1,x:a+1]=False
-                out.append('|'.join(['P',clave,str(alto)]+[g3(v) for v in(x0+x*CELDA-c[0],-(z0+(b+1)*CELDA-c[2]),x0+(a+1)*CELDA-c[0],-(z0+z*CELDA-c[2]))]))
+                # La celda redondea hacia fuera y se come las puertas: los cantos que dan a un hueco vuelven a la obra.
+                r=[x0+x*CELDA,z0+z*CELDA,x0+(a+1)*CELDA,z0+(b+1)*CELDA];q=B[z:b+1,x:a+1]
+                libre=(not lleno[z+1:b+2,x].any(),not lleno[z,x+1:a+2].any(),not lleno[z+1:b+2,a+2].any(),not lleno[b+2,x+1:a+2].any())
+                for l in range(4):
+                    v=q[:,:,l].min() if l<2 else q[:,:,l].max()
+                    if libre[l] and np.isfinite(v) and abs(v-r[l])>AJUSTE:r[l]=v
+                # Ni una lámina: la rejilla del núcleo necesita algo de grueso.
+                for l in(0,1):
+                    if r[l+2]-r[l]<.1:h=(r[l]+r[l+2])/2;r[l],r[l+2]=h-.05,h+.05
+                out.append('|'.join(['P',clave,str(alto)]+[g3(v) for v in(r[0]-c[0],-(r[3]-c[2]),r[2]-c[0],-(r[1]-c[2]))]))
     return out
 
 def sha(b):return hashlib.sha256(b).hexdigest()
@@ -312,9 +334,72 @@ def rendijas():
         if h.get(k)==sha(open(f,'rb').read()):print(k,'ya cerrado');continue
         b,inf=parchear(f);open(f,'wb').write(b);h[k]=sha(b);print(k,sum(x[1] for x in inf),'vértices, máximo',max(x[2] for x in inf),'m')
     open(HUELLAS,'w',newline='\n').write(json.dumps(h,indent=1,sort_keys=True)+'\n')
-def colisiones():
+FBX=lambda:sorted(glob.glob(os.path.join(RAIZ,'Edificios','*.fbx')),key=os.path.basename)
+def texto_colisiones():
     o=['# Generado por ColisionesGaleria.Generar: no editar a mano.']
-    for f in sorted(glob.glob(os.path.join(RAIZ,'Edificios','*.fbx')),key=os.path.basename):o+=modelo_colisiones(os.path.basename(f)[:-4],f)
-    open(os.path.join(RAIZ,'colisiones_edificios.txt'),'w',encoding='utf8',newline='\n').write('\n'.join(o)+'\n');print(len(o)-1,'líneas')
+    for f in FBX():o+=modelo_colisiones(os.path.basename(f)[:-4],f)
+    return '\n'.join(o)+'\n'
+def colisiones():
+    t=texto_colisiones();open(os.path.join(RAIZ,'colisiones_edificios.txt'),'w',encoding='utf8',newline='\n').write(t);print(t.count('\n')-1,'líneas')
+
+TECHOS=os.path.join(os.path.dirname(os.path.abspath(__file__)),'galeria_techos.json')
+ALTURA_TECHO=1.9   # por debajo de esto no es techo: dinteles bajos, mesas y pretiles
+SIN_TECHO=re.compile('(?i)parra|emparrad|arbol|planta_|cuerda|farol|reja|letrero|campana')
+def techo(ruta):
+    """Rectángulos bajo techo (metros del escenario respecto al centro del modelo, sin girar) y cotas de los pisos altos."""
+    P=list(piezas(ruta));V=np.concatenate([p[1] for p in P]);mn,mx=V.min(0),V.max(0);c=(mn+mx)/2
+    nx,nz=math.ceil((mx[0]-mn[0])/CELDA-1e-6),math.ceil((mx[2]-mn[2])/CELDA-1e-6)
+    tri=[u[np.array(t)] for nm,u,t in P if len(t) and not SIN_TECHO.search(nm)]
+    if not tri:return {'cubierto':0.,'pisos':[],'techos':[]}
+    tri=np.concatenate(tri)[:,:,[0,2,1]]
+    tri=tri[tri[:,:,2].max(1)>ALTURA_TECHO]
+    n=np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0]);l=np.linalg.norm(n,axis=1);ok=l>1e-9;tri,n=tri[ok],n[ok]/l[ok,None]
+    tri,n=tri[abs(n[:,2])>.3],n[abs(n[:,2])>.3]   # ni muros ni cantos
+    lo,hi=tri[:,:,:2].min(1),tri[:,:,:2].max(1);g=np.zeros((nz,nx),bool);suelos=[]
+    for z in range(nz):
+        pz=mn[2]+(z+.5)*CELDA;fila=(lo[:,1]<=pz)&(hi[:,1]>=pz)
+        for x in range(nx):
+            px=mn[0]+(x+.5)*CELDA;m=fila&(lo[:,0]<=px)&(hi[:,0]>=px)
+            if not m.any():continue
+            h=alt(np.array([px,pz]),tri[m]);h=h[h>ALTURA_TECHO];g[z,x]=len(h)>0
+            llano=alt(np.array([px,pz]),tri[m&(abs(n[:,2])>.99)])
+            # Un piso: cara llana con algo más de 1,8 m por encima (si no, es cubierta o tablero bajo la teja).
+            for a in {round(float(q)*10)/10 for q in llano if q>2.2 and len(h) and h.max()>q+1.8 and not ((h>q+.05)&(h<q+.5)).any()}:suelos.append(a)
+    # Fuera tiras de menos de 0,75 m: aleros sobre el patio y coronaciones de tapia.
+    q=np.pad(g,1);e=np.ones_like(g)
+    for i in range(3):
+        for j in range(3):e&=q[i:i+nz,j:j+nx]
+    q=np.pad(e,1);g=np.zeros_like(g)
+    for i in range(3):
+        for j in range(3):g|=q[i:i+nz,j:j+nx]
+    total=g.sum();pisos=[]
+    for a in sorted(set(suelos)):
+        k=sum(abs(b-a)<.11 for b in suelos)
+        if total and k>.3*total and (not pisos or a-pisos[-1]>1.8):pisos.append(a)
+    r=[];g=g.copy()
+    for z in range(nz):
+        for x in range(nx):
+            if not g[z,x]:continue
+            a=x
+            while a+1<nx and g[z,a+1]:a+=1
+            b=z
+            while b+1<nz and g[b+1,x:a+1].all():b+=1
+            g[z:b+1,x:a+1]=False
+            r.append([round(float(v),2) for v in (mn[0]+x*CELDA-c[0],-(mn[2]+(b+1)*CELDA-c[2]),mn[0]+(a+1)*CELDA-c[0],-(mn[2]+z*CELDA-c[2]))])
+    return {'cubierto':round(float(total)/(nx*nz),2),'pisos':pisos,'techos':r}
+def texto_techos():
+    con=set(l.split('|')[1] for l in open(os.path.join(RAIZ,'colisiones_edificios.txt'),encoding='utf8') if l[0]=='P')
+    d={os.path.basename(f)[:-4]:techo(f) for f in FBX() if os.path.basename(f)[:-4] in con}
+    return '{\n'+',\n'.join('%s: %s'%(json.dumps(k),json.dumps(v)) for k,v in d.items())+'\n}\n'
+def techos():
+    t=texto_techos();open(TECHOS,'w',encoding='utf8',newline='\n').write(t)
+    for k,v in json.loads(t).items():print('%-55s %3d %% cubierto · pisos %s · %d rectángulos'%(k,v['cubierto']*100,v['pisos'],len(v['techos'])))
+def verificar():
+    mal=0
+    for ruta,nuevo in((os.path.join(RAIZ,'colisiones_edificios.txt'),texto_colisiones()),(TECHOS,texto_techos())):
+        viejo=open(ruta,encoding='utf8').read();a,b=viejo.splitlines(),nuevo.splitlines()
+        dif=set(a)^set(b);mal+=len(dif)>0
+        print(os.path.basename(ruta),'coincide con los modelos' if not dif else 'NO coincide: %d líneas, p. ej. %s'%(len(dif),sorted(dif)[0][:160]))
+    sys.exit(1 if mal else 0)
 if __name__=='__main__':
-    {'rendijas':rendijas,'colisiones':colisiones}[sys.argv[1]]()
+    {'rendijas':rendijas,'colisiones':colisiones,'techos':techos,'verificar':verificar}[sys.argv[1]]()

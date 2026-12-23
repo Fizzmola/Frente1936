@@ -538,14 +538,7 @@ namespace Frente.Game
             }
             // Dentro de una casa la cámara no sube por encima de los dinteles ni atraviesa el tejado.
             double ry = world.Height - result.z;
-            foreach (House h in world.Houses)
-            {
-                if (h.Inside(result.x, ry)) result.y = Mathf.Min(result.y, (float)world.Ground(result.x, ry) + 2.6f);
-            }
-            foreach (Planta p in world.Plantas)
-            {
-                if (p.Hollow && p.Contains(result.x, ry)) result.y = Mathf.Min(result.y, (float)world.Ground(result.x, ry) + 2.6f);
-            }
+            if (world.Covered(result.x, ry)) result.y = Mathf.Min(result.y, (float)world.Ground(result.x, ry) + 2.6f);
             return result;
         }
     }

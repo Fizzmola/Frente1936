@@ -453,6 +453,7 @@ namespace Frente.Core
             set
             {
                 houses = value ?? new House[0];
+                callejero = null;
                 TerraceHouses();
                 if (blocked != null) OpenDoorways(0, 0, Columns - 1, Rows - 1);
                 Version++;
@@ -1269,7 +1270,25 @@ namespace Frente.Core
         }
 
         /// <summary>Edificios con planta real, tapias y muebles del escenario, para dibujarlos. Sus cuerpos ya están en Obstacles.</summary>
-        public Planta[] Plantas = new Planta[0];
+        public Planta[] Plantas { get { return plantas; } set { plantas = value ?? new Planta[0]; callejero = null; } }
+        private Planta[] plantas = new Planta[0];
+        /// <summary>Edificios de la galería con sus techos. Sus muros ya están en Obstacles.</summary>
+        public Edificio[] Galeria { get { return galeria; } set { galeria = value ?? new Edificio[0]; callejero = null; } }
+        private Edificio[] galeria = new Edificio[0];
+        private Callejero callejero;
+
+        private Callejero Index()
+        {
+            if (callejero != null) return callejero;
+            List<Edificio> all = new List<Edificio>();
+            foreach (House h in houses) all.Add(Edificio.Of(h));
+            foreach (Planta p in plantas) all.Add(Edificio.Of(p));
+            all.AddRange(galeria);
+            return callejero = new Callejero(Width, Height, all.ToArray());
+        }
+
+        /// <summary>Todos los edificios del mapa, sea cual sea la orden que los puso.</summary>
+        public Edificio[] Edificios { get { return Index().All; } }
         public Tapia[] Tapias = new Tapia[0];
         public Mueble[] Muebles = new Mueble[0];
         /// <summary>Clase de firme por metro cuadrado, o null.</summary>
@@ -1359,14 +1378,30 @@ namespace Frente.Core
         }
 
         /// <summary>Celda libre más próxima, buscando en anillos.</summary>
-        /// <summary>F03-040: punto dentro de alguna casa hueca (con o sin puertas).</summary>
+        /// <summary>Qué hay en ese punto: calle, interior, patio, pasadizo... Vale para cualquier clase de edificio.</summary>
+        public Recinto RecintoAt(double x, double y)
+        {
+            return Index().At(x, y);
+        }
+
+        /// <summary>F03-040: punto dentro de algún edificio, bajo su techo (con o sin puertas). Un patio no cuenta.</summary>
         public bool InsideHouse(double x, double y)
         {
-            foreach (House h in Houses)
-                if (h.Inside(x, y)) return true;
-            foreach (Planta p in Plantas)
-                if (p.Hollow && p.Contains(x, y)) return true;
-            return false;
+            Recinto r = RecintoAt(x, y);
+            return r == Recinto.Interior || r == Recinto.Macizo;
+        }
+
+        /// <summary>Hay un techo encima: dentro de una casa, en un pasadizo o bajo un soportal.</summary>
+        public bool Covered(double x, double y)
+        {
+            return InsideHouse(x, y) || RecintoAt(x, y) == Recinto.Pasadizo;
+        }
+
+        /// <summary>Sitio para aparecer: calle, campo o paso cubierto; nunca una habitación, un corral ni una ruina.</summary>
+        public bool OpenGround(double x, double y)
+        {
+            Recinto r = RecintoAt(x, y);
+            return r == Recinto.Exterior || r == Recinto.Pasadizo;
         }
 
         public int NearestFree(double x, double y, int mirror)
@@ -1393,7 +1428,7 @@ namespace Frente.Core
                         int j = cy + dj * mirror;
                         if (i < 0 || j < 0 || i >= Columns || j >= Rows) continue;
                         int cell = j * Columns + i;
-                        if (!IsFree(cell) || (outdoors && InsideHouse(CellX(cell), CellY(cell)))) continue;
+                        if (!IsFree(cell) || (outdoors && !OpenGround(CellX(cell), CellY(cell)))) continue;
                         double dx = CellX(cell) - x;
                         double dy = CellY(cell) - y;
                         double d = dx * dx + dy * dy;

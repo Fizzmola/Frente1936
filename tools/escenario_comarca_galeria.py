@@ -14,6 +14,7 @@ Giro de los edificios (fachada hacia): 0 sur, 90 este, 180 norte, 270 oeste.
 Uso: python -I tools/escenario_comarca_galeria.py
 """
 import heapq
+import json
 import math
 import os
 import random
@@ -110,18 +111,26 @@ def paredes_modelos():
 
 
 PAREDES = paredes_modelos()
+with open(os.path.join(RAIZ, "tools", "galeria_techos.json"), encoding="utf-8") as f:  # tools/galeria_fbx.py techos
+    TECHOS = json.load(f)
+
+
+def girar(rect, x0, y0, a, f, giro):
+    """Rectángulo del modelo (respecto a su centro) girado como la vista y puesto en su huella: x, y, ancho, fondo."""
+    cx, cy = x0 + a / 2, y0 + f / 2
+    pts = [(rect[0], rect[1]), (rect[2], rect[3])]
+    for _ in range(int(giro) // 90 % 4):
+        pts = [(-y, x) for x, y in pts]
+    xs, ys = [q[0] for q in pts], [q[1] for q in pts]
+    return round(cx + min(xs), 2), round(cy + min(ys), 2), round(max(xs) - min(xs), 2), round(max(ys) - min(ys), 2)
 
 
 def paredes_de(clave, x0, y0, a, f, giro):
     """Paredes del modelo giradas (antihorario, como la vista) y puestas en el centro de su huella."""
-    cx, cy = x0 + a / 2, y0 + f / 2
-    k = int(giro) // 90 % 4
-    for alto, px0, py0, px1, py1 in PAREDES.get(clave, []):
-        pts = [(px0, py0), (px1, py1)]
-        for _ in range(k):
-            pts = [(-y, x) for x, y in pts]
-        xs, ys = [q[0] for q in pts], [q[1] for q in pts]
-        yield alto, round(cx + min(xs), 2), round(cy + min(ys), 2), round(max(xs) - min(xs), 2), round(max(ys) - min(ys), 2)
+    for alto, *rect in PAREDES.get(clave, []):
+        yield (alto,) + girar(rect, x0, y0, a, f, giro)
+
+
 piezas = []  # (orden, clave, x0, y0, ancho, fondo, giro)
 calles = []  # (ax, ay, bx, by, ancho, tipo, union_inicio, union_fin)
 
@@ -1087,16 +1096,21 @@ def escribir(usados, traseras):
         w("street %g %g %g %g %g %s" % (ax, ay, bx, by, ancho, tipo))
     w("")
     w("# Modelos de la galería: orden clave x y ancho fondo giro (fachada: 0 sur, 90 este, 180 norte, 270 oeste).")
-    paredes = []
+    paredes, techos = [], []
     for orden, clave, x0, y0, a, f, giro in piezas:
         hueco = orden == "edificio" and clave in PAREDES
-        w("%s %s %g %g %g %g %d%s" % (orden, clave, x0, y0, a, f, giro, " hueco" if hueco else ""))
+        w("%s %s %g %g %g %g %d%s" % (orden, clave, x0, y0, a, f, giro, "".join([" hueco"] + [" %g" % p for p in TECHOS[clave]["pisos"]]) if hueco else ""))
         if hueco:
             paredes.extend(paredes_de(clave, x0, y0, a, f, giro))
+            techos.extend(girar(r, x0, y0, a, f, giro) for r in TECHOS[clave]["techos"])
     w("")
     w("# Paredes reales de los edificios huecos, sacadas de sus modelos: se entra por puertas, patios y pasadizos.")
     for alto, x, y, a, f in paredes + paredes_extra:
         w("%s %g %g %g %g" % ("pared" if alto else "pared_baja", x, y, a, f))
+    w("")
+    w("# Lo que queda bajo techo en cada edificio hueco: el resto de su huella es patio o corral.")
+    for t in techos:
+        w("techo %g %g %g %g" % t)
     w("")
     w("# Tapias de los corrales traseros (muro alto de 0,5 m con puerta).")
     for t in tapias:

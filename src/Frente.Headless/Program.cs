@@ -10,6 +10,7 @@ namespace Frente.Headless
     ///      Frente.Headless stuck archivo.scenario semilla_inicial cantidad [limite_top]
     ///      Frente.Headless bots archivo.scenario semilla [desde_s] [hasta_s] [bot|todos|ninguno] [cada_s]
     ///      Frente.Headless bots-buscar archivo.scenario semilla_inicial cantidad [top]
+    ///      Frente.Headless auditar archivo.scenario|carpeta [--antes revision_git] [--todo]
     ///      Frente.Headless bench
     /// </summary>
     public static class Program
@@ -20,7 +21,7 @@ namespace Frente.Headless
         }
 
         /// <summary>Lee el escenario desde su carpeta, resolviendo plantas relativas sin salir de ella.</summary>
-        private static ScenarioResult ReadScenario(string path)
+        internal static ScenarioResult ReadScenario(string path)
         {
             string folder = Path.GetDirectoryName(Path.GetFullPath(path));
             ScenarioResult read = null;
@@ -45,6 +46,11 @@ namespace Frente.Headless
             if (args.Length > 0 && args[0].Equals("bench"))
             {
                 Benchmark.Run();
+                return;
+            }
+            if (args.Length > 1 && args[0].Equals("auditar"))
+            {
+                Environment.ExitCode = AuditReport.Run(args);
                 return;
             }
             if (args.Length > 1 && args[0].Equals("stuck"))

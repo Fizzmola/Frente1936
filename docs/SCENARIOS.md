@@ -73,6 +73,8 @@ Distancias en metros. `x` va de oeste a este e `y` de norte a sur. La primera or
 | `phase 10 190 Uno Dos` | Bases de cada bando y sectores que hay que tomar |
 
 | `side 0 Azul` | Nombre del bando, solo para mostrar |
+| `edificio Modelo x y ancho alto giro hueco 3 5.8` | Modelo de la galería. `hueco`: se entra y sus muros van en `pared`. Los números finales son las cotas de los pisos altos, medidas pero aún sin escaleras |
+| `techo x y ancho alto` | Zona bajo techo de un edificio `hueco`. El resto de su huella es patio; sin ningún `techo` cuenta como abierto (mapas y partidas anteriores) |
 | `squad rifle support rifle assault rifle rifle` | Clase de cada puesto de la escuadra |
 | `weapon both rifle 5 3 1.5 0.012 40 90 150 Fusil` | Arma de una clase: bando, clase, cartuchos, recarga y segundos entre disparos, dispersión, daño mínimo y máximo, alcance útil y nombre |
 
@@ -81,6 +83,8 @@ Los nombres históricos van solo aquí. La lógica conoce clases y números, as�
 Para otro tamaño, añade `@50` al archivo: 50 soldados por bando y los refuerzos en proporción. En el juego se elige en el menú.
 
 Probar sin Unity: `dotnet run -c Release --project src/Frente.Headless -- ruta.scenario 1 30`.
+
+Auditar un mapa o una carpeta: `dotnet run -c Release --project src/Frente.Headless -- auditar ruta [--antes revision_git] [--todo] [--plano carpeta]`. Busca solapes, puertas y calles cortadas, zonas y patios sin salida, sectores y fases inaccesibles, apariciones inválidas, pendientes y edificios desaparecidos. Sale con código 1 si hay algo grave. `--plano` dibuja un PNG.
 
 ## Reglas de la Ofensiva
 

@@ -32,7 +32,7 @@ namespace Frente.Core
                 {
                     double x = start + toward * step;
                     if (x < 1.0 || x > World.Width - 1.0) break;
-                    if (World.Collides(x, y) || World.InsideHouse(x, y) || SeenFromAttack(defender, x, y)) continue;
+                    if (World.Collides(x, y) || !World.OpenGround(x, y) || SeenFromAttack(defender, x, y)) continue;
                     s.X = x;
                     s.Y = y;
                     s.LookX = -toward;

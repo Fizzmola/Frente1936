@@ -21,6 +21,10 @@ namespace Frente.Editor
         private const string Carpeta = "Assets/Resources/Galeria/Edificios";
         private const string Salida = "Assets/Resources/Galeria/colisiones_edificios.txt";
         private const float Celda = 0.25f;
+        /// <summary>Lo que sobresale de la hoja un herraje suyo: el margen con que la vista la quita.</summary>
+        private const float Herraje = 0.03f;
+        /// <summary>Un canto se recorta a la obra si sobra más que esto.</summary>
+        private const float Ajuste = 0.03f;
         private static readonly float[] Cortes = { 0.5f, 1.0f, 1.5f };
 
         [MenuItem("Frente 1936/Galería/Generar colisiones de edificios")]
@@ -71,6 +75,7 @@ namespace Frente.Editor
             List<Bounds> piezas = new List<Bounds>();
             List<bool> hojaPorNombre = new List<bool>();
             List<bool> obraFija = new List<bool>(), tablero = new List<bool>();
+            List<Bounds> hojas = new List<Bounds>(), macizos = new List<Bounds>();
             foreach (MeshFilter mf in g.GetComponentsInChildren<MeshFilter>(true))
             {
                 Mesh m = mf.sharedMesh;
@@ -89,7 +94,11 @@ namespace Frente.Editor
                     foreach (Vector3 q in m.vertices) entera.Encapsulate(mf.transform.TransformPoint(q));
                     if (entera.min.y - suelo <= 0.45f && entera.size.y >= 1.2f)
                     {
-                        if (nombre.Contains("hoja")) CajaHoja(clave, root, entera, o, inv);
+                        if (nombre.Contains("hoja"))
+                        {
+                            CajaHoja(clave, root, entera, o, inv);
+                            hojas.Add(entera);
+                        }
                         continue;
                     }
                 }
@@ -97,6 +106,13 @@ namespace Frente.Editor
                 int[] t = m.triangles;
                 Vector3[] w = new Vector3[v.Length];
                 for (int i = 0; i < v.Length; i++) w[i] = mf.transform.TransformPoint(v[i]);
+                if (nombre.Contains("contencion") && w.Length > 0)
+                {
+                    // Terraplén: lleno por dentro.
+                    Bounds t0 = new Bounds(w[0], Vector3.zero);
+                    foreach (Vector3 q in w) t0.Encapsulate(q);
+                    if (t0.size.y > 1.8f) macizos.Add(t0);
+                }
                 // Unión de vértices por posición (1 mm) para hallar piezas conexas dentro de una misma malla.
                 Dictionary<long, int> soldado = new Dictionary<long, int>();
                 int[] id = new int[v.Length];
@@ -151,12 +167,24 @@ namespace Frente.Editor
                 if (obraFija[i]) esHoja[i] = false;
                 if (!esHoja[i]) continue;
                 CajaHoja(clave, root, p, o, inv);
+                hojas.Add(p);
             }
+            // El cerrojo y los clavos se van con su hoja: si no, quedan de poste invisible en mitad de la puerta.
+            for (int i = 0; i < piezas.Count; i++)
+                foreach (Bounds h in hojas)
+                {
+                    Bounds caja = h;
+                    caja.Expand(2f * Herraje);
+                    if (caja.Contains(piezas[i].min) && caja.Contains(piezas[i].max)) esHoja[i] = true;
+                }
 
             // Rejilla en planta sobre la caja del modelo.
             float x0 = b.min.x - Celda, z0 = b.min.z - Celda;
             int nx = Mathf.CeilToInt((b.size.x + 2 * Celda) / Celda), nz = Mathf.CeilToInt((b.size.z + 2 * Celda) / Celda);
             bool[] alta = new bool[nx * nz], baja = new bool[nx * nz];
+            // Lo que la obra ocupa de verdad en cada celda: x0, z0, x1, z1.
+            Vector4[] obraReal = new Vector4[nx * nz];
+            for (int i = 0; i < obraReal.Length; i++) obraReal[i] = new Vector4(float.MaxValue, float.MaxValue, float.MinValue, float.MinValue);
             foreach (Tri tr in tris)
             {
                 if (esHoja[tr.Comp]) continue;
@@ -174,12 +202,23 @@ namespace Frente.Editor
                         int cx = Mathf.FloorToInt((e.x - x0) / Celda), cz = Mathf.FloorToInt((e.z - z0) / Celda);
                         if (cx < 0 || cz < 0 || cx >= nx || cz >= nz) continue;
                         marca[cz * nx + cx] = true;
+                        Vector4 u = obraReal[cz * nx + cx];
+                        obraReal[cz * nx + cx] = new Vector4(Mathf.Min(u.x, e.x), Mathf.Min(u.y, e.z), Mathf.Max(u.z, e.x), Mathf.Max(u.w, e.z));
                     }
                 }
             }
-            for (int i = 0; i < baja.Length; i++) if (alta[i]) baja[i] = false;
-            int n = Rectangulos(clave, alta, true, nx, nz, x0, z0, b, o, inv);
-            n += Rectangulos(clave, baja, false, nx, nz, x0, z0, b, o, inv);
+            foreach (Bounds t0 in macizos)
+                for (int z = Mathf.FloorToInt((t0.min.z + 0.01f - z0) / Celda); z <= Mathf.FloorToInt((t0.max.z - 0.01f - z0) / Celda); z++)
+                    for (int x = Mathf.FloorToInt((t0.min.x + 0.01f - x0) / Celda); x <= Mathf.FloorToInt((t0.max.x - 0.01f - x0) / Celda); x++)
+                        alta[z * nx + x] = true;
+            bool[] lleno = new bool[nx * nz];
+            for (int i = 0; i < baja.Length; i++)
+            {
+                if (alta[i]) baja[i] = false;
+                lleno[i] = alta[i] || baja[i];
+            }
+            int n = Rectangulos(clave, alta, true, lleno, obraReal, nx, nz, x0, z0, b, o, inv);
+            n += Rectangulos(clave, baja, false, lleno, obraReal, nx, nz, x0, z0, b, o, inv);
             return n;
         }
 
@@ -213,7 +252,7 @@ namespace Frente.Editor
         }
 
         /// <summary>Une casillas marcadas en rectángulos (barrido codicioso) y los escribe en metros del escenario.</summary>
-        private static int Rectangulos(string clave, bool[] m, bool alto, int nx, int nz, float x0, float z0, Bounds b, StringBuilder o, CultureInfo inv)
+        private static int Rectangulos(string clave, bool[] m, bool alto, bool[] lleno, Vector4[] obraReal, int nx, int nz, float x0, float z0, Bounds b, StringBuilder o, CultureInfo inv)
         {
             bool[] hecho = new bool[m.Length];
             int n = 0;
@@ -235,6 +274,35 @@ namespace Frente.Editor
                     // Unity (x, z) → escenario (x, -z), respecto al centro de la caja del modelo.
                     float ux0 = x0 + x * Celda, ux1 = x0 + (x1 + 1) * Celda;
                     float uz0 = z0 + z * Celda, uz1 = z0 + (z1 + 1) * Celda;
+                    // La celda redondea hacia fuera y se come las puertas: los cantos que dan a un hueco vuelven a la obra.
+                    Vector4 u = new Vector4(float.MaxValue, float.MaxValue, float.MinValue, float.MinValue);
+                    bool oeste = true, este = true, sur = true, norte = true;
+                    for (int zz = z; zz <= z1; zz++)
+                    {
+                        if (x > 0 && lleno[zz * nx + x - 1]) oeste = false;
+                        if (x1 + 1 < nx && lleno[zz * nx + x1 + 1]) este = false;
+                    }
+                    for (int k = x; k <= x1; k++)
+                    {
+                        if (z > 0 && lleno[(z - 1) * nx + k]) sur = false;
+                        if (z1 + 1 < nz && lleno[(z1 + 1) * nx + k]) norte = false;
+                    }
+                    for (int zz = z; zz <= z1; zz++)
+                        for (int k = x; k <= x1; k++)
+                        {
+                            Vector4 c = obraReal[zz * nx + k];
+                            u = new Vector4(Mathf.Min(u.x, c.x), Mathf.Min(u.y, c.y), Mathf.Max(u.z, c.z), Mathf.Max(u.w, c.w));
+                        }
+                    if (u.x <= u.z)
+                    {
+                        if (oeste && Mathf.Abs(u.x - ux0) > Ajuste) ux0 = u.x;
+                        if (este && Mathf.Abs(u.z - ux1) > Ajuste) ux1 = u.z;
+                        if (sur && Mathf.Abs(u.y - uz0) > Ajuste) uz0 = u.y;
+                        if (norte && Mathf.Abs(u.w - uz1) > Ajuste) uz1 = u.w;
+                    }
+                    // Ni una lámina: la rejilla del núcleo necesita algo de grueso.
+                    if (ux1 - ux0 < 0.1f) { float h = (ux0 + ux1) / 2f; ux0 = h - 0.05f; ux1 = h + 0.05f; }
+                    if (uz1 - uz0 < 0.1f) { float h = (uz0 + uz1) / 2f; uz0 = h - 0.05f; uz1 = h + 0.05f; }
                     float sx0 = ux0 - b.center.x, sx1 = ux1 - b.center.x;
                     float sy0 = -(uz1 - b.center.z), sy1 = -(uz0 - b.center.z);
                     o.Append("P|").Append(clave).Append('|').Append(alto ? '1' : '0');

@@ -645,10 +645,7 @@ namespace Frente.Core
             s.Mind.Settled = false;
             brain.Decide(s, view);
             Metrics.Decisions++;
-            foreach (House h in World.Houses)
-            {
-                if (h.Inside(s.X, s.Y)) Metrics.IndoorDecisions++;
-            }
+            if (World.InsideHouse(s.X, s.Y)) Metrics.IndoorDecisions++;
             foreach (Barricade b in World.Barricades)
             {
                 if (b.Broken && b.DistanceTo(s.X, s.Y) < 0.5) Metrics.GapDecisions++;
@@ -995,7 +992,7 @@ namespace Frente.Core
                 i--;
                 Events.Add(new GameEvent(Tick, GameEvent.Explosion, g.Owner, g.Shell ? 1 : -1, g.X, g.Y));
                 // Un proyectil que cae sobre una casa estalla en el tejado: dentro llega mucho menos.
-                bool roof = g.Shell && World.InsideHouse(g.X, g.Y);
+                bool roof = g.Shell && World.Covered(g.X, g.Y);
                 foreach (Soldier t in Soldiers)
                 {
                     if (!t.Alive) continue;
@@ -1622,9 +1619,9 @@ namespace Frente.Core
                     s.Y = phase.SpawnY[s.Side] + (s.Member - 3.5) * 1.6;
                 }
             }
-            // F03-040: tampoco dentro de una casa: si no tiene puertas, no podría salir.
+            // F03-040: tampoco dentro de un edificio ni en su corral: si no tiene puertas, no podría salir.
             // Ni en un patio sin salida: solo se conocen en los mapas de rejilla fina.
-            if (World.Collides(s.X, s.Y) || World.InsideHouse(s.X, s.Y)
+            if (World.Collides(s.X, s.Y) || !World.OpenGround(s.X, s.Y)
                 || World.Fine && !World.IsFree(World.StandCell(s.X, s.Y, s.Side == 0 ? 1 : -1)))
             {
                 int free = World.NearestFree(s.X, s.Y, s.Side == 0 ? 1 : -1, true);

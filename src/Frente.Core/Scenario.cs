@@ -133,6 +133,8 @@ namespace Frente.Core
         public readonly double Turn;
         /// <summary>Edificio de la galería hueco: sin muro macizo; sus paredes reales van como 'wall' y 'cover'.</summary>
         public bool Hollow;
+        /// <summary>Cotas de sus pisos altos sobre el suelo de la planta baja, medidas en el modelo.</summary>
+        public double[] Floors = new double[0];
 
         public Dressing(string kind, double x0, double y0, double x1, double y1, double turn)
         {
@@ -241,6 +243,8 @@ namespace Frente.Core
         public readonly List<Mesa> Mesas = new List<Mesa>();
         /// <summary>Revisión 6: ropaje visual (vías, puentes, fábricas...) sin reflejar. Unity lo dibuja; el núcleo no lo usa.</summary>
         public readonly List<Dressing> Dresses = new List<Dressing>();
+        /// <summary>Rectángulos bajo techo de los edificios huecos de la galería: x0, y0, x1, y1.</summary>
+        public readonly List<double[]> Techos = new List<double[]>();
         /// <summary>Pueblo con plantas reales: edificios girados, tapias, muebles, arbolado (x, y, radio de copa) y terreno medido.</summary>
         public readonly List<Planta> Plantas = new List<Planta>();
         public readonly List<Tapia> Tapias = new List<Tapia>();
@@ -705,8 +709,15 @@ namespace Frente.Core
                 // arbolado): se dibuja y se puede pisar o atravesar.
                 // Edificio de la galería (Resources/Galeria/Edificios/<clave>): el núcleo lo trata como un muro alto
                 // macizo sobre su huella; la vista pone encima el modelo de Blender, girado 0, 90, 180 o 270 grados.
-                // 'hueco' al final: se entra; las paredes del modelo vienen aparte como 'wall' y 'cover'.
-                bool hollow = order.Equals("edificio") && w.Length == 8 && w[7].Equals("hueco");
+                // 'hueco' al final: se entra; las paredes del modelo vienen aparte como 'pared', y lo que hay bajo
+                // techo, como 'techo'. Detrás de 'hueco' pueden ir las cotas de los pisos altos.
+                bool hollow = order.Equals("edificio") && w.Length >= 8 && w[7].Equals("hueco");
+                double[] floors = new double[hollow ? w.Length - 8 : 0];
+                for (int i = 0; i < floors.Length; i++)
+                {
+                    floors[i] = At(w, 8 + i);
+                    if (!(floors[i] > (i == 0 ? 0.0 : floors[i - 1]) && floors[i] < 60.0)) return "las cotas de los pisos van en metros, de abajo arriba";
+                }
                 if (hollow) Array.Resize(ref w, 7);
                 if (w.Length < 6 || w.Length > 7 || !Numbers(w, 2, 5) || At(w, 4) <= 0 || At(w, 5) <= 0)
                     return "se esperaba: " + order + " clave x y ancho fondo [giro] [hueco]";
@@ -714,7 +725,13 @@ namespace Frente.Core
                 if (double.IsNaN(giro) || Math.Abs(giro % 90.0) > 1e-6) return "el giro de un " + order + " va de 90 en 90 grados";
                 double x0 = At(w, 2), y0 = At(w, 3), x1 = x0 + At(w, 4), y1 = y0 + At(w, 5);
                 if (order.Equals("edificio") && !hollow) Pieces.Add(new Obstacle(x0, y0, x1, y1, true));
-                Dresses.Add(new Dressing(order + ":" + w[1], x0, y0, x1, y1, giro) { Hollow = hollow });
+                Dresses.Add(new Dressing(order + ":" + w[1], x0, y0, x1, y1, giro) { Hollow = hollow, Floors = floors });
+                return "";
+            }
+            if (order.Equals("techo"))
+            {
+                if (!Numbers(w, 1, 4) || At(w, 3) <= 0 || At(w, 4) <= 0) return "se esperaba: techo x y ancho alto";
+                Techos.Add(new[] { At(w, 1), At(w, 2), At(w, 1) + At(w, 3), At(w, 2) + At(w, 4) });
                 return "";
             }
             if (order.Equals("pared") || order.Equals("pared_baja"))
@@ -1402,6 +1419,7 @@ namespace Frente.Core
                 if (d.Kind.StartsWith("edificio:", StringComparison.Ordinal))
                     pads.Add(new Obstacle(d.X0 - 0.3, d.Y0 - 0.3, d.X1 + 0.3, d.Y1 + 0.3, true));
             world.Pads = pads.ToArray();
+            world.Galeria = GaleriaBuildings();
             world.Houses = houses;
             world.Barricades = barricades;
             world.Sandbags = sandbags;
@@ -1429,6 +1447,27 @@ namespace Frente.Core
             world.RivalTop = RivalTop;
             world.RivalBottom = RivalBottom;
             return world;
+        }
+
+        /// <summary>Edificios de la galería con los techos que caen en su huella, reflejados incluidos.</summary>
+        private Edificio[] GaleriaBuildings()
+        {
+            List<Edificio> all = new List<Edificio>();
+            foreach (Dressing d in Dresses)
+            {
+                if (!d.Kind.StartsWith("edificio:", StringComparison.Ordinal)) continue;
+                List<double[]> roofs = new List<double[]>();
+                foreach (double[] t in Techos)
+                {
+                    double x = (t[0] + t[2]) / 2.0, y = (t[1] + t[3]) / 2.0;
+                    if (d.Hollow && x > d.X0 && x < d.X1 && y > d.Y0 && y < d.Y1) roofs.Add(t);
+                }
+                all.Add(Edificio.Of(d, roofs.ToArray()));
+                if (!Mirror) continue;
+                double[][] turned = roofs.ConvertAll(t => new[] { Width - t[2], Height - t[3], Width - t[0], Height - t[1] }).ToArray();
+                all.Add(Edificio.Of(new Dressing(d.Kind, Width - d.X1, Height - d.Y1, Width - d.X0, Height - d.Y0, d.Turn + 180.0) { Hollow = d.Hollow, Floors = d.Floors }, turned));
+            }
+            return all.ToArray();
         }
 
         private static bool SamePoint(double ax, double ay, double bx, double by)
@@ -1591,13 +1630,17 @@ namespace Frente.Core
                     // El edificio lleva consigo su muro: se escribe como tal y el muro se omite más abajo.
                     o.Append(d.Kind.Substring(0, 8)).Append(" ").Append(d.Kind.Substring(9)).Append(" ").Append(Plain(d.X0)).Append(" ").Append(Plain(d.Y0)).Append(" ");
                     o.Append(Plain(d.X1 - d.X0)).Append(" ").Append(Plain(d.Y1 - d.Y0)).Append(" ").Append(Plain(d.Turn));
-                    o.Append(d.Hollow ? " hueco\n" : "\n");
+                    if (d.Hollow) o.Append(" hueco");
+                    foreach (double floor in d.Floors) o.Append(" ").Append(Plain(floor));
+                    o.Append("\n");
                     continue;
                 }
                 o.Append("dress ").Append(d.Kind).Append(" ").Append(Plain(d.X0)).Append(" ").Append(Plain(d.Y0)).Append(" ").Append(Plain(d.X1 - d.X0)).Append(" ").Append(Plain(d.Y1 - d.Y0));
                 if (d.Turn != 0.0) o.Append(" ").Append(Plain(d.Turn));
                 o.Append("\n");
             }
+            foreach (double[] t in s.Techos)
+                o.Append("techo ").Append(Plain(t[0])).Append(" ").Append(Plain(t[1])).Append(" ").Append(Plain(t[2] - t[0])).Append(" ").Append(Plain(t[3] - t[1])).Append("\n");
             foreach (StreetSegment street in s.Streets)
             {
                 o.Append("street ").Append(Plain(street.Ax)).Append(" ").Append(Plain(street.Ay)).Append(" ");
@@ -1609,9 +1652,12 @@ namespace Frente.Core
             if (s.BaseBottom > 0) o.Append(" ").Append(Plain(s.BaseTop)).Append(" ").Append(Plain(s.BaseBottom));
             if (s.RivalBottom > 0) o.Append(" ").Append(Plain(s.RivalTop)).Append(" ").Append(Plain(s.RivalBottom));
             o.Append("\n");
+            HashSet<(double, double, double, double)> solid = new HashSet<(double, double, double, double)>();
+            foreach (Dressing d in s.Dresses)
+                if (d.Kind.StartsWith("edificio:", StringComparison.Ordinal)) solid.Add((d.X0, d.Y0, d.X1, d.Y1));
             foreach (Obstacle p in s.Pieces)
             {
-                if (p.Tall && s.Dresses.Exists(d => d.Kind.StartsWith("edificio:") && d.X0 == p.X0 && d.Y0 == p.Y0 && d.X1 == p.X1 && d.Y1 == p.Y1)) continue;
+                if (p.Tall && solid.Contains((p.X0, p.Y0, p.X1, p.Y1))) continue;
                 o.Append(p.Unseen ? (p.Tall ? "pared " : "pared_baja ") : p.Water ? "water " : p.Tall ? "wall " : "cover ").Append(Plain(p.X0)).Append(" ").Append(Plain(p.Y0)).Append(" ");
                 o.Append(Plain(p.X1 - p.X0)).Append(" ").Append(Plain(p.Y1 - p.Y0)).Append("\n");
             }

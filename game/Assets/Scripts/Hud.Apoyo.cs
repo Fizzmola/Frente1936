@@ -177,7 +177,7 @@ namespace Frente.Game
                 facts.Add("Tarda en caer: " + (Simulation.MortarFlight(distance) / second).ToString("0.0") + " s");
                 facts.Add("Puede desviarse: " + spread.ToString("0.0") + " m");
                 facts.Add("Enemigos conocidos en la zona: " + enemies);
-                if (world.InsideHouse(tx, ty)) facts.Add("Bajo techo: hará mucho menos daño");
+                if (world.Covered(tx, ty)) facts.Add("Bajo techo: hará mucho menos daño");
             }
             foreach (string f in facts)
             {

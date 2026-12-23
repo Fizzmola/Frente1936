@@ -64,6 +64,10 @@ PATIO_COLEGIO = [(346.5, 392.5), (371, 366.5), (396, 385.5), (384, 401), (378, 4
 VERJA_COLEGIO = ((363.4, 411.04), (366.26, 413.52))
 # Su huerto, leído en la ortofoto PNOA: tapia con verja a la carretera, muro del camino, bancales y frutales.
 VERJA = ((218.4, 281.1), (220.85, 283.25))
+# Portillos en las tapias de fincas y corrales grandes que quedaban cerrados: los puntos los da 'auditar'.
+# Que hubiera paso justo ahí es una suposición; el Catastro solo dibuja la linde.
+PORTILLOS = [(456.9, 334.1), (550.9, 526.4), (304.4, 341.4), (346.1, 419.1), (456.1, 506.9), (401.6, 465.6), (570.9, 353.9), (367.4, 254.9)]
+ANCHO_PORTILLO = 2.4
 MURO_HUERTO = [(222.4, 278.6), (229, 276.2), (236, 273.6)]
 SURCOS = [(229.2, 282.8, 2.6, 2.2), (232.1, 281.6, 2.2, 2.2), (234.9, 280.5, 2.4, 2.2), (230.3, 285.6, 2.6, 2.2), (233.2, 284.4, 2.4, 2.2), (225.3, 282.9, 2.4, 1.5)]
 FRUTALES = [(224.6, 286, 1.3), (240.5, 277.6, 1.4), (237.2, 288.6, 1.5)]
@@ -339,6 +343,37 @@ def une_calles(firme, plaza):
         # Solo cambia de clase lo que ya era calle, o los huecos de un metro: un callejón estrecho no se pierde.
         firme = np.where(calle, np.where(v[2] >= 5, 2, np.where(v[1] >= 5, 1, firme)), np.where(v[1] + v[2] >= 6, np.where(v[2] > v[1], 2, 1), firme)).astype(np.uint8)
     return firme
+
+
+def con_portillos(tapias, intactas):
+    """Las tapias con su hueco en cada portillo, como lista de trozos por tapia para que cada una conserve su altura."""
+    trozos = [[t] for t in tapias]
+    for q in PORTILLOS:
+        d, k = min((a_segmento(*q, a, b), k) for k, t in enumerate(tapias) if t not in intactas for a, b in zip(t, t[1:]))
+        assert d < 1.5, f"no hay tapia junto al portillo {q}"
+        nuevos = []
+        for t in trozos[k]:
+            # Posición del portillo a lo largo de este trozo.
+            largos = [0]
+            for a, b in zip(t, t[1:]):
+                largos.append(largos[-1] + math.dist(a, b))
+            i = min(range(len(t) - 1), key=lambda i: a_segmento(*q, t[i], t[i + 1]))
+            if a_segmento(*q, t[i], t[i + 1]) > d + 0.01:
+                nuevos.append(t)
+                continue
+            (ax, ay), (bx, by), l = t[i], t[i + 1], largos[i + 1] - largos[i]
+            s = largos[i] + min(l, max(0, ((q[0] - ax) * (bx - ax) + (q[1] - ay) * (by - ay)) / l))
+            def en(v):
+                j = max(j for j in range(len(t) - 1) if largos[j] <= v)
+                f = (v - largos[j]) / (largos[j + 1] - largos[j])
+                return round(t[j][0] + (t[j + 1][0] - t[j][0]) * f, 2), round(t[j][1] + (t[j + 1][1] - t[j][1]) * f, 2)
+            s0, s1 = s - ANCHO_PORTILLO / 2, s + ANCHO_PORTILLO / 2
+            if s0 > 0.4:
+                nuevos.append([v for v, w in zip(t, largos) if w < s0 - 0.05] + [en(s0)])
+            if s1 < largos[-1] - 0.4:
+                nuevos.append([en(s1)] + [v for v, w in zip(t, largos) if w > s1 + 0.05])
+        trozos[k] = nuevos
+    return trozos
 
 
 def main():
@@ -1024,8 +1059,10 @@ def main():
             o.write("firme " + " ".join(f"{b - a} {fila[a]}" for a, b in zip(corte, corte[1:])) + "\n")
     with open(DESTINO / "aren_real_casco.inc", "w", encoding="utf8", newline="\n") as o:
         o.write(aviso + "\n".join(lineas) + "\n")
-        for t in tapias:
-            o.write(f"tapia {0.6 if t in bancales else n(1.7 + 0.5 * azar.random())} " + " ".join(f"{n(x)} {n(y)}" for x, y in t) + "\n")
+        for t, trozos in zip(tapias, con_portillos(tapias, bancales)):
+            alta = 0.6 if t in bancales else n(1.7 + 0.5 * azar.random())
+            for trozo in trozos:
+                o.write(f"tapia {alta} " + " ".join(f"{n(x)} {n(y)}" for x, y in trozo) + "\n")
         for t in cercas:
             o.write("cerca 1.25 " + " ".join(f"{n(x)} {n(y)}" for x, y in t) + "\n")
         for alto, grosor, a, b in ruinas:

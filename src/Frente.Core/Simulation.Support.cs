@@ -78,7 +78,7 @@ namespace Frente.Core
             if (!CarriesHeavy(s)) return "tu arma no se monta";
             if (s.Slot != 0) return "guarda la pistola";
             if (s.Prone || Airborne(s) || s.Speed > 0.3) return "quédate quieto y sin tumbarte";
-            if (s.Primary.Mortar && World.InsideHouse(s.X, s.Y)) return "bajo techo no se puede disparar el mortero";
+            if (s.Primary.Mortar && World.Covered(s.X, s.Y)) return "bajo techo no se puede disparar el mortero";
             return "";
         }
 
