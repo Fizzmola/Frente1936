@@ -92,10 +92,10 @@ namespace Frente.Headless
             r.Y = s.Y;
             r.GoalX = s.Mind.GoalX;
             r.GoalY = s.Mind.GoalY;
-            if (verbose && s.Mind.PathIndex < s.Mind.Path.Length)
+            if (verbose)
             {
                 Console.WriteLine("muestra semilla=" + seed + " tic=" + sim.Tick + " bot=" + s.Id + " p=" + F(s.X) + "," + F(s.Y)
-                    + " mov=" + F(s.Intent.MoveX) + "," + F(s.Intent.MoveY) + " siguiente=" + s.Mind.Path[s.Mind.PathIndex]
+                    + " mov=" + F(s.Intent.MoveX) + "," + F(s.Intent.MoveY) + " ruta=" + s.Mind.PathIndex + "/" + s.Mind.Path.Length + Route(sim.World, s)
                     + " meta=" + r.GoalX + "," + r.GoalY);
             }
             r.Reason = (s.Mind.Reason ?? "").Replace(';', ',');
@@ -108,6 +108,16 @@ namespace Frente.Headless
             {
                 if (v.DistanceTo(s.X, s.Y) < 1.0) r.Truck = true;
             }
+        }
+
+        /// <summary>Casilla de salida y los puntos de paso siguientes de la ruta.</summary>
+        private static string Route(World world, Soldier s)
+        {
+            int stand = world.StandCell(s.X, s.Y, s.Side == 0 ? 1 : -1);
+            string text = " pie=" + F(world.CellX(stand)) + "," + F(world.CellY(stand)) + (world.IsFree(stand) ? "" : "x");
+            for (int i = s.Mind.PathIndex; i < Math.Min(s.Mind.Path.Length, s.Mind.PathIndex + 3); i++)
+                text += " >" + F(world.CellX(s.Mind.Path[i])) + "," + F(world.CellY(s.Mind.Path[i]));
+            return text;
         }
 
         private static Obstacle NearbyBlock(World world, Soldier s)

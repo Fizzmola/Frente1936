@@ -557,7 +557,8 @@ namespace Frente.Core
             nearObstacle = new bool[Columns * Rows];
             street = new bool[Columns * Rows];
             truckFree = new bool[Columns * Rows];
-            foreach (Obstacle o in obstacles) fine |= o.Points != null;
+            // También con las paredes medidas de la galería: sus puertas de 1,5 m no caben en la rejilla de 2 m con 0,9 de margen.
+            foreach (Obstacle o in obstacles) fine |= o.Points != null || o.Unseen;
             if (fine)
             {
                 spotX = new double[Columns * Rows];
