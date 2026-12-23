@@ -101,7 +101,12 @@ namespace Frente.Game
             switch (t)
             {
                 case Materia.Tela:
-                    Pon(m, 0.05f, 0.62f, 0.5f, 0.6f, 0.3f, 0.14f, 0.9f, 0f, 0.3f, Color.Lerp(c, new Color(0.75f, 0.7f, 0.6f), 0.3f), 0.8f);
+                    // Lana y algodón de campaña: el tinte nuevo se apaga con el sol y los lavados.
+                    float gris = c.grayscale;
+                    c = Color.Lerp(c, new Color(gris * 1.05f, gris, gris * 0.88f), 0.2f) * 0.95f;
+                    c.a = 1f;
+                    m.color = c;
+                    Pon(m, 0.05f, 0.5f, 0.5f, 0.85f, 0.3f, 0.1f, 0.9f, 0f, 0.35f, Color.Lerp(c, new Color(0.75f, 0.7f, 0.6f), 0.3f), 1f);
                     m.SetFloat("_Pelusa", 1.4f);
                     break;
                 case Materia.Cuero:
@@ -118,6 +123,11 @@ namespace Frente.Game
                     Pon(m, 0.13f, 0.26f, 0.3f, 0.1f, 0.4f, 0.38f, 0.42f, 0f, 0.6f, Color.Lerp(c, new Color(0.6f, 0.44f, 0.28f), 0.55f), 0.5f);
                     break;
                 case Materia.Piel:
+                    // Piel curtida: menos naranja y más apagada que la del catálogo.
+                    float tono = c.grayscale;
+                    c = Color.Lerp(c, new Color(tono * 1.04f, tono, tono * 0.95f), 0.22f) * 0.86f;
+                    c.a = 1f;
+                    m.color = c;
                     Pon(m, 0.035f, 0.16f, 0.35f, 0.2f, 0.12f, 0.2f, 0.62f, 0f, 0f, c, 0.35f);
                     m.SetFloat("_Piel", 1f);
                     break;
@@ -184,12 +194,13 @@ namespace Frente.Game
             int i = (int)t;
             if (grandes[i] != null) return grandes[i];
             if (t == Materia.Tela)
-                // Pliegues: crestas de ruido deformado, más marcadas que las manchas.
-                return grandes[i] = Textura("Pliegues", 512, 5f, (x, y) =>
+                // Arrugas a través de la manga y de la pernera: crestas finas que nacen y mueren, con el valle ancho entre dos.
+                return grandes[i] = Textura("Pliegues", 512, 7f, (x, y) =>
                 {
-                    float dx = Ruido(x, y, 3, 2) * 0.22f, dy = Ruido(y, x, 3, 2) * 0.22f;
-                    float cresta = 1f - Mathf.Abs(Ruido(x + dx, y + dy, 5, 2) * 2f - 1f);
-                    return cresta * cresta * 0.6f + Ruido(x, y, 7, 4) * 0.4f;
+                    float tuerce = (Ruido(x, y, 2, 3) - 0.5f) * 0.42f, u = x + tuerce, v = y + (Ruido(y, x, 3, 2) - 0.5f) * 0.16f;
+                    float a = 1f - Mathf.Abs(Malla(u * 7f, v * 2f, 7, 2) * 2f - 1f), b = 1f - Mathf.Abs(Malla(u * 13f + 0.37f, v * 3f, 13, 3) * 2f - 1f);
+                    float donde = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Ruido(x, y, 3, 2) * 2.4f - 0.7f));
+                    return Mathf.Pow(a, 2.6f) * 0.5f + Mathf.Pow(b, 3f) * 0.32f * donde + Ruido(x, y, 6, 4) * 0.18f;
                 });
             if (t == Materia.Madera)
                 // Aguas de la madera: anillos estirados a lo largo de la culata.

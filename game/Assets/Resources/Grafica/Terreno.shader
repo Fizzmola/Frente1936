@@ -59,18 +59,22 @@ Shader "Frente1936/Terreno"
             half3 tierra = lerp(lerp(aLineal(tex2D(_Tierra, p / 23.0).rgb), aLineal(tex2D(_Tierra, (p.yx + p * float2(0.45, -0.45)) / 71.0).rgb), saturate(lejos / 260.0) * 0.85), aLineal(tex2D(_Tierra, p / 2.9).rgb), 0.35 + 0.65 * cerca);
             float2 ladera = p + i.worldPos.y * float2(0.7, 0.45);
             half3 roca = lerp(aLineal(tex2D(_Roca, ladera / 27.0).rgb), aLineal(tex2D(_Roca, ladera / 5.5).rgb), 0.5);
-            // Pasto verde en las vaguadas y agostado en lo alto y a manchas.
-            half seco = saturate(grande * 1.5 + medio * 0.6 - 0.62);
+            // Manchas de decenas de metros: rodales de pasto en la tierra y calvas en el pasto, sin que dos laderas sean iguales.
+            half isla = tex2D(_Ruido, (p + p.yx * float2(0.31, -0.31)) / 97.0).r - 0.5;
+            // Pasto verde en las vaguadas y agostado en lo alto, a manchas y donde asoma la tierra.
+            half seco = saturate(grande * 1.5 + medio * 0.6 - 0.62 + i.color.g * 0.35 + isla * 0.9);
             pasto *= lerp(half3(0.62, 0.72, 0.5), half3(1.02, 0.84, 0.55), seco);
             // El límite entre suelos lo decide también el grano de cada textura, no solo el vértice.
-            half3 peso = max(i.color.rgb + half3(0.0, (medio - 0.5) * 0.5 + (chico - 0.5) * 0.3, (chico - 0.5) * 0.4), half3(0.0, 0.0, 0.0));
+            half3 peso = max(i.color.rgb + half3(isla * 2.6 + (chico - 0.5) * 0.3, (medio - 0.5) * 0.5 + (chico - 0.5) * 0.3, (chico - 0.5) * 0.4), half3(0.0, 0.0, 0.0));
             peso *= half3(0.6 + dot(pasto, half3(2.0, 2.0, 2.0)), 0.6 + dot(tierra, half3(1.0, 1.0, 1.0)), 0.6 + dot(roca, half3(1.2, 1.2, 1.2)));
             peso = pow(max(peso, half3(0.0001, 0.0001, 0.0001)), half3(2.6, 2.6, 2.6));
             peso /= peso.x + peso.y + peso.z;
-            half3 color = pasto * peso.x + tierra * peso.y * 0.8 + roca * peso.z * 0.62;
+            half3 color = pasto * peso.x + tierra * peso.y * half3(0.76, 0.71, 0.64) + roca * peso.z * 0.62;
             half3 n = half3(0.0, 0.0, 1.0);
             n.xy += (tex2D(_PastoN, p / 2.6).rg * 2.0 - 1.0) * peso.x * 1.1 * cerca;
             n.xy += (tex2D(_TierraN, p / 2.9).rg * 2.0 - 1.0) * peso.y * 1.2 * cerca;
+            // A media distancia, lomas y regueros que el sol rasante dibuja.
+            n.xy += (tex2D(_TierraN, p.yx / 23.0).rg * 2.0 - 1.0) * (1.0 - cerca) * 0.75;
             n.xy += (tex2D(_RocaN, ladera / 5.5).rg * 2.0 - 1.0) * peso.z * 1.5;
             // Al pie del soldado, chinas y terrones.
             half palmo = saturate(1.0 - lejos / 16.0) * _Detalle;

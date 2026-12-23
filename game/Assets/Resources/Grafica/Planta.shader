@@ -68,9 +68,16 @@ Shader "Frente1936/Planta"
             float nivel = max(0.0, 0.5 * log2(max(dot(ddx(px), ddx(px)), dot(ddy(px), ddy(px)))));
             half a = t.a * (1.0 + nivel * 0.25);
             a = saturate((a - _Corte) / max(fwidth(a), 0.001) + 0.5);
+            // La tarjeta que se ve de canto delata el truco: se desvanece. La hierba no, que se mira desde arriba.
+            half3 plano = normalize(cross(ddx(i.worldPos), ddy(i.worldPos)));
+            half canto = abs(dot(plano, normalize(i.worldPos - _WorldSpaceCameraPos)));
+            a *= lerp(saturate(canto * 5.0 - 0.6), 1.0, step(0.001, _Alcance));
             clip(a - 0.3);
             // Cada planta con su verde: del oscuro al pajizo.
             half q = tex2Dlod(_Ruido, float4(i.brote.xz / 19.0, 0.0, 0.0)).r;
+            // La hierba lleva el mismo agostado que el suelo donde nace.
+            half agostado = saturate(tex2Dlod(_Ruido, float4(i.brote.xz / 67.0, 0.0, 0.0)).r * 1.5 + tex2Dlod(_Ruido, float4(i.brote.xz / 13.0, 0.0, 0.0)).g * 0.6 - 0.62);
+            q = lerp(q, agostado * 0.75 + 0.1, step(0.001, _Alcance));
             half r = frac(sin(dot(i.brote.xz, float2(12.99, 78.23))) * 437.5);
             half3 tinte = lerp(half3(0.78, 0.9, 0.74), half3(1.42, 1.22, 0.82), saturate(q * 1.1 + r * 0.6 - 0.35));
             half3 color = aLineal(t.rgb) * aLineal(saturate(i.color.rgb)) * lerp(half3(1.0, 1.0, 1.0), tinte, _Vario) * 1.25;

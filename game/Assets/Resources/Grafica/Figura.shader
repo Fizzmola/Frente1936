@@ -82,6 +82,9 @@ Shader "Frente1936/Figura"
             half3 n = half3((f.rg * 2 - 1) * _Fuerza.x + (g.rg * 2 - 1) * _Fuerza.y, 1);
             half3 color = aLineal(_Color.rgb) * _Variante.rgb * 0.82;
             color *= (1 + (f.b - 0.5) * 2 * _Fuerza.z) * (1 + (g.b - 0.5) * 2 * _Fuerza.w);
+            // Al fondo de la arruga llega menos luz.
+            half fondo = lerp(1, 0.74 + 0.36 * saturate(g.b * 2), saturate(_Pelusa));
+            color *= fondo;
             half aspereza = saturate(_Aspereza + (f.a - 0.5) * 0.5 + (g.b - 0.5) * 0.25);
             half metal = _Metal;
             if (_Piel > 0.5)
@@ -90,7 +93,7 @@ Shader "Frente1936/Figura"
                 half a = i.color.a;
                 color *= lerp(half3(1.05, 0.93, 0.88), half3(0.98, 1.02, 1.02), g.b);
                 color *= lerp(half3(1, 1, 1), half3(0.7, 0.72, 0.76) * (0.75 + 0.5 * f.b), saturate(1 - abs(a - 0.9) * 12));
-                color = lerp(color, color * half3(0.72, 0.52, 0.5), saturate(1 - abs(a - 0.75) * 9));
+                color = lerp(color, color * half3(0.84, 0.68, 0.66), saturate(1 - abs(a - 0.75) * 9));
                 half ojo = smoothstep(0.62, 0.54, a);
                 color = lerp(color, lerp(half3(0.3, 0.275, 0.25), half3(0.018, 0.011, 0.007), smoothstep(0.36, 0.2, a)), ojo);
                 aspereza = lerp(aspereza, 0.16, ojo);

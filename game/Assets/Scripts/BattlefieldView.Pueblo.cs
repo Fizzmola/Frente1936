@@ -180,6 +180,12 @@ namespace Frente.Game
                 for (int i = ultimo.V.Count - 3; i < ultimo.V.Count; i++) ultimo.C[i] = tone(ultimo.V[i], ultimo.C[i]);
             }
 
+            /// <summary>Lo dentro que está de la calle cada punto del último triángulo; el sombreador deshace la orilla.</summary>
+            public void Orilla(System.Func<Vector3, float> dentro)
+            {
+                for (int i = ultimo.V.Count - 3; i < ultimo.V.Count; i++) ultimo.M[i] = new Vector2(dentro(ultimo.V[i]), 9f);
+            }
+
             private bool lastTurned;
 
             /// <summary>Tubo entre dos puntos cualesquiera, o media caña si 'half' da hacia dónde mira el lomo.</summary>
@@ -277,6 +283,7 @@ namespace Frente.Game
             m.SetFloat("_Aren", arenTono);
             // Primero las fachadas y luego los suelos: lo que tapa una casa ya no se colorea.
             if (index >= 9 && index <= 12) m.renderQueue = 2020;
+            if (index == 9 || index == 10 || index == 12) m.EnableKeyword("BORDE");
             m.mainTexture = index == 0 || glass ? Texture2D.whiteTexture : Resources.Load<Texture2D>("Foto/" + name) ?? Resources.Load<Texture2D>("Acabados/" + name);
             m.SetTexture("_Ruido", Resources.Load<Texture2D>("Acabados/ruido"));
             if (!glass)
@@ -513,15 +520,21 @@ namespace Frente.Game
                         field = soft;
                     }
                 }
+                // Se malla algo más allá de la orilla media: el borde de verdad lo recorta el sombreador.
+                const float corte = 0.12f;
                 float lift = 0.03f + 0.015f * kind;
                 // La orilla se ensucia de tierra poco a poco, en vez de acabar en un corte limpio.
-                System.Func<Vector3, Color, Color> shore = (v, color) =>
+                System.Func<Vector3, float> dentro = v =>
                 {
                     float px = Mathf.Clamp(v.x, 0f, w - 0.001f), py = Mathf.Clamp(h - v.z, 0f, h - 0.001f);
                     int cx = (int)px, cy = (int)py, c = cy * (w + 1) + cx;
-                    float f = Mathf.Lerp(Mathf.Lerp(field[c], field[c + 1], px - cx), Mathf.Lerp(field[c + w + 1], field[c + w + 2], px - cx), py - cy);
+                    return Mathf.Lerp(Mathf.Lerp(field[c], field[c + 1], px - cx), Mathf.Lerp(field[c + w + 1], field[c + w + 2], px - cx), py - cy);
+                };
+                System.Func<Vector3, Color, Color> shore = (v, color) =>
+                {
+                    float f = dentro(v);
                     float clean = Mathf.Clamp01((f - 0.45f) / 0.5f + (Mathf.PerlinNoise(v.x * 0.9f, v.z * 0.9f) - 0.5f) * 0.9f);
-                    return Color.Lerp(new Color(color.r * 0.66f, color.g * 0.53f, color.b * 0.39f, color.a), color, clean);
+                    return Color.Lerp(new Color(color.r * 0.86f, color.g * 0.73f, color.b * 0.57f, color.a), color, clean);
                 };
                 for (int y = 0; y < h; y++)
                     for (int x = 0; x < w; x++)
@@ -529,7 +542,7 @@ namespace Frente.Game
                         int i = y * (w + 1) + x;
                         int[] at = { i, i + 1, i + w + 2, i + w + 1 };
                         int[] ox = { x, x + 1, x + 1, x }, oy = { y, y, y + 1, y + 1 };
-                        if (field[at[0]] < 0.45f && field[at[1]] < 0.45f && field[at[2]] < 0.45f && field[at[3]] < 0.45f) continue;
+                        if (field[at[0]] < corte && field[at[1]] < corte && field[at[2]] < corte && field[at[3]] < corte) continue;
                         if (indoors[y * w + x] || kind == 1 && Covered(world, x, y, w, h)) continue;
                         List<Vector3> polygon = new List<Vector3>(8);
                         for (int k = 0; k < 4; k++)
@@ -537,8 +550,8 @@ namespace Frente.Game
                             int n = (k + 1) % 4;
                             float a = field[at[k]], b = field[at[n]];
                             Vector3 p = obra.P(ox[k], oy[k], levels[at[k]] + lift), q = obra.P(ox[n], oy[n], levels[at[n]] + lift);
-                            if (a >= 0.45f) polygon.Add(p);
-                            if ((a >= 0.45f) != (b >= 0.45f)) polygon.Add(Vector3.Lerp(p, q, (0.45f - a) / (b - a)));
+                            if (a >= corte) polygon.Add(p);
+                            if ((a >= corte) != (b >= corte)) polygon.Add(Vector3.Lerp(p, q, (corte - a) / (b - a)));
                         }
                         float worn = 0.84f + 0.3f * Mathf.PerlinNoise(x * 0.21f + 40f, y * 0.21f);
                         Color tone = kind == 1 ? Shade(new Color(1.18f, 1.18f, 1.2f), worn) : kind == 2 ? Shade(new Color(0.94f, 0.9f, 0.84f), worn) : Shade(new Color(1.2f, 1.2f, 1.22f), 0.94f + (worn - 0.84f) * 0.3f);
@@ -546,6 +559,7 @@ namespace Frente.Game
                         {
                             obra.Tri(kind == 1 ? 9 : kind == 2 ? 10 : 12, polygon[0], polygon[k], polygon[k + 1], Vector3.up, tone);
                             if (arenTono > 0f) obra.Retinta(shore);
+                            obra.Orilla(dentro);
                         }
                     }
             }

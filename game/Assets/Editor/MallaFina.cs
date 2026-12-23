@@ -78,6 +78,12 @@ namespace Frente.Editor
             // De la piel del modelo se conserva el cuello; las manos son nuevas.
             if (manos) caras.RemoveAll(c => Mathf.Abs(puntos[c.A].x) > 0.3f);
             if (afinar && !cabeza && !botas) caras = Partir(puntos, pesos, conPesos, caras, corte, nombre.EndsWith("_Prenda") ? 0.55f : 1f, (nombre.Length > 0 ? 0.012f : 0.0016f) / escala);
+            if (afinar && (nombre.EndsWith("_Prenda") || nombre.EndsWith("_Pantalon")))
+            {
+                // La ropa se parte otra vez y se arruga: codos, puños, cintura, corvas y bajos.
+                caras = Partir(puntos, pesos, conPesos, caras, corte, 0.5f, 0.006f / escala);
+                Arrugar(puntos, nombre.EndsWith("_Prenda"), escala);
+            }
             if (cabeza || manos || botas)
             {
                 Escultor.Pieza e = cabeza ? Escultor.Cabeza(tipo, piel, pelo) : new Escultor.Pieza();
@@ -108,10 +114,59 @@ namespace Frente.Editor
                 corte = Mathf.Cos((botas ? 50f : 85f) * Mathf.Deg2Rad);
             }
             // Las correas van pegadas a la ropa: al redondearse la guerrera las tapaba.
-            if (nombre.Contains("Tirante") || nombre.Contains("Bandolera") || nombre.Contains("Correa")) Hinchar(puntos, caras, 0.009f / escala);
+            if (nombre.Contains("Tirante") || nombre.Contains("Bandolera") || nombre.Contains("Correa"))
+            {
+                Hinchar(puntos, caras, 0.004f / escala);
+                // Hacia fuera del pecho y por encima del hombro, todo el ancho por igual: así no asoma a trozos.
+                if (!nombre.Contains("Correa"))
+                    for (int i = 0; i < puntos.Count; i++)
+                    {
+                        Vector3 q = puntos[i] * escala, eje = new Vector3(Mathf.Clamp(q.x, -0.1f, 0.1f), 0f, Mathf.Clamp(q.z, 0.9f, 1.36f));
+                        puntos[i] += (q - eje).normalized * (0.011f / escala);
+                    }
+            }
             else if (nombre.Contains("Cinturon")) Hinchar(puntos, caras, 0.005f / escala);
             Montar(destino, puntos, pesos, conPesos, atado, caras, subs, corte, aMetros, suelo && !cabeza, pintura);
         }
+
+        /// <summary>Pliegues anchos de la ropa, en la pose de brazos en cruz. Depende solo del sitio: bolsillos y botones van con su tela.</summary>
+        private static void Arrugar(List<Vector3> puntos, bool prenda, float escala)
+        {
+            for (int i = 0; i < puntos.Count; i++)
+            {
+                Vector3 q = puntos[i] * escala, fuera;
+                float ax = Mathf.Abs(q.x), cuanto;
+                if (prenda && ax > 0.24f)
+                {
+                    fuera = new Vector3(0f, q.y, q.z - 1.435f);
+                    float giro = Mathf.Atan2(fuera.z, fuera.y), fase = ax * 78f + Mathf.Sin(giro + q.x * 9f) * 1.5f + Mathf.Sin(giro * 2f) * 0.6f;
+                    float donde = 0.35f + Campana(ax, 0.45f, 0.075f) + 0.7f * Campana(ax, 0.63f, 0.05f);
+                    cuanto = Cresta(fase) * 0.0065f * donde * Mathf.InverseLerp(0.24f, 0.31f, ax);
+                }
+                else if (prenda)
+                {
+                    fuera = new Vector3(q.x, q.y, 0f);
+                    float giro = Mathf.Atan2(q.y, q.x), fase = giro * 9f + Mathf.Sin(q.z * 24f + q.x * 13f) * 1.1f;
+                    // La guerrera se ahueca encima del cinturón y se recoge en él.
+                    float cintura = Campana(q.z, 1.05f, 0.035f), encima = Campana(q.z, 1.125f, 0.05f), faldon = Mathf.InverseLerp(1.0f, 0.93f, q.z);
+                    cuanto = encima * 0.007f - cintura * 0.004f + Cresta(fase) * 0.006f * Mathf.Clamp01(encima + faldon * 0.8f);
+                }
+                else
+                {
+                    float lado = q.x < 0f ? -1f : 1f;
+                    fuera = new Vector3(q.x - lado * 0.095f, q.y, 0f);
+                    float giro = Mathf.Atan2(fuera.y, fuera.x * lado), fase = q.z * 72f + Mathf.Sin(giro + 0.6f * lado) * 1.7f + Mathf.Sin(giro * 2f + q.z * 11f) * 0.6f;
+                    float donde = 0.25f + Campana(q.z, 0.52f, 0.075f) + 0.8f * Campana(q.z, 0.17f, 0.07f) + 0.6f * Campana(q.z, 0.86f, 0.06f);
+                    cuanto = Cresta(fase) * 0.0075f * donde * Mathf.InverseLerp(1.0f, 0.92f, q.z);
+                }
+                if (fuera.sqrMagnitude > 1e-6f) puntos[i] += fuera.normalized * (cuanto / escala);
+            }
+        }
+
+        private static float Campana(float x, float centro, float ancho) { x = (x - centro) / ancho; return Mathf.Exp(-x * x); }
+
+        /// <summary>Lomo estrecho y valle ancho, de -0,4 a 1.</summary>
+        private static float Cresta(float fase) { return Mathf.Pow(0.5f + 0.5f * Mathf.Sin(fase), 1.7f) * 1.4f - 0.4f; }
 
         private static void Hinchar(List<Vector3> puntos, List<Cara> caras, float cuanto)
         {

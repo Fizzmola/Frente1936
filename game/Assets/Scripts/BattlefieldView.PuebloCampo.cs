@@ -37,6 +37,10 @@ namespace Frente.Game
             {
                 Rejilla g = x >= 0f && y >= 0f && x <= cubiertaCerca.W * 2 && y <= cubiertaCerca.H * 2 ? cubiertaCerca : cubiertaLejos;
                 float wx = (Mathf.PerlinNoise(x * 0.4f, y * 0.4f) - 0.5f) * 2f, wy = (Mathf.PerlinNoise(x * 0.4f + 50f, y * 0.4f) - 0.5f) * 2f;
+                // Los límites entre suelos ondulan unos metros: en el monte no hay líneas rectas.
+                float suelto = Mathf.Min(5f, g.Step * 1.2f) * 2f;
+                wx += (Mathf.PerlinNoise(x * 0.07f + 9f, y * 0.07f) - 0.5f) * suelto;
+                wy += (Mathf.PerlinNoise(x * 0.07f, y * 0.07f + 33f) - 0.5f) * suelto;
                 float half = g.Step / 2f, u = (x + wx - g.X) / g.Step - 0.5f, v = (y + wy - g.Y) / g.Step - 0.5f;
                 u -= Mathf.Floor(u);
                 v -= Mathf.Floor(v);

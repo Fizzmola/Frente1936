@@ -23,6 +23,7 @@ Shader "Frente1936/Muro"
         CGPROGRAM
         #pragma surface surf Muro vertex:vert finalcolor:sale noambient nolightmap exclude_path:deferred exclude_path:prepass nofog
         #pragma target 3.0
+        #pragma multi_compile_local _ BORDE
         #include "Luz.cginc"
         sampler2D _MainTex, _Normales, _Mapas, _Ruido;
         half _Relieve, _Fondo, _Manchas, _Aspereza, _Liso, _Mojado, _Aren, _Detalle;
@@ -86,6 +87,10 @@ Shader "Frente1936/Muro"
             half3 t = aLineal(tex2Dgrad(_MainTex, uv, dx, dy).rgb);
             half3 n = tex2Dgrad(_Normales, uv, dx, dy).rgb * 2.0 - 1.0;
             half3 m = lerp(tex2Dgrad(_Mapas, uv, dx, dy).rgb, half3(1.0, 0.7, 0.5), _Liso);
+            #ifdef BORDE
+            // La orilla de una calle se deshace piedra a piedra: aguantan las más altas y el ruido decide dónde.
+            clip(i.muro.x + (tex2D(_Ruido, w.xz / 2.3).r - 0.5) * 0.34 + (tex2D(_Ruido, w.zx / 0.41).g - 0.5) * 0.16 + (m.b - 0.5) * 0.24 - 0.42);
+            #endif
             // A un palmo, la misma piedra más pequeña sigue dando grano donde la foto ya no llega.
             half palmo = saturate(1.0 - lejos / 11.0) * _Detalle * (1.0 - _Liso);
             if (palmo > 0.01)
