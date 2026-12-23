@@ -12,7 +12,7 @@ Cada `.scenario` de `game/Assets/StreamingAssets/Scenarios/` aparece solo en el 
 | `offensive_32` | Ofensiva en tres fases |
 | `assault_10` | Asalto: una sola fase |
 | `aren` | Arén, diseño provisional no histórico: río, relieve, cinco sectores y tres puentes. Su planta compartida es `aren_layout.inc` |
-| `aren_real` | El casco de Arén con calles, plantas y relieve medidos, 420 × 270 m. Conquista 32 contra 32. Generado por `tools/escenario_aren_real.py`: no se edita a mano. [Detalle](evidence/aren-real.md) |
+| `aren_real` | El casco de Arén con calles, plantas y relieve medidos, su castillo en ruinas y la ladera, 450 × 370 m. Conquista 32 contra 32. Generado por `tools/escenario_aren_real.py`: no se edita a mano. [Detalle](evidence/aren-real.md) |
 
 ## Plantas compartidas
 

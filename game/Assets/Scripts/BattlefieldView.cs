@@ -500,6 +500,7 @@ namespace Frente.Game
             }
 
             Sky();
+            valle = null;
             if (IsPuebloReal(world))
             {
                 PuebloReal(world);
@@ -679,10 +680,19 @@ namespace Frente.Game
         /// <summary>La distancia de dibujado decide también hasta dónde llega la bruma. Lo llama la cámara.</summary>
         public void ApplyDistance()
         {
-            RenderSettings.fogStartDistance = Prefs.DrawDistance * 0.22f;
-            RenderSettings.fogEndDistance = Prefs.DrawDistance;
+            RenderSettings.fogStartDistance = ViewDistance * 0.22f;
+            RenderSettings.fogEndDistance = ViewDistance;
+            if (skybox != null)
+            {
+                // En un valle medido se ven los montes: el horizonte del cielo se iguala con la bruma.
+                skybox.SetFloat("_AtmosphereThickness", valle != null ? 0.85f : 1.15f);
+                skybox.SetColor("_GroundColor", valle != null ? new Color(0.72f, 0.74f, 0.75f) : new Color(0.46f, 0.44f, 0.41f));
+            }
             if (sun != null) sun.shadows = Prefs.Shadows == 0 ? LightShadows.None : Prefs.Shadows == 1 ? LightShadows.Hard : LightShadows.Soft;
         }
+
+        /// <summary>Hasta dónde se ve: lo elegido en ajustes o más del doble si el mapa trae su valle, que son pocas piezas.</summary>
+        public float ViewDistance { get { return valle != null ? Prefs.DrawDistance * 2.2f : Prefs.DrawDistance; } }
 
         public bool HasSky { get { return skybox != null; } }
 
