@@ -18,6 +18,8 @@ namespace Frente.Core
         /// <summary>Granadas en juego. El bot solo mira las de su bando: los suyos avisan al lanzarlas.</summary>
         public List<Grenade> Grenades = new List<Grenade>();
         public List<FirePatch> Fires = new List<FirePatch>();
+        /// <summary>Los sanitarios bot reaniman en esta partida.</summary>
+        public bool Revival;
 
         public BotView(World world, Squad squad, Soldier[] friends)
         {
@@ -41,6 +43,122 @@ namespace Frente.Core
         public const double MedicCallRange = 25.0;
         /// <summary>Con más salud que esto, el sanitario no deja su puesto por él.</summary>
         public const double WorthTheWalk = 60.0;
+
+        public bool Sweeps = true;
+        private const int SweepTicks = 15 * Simulation.TicksPerSecond;
+        private const int SweepPoints = 3;
+        private const double SweepRadius = 9.0;
+
+        /// <summary>
+        /// Llegó donde creía que había alguien y no está: mira tres puntos alrededor antes de volver a su puesto.
+        /// Los elige por geometría; no sabe dónde se ha metido.
+        /// </summary>
+        private bool Sweep(Soldier me, World world, int seen, int remembered, bool threatened, int tick)
+        {
+            BotMind mind = me.Mind;
+            if (!Sweeps || seen >= 0 || mind.Shaken || me.Suppression >= 0.3)
+            {
+                mind.SweepUntil = 0;
+                return false;
+            }
+            if (tick >= mind.SweepUntil || threatened || remembered >= 0) return false;
+            while (mind.SweepStep < SweepPoints)
+            {
+                double a = me.Id * 2.4 + mind.SweepStep * 2.0 * Math.PI / SweepPoints;
+                double x = Math.Max(2.0, Math.Min(world.Width - 2.0, mind.SweepX + Math.Cos(a) * SweepRadius));
+                double y = Math.Max(2.0, Math.Min(world.Height - 2.0, mind.SweepY + Math.Sin(a) * SweepRadius));
+                // Ver el sitio basta: no hace falta pisarlo.
+                if (Distance(me.X, me.Y, x, y) > 4.0 || !world.LineOfSight(me.X, me.Y, x, y))
+                {
+                    Travel(me, world, x, y, false, tick);
+                    mind.Target = -1;
+                    mind.Reason = "registra los alrededores";
+                    return true;
+                }
+                mind.SweepStep++;
+            }
+            mind.SweepUntil = 0;
+            return false;
+        }
+
+        /// <summary>Hasta dónde va el sanitario a por un caído, y con cuánto margen antes de que sea tarde.</summary>
+        public const double ReviveCallRange = 20.0;
+        private const double MedicPace = 4.4;
+
+        /// <summary>
+        /// El caído de su bando más cercano al que llega a tiempo y que no atiende ya otro sanitario. No mira a los
+        /// adversarios: de los suyos sabe dónde caen, como el jugador por el mapa.
+        /// </summary>
+        private static Soldier DownedMate(Soldier me, BotView view, int tick)
+        {
+            Soldier best = null;
+            double nearest = ReviveCallRange;
+            foreach (Soldier p in view.Friends)
+            {
+                if (p.Alive || p.DownedAt < 0 || p.HasBeenRevived) continue;
+                double d = Distance(me.X, me.Y, p.X, p.Y);
+                bool mine = me.BandageTarget == p.Id || me.Dragging == p.Id;
+                if (!mine && tick + Simulation.ReviveDuration + (int)(d / MedicPace * Simulation.TicksPerSecond) >= p.RespawnTick) continue;
+                if (mine) d = 0.0;
+                if (d > nearest || (d == nearest && best != null) || Attended(me, p, d, view.Friends)) continue;
+                nearest = d;
+                best = p;
+            }
+            return best;
+        }
+
+        /// <summary>Otro sanitario lo atiende ya, o está más cerca y libre. A igual distancia va el de menor número.</summary>
+        private static bool Attended(Soldier me, Soldier patient, double mine, Soldier[] friends)
+        {
+            foreach (Soldier m in friends)
+            {
+                if (m == me || !m.Alive || !m.IsMedic || m.Syringes <= 0) continue;
+                if (m.BandageTarget == patient.Id || m.Dragging == patient.Id) return true;
+                if (m.ControllerId != Soldier.AiController || m.BandageTarget >= 0 || m.Suppression >= 0.3) continue;
+                double d = Distance(m.X, m.Y, patient.X, patient.Y);
+                if (d < mine || (d == mine && m.Id < me.Id)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Acude, saca al caído del descubierto si hay dónde, y lo reanima. False si no hay a quién o es una locura.</summary>
+        private bool Rescue(Soldier me, BotView view, int seen, int threat, bool threatened, int tick)
+        {
+            if (!view.Revival || !me.IsMedic || me.Syringes <= 0 || seen >= 0 || me.Suppression >= 0.45 || me.ReloadUntil != 0) return false;
+            Soldier patient = DownedMate(me, view, tick);
+            if (patient == null) return false;
+            World world = view.World;
+            Knowledge know = me.Knowledge;
+            bool wary = threat >= 0 && tick - know.Tick[threat] < WaryTicks;
+            bool exposed = wary && world.CoverAgainst(patient.X, patient.Y, know.X[threat], know.Y[threat]) == 0
+                && world.LineOfSight(patient.X, patient.Y, know.X[threat], know.Y[threat]);
+            // Con el enemigo reciente mirando al caído no se cruza el descubierto.
+            if (threatened && exposed && me.Dragging != patient.Id) return false;
+            BotMind mind = me.Mind;
+            Intent intent = me.Intent;
+            mind.Target = -1;
+            double d = Distance(me.X, me.Y, patient.X, patient.Y);
+            if (d > 1.5 && me.Dragging != patient.Id)
+            {
+                Travel(me, world, patient.X, patient.Y, true, tick);
+                mind.Reason = "corre a por un caído";
+                return true;
+            }
+            if (exposed && me.BandageTarget != patient.Id && tick - patient.DownedAt < Simulation.DragLimit - Simulation.ReviveDuration - 40
+                && FindCover(me, world, know.X[threat], know.Y[threat], tick)
+                && Distance(me.X, me.Y, world.CellX(mind.CoverCell), world.CellY(mind.CoverCell)) > 0.9)
+            {
+                Travel(me, world, world.CellX(mind.CoverCell), world.CellY(mind.CoverCell), false, tick);
+                intent.Drag = true;
+                mind.Reason = "arrastra a un caído a cubierto";
+                return true;
+            }
+            intent.Crouch = true;
+            intent.Revive = true;
+            LookAt(me, patient.X, patient.Y);
+            mind.Reason = "reanima a un caído";
+            return true;
+        }
 
         /// <summary>El compañero de escuadra más grave que necesita vendaje y está a su alcance.</summary>
         private static Soldier WoundedMate(Soldier me, Squad squad)
@@ -326,7 +444,17 @@ namespace Frente.Core
             if (best != mind.Action)
             {
                 mind.ActionSince = tick;
-                if (mind.Action == BotAction.Investigate) mind.CuriousAfter = tick + CuriousTicks;
+                if (mind.Action == BotAction.Investigate)
+                {
+                    mind.CuriousAfter = tick + CuriousTicks;
+                    if (seen < 0 && remembered < 0 && !squad.Following && !squad.Holding)
+                    {
+                        mind.SweepUntil = tick + SweepTicks;
+                        mind.SweepX = me.X;
+                        mind.SweepY = me.Y;
+                        mind.SweepStep = 0;
+                    }
+                }
                 if (mind.Action == BotAction.TakeCover) mind.CoverAfter = tick + CoverRestTicks;
             }
             mind.Action = best;
@@ -335,6 +463,9 @@ namespace Frente.Core
             Intent intent = me.Intent;
             intent.Stop();
             intent.Crouch = false;
+
+            if (Rescue(me, view, seen, threat, threatened, tick)) return;
+            if (Sweep(me, world, seen, remembered, threatened, tick)) return;
 
             if (best == BotAction.Hold && seen < 0 && !threatened && me.Suppression < 0.25
                 && me.CanBandage && me.ReloadUntil == 0)
@@ -596,6 +727,11 @@ namespace Frente.Core
                 {
                     LookAt(me, know.X[threat], know.Y[threat]);
                 }
+                else if (tick - know.SuspectTick < SuspectLook)
+                {
+                    // Le ha parecido ver u oír algo: mira hacia allí antes de seguir vigilando.
+                    LookAt(me, know.SuspectX, know.SuspectY);
+                }
                 else if (tick >= mind.ScanTick)
                 {
                     Scan(me, squad, world, tick);
@@ -611,6 +747,7 @@ namespace Frente.Core
 
         /// <summary>Entre dos salidas a comprobar una posición, y entre dos cambios de cobertura sin necesidad.</summary>
         public const int CuriousTicks = 300;
+        private const int SuspectLook = 80;
         public const int CoverRestTicks = 80;
 
         /// <summary>Pasos que tarda en disparar a quien acaba de ver.</summary>

@@ -262,6 +262,13 @@ namespace Frente.Core
         public int[] SquadKinds = new int[] { 0, 1, 0, 2, Arsenal.Medic, 0 };
         public int SquadSize = 6;
         public bool FieldKits;
+        /// <summary>Reglas de la IA que se pueden apagar por separado para medir qué aporta cada una.</summary>
+        public bool BotRevival = true;
+        public bool GradualSight = true;
+        public bool AlertLevels = true;
+        public bool Footsteps = true;
+        public bool Counterattack = true;
+        public bool Sweep = true;
         /// <summary>Los refuerzos entran por el sector propio más cercano al frente que esté tranquilo, no por la base.</summary>
         public bool ForwardSpawn;
         public readonly List<int[]> SquadVariants = new List<int[]>();

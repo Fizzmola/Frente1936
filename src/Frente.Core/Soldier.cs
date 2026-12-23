@@ -51,6 +51,8 @@ namespace Frente.Core
         public bool Bandage;
         /// <summary>Sanitario: pinchar la jeringuilla al compañero caído que tiene al lado para reanimarlo.</summary>
         public bool Revive;
+        /// <summary>Arrastrar al compañero caído que tiene al lado: anda despacio y sin disparar.</summary>
+        public bool Drag;
         /// <summary>Cuerpo a tierra: casi no se avanza, pero se ofrece menos blanco y se apunta mejor.</summary>
         public bool Prone;
         /// <summary>Lanzar una granada hacia donde mira, a esta distancia en metros (se limita entre 5 y 30).</summary>
@@ -122,6 +124,7 @@ namespace Frente.Core
                 TargetX = c.Real(TargetX);
                 TargetY = c.Real(TargetY);
             }
+            if (c.FormatVersion >= 22) Drag = c.Flag(Drag);
         }
 
         public void Stop()
@@ -134,6 +137,7 @@ namespace Frente.Core
             Reload = false;
             Bandage = false;
             Revive = false;
+            Drag = false;
             Prone = false;
             Throw = false;
             Rebuild = false;
@@ -199,6 +203,8 @@ namespace Frente.Core
         public bool PendingHead;
         public int MaxBandages { get { return IsMedic ? MedicBandages : BandagesPerLife; } }
         public bool HasBeenRevived;
+        /// <summary>El caído al que arrastra, o -1.</summary>
+        public int Dragging = -1;
         public bool UsedRevival;
         public int AidUntil;
         public int AidCharges;
@@ -410,6 +416,7 @@ namespace Frente.Core
                 BurnFrom = c.Whole(BurnFrom);
             }
             if (c.FormatVersion >= 21) SurrenderUntil = c.Whole(SurrenderUntil);
+            if (c.FormatVersion >= 22) Dragging = c.Whole(Dragging);
             if (c.FormatVersion >= 19)
             {
                 Bandages = c.Whole(Bandages);
@@ -434,6 +441,32 @@ namespace Frente.Core
         public readonly double[] Confidence;
         public readonly bool[] Visible;
         public readonly int[] SeenSince;
+        /// <summary>Cuánto lleva distinguido de cada adversario: al llegar a <see cref="Perception.Recognized"/> lo reconoce.</summary>
+        public readonly double[] Sight;
+        /// <summary>Última alarma (vio, oyó o le avisaron) y última sospecha, con el sitio aproximado de esta.</summary>
+        public int AlarmTick = Quiet;
+        public int SuspectTick = Quiet;
+        public double SuspectX;
+        public double SuspectY;
+        /// <summary>Cuándo dará la voz de alarma y sobre quién; 0 si no tiene nada que avisar.</summary>
+        public int ShoutTick;
+        public int ShoutAbout = -1;
+        private const int Quiet = -100000;
+        /// <summary>Tiempo que duran la alarma y la sospecha.</summary>
+        public const int AlertTicks = 30 * Simulation.TicksPerSecond;
+
+        /// <summary>0 en calma, 1 sospecha, 2 en alarma.</summary>
+        public int Alert(int tick)
+        {
+            return tick - AlarmTick < AlertTicks ? 2 : tick - SuspectTick < AlertTicks ? 1 : 0;
+        }
+
+        public void Suspect(double x, double y, int tick)
+        {
+            SuspectX = x;
+            SuspectY = y;
+            SuspectTick = tick;
+        }
 
         public Knowledge(int population)
         {
@@ -443,6 +476,7 @@ namespace Frente.Core
             Confidence = new double[population];
             Visible = new bool[population];
             SeenSince = new int[population];
+            Sight = new double[population];
             Clear();
         }
 
@@ -454,10 +488,24 @@ namespace Frente.Core
             c.Reals(Confidence);
             c.Flags(Visible);
             c.Wholes(SeenSince);
+            if (c.FormatVersion >= 22)
+            {
+                c.Reals(Sight);
+                AlarmTick = c.Whole(AlarmTick);
+                SuspectTick = c.Whole(SuspectTick);
+                SuspectX = c.Real(SuspectX);
+                SuspectY = c.Real(SuspectY);
+                ShoutTick = c.Whole(ShoutTick);
+                ShoutAbout = c.Whole(ShoutAbout);
+            }
         }
 
         public void Clear()
         {
+            AlarmTick = Quiet;
+            SuspectTick = Quiet;
+            ShoutTick = 0;
+            ShoutAbout = -1;
             for (int i = 0; i < Tick.Length; i++) Forget(i);
         }
 
@@ -466,6 +514,7 @@ namespace Frente.Core
             Tick[id] = -1;
             Confidence[id] = 0.0;
             Visible[id] = false;
+            Sight[id] = 0.0;
         }
 
         public void Learn(int id, double x, double y, int tick, double confidence)
@@ -502,6 +551,11 @@ namespace Frente.Core
         /// <summary>Hasta cuándo no vuelve a salir a comprobar una posición, ni a cambiar de cobertura sin necesidad.</summary>
         public int CuriousAfter;
         public int CoverAfter;
+        /// <summary>Registro de los alrededores tras comprobar un sitio vacío: hasta cuándo, desde dónde y por qué punto va.</summary>
+        public int SweepUntil;
+        public double SweepX;
+        public double SweepY;
+        public int SweepStep;
         /// <summary>Perdió la moral y se retira hasta recuperarla.</summary>
         public bool Shaken;
         /// <summary>Solo para medir: en su última decisión saltó bajo amenaza y si la otra mitad le cubría. No se guarda.</summary>
@@ -541,6 +595,13 @@ namespace Frente.Core
                 CuriousAfter = c.Whole(CuriousAfter);
                 CoverAfter = c.Whole(CoverAfter);
             }
+            if (c.FormatVersion >= 22)
+            {
+                SweepUntil = c.Whole(SweepUntil);
+                SweepX = c.Real(SweepX);
+                SweepY = c.Real(SweepY);
+                SweepStep = c.Whole(SweepStep);
+            }
         }
 
         public void Reset(int tick)
@@ -556,6 +617,8 @@ namespace Frente.Core
             CoverUntil = 0;
             CuriousAfter = 0;
             CoverAfter = 0;
+            SweepUntil = 0;
+            SweepStep = 0;
             ProgressTick = tick;
             ActionSince = tick;
             Shaken = false;

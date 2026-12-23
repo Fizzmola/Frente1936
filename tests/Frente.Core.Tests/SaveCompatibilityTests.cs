@@ -71,6 +71,31 @@ namespace Frente.Core.Tests
             Assert.Equal(twin.Sim.Checksum(), loaded.Sim.Checksum());
         }
 
+        /// <summary>
+        /// Generado con 58e76d9 (formato 21, el anterior a las reglas de rescate y alarma): campo de pruebas,
+        /// semilla 1936, tic 1200. Huella medida con ese mismo commit al guardarlo.
+        /// </summary>
+        private const string Format21Save = "Saves/campo_f21.save";
+        private const long Format21AtSave = 2274639235152195065L;
+
+        [Fact]
+        public void ASaveFrom58e76d9LoadsTheSameStateAndContinuesDeterministically()
+        {
+            string text = File.ReadAllText(Format21Save);
+            Assert.StartsWith("FRENTE-1936-BATALLA 21\n", text);
+            LoadResult loaded = SaveGame.Load(text);
+            Assert.Equal("", loaded.Error);
+            Assert.Equal(1200, loaded.Sim.Tick);
+            Assert.Equal(Format21AtSave, loaded.Sim.Checksum());
+            LoadResult twin = SaveGame.Load(text);
+            for (int t = 0; t < 200; t++)
+            {
+                loaded.Sim.Step();
+                twin.Sim.Step();
+            }
+            Assert.Equal(twin.Sim.Checksum(), loaded.Sim.Checksum());
+        }
+
         [Fact]
         public void AnOldSaveResavedInTheNewFormatStillLoads()
         {

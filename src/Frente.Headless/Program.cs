@@ -11,6 +11,7 @@ namespace Frente.Headless
     ///      Frente.Headless bots archivo.scenario semilla [desde_s] [hasta_s] [bot|todos|ninguno] [cada_s]
     ///      Frente.Headless bots-buscar archivo.scenario semilla_inicial cantidad [top]
     ///      Frente.Headless auditar archivo.scenario|carpeta [--antes revision_git] [--todo]
+    ///      Frente.Headless divergencia archivo.scenario semilla [cada_ticks] [guardar_en_tick] [regla_apagada]
     ///      Frente.Headless bench
     /// </summary>
     public static class Program
@@ -36,6 +37,18 @@ namespace Frente.Headless
             return read;
         }
 
+        /// <summary>FRENTE_SIN=reanimar,vista,alerta,pasos,contraataque,registro apaga reglas de la IA para comparar series.</summary>
+        internal static void Disable(MatchConfig config, string more = "")
+        {
+            string off = (Environment.GetEnvironmentVariable("FRENTE_SIN") ?? "") + "," + more;
+            if (off.Contains("reanimar")) config.BotRevival = false;
+            if (off.Contains("vista")) config.GradualSight = false;
+            if (off.Contains("alerta")) config.AlertLevels = false;
+            if (off.Contains("pasos")) config.Footsteps = false;
+            if (off.Contains("contraataque")) config.Counterattack = false;
+            if (off.Contains("registro")) config.Sweep = false;
+        }
+
         private static int Percent(double part, double total)
         {
             return total <= 0.0 ? 0 : (int)(100.0 * part / total + 0.5);
@@ -56,6 +69,11 @@ namespace Frente.Headless
             if (args.Length > 1 && args[0].Equals("auditar"))
             {
                 Environment.ExitCode = AuditReport.Run(args);
+                return;
+            }
+            if (args.Length > 2 && args[0].Equals("divergencia"))
+            {
+                Environment.ExitCode = DivergenceReport.Run(args);
                 return;
             }
             if (args.Length > 1 && args[0].Equals("stuck"))
@@ -93,7 +111,8 @@ namespace Frente.Headless
             long exposedStreet = 0;
             long allDecisions = 0;
             long changes = 0;
-            long treatments = 0, surrenders = 0;
+            long treatments = 0, surrenders = 0, revivals = 0, shouts = 0;
+            double dragged = 0.0;
             long selfBandages = 0;
             long thrown = 0;
             long grenadeHits = 0;
@@ -126,6 +145,7 @@ namespace Frente.Headless
                     if (perSide > 0) read.Scenario.Resize(perSide);
                     config = read.Scenario.Config;
                     config.Seed = seed;
+                    Disable(config);
                     sim = read.Scenario.Start();
                 }
                 ReplayWriter replay = args.Length > 3 && i == 0 ? new ReplayWriter(sim) : null;
@@ -170,6 +190,9 @@ namespace Frente.Headless
                 changes += m.ActionChanges;
                 surrenders += m.Surrenders;
                 treatments += m.MedicTreatments;
+                revivals += m.BotRevivals;
+                shouts += m.Shouts;
+                dragged += m.DragMetres;
                 selfBandages += m.SelfBandages;
                 thrown += m.GrenadesThrown;
                 grenadeHits += m.GrenadeHits;
@@ -211,6 +234,8 @@ namespace Frente.Headless
             Console.WriteLine("calle (s por bot y minuto): " + (streetDecisions * perMinute).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
                 + " · expuesto en calle: " + (exposedStreet * perMinute).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
             Console.WriteLine("rendiciones por partida: " + (surrenders / (double)Math.Max(1, count)).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
+            Console.WriteLine("rescate por partida: reanimados por bots " + F2(revivals, count) + " · metros de arrastre "
+                + (dragged / Math.Max(1, count)).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " · voces de alarma " + F2(shouts, count));
             Console.WriteLine("vendajes por partida: de sanitario a otro " + (treatments / (double)Math.Max(1, count)).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)
                 + " · propios " + (selfBandages / (double)Math.Max(1, count)).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
             Console.WriteLine("granadas por partida: " + (thrown / (double)Math.Max(1, count)).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)

@@ -12,6 +12,27 @@ namespace Frente.Core
         public const double ViewCosine = 0.35;
         private const int ForgetTicks = 500;
 
+        /// <summary>Lo que hay que distinguir a alguien para reconocerlo. Con 0,8 se tarda de media lo mismo que antes.</summary>
+        public const double Recognized = 0.8;
+        private const double SuspectAt = 0.35;
+        private const double SightLoss = 0.1;
+        /// <summary>Retraso al sorprender a quien estaba en calma o solo sospechaba.</summary>
+        public const int CalmSurprise = 30;
+        public const int SuspectSurprise = 12;
+        /// <summary>El aviso tarda un segundo y se oye a esta distancia; la mitad si hay un muro en medio.</summary>
+        public const int ShoutDelay = Simulation.TicksPerSecond;
+        public const double ShoutRange = 50.0;
+        /// <summary>A qué distancia se oye correr, andar, ir agachado y arrastrarse.</summary>
+        public const double RunNoise = 28.0;
+        public const double WalkNoise = 12.0;
+        public const double CrouchNoise = 5.0;
+        public const double ProneNoise = 3.0;
+
+        public bool Gradual = true;
+        public bool Alerts = true;
+        /// <summary>Avisos dados desde el último paso, para contarlos y que se oigan.</summary>
+        public readonly System.Collections.Generic.List<Soldier> Shouts = new System.Collections.Generic.List<Soldier>();
+
         private readonly World world;
         private readonly Rng rng;
 
@@ -24,14 +45,18 @@ namespace Frente.Core
         public void Observe(Soldier observer, Soldier[] soldiers, int tick)
         {
             Knowledge k = observer.Knowledge;
+            if (k.ShoutTick > 0 && tick >= k.ShoutTick) Shout(observer, soldiers, tick);
             foreach (Soldier enemy in soldiers)
             {
                 if (enemy.Side == observer.Side) continue;
                 int id = enemy.Id;
-                bool sees = enemy.Alive && !enemy.Surrendered && CanSee(observer, enemy, tick) && (k.Visible[id] || Notices(observer, enemy, tick));
+                bool inSight = enemy.Alive && !enemy.Surrendered && CanSee(observer, enemy, tick);
+                bool sees = inSight && (k.Visible[id] || (Gradual ? Recognizes(observer, enemy, tick) : Notices(observer, enemy, tick)));
+                if (!inSight) k.Sight[id] = Math.Max(0.0, k.Sight[id] - SightLoss);
                 if (sees)
                 {
-                    if (!k.Visible[id]) k.SeenSince[id] = tick;
+                    if (!k.Visible[id]) k.SeenSince[id] = tick + Surprise(k, id, tick);
+                    k.AlarmTick = tick;
                     k.Visible[id] = true;
                     k.Learn(id, enemy.X, enemy.Y, tick, 1.0);
                     continue;
@@ -72,7 +97,94 @@ namespace Frente.Core
             return true;
         }
 
+        /// <summary>Con la alarma dada no hay sorpresa. En calma se tarda en reaccionar y, un segundo después, se avisa.</summary>
+        private int Surprise(Knowledge k, int id, int tick)
+        {
+            if (!Alerts) return 0;
+            int alert = k.Alert(tick);
+            if (alert == 2) return 0;
+            k.ShoutTick = tick + ShoutDelay;
+            k.ShoutAbout = id;
+            return alert == 1 ? SuspectSurprise : CalmSurprise;
+        }
+
+        /// <summary>La voz de alarma: los compañeros que la oyen dejan de estar en calma y saben más o menos dónde.</summary>
+        private void Shout(Soldier from, Soldier[] soldiers, int tick)
+        {
+            Knowledge a = from.Knowledge;
+            int id = a.ShoutAbout;
+            a.ShoutTick = 0;
+            a.ShoutAbout = -1;
+            if (id < 0 || a.Tick[id] < 0) return;
+            Shouts.Add(from);
+            foreach (Soldier s in soldiers)
+            {
+                if (s == from || s.Side != from.Side || !s.Alive || s.Surrendered) continue;
+                double dx = s.X - from.X;
+                double dy = s.Y - from.Y;
+                double d = Math.Sqrt(dx * dx + dy * dy);
+                if (d > ShoutRange || (d > ShoutRange / 2.0 && !world.LineOfSight(s.X, s.Y, from.X, from.Y))) continue;
+                Knowledge b = s.Knowledge;
+                b.AlarmTick = tick;
+                double error = 2.0 + d * 0.1;
+                double x = a.X[id] + rng.NextCentered() * error;
+                double y = a.Y[id] + rng.NextCentered() * error;
+                if (b.Tick[id] < 0) b.Learn(id, x, y, tick, 0.4);
+            }
+        }
+
+        /// <summary>
+        /// Distinguir lleva tiempo: cada mirada suma según distancia, postura, movimiento y experiencia de quien mira,
+        /// y al perderlo de vista se va olvidando. A medio camino solo sospecha y mira hacia allí.
+        /// </summary>
+        private bool Recognizes(Soldier observer, Soldier enemy, int tick)
+        {
+            Knowledge k = observer.Knowledge;
+            int id = enemy.Id;
+            double before = k.Sight[id];
+            double gain = Clarity(observer, enemy, tick) * (0.75 + 0.5 * observer.Experience) * (0.6 + 0.8 * rng.NextDouble());
+            k.Sight[id] = Math.Min(1.0, before + gain);
+            if (k.Sight[id] >= Recognized) return true;
+            if (before < SuspectAt && k.Sight[id] >= SuspectAt)
+                k.Suspect(enemy.X + rng.NextCentered() * 6.0, enemy.Y + rng.NextCentered() * 6.0, tick);
+            return false;
+        }
+
+        /// <summary>
+        /// Correr se oye; agacharse casi no. Solo da un sitio aproximado, con la mitad de alcance tras un muro o si a
+        /// quien escucha le están disparando. Los disparos van aparte, en <see cref="Hear"/>.
+        /// </summary>
+        public void Footsteps(Soldier[] soldiers, int tick)
+        {
+            foreach (Soldier walker in soldiers)
+            {
+                if (!walker.Alive || walker.Riding >= 0 || walker.Surrendered || walker.Speed < 0.5) continue;
+                double noise = walker.Prone ? ProneNoise : walker.Crouched ? CrouchNoise : walker.Speed > 3.5 ? RunNoise : WalkNoise;
+                foreach (Soldier s in soldiers)
+                {
+                    if (s.Side == walker.Side || !s.Alive || s.Surrendered) continue;
+                    double dx = walker.X - s.X;
+                    double dy = walker.Y - s.Y;
+                    if (dx * dx + dy * dy > noise * noise) continue;
+                    Knowledge k = s.Knowledge;
+                    if (k.Visible[walker.Id] || (k.Tick[walker.Id] >= 0 && k.Confidence[walker.Id] > 0.3)) continue;
+                    double d = Math.Sqrt(dx * dx + dy * dy);
+                    if (d > noise / 2.0 && (s.Suppression > 0.2 || !world.LineOfSight(s.X, s.Y, walker.X, walker.Y))) continue;
+                    double error = 1.5 + d * 0.15;
+                    double x = walker.X + rng.NextCentered() * error;
+                    double y = walker.Y + rng.NextCentered() * error;
+                    k.Learn(walker.Id, x, y, tick, 0.3);
+                    k.Suspect(x, y, tick);
+                }
+            }
+        }
+
         private bool Notices(Soldier observer, Soldier enemy, int tick)
+        {
+            return rng.NextDouble() < Clarity(observer, enemy, tick);
+        }
+
+        private static double Clarity(Soldier observer, Soldier enemy, int tick)
         {
             double dx = enemy.X - observer.X;
             double dy = enemy.Y - observer.Y;
@@ -81,7 +193,7 @@ namespace Frente.Core
             if (enemy.Prone) chance *= 0.5;
             if (enemy.Speed > 2.0) chance *= 1.3;
             if (tick - enemy.LastShotTick < 20) chance *= 2.0;
-            return rng.NextDouble() < chance;
+            return chance;
         }
 
         /// <summary>Un disparo se oye, pero solo da una posición aproximada.</summary>
@@ -95,6 +207,7 @@ namespace Frente.Core
                 double d = Math.Sqrt(dx * dx + dy * dy);
                 if (d > 120.0) continue;
                 Knowledge k = s.Knowledge;
+                k.AlarmTick = tick;
                 if (k.Tick[shooter.Id] >= 0 && k.Confidence[shooter.Id] > 0.4) continue;
                 double error = 3.0 + d * 0.12;
                 double hx = shooter.X + rng.NextCentered() * error;
@@ -129,6 +242,7 @@ namespace Frente.Core
                         if (a.Tick[e] < 0 || a.Confidence[e] < 0.5 || tick - a.Tick[e] > 60) continue;
                         if (b.Visible[e] || b.Tick[e] >= a.Tick[e] - 20) continue;
                         b.Learn(e, a.X[e], a.Y[e], a.Tick[e], a.Confidence[e] * 0.85);
+                        b.AlarmTick = tick;
                     }
                 }
             }

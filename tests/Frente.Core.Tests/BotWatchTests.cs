@@ -62,6 +62,8 @@ namespace Frente.Core.Tests
             {
                 BotWatch.Track t = watch.Of(s.Id);
                 if (t.Changes == 0) continue;
+                // Si cae en el mismo paso en que cambia, el observador ya no lo anota.
+                if (!s.Alive) continue;
                 changed++;
                 Assert.Equal(s.Mind.Action, t.Action);
                 Assert.Contains("último cambio: " + BotWatch.ActionNames[(int)t.FromAction], watch.Describe(s));

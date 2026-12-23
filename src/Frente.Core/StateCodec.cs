@@ -14,8 +14,9 @@ namespace Frente.Core
         /// el escenario y no se admiten datos sobrantes tras el estado; el estado no cambia.
         /// 20: carril de avance de la IA, armas de apoyo desplegables, proyectiles de mortero y fuego.
         /// 21: rendición y pausas de la IA entre coberturas y entre comprobaciones.
+        /// 22: detección gradual, sospecha y alarma de cada soldado, y arrastre de heridos.
         /// </summary>
-        public const int Version = 21;
+        public const int Version = 22;
         /// <summary>La más antigua que se sigue cargando.</summary>
         public const int OldestVersion = 3;
         public readonly int FormatVersion;

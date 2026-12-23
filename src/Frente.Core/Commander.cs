@@ -37,6 +37,49 @@ namespace Frente.Core
         /// <summary>Le toca atacar por reglamento: no le basta con conservar lo que tiene.</summary>
         private bool attacker;
 
+        /// <summary>Sectores que ha perdido y cuándo, para recuperarlos si compensa.</summary>
+        private readonly bool[] held;
+        private readonly int[] lostTick;
+        public bool Counterattacks = true;
+        /// <summary>Veces que ha mandado recuperar un sector recién perdido.</summary>
+        public int Counters { get; private set; }
+        /// <summary>Se espera a que pare el golpe; pasado el plazo, el enemigo ya se ha asentado.</summary>
+        private const int CounterCalm = 10 * Simulation.TicksPerSecond;
+        private const int CounterWindow = 60 * Simulation.TicksPerSecond;
+        private const double CounterReach = 90.0;
+
+        private void WatchLosses(int tick)
+        {
+            for (int i = 0; i < held.Length; i++)
+            {
+                bool mine = world.Sectors[i].Active && world.Sectors[i].Owner == Side;
+                if (held[i] && !mine && world.Sectors[i].Active) lostTick[i] = tick;
+                if (mine) lostTick[i] = -1;
+                held[i] = mine;
+            }
+        }
+
+        /// <summary>
+        /// Merece un contraataque: perdido hace poco, ya sin sorpresa, y con los suyos cercanos en ventaja de tres a dos
+        /// sobre los adversarios de los que le han informado. No cuenta a los que nadie ha visto.
+        /// </summary>
+        private bool WorthRetaking(int index, int tick)
+        {
+            if (!Counterattacks || lostTick[index] < 0) return false;
+            int since = tick - lostTick[index];
+            if (since < CounterCalm || since > CounterWindow) return false;
+            Sector s = world.Sectors[index];
+            int near = 0;
+            foreach (Squad q in Squads)
+            {
+                if (tick < q.PlayerUntil || q.Regrouping) continue;
+                double dx = q.CenterX - s.X;
+                double dy = q.CenterY - s.Y;
+                if (dx * dx + dy * dy < CounterReach * CounterReach) near += q.AliveCount;
+            }
+            return near >= 4 && near * 2 >= KnownNear(s.X, s.Y, 40.0) * 3;
+        }
+
         public void SetAttacker()
         {
             attacker = true;
@@ -51,6 +94,9 @@ namespace Frente.Core
             Squads = squads;
             foreach (Squad q in squads) q.Allies = squads;
             failures = new int[world.Sectors.Length];
+            held = new bool[world.Sectors.Length];
+            lostTick = new int[world.Sectors.Length];
+            for (int i = 0; i < lostTick.Length; i++) lostTick[i] = -1;
             contactX = new double[population];
             contactY = new double[population];
             contactTick = new int[population];
@@ -77,11 +123,17 @@ namespace Frente.Core
             pressing = c.Flag(pressing);
             planTick = c.Whole(planTick);
             planOwned = c.Whole(planOwned);
+            if (c.FormatVersion >= 22)
+            {
+                c.Flags(held);
+                c.Wholes(lostTick);
+            }
         }
 
         public void Plan(int tick)
         {
             CollectReports(tick);
+            WatchLosses(tick);
             int mine = 0;
             int theirs = 0;
             foreach (Sector s in world.Sectors)
@@ -139,11 +191,13 @@ namespace Frente.Core
                 }
             }
             // El valor de cada pareja no cambia durante el reparto; solo lo que ya se ha asignado.
+            bool[] retake = new bool[world.Sectors.Length];
+            for (int i = 0; i < retake.Length; i++) retake[i] = WorthRetaking(i, tick);
             double[] values = new double[Squads.Length * world.Sectors.Length];
             for (int k = 0; k < Squads.Length; k++)
             {
                 if (placed[k] || Squads[k].AliveCount == 0) continue;
-                for (int i = 0; i < world.Sectors.Length; i++) values[k * world.Sectors.Length + i] = Value(Squads[k], i, tick);
+                for (int i = 0; i < world.Sectors.Length; i++) values[k * world.Sectors.Length + i] = Value(Squads[k], i, tick) + (retake[i] ? 0.3 : 0.0);
             }
             // Se asigna siempre la pareja escuadra-sector más conveniente, para que no se crucen.
             for (int round = 0; round < Squads.Length; round++)
@@ -173,6 +227,7 @@ namespace Frente.Core
                 placed[bestSquad] = true;
                 assigned[bestSector]++;
                 Squad chosen = Squads[bestSquad];
+                if (bestSector != chosen.SectorIndex && retake[bestSector]) Counters++;
                 if (bestSector != chosen.SectorIndex) chosen.Order(world, bestSector, tick, ThreatX(bestSector), ThreatY(bestSector));
             }
         }

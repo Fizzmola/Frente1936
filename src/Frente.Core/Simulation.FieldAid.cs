@@ -13,7 +13,7 @@ namespace Frente.Core
         private bool CanRevive(Soldier medic, Soldier patient)
         {
             return FieldKits && medic.IsMedic && medic.Alive && medic.Riding < 0 && medic.Syringes > 0
-                && medic.ControllerId != Soldier.AiController && patient.Side == medic.Side
+                && (BotRevival || medic.ControllerId != Soldier.AiController) && patient.Side == medic.Side
                 && !patient.Alive && !patient.HasBeenRevived && patient.DownedAt >= 0 && Tick < patient.RespawnTick
                 && DistanceSquared(medic.X, medic.Y, patient.X, patient.Y) <= 1.8 * 1.8
                 && !Collides(patient.X, patient.Y) && World.LineOfSight(medic.X, medic.Y, patient.X, patient.Y);
@@ -21,10 +21,19 @@ namespace Frente.Core
 
         public Soldier RevivalPatient(Soldier medic)
         {
-            if (!FieldKits || !medic.IsMedic || medic.Syringes <= 0 || medic.ControllerId == Soldier.AiController) return null;
+            if (!FieldKits || !medic.IsMedic || medic.Syringes <= 0) return null;
+            Soldier best = null;
+            double nearest = double.MaxValue;
             foreach (Soldier candidate in Soldiers)
-                if (CanRevive(medic, candidate)) return candidate;
-            return null;
+            {
+                double d = DistanceSquared(medic.X, medic.Y, candidate.X, candidate.Y);
+                // El que ya estaba atendiendo tiene preferencia: no se empieza de cero por un paso.
+                if (candidate.Id == medic.BandageTarget) d = -1.0;
+                if (d >= nearest || !CanRevive(medic, candidate)) continue;
+                nearest = d;
+                best = candidate;
+            }
+            return best;
         }
 
         private void FinishRevival(Soldier medic, Soldier patient)
@@ -35,6 +44,7 @@ namespace Frente.Core
             medic.Syringes--;
             medic.UsedRevival = true;
             patient.HasBeenRevived = true;
+            if (medic.ControllerId == Soldier.AiController) Metrics.BotRevivals++;
             patient.DownedAt = -1;
             patient.Alive = true;
             patient.Health = 45.0;

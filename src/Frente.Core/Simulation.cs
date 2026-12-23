@@ -53,6 +53,8 @@ namespace Frente.Core
         public const int FlameShot = 28;
         /// <summary>A se ha entregado y queda fuera de combate.</summary>
         public const int Surrendered = 29;
+        /// <summary>A: quien da la voz de alarma al sorprender a un adversario.</summary>
+        public const int Alarm = 30;
 
         public readonly int Tick;
         public readonly int Type;
@@ -114,6 +116,10 @@ namespace Frente.Core
         /// <summary>F03-013: vendajes completados a otro compañero por un sanitario, y a uno mismo.</summary>
         public int MedicTreatments;
         public int SelfBandages;
+        /// <summary>Caídos reanimados por un bot, voces de alarma y metros de arrastre.</summary>
+        public int BotRevivals;
+        public int Shouts;
+        public double DragMetres;
         public int Surrenders;
         /// <summary>F03-019: barricadas rotas y decisiones de bots tomadas en el hueco de una rota.</summary>
         public int BarricadesBroken;
@@ -229,7 +235,12 @@ namespace Frente.Core
             rng = new Rng(config.Seed);
             arsenal = config.Arsenal;
             perception = new Perception(world, rng);
+            perception.Gradual = config.GradualSight;
+            perception.Alerts = config.AlertLevels;
+            footsteps = config.Footsteps;
+            BotRevival = config.BotRevival;
             brain = new BotBrain(world);
+            brain.Sweeps = config.Sweep;
             Reinforcements = new int[] { config.Reinforcements0, config.Reinforcements1 };
             int population = config.Size0 + config.Size1;
             Soldiers = new Soldier[population];
@@ -241,6 +252,7 @@ namespace Frente.Core
                 CreateSide(config, 0, 0, config.Size0, 0, squads0, population),
                 CreateSide(config, 1, config.Size0, config.Size1, squads0, squads1, population)
             };
+            foreach (Commander c in commanders) c.Counterattacks = config.Counterattack;
             lossTick = new int[world.Sectors.Length];
             lossSide = new int[world.Sectors.Length];
             for (int i = 0; i < lossTick.Length; i++) lossTick[i] = -1;
@@ -292,6 +304,7 @@ namespace Frente.Core
                 views[firstSquad + q] = new BotView(World, own[q], friends);
                 views[firstSquad + q].Grenades = Grenades;
                 views[firstSquad + q].Fires = Fires;
+                views[firstSquad + q].Revival = FieldKits && BotRevival;
             }
             return new Commander(World, side, own, population);
         }
@@ -299,6 +312,12 @@ namespace Frente.Core
         private int ViewIndex(Soldier s)
         {
             return s.Side == 0 ? s.SquadIndex : commanders[0].Squads.Length + s.SquadIndex;
+        }
+
+        /// <summary>Contraataques ordenados por un mando desde el principio o desde que se cargó la partida.</summary>
+        public int Counters(int side)
+        {
+            return commanders[side].Counters;
         }
 
         // ---- control -------------------------------------------------------
@@ -397,6 +416,7 @@ namespace Frente.Core
             s.Intent.Reload = wanted.Reload;
             s.Intent.Bandage = wanted.Bandage;
             s.Intent.Revive = wanted.Revive;
+            s.Intent.Drag = wanted.Drag;
             s.Intent.Rebuild = wanted.Rebuild;
             s.Intent.Use = s.Intent.Use || wanted.Use;
             s.Intent.SwitchWeapon = s.Intent.SwitchWeapon || wanted.SwitchWeapon;
@@ -554,6 +574,13 @@ namespace Frente.Core
                 Squads[i].Update(World, Tick);
                 Cohesion(Squads[i]);
             }
+            if (footsteps && Tick % 10 == 0) perception.Footsteps(Soldiers, Tick);
+            foreach (Soldier s in perception.Shouts)
+            {
+                Metrics.Shouts++;
+                Events.Add(new GameEvent(Tick, GameEvent.Alarm, s.Id, -1, s.X, s.Y));
+            }
+            perception.Shouts.Clear();
             SniperCallouts();
             if (replan || Tick % 100 == 0)
             {
@@ -795,7 +822,13 @@ namespace Frente.Core
                     limit = 0.7;
                 }
             }
-            bool aiming = intent.Aim && !running && s.ReloadUntil == 0;
+            bool dragging = UpdateDrag(s);
+            if (dragging)
+            {
+                running = false;
+                limit = Math.Min(limit, DragSpeed);
+            }
+            bool aiming = intent.Aim && !running && !dragging && s.ReloadUntil == 0;
             if (aiming) limit = Math.Min(limit, 1.4);
             double startX = s.X;
             double startY = s.Y;
@@ -823,6 +856,7 @@ namespace Frente.Core
             }
             double mx = s.X - startX;
             double my = s.Y - startY;
+            if (dragging) Pull(s);
             s.Speed = Math.Sqrt(mx * mx + my * my) * TicksPerSecond;
             bool ran = running && s.Speed > 3.5;
             s.Fatigue = Math.Max(0.0, Math.Min(1.0, s.Fatigue + (ran ? 0.0022 : s.Speed > 0.5 ? -0.0016 : -0.005)));
@@ -865,7 +899,7 @@ namespace Frente.Core
             {
                 s.BandageProgress = 0;
                 s.BandageTarget = -1;
-                HandleWeapon(s, aiming);
+                if (!dragging) HandleWeapon(s, aiming);
             }
         }
 
@@ -1547,6 +1581,7 @@ namespace Frente.Core
             Undeploy(victim);
             victim.BurnUntil = 0;
             victim.Speed = 0.0;
+            victim.Dragging = -1;
             // Una baja propia (granada) no cuenta como baja enemiga.
             bool enemy = shooter.Side != victim.Side;
             if (enemy) shooter.Kills++;
@@ -1705,7 +1740,10 @@ namespace Frente.Core
             s.LastThrowTick = -1000;
             s.ReloadUntil = 0;
             s.Steady = 0.0;
+            s.Dragging = -1;
             s.Knowledge.Clear();
+            // Quien entra de refuerzo sabe que hay una batalla: solo está en calma quien abre la partida.
+            if (Tick > 0) s.Knowledge.AlarmTick = Tick;
             s.Mind.Reset(Tick);
             s.Intent.Stop();
         }
