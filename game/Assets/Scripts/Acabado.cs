@@ -8,6 +8,9 @@ namespace Frente.Game
         private static Material material;
         private Camera cam;
 
+        /// <summary>0, el acabado común; 1, el de cine de Arén: más contraste, menos color, sombra fría, luz cálida y más nitidez.</summary>
+        public static float Cine;
+
         public static void Poner(Camera camera)
         {
             if (camera == null || camera.GetComponent<Acabado>() != null) return;
@@ -48,6 +51,7 @@ namespace Frente.Game
                 material.SetTexture("_Contacto", shade);
             }
             material.SetFloat("_ConContacto", contact ? 1f : 0f);
+            material.SetFloat("_Cine", Cine);
 
             const int steps = 4;
             RenderTexture glow = RenderTexture.GetTemporary(w / 2, h / 2, 0, RenderTextureFormat.DefaultHDR);

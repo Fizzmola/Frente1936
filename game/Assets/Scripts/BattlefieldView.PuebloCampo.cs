@@ -603,7 +603,12 @@ namespace Frente.Game
             casasCerca.Clear();
             surcosCerca.Clear();
             foreach (Planta p in world.Plantas) if (p.X1 >= x0 && p.X0 <= x1 && p.Y1 >= y0 && p.Y0 <= y1) casasCerca.Add(p);
-            foreach (Mueble m in world.Muebles) if (m.Kind == "surcos" && m.X > x0 - 2f && m.X < x1 + 2f && m.Y > y0 - 2f && m.Y < y1 + 2f) surcosCerca.Add(m);
+            foreach (Mueble m in world.Muebles) 
+            {
+                if (m.Kind != "surcos" && !m.Crop) continue;
+                double far = m.Crop ? (m.Width + m.Depth) / 2.0 : 2.0;
+                if (m.X > x0 - far && m.X < x1 + far && m.Y > y0 - far && m.Y < y1 + far) surcosCerca.Add(m);
+            }
             Cuadro result = new Cuadro();
             bool any = false;
             for (int n = 0; n < 420; n++)

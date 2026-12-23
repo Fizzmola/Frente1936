@@ -2,7 +2,7 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
-- **Arén: calidad gráfica y rendimiento (23-12-2026). EN CURSO (WIP)** en `task/aren-calidad-rendimiento` (sobre `bbb81f7`). Hechos soldados, vegetación en menos llamadas, picos de rutas, aspecto, ajustes y banco de medidas; falta compilar y medir en Unity. **No integrar en `develop` ni `main`.** [Encargo, mediciones, lo pendiente y por dónde seguir](evidence/aren-calidad-rendimiento.md)
+- **Arén: calidad gráfica y rendimiento (23-12-2026). EN CURSO (WIP)** en `task/aren-calidad-rendimiento` (sobre `bbb81f7`). Hechos soldados, vegetación en menos llamadas, picos de rutas, aspecto, ajustes, banco de medidas y parte baja con cultivos y campamentos inventados; falta compilar y medir en Unity. **No integrar en `develop` ni `main`.** [Encargo, mediciones, lo pendiente y por dónde seguir](evidence/aren-calidad-rendimiento.md)
 
 - **Bloque 4, primera parte, y cierre del bloque 3 (23-12-2026). CANDIDATA para jugar** en `task/mapas-bloque3-calidad`: territorio con más peso en Conquista, rutas repartidas sin tirones en Arén, soldados por bando, interiores, polvo y sonidos. 261 pruebas dirigidas. **Falta compilar, ver y oír en Unity.** Siguiente: que el usuario elija ampliaciones. [Detalle y orden propuesto](evidence/bloque4-equilibrio-rendimiento.md)
 

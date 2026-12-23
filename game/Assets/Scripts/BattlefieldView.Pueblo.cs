@@ -152,6 +152,34 @@ namespace Frente.Game
                 foreach (int k in new[] { 0, 1, 2, 0, 2, 3 }) t.T.Add(n + k);
             }
 
+            /// <summary>Tarjeta de mies: usa la hierba seca de la lámina, con el pie en 'foot'.</summary>
+            public void Espigas(Vector3 foot, Vector3 half, Vector3 up, int column, Color low, Color high)
+            {
+                long key = Key(15, foot);
+                Trozo t;
+                if (!Trozos.TryGetValue(key, out t)) Trozos[key] = t = new Trozo();
+                int n = t.V.Count;
+                low.a = 0f;
+                high.a = 1f;
+                for (int k = 0; k < 4; k++)
+                {
+                    float x = k == 0 || k == 3 ? -1f : 1f, y = k < 2 ? 0f : 1f;
+                    t.V.Add(foot + half * x + up * y);
+                    t.N.Add(Vector3.up);
+                    t.G.Add(new Vector4(1f, 0f, 0f, 1f));
+                    t.Uv.Add(new Vector2((column + 0.5f + x * 0.49f) * 0.25f, 0.008f + y * 0.3f));
+                    t.M.Add(new Vector2(9f, 9f));
+                    t.C.Add(y > 0f ? high : low);
+                }
+                foreach (int k in new[] { 0, 1, 2, 0, 2, 3 }) t.T.Add(n + k);
+            }
+
+            /// <summary>Cambia el color de cada punto del último triángulo.</summary>
+            public void Retinta(System.Func<Vector3, Color, Color> tone)
+            {
+                for (int i = ultimo.V.Count - 3; i < ultimo.V.Count; i++) ultimo.C[i] = tone(ultimo.V[i], ultimo.C[i]);
+            }
+
             private bool lastTurned;
 
             /// <summary>Tubo entre dos puntos cualesquiera, o media caña si 'half' da hacia dónde mira el lomo.</summary>
@@ -283,7 +311,7 @@ namespace Frente.Game
             foreach (Mueble m in world.Muebles)
             {
                 // Lo de dentro de las casas no se distingue de lejos: va con lo menudo.
-                obra.Fino = world.Covered(m.X, m.Y);
+                obra.Fino = world.Covered(m.X, m.Y) || m.Kind == "escombros" || m.Kind == "espantajo";
                 PuebloMueble(world, m);
                 obra.Fino = false;
             }
@@ -345,13 +373,16 @@ namespace Frente.Game
             foreach (Material m in new[] { hojasInstancia, hierbaInstancia, troncoInstancia, campoMaterial })
                 if (m != null) m.SetFloat("_Aren", arenTono);
             if (skybox != null) skybox.SetFloat("_Aren", arenTono);
+            Acabado.Cine = arenTono;
             if (!aren) return;
-            sun.color = new Color(1f, 0.92f, 0.79f);
-            sun.intensity = 1.08f;
-            RenderSettings.ambientSkyColor = new Color(0.57f, 0.62f, 0.71f);
-            RenderSettings.ambientEquatorColor = new Color(0.57f, 0.555f, 0.53f);
-            RenderSettings.ambientGroundColor = new Color(0.41f, 0.365f, 0.305f);
-            RenderSettings.fogColor = new Color(0.735f, 0.765f, 0.785f);
+            // Sol más bajo y dorado contra una sombra fría: es lo que da volumen a las calles.
+            sun.transform.rotation = Quaternion.Euler(29f, -42f, 0f);
+            sun.color = new Color(1f, 0.905f, 0.77f);
+            sun.intensity = 1.2f;
+            RenderSettings.ambientSkyColor = new Color(0.61f, 0.66f, 0.75f);
+            RenderSettings.ambientEquatorColor = new Color(0.68f, 0.67f, 0.655f);
+            RenderSettings.ambientGroundColor = new Color(0.37f, 0.33f, 0.28f);
+            RenderSettings.fogColor = new Color(0.72f, 0.735f, 0.74f);
         }
 
         private static Vector3Int Punto(Vector3 v) { return new Vector3Int(Mathf.RoundToInt(v.x * 20f), Mathf.RoundToInt(v.y * 20f), Mathf.RoundToInt(v.z * 20f)); }
@@ -483,6 +514,15 @@ namespace Frente.Game
                     }
                 }
                 float lift = 0.03f + 0.015f * kind;
+                // La orilla se ensucia de tierra poco a poco, en vez de acabar en un corte limpio.
+                System.Func<Vector3, Color, Color> shore = (v, color) =>
+                {
+                    float px = Mathf.Clamp(v.x, 0f, w - 0.001f), py = Mathf.Clamp(h - v.z, 0f, h - 0.001f);
+                    int cx = (int)px, cy = (int)py, c = cy * (w + 1) + cx;
+                    float f = Mathf.Lerp(Mathf.Lerp(field[c], field[c + 1], px - cx), Mathf.Lerp(field[c + w + 1], field[c + w + 2], px - cx), py - cy);
+                    float clean = Mathf.Clamp01((f - 0.45f) / 0.5f + (Mathf.PerlinNoise(v.x * 0.9f, v.z * 0.9f) - 0.5f) * 0.9f);
+                    return Color.Lerp(new Color(color.r * 0.66f, color.g * 0.53f, color.b * 0.39f, color.a), color, clean);
+                };
                 for (int y = 0; y < h; y++)
                     for (int x = 0; x < w; x++)
                     {
@@ -502,7 +542,11 @@ namespace Frente.Game
                         }
                         float worn = 0.84f + 0.3f * Mathf.PerlinNoise(x * 0.21f + 40f, y * 0.21f);
                         Color tone = kind == 1 ? Shade(new Color(1.18f, 1.18f, 1.2f), worn) : kind == 2 ? Shade(new Color(0.94f, 0.9f, 0.84f), worn) : Shade(new Color(1.2f, 1.2f, 1.22f), 0.94f + (worn - 0.84f) * 0.3f);
-                        for (int k = 1; k + 1 < polygon.Count; k++) obra.Tri(kind == 1 ? 9 : kind == 2 ? 10 : 12, polygon[0], polygon[k], polygon[k + 1], Vector3.up, tone);
+                        for (int k = 1; k + 1 < polygon.Count; k++)
+                        {
+                            obra.Tri(kind == 1 ? 9 : kind == 2 ? 10 : 12, polygon[0], polygon[k], polygon[k + 1], Vector3.up, tone);
+                            if (arenTono > 0f) obra.Retinta(shore);
+                        }
                     }
             }
         }
@@ -622,7 +666,7 @@ namespace Frente.Game
         private static bool EnSurcos(List<Mueble> near, float x, float y)
         {
             foreach (Mueble m in near)
-                if (Mathf.Abs(x - (float)m.X) < 1.6f && Mathf.Abs(y - (float)m.Y) < 1.6f) return true;
+                if (m.Crop ? EnCultivo(m, x, y) : Mathf.Abs(x - (float)m.X) < 1.6f && Mathf.Abs(y - (float)m.Y) < 1.6f) return true;
             return false;
         }
 
@@ -1824,6 +1868,7 @@ namespace Frente.Game
             Vector3 u = new Vector3(Mathf.Cos(a), 0f, -Mathf.Sin(a)), v = new Vector3(-Mathf.Sin(a), 0f, -Mathf.Cos(a)), c = obra.P(m.X, m.Y, 0f);
             Color plain = Color.white, dark = new Color(0.7f, 0.62f, 0.55f);
             System.Action<int, float, float, float, float, float, float, Color> box = (s, x, y, bw, bd, from, to, color) => obra.Box(s, c + u * x + v * y, u, v, bw, bd, g + from, g + to, color);
+            if (PuebloBajo(world, m, c, u, v, w, d, g)) return;
             switch (m.Kind)
             {
                 case "mesa":

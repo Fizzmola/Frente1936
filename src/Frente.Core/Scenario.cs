@@ -636,7 +636,8 @@ namespace Frente.Core
             if (order.Equals("mueble"))
             {
                 if (w.Length != 7 || !Numbers(w, 2, 5) || Array.IndexOf(Mueble.Kinds, w[1]) < 0) return "se esperaba: mueble " + string.Join("|", Mueble.Kinds) + " x y ancho fondo giro";
-                if (At(w, 4) < 0.2 || At(w, 5) < 0.2 || At(w, 4) > 8 || At(w, 5) > 8) return "medidas de mueble imposibles";
+                double most = Array.IndexOf(Mueble.Crops, w[1]) >= 0 ? 90 : 8;
+                if (At(w, 4) < 0.2 || At(w, 5) < 0.2 || At(w, 4) > most || At(w, 5) > most) return "medidas de mueble imposibles";
                 Muebles.Add(new Mueble(w[1], At(w, 2), At(w, 3), At(w, 4), At(w, 5), At(w, 6)));
                 return "";
             }

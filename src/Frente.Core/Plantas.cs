@@ -178,10 +178,14 @@ namespace Frente.Core
     /// <summary>Mueble u objeto urbano: caja girada, siempre baja.</summary>
     public sealed class Mueble
     {
-        public static readonly string[] Kinds = { "mesa", "banco", "cama", "arcon", "tonel", "hogar", "altar", "fuente", "carro", "lena", "roca", "almiar", "verja", "surcos", "arco", "farol", "maceta", "portal", "malecon" };
+        public static readonly string[] Kinds = { "mesa", "banco", "cama", "arcon", "tonel", "hogar", "altar", "fuente", "carro", "lena", "roca", "almiar", "verja", "surcos", "arco", "farol", "maceta", "portal", "malecon",
+            "trigo", "huerta", "vinedo", "barbecho", "tienda", "sacos", "cajas", "hoguera", "pozo", "gavilla", "espantajo", "escombros" };
+        /// <summary>Cultivos: ocupan una parcela entera y se pisan.</summary>
+        public static readonly string[] Crops = { "trigo", "huerta", "vinedo", "barbecho" };
         /// <summary>Los surcos se pisan, por debajo de un arco volado se pasa y lo colgado de una fachada no estorba.</summary>
-        public static readonly string[] Passable = { "surcos", "arco", "farol", "maceta", "portal" };
-        public bool Solid { get { return Array.IndexOf(Passable, Kind) < 0; } }
+        public static readonly string[] Passable = { "surcos", "arco", "farol", "maceta", "portal", "escombros" };
+        public bool Crop { get { return Array.IndexOf(Crops, Kind) >= 0; } }
+        public bool Solid { get { return Array.IndexOf(Passable, Kind) < 0 && !Crop; } }
         public readonly string Kind;
         public readonly double X, Y, Width, Depth;
         /// <summary>Grados en el sentido de las agujas del reloj, vista la planta con el norte arriba.</summary>
@@ -200,7 +204,7 @@ namespace Frente.Core
         public Obstacle Body()
         {
             double a = Turn * Math.PI / 180.0, c = Math.Cos(a) * Width / 2.0, s = Math.Sin(a) * Width / 2.0;
-            return new Obstacle(Polygon.Strip(X - c, Y - s, X + c, Y + s, Depth), Kind.Equals("almiar"));
+            return new Obstacle(Polygon.Strip(X - c, Y - s, X + c, Y + s, Depth), Kind.Equals("almiar") || Kind.Equals("tienda"));
         }
     }
 

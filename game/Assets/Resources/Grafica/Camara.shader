@@ -7,7 +7,7 @@ Shader "Frente1936/Camara"
     sampler2D _MainTex, _Resplandor, _Contacto;
     sampler2D_float _CameraDepthTexture;
     float4 _MainTex_TexelSize, _Lente, _CameraDepthTexture_TexelSize;
-    float _ConContacto;
+    float _ConContacto, _Cine;
     struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float2 uv2 : TEXCOORD1; };
     v2f vert(appdata_img v)
     {
@@ -121,6 +121,13 @@ Shader "Frente1936/Camara"
             half4 frag(v2f i) : SV_Target
             {
                 half3 c = tex2D(_MainTex, i.uv).rgb;
+                if (_Cine > 0.0)
+                {
+                    // Nitidez: lo que cada punto se separa de sus cuatro vecinos, con tope para no dejar halos.
+                    float2 e = float2(abs(ddx(i.uv.x)), abs(ddy(i.uv.y)));
+                    half3 cerca = (tex2D(_MainTex, i.uv + float2(e.x, 0.0)).rgb + tex2D(_MainTex, i.uv - float2(e.x, 0.0)).rgb + tex2D(_MainTex, i.uv + float2(0.0, e.y)).rgb + tex2D(_MainTex, i.uv - float2(0.0, e.y)).rgb) * 0.25;
+                    c = max(c + clamp((c - cerca) * 0.5, half3(-0.07, -0.07, -0.07), half3(0.07, 0.07, 0.07)) * _Cine, half3(0.0, 0.0, 0.0));
+                }
                 if (_ConContacto > 0.5)
                 {
                     half2 ao = tex2D(_Contacto, i.uv2).rg;
@@ -135,8 +142,13 @@ Shader "Frente1936/Camara"
                 half l = dot(c, half3(0.3, 0.59, 0.11));
                 c = lerp(half3(l, l, l), c, 0.96);
                 c *= lerp(half3(0.97, 1, 1.06), half3(1.015, 1.005, 0.985), saturate(l * 1.6));
-                half2 q = i.uv - 0.5;
-                c *= 1 - dot(q, q) * 0.32;
+                // Etalonaje de Arén.
+                half3 cine = lerp(c, c * c * (3 - 2 * c), 0.22);
+                half g = dot(cine, half3(0.3, 0.59, 0.11));
+                cine = lerp(half3(g, g, g), cine, 0.84);
+                cine *= lerp(half3(0.93, 1.0, 1.07), half3(1.02, 1.0, 0.955), smoothstep(0.08, 0.62, g));
+                c = lerp(c, cine + half3(0.012, 0.014, 0.017), _Cine);
+                half2 q = i.uv - 0.5;                c *= 1 - dot(q, q) * (0.32 + 0.2 * _Cine);
                 // Grano mínimo: evita bandas en el cielo.
                 c += (frac(sin(dot(i.pos.xy, half2(12.9898, 78.233))) * 43758.5) - 0.5) / 255;
                 return half4(c, 1);

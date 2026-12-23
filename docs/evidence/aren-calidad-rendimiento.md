@@ -43,16 +43,28 @@ Criterio del usuario: **no recortar vegetación ni detalle visible**; solo que v
 | `aren_real`, semilla 7 | 0,334 → 0,209 ms | 1,54 → 0,89 | 6,42 → 3,68 | 38,7 → 14,3 |
 | `aren_1936`, semilla 21 | 0,337 → 0,198 ms | 1,54 → 0,84 | 7,04 → 3,74 | 36,6 → 13,7 |
 
-  Algunas rutas largas cambian: en torno al 6 % de las búsquedas, un 2–3 % más costosas de media y un 8 % como mucho. Afecta a todos los mapas, y una misma semilla ya no da la misma partida que antes. El primer paso, al empezar, sigue en unos 36 ms.
+  Algunas rutas largas cambian: en torno al 6 % de las búsquedas, un 2–3 % más costosas de media y un 8 % como mucho. Desde la tercera parte solo se aplica a mapas de más de 200.000 casillas (Arén), donde una misma semilla ya no da la misma partida que antes. El primer paso, al empezar, sigue en unos 36 ms.
 - **Interiores:** los muebles bajo techo van en la capa de detalle, que deja de dibujarse a 95 m en Alta. Ahorro pequeño: un 1 % de triángulos o menos.
 - **Aspecto, solo en Arén** (`_Aren` en los sombreadores, `TonoAren`): luz más cálida, piedra en sombra menos negra, verdes, maderas y cielo menos saturados, variación de tono en muros y campos, y sin puntos blancos en la piedra a contraluz.
 - **Ajustes:** Baja, Media, Alta y Ultra fijan sombras, distancia, vegetación, detalle y partículas; hay un control para cada uno. Vegetación mantiene las distancias que ya tenía cada nivel.
 - **Diagnóstico:** `BuildTool` activa `enableFrameTimingStats`; casos `aren_real_64_tour` y `aren_1936_64_tour` en `benchmarks/spec.json`. `-calidad 3` fija ahora también sombras suaves y 900 m: no es comparable sin más con la tabla de arriba.
 
+## Tercera parte: parte baja del pueblo y aspecto más bélico
+
+Petición del usuario: aspecto más cercano a Battlefield o Enlisted, y llenar las zonas vacías de la parte baja con cultivos, un campamento o lo que tenga sentido.
+
+- **Contenido inventado, no histórico.** Está en `aren_bajo.inc`, generado por `tools/aren_bajo.py` (no se edita a mano), y lo cargan los cuatro escenarios de Arén, cuya descripción lo avisa. No añade ni quita edificios.
+  - 106 parcelas: trigo, huerta, viñedo, frutales y barbecho, con lindes de matas y algún árbol.
+  - Dos campamentos con tiendas, cajas, hoguera, leña y carro; 16 parapetos de sacos junto a las cuatro banderas de abajo.
+  - 80 montones de escombros pegados a las fachadas, que se pueden pisar.
+- **Aspecto, solo en Arén:** sol más bajo, más contraste, nitidez y viñeta (`_Cine` en `Camara.shader`), y bordes de calle manchados de tierra.
+- **Coste:** la vista de la calle pasa de 3,60 a 4,07 millones de triángulos. La simulación no se encarece: 0,22 ms de media con el mapa anterior y con el nuevo en `aren_real` (portátil, .NET 9, 64 combatientes, 3 minutos).
+- **Fallo corregido:** la búsqueda de rutas de la segunda parte rompía tres pruebas de otros mapas (`assault_10` y `village_32`), que entonces no se pasaron. Ahora solo se aplica en Arén y las tres vuelven a pasar.
+
 ## Comprobado y sin comprobar
 
-- `Unity.CompileCheck`: 0 errores y 0 avisos. Pruebas del banco de medidas: 8 correctas. Pruebas dirigidas del núcleo (rutas, bots, puertas, guardado, Arén): 121 correctas, compiladas para .NET 9.
-- Aspecto visto en `tools/visor` (cuatro vistas de `aren_real`, una de `aren_1936`), que usa las funciones de superficie del juego pero no es Unity.
+- `Unity.CompileCheck`: 0 errores y 0 avisos. Pruebas del banco de medidas: 8 correctas. Pruebas dirigidas del núcleo (rutas, bots, puertas, guardado, escenarios, Arén): 156 correctas, compiladas para .NET 9. No es la serie completa.
+- Aspecto visto en `tools/visor` (vistas de calle, campos y campamentos en `aren_real` y `aren_1936`), que usa las funciones de superficie del juego pero no es Unity.
 - **Sin comprobar:** compilación y sombreadores en Unity, FPS tras estos cambios, panel de ajustes en pantalla y soldados lejanos. **No se puede afirmar que se cumplan los 60 FPS estables.** `tools/medir/medir.sh` sigue sin validar.
 
 ## Siguiente, por orden
@@ -60,7 +72,7 @@ Criterio del usuario: **no recortar vegetación ni detalle visible**; solo que v
 1. En el PC de sobremesa: abrir `game/` en Unity, comprobar que no hay errores en la consola y compilar con **Frente 1936 → Compilar para Windows**.
 2. Medir: `BENCHMARK.bat --caso aren_real_64_tour` y `BENCHMARK.bat --caso aren_1936_64_tour`.
 3. Según lo medido: memoria de C# (unos 890 MB, sin causa confirmada) y tirones por carga de recursos, ambos sin tocar.
-4. Aspecto pendiente: transición calle-tierra-hierba (el borde del empedrado sigue siendo un corte limpio), contacto edificio-suelo, montañas, y polvo, humo e impactos.
+4. Aspecto pendiente: el borde del empedrado sigue siendo un corte limpio, aunque ya manchado; fachadas en sombra todavía oscuras; suelo arenoso liso entre parcelas, contacto edificio-suelo, montañas, y polvo, humo e impactos.
 
 ## Retomar en otro PC
 

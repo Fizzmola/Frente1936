@@ -735,6 +735,7 @@ namespace Frente.Game
                 }
             }
             if (skybox != null) skybox.SetFloat("_Aren", 0f);
+            Acabado.Cine = 0f;
             RenderSettings.skybox = skybox;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.55f, 0.6f, 0.7f);

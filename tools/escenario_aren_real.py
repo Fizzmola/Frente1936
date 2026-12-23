@@ -1227,10 +1227,10 @@ def main():
     for archivo, mapa, epoca in (("aren_real", "Arén real actual", False), ("aren_1936", "Arén 1936", True)):
         carretera = "Carretera" if epoca else "Nacional"
         ficha = ["about Ambientación de 1936 sobre el Arén real: sus calles, plantas y cuestas, sin el asfalto ni las construcciones nuevas. No es una reconstrucción: el año del Catastro es aproximado",
-                 "about y las casas rehechas conservan su planta de hoy. Fachadas, puertas, interiores y batalla, inventados."] if epoca else \
+                 "about y las casas rehechas conservan su planta de hoy. Fachadas, puertas, interiores, cultivos, campamentos y batalla, inventados."] if epoca else \
                 [f"about Arén entero, del castillo a la carretera nacional N-230, con sus calles, plantas y cuestas verdaderas: {ANCHO} x {ALTO} m.",
                  "about Están todos los edificios del Catastro de hoy, también los posteriores a 1936. Fachadas, puertas e interiores, inventados;",
-                 "about la batalla también: no representa un combate documentado."]
+                 "about los cultivos, los campamentos y la batalla también: no representa un combate documentado."]
         base = [f"map {mapa}", *ficha,
                 "feature Callejones de 2 y 3 m, travesías y plazas en su sitio",
                 "feature Arco de Simó, pasadizos bajo las casas y soportales de la Plaza Mayor",
@@ -1240,7 +1240,7 @@ def main():
                 "feature F6 Plaza de la Iglesia · F7 Vista aérea · F8 Castillo",
                 f"size {ANCHO} {ALTO}", "side 0 Republicanos", "side 1 Nacionales", "base 34 1112 100 370 760 880",
                 *(["sinasfalto"] if epoca else []),
-                "include aren_real_relieve.inc", "include aren_real_casco.inc", "include aren_1936_campos.inc" if epoca else "include aren_real_nuevo.inc",
+                "include aren_real_relieve.inc", "include aren_real_casco.inc", "include aren_1936_campos.inc" if epoca else "include aren_real_nuevo.inc", "include aren_bajo.inc", # tools/aren_bajo.py
                 *(f"sector {carretera if k == 'Nacional' else k} {x + DX} {y + DY} {r}" for k, x, y, r in SECTORES),
                 f"landmark {104 + DX} {77 + DY} Plaza de la Iglesia", f"landmark {DX} {3 + DY} Plaza Mayor",
                 f"landmark {76 + DX} {62 + DY} Iglesia de San Martín",

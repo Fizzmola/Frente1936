@@ -7,7 +7,7 @@ clase jugable
 map Arén real actual
 about Arén entero, del castillo a la carretera nacional N-230, con sus calles, plantas y cuestas verdaderas: 1130 x 890 m.
 about Están todos los edificios del Catastro de hoy, también los posteriores a 1936. Fachadas, puertas e interiores, inventados;
-about la batalla también: no representa un combate documentado.
+about los cultivos, los campamentos y la batalla también: no representa un combate documentado.
 feature Callejones de 2 y 3 m, travesías y plazas en su sitio
 feature Arco de Simó, pasadizos bajo las casas y soportales de la Plaza Mayor
 feature 42 edificios en los que se entra, con la iglesia
@@ -21,6 +21,7 @@ base 34 1112 100 370 760 880
 include aren_real_relieve.inc
 include aren_real_casco.inc
 include aren_real_nuevo.inc
+include aren_bajo.inc
 sector Mayor 205 205 11
 sector Iglesia 309 281 13
 sector Colegio 346 409 14

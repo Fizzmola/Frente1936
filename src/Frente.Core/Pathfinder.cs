@@ -115,7 +115,11 @@ namespace Frente.Core
             return path ?? Backward(start, goal, mirror, taste);
         }
 
-        private const int ForwardLimit = 12000;
+        private const int ForwardLimit = 30000, VastLimit = 12000;
+        /// <summary>Mapas enormes (Arén, 251.000 casillas): la búsqueda se recorta a cambio de rutas algo peores. En los demás no
+        /// hace falta, y cambiar sus rutas descompensaba los combates ya ajustados.</summary>
+        private const int VastCells = 200000;
+        private bool Vast { get { return cost.Length > VastCells; } }
 
         /// <summary>La misma búsqueda del destino al origen, con el coste de cada paso en su sentido real.</summary>
         private int[] Backward(int start, int goal, int mirror, int taste)
@@ -123,7 +127,8 @@ namespace Frente.Core
             int columns = world.Columns;
             search++;
             size = 0;
-            pull = taste > 0 ? BackPull : 1.0;
+            bool vast = Vast;
+            pull = taste > 0 ? vast ? BackPull : TastePull : 1.0;
             Open(goal, -1, 0.0, start);
             while (size > 0)
             {
@@ -156,7 +161,7 @@ namespace Frente.Core
                         double g = cost[current] + (diagonal ? 1.41421356 : 1.0) * enter + Climb(next, current);
                         // Una casilla ya recorrida (place 0) no se reabre: con la estimación aumentada eso llegaba a repasar el mapa
                         // varias veces por una mejora mínima.
-                        if (stamp[next] != search || place[next] > 0 && g < cost[next] - 1e-9) Open(next, current, g, start);
+                        if (stamp[next] != search || (!vast || place[next] > 0) && g < cost[next] - 1e-9) Open(next, current, g, start);
                     }
             }
             return new int[0];
@@ -166,7 +171,8 @@ namespace Frente.Core
         private int[] Forward(int start, int goal, int mirror, int taste)
         {
             int columns = world.Columns, rows = world.Rows;
-            bool linked = !truck && world.Fine;
+            bool linked = !truck && world.Fine, vast = Vast;
+            int limit = vast ? VastLimit : ForwardLimit;
             int opened = 0;
             search++;
             size = 0;
@@ -177,7 +183,7 @@ namespace Frente.Core
                 int current = Pop();
                 Visited++;
                 if (current == goal) return Trace(start, goal);
-                if (++opened > ForwardLimit) return null;
+                if (++opened > limit) return null;
                 int cx = current % columns;
                 int cy = current / columns;
                 int links = linked ? world.LinksOf(current) : 0;
@@ -197,7 +203,7 @@ namespace Frente.Core
                         int next = ny * columns + nx;
                         bool seen = stamp[next] == search;
                         // Ningún paso cuesta menos que esto: si ni así mejora, no hace falta calcular el resto.
-                        if (seen && (place[next] == 0 || cost[current] + 1.0 >= cost[next])) continue;
+                        if (seen && (vast && place[next] == 0 || cost[current] + 1.0 >= cost[next])) continue;
                         if (!Free(next)) continue;
                         bool diagonal = dx != 0 && dy != 0;
                         // Sin cortar esquinas.
