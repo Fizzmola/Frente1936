@@ -70,7 +70,6 @@ namespace Frente.Game
         private Vector3 turn;
         private float aimBlend;
         private float runBlend;
-        private float lastShotSeen = -1f;
         private int shotsSeen;
         private float throwAt = -10f;
         private float stepBlend;     // balanceo al andar: entra y sale poco a poco

@@ -22,6 +22,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from acabados import acabar  # noqa: E402  (texturas, vetas y tejas)
+import soldados_equipo  # noqa: E402  (correas, equipo y ropa por bando)
 
 A = sys.argv[sys.argv.index("--") + 1:]
 ROOT = A[0]
@@ -144,6 +145,15 @@ SOLDIER_FILES = [("clases_armas_equipo/muestra_siete_clases.blend", "Clase"), ("
 
 def soldados():
     for rel, grp in SOLDIER_FILES:
+        soldados_de(rel, grp, None)
+    # Las clases que compartían uniforme salen otra vez, vestidas de cada bando.
+    for lado in ("Rep_", "Sub_"):
+        soldados_de(SOLDIER_FILES[0][0], "Bando", lado)
+
+
+def soldados_de(rel, grp, lado):
+    visten = {v[0]: (k, v[1]) for k, v in soldados_equipo.VARIANTES.items() if lado and k.startswith(lado)}
+    if True:
         open_blend(os.path.join(ART, rel))
         fix_materials()
         rigs = [o for o in bpy.data.objects if o.type == "ARMATURE"]
@@ -153,6 +163,8 @@ def soldados():
         for r in rigs:
             name0 = orig[r]
             key = name0[:-4] if name0.endswith("_Rig") else name0
+            if lado and key not in visten:
+                continue
             r.name = "Fusilero_Rig"
             kids = [o for o in bpy.data.objects if o.parent == r and o.type == "MESH" and "_Arma_" not in o.name]
             loc = r.location.copy()
@@ -162,6 +174,12 @@ def soldados():
             for pb in r.pose.bones:
                 pb.matrix_basis = Matrix.Identity(4)
             bpy.context.view_layer.update()
+            if lado:
+                key, ropa = visten[key]
+                kids = soldados_equipo.vestir(r, kids, key, ropa, os.path.join(ART, SOLDIER_FILES[1][0]))
+                fix_materials()
+                name0 = key + "_Rig"
+            kids = soldados_equipo.arreglar(r, kids, key)
             acabar(kids, key)
             limpiar_fbm(os.path.join(OUT, "Soldados", key + ".fbx"))
             export(os.path.join(OUT, "Soldados", key + ".fbx"), [r] + kids)

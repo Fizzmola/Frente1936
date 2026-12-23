@@ -111,7 +111,7 @@ namespace Frente.Game
                 case Arsenal.Assault: clase = "Asalto"; break;
                 case Arsenal.Medic: clase = "Sanitario"; break;
                 case Arsenal.Engineer: clase = "Ingeniero"; break;
-                case Arsenal.Sniper: clase = side == 0 ? "Explorador_Gorro" : "Explorador"; break;
+                case Arsenal.Sniper: clase = "Explorador"; break;
                 case Arsenal.Officer: clase = "Oficial"; break;
                 default: clase = "Fusilero"; break;
             }
@@ -310,11 +310,17 @@ namespace Frente.Game
             bool libre = unico == null && !plantado && !s.Prone && !tratando && !sentado && !(s.RebuildTarget >= 0 && s.RebuildProgress > 0);
             bool recarga = s.ReloadUntil > 0;
             float sinceShot = (now - s.LastShotTick) / Simulation.TicksPerSecond;
+            // Cerrojo, palanca o corredera solo en las armas que se accionan a mano entre tiro y tiro: el
+            // semiautomático y la recortada no hacen el gesto del cerrojo de su familia, tampoco tumbados.
+            Frente.Core.Weapon w = s.Weapon;
+            int ticks = w == null ? 30 : w.PlayerIntervalTicks > 0 ? w.PlayerIntervalTicks : w.IntervalTicks;
+            bool rafaga = w != null && w.Automatic();
+            bool acciona = !fam.Automatica && !rafaga && ticks >= 10 && s.Rounds > 0;
             if (s.Prone && s.LastShotTick != ultimoDisparo && (unico == null || EsTumbado(unico)) && fam.TumbadoDisparo != null)
             {
                 // Tumbado, el disparo es de cuerpo entero (y el cerrojo, si toca).
                 Unico(fam.TumbadoDisparo);
-                unicoLuego = !fam.Automatica && s.Rounds > 0 ? fam.TumbadoAccion : null;
+                unicoLuego = acciona ? fam.TumbadoAccion : null;
             }
             if (!libre)
             {
@@ -329,20 +335,16 @@ namespace Frente.Game
                 if (recarga && !recargando)
                 {
                     float seconds = Mathf.Max(0.3f, (s.ReloadUntil - now) / Simulation.TicksPerSecond);
-                    // Con balas aún en el arma se mete bala a bala (si la familia sabe); vacía, peine o cargador entero.
-                    bool sueltas = fam.Bala != null && (fam.Recarga == null || s.Rounds > 0);
+                    // Con balas aún en el arma se mete bala a bala (si la familia sabe); vacía, o si lleva cargador, entero.
+                    bool cargador = arma != null && arma.Puntos != null && (arma.Puntos.Modo == "cargador" || arma.Puntos.Modo == "cerrojo_cargador");
+                    bool sueltas = fam.Bala != null && (fam.Recarga == null || (s.Rounds > 0 && !cargador));
                     if (sueltas) TorsoUnico(fam.Bala, seconds, fam.BalaFin);
                     else if (fam.Recarga != null) TorsoUnico(fam.Recarga, seconds, null);
                 }
                 else if (s.LastShotTick != ultimoDisparo)
                 {
                     string shot = s.Intent.Aim ? fam.DisparoMira : fam.DisparoCadera;
-                    Frente.Core.Weapon w = s.Weapon;
-                    int ticks = w == null ? 30 : w.PlayerIntervalTicks > 0 ? w.PlayerIntervalTicks : w.IntervalTicks;
-                    bool rafaga = w != null && w.Automatic();
-                    // Cerrojo, palanca o corredera solo en las armas que se accionan a mano entre tiro y tiro: el
-                    // semiautomático y la recortada ya no hacen el gesto del cerrojo de su familia.
-                    string bolt = !fam.Automatica && !rafaga && ticks >= 10 && fam.Accion != null && s.Rounds > 0 ? fam.Accion : null;
+                    string bolt = acciona ? fam.Accion : null;
                     // En ráfaga el golpe dura lo que va de un disparo al siguiente: antes el clip volvía a empezar
                     // cada 0,1 s y el torso quedaba clavado en el primer fotograma.
                     float seconds = rafaga && w.Rpm > 0.0 ? Mathf.Max(0.07f, (float)(60.0 / w.Rpm)) : -1f;

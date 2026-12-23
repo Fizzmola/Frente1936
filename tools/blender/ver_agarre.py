@@ -200,7 +200,12 @@ def tercera(k):
         a.objects = de.objects
     for o in a.objects:
         s.collection.objects.link(o)
-        o.matrix_world = w @ o.matrix_world
+    bpy.context.view_layer.update()
+    # Todas a la vez: colocar una pieza antes que su madre la movía dos veces y el bípode salía suelto.
+    sitio = {o: w @ o.matrix_world for o in a.objects}
+    for o in sorted(a.objects, key=lambda o: o.parent is not None):
+        o.matrix_world = sitio[o]
+        bpy.context.view_layer.update()
     dep = {"RightHand": p["der"] + punto("PalmaDer", FIG), "LeftHand": (p["izq"]) + punto("PalmaIzq", FIG)}
     for mano, obj in dep.items():
         L = mano[:-4]
