@@ -9,9 +9,9 @@
 - Última sincronización conocida: develop subido a GitHub en esta sesión
 <!-- /AUTO -->
 
-## Bloque 3 · candidata
+## Bloques 3 y 4 · candidata
 
-En `task/mapas-bloque3-calidad`, sin integrar y sin ver en Unity: [bloque3-jugabilidad-audiovisual.md](evidence/bloque3-jugabilidad-audiovisual.md).
+En `task/mapas-bloque3-calidad`, sin integrar y sin ver en Unity: [bloque3-jugabilidad-audiovisual.md](evidence/bloque3-jugabilidad-audiovisual.md) y [bloque4-equilibrio-rendimiento.md](evidence/bloque4-equilibrio-rendimiento.md).
 
 ## Alfa 0.5.0 · candidata F03-040
 

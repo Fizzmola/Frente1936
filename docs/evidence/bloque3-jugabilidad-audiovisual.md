@@ -26,11 +26,14 @@ Suma de las semillas 21 y 22, antes → después: campo de pruebas 211 → 78, M
 - `tests/Unity.CompileCheck` sin errores, y el código del juego, sin los scripts de editor, contra los ensamblados de Unity 6000.3.23f1.
 - El Mediterráneo se ha mirado en `tools/visor`, que no es Unity: sirve para encajes y proporciones, no para luz ni rendimiento.
 
-## No hecho
+## Cierre del bloque (segunda tanda)
 
-- Vestimenta, mochilas y proporciones de los soldados: sin revisar de nuevo.
-- Las 28 armas se diferencian por peso, retroceso y tono; no se han repasado una a una con sus manos y miras.
-- Interiores, polvo, humo y partículas: sin mejoras nuevas. Sonido de herramientas: limitado.
+- **Soldados:** ropa y equipo propios de cada bando, correas ceñidas, manta y mochila que siguen al tronco, y sin piezas sueltas en el suelo. Vistos en Blender en pose T, apuntando, corriendo y agachados.
+- **Armas:** revisadas en Blender en manos del soldado, sin fallos de agarre ni miras. Sin renderizar: ametralladora con trípode y mortero.
+- **Interiores:** hogar, alacena, arcón, cantarera, sacos, vigas, quinqué, pizarra y retablo. Solo visual. Vistos en `tools/visor`.
+- **Polvo, humo e impactos:** partículas suaves, distintas en muro y suelo. **Sin ver.**
+- **Sonido:** martillo, sacos, cartuchos, tapa, hierro y recargas. **Sin oír.**
+- **Arén:** los bots dan cerca de una media vuelta por soldado y partida, al cambiar el mando de objetivo. No se toca.
 
 ## Por comprobar en Unity
 
@@ -43,3 +46,7 @@ Suma de las semillas 21 y 22, antes → después: campo de pruebas 211 → 78, M
 7. **Sonido:** pasos en tierra, piedra y casa; filtro interior; agua de la acequia; cada volumen por separado.
 8. **Ajustes:** tamaño del HUD y apuntar alternando.
 9. **Guardado:** guardar con bajas propias, cargar y comprobar que siguen ahí.
+10. **Soldados, de cerca:** los seis oficios de cada bando, corriendo, agachados y tumbados.
+11. **Interiores:** que ningún mueble tape una puerta o una ventana.
+12. **Polvo e impactos** en tapia, piedra y tierra; humo al alejarse.
+13. **Herramientas:** martillo, sacos, cajas de munición y recargas.
