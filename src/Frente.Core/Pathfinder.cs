@@ -276,6 +276,17 @@ namespace Frente.Core
         private bool Reachable(int start, int goal)
         {
             if (!Free(goal)) return false;
+            // En un pueblo de rejilla fina, lo libre es justo lo que se comunica entre sí (World.SealPockets): no hay nada que recorrer.
+            if (!truck && world.Fine)
+            {
+                if (Free(start)) return true;
+                for (int k = 0; k < 9; k++)
+                {
+                    int i = start % world.Columns + k % 3 - 1, j = start / world.Columns + k / 3 - 1;
+                    if (i >= 0 && j >= 0 && i < world.Columns && j < world.Rows && Free(j * world.Columns + i)) return true;
+                }
+                return false;
+            }
             if (regionVersion != world.Version) Flood();
             int target = region[goal];
             if (Free(start) && region[start] == target) return true;

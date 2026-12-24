@@ -145,7 +145,7 @@ namespace Frente.Core
             double mirror = me.Side == 0 ? 1.0 : -1.0;
             // Quien llega tarde a un asalto no va solo detrás: espera al siguiente en la línea de partida.
             bool late = false;
-            if (squad.Committed && squad.ReinforcementsLeft && tick - squad.AssaultTick > 200)
+            if (squad.Committed && squad.SectorIndex >= 0 && squad.ReinforcementsLeft && tick - squad.AssaultTick > 200)
             {
                 Sector front = world.Sectors[squad.SectorIndex];
                 // Quien ya va hacia el sector sigue: con una sola raya a 78 m, en las cuestas y callejones de Arén iban y venían.

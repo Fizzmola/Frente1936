@@ -2,6 +2,8 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
+- **Arén: un solo mapa grande con Sobrecastell y Berganuy (24-12-2026). WIP para jugar** en `task/aren-calidad-rendimiento`. `aren_grande` (4660 × 2340 m, seis banderas) sustituye a `aren_sobrecastell` y `aren_berganuy`; el mapa pequeño sigue siendo `aren_real`. Nacional con rayas y gasolinera, fuente vieja con lavadero y puente, Sobrecastell rehecho y una escuadra por bando dedicada a los pueblos lejanos. Guardado en versión 23. Falta jugarlo a mano y compilar con Unity 6000.3.23f1. [Detalle y lo que no cumple](evidence/aren-grande/README.md).
+
 - **Arén: Berganuy, vehículos y tercera pasada de Sobrecastell (24-12-2026). WIP para jugar** en `task/aren-calidad-rendimiento`. Mapa nuevo `aren_berganuy` (4230 × 890 m); camiones, coches, motos y bicicletas que usan los dos bandos (parte de F07, adelantada por el usuario); arroyo, tres caminos y muros con sentido. Falta jugarlo a mano y compilar con Unity 6000.3.23f1. [Detalle y lo que no cumple](evidence/aren-sobrecastell/README.md).
 
 - **Arén: pueblo entero, carga por zonas, armas nuevas y mapa jugable hasta Sobrecastell (24-12-2026). WIP para jugar** en `task/aren-calidad-rendimiento`. El usuario aprobó la Plaza Mayor y pidió el resto. Segunda pasada hecha: Sobrecastell con casas y calles, árboles, balcones, sombras con penumbra y 44 armas revisadas. Siguiente: que lo juegue; después, equilibrar el mapa grande (el norte gana 7 de 8). [Detalle, medidas y lo que no cumple](evidence/aren-sobrecastell/README.md); [Plaza Mayor](evidence/plaza-mayor/README.md)

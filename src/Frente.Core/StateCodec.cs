@@ -15,7 +15,7 @@ namespace Frente.Core
         /// 20: carril de avance de la IA, armas de apoyo desplegables, proyectiles de mortero y fuego.
         /// 21: rendición y pausas de la IA entre coberturas y entre comprobaciones.
         /// </summary>
-        public const int Version = 22;
+        public const int Version = 23;
         /// <summary>La más antigua que se sigue cargando.</summary>
         public const int OldestVersion = 3;
         public readonly int FormatVersion;

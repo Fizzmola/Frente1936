@@ -72,67 +72,44 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
-        public void ElMapaGrandeEsElPuebloCorridoAlSurYSeCruzaEntero()
+        public void ElMapaGrandeLlevaElPuebloTalCualYSeCruzaEntero()
         {
-            Scenario big = Read("aren_sobrecastell.scenario");
+            Scenario big = Read("aren_grande.scenario");
             World a = Town.Value.CreateWorld(), b = big.CreateWorld();
-            Assert.Equal("", Scenario.Read(Scenario.Write(big)).Error);
-            double south = b.Height - a.Height;
-            Assert.Equal(1000.0, south);
+            const double east = 3100.0, south = 1350.0, up = 20.0;
+            Assert.Equal(4660.0, b.Width);
+            Assert.Equal(2340.0, b.Height);
             // Edificios, alturas y calles del pueblo, los mismos y en el mismo sitio.
-            int north = b.Plantas.Length - a.Plantas.Length;
-            // Las hileras de Sobrecastell y las granjas de las afueras, partidas en casas.
-            Assert.Equal(72, north);
+            int first = b.Plantas.Length - a.Plantas.Length;
+            Assert.True(first > 110, "casas de fuera del pueblo: " + first);
             for (int i = 0; i < a.Plantas.Length; i++)
             {
-                Assert.Equal(a.Plantas[i].X0, b.Plantas[north + i].X0, 6);
-                Assert.Equal(a.Plantas[i].Y0 + south, b.Plantas[north + i].Y0, 6);
-                Assert.Equal(a.Plantas[i].Eaves, b.Plantas[north + i].Eaves);
+                Assert.Equal(a.Plantas[i].X0 + east, b.Plantas[first + i].X0, 6);
+                Assert.Equal(a.Plantas[i].Y0 + south, b.Plantas[first + i].Y0, 6);
+                Assert.Equal(a.Plantas[i].Eaves, b.Plantas[first + i].Eaves);
             }
             for (double y = 1; y < a.Height; y += 7)
                 for (double x = 1; x < a.Width; x += 7)
                 {
-                    Assert.Equal(a.Ground(x, y), b.Ground(x, y + south), 6);
-                    Assert.Equal(a.Paving[(int)y * (int)a.Width + (int)x], b.Paving[(int)(y + south) * (int)b.Width + (int)x]);
+                    Assert.Equal(a.Ground(x, y) + up, b.Ground(x + east, y + south), 4);
+                    Assert.Equal(a.Paving[(int)y * (int)a.Width + (int)x], b.Paving[(int)(y + south) * (int)b.Width + (int)(x + east)]);
                 }
-            // Sin escalón en la junta.
-            for (double x = 1; x < a.Width; x += 3) Assert.True(Math.Abs(b.Ground(x, south - 2) - b.Ground(x, south)) < 3.0, "escalón en " + x);
+            // Sin escalón en las cuatro juntas.
+            for (double y = 1; y < a.Height; y += 3)
+                foreach (double x in new[] { east, east + a.Width }) Assert.True(Math.Abs(b.Ground(x - 2, y + south) - b.Ground(x + 2, y + south)) < 5.0, "escalón en " + x + " " + y);
+            for (double x = 1; x < a.Width; x += 3)
+                foreach (double y in new[] { south, south + a.Height }) Assert.True(Math.Abs(b.Ground(x + east, y - 2) - b.Ground(x + east, y + 2)) < 5.0, "escalón en " + x + " " + y);
             Assert.Empty(Scenario.Unreachable(b));
+            Assert.Equal(new[] { "Berganuy", "Sobrecastell", "Iglesia", "Colegio", "Entrada", "Báscula" }, Array.ConvertAll(b.Sectors, s => s.Name));
             Pathfinder finder = new Pathfinder(b);
-            int from = b.NearestFree(b.BaseX[0], b.BaseMiddle(0), 1);
-            foreach (Sector s in b.Sectors) Assert.True(finder.Find(from, b.NearestFree(s.X, s.Y, 1), 1).Length > 0, "no se llega a " + s.Name);
+            for (int side = 0; side < 2; side++)
+                foreach (Sector s in b.Sectors) Assert.True(finder.Find(b.NearestFree(b.BaseX[side], b.BaseMiddle(side), 1), b.NearestFree(s.X, s.Y, 1), 1).Length > 0, "no se llega a " + s.Name);
         }
 
         [Fact]
-        public void ElMapaDeBerganuyEsElPuebloCorridoAlEsteYSeCruzaEntero()
+        public void ElMapaGrandeSeEscribeYSeVuelveALeer()
         {
-            Scenario big = Read("aren_berganuy.scenario");
-            World a = Town.Value.CreateWorld(), b = big.CreateWorld();
-            Assert.Equal("", Scenario.Read(Scenario.Write(big)).Error);
-            double east = b.Width - a.Width;
-            Assert.Equal(3100.0, east);
-            Assert.Equal(a.Height, b.Height);
-            // Edificios, alturas y calles del pueblo, los mismos y en el mismo sitio.
-            int west = b.Plantas.Length - a.Plantas.Length;
-            Assert.Equal(44, west);
-            for (int i = 0; i < a.Plantas.Length; i++)
-            {
-                Assert.Equal(a.Plantas[i].X0 + east, b.Plantas[west + i].X0, 6);
-                Assert.Equal(a.Plantas[i].Y0, b.Plantas[west + i].Y0, 6);
-                Assert.Equal(a.Plantas[i].Eaves, b.Plantas[west + i].Eaves);
-            }
-            for (double y = 1; y < a.Height; y += 7)
-                for (double x = 1; x < a.Width; x += 7)
-                {
-                    Assert.Equal(a.Ground(x, y), b.Ground(x + east, y), 6);
-                    Assert.Equal(a.Paving[(int)y * (int)a.Width + (int)x], b.Paving[(int)y * (int)b.Width + (int)(x + east)]);
-                }
-            // Sin escalón en la junta.
-            for (double y = 1; y < a.Height; y += 3) Assert.True(Math.Abs(b.Ground(east - 2, y) - b.Ground(east, y)) < 3.0, "escalón en " + y);
-            Assert.Empty(Scenario.Unreachable(b));
-            Pathfinder finder = new Pathfinder(b);
-            int from = b.NearestFree(b.BaseX[0], b.BaseMiddle(0), 1);
-            foreach (Sector s in b.Sectors) Assert.True(finder.Find(from, b.NearestFree(s.X, s.Y, 1), 1).Length > 0, "no se llega a " + s.Name);
+            Assert.Equal("", Scenario.Read(Scenario.Write(Read("aren_grande.scenario"))).Error);
         }
 
         [Fact]

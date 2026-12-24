@@ -1,15 +1,15 @@
-# Aparcados junto a cada base. Generado por tools/medir/cochera.
-vehicle camion 34 240 69 0
-vehicle coche 64 247 47 0
-vehicle coche 41 243 72 0
-vehicle moto 24 235 58 0
-vehicle moto 46 246 77 0
-vehicle moto 18 230 50 0
-vehicle bici 55 245 56 0
-vehicle bici 55 249 72 0
-vehicle bici 18 226 45 0
-vehicle bici 59 249 63 0
-vehicle bici 29 237 56 0
+# Aparcados junto a cada base y, los republicanos, también a la salida del pueblo. Generado por tools/medir/cochera.
+vehicle camion 181 268 200 0
+vehicle coche 258 215 290 0
+vehicle coche 246 200 94 0
+vehicle moto 225 251 112 0
+vehicle moto 247 252 138 0
+vehicle bici 251 252 170 0
+vehicle bici 209 236 36 0
+vehicle bici 227 255 153 0
+vehicle moto 19 133 63 0
+vehicle bici 15 136 85 0
+vehicle bici 36 127 23 0
 vehicle camion 1102 820 246 1
 vehicle coche 1105 827 243 1
 vehicle coche 1099 812 247 1

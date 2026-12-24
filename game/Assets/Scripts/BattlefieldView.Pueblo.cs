@@ -443,6 +443,7 @@ namespace Frente.Game
             PreparaZonas(world, aren);
             foreach (Tapia t in world.Tapias) PuebloTapia(world, t);
             if (aren) ArcoCastillo(world);
+            RayasCarretera(world);
             if (aren) foreach (Sector s in world.Sectors) Pedestal(world, s);
             foreach (Mueble m in world.Muebles)
             {
@@ -612,6 +613,33 @@ namespace Frente.Game
 
         // ---- terreno -----------------------------------------------------------
 
+        /// <summary>Tramos (fila, desde, hasta) de esquinas que tienen calle o camino a menos de cuatro metros: fuera de ellos no hay firme que mallar.</summary>
+        private static List<int[]> ConFirme(byte[] paving, int w, int h)
+        {
+            const int cerca = 4;
+            List<int[]> tramos = new List<int[]>();
+            int[] hasta = new int[w + 1];
+            for (int i = 0; i <= w; i++) hasta[i] = -1;
+            // hasta[x]: última fila a la que llega el firme de esa columna; antes de cada fila se mira cuatro por delante.
+            for (int y = 0; y < cerca && y < h; y++)
+                for (int x = 0; x < w; x++) if (paving[y * w + x] > 0) hasta[x] = y + cerca;
+            for (int y = 0; y <= h; y++)
+            {
+                if (y + cerca < h)
+                    for (int x = 0; x < w; x++) if (paving[(y + cerca) * w + x] > 0) hasta[x] = y + cerca * 2;
+                int desde = -1, ultimo = -1;
+                for (int x = 0; x < w; x++)
+                {
+                    if (hasta[x] < y) continue;
+                    if (desde >= 0 && x - cerca > ultimo + cerca) { tramos.Add(new[] { y, Mathf.Max(0, desde - cerca), Mathf.Min(w, ultimo + cerca) }); desde = -1; }
+                    if (desde < 0) desde = x;
+                    ultimo = x;
+                }
+                if (desde >= 0) tramos.Add(new[] { y, Mathf.Max(0, desde - cerca), Mathf.Min(w, ultimo + cerca) });
+            }
+            return tramos;
+        }
+
         /// <summary>Metros que hay de cada casilla empedrada a la orilla de la calle, hasta seis.</summary>
         private static float[] Orilla(byte[] paving, int w, int h)
         {
@@ -669,11 +697,12 @@ namespace Frente.Game
             orillaAncho = w;
             soportalesPlaza.Clear();
             foreach (Planta p in world.Plantas) if (p.Arcade && arenTono > 0f) soportalesPlaza.Add(p);
+            List<int[]> tramos = ConFirme(world.Paving, w, h);
             for (int kind = 1; kind <= 3; kind++)
             {
                 float[] field = new float[(w + 1) * (h + 1)];
-                for (int y = 0; y <= h; y++)
-                    for (int x = 0; x <= w; x++)
+                foreach (int[] t in tramos)
+                    for (int y = t[0], x = t[1]; x <= t[2]; x++)
                     {
                         int sum = 0;
                         // Las cuatro casillas de un metro que se tocan en esta esquina. El camino va encima del empedrado.
@@ -691,8 +720,8 @@ namespace Frente.Game
                     for (int pass = 0; pass < 2; pass++)
                     {
                         float[] soft = new float[field.Length];
-                        for (int y = 0; y <= h; y++)
-                            for (int x = 0; x <= w; x++)
+                        foreach (int[] t in tramos)
+                            for (int y = t[0], x = t[1]; x <= t[2]; x++)
                                 for (int k = 0; k < 9; k++)
                                     soft[y * (w + 1) + x] += field[Mathf.Clamp(y + k / 3 - 1, 0, h) * (w + 1) + Mathf.Clamp(x + k % 3 - 1, 0, w)] / 9f;
                         field = soft;
@@ -730,8 +759,8 @@ namespace Frente.Game
                     if (kind == 1) color.a = LuzSuelo(v.x, h - v.z);
                     return Color.Lerp(new Color(color.r * 0.86f, color.g * 0.73f, color.b * 0.57f, color.a), color, clean);
                 };
-                for (int y = 0; y < h; y++)
-                    for (int x = 0; x < w; x++)
+                foreach (int[] t in tramos)
+                    for (int y = t[0], x = t[1]; y < h && x < Mathf.Min(w, t[2] + 1); x++)
                     {
                         int i = y * (w + 1) + x;
                         int[] at = { i, i + 1, i + w + 2, i + w + 1 };
@@ -767,7 +796,7 @@ namespace Frente.Game
         /// <summary>El lomo de hierba entre las rodadas de una pista, solo en el monte de Sobrecastell y de Berganuy.</summary>
         private bool EnMediana(float x, float y)
         {
-            if (orillaCamino == null || arenNorte + arenOeste <= 0f || y >= arenNorte - 2f && x >= arenOeste - 2f && x < arenOeste + 1130f) return false;
+            if (orillaCamino == null || arenNorte + arenOeste <= 0f || y >= arenNorte - 2f && y < arenNorte + 890f && x >= arenOeste - 2f && x < arenOeste + 1130f) return false;
             int at = (int)y * orillaAncho + (int)x;
             if (at < 0 || at >= orillaCamino.Length || FirmeEn(x, y) != 2) return false;
             return orillaCamino[at] > 1.6f && orillaCamino[at] < 3.2f && Mathf.PerlinNoise(x * 0.17f, y * 0.17f + 50f) > 0.34f;
@@ -834,17 +863,18 @@ namespace Frente.Game
         private bool CargaAren()
         {
             string map = GameSession.MapName(session.Scenario);
-            bool grande = map == "Arén y Sobrecastell", oeste = map == "Arén y Berganuy";
-            arenHoy = grande || oeste || map == "Arén real actual";
+            bool grande = map == "Arén, Berganuy y Sobrecastell";
+            arenHoy = grande || map == "Arén real actual";
             bool aren = arenHoy || map == "Arén 1936";
-            // Los datos de Arén tienen su cero en la esquina noroeste del mapa del pueblo, de 890 m; los grandes empiezan más al norte o más al oeste.
-            arenNorte = grande ? (float)session.Sim.World.Height - 890f : 0f;
-            arenOeste = oeste ? (float)session.Sim.World.Width - 1130f : 0f;
+            // Los datos de Arén tienen su cero en la esquina noroeste del mapa del pueblo; el grande empieza más al norte y más al oeste, y 20 m más abajo.
+            arenNorte = grande ? 1350f : 0f;
+            arenOeste = grande ? 3100f : 0f;
             casaAmarilla = new Vector2(342f + arenOeste, 274f + arenNorte);
             valle = aren ? Rejilla.Read("valle", false) : null;
             cubiertaCerca = aren ? Rejilla.Read("cubierta_cerca", true) : null;
             cubiertaLejos = aren ? Rejilla.Read("cubierta_lejos", true) : null;
             foreach (Rejilla g in new[] { valle, cubiertaCerca, cubiertaLejos }) if (g != null) { g.X += (int)arenOeste; g.Y += (int)arenNorte; }
+            for (int i = 0; grande && valle != null && i < valle.V.Length; i++) valle.V[i] += 20f;
             return aren;
         }
 
@@ -1078,7 +1108,7 @@ namespace Frente.Game
             bool passage = p.Kind == "pasadizo";
             float under = passage ? high + 3f : low - 1.5f;
             // Casa enlucida sobre un bajo de piedra vista: muy común en el pueblo.
-            bool plaster = surface > 2 && p.Style != "cochera" && p.Style != "escuela" && p.Style != "nave", plinth = plaster && p.Eaves > 5.5 && dice.NextDouble() < (arenTono > 0f ? 0.62 : 0.5);
+            bool plaster = surface > 2 && p.Style != "cochera" && p.Style != "escuela" && p.Style != "nave", plinth = plaster && !Actual(p) && p.Eaves > 5.5 && dice.NextDouble() < (arenTono > 0f ? 0.62 : 0.5);
             // La casa de al lado del museo: bajo ocre y pisos blancos.
             bool twoTone = DosColores(p);
             int lower = twoTone ? 5 : 1;
@@ -1162,7 +1192,8 @@ namespace Frente.Game
             }
             if (p.Style != "silleria" && p.Style != "corral")
                 for (int i = 0; i < n; i++) Remates(world, p, i, ridge, top);
-            if (enPlaza && !passage && !p.Arcade) EsquinasGruesas(ring, low - 0.5f, eaves - 0.1f, surface != 1);
+            if (Actual(p)) { }
+            else if (enPlaza && !passage && !p.Arcade) EsquinasGruesas(ring, low - 0.5f, eaves - 0.1f, surface != 1);
             else if (p.Style == "mamposteria" && !passage && Propio(p.X0, p.Y1) < 0.6f) Esquinas(ring, low - 0.5f, eaves - 0.1f, arenTono > 0f ? new Color(0.86f, 0.78f, 0.69f) : new Color(0.74f, 0.71f, 0.66f));
             if (passage) Pasadizo(world, p, under, surface, tone);
             if (p.Arcade) Soportal(p, ring, low, high, surface, tone, wood);
@@ -1195,6 +1226,9 @@ namespace Frente.Game
 
         /// <summary>La casa de al lado del museo: bajo almagre y pisos blancos.</summary>
         private bool DosColores(Planta p) { return arenTono > 0f && p.Style == "almagre" && p.Eaves < 14.0; }
+
+        /// <summary>Obra de los años setenta junto a la carretera nacional: sin sillares en esquinas ni marcos, y con persianas.</summary>
+        private bool Actual(Planta p) { return arenHoy && arenOeste > 0f && p.X0 > arenOeste && p.Y0 > arenNorte + 690f && p.Style != "corral"; }
 
         /// <summary>El edificio de los tres arcos apuntados de la Plaza Mayor.</summary>
         private bool Museo(Planta p) { return arenTono > 0f && p.Arcade && p.Shape == "apuntado"; }
@@ -1937,7 +1971,7 @@ namespace Frente.Game
             if (museo && arenHoy && front) Mirador(origin, u, outward, length, eaves);
             if (p.Style == "cochera") wood = new Color(0.2f, 0.42f, 0.24f);
             int columns = Mathf.Max(1, Mathf.FloorToInt((length - 0.6f) / 2.7f));
-            int frame = p.Style == "almagre" ? 0 : 3;
+            int frame = p.Style == "almagre" || Actual(p) ? 0 : 3;
             // Balcón corrido en el primer piso de algunas casas.
             bool wide = front && columns > 1 && length < 14f && dice.NextDouble() < 0.28;
             int opened = 0;
@@ -1960,7 +1994,7 @@ namespace Frente.Game
                             bool barn = length > 4f && dice.NextDouble() < 0.3;
                             float w = barn ? 1.15f : 0.55f, t = ground + (barn ? 2.6f : 2.15f);
                             if (t > eaves - 0.2f) continue;
-                            if (dice.NextDouble() < (arenTono > 0f ? 0.62 : 0.45) && t + 0.6f < eaves)
+                            if (!Actual(p) && dice.NextDouble() < (arenTono > 0f ? 0.62 : 0.45) && t + 0.6f < eaves)
                             {
                                 // Portal de medio punto con dovelas.
                                 float spring = t - (barn ? 0.75f : 0.35f), arch = barn ? 1.15f : 0.62f;
@@ -2007,7 +2041,7 @@ namespace Frente.Game
                         obra.Box(8, origin + u * c - outward * 0.06f, u, outward, 0.9f, 0.06f, from, from + 0.8f, new Color(1f, 0.55f, 0.36f));
                         obra.Box(8, origin + u * c - outward * 0.03f, u, outward, 0.9f, 0.1f, from + 0.8f, from + 0.87f, new Color(0.85f, 0.45f, 0.3f));
                     }
-                    else if (arenTono > 0f && (Azules(p) || Propio(p.X0 + c * 1.9, p.Y1 + floor * 7.7) < 0.62f)) Persiana(origin + u * c, u, outward, 0.45f, from, to, p);
+                    else if (arenTono > 0f && (Azules(p) || Actual(p) || Propio(p.X0 + c * 1.9, p.Y1 + floor * 7.7) < 0.62f)) Persiana(origin + u * c, u, outward, 0.45f, from, to, p);
                     else if (dice.NextDouble() < 0.6)
                     {
                         // Contraventanas abiertas contra el muro o, a la hora de la siesta, casi cerradas.
@@ -2741,7 +2775,7 @@ namespace Frente.Game
             Vector3 u = new Vector3(Mathf.Cos(a), 0f, -Mathf.Sin(a)), v = new Vector3(-Mathf.Sin(a), 0f, -Mathf.Cos(a)), c = obra.P(m.X, m.Y, 0f);
             Color plain = Color.white, dark = new Color(0.7f, 0.62f, 0.55f);
             System.Action<int, float, float, float, float, float, float, Color> box = (s, x, y, bw, bd, from, to, color) => obra.Box(s, c + u * x + v * y, u, v, bw, bd, g + from, g + to, color);
-            if (PuebloBajo(world, m, c, u, v, w, d, g)) return;
+            if (PuebloBajo(world, m, c, u, v, w, d, g) || PuebloNacional(m, c, u, v, w, d, g)) return;
             switch (m.Kind)
             {
                 case "mesa":

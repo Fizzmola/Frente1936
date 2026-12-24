@@ -224,6 +224,9 @@ namespace Frente.Core
             public string Line;
             public string Source;
             public int Number;
+            /// <summary>Fila de 'cotas' o, si Paving, de 'firme', ya leída; entonces no hay Words.</summary>
+            public int[] Row;
+            public bool Paving;
         }
 
         public const int Version = 1;
@@ -378,6 +381,13 @@ namespace Frente.Core
             List<ExpandedOrder> orders = result.Orders;
             for (int n = 0; n < lines.Length; n++)
             {
+                int[] row = versioned || source != null ? FastRow(lines[n]) : null;
+                if (row != null)
+                {
+                    versioned = true;
+                    orders.Add(new ExpandedOrder { Row = row, Paving = lines[n][0] == 'f', Source = source, Number = n + 1 });
+                    continue;
+                }
                 string[] w = TextTools.Words(lines[n]);
                 if (w.Length == 0 || w[0].StartsWith("#")) continue;
                 if (!versioned)
@@ -442,6 +452,11 @@ namespace Frente.Core
             }
             foreach (ExpandedOrder order in orders)
             {
+                if (order.Row != null)
+                {
+                    s.AddRow(order.Row, order.Paving);
+                    continue;
+                }
                 string problem = s.Apply(order.Words, order.Line);
                 if (problem.Equals("")) continue;
                 result.Error = (order.Source == null ? "" : order.Source + ", ") + "línea " + order.Number + ": " + problem;
@@ -451,6 +466,40 @@ namespace Frente.Core
             result.Error = versioned ? s.Validate() : "el escenario está vacío";
             if (result.Error.Equals("")) result.Scenario = s;
             return result;
+        }
+
+        private void AddRow(int[] row, bool paving)
+        {
+            for (int i = 1; noAsphalt && paving && i < row.Length; i += 2) if (row[i] == 3) row[i] = 2;
+            (paving ? Terreno.Paving : Terreno.Levels).Add(row);
+        }
+
+        /// <summary>Fila de 'cotas' o 'firme' leída de una pasada: son casi todo el archivo. Null si algo no cuadra, y se lee por el camino normal, que lo explica.</summary>
+        private static int[] FastRow(string line)
+        {
+            bool paving = line.StartsWith("firme ", StringComparison.Ordinal);
+            if (!paving && !line.StartsWith("cotas ", StringComparison.Ordinal)) return null;
+            int count = 0;
+            for (int i = 6; i < line.Length; i++) if (line[i] >= '0' && line[i] <= '9' && line[i - 1] == ' ') count++;
+            if (count == 0 || paving && count % 2 != 0) return null;
+            int[] row = new int[count];
+            int at = 0, value = -1;
+            for (int i = 6; i <= line.Length; i++)
+            {
+                char c = i < line.Length ? line[i] : ' ';
+                if (c >= '0' && c <= '9')
+                {
+                    value = Math.Max(0, value) * 10 + c - '0';
+                    if (value > 9000) return null;
+                }
+                else if (c == ' ')
+                {
+                    if (value >= 0) row[at++] = value;
+                    value = -1;
+                }
+                else if (c != '\r') return null;
+            }
+            return at == count ? row : null;
         }
 
         private static bool Numbers(string[] w, int from, int count)
@@ -581,8 +630,8 @@ namespace Frente.Core
             return -1;
         }
 
-        /// <summary>Lados mayores que se admiten: de Berganuy a la nacional hay más de cuatro kilómetros.</summary>
-        private const int MaxWidth = 4500, MaxHeight = 2000;
+        /// <summary>Lados mayores que se admiten: el mapa grande de Arén va de Berganuy a la nacional y de Sobrecastell al llano.</summary>
+        private const int MaxWidth = 5000, MaxHeight = 2500;
 
         /// <summary>Metros que se corren hacia el sur y hacia el este las órdenes que siguen a 'desplaza'.</summary>
         private double southward, eastward;
@@ -707,7 +756,7 @@ namespace Frente.Core
             if (order.Equals("mueble"))
             {
                 if (w.Length != 7 || !Numbers(w, 2, 5) || Array.IndexOf(Mueble.Kinds, w[1]) < 0) return "se esperaba: mueble " + string.Join("|", Mueble.Kinds) + " x y ancho fondo giro";
-                double most = Array.IndexOf(Mueble.Crops, w[1]) >= 0 ? 90 : 8;
+                double most = Array.IndexOf(Mueble.Crops, w[1]) >= 0 ? 90 : w[1].Equals("marquesina") ? 24 : 8;
                 if (At(w, 4) < 0.2 || At(w, 5) < 0.2 || At(w, 4) > most || At(w, 5) > most) return "medidas de mueble imposibles";
                 Muebles.Add(new Mueble(w[1], At(w, 2), At(w, 3), At(w, 4), At(w, 5), At(w, 6)));
                 return "";

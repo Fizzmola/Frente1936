@@ -34,7 +34,8 @@ namespace Frente.Core
             shiftY = new sbyte[n];
             double tight = model.HitRadius + (model.Small ? 0.25 : 0.16);
             bool[] water = Wet(world), wide = new bool[n];
-            for (int row = 0; row < rows; row++)
+            World.EachRow(0, rows - 1, row =>
+            {
                 for (int column = 0; column < columns; column++)
                 {
                     int cell = row * columns + column;
@@ -62,7 +63,10 @@ namespace Frente.Core
                     if (!paved && (water[cell] || slope > MaxSlope)) continue;
                     step[cell] = (byte)Math.Min(90, (paved ? Road : Field) + (int)(slope * (paved ? 12.0 : 110.0)));
                 }
-            for (int cell = 0; cell < n; cell++)
+            });
+            World.EachRow(0, rows - 1, row =>
+            {
+            for (int cell = row * columns; cell < (row + 1) * columns; cell++)
             {
                 if (step[cell] == 0) continue;
                 for (int k = 0; k < 4; k++)
@@ -71,9 +75,13 @@ namespace Frente.Core
                     if (nx < 0 || ny < 0 || nx >= columns || ny >= rows || step[next] == 0) continue;
                     if (!(wide[cell] && wide[next]) && !Clear(X(cell), Y(cell), X(next), Y(next), tight - 0.08)) continue;
                     links[cell] |= (byte)(1 << k);
-                    links[next] |= (byte)(1 << (k + 4));
                 }
             }
+            });
+            // La vuelta se anota después: es de otra fila y dos núcleos no pueden escribir en la misma casilla.
+            for (int cell = 0; cell < n; cell++)
+                for (int k = 0; k < 4; k++)
+                    if ((links[cell] & 1 << k) != 0) links[cell + DY[k] * columns + DX[k]] |= (byte)(1 << (k + 4));
             main = Main();
         }
 

@@ -14,11 +14,14 @@ public static class Cochera
         Simulation sim = r.Scenario.Start();
         World w = sim.World;
         string[] fleet = args.Length > 1 ? args[1].Split(',') : new[] { "camion", "coche", "coche", "moto", "moto", "moto", "bici", "bici", "bici", "bici" };
-        for (int side = 0; side < 2; side++)
+        // Tercer argumento opcional, "x,y": otro sitio de paso, camino del frente, para la flota del bando 0 (su base está pegada al pueblo).
+        double[] stop = args.Length > 2 ? Array.ConvertAll(args[2].Split(','), double.Parse) : null;
+        for (int side = 0; side < (stop == null ? 2 : 1); side++)
         {
             double bx = 0, by = 0; int n = 0;
             foreach (Soldier s in sim.Soldiers) if (s.Side == side) { bx += s.X; by += s.Y; n++; }
             bx /= n; by /= n;
+            if (stop != null) { bx = stop[0]; by = stop[1]; }
             foreach (string key in new[] { "camion", "coche" })
             {
                 RoadField f = sim.RoadsFor(VehicleModel.All[VehicleModel.Find(key)]);
@@ -35,8 +38,8 @@ public static class Cochera
                 VehicleModel m = VehicleModel.All[VehicleModel.Find(kind)];
                 RoadField f = sim.RoadsFor(m);
                 double best = 1e18, X = 0, Y = 0, H = 0, away = 0; bool clear = false;
-                for (double y = Math.Round(Math.Max(6, by - 70)); y < Math.Min(w.Height - 6, by + 70); y += 1)
-                    for (double x = Math.Round(Math.Max(6, bx - 70)); x < Math.Min(w.Width - 6, bx + 70); x += 1)
+                for (double y = Math.Round(Math.Max(6, by - 150)); y < Math.Min(w.Height - 6, by + 150); y += 1)
+                    for (double x = Math.Round(Math.Max(6, bx - 150)); x < Math.Min(w.Width - 6, bx + 150); x += 1)
                     {
                         int cell = w.CellAt(x, y);
                         if (!f.Free(cell) || RoadField.Paved(w, x, y)) continue;
@@ -45,7 +48,9 @@ public static class Cochera
                         bool reach = true; long far = 0;
                         foreach (Sector s in w.Sectors) { int c = f.To(s.X, s.Y)[cell]; reach &= c != RoadField.Unreachable; if (reach) far += c; }
                         if (!reach) continue;
-                        double d = Math.Sqrt((x - bx) * (x - bx) + (y - by) * (y - by));
+                        // Distancia al que aparece más cerca: es quien lo cogerá.
+                        double d = stop == null ? 1e9 : Math.Sqrt((x - bx) * (x - bx) + (y - by) * (y - by));
+                        foreach (Soldier s in sim.Soldiers) if (s.Side == side) d = Math.Min(d, Math.Sqrt((x - s.X) * (x - s.X) + (y - s.Y) * (y - s.Y)));
                         int nextCell = cell; for (int k = 0; k < 6; k++) nextCell = f.Next(f.To(w.Sectors[0].X, w.Sectors[0].Y), nextCell);
                         double h = Math.Atan2((nextCell / w.Columns + .5) * 2 - y, (nextCell % w.Columns + .5) * 2 - x);
                         h = Math.Round(h * 180 / Math.PI) * Math.PI / 180;
@@ -56,7 +61,7 @@ public static class Cochera
                         bool apart = true;
                         foreach (double[] p in put) apart &= Math.Sqrt((p[0] - x) * (p[0] - x) + (p[1] - y) * (p[1] - y)) > p[2] / 2 + m.Length / 2 + (p[2] > 5 && m.Length > 5 ? 5 : 1.8);
                         if (!apart) continue;
-                        double score = d + slope * 60 + (open ? 0 : 45) + Math.Max(0, d - 26) * 2;
+                        double score = d + slope * 60 + (open ? 0 : 45) + Math.Max(0, d - 26) * 0.5 + far / 5.0 / w.Sectors.Length * 0.1; // lo último, para no salir dando un rodeo
                         // Cerca de la carretera, para no salir campo a través.
                         for (double q = 0; q < 6.28; q += 0.7) if (RoadField.Paved(w, x + Math.Cos(q) * 5, y + Math.Sin(q) * 5)) { score -= 12; break; }
                         if (score < best) { best = score; X = x; Y = y; H = h; clear = open; away = d; }
