@@ -118,7 +118,7 @@ namespace Frente.Core.Tests
                 foreach (Sector s in w.Sectors)
                 {
                     RoadField roads = sim.RoadsFor(v.Model);
-                    int[] cost = roads.To(s.X, s.Y);
+                    RoadRoute cost = roads.To(s.X, s.Y);
                     int cell = roads.Near(w.CellAt(v.X, v.Y), cost);
                     Assert.True(cell >= 0, v.Model.Key + " " + v.Id + " no llega a " + s.Name);
                     int hops = 0;

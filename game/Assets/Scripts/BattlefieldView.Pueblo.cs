@@ -693,7 +693,9 @@ namespace Frente.Game
                     for (int x = Mathf.Max(0, (int)p.X0); x <= Mathf.Min(w - 1, (int)p.X1); x++)
                         if (p.Contains(x, y) && p.Contains(x + 1, y) && p.Contains(x, y + 1) && p.Contains(x + 1, y + 1)) indoors[y * w + x] = true;
             float[] centro = arenHoy ? Orilla(world.Paving, w, h) : null;
-            orillaCamino = centro;
+            // Solo se guarda lo que se pregunta después: si cada metro cae en el lomo de la pista.
+            lomoCamino = centro == null ? null : new System.Collections.BitArray(centro.Length);
+            for (int i = 0; centro != null && i < centro.Length; i++) lomoCamino[i] = centro[i] > 1.6f && centro[i] < 3.2f;
             orillaAncho = w;
             soportalesPlaza.Clear();
             foreach (Planta p in world.Plantas) if (p.Arcade && arenTono > 0f) soportalesPlaza.Add(p);
@@ -790,16 +792,16 @@ namespace Frente.Game
             }
         }
 
-        private float[] orillaCamino;
+        private System.Collections.BitArray lomoCamino;
         private int orillaAncho;
 
         /// <summary>El lomo de hierba entre las rodadas de una pista, solo en el monte de Sobrecastell y de Berganuy.</summary>
         private bool EnMediana(float x, float y)
         {
-            if (orillaCamino == null || arenNorte + arenOeste <= 0f || y >= arenNorte - 2f && y < arenNorte + 890f && x >= arenOeste - 2f && x < arenOeste + 1130f) return false;
+            if (lomoCamino == null || arenNorte + arenOeste <= 0f || y >= arenNorte - 2f && y < arenNorte + 890f && x >= arenOeste - 2f && x < arenOeste + 1130f) return false;
             int at = (int)y * orillaAncho + (int)x;
-            if (at < 0 || at >= orillaCamino.Length || FirmeEn(x, y) != 2) return false;
-            return orillaCamino[at] > 1.6f && orillaCamino[at] < 3.2f && Mathf.PerlinNoise(x * 0.17f, y * 0.17f + 50f) > 0.34f;
+            if (at < 0 || at >= lomoCamino.Length || FirmeEn(x, y) != 2) return false;
+            return lomoCamino[at] && Mathf.PerlinNoise(x * 0.17f, y * 0.17f + 50f) > 0.34f;
         }
 
         private int FirmeEn(float x, float y) { return session.Sim.World.Paving[(int)y * orillaAncho + (int)x]; }

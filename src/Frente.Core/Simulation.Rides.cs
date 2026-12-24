@@ -54,7 +54,7 @@ namespace Frente.Core
                 bool used = false;
                 foreach (Vehicle v in World.Vehicles) used |= FreeTrips(v) && (v.Model == model || i == 2 && v.Model == VehicleModel.Bicycle);
                 if (!used) continue;
-                work[i] = new Thread(() => { foreach (Sector s in World.Sectors) RoadsFor(model).To(s.X, s.Y); });
+                work[i] = new Thread(() => { foreach (Sector s in World.Sectors) RoadsFor(model).To(s.X, s.Y); RoadsFor(model).Tidy(); });
                 work[i].Start();
             }
             foreach (Thread t in work) if (t != null) t.Join();
@@ -81,7 +81,7 @@ namespace Frente.Core
         }
 
         /// <summary>Coste por carretera desde cada casilla hasta el sector que le toca a esa escuadra.</summary>
-        private int[] RouteOf(Vehicle v, Squad q)
+        private RoadRoute RouteOf(Vehicle v, Squad q)
         {
             Sector s = World.Sectors[q.SectorIndex];
             return RoadsFor(v.Model).To(s.X, s.Y);
@@ -186,7 +186,7 @@ namespace Frente.Core
             }
             if (driver == null) return;
             Squad q = SquadOf(driver);
-            int[] route = RouteOf(v, q);
+            RoadRoute route = RouteOf(v, q);
             int from = RoadsFor(v.Model).Near(World.CellAt(v.X, v.Y), route);
             if (from < 0) return;
             // Si por carretera se da un rodeo tan largo que a pie se llega antes, se va a pie.
@@ -433,7 +433,7 @@ namespace Frente.Core
             // Cada uno se queda a una distancia: si no, se amontonan todos en el mismo punto.
             double shy = (v.Model.Small ? 38.0 : 58.0) + v.Id % 5 * 5.0;
             RoadField roads = RoadsFor(v.Model);
-            int[] cost = RouteOf(v, q);
+            RoadRoute cost = RouteOf(v, q);
             int cell = roads.Near(World.CellAt(v.X, v.Y), cost);
             if (left < shy || cell < 0 || cost[cell] == 0)
             {
@@ -443,7 +443,7 @@ namespace Frente.Core
             Follow(v, driver, roads, cost, cell, left - shy);
         }
 
-        private void Follow(Vehicle v, Soldier driver, RoadField roads, int[] cost, int cell, double remaining)
+        private void Follow(Vehicle v, Soldier driver, RoadField roads, RoadRoute cost, int cell, double remaining)
         {
             VehicleModel m = v.Model;
             double speed = Math.Abs(v.Speed);

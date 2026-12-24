@@ -27,7 +27,7 @@ public static class Cochera
                 RoadField f = sim.RoadsFor(VehicleModel.All[VehicleModel.Find(key)]);
                 foreach (Sector q in w.Sectors)
                 {
-                    int[] cost = f.To(q.X, q.Y); int near = int.MaxValue, seen = 0;
+                    RoadRoute cost = f.To(q.X, q.Y); int near = int.MaxValue, seen = 0;
                     for (int c = 0; c < cost.Length; c++) { if (cost[c] == RoadField.Unreachable) continue; seen++; double dx = (c % w.Columns + .5) * 2 - bx, dy = (c / w.Columns + .5) * 2 - by; if (dx * dx + dy * dy < 4900) near = Math.Min(near, cost[c]); }
                     Console.Error.WriteLine("# bando " + side + " base " + (int)bx + " " + (int)by + " " + key + " a " + q.Name + ": " + (near == int.MaxValue ? "NO LLEGA" : near.ToString()) + " (" + seen + " casillas)");
                 }

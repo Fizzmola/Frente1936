@@ -4,6 +4,59 @@ using System.Collections.Generic;
 namespace Frente.Core
 {
     /// <summary>
+    /// Lo que falta desde cada casilla hasta un destino. Cada 64 casillas seguidas guardan su menor valor y, por casilla, dos
+    /// bytes con lo que se pasa de él: exacto y en la mitad de memoria. Un tramo donde no quepa se guarda entero.
+    /// </summary>
+    public sealed class RoadRoute
+    {
+        private const int Run = 6, Size = 1 << Run;
+        private readonly ushort[] over;
+        private readonly int[] least;
+        private readonly Dictionary<int, int[]> whole;
+
+        internal RoadRoute(int[] cost)
+        {
+            over = new ushort[cost.Length];
+            least = new int[(cost.Length >> Run) + 1];
+            for (int from = 0; from < cost.Length; from += Size)
+            {
+                int to = Math.Min(cost.Length, from + Size), low = RoadField.Unreachable, high = 0;
+                for (int i = from; i < to; i++)
+                {
+                    int c = cost[i];
+                    if (c == RoadField.Unreachable) continue;
+                    if (c < low) low = c;
+                    if (c > high) high = c;
+                }
+                if (low != RoadField.Unreachable && high - low >= ushort.MaxValue)
+                {
+                    int[] copy = new int[to - from];
+                    Array.Copy(cost, from, copy, 0, copy.Length);
+                    if (whole == null) whole = new Dictionary<int, int[]>();
+                    whole[from >> Run] = copy;
+                    least[from >> Run] = -1;
+                    continue;
+                }
+                least[from >> Run] = low;
+                for (int i = from; i < to; i++) over[i] = cost[i] == RoadField.Unreachable ? ushort.MaxValue : (ushort)(cost[i] - low);
+            }
+        }
+
+        public int Length { get { return over.Length; } }
+
+        public int this[int cell]
+        {
+            get
+            {
+                int low = least[cell >> Run];
+                if (low < 0) return whole[cell >> Run][cell & (Size - 1)];
+                int v = over[cell];
+                return v == ushort.MaxValue ? RoadField.Unreachable : low + v;
+            }
+        }
+    }
+
+    /// <summary>
     /// Por dónde se va en coche: lo que falta desde cada casilla hasta un destino, prefiriendo carretera y pista, sin cuestas
     /// que no se suben ni pasos donde no cabe. Se calcula una vez por destino y sirve a todos los conductores.
     /// </summary>
@@ -21,7 +74,9 @@ namespace Frente.Core
         /// <summary>A cuáles de las ocho vecinas se pasa sin rozar nada, un bit cada una.</summary>
         private readonly byte[] links;
         private readonly bool[] main;
-        private readonly Dictionary<int, int[]> known = new Dictionary<int, int[]>();
+        private readonly Dictionary<int, RoadRoute> known = new Dictionary<int, RoadRoute>();
+        /// <summary>Hoja de cálculo de To, para no pedir otra por cada destino.</summary>
+        private int[] sheet;
         private static readonly int[] DX = { 1, 1, 0, -1, -1, -1, 0, 1 }, DY = { 0, 1, 1, 1, 0, -1, -1, -1 };
 
         public RoadField(World world, VehicleModel model)
@@ -150,13 +205,13 @@ namespace Frente.Core
         public bool Free(int cell) { return main[cell]; }
 
         /// <summary>Coste hasta ese punto desde cada casilla (10 por metro y medio de carretera llana, más o menos).</summary>
-        public int[] To(double x, double y)
+        public RoadRoute To(double x, double y)
         {
             int key = world.CellAt(x, y);
-            int[] cost;
-            if (known.TryGetValue(key, out cost)) return cost;
+            RoadRoute done;
+            if (known.TryGetValue(key, out done)) return done;
             int columns = world.Columns, rows = world.Rows;
-            cost = new int[step.Length];
+            int[] cost = sheet ?? (sheet = new int[step.Length]);
             for (int i = 0; i < cost.Length; i++) cost[i] = Unreachable;
             // Cubos en rueda: los costes son enteros pequeños y así no hace falta ordenar nada.
             List<int>[] wheel = new List<int>[MaxStep];
@@ -193,12 +248,14 @@ namespace Frente.Core
                 }
                 bucket.Clear();
             }
-            known[key] = cost;
-            return cost;
+            return known[key] = new RoadRoute(cost);
         }
 
+        /// <summary>Suelta la hoja de cálculo cuando ya no se esperan más destinos.</summary>
+        internal void Tidy() { sheet = null; }
+
         /// <summary>La casilla siguiente hacia el destino, o la misma si ya está o no se puede ir.</summary>
-        public int Next(int[] cost, int cell)
+        public int Next(RoadRoute cost, int cell)
         {
             int best = cell;
             for (int k = 0; k < 8; k++)
@@ -211,7 +268,7 @@ namespace Frente.Core
         }
 
         /// <summary>Casilla por la que se puede circular más cercana, a cuatro casillas como mucho; -1 si no hay.</summary>
-        public int Near(int cell, int[] cost)
+        public int Near(int cell, RoadRoute cost)
         {
             if (cost[cell] != Unreachable) return cell;
             int columns = world.Columns, cx = cell % columns, cy = cell / columns, best = -1, nearest = 99;

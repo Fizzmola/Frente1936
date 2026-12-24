@@ -16,7 +16,8 @@ namespace Frente.Game
             if (campoMaterial != null) return campoMaterial;
             Shader shader = Resources.Load<Shader>("Grafica/Terreno");
             if (shader == null) return PuebloMaterial(10);
-            campoMaterial = new Material(shader) { name = "Pueblo campo", renderQueue = 2030 };
+            // Después de casas y árboles: así no se calcula la luz del suelo que tapan. Antes de las manchas y del agua, que lo oscurecen.
+            campoMaterial = new Material(shader) { name = "Pueblo campo", renderQueue = 2455 };
             campoMaterial.SetFloat("_Aren", arenTono);
             campoMaterial.SetFloat("_Detalle", Prefs.Quality >= 2 ? 1f : 0f);
             campoMaterial.mainTexture = Resources.Load<Texture2D>("Foto/pasto");
@@ -844,7 +845,7 @@ namespace Frente.Game
             if (SinNiveles != null && SinNiveles[Mathf.Min(level, 2)]) { t.N = 0; return; }
             if (level == SoloSombra)
             {
-                Graphics.DrawMeshInstanced(hojasMallas[kind, 1], 0, hojasInstancia, t.M, t.N, null, UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly, false, 0, null);
+                Graphics.DrawMeshInstanced(hojasMallas[kind, SombraFina ? 1 : 2], 0, hojasInstancia, t.M, t.N, null, UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly, false, 0, null);
                 t.N = 0;
                 return;
             }
@@ -871,6 +872,16 @@ namespace Frente.Game
         private const int PraderaCelda = 8;
         /// <summary>Para medir: qué cuesta la hierba y qué cada nivel de árbol.</summary>
         internal static bool SinHierba, SinPrevia;
+        /// <summary>Para medir: los árboles de media distancia dan sombra con la malla intermedia.</summary>
+        internal static bool SombraFina;
+
+        internal string CarasDeArbol()
+        {
+            string s = "";
+            for (int k = 0; k < Especies * Variantes; k += Variantes)
+                for (int n = 0; n < Niveles; n++) s += (n == 0 ? " | " : " ") + hojasMallas[k, n].GetIndexCount(0) / 3 + "+" + (troncoMallas[k, n] == null ? 0 : troncoMallas[k, n].GetIndexCount(0) / 3);
+            return s;
+        }
         internal static bool[] SinNiveles;
 
         private void DibujaPradera(Vector3 eye)

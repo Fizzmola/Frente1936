@@ -293,6 +293,12 @@ namespace Frente.Game
                 Mueve();
                 return;
             }
+            if (fixedViews && Array.IndexOf(Environment.GetCommandLineArgs(), "-partes") >= 0)
+            {
+                if (!porPartes) StartCoroutine(MidePartes());
+                porPartes = true;
+                return;
+            }
             if (settle > 0f && touring)
             {
                 settle -= delta;
@@ -329,7 +335,131 @@ namespace Frente.Game
             }
             running = false;
             Write();
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-memoria") >= 0)
+                File.WriteAllText(Path.ChangeExtension(string.IsNullOrEmpty(output) ? Path.Combine(Application.persistentDataPath, "rendimiento.csv") : output, ".memoria.txt"), Inventario.Texto());
             Application.Quit(0);
+        }
+
+        private bool porPartes;
+
+        /// <summary>
+        /// Qué cuesta cada cosa en cada cámara (-partes): se apaga una, se mide y se vuelve a encender, alternando con la escena
+        /// entera dentro de la misma partida. Así da igual lo que haga el resto del ordenador.
+        /// </summary>
+        private IEnumerator MidePartes()
+        {
+            BattlefieldView view = GetComponent<BattlefieldView>();
+            StringBuilder o = new StringBuilder();
+            for (int stopAt = 0; stopAt < tour.Count; stopAt++)
+            {
+                measured = seconds * (stopAt + 0.5) / tour.Count;
+                yield return new WaitForSecondsRealtime(5f);
+                List<KeyValuePair<string, Action<bool>>> parts = new List<KeyValuePair<string, Action<bool>>>();
+                Action<string, Action<bool>> add = (n, a) => parts.Add(new KeyValuePair<string, Action<bool>>(n, a));
+                ShadowQuality sun = QualitySettings.shadows;
+                int edges = QualitySettings.antiAliasing;
+                add("sombras", x => QualitySettings.shadows = x ? ShadowQuality.Disable : sun);
+                add("bordes", x => QualitySettings.antiAliasing = x ? 0 : edges);
+                add("hierba", x => BattlefieldView.SinHierba = x);
+                for (int k = 0; k < 3; k++)
+                {
+                    int level = k;
+                    add("arbol" + k, x => { BattlefieldView.SinNiveles = new bool[3]; BattlefieldView.SinNiveles[level] = x; });
+                }
+                Material soil = null;
+                foreach (MeshRenderer r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)) if (r.name == "Pueblo: campo") { soil = r.sharedMaterial; break; }
+                if (soil != null) add("campo_antes", x => soil.renderQueue = x ? 2030 : 2455);
+                Shader full = soil != null ? soil.shader : null;
+                if (soil != null) add("campo liso", x => { soil.shader = x ? Shader.Find("Standard") : full; soil.renderQueue = 2455; });
+                add("casas_sin_tapar", x => { BattlefieldView.TapaCasas = !x; view.RehazVista(); });
+                add("sombra_fina", x => BattlefieldView.SombraFina = x);
+                add("penumbra", x => { Prefs.SinPenumbra = x; Prefs.Apply(false); });
+                add("cascadas", x => QualitySettings.shadowCascades = x ? 1 : 4);
+                add("plantas", x => view.ApagaParaMedir(x, false, false));
+                add("soldados", x => view.ApagaParaMedir(false, x, false));
+                add("acabado", x => { foreach (Acabado a in FindObjectsByType<Acabado>(FindObjectsSortMode.None)) a.enabled = !x; });
+                // Lo demás, por material: lo que más caras tenga a la vista.
+                Dictionary<string, List<MeshRenderer>> groups = new Dictionary<string, List<MeshRenderer>>();
+                Dictionary<string, long> faces = new Dictionary<string, long>();
+                foreach (MeshRenderer r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+                {
+                    MeshFilter f = r.GetComponent<MeshFilter>();
+                    if (f == null || f.sharedMesh == null || !r.enabled || !r.isVisible) continue;
+                    string key = r.name + "/" + (r.sharedMaterial != null ? r.sharedMaterial.name : "-") + (r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off ? "" : "/" + r.shadowCastingMode);
+                    if (!groups.ContainsKey(key)) { groups[key] = new List<MeshRenderer>(); faces[key] = 0; }
+                    groups[key].Add(r);
+                    for (int i = 0; i < f.sharedMesh.subMeshCount; i++) faces[key] += f.sharedMesh.GetIndexCount(i) / 3;
+                }
+                List<string> names = new List<string>(groups.Keys);
+                names.Sort((a, b) => faces[b].CompareTo(faces[a]));
+                for (int i = 0; i < names.Count && i < 14; i++)
+                {
+                    List<MeshRenderer> list = groups[names[i]];
+                    add(names[i] + " (" + list.Count + ")", x => { foreach (MeshRenderer r in list) if (r != null) r.forceRenderingOff = x; });
+                }
+                // -solo a,b,c: solo esas partes y con más vueltas, para diferencias pequeñas.
+                string[] args = Environment.GetCommandLineArgs();
+                int only = Array.IndexOf(args, "-solo"), rounds = only < 0 ? 2 : 10;
+                if (only >= 0) parts.RemoveAll(p => Array.IndexOf(args[only + 1].Split(','), p.Key) < 0);
+                float[][] sum = new float[parts.Count][];
+                for (int i = 0; i < parts.Count; i++) sum[i] = new float[5];
+                float[] whole = new float[5], last = new float[5], now = new float[5];
+                yield return Toma(last);
+                for (int round = 0; round < rounds; round++)
+                    for (int i = 0; i < parts.Count; i += 3)
+                    {
+                        float[][] taken = new float[3][];
+                        for (int k = 0; k < 3 && i + k < parts.Count; k++)
+                        {
+                            parts[i + k].Value(true);
+                            yield return Toma(taken[k] = new float[5]);
+                            parts[i + k].Value(false);
+                        }
+                        yield return Toma(now = new float[5]);
+                        for (int v = 0; v < 5; v++)
+                        {
+                            float level = (last[v] + now[v]) / 2f;
+                            whole[v] += level;
+                            for (int k = 0; k < 3 && i + k < parts.Count; k++) sum[i + k][v] += (level - taken[k][v]) / rounds;
+                        }
+                        last = now;
+                    }
+                int times = (parts.Count + 2) / 3 * rounds;
+                o.Append("== ").Append(tour[stopAt].Nombre).Append(": grafica ").Append((whole[0] / times).ToString("0.0")).Append(" ms, principal ").Append((whole[1] / times).ToString("0.0"))
+                    .Append(", dibujo ").Append((whole[2] / times).ToString("0.0")).Append(", triangulos ").Append((whole[3] / times).ToString("0")).Append(", llamadas ").Append((whole[4] / times).ToString("0")).Append('\n');
+                if (stopAt == 0) o.Append("caras por especie y nivel, hojas+tronco:").Append(view.CarasDeArbol()).Append('\n');
+                o.Append("  grafica principal dibujo triangulos llamadas\n");
+                for (int i = 0; i < parts.Count; i++)
+                    o.Append(sum[i][0].ToString("0.0").PadLeft(9)).Append(sum[i][1].ToString("0.0").PadLeft(9)).Append(sum[i][2].ToString("0.0").PadLeft(8)).Append(sum[i][3].ToString("0").PadLeft(10)).Append(sum[i][4].ToString("0").PadLeft(8)).Append("  ").Append(parts[i].Key).Append('\n');
+            }
+            File.WriteAllText(Path.ChangeExtension(output, ".partes.txt"), o.ToString());
+            Application.Quit(0);
+        }
+
+        /// <summary>Mediana de unos fotogramas seguidos, sin contar los primeros: gráfica, hilo principal, hilo de dibujo, triángulos y llamadas.</summary>
+        private IEnumerator Toma(float[] into)
+        {
+            for (int i = 0; i < 6; i++) yield return null;
+            List<float>[] seen = new List<float>[5];
+            for (int v = 0; v < 5; v++) seen[v] = new List<float>();
+            System.Diagnostics.Stopwatch taken = System.Diagnostics.Stopwatch.StartNew();
+            while ((float)taken.Elapsed.TotalSeconds < 0.3f || seen[1].Count < 7)
+            {
+                yield return null;
+                if (FrameTimingManager.GetLatestTimings(1, timing) > 0)
+                {
+                    seen[0].Add((float)timing[0].gpuFrameTime);
+                    seen[2].Add((float)timing[0].cpuRenderThreadFrameTime);
+                }
+                seen[1].Add(busy);
+                seen[3].Add(Cuenta(triangles));
+                seen[4].Add(Cuenta(calls));
+            }
+            for (int v = 0; v < 5; v++)
+            {
+                seen[v].Sort();
+                into[v] = seen[v].Count == 0 ? 0f : seen[v][seen[v].Count / 2];
+            }
         }
 
         private string Vista { get { return fixedViews ? "fijas" : touring ? "tour" : follow ? "player" : "free"; } }

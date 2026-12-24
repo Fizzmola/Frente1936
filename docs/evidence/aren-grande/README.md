@@ -41,7 +41,39 @@ Con 200 y 260 ganaba la República cinco de seis. Las dos banderas lejanas se to
 
 Herramienta: `dotnet build tools/medir/batalla -c Release` y `Batalla.dll escenario segundos semilla`.
 
-## Carga y FPS
+## Optimización sin quitar nada
+
+Pedida por el usuario: menos memoria y más FPS sin tocar contenido ni calidad. Radeon 860M, 1080p, Alta, 64 combatientes, **sin otros juegos abiertos**. Media de dos parejas, una empezando por la versión anterior y otra por la nueva.
+
+| `aren_grande` | FPS antes | FPS ahora | 1 % peor antes | 1 % peor ahora | Triángulos |
+|---|---|---|---|---|---|
+| Sobrecastell | 52 | 60 | 23 | 39 | −4 % |
+| Berganuy | 71 | 79 | 45 | 48 | −6 % |
+| Bosque y calle de Arén | 54 | 56 | 26 | 35 | −23 % |
+| Nacional | 60 | 67 | 38 | 43 | −2 % |
+| Plaza Mayor | 67 | 67 | 41 | 37 | −20 % |
+| **Media** | **61** | **65** | | | |
+
+En `aren_real`, una pareja: de 69 a 76 FPS de media en seis vistas.
+
+| Memoria de `aren_grande` | Antes | Ahora |
+|---|---|---|
+| C# | 940–965 MB | 605 MB |
+| Proceso entero | 4.648 MB | 4.350 MB |
+
+Qué se ha hecho:
+
+- Los buscadores de ruta comparten cuaderno; rutas de vehículos y puntos de paso se guardan comprimidos. Las batallas salen **idénticas** (`aren_grande`, `aren_1936` y `aren_real_ofensiva`, 12 minutos cada una).
+- El campo se pinta después de casas y árboles, y no se calcula el suelo que tapan.
+- Las casas con puerta y los soportales también tapan lo que tienen detrás, salvo por el hueco.
+- Sombra lejana de los árboles con menos caras y penumbra con tablas en vez de senos y cosenos.
+- El primer paso de la partida, de 0,2 s, se hace con la pantalla de carga puesta.
+
+Comprobado con capturas de 24 vistas, con el mismo exe tapando y sin tapar en 18 de ellas (dentro, fuera y pegado a puertas, bajo soportales y frente a ellos). Solo cambian hojas, hierba, nubes y vehículos en marcha.
+
+Para repetir: `-benchmark aren_grande -view fijas` con `-memoria` (en qué se va) o `-partes` (coste de cada cosa).
+
+## Carga y FPS de la versión anterior
 
 Radeon 860M, 1080p, Alta, 64 combatientes, **con otra partida abierta en el equipo**: los valores absolutos salen muy bajos y solo sirve comparar.
 
@@ -52,7 +84,8 @@ Radeon 860M, 1080p, Alta, 64 combatientes, **con otra partida abierta en el equi
 
 ## Lo que no cumple o no se ha comprobado
 
-- **FPS del mapa grande sin medir en limpio**, y memoria alta (4,7 GB frente a 3,0 de `aren_real`). Es lo siguiente.
+- **La memoria sigue alta**: 4,35 GB frente a 2,75 de `aren_real`. Lo que queda es casi todo de Unity (mallas y texturas), no de C#.
+- La Plaza Mayor no gana FPS, aunque dibuja un 20 % menos. No se ha averiguado por qué.
 - Equilibrio con ocho semillas: 3 a 5. Falta jugarlo a mano.
 - En `aren_real` y `aren_1936` no se ha medido el equilibrio tras mover los vehículos republicanos.
 - El puente de la fuente no se vio despejado en la última tanda de capturas: lo tapan los árboles.
@@ -62,4 +95,4 @@ Radeon 860M, 1080p, Alta, 64 combatientes, **con otra partida abierta en el equi
 
 ## Pruebas
 
-Serie del núcleo en seis grupos (.NET 9): ocho fallos, de versión de guardado y de vehículos en los mapas pequeños. Corregidos y repetidas solo esas clases, en verde; la serie entera no se ha vuelto a pasar. Compila con Unity 6000.7.1f1 sin errores. No se han pasado las series del banco, del gestor ni `Unity.CompileCheck`.
+Tras la optimización, todo en verde: serie entera del núcleo (427 pruebas, .NET 9), banco (24), gestor (108, una omitida) y `Unity.CompileCheck` sin errores. Compila con Unity 6000.7.1f1.

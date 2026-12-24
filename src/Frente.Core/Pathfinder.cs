@@ -17,6 +17,7 @@ namespace Frente.Core
         private readonly int[] place;
         private int size;
         private int search;
+        private readonly SearchNotebook book;
         /// <summary>Rejilla de camiones (F03-026): casillas con más holgura y sin recargo de calle.</summary>
         private readonly bool truck;
 
@@ -24,21 +25,18 @@ namespace Frente.Core
         {
             this.world = world;
             this.truck = truck;
-            int n = world.Columns * world.Rows;
-            cost = new double[n];
-            estimate = new double[n];
-            ahead = new double[n];
+            book = world.Notebook;
+            cost = book.Cost;
+            estimate = book.Estimate;
+            ahead = book.Ahead;
             tasteColumns = world.Columns / TasteBlock + 1;
             tasteValue = new double[tasteColumns * (world.Rows / TasteBlock + 1)];
             tasteStamp = new int[tasteValue.Length];
-            parent = new int[n];
-            stamp = new int[n];
-            heap = new int[n + 1];
-            place = new int[n];
-            floodQueue = new int[n];
-            if (truck || !world.HasRelief) return;
-            level = new float[n];
-            for (int i = 0; i < n; i++) level[i] = (float)world.Ground(world.CellX(i), world.CellY(i));
+            parent = book.Parent;
+            stamp = book.Stamp;
+            heap = book.Heap;
+            place = book.Place;
+            if (!truck && world.HasRelief) level = book.Level(world);
         }
 
         /// <summary>Altura de cada casilla, o null en terreno llano: a pie se prefiere rodear una cuesta fuerte.</summary>
@@ -136,7 +134,7 @@ namespace Frente.Core
         private int[] Backward(int start, int goal, int mirror, int taste)
         {
             int columns = world.Columns;
-            search++;
+            search = ++book.Search;
             size = 0;
             bool vast = Vast;
             pull = taste > 0 ? vast ? BackPull : TastePull : 1.0;
@@ -185,7 +183,7 @@ namespace Frente.Core
             bool linked = !truck && world.Fine, vast = Vast;
             int limit = orienta != null ? GuidedLimit : vast ? VastLimit : ForwardLimit;
             int opened = 0;
-            search++;
+            search = ++book.Search;
             size = 0;
             pull = orienta != null ? GuidedPull : taste > 0 ? TastePull : 1.0;
             Open(start, -1, 0.0, goal);
@@ -231,7 +229,7 @@ namespace Frente.Core
         /// <summary>Mide lo que se anda desde una casilla a las de alrededor, hasta ese límite en casillas. Se consulta con Walk.</summary>
         public void Survey(int start, double limit)
         {
-            search++;
+            search = ++book.Search;
             size = 0;
             pull = 1.0;
             Open(start, -1, 0.0, start);
@@ -269,7 +267,6 @@ namespace Frente.Core
 
         private int[] region;
         private int regionVersion = -1;
-        private readonly int[] floodQueue;
 
         /// <summary>Si el destino está en alguna zona libre que toca el origen (8 vecinas, sin mirar esquinas: nunca
         /// dice que no cuando A* encontraría camino).</summary>
@@ -308,6 +305,7 @@ namespace Frente.Core
             int columns = world.Columns, rows = world.Rows, n = columns * rows;
             if (region == null) region = new int[n];
             for (int i = 0; i < n; i++) region[i] = -1;
+            int[] floodQueue = new int[n];
             int next = 0;
             for (int seed = 0; seed < n; seed++)
             {
@@ -419,6 +417,37 @@ namespace Frente.Core
                 at--;
             }
             return path;
+        }
+    }
+
+    /// <summary>
+    /// Las hojas de cálculo de las búsquedas de un mapa. Las comparten todos sus buscadores, que nunca trabajan a la vez: en
+    /// el mapa grande cada juego ocupa 130 MB. El número de búsqueda es común, así que nadie lee lo que apuntó otro.
+    /// </summary>
+    internal sealed class SearchNotebook
+    {
+        public readonly double[] Cost, Estimate, Ahead;
+        public readonly int[] Parent, Stamp, Heap, Place;
+        public int Search;
+        private float[] level;
+
+        public SearchNotebook(int n)
+        {
+            Cost = new double[n];
+            Estimate = new double[n];
+            Ahead = new double[n];
+            Parent = new int[n];
+            Stamp = new int[n];
+            Heap = new int[n + 1];
+            Place = new int[n];
+        }
+
+        public float[] Level(World world)
+        {
+            if (level != null) return level;
+            float[] made = new float[Place.Length];
+            for (int i = 0; i < made.Length; i++) made[i] = (float)world.Ground(world.CellX(i), world.CellY(i));
+            return level = made;
         }
     }
 

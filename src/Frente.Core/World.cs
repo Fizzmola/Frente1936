@@ -586,8 +586,8 @@ namespace Frente.Core
             foreach (Obstacle o in obstacles) fine |= o.Points != null || o.Unseen;
             if (fine)
             {
-                spotX = new double[Columns * Rows];
-                spotY = new double[Columns * Rows];
+                spotX = new sbyte[Columns * Rows];
+                spotY = new sbyte[Columns * Rows];
                 links = new byte[Columns * Rows];
                 sealedOff = new bool[Columns * Rows];
             }
@@ -670,8 +670,10 @@ namespace Frente.Core
         /// llega de verdad en línea recta. Sin plantas reales nada de esto se usa y la rejilla es la de siempre.
         /// </summary>
         private readonly bool fine;
-        private readonly double[] spotX;
-        private readonly double[] spotY;
+        /// <summary>Por dónde se pisa en cada casilla: pasos de 20 cm desde su centro.</summary>
+        private readonly sbyte[] spotX;
+        private readonly sbyte[] spotY;
+        private const double SpotStep = 0.2;
         private readonly byte[] links;
         /// <summary>Holgura mínima de un punto de paso: la misma que exige WalkableLine.</summary>
         private const double FineClearance = BodyRadius + 0.1;
@@ -705,6 +707,7 @@ namespace Frente.Core
                     double x = (column + 0.5) * CellSize, y = (row + 0.5) * CellSize;
                     Obstacle[] near = zones[Zone(x, y)];
                     double bestX = x, bestY = y, best = -1.0;
+                    int bestN = 12;
                     for (int k = 0; k < 25; k++)
                     {
                         // Primero el centro: si está despejado no se mira más.
@@ -723,11 +726,12 @@ namespace Frente.Core
                         best = score;
                         bestX = px;
                         bestY = py;
+                        bestN = n;
                         if (k == 0 && room >= 1.0) break;
                     }
                     blocked[cell] = best < 0.0;
-                    spotX[cell] = bestX;
-                    spotY[cell] = bestY;
+                    spotX[cell] = (sbyte)((bestN % 5 - 2) * 2);
+                    spotY[cell] = (sbyte)((bestN / 5 - 2) * 2);
                     bool close = false, roomy = x >= TruckClearance && y >= TruckClearance && x <= Width - TruckClearance && y <= Height - TruckClearance;
                     foreach (Obstacle o in near)
                     {
@@ -755,7 +759,7 @@ namespace Frente.Core
                         int i = column + k % 3 - 1, j = row + k / 3 - 1;
                         if (k == 4 || i < 0 || j < 0 || i >= Columns || j >= Rows || blocked[j * Columns + i]) continue;
                         int next = j * Columns + i;
-                        if (Passes(spotX[cell], spotY[cell], spotX[next], spotY[next], FineClearance)) links[cell] |= (byte)(1 << (k > 4 ? k - 1 : k));
+                        if (Passes(CellX(cell), CellY(cell), CellX(next), CellY(next), FineClearance)) links[cell] |= (byte)(1 << (k > 4 ? k - 1 : k));
                     }
                 }
             });
@@ -882,7 +886,7 @@ namespace Frente.Core
                     {
                         int cell = row * Columns + column;
                         if (blocked[cell] || !sealedOff[cell]) continue;
-                        Recinto kind = RecintoAt(spotX[cell], spotY[cell]);
+                        Recinto kind = RecintoAt(CellX(cell), CellY(cell));
                         if (kind == Recinto.Exterior || kind == Recinto.Macizo) continue;
                         for (int k = 0; k < 4; k++)
                         {
@@ -942,7 +946,7 @@ namespace Frente.Core
                 {
                     if (i == 4 || !Linked(cell, i % 3 - 1, i / 3 - 1)) continue;
                     int next = cell + (i / 3 - 1) * Columns + i % 3 - 1;
-                    fits = Passes(x, y, spotX[next], spotY[next], FineClearance);
+                    fits = Passes(x, y, CellX(next), CellY(next), FineClearance);
                 }
                 if (!fits) continue;
                 found.Add(x);
@@ -953,15 +957,15 @@ namespace Frente.Core
 
         private void Move(int cell, double x, double y)
         {
-            spotX[cell] = x;
-            spotY[cell] = y;
             int column = cell % Columns, row = cell / Columns;
+            spotX[cell] = (sbyte)Math.Round((x - (column + 0.5) * CellSize) / SpotStep);
+            spotY[cell] = (sbyte)Math.Round((y - (row + 0.5) * CellSize) / SpotStep);
             for (int k = 0; k < 9; k++)
             {
                 int i = column + k % 3 - 1, j = row + k / 3 - 1, next = j * Columns + i;
                 if (k == 4 || i < 0 || j < 0 || i >= Columns || j >= Rows || blocked[next]) continue;
                 int back = 8 - k;
-                if (!Passes(x, y, spotX[next], spotY[next], FineClearance)) continue;
+                if (!Passes(x, y, CellX(next), CellY(next), FineClearance)) continue;
                 links[cell] |= (byte)(1 << (k > 4 ? k - 1 : k));
                 links[next] |= (byte)(1 << (back > 4 ? back - 1 : back));
             }
@@ -993,8 +997,8 @@ namespace Frente.Core
                     if (i < 0 || j < 0 || i >= Columns || j >= Rows) continue;
                     int next = j * Columns + i;
                     if (!IsFree(next)) continue;
-                    double dx = spotX[next] - x, dy = spotY[next] - y, d = dx * dx + dy * dy;
-                    if (d >= nearest || !Passes(x, y, spotX[next], spotY[next], BodyRadius - 0.05)) continue;
+                    double dx = CellX(next) - x, dy = CellY(next) - y, d = dx * dx + dy * dy;
+                    if (d >= nearest || !Passes(x, y, CellX(next), CellY(next), BodyRadius - 0.05)) continue;
                     nearest = d;
                     best = next;
                 }
@@ -1104,14 +1108,14 @@ namespace Frente.Core
 
         public double CellX(int cell)
         {
-            if (fine) return spotX[cell];
-            return (cell % Columns + 0.5) * CellSize;
+            double x = (cell % Columns + 0.5) * CellSize;
+            return fine ? x + spotX[cell] * SpotStep : x;
         }
 
         public double CellY(int cell)
         {
-            if (fine) return spotY[cell];
-            return (cell / Columns + 0.5) * CellSize;
+            double y = (cell / Columns + 0.5) * CellSize;
+            return fine ? y + spotY[cell] * SpotStep : y;
         }
 
         public bool IsFree(int cell)
@@ -1539,6 +1543,9 @@ namespace Frente.Core
         private Grueso grueso;
         /// <summary>Mapa grueso que orienta las rutas largas. Null si el mapa no pasa de 400.000 casillas: ahí no hace falta.</summary>
         internal Grueso Grueso { get { return grueso ?? (Columns * Rows > 400000 ? grueso = new Grueso(this) : null); } }
+
+        private SearchNotebook notebook;
+        internal SearchNotebook Notebook { get { return notebook ?? (notebook = new SearchNotebook(Columns * Rows)); } }
 
         public Pathfinder Guia { get { return guia ?? (guia = new Pathfinder(this)); } }
 

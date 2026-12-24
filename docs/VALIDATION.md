@@ -843,3 +843,9 @@ El informe [revision7-vega.md](evidence/revision7-vega.md) contiene la muestra c
 - **Real:** 431 pruebas del núcleo superadas (.NET 9, ejecutadas en cuatro grupos), banco y gestor en verde, compilación contra firmas con 0 errores y compilación de Windows con Unity 6000.7.1f1. Batallas completas entre bots en `aren_berganuy` y `aren_sobrecastell`, con los dos bandos usando los vehículos.
 - **No comprobado:** partida jugada a mano, compilación con Unity 6000.3.23f1 (la del proyecto) y rendimiento en otro equipo.
 - Medidas y límites en [aren-sobrecastell](evidence/aren-sobrecastell/README.md).
+
+## Arén: mapa grande y optimización (24-12-2026, rama `task/aren-calidad-rendimiento`)
+
+- **Real:** serie entera del núcleo (427 pruebas, .NET 9, en seis grupos), banco (24), gestor (108, una omitida), compilación contra firmas con 0 errores y compilación de Windows con Unity 6000.7.1f1. Batallas idénticas antes y después de comprimir rutas en tres mapas. FPS medidos alternando la versión anterior y la nueva, sin otros juegos abiertos.
+- **No comprobado:** partida jugada a mano, Unity 6000.3.23f1 y rendimiento en el PC de referencia.
+- Medidas y límites en [aren-grande](evidence/aren-grande/README.md).
