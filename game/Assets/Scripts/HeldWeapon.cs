@@ -80,7 +80,7 @@ namespace Frente.Game
         private float dipVel;
         private bool wasAirborne;
         private int lastStance;
-        private const float ThrowSeconds = 0.5f;
+        private const float ThrowSeconds = (Simulation.WindupTicks + Simulation.ThrowRecoverTicks) / (float)Simulation.TicksPerSecond;
 
         /// <summary>P2-05: el arma en primera persona está a la vista y dibuja su propio fogonazo.</summary>
         public bool Visible { get { return holder != null && holder.gameObject.activeSelf; } }
@@ -147,8 +147,8 @@ namespace Frente.Game
             Transform u = Piece(Shapes.Manga, a.Upper, Vector3.zero, new Vector3(0.105f, 0.1f, UpperLength + 0.03f), cloth);
             a.Lower = new GameObject("Antebrazo").transform;
             a.Lower.SetParent(holder, false);
-            Transform l = Piece(Shapes.Manga, a.Lower, Vector3.zero, new Vector3(0.09f, 0.085f, LowerLength - 0.04f), cloth);
-            Transform cuff = Piece(Shapes.Muneca, a.Lower, new Vector3(0f, 0f, LowerLength - 0.07f), new Vector3(0.075f, 0.07f, 0.06f), skin);
+            Transform l = Piece(Shapes.Manga, a.Lower, Vector3.zero, new Vector3(0.088f, 0.083f, LowerLength + 0.004f), cloth);
+            Transform cuff = Piece(Shapes.Muneca, a.Lower, new Vector3(0f, 0f, LowerLength - 0.028f), new Vector3(0.07f, 0.065f, 0.05f), skin);
             a.Hand = new GameObject("Mano").transform;
             a.Hand.SetParent(holder, false);
             a.Flat = new GameObject("Mano plana");
@@ -180,7 +180,7 @@ namespace Frente.Game
 
         private void OnEvent(GameEvent e)
         {
-            if (e.Type == GameEvent.GrenadeThrown && e.A == rig.Subject()) throwAt = Time.time;
+            if (e.Type == GameEvent.GrenadeReady && e.A == rig.Subject()) throwAt = Time.time;
             if (e.Type != GameEvent.Shot || e.A != rig.Subject()) return;
             // F03-036: la patada visible sigue a la del arma: fuerte en el cerrojo, corta en la ráfaga.
             Weapon gun = session.Sim != null && e.A >= 0 && e.A < session.Sim.Soldiers.Length ? session.Sim.Soldiers[e.A].Weapon : null;
@@ -235,7 +235,7 @@ namespace Frente.Game
                 && rig.Mode == ViewMode.FirstPerson && !rig.ScopeActive && !rig.BinocularsActive;
             // El arma pesada a cuestas no se ve, y el mortero montado queda en el suelo; con un útil en la mano, sí se ve el útil.
             if (playerInput == null) playerInput = GetComponent<PlayerInput>();
-            if (show && me.Weapon.NeedsDeploy && (me.Weapon.Mortar || !session.Sim.GunReady(me)) && (playerInput == null || playerInput.Gadget == 0)) show = false;
+            if (show && me.Weapon.NeedsDeploy && (me.Weapon.Mortar || !session.Sim.GunReady(me)) && UtilDe(me, playerInput == null ? 0 : playerInput.Gadget) == null) show = false;
             if (holder.gameObject.activeSelf != show) holder.gameObject.SetActive(show);
             UpdateCasings();
             if (!show) return;
@@ -288,7 +288,8 @@ namespace Frente.Game
 
             float dt = Time.deltaTime;
             bool aiming = (rig.Aiming || PruebaMalla != null && PruebaApunta) && reload < 0f;
-            bool running = me.Speed > 4.2 && !aiming;
+            // Al recargar corriendo manda la recarga: antes se sumaban los dos giros y el arma acababa atravesada.
+            bool running = me.Running && !aiming && reload < 0f;
             // F03-040: encarar depende del peso del arma (pistola 0,11 s; fusil 0,15 s; escopeta y ametrallador 0,2 s).
             aimBlend = Mathf.MoveTowards(aimBlend, aiming ? 1f : 0f, dt * AimSpeed(g.Model) * (1f - 0.35f * Heft(me.Weapon)));
             runBlend = Mathf.MoveTowards(runBlend, running ? 1f : 0f, dt * 5f);
@@ -362,8 +363,10 @@ namespace Frente.Game
 
             // Brazos: hombros fijos respecto al ojo; las manos donde dice la mecánica del arma.
             Transform cam = rig.CameraTransform;
-            Vector3 shoulderR = cam.position + cam.rotation * new Vector3(0.2f, -0.3f, -0.06f);
-            Vector3 shoulderL = cam.position + cam.rotation * new Vector3(-0.18f, -0.29f, 0.05f);
+            // Al apuntar, los codos caen: el antebrazo sube desde abajo y no llena la vista bajo la mira.
+            float low = Ease(aimBlend) * 0.09f;
+            Vector3 shoulderR = cam.position + cam.rotation * new Vector3(0.2f, -0.3f - low, -0.06f + low * 0.7f);
+            Vector3 shoulderL = cam.position + cam.rotation * new Vector3(-0.18f, -0.29f - (pistol ? low : 0f), 0.05f);
             Quaternion gunTurn = gunMount.rotation;
             Vector3 gunAt = gunMount.position;
             // En los subfusiles, al apuntar se sujeta el guardamanos por debajo y por delante
@@ -565,8 +568,111 @@ namespace Frente.Game
             g.MagHome = p.Cargador ?? Vector3.zero;
             g.Bolt = Loose(GaleriaMuneco.Buscar(m.transform, "Cerrojo"), g.Root.transform, g.BoltHome);
             g.Mag = Loose(GaleriaMuneco.Buscar(m.transform, "Cargador"), g.Root.transform, g.MagHome);
+            // Con la mira telescópica encima no cabe el peine: cartucho a cartucho por el costado.
+            g.SideLoad = a.Clave == "fusil_largo_visor" || a.Clave == "fusil_cerrojo_tirador" || a.Clave == "fusil_antitanque";
+            if (p.Modo == "fijo" && a.Clave.StartsWith("escopeta") && a.Clave != "escopeta_joroba") Bascula(g);
             g.RoundScale = a.Clave == "fusil_antitanque" ? 1.6f : own.Model == Gunsmith.Pistol ? 0.42f : 1f;
             return g;
+        }
+
+        /// <summary>Charnela de las escopetas basculantes, en los ejes del arma.</summary>
+        private static readonly Vector3 Charnela = new Vector3(0f, -0.012f, 0.058f);
+
+        /// <summary>
+        /// La malla viene de una pieza: se separan los cañones y el guardamanos (los trozos sueltos que quedan por
+        /// delante de la charnela) y se cuelgan de un eje para poder abrirla.
+        /// </summary>
+        private static void Bascula(GunModel g)
+        {
+            Transform axis = null;
+            foreach (MeshFilter f in g.Root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                Mesh m = f.sharedMesh;
+                if (m == null || !m.isReadable) continue;
+                Vector3[] v = m.vertices;
+                int[] group = new int[v.Length];
+                Dictionary<Vector3Int, int> same = new Dictionary<Vector3Int, int>();
+                Vector3[] at = new Vector3[v.Length];
+                for (int i = 0; i < v.Length; i++)
+                {
+                    at[i] = g.Root.transform.InverseTransformPoint(f.transform.TransformPoint(v[i]));
+                    Vector3Int k = Vector3Int.RoundToInt(at[i] * 20000f);
+                    int first;
+                    if (same.TryGetValue(k, out first)) group[i] = first;
+                    else { same[k] = i; group[i] = i; }
+                }
+                int[][] sub = new int[m.subMeshCount][];
+                for (int s = 0; s < sub.Length; s++)
+                {
+                    sub[s] = m.GetTriangles(s);
+                    for (int i = 0; i + 2 < sub[s].Length; i += 3)
+                    {
+                        Join(group, sub[s][i], sub[s][i + 1]);
+                        Join(group, sub[s][i], sub[s][i + 2]);
+                    }
+                }
+                float[] low = new float[v.Length], high = new float[v.Length];
+                for (int i = 0; i < v.Length; i++) { low[i] = 1e9f; high[i] = -1e9f; }
+                for (int i = 0; i < v.Length; i++)
+                {
+                    int r = Head(group, i);
+                    low[r] = Mathf.Min(low[r], at[i].z);
+                    high[r] = Mathf.Max(high[r], at[i].z);
+                }
+                Mesh stay = Instantiate(m), swing = Instantiate(m);
+                int moved = 0, left = 0;
+                for (int s = 0; s < sub.Length; s++)
+                {
+                    List<int> a = new List<int>(), b = new List<int>();
+                    for (int i = 0; i + 2 < sub[s].Length; i += 3)
+                    {
+                        int r = Head(group, sub[s][i]);
+                        bool front = low[r] > -0.005f && (low[r] + high[r]) * 0.5f > Charnela.z + 0.03f;
+                        List<int> to = front ? b : a;
+                        to.Add(sub[s][i]);
+                        to.Add(sub[s][i + 1]);
+                        to.Add(sub[s][i + 2]);
+                    }
+                    stay.SetTriangles(a, s);
+                    swing.SetTriangles(b, s);
+                    moved += b.Count;
+                    left += a.Count;
+                }
+                if (moved == 0) continue;
+                if (axis == null)
+                {
+                    axis = new GameObject("Cañones").transform;
+                    axis.SetParent(g.Root.transform, false);
+                    axis.localPosition = Charnela;
+                }
+                Transform copy = new GameObject("Cañones " + f.name).transform;
+                copy.SetParent(f.transform.parent, false);
+                copy.localPosition = f.transform.localPosition;
+                copy.localRotation = f.transform.localRotation;
+                copy.localScale = f.transform.localScale;
+                copy.gameObject.AddComponent<MeshFilter>().sharedMesh = swing;
+                MeshRenderer own = f.GetComponent<MeshRenderer>(), made = copy.gameObject.AddComponent<MeshRenderer>();
+                made.sharedMaterials = own.sharedMaterials;
+                made.shadowCastingMode = own.shadowCastingMode;
+                made.receiveShadows = own.receiveShadows;
+                copy.SetParent(axis, true);
+                f.sharedMesh = stay;
+            }
+            g.Barrels = axis;
+            if (axis != null) g.MagHand = new Vector3(0f, 0.035f, 0.03f);
+        }
+
+        private static int Head(int[] group, int i)
+        {
+            while (group[i] != i) i = group[i] = group[group[i]];
+            return i;
+        }
+
+        private static void Join(int[] group, int a, int b)
+        {
+            a = Head(group, a);
+            b = Head(group, b);
+            if (a != b) group[Mathf.Max(a, b)] = Mathf.Min(a, b);
         }
 
         private static Transform Turned(Transform parent, Vector3 at)

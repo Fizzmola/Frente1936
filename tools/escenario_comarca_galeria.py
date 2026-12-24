@@ -1281,6 +1281,7 @@ def escribir(usados, traseras):
     w("squad officer support rifle rifle assault medic engineer sniper")
     w("squadvariant officer rifle support rifle assault medic engineer rifle")
     w("squadvariant officer sniper rifle support assault medic rifle engineer")
+    w("pesadas")
     w("mode conquest")
     w("minutes 20")
     w("force 0 32 200")

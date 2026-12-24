@@ -133,6 +133,7 @@ def main():
     w("camera Plaza 100 %g 1.7 90 0" % (CALLE_Y - 2))
     w("camera General 100 4 60 0 35")
     w("")
+    w("pesadas")
     w("mode conquest")
     w("minutes 15")
     w("force 0 16 100")

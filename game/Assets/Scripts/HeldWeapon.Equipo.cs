@@ -54,6 +54,12 @@ namespace Frente.Game
         /// <summary>Malla de la ranura que el jugador tiene en la mano, o null si lleva el arma.</summary>
         private static string UtilDe(Soldier me, int gadget)
         {
+            // Con el arma en la mano, la tecla de vendar o de rehacer también saca lo que se está usando.
+            if (gadget == 0)
+            {
+                if (me.BandageProgress > 0 && me.BandageTarget >= 0) return me.IsMedic && me.Intent.Revive ? "Jeringuilla" : "Vendas";
+                return me.RebuildTarget >= 0 && me.RebuildProgress > 0 ? "Martillo" : null;
+            }
             switch (gadget)
             {
                 case 1: return "Vendas";

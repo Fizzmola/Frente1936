@@ -203,6 +203,7 @@ camera Pueblo 108 6 57 0 45
 camera Molino 106 28 1.7 195 0
 camera Huertas 108 86 1.7 0 0
 
+pesadas
 mode conquest
 minutes 16
 force 0 32 160

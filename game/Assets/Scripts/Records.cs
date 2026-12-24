@@ -28,7 +28,7 @@ namespace Frente.Game
         public string Medals = "";
     }
 
-    /// <summary>Lo hecho con cada clase en una batalla: 0 fusilero, 1 apoyo, 2 asalto, 3 sanitario.</summary>
+    /// <summary>Lo hecho con cada clase en una batalla: una casilla por clase, en el orden de Arsenal.</summary>
     public sealed class ClassTally
     {
         public readonly int[] Kills = new int[Frente.Core.Arsenal.Classes.Length];
@@ -78,7 +78,14 @@ namespace Frente.Game
         public static int Hits;
         public static int Seconds;
         public static readonly List<BattleRecord> History = new List<BattleRecord>();
-        public static readonly string[] ClassNames = { "Fusilero", "Apoyo", "Asalto", "Sanitario", "Ingeniero", "Francotirador", "Oficial" };
+        public static readonly string[] ClassNames = { "Fusilero", "Apoyo", "Asalto", "Sanitario", "Ingeniero", "Francotirador", "Oficial", "Armas pesadas" };
+
+        /// <summary>Retrato de una clase; la de armas pesadas viste como el Apoyo y usa el suyo.</summary>
+        public static string Portrait(int kind)
+        {
+            return "Heroes/" + ClassNames[kind == Frente.Core.Arsenal.Heavy ? 1 : kind];
+        }
+
         public static readonly ClassTally Classes = new ClassTally();
         /// <summary>Medallas ganadas: identificador y fecha.</summary>
         public static readonly Dictionary<string, string> Earned = new Dictionary<string, string>();

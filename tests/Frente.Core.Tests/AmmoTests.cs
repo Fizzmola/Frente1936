@@ -27,7 +27,7 @@ namespace Frente.Core.Tests
             Simulation sim = Load("pueblo_de_la_vega.scenario").Start();
             foreach (Soldier s in sim.Soldiers)
             {
-                Assert.Equal(s.Primary.Rounds * Simulation.SpareMagazines(s.Kind), s.MaxReserve);
+                Assert.Equal(s.Primary.Rounds * Simulation.SparesFor(s.Primary, s.Kind), s.MaxReserve);
                 Assert.Equal(s.MaxReserve, s.Reserve);
             }
             for (int kind = 1; kind <= Arsenal.Officer; kind++) Assert.True(Simulation.SpareMagazines(0) > Simulation.SpareMagazines(kind));

@@ -12,6 +12,8 @@ namespace Frente.Core.Tests
         {
             ScenarioResult result = Scenario.Read(File.ReadAllText("Scenarios/pueblo_de_la_vega.scenario"), relative => File.ReadAllText(Path.Combine("Scenarios", relative)));
             Assert.Equal("", result.Error);
+            // Aquí se prueban las curas con las escuadras de siempre; la de armas pesadas tiene sus pruebas.
+            result.Scenario.Config.HeavySquad = false;
             return result.Scenario;
         }
 

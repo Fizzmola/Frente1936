@@ -78,6 +78,7 @@ sector Huerta 152 42 11
 camera Plaza 100 68 1.7 90 0
 camera General 100 4 60 0 35
 
+pesadas
 mode conquest
 minutes 15
 force 0 16 100

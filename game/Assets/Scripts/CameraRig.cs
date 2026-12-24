@@ -32,6 +32,8 @@ namespace Frente.Game
         private float lastShotTime;
         /// <summary>F03-040: golpe breve del campo de visión en cada disparo propio, distinto por arma.</summary>
         private float fovPunch;
+        /// <summary>Campo de visión sin el golpe del disparo; la sensibilidad del ratón va en proporción a él.</summary>
+        private float baseFov;
         /// <summary>Sacudida de la cámara por una explosión cercana: 0 a 1, decae sola.</summary>
         private float shake;
         private const float ShakeRange = 45f;
@@ -184,17 +186,21 @@ namespace Frente.Game
                 && (me.Kind == Arsenal.Officer || me.Kind == Arsenal.Sniper)
                 && (Keys.Held(Act.Binoculars) || (GetComponent<PlayerInput>() != null && GetComponent<PlayerInput>().BinocularsInHand(me)));
             // Apuntar alternando: correr, recargar o cambiar de soldado no lo dejan puesto para después.
-            if (!Prefs.AimToggle || me == null || Keys.Held(Act.Run) || me.Riding >= 0) aimLatched = false;
+            if (!Prefs.AimToggle || me == null || me.Running || me.Riding >= 0) aimLatched = false;
             else if (captured && Input.GetMouseButtonDown(1)) aimLatched = !aimLatched;
-            Aiming = controlling && captured && !BinocularsActive && (Prefs.AimToggle ? aimLatched : Input.GetMouseButton(1)) && !Keys.Held(Act.Run)
+            Aiming = controlling && captured && !BinocularsActive && (Prefs.AimToggle ? aimLatched : Input.GetMouseButton(1)) && !me.Running
+                && session.Sim.Tick - me.SwitchTick >= Simulation.DrawTicks
                 && me.ReloadUntil == 0 && me.Riding < 0
                 // Un arma pesada solo se encara montada, y el mortero no tiene mira: se apunta en el mapa.
                 && !(me.Weapon.NeedsDeploy && (me.Weapon.Mortar || !session.Sim.GunReady(me)));
             ScopeActive = Aiming && free && Mode == ViewMode.FirstPerson && me.Kind == Arsenal.Sniper && !me.Weapon.Sidearm;
             // Correr abre un poco la vista; apuntar la cierra. Suavizado independiente de los fotogramas.
             float wanted = BinocularsActive ? Prefs.Fov * 0.45f : ScopeActive ? Prefs.Fov * 0.36f
-                : Aiming ? Prefs.Fov * 0.6f : me != null && me.Riding < 0 && me.Speed > 4.2 ? Prefs.Fov + 5f : Prefs.Fov;
-            cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, wanted, 1f - Mathf.Exp(-11f * Time.deltaTime)) + fovPunch;
+                : Aiming ? Prefs.Fov * 0.6f : me != null && me.Riding < 0 && me.Running ? Prefs.Fov + 5f : Prefs.Fov;
+            // El golpe del disparo se suma aparte: dentro del suavizado se acumulaba más cuantos más fotogramas.
+            if (baseFov <= 0f) baseFov = Prefs.Fov;
+            baseFov = Mathf.Lerp(baseFov, wanted, 1f - Mathf.Exp(-11f * Time.deltaTime));
+            cam.fieldOfView = baseFov + fovPunch;
             fovPunch = Mathf.MoveTowards(fovPunch, 0f, Time.deltaTime * 12f);
             float climb = recoil * Mathf.Min(1f, Time.deltaTime * 14f);
             recoil -= climb;
@@ -212,9 +218,12 @@ namespace Frente.Game
             if (turning && !session.Paused)
             {
                 // Al apuntar se gira menos, en proporción al aumento y a la sensibilidad de apuntado.
-                float speed = 2.4f * Prefs.Sensitivity * (Aiming ? Prefs.AimSensitivity : 1f) * cam.fieldOfView / Prefs.Fov;
+                float speed = 2.4f * Prefs.Sensitivity * (Aiming ? Prefs.AimSensitivity : 1f) * baseFov / Prefs.Fov;
                 Yaw += Input.GetAxis("Mouse X") * speed;
-                Pitch -= Input.GetAxis("Mouse Y") * speed * (Prefs.InvertY ? -1f : 1f);
+                float nod = -Input.GetAxis("Mouse Y") * speed * (Prefs.InvertY ? -1f : 1f);
+                Pitch += nod;
+                // Lo que el jugador ya ha bajado a mano no lo vuelve a bajar el arma sola.
+                if (nod > 0f) recoilReturn = Mathf.Max(0f, recoilReturn - nod);
             }
             Pitch = Mathf.Clamp(Pitch, -70f, 85f);
             if (me != null && me.Riding < 0 && Simulation.Planted(me) && me.Primary.Emplaced)
@@ -420,7 +429,7 @@ namespace Frente.Game
             bob += (float)s.Speed * Time.deltaTime * 2.2f;
             float swayWanted = s.Prone || s.Speed <= 0.5 ? 0f
                 : Aiming ? 0.004f
-                : s.Speed > 4.2 ? 0.04f
+                : s.Running ? 0.04f
                 : s.Crouched ? 0.012f : 0.025f;
             swaySmooth = Mathf.Lerp(swaySmooth, swayWanted, 1f - Mathf.Exp(-6f * Time.deltaTime));
             float pant = s.Winded ? Mathf.Sin(Time.time * 9f) * 0.008f : 0f;

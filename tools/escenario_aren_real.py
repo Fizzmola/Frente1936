@@ -1254,12 +1254,12 @@ def main():
                 f"camera Plaza {118 + DX} {82 + DY} 1.7 250 -8", f"camera General {60 + DX} {ALTO - 6} 95 180 32", f"camera Colegio {120 + DX} {222 + DY} 3 60 -4", f"camera {carretera} {830 + DX} {655 + DY} 8 120 6",
                 f"landmark {165 + DX} {196 + DY} Colegio", f"landmark {868 + DX} {672 + DY} " + ("Carretera del valle" if epoca else "Carretera nacional N-230"),
                 f"camera Castillo {104 + DX} {-112 + DY} 6 320 0", f"landmark {80 + DX} {-140 + DY} Castillo", f"landmark {212 + DX} {-88 + DY} San Martín (ruinas)", *escuadras]
-        conquista = ["relevos", "mode conquest", "minutes 25", "force 0 32 200", "force 1 32 200"]
+        conquista = ["relevos", "pesadas", "mode conquest", "minutes 25", "force 0 32 200", "force 1 32 200"]
         # El ataque sube desde la carretera a la Plaza Mayor, un objetivo por fase. Fase: objetivo, aparición del ataque y de la defensa.
         fases = [(carretera, (1112, 780), (960, 700)), # Con los edificios de hoy la defensa se rehace antes: aparece más lejos y el ataque más cerca.
                  ("Ribagorza", (1010, 720), (800, 540)) if epoca else ("Ribagorza", (985, 695), (745, 500)), ("Granjas", (720, 490), (490, 425)),
                  ("Colegio", (470, 440), (250, 300)), ("Iglesia", (400, 370), (200, 200)), ("Mayor", (310, 290), (90, 190))]
-        ofensiva = ["mode offensive attacker 1", *(f"phase {d_[0]} {a[0]} {k}" for k, a, d_ in fases),
+        ofensiva = ["pesadas", "mode offensive attacker 1", *(f"phase {d_[0]} {a[0]} {k}" for k, a, d_ in fases),
                     *(f"phasespawn {k} {bando} {x} {y}" for k, (_, a, d_) in enumerate(fases, 1) for bando, (x, y) in ((1, a), (0, d_))),
                     "minutes 6", "hold 30", "force 0 32 180", "force 1 32 240"]
         en_fase = [k for k, _, _ in fases]

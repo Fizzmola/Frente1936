@@ -59,6 +59,10 @@ namespace Frente.Game
         public Transform[] ClipRounds;
         /// <summary>Cartucho suelto que lleva la mano izquierda.</summary>
         public Transform Loose;
+        /// <summary>Mira telescópica sobre la recámara: los cartuchos entran de uno en uno por el costado.</summary>
+        public bool SideLoad;
+        /// <summary>Cañones basculantes, colgados de su charnela; null si el arma no se abre.</summary>
+        public Transform Barrels;
         /// <summary>La mano izquierda está ocupada con munición: se cierra sobre ella.</summary>
         public bool LeftBusy;
         /// <summary>Fotograma de la acción manual, de 0 (cerrada) a 1 (atrás): el arma se ladea un poco con el gesto.</summary>
@@ -898,7 +902,7 @@ namespace Frente.Game
         /// </summary>
         private static Vector3 Cartuchos(GunModel g, float q)
         {
-            int clips = g.ClipRounds == null ? 0 : g.Missing / 5, singles = Mathf.Max(0, g.Missing - clips * 5);
+            int clips = g.ClipRounds == null || g.SideLoad ? 0 : g.Missing / 5, singles = Mathf.Max(0, g.Missing - clips * 5);
             if (clips + singles == 0) singles = 1;
             float weight = clips * 2.4f + singles, at = q * weight;
             float part;
@@ -932,6 +936,18 @@ namespace Frente.Game
             {
                 float come = Span(part, 0f, 0.45f), push = Span(part, 0.48f, 0.72f), leave = Span(part, 0.76f, 1f);
                 Vector3 p = Vector3.Lerp(Pouch, g.Feed + new Vector3(0f, 0.032f, -0.004f), come) + new Vector3(0f, -0.05f * push, 0.004f * push);
+                if (g.SideLoad)
+                {
+                    // Llega por la izquierda, pasa por debajo de la mira y se hunde en la recámara.
+                    float inward = Span(part, 0.4f, 0.6f);
+                    push = Span(part, 0.58f, 0.74f);
+                    p = Vector3.Lerp(Pouch, g.Feed + new Vector3(-0.05f, 0.014f, -0.004f), come) + new Vector3(0.05f * inward, -0.004f * inward - 0.026f * push, 0.004f * push);
+                    g.Loose.gameObject.SetActive(push < 0.86f);
+                    g.Loose.localPosition = p;
+                    g.Loose.localRotation = Quaternion.Euler(Mathf.Lerp(-40f, 0f, come), Mathf.Lerp(30f, 0f, come), 0f);
+                    // Los dedos se quedan fuera: empujan desde el costado.
+                    return Vector3.Lerp(p + new Vector3(-0.024f - 0.012f * inward, 0.002f + 0.014f * push, 0.02f), Pouch, leave);
+                }
                 g.Loose.gameObject.SetActive(push < 0.86f);
                 g.Loose.localPosition = p;
                 g.Loose.localRotation = Quaternion.Euler(Mathf.Lerp(-40f, 8f, come) * (1f - push), Mathf.Lerp(30f, 0f, come), 0f);
@@ -945,6 +961,21 @@ namespace Frente.Game
         {
             int n = Mathf.Clamp(g.Missing, 1, 12);
             float at = Mathf.Min(q * n, n - 0.0001f), part = at - Mathf.Floor(at);
+            if (g.Barrels != null)
+            {
+                // Abierta, cada cartucho entra por detrás de su cañón, en la dirección en que ha quedado inclinado.
+                Vector3 along = g.Barrels.localRotation * Vector3.forward;
+                Vector3 mouth = g.Barrels.localPosition + g.Barrels.localRotation * (new Vector3(at < 1f ? -0.0115f : 0.0115f, 0.02f, 0.012f) - g.Barrels.localPosition);
+                float near = Span(part, 0f, 0.5f), inside = Span(part, 0.5f, 0.76f), away = Span(part, 0.8f, 1f);
+                Vector3 shell = Vector3.Lerp(Pouch, mouth - along * 0.075f, near) + along * (0.1f * inside);
+                if (g.Loose != null)
+                {
+                    g.Loose.gameObject.SetActive(inside < 0.92f);
+                    g.Loose.localPosition = shell;
+                    g.Loose.localRotation = Quaternion.Slerp(Quaternion.Euler(-30f, 25f, 0f), g.Barrels.localRotation, near);
+                }
+                return Vector3.Lerp(shell - along * 0.03f + new Vector3(-0.012f, 0.012f, 0f), Pouch, away);
+            }
             Vector3 side = Mathf.Abs(g.MagHand.x) > 0.015f ? new Vector3(Mathf.Sign(g.MagHand.x), -0.35f, 0f).normalized : new Vector3(0f, g.MagHand.y < 0f ? -1f : 1f, 0f);
             // Con muchos cartuchos la mano no vuelve al zurrón cada vez: los lleva en la palma.
             Vector3 home = n > 3 ? g.MagHand + side * 0.1f + new Vector3(-0.03f, 0f, -0.05f) : Pouch;
@@ -970,7 +1001,7 @@ namespace Frente.Game
             left = g.LeftHand;
             tilt = Vector3.zero;
             float open = 0f;
-            float lift = 0f, slide = 0f;
+            float lift = 0f, slide = 0f, gape = 0f;
             Vector3 magAt = Vector3.zero;
             bool magSeen = true;
             g.LeftBusy = false;
@@ -1003,6 +1034,13 @@ namespace Frente.Game
                 }
                 else if (g.FixedMagazine)
                 {
+                    if (g.Barrels != null)
+                    {
+                        // Se abre, cae hacia delante y se cierra de un golpe.
+                        gape = Span(reload, 0.05f, 0.15f) * (1f - Span(reload, 0.84f, 0.91f));
+                        g.Barrels.localRotation = Quaternion.Euler(gape * 34f, 0f, 0f);
+                        tilt += new Vector3(-9f, 0f, -14f) * gape;
+                    }
                     float q = (reload - 0.14f) / 0.66f;
                     if (q <= 0f) left = Vector3.Lerp(g.LeftHand, Pouch, Span(reload, 0.03f, 0.14f));
                     else if (q >= 1f) left = Vector3.Lerp(Pouch, g.LeftHand, Span(reload, 0.8f, 0.92f));
@@ -1060,6 +1098,7 @@ namespace Frente.Game
                 float t = sinceShot / Mathf.Max(0.3f, g.HandCycle);
                 if (t > 0.16f && t < 0.9f) open = Span(t, 0.16f, 0.45f) * (1f - Span(t, 0.52f, 0.9f));
             }
+            if (g.Barrels != null && gape <= 0f) g.Barrels.localRotation = Quaternion.identity;
             g.Working = reload < 0f ? Mathf.Max(open * (g.Lever || g.Pump ? 1f : 0f), Mathf.Max(lift * 0.45f, slide)) : 0f;
             if (g.Bolt != null && g.Lever)
             {

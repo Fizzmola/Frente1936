@@ -914,7 +914,7 @@ namespace Frente.Game
             float top = bottom - q.Members.Length * rowH;
             string order = q.SectorIndex < 0 ? "sin objetivo" : "a " + session.Sim.World.Sectors[q.SectorIndex].Name;
             if (q.Following) order = "con su jefe";
-            Look.Text(new Rect(x, top - 22f, 240f, 20f), "ESCUADRA " + (q.Index + 1) + "  <color=#FFFFFF80>" + order.ToUpper() + "</color>", Look.Label, Look.Gold);
+            Look.Text(new Rect(x, top - 22f, 240f, 20f), SquadName(q) + "  <color=#FFFFFF80>" + order.ToUpper() + "</color>", Look.Label, Look.Gold);
             for (int i = 0; i < q.Members.Length; i++)
             {
                 Soldier s = q.Members[i];
@@ -1279,7 +1279,7 @@ namespace Frente.Game
 
             // El soldado de la clase elegida, de cuerpo entero a la derecha.
             Rect hero = new Rect(heroX, 96f, heroW, bottom - 96f + 40f);
-            Texture2D heroImage = Look.Icon("Heroes/" + ClassName[kind < 0 ? 0 : kind]);
+            Texture2D heroImage = Look.Icon(Records.Portrait(kind < 0 ? 0 : kind));
             Look.Glow(new Rect(heroX - 120f, 120f, heroW + 240f, bottom - 60f), new Color(1f, 0.72f, 0.42f, 0.2f));
             Look.Image(hero, heroImage, kind < 0 ? new Color(0.45f, 0.45f, 0.43f, 0.7f) : Color.white);
             Look.FadeUp(new Rect(heroX - 20f, bottom - 80f, heroW + 40f, 140f), 0.95f, true, true);
@@ -1398,7 +1398,7 @@ namespace Frente.Game
                 if (chosen) Look.Outline(card, new Color(0.96f, 0.63f, 0.2f, 0.8f), 12f);
                 Rect head = new Rect(card.x, card.y, card.width, 40f);
                 if (head.Contains(Event.current.mousePosition)) Look.Round(new Rect(head.x + 3f, head.y + 3f, head.width - 6f, head.height - 4f), new Color(1f, 1f, 1f, 0.06f), 10f);
-                Look.Text(new Rect(card.x + 12f, card.y + 3f, card.width - 24f, 22f), "ESCUADRA " + (q.Index + 1), Look.Mid(Look.Label), chosen ? Look.Accent : Look.Paper);
+                Look.Text(new Rect(card.x + 12f, card.y + 3f, card.width - 24f, 22f), SquadName(q), Look.Mid(Look.Label), chosen ? Look.Accent : Look.Paper);
                 Look.Text(new Rect(card.x + 12f, card.y + 21f, card.width - 24f, 18f), TacticalPicture.OrderText(sim, q) + " · " + q.AliveCount + " en pie", Look.Tiny, Look.PaperDim);
                 if (GUI.Button(head, "", GUIStyle.none))
                 {
@@ -1442,17 +1442,19 @@ namespace Frente.Game
             "Fortifica: levanta sacos terreros en los anclajes",
             "Precisión a distancia y aviso de amenazas",
             "Manda la escuadra: órdenes y objetivos",
+            "Plaza única: arma pesada escoltada por dos fusileros",
         };
 
         private static readonly string[] ClassSpecial =
         {
             "Más cargadores de reserva que nadie y una granada de mano",
-            "Caja de munición (4) y barricadas. Con ‹ › eliges mortero o ametralladora con trípode",
+            "Caja de munición (4) y barricadas",
             "Dos granadas; el subfusil manda a menos de 40 m",
             "Cura a otros; la jeringuilla reanima salvo tiro en la cabeza",
-            "Sacos terreros, rehace muros y una granada. Con ‹ › eliges el lanzallamas",
+            "Sacos terreros, rehace muros y una granada",
             "Visor, prismáticos (4) y pistola; un tiro a la cabeza no deja reanimar",
             "Órdenes con Q mantenida o el mapa (M); prismáticos (4) y pistola",
+            "Con ‹ › eliges ametralladora con trípode, mortero o lanzallamas. Si caes, la plaza tarda 3 min en volver",
         };
 
         /// <summary>
@@ -1646,6 +1648,11 @@ namespace Frente.Game
             Look.Text(new Rect(r.x + 4f, r.y + 42f, r.width - 4f, r.height - 42f), note, Look.Small, note.StartsWith("Libre") ? Look.Good : Look.Gold);
         }
 
+        private static string SquadName(Squad q)
+        {
+            return q.Heavy ? "ARMAS PESADAS" : "ESCUADRA " + (q.Index + 1);
+        }
+
         /// <summary>Resumen de plazas libres por clase, en el orden de la plantilla.</summary>
         private static string SlotSummary(Simulation sim, int side)
         {
@@ -1669,12 +1676,16 @@ namespace Frente.Game
         /// <summary>Qué pasará al pedir esta clase: si hay plaza, en qué escuadra; si no, por qué.</summary>
         private static string SlotState(Simulation sim, int side, int kind)
         {
-            int free = 0, fallen = 0, total = 0, squad = -1;
+            int free = 0, fallen = 0, total = 0, squad = -1, back = int.MaxValue;
             foreach (Soldier s in sim.Soldiers)
             {
                 if (s.Side != side || s.Kind != kind) continue;
                 total++;
-                if (!s.Alive) fallen++;
+                if (!s.Alive)
+                {
+                    fallen++;
+                    back = Mathf.Min(back, s.RespawnTick - sim.Tick);
+                }
                 else if (s.ControllerId == Soldier.AiController)
                 {
                     free++;
@@ -1682,6 +1693,7 @@ namespace Frente.Game
                 }
             }
             if (free > 0) return "Libre: " + ClassName[kind] + " en la escuadra " + (squad + 1) + (total == 1 ? " (plaza única)" : "");
+            if (fallen > 0 && kind == Arsenal.Heavy && back > 0) return "Armas pesadas: el especialista ha caído; otro llega en " + Mathf.CeilToInt(back / (float)Simulation.TicksPerSecond) + " s";
             if (fallen > 0) return ClassName[kind] + ": plaza caída, vuelve a estar libre al reaparecer";
             return ClassName[kind] + ": plaza ocupada por otro jugador; entrarás con otra clase";
         }

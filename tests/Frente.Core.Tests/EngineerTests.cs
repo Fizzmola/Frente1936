@@ -16,6 +16,7 @@ namespace Frente.Core.Tests
             int[] snipers = new int[2];
             foreach (Squad squad in sim.Squads)
             {
+                if (squad.Heavy) continue;
                 Assert.Single(squad.Members, s => s.Kind == Arsenal.Engineer);
                 int count = System.Array.FindAll(squad.Members, s => s.Kind == Arsenal.Sniper).Length;
                 Assert.Equal(squad.Members.Length == 6 ? 1 : 0, count);

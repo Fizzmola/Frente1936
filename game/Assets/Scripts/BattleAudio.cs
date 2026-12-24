@@ -356,6 +356,28 @@ namespace Frente.Game
             int model = Gunsmith.ModelFor(who);
             float length = (float)who.Weapon.ReloadTicks / Simulation.TicksPerSecond;
             float volume = 0.55f * scale;
+            // Primero manda cómo carga la malla que se ve; el modelo aproximado solo decide lo demás.
+            GaleriaCatalogo.Arma seen = FiguraAnimada.Disponible ? FiguraAnimada.MallaEnMano(who) : null;
+            string mode = seen != null && seen.Puntos != null ? seen.Puntos.Modo : "";
+            if (mode == "cargador" && magOut != null && magIn != null && charge != null)
+            {
+                Mechanic(e, me, magOut, 140, 0.2f * length, volume, true);
+                Mechanic(e, me, magIn, 40, 0.63f * length, volume, true);
+                Mechanic(e, me, charge, 90, 0.86f * length, volume, true);
+                return true;
+            }
+            bool breaks = mode == "fijo" && who.Weapon.Pellets > 1;
+            bool single = mode == "cerrojo" && (seen.Clave == "fusil_largo_visor" || seen.Clave == "fusil_cerrojo_tirador" || seen.Clave == "fusil_antitanque");
+            if ((breaks || single) && shellIn != null && boltOpen != null && boltClose != null)
+            {
+                // Basculante o fusil con mira: abrir, un cartucho por hueco y cerrar.
+                int loads = Mathf.Clamp(who.Weapon.Rounds - who.Rounds, 1, 6);
+                float from = breaks ? 0.14f : 0.13f, span = breaks ? 0.66f : 0.7f;
+                Mechanic(e, me, boltOpen, 80, (breaks ? 0.1f : 0.075f) * length, volume, true);
+                for (int i = 0; i < loads; i++) Mechanic(e, me, shellIn, 120, (from + span * (i + 0.65f) / loads) * length, volume, true);
+                Mechanic(e, me, boltClose, 30, (breaks ? 0.9f : 0.875f) * length, volume, true);
+                return true;
+            }
             if ((model == Gunsmith.Mauser || model == Gunsmith.Mosin) && boltOpen != null && boltClose != null && clipIn1 != null && clipIn2 != null)
             {
                 // Abrir (el cerrojo sube del todo al 7,5 %), empujar el peine (42 % y 68 %) y cerrar: el cerrojo llega
@@ -645,9 +667,9 @@ namespace Frente.Game
                 Soon(iron, e, me, 0.42f, 0.35f);
                 return;
             }
-            if (e.Type == GameEvent.GrenadeThrown)
+            if (e.Type == GameEvent.GrenadeReady)
             {
-                // La espoleta suelta su palanca al salir de la mano.
+                // Quita la anilla: la granada sale unas décimas después.
                 Vector3 hand = session.ToWorld(who.X, who.Y) + Vector3.up * 1.4f;
                 if (e.A == me) Own(pin, 0.7f);
                 else At(pin, hand, 0.5f * scale);
@@ -908,7 +930,7 @@ namespace Frente.Game
             if (stride < (s.Prone ? 0.8f : 1.7f)) return;
             stride = 0f;
             // Agachado o tumbado se pisa más suave que andando; corriendo, más fuerte.
-            Own(StepOn(s, ++steps), s.Speed > 4.0 ? 0.45f : s.Prone ? 0.12f : s.Crouched ? 0.18f : 0.3f, Bus.Actions);
+            Own(StepOn(s, ++steps), s.Running ? 0.45f : s.Prone ? 0.12f : s.Crouched ? 0.18f : 0.3f, Bus.Actions);
         }
 
         private bool airborne;
@@ -943,7 +965,7 @@ namespace Frente.Game
                 if (strides[s.Id] < 1.7f || Time.time < nextNearStep) continue;
                 strides[s.Id] = 0f;
                 nextNearStep = Time.time + 0.07f;
-                At(StepOn(s, s.Id + (int)(Time.time * 3f)), session.ToWorld(s.X, s.Y), s.Speed > 4.0 ? 0.5f : s.Crouched ? 0.1f : 0.28f, Bus.Actions, 0);
+                At(StepOn(s, s.Id + (int)(Time.time * 3f)), session.ToWorld(s.X, s.Y), s.Running ? 0.5f : s.Crouched ? 0.1f : 0.28f, Bus.Actions, 0);
             }
         }
     }

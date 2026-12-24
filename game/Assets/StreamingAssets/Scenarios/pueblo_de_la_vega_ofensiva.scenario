@@ -15,6 +15,7 @@ include vega_layout.inc
 # Despliegue inicial detrás de la loma. Coincide con las bases de la primera fase.
 base 8 165
 
+pesadas
 mode offensive attacker 0
 # Las líneas de aparición quedan fuera de las manzanas y de los objetivos.
 phase 8 165 Era

@@ -2079,6 +2079,7 @@ namespace Frente.Game
             switch (kind)
             {
                 case 1: // Apoyo
+                case Arsenal.Heavy:
                     WoodenCrate(torso, new Vector3(0f, 0.14f, -0.225f), new Vector3(0.38f, 0.33f, 0.17f));
                     for (int side = -1; side <= 1; side += 2)
                     {
@@ -2579,7 +2580,7 @@ namespace Frente.Game
             float scale = body.localScale.y;
             Vector3 rightHand = gunAt + gunTurn * handR;
             float throwing = (Time.time - f.ThrowAt) / ThrowSeconds;
-            if (throwing >= 0f && throwing < 1f && s.Kind == Arsenal.Assault)
+            if (throwing >= 0f && throwing < 1f)
             {
                 // Brazo derecho atrás hasta el 40 % y, desde ahí, hacia delante soltando la granada.
                 Vector3 back = f.Torso.position + f.Torso.rotation * new Vector3(0.3f, 0.66f, -0.4f) * scale;
@@ -2640,7 +2641,7 @@ namespace Frente.Game
                     break;
                 }
             }
-            else if (e.Type == GameEvent.GrenadeThrown)
+            else if (e.Type == GameEvent.GrenadeReady)
             {
                 if (figures != null) figures[e.A].ThrowAt = Time.time;
             }
@@ -3252,6 +3253,12 @@ namespace Frente.Game
             }
         }
 
+        /// <summary>Hacia donde miraba al caer: el cuerpo no gira de golpe.</summary>
+        private static Quaternion FacingOf(Soldier s)
+        {
+            return Quaternion.Euler(0f, Mathf.Atan2((float)s.LookX, -(float)s.LookY) * Mathf.Rad2Deg, 0f);
+        }
+
         /// <summary>
         /// Deja el cuerpo donde cayó, en una de tres posturas, con el arma soltada al lado.
         /// Se retiran los más antiguos para no acumular figuras.
@@ -3265,7 +3272,7 @@ namespace Frente.Game
                 GameObject dead = null;
                 try
                 {
-                    dead = FiguraAnimada.Caido(root.transform, s, session.ToWorld(e.X, e.Y), Quaternion.Euler(0f, e.A * 67f % 360f, 0f), e.A + e.Tick);
+                    dead = FiguraAnimada.Caido(root.transform, s, session.ToWorld(e.X, e.Y), FacingOf(s), e.A + e.Tick);
                 }
                 catch (System.Exception ex)
                 {
@@ -3286,7 +3293,7 @@ namespace Frente.Game
             body.Root.name = "Caído " + s.Id;
             Transform t = body.Root.transform;
             t.position = session.ToWorld(e.X, e.Y);
-            t.rotation = Quaternion.Euler(0f, e.A * 67f % 360f, 0f);
+            t.rotation = FacingOf(s);
             body.ArmsVisible = false;
             float mirror = e.A % 2 == 0 ? 1f : -1f;
             int pose = (e.A + e.Tick) % 3;

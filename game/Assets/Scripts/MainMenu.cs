@@ -199,6 +199,7 @@ namespace Frente.Game
             "Fortifica con sacos terreros",
             "Precisión a distancia",
             "Manda la escuadra",
+            "Ametralladora, mortero o lanzallamas",
         };
 
         /// <summary>
@@ -220,7 +221,7 @@ namespace Frente.Game
             if (figure.x > 740f)
             {
                 Look.Glow(new Rect(figure.x - figure.width * 0.4f, figure.y + figure.height * 0.02f, figure.width * 1.8f, figure.height * 0.95f), new Color(1f, 0.72f, 0.42f, 0.22f));
-                Look.Image(figure, Look.Icon("Heroes/" + Records.ClassNames[shown]), Color.white);
+                Look.Image(figure, Look.Icon(Records.Portrait(shown)), Color.white);
                 Look.FadeUp(new Rect(figure.x - 120f, height - 330f, width - figure.x + 120f, 330f), 1f, true, false);
                 float nx = figure.x - 140f;
                 Look.Text(new Rect(nx, height - 214f, width - nx - 60f, 20f), "CLASE", Look.Label, Look.Gold);
@@ -464,6 +465,7 @@ namespace Frente.Game
                 foreach (int candidate in config.SquadComposition(pattern))
                     if (!classes.Contains(candidate + 1)) classes.Add(candidate + 1);
             }
+            if (config.HasHeavy(size == 0 ? config.Size0 : size)) classes.Add(Arsenal.Heavy + 1);
             int currentClass = classes.IndexOf(kind);
             if (currentClass < 0) { currentClass = 0; kind = 0; }
             step = Look.Stepper(new Rect(x, y, col, h), "Clase", kind == 0 ? "Cualquiera" : Records.ClassNames[kind - 1]);
@@ -490,9 +492,10 @@ namespace Frente.Game
             if (step != 0) size = Sizes[Wrap(Mathf.Max(0, sizeIndex) + step, Sizes.Length)];
             y += h + gap;
             int squadSize = config.SquadSize;
-            int squads = (people + squadSize - 1) / squadSize;
-            step = Look.Stepper(new Rect(x2, y, col, h), "Escuadras por bando", squads + " de hasta " + squadSize);
-            if (step != 0) size = Mathf.Clamp((squads + step) * squadSize, squadSize, 96);
+            bool heavySquad = config.HasHeavy(people);
+            int squads = config.SquadCount(people);
+            step = Look.Stepper(new Rect(x2, y, col, h), "Escuadras por bando", heavySquad ? squads - 1 + " de " + squadSize + " y la de armas pesadas" : squads + " de hasta " + squadSize);
+            if (step != 0) size = Mathf.Clamp(((people + squadSize - 1) / squadSize + step) * squadSize, squadSize, 96);
             y += h + gap;
             int[] durations = config.Offensive ? PhaseMinutes : ConquestMinutes;
             int durationIndex = Mathf.Max(0, System.Array.IndexOf(durations, minutes));

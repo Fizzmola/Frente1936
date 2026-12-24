@@ -33,14 +33,16 @@ namespace Frente.Game
         public void Unpack(int[] all)
         {
             int[][] rows = Rows();
-            if (all.Length != 6 + rows.Length * Arsenal.Classes.Length) return;
+            // Un guardado de cuando había menos clases trae filas más cortas: las que faltan quedan a cero.
+            int width = (all.Length - 6) / rows.Length;
+            if (width <= 0 || width > Arsenal.Classes.Length || all.Length != 6 + rows.Length * width) return;
             Kills = all[0];
             Deaths = all[1];
             Shots = all[2];
             Hits = all[3];
             Fallen[0] = all[4];
             Fallen[1] = all[5];
-            for (int r = 0; r < rows.Length; r++) Array.Copy(all, 6 + r * Arsenal.Classes.Length, rows[r], 0, Arsenal.Classes.Length);
+            for (int r = 0; r < rows.Length; r++) Array.Copy(all, 6 + r * width, rows[r], 0, width);
         }
 
         private int[][] Rows()

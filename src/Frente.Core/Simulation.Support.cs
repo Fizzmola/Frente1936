@@ -159,6 +159,30 @@ namespace Frente.Core
         /// <summary>Lado mayor a partir del cual un mapa es abierto: con menos, el mortero apenas tiene sitio.</summary>
         public const double OpenMap = 300.0;
 
+        /// <summary>Con una escuadra más, dos plazas pueden caer en el mismo hueco libre: la segunda se aparta un paso.</summary>
+        private void StepAside(Soldier s)
+        {
+            double x = s.X, y = s.Y;
+            for (int k = 0; k <= 48; k++)
+            {
+                int ring = (k + 7) / 8;
+                double a = 2.0 * Math.PI * k / 8.0;
+                double px = x + Math.Cos(a) * ring, py = y + Math.Sin(a) * ring;
+                if (k > 0 && (Collides(px, py) || !World.OpenGround(px, py) || World.InsideHouse(px, py))) continue;
+                bool taken = false;
+                foreach (Soldier other in Soldiers)
+                {
+                    if (other == null || other.Id == s.Id || !other.Alive) continue;
+                    double dx = other.X - px, dy = other.Y - py;
+                    if (dx * dx + dy * dy < 0.36) { taken = true; break; }
+                }
+                if (taken) continue;
+                s.X = px;
+                s.Y = py;
+                return;
+            }
+        }
+
         /// <summary>
         /// Arma con la que entra un bot especialista. Quien ataca una fase lleva sobre todo lanzallamas y mortero; quien
         /// defiende, ametralladora. En conquista alterna, con más mortero cuanto más abierto es el mapa. Sin azar.

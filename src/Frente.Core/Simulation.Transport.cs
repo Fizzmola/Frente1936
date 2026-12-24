@@ -44,13 +44,35 @@ namespace Frente.Core
         {
             foreach (Vehicle v in World.Vehicles)
             {
-                // En los mapas enormes rehacer la rejilla cuesta demasiado, y un coche se rodea resbalando por su costado.
-                if (v.Model != VehicleModel.Truck || World.Columns * World.Rows > 200000) continue;
+                // En los mapas enormes (de 4 km) rehacer la rejilla cuesta demasiado, y un coche se rodea resbalando por su
+                // costado. En Arén, de 1130 × 890 m, no se nota en el tiempo por paso y evita que la gente empuje contra él.
+                if (v.Model != VehicleModel.Truck || World.Columns * World.Rows > 300000) continue;
                 bool parked = v.Driver < 0 && Math.Abs(v.Speed) < 0.01;
                 if (parked == v.Parked) continue;
                 World.SetParked(v, parked);
                 if (announce) MapChanged();
             }
+        }
+
+        /// <summary>
+        /// Un camión abandonado puede tapar una calle entera. El bot que lleva más de un segundo empujando contra él se
+        /// cuela por su costado, como si pasara de lado o por encima de la caja, en vez de quedarse allí para siempre.
+        /// </summary>
+        private void SqueezePast(Soldier s, double startX, double startY, double mx, double my)
+        {
+            bool inside = false, touching = false;
+            foreach (Vehicle v in World.Vehicles)
+            {
+                if (v.Model.Small || v.Driver >= 0 || Math.Abs(v.Speed) > 0.01) continue;
+                inside |= v.Overlaps(startX, startY, World.BodyRadius);
+                touching |= v.Overlaps(startX + mx, startY + my, World.BodyRadius + 0.15);
+            }
+            bool pinned = Tick - s.Mind.ProgressTick >= TicksPerSecond && Math.Abs(startX - s.Mind.ProgressX) + Math.Abs(startY - s.Mind.ProgressY) < 0.8;
+            if (!inside && !(touching && pinned)) return;
+            double x = World.Collides(startX + mx, startY) ? startX : startX + mx;
+            double y = World.Collides(x, startY + my) ? startY : startY + my;
+            s.X = x;
+            s.Y = y;
         }
 
         /// <summary>

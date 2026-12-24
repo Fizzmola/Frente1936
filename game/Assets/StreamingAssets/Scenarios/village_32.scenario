@@ -72,6 +72,7 @@ camera Plaza 144 99 16 251 19
 camera Interior 104 45 1.65 180 13
 camera Sacos 117 83 4 225 28
 
+pesadas
 mode conquest
 minutes 20
 force 0 32 200

@@ -90,7 +90,7 @@ namespace Frente.Game
         {
             if (!Simulation.CarriesHeavy(me))
             {
-                if (Keys.Down(Act.Mount)) session.Say("Solo se montan la ametralladora con trípode y el mortero (clase Apoyo)");
+                if (Keys.Down(Act.Mount)) session.Say("Solo se montan la ametralladora con trípode y el mortero (clase Armas pesadas)");
                 return;
             }
             bool ready = session.Sim.GunReady(me);
@@ -257,12 +257,17 @@ namespace Frente.Game
                 Soldier taken = body >= 0 ? session.Sim.Soldiers[body] : null;
                 prone = taken != null && taken.Prone;
                 crouched = taken != null && taken.Crouched && !taken.Prone;
+                // Y otras manos: la herramienta del cuerpo anterior no se queda puesta.
+                Gadget = 0;
+                firePending = -1;
             }
             else if (body >= 0 && !session.Sim.Soldiers[body].Alive)
             {
                 prone = false;
                 crouched = false;
+                Gadget = 0;
             }
+            if (body >= 0 && Gadget != 0 && GadgetName(session.Sim, session.Sim.Soldiers[body], Gadget) == "") Gadget = 0;
             if (session.Seat != null && Keys.Down(Act.Deploy)) OpenDeployment(!Deploying);
             // El mapa táctico también sirve al observar la batalla; mientras está abierto, las teclas de orden siguen valiendo.
             if (Keys.Down(Act.TacticalMap)) OpenMap(!MapOpen);
@@ -478,6 +483,26 @@ namespace Frente.Game
             return GrenadeDistance(rig.Pitch);
         }
 
+        /// <summary>Paso en que se pulsó un tiro que aún espera a que el arma esté lista; -1 si no hay ninguno.</summary>
+        private int firePending = -1;
+        /// <summary>Un clic dado hasta 0,15 s antes de poder disparar no se pierde.</summary>
+        private const int FireBufferTicks = 3;
+
+        private bool HoldShot(bool clicked)
+        {
+            Soldier gun = session.Sim.Soldiers[session.Seat.SoldierId];
+            int tick = session.Sim.Tick;
+            if (clicked) firePending = tick;
+            if (firePending < 0) return false;
+            bool raising = tick - gun.RanTick <= Simulation.RaiseTicks;
+            int patience = FireBufferTicks + (raising ? Simulation.RaiseTicks : 0);
+            bool waits = gun.Alive && gun.ReloadUntil == 0 && gun.Rounds > 0 && !gun.Weapon.Automatic()
+                && gun.LastShotTick < firePending && tick - firePending <= patience
+                && (raising || (gun.NextShotTick > tick && gun.NextShotTick - firePending <= FireBufferTicks));
+            if (!waits) firePending = -1;
+            return clicked || waits;
+        }
+
         /// <summary>Se llama antes de cada paso de la simulación.</summary>
         public void SubmitIntent()
         {
@@ -508,6 +533,7 @@ namespace Frente.Game
                 shellQueued = false;
                 return;
             }
+            fire = HoldShot(fire);
             bool captured = Cursor.lockState == CursorLockMode.Locked;
             Quaternion heading = Quaternion.Euler(0f, rig.Yaw, 0f);
             Vector3 look = heading * Vector3.forward;
@@ -542,7 +568,7 @@ namespace Frente.Game
                     double py = cameraY - look.z * reach - mine.Y;
                     double ground = System.Math.Sqrt(px * px + py * py);
                     double pointHeight = eye.y + intent.AimSlope * reach;
-                    double eyeHeight = session.Sim.World.Ground(mine.X, mine.Y) + Simulation.EyeHeight(mine.Crouched, mine.Prone);
+                    double eyeHeight = session.Sim.Eyes(mine);
                     intent.AimSlope = (pointHeight - eyeHeight) / ground;
                 }
             }
@@ -550,7 +576,8 @@ namespace Frente.Game
             intent.MoveY = -move.z;
             intent.Aim = rig.Aiming && !Busy;
             intent.Run = Keys.Held(Act.Run) && !intent.Aim && !rig.BinocularsActive;
-            if (intent.Run && move.sqrMagnitude > 0.1f)
+            // Sin aliento, o de lado y de espaldas, la tecla de correr no hace nada: tampoco levanta.
+            if (intent.Run && !mine.Winded && move.sqrMagnitude > 0.1f && Simulation.RunsForward(mine, intent.MoveX, intent.MoveY))
             {
                 // Echar a correr levanta al soldado.
                 crouched = false;

@@ -760,7 +760,7 @@ def main():
     esc += [f"camera Sobrecastell 262 {NORTE - 640} 14 320 12", f"camera Barranco 330 {NORTE - 330} 12 340 8", f"camera Plaza 323 {NORTE + 282} 1.7 250 -8", f"camera General 420 {NORTE - 250} 120 340 22"]
     esc += ["squadsize 8", "squad officer support rifle rifle rifle rifle medic assault", "squadvariant officer support rifle rifle rifle rifle engineer rifle",
             "squadvariant officer support rifle rifle rifle rifle medic assault", "squadvariant officer support rifle rifle rifle rifle sniper rifle",
-            "fieldkits", "relevos", "mode conquest", "minutes 30", "force 0 32 200", "force 1 32 200"]
+            "fieldkits", "relevos", "pesadas", "mode conquest", "minutes 30", "force 0 32 200", "force 1 32 200"]
     (DESTINO / "aren_sobrecastell.scenario").write_text("\n".join(esc) + "\n", encoding="utf-8", newline="\n")
     print(len(puentes), "puentes,", pretiles, "pretiles,", len(casas), "casas,", len(hueca), "abiertas,", tapias, "tapias,", rocas, "rocas,", sum(map(len, copas.values())), "árboles")
 

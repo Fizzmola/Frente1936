@@ -421,7 +421,7 @@ def main():
     esc += [f"camera Berganuy {OESTE - 2836} 560 14 310 12", f"camera Loma {OESTE - 1490} 715 12 285 8", f"camera Plaza {OESTE + 323} 282 1.7 250 -8", f"camera General {OESTE - 2650} 800 110 310 22"]
     esc += ["squadsize 8", "squad officer support rifle rifle rifle rifle medic assault", "squadvariant officer support rifle rifle rifle rifle engineer rifle",
             "squadvariant officer support rifle rifle rifle rifle medic assault", "squadvariant officer support rifle rifle rifle rifle sniper rifle",
-            "fieldkits", "relevos", "mode conquest", "minutes 35", "force 0 32 200", "force 1 32 200"]
+            "fieldkits", "relevos", "pesadas", "mode conquest", "minutes 35", "force 0 32 200", "force 1 32 200"]
     (DESTINO / "aren_berganuy.scenario").write_text("\n".join(esc) + "\n", encoding="utf-8", newline="\n")
     print(len(casas), "casas,", len(abre), "abiertas,", campos, "campos,", muros, "muros de camino,", corrales, "corrales,", rocas, "rocas,", sum(map(len, copas.values())), "árboles")
 

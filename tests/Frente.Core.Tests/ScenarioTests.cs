@@ -90,13 +90,14 @@ namespace Frente.Core.Tests
             // F02-013: menos decisiones en plena calle, amenazados y sin cobertura.
             long decisions = 0;
             long exposed = 0;
-            for (long seed = 1; seed <= 2; seed++)
+            // Ocho semillas: con dos, el resultado variaba más entre semillas que lo que se quiere vigilar.
+            System.Threading.Tasks.Parallel.For(1, 9, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 4 }, seed =>
             {
                 Simulation sim = Load("village_32", seed).Start();
                 Run(sim, 20 * 60 * 4);
-                decisions += sim.Metrics.Decisions;
-                exposed += sim.Metrics.ExposedStreetDecisions;
-            }
+                System.Threading.Interlocked.Add(ref decisions, sim.Metrics.Decisions);
+                System.Threading.Interlocked.Add(ref exposed, sim.Metrics.ExposedStreetDecisions);
+            });
             Assert.True(decisions > 10000);
             Assert.True(exposed * 1000 <= decisions * MaximumExposedPerMille, "expuestos en calle: " + exposed + " de " + decisions);
         }

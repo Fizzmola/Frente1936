@@ -845,6 +845,7 @@ namespace Frente.Core
                         s.Y += slide[1];
                     }
                 }
+                if (s.ControllerId == Soldier.AiController) SqueezePast(s, startX, startY, intent.MoveX / length * step, intent.MoveY / length * step);
             }
             double mx = s.X - startX;
             double my = s.Y - startY;
@@ -1781,6 +1782,7 @@ namespace Frente.Core
                 s.X = bx;
                 s.Y = by;
             }
+            if (heavySquads) StepAside(s);
             s.LookX = s.Side == 0 ? 1.0 : -1.0;
             s.LookY = 0.0;
             s.Alive = true;

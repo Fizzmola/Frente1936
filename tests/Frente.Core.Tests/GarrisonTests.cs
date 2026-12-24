@@ -23,8 +23,8 @@ namespace Frente.Core.Tests
             Simulation sim = off.Start();
             Sector era = sim.World.Sectors[sim.Offensive.Phases[0].Sectors[0]];
             Soldier[] garrison = sim.Soldiers.Where(s => s.Side == 1 && s.SquadIndex < 2).ToArray();
-            // Cuatro escuadras de ocho por bando: la guarnición son 16 de los 32 defensores.
-            Assert.Equal(16, garrison.Length);
+            // Dos de las cuatro escuadras corrientes (29 soldados, más los tres de armas pesadas): 8 y 7.
+            Assert.Equal(15, garrison.Length);
             foreach (Soldier d in garrison)
             {
                 double dx = d.X - era.X, dy = d.Y - era.Y;

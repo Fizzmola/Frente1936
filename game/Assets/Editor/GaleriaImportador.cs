@@ -13,7 +13,7 @@ namespace Frente.Editor
         private const string Carpeta = "Assets/Resources/Galeria";
 
         /// <summary>Subir este número hace que Unity vuelva a importar los modelos con los ajustes nuevos.</summary>
-        public override uint GetVersion() { return 15; }
+        public override uint GetVersion() { return 16; }
 
         private void OnPreprocessModel()
         {
@@ -32,7 +32,8 @@ namespace Frente.Editor
             mi.importAnimation = clip;
             mi.addCollider = ruta.Contains("/Edificios/");
             // Los edificios se leen en el juego para quitar las hojas de puerta (se entra por el hueco).
-            if (ruta.Contains("/Edificios/")) mi.isReadable = true;
+            // Y las escopetas basculantes, para separar los cañones y poder abrirlas.
+            if (ruta.Contains("/Edificios/") || ruta.Contains("/Armas/escopeta_")) mi.isReadable = true;
         }
 
         /// <summary>Soldados, armas y equipo salen de Blender con pocos polígonos y sin coordenadas de textura.</summary>

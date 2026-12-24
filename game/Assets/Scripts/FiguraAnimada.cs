@@ -121,7 +121,8 @@ namespace Frente.Game
             string clase;
             switch (kind)
             {
-                case 1: clase = "Apoyo"; break;
+                case 1:
+                case Arsenal.Heavy: clase = "Apoyo"; break;
                 case Arsenal.Assault: clase = "Asalto"; break;
                 case Arsenal.Medic: clase = "Sanitario"; break;
                 case Arsenal.Engineer: clase = "Ingeniero"; break;
@@ -278,7 +279,7 @@ namespace Frente.Game
             GaleriaFamilia fam = Familia(s, out arma);
             bool sentado = s.Riding >= 0;
             float speed = sentado ? 0f : (float)s.Speed;
-            bool corre = speed > 4f && !s.Prone && !s.Crouched;
+            bool corre = s.Running && speed > 0.5f && !s.Prone && !s.Crouched;
             bool anda = speed > 0.3f;
             bool pesada = Simulation.CarriesHeavy(s) && s.Slot == 0;
             bool plantado = pesada && Simulation.Planted(s);
@@ -287,7 +288,8 @@ namespace Frente.Game
             if (lanzo > ultimaGranada + 0.05f)
             {
                 ultimaGranada = lanzo;
-                if (Time.time - lanzo < 0.3f && !s.Prone) Unico(s.Crouched ? "Granada_Lanzar_Agachado" : "Granada_Lanzar");
+                // La granada sale de la mano en el fotograma 25 de 30 por segundo: el ritmo lo hace coincidir con el núcleo.
+                if (Time.time - lanzo < 0.3f && !s.Prone) Unico(s.Crouched ? "Granada_Lanzar_Agachado" : "Granada_Lanzar", 25f / 30f * Simulation.TicksPerSecond / Simulation.WindupTicks);
             }
             // Salto: el arco lo da el núcleo; aquí, las piernas recogidas y, si cae casi parado, la flexión al aterrizar.
             if (enElAire && !EnElAire && speed < 1.5f && !s.Prone) Unico("Salto_Aterrizaje", 1.5f);
@@ -329,6 +331,8 @@ namespace Frente.Game
                 {
                     float natural = VelocidadNatural(piernas);
                     st.speed = natural > 0f ? Mathf.Clamp(speed / natural, 0.5f, 2.2f) : 1f;
+                    // Agachado y tumbado solo hay clip de avance: hacia atrás se da al revés.
+                    if ((s.Prone || s.Crouched) && anda && natural > 0f && Avance(s) < -0.35f) st.speed = -st.speed;
                     if (plantado) RitmoDelPuesto(s, now, st);
                 }
             }
@@ -434,11 +438,14 @@ namespace Frente.Game
             // Fuera de cámara no se ha animado: no hay nada que ocultar ni que recolocar. Al volver a verse se pone al día.
             if (!M.Muestreado) return;
             M.Ocultar();
+            PiernasDeLado(s, anda && s.Crouched && !s.Prone && unico == null && !tratando);
             ColocarArma(fam, arma);
             if (pesada) CargarALaEspalda(plantado);
             // De lejos no se distingue si la palma toca el guardamanos.
             else if (Lejos) { }
             else if (!(sentado && s.Seat == 0)) Agarrar(arma);
+            if (s.Prone && !pesada && !sentado && !Lejos) ManosTumbado(s, now, lanzo);
+            else tumbadoRecarga = -1f;
             if (sentado) Sentado(s.Seat == 0);
             if (alto > 0f) BrazosEnAlto(Suave(alto));
         }
@@ -700,8 +707,9 @@ namespace Frente.Game
             Transform t;
             if (nodo == null || !M.Nodos.TryGetValue(nodo, out t)) { armaMalla.SetActive(false); return; }
             if (!armaMalla.activeSelf) armaMalla.SetActive(true);
-            if (armaMalla.transform.parent != t)
+            if (armaMalla.transform.parent != t || armaMovida)
             {
+                armaMovida = false;
                 armaMalla.transform.SetParent(t, false);
                 armaMalla.transform.localPosition = Vector3.zero;
                 armaMalla.transform.localRotation = Quaternion.identity;
@@ -742,7 +750,8 @@ namespace Frente.Game
         {
             GaleriaCatalogo c = Catalogo;
             string[] muertes = { "Muerte_Atras", "Muerte_Frente", "Muerte_Rodillas" };
-            string clip = muertes[Mathf.Abs(variante) % muertes.Length];
+            // Quien ya estaba en el suelo no se levanta para caer: queda boca abajo.
+            string clip = s.Prone ? "Muerte_Frente" : s.Crouched ? "Muerte_Rodillas" : muertes[Mathf.Abs(variante) % muertes.Length];
             GameObject raiz = new GameObject("Caído " + s.Id);
             raiz.transform.SetParent(padre, false);
             raiz.transform.position = posicion;
@@ -757,7 +766,12 @@ namespace Frente.Game
             {
                 GaleriaMuneco.Colgar(Resources.Load<GameObject>("Galeria/Armas/" + arma.Clave), mano);
             }
-            if (m.Tiene(clip)) m.Anim.Play(clip);
+            if (m.Tiene(clip))
+            {
+                m.Anim.Play(clip);
+                if (s.Prone) m.Estado(clip).normalizedTime = 0.46f;
+                else if (s.Crouched) m.Estado(clip).normalizedTime = 0.18f;
+            }
             return raiz;
         }
     }

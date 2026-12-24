@@ -2,6 +2,7 @@ version 1
 clase antiguo
 # Arén: planta provisional compartida; cada modo tiene su propio .scenario.
 include aren_layout.inc
+pesadas
 mode conquest
 minutes 20
 force 0 32 200
