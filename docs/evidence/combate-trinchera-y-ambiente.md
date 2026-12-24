@@ -23,6 +23,7 @@ El guardado pasa a la versión 23; las anteriores siguen cargando. La orden de e
 
 ## Comprobado
 
+- Pruebas del núcleo: **447 de 447**.
 - Compilación y ejecución reales en Windows con Unity **6000.7.1f1** (el proyecto está fijado en 6000.3.23f1). Capturas revisadas de alambrada, asomo, marcas, recalentamiento, aturdimiento y pies en una cuesta de Arén.
 - La prueba de bots expuestos en la calle usaba 2 semillas y dio 80,5 por mil con límite 80. Con 24 semillas la media es 78,4, y 77,3 sin carga ni alambradas: el efecto es de alrededor de 1 por mil. La prueba usa ahora 6 semillas; el límite no cambia, pero el margen es pequeño.
 - Equilibrio en 30 semillas, victorias del bando 0 con carga y sin ella: Asalto 10 9/8, Ofensiva 14/13, Frente 14/17, Pueblo 19/21.
