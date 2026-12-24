@@ -636,7 +636,7 @@ namespace Frente.Game
         /// </summary>
         private void ArcoCastillo(World world)
         {
-            Vector2 a = new Vector2(402.23f, 99.33f), b = new Vector2(403.87f, 96.17f), m = (a + b) / 2f, dir = (b - a).normalized;
+            Vector2 a = new Vector2(402.23f, 99.33f + arenNorte), b = new Vector2(403.87f, 96.17f + arenNorte), m = (a + b) / 2f, dir = (b - a).normalized;
             float g = Mathf.Max(Cota(world, a.x, a.y), Cota(world, b.x, b.y));
             Vector3 u = new Vector3(dir.x, 0f, -dir.y), v = new Vector3(-dir.y, 0f, -dir.x), at = obra.P(m.x, m.y, 0f);
             Color tone = new Color(0.95f, 0.8f, 0.64f);
@@ -732,7 +732,7 @@ namespace Frente.Game
                         int[] ox = { x, x + 1, x + 1, x }, oy = { y, y, y + 1, y + 1 };
                         if (field[at[0]] < corte && field[at[1]] < corte && field[at[2]] < corte && field[at[3]] < corte) continue;
                         // Bajo el enlosado de la plaza no se dibuja otro suelo.
-                        if (kind == 1 && arenHoy && x > 185 && x < 226 && y > 184 && y < 222 && EnPlazaMayor(x + 0.5f, y + 0.5f) > 2.4f) continue;
+                        if (kind == 1 && arenHoy && x > 185 && x < 226 && y > 184 + arenNorte && y < 222 + arenNorte && EnPlazaMayor(x + 0.5f, y + 0.5f) > 2.4f) continue;
                         if (indoors[y * w + x] || kind == 1 && Covered(world, x, y, w, h)) continue;
                         List<Vector3> polygon = new List<Vector3>(8);
                         for (int k = 0; k < 4; k++)
@@ -799,7 +799,7 @@ namespace Frente.Game
         private Rejilla valle, cubiertaCerca, cubiertaLejos;
 
         /// <summary>Árboles de hoja granate de la Plaza de la Iglesia.</summary>
-        private Vector4 Ciruelos() { return arenHoy ? new Vector4(307f, (float)session.Sim.World.Height - 285f, 17f, 1f) : new Vector4(0f, 0f, 0f, 0f); }
+        private Vector4 Ciruelos() { return arenHoy ? new Vector4(307f, (float)session.Sim.World.Height - 285f - arenNorte, 17f, 1f) : new Vector4(0f, 0f, 0f, 0f); }
 
         /// <summary>El Arén de hoy, no el de 1936: con tendido eléctrico en las fachadas y ciruelos de hoja granate en la plaza.</summary>
         private bool arenHoy;
@@ -807,13 +807,20 @@ namespace Frente.Game
         private bool CargaAren()
         {
             string map = GameSession.MapName(session.Scenario);
-            arenHoy = map == "Arén real actual";
-            bool aren = map == "Arén real actual" || map == "Arén 1936";
+            bool grande = map == "Arén y Sobrecastell";
+            arenHoy = grande || map == "Arén real actual";
+            bool aren = arenHoy || map == "Arén 1936";
+            // Los datos de Arén tienen su cero en la esquina noroeste del mapa del pueblo, de 890 m; el grande empieza más al norte.
+            arenNorte = grande ? (float)session.Sim.World.Height - 890f : 0f;
             valle = aren ? Rejilla.Read("valle", false) : null;
             cubiertaCerca = aren ? Rejilla.Read("cubierta_cerca", true) : null;
             cubiertaLejos = aren ? Rejilla.Read("cubierta_lejos", true) : null;
+            foreach (Rejilla g in new[] { valle, cubiertaCerca, cubiertaLejos }) if (g != null) g.Y += (int)arenNorte;
             return aren;
         }
+
+        /// <summary>Metros que el pueblo está más al sur que en su propio mapa.</summary>
+        private float arenNorte;
 
         /// <summary>Cota del suelo: la del núcleo dentro del mapa y, fuera, la del valle empalmada en 60 m.</summary>
         private float Cota(World world, double px, double py)
@@ -839,7 +846,11 @@ namespace Frente.Game
                 int first = p[0] == "casa" ? 3 : p[0] == "camino" ? 2 : 1;
                 double[] v = new double[p.Length - first];
                 for (int i = 0; i < v.Length; i++) v[i] = double.Parse(p[first + i], System.Globalization.CultureInfo.InvariantCulture);
+                // Las coordenadas y van en los puestos impares.
+                for (int i = 1; i < v.Length; i += 2) v[i] += arenNorte;
                 n++;
+                // Lo que en el mapa grande cae dentro ya viene en su escenario.
+                if (p[0] != "camino" && v[0] > 0.0 && v[0] < w && v[1] > 0.0 && v[1] < h) continue;
                 if (p[0] == "arbol")
                 {
                     Planta1(world, v, 5000 + n);

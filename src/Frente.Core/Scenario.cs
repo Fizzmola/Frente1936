@@ -575,9 +575,51 @@ namespace Frente.Core
             return -1;
         }
 
+        /// <summary>Metros que se corren hacia el sur las órdenes que siguen a 'desplaza'.</summary>
+        private double southward;
+
+        /// <summary>La misma orden corrida hacia el sur. Null si esa orden no sabe correrse.</summary>
+        private static string[] Southward(string[] w, double metres)
+        {
+            int first, step = 0;
+            switch (w[0])
+            {
+                case "cortado": first = 2; step = 2; break;
+                case "tapia": case "cerca": case "parcela": first = 3; step = 2; break;
+                case "ruina": case "solar": case "pasadizo": first = 4; step = 2; break;
+                case "casa": case "soportal": first = 5; step = 2; break;
+                case "arbol": case "landmark": first = 2; break;
+                case "mueble": case "sector": case "camera": first = 3; break;
+                case "phasespawn": first = 4; break;
+                case "base": first = 3; step = 1; break;
+                case "water": case "wall": case "cover": case "dress": case "sandbags": case "dropoff": case "truck": case "breakable": case "mesa": case "house": return null;
+                default: return w;
+            }
+            string[] moved = (string[])w.Clone();
+            for (int i = first; i < w.Length; i += step)
+            {
+                double y = TextTools.Number(w[i]);
+                if (!double.IsNaN(y)) moved[i] = Plain(y + metres);
+                if (step == 0) break;
+            }
+            return moved;
+        }
+
         private string Apply(string[] w, string line)
         {
             string order = w[0];
+            if (order.Equals("desplaza"))
+            {
+                // Un mapa mayor reutiliza las plantas de otro: lo que sigue se corre al sur esos metros ('desplaza 0' lo deja).
+                if (!Numbers(w, 1, 1) || At(w, 1) < 0 || At(w, 1) > 2000) return "se esperaba: desplaza metros_al_sur (0 a 2000)";
+                southward = At(w, 1);
+                return "";
+            }
+            if (southward > 0.0)
+            {
+                w = Southward(w, southward);
+                if (w == null) return "detrás de 'desplaza' no se admite '" + order + "'";
+            }
             if (order.Equals("name"))
             {
                 Name = line.Substring(4).Trim();

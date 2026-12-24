@@ -72,6 +72,47 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
+        public void ElMapaGrandeEsElPuebloCorridoAlSurYSeCruzaEntero()
+        {
+            Scenario big = Read("aren_sobrecastell.scenario");
+            World a = Town.Value.CreateWorld(), b = big.CreateWorld();
+            Assert.Equal("", Scenario.Read(Scenario.Write(big)).Error);
+            double south = b.Height - a.Height;
+            Assert.Equal(1000.0, south);
+            // Edificios, alturas y calles del pueblo, los mismos y en el mismo sitio.
+            int north = b.Plantas.Length - a.Plantas.Length;
+            Assert.Equal(16, north);
+            for (int i = 0; i < a.Plantas.Length; i++)
+            {
+                Assert.Equal(a.Plantas[i].X0, b.Plantas[north + i].X0, 6);
+                Assert.Equal(a.Plantas[i].Y0 + south, b.Plantas[north + i].Y0, 6);
+                Assert.Equal(a.Plantas[i].Eaves, b.Plantas[north + i].Eaves);
+            }
+            for (double y = 1; y < a.Height; y += 7)
+                for (double x = 1; x < a.Width; x += 7)
+                {
+                    Assert.Equal(a.Ground(x, y), b.Ground(x, y + south), 6);
+                    Assert.Equal(a.Paving[(int)y * (int)a.Width + (int)x], b.Paving[(int)(y + south) * (int)b.Width + (int)x]);
+                }
+            // Sin escalón en la junta.
+            for (double x = 1; x < a.Width; x += 3) Assert.True(Math.Abs(b.Ground(x, south - 2) - b.Ground(x, south)) < 3.0, "escalón en " + x);
+            Assert.Empty(Scenario.Unreachable(b));
+            Pathfinder finder = new Pathfinder(b);
+            int from = b.NearestFree(b.BaseX[0], b.BaseMiddle(0), 1);
+            foreach (Sector s in b.Sectors) Assert.True(finder.Find(from, b.NearestFree(s.X, s.Y, 1), 1).Length > 0, "no se llega a " + s.Name);
+        }
+
+        [Fact]
+        public void DesplazaExplicaLoQueNoSabeCorrer()
+        {
+            Assert.Contains("desplaza", Scenario.Read(Base + "desplaza 10\nwall 1 1 5 5\n").Error);
+            Scenario s = Scenario.Read("version 1\nname Prueba\nsize 60 90\ndesplaza 30\nsector A 30 20 5\ntapia 1 10 10 20 12\ndesplaza 0\nsector B 30 20 5\nforce 0 2 0\nforce 1 2 0\n").Scenario;
+            Assert.Equal(50.0, s.Sectors[0].Y);
+            Assert.Equal(20.0, s.Sectors[1].Y);
+            Assert.Equal(42.0, s.Tapias[0].Points[3]);
+        }
+
+        [Fact]
         public void LasCasasConPuertaTienenElSueloLlanoYSeEntraEnElPaso()
         {
             World w = Town.Value.CreateWorld();

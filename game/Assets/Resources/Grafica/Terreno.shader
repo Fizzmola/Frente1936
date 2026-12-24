@@ -65,7 +65,15 @@ Shader "Frente1936/Terreno"
             half3 roca = half3(0.0, 0.0, 0.0);
             // Donde no hay roca no se lee su foto.
             half hayRoca = i.color.b + (chico - 0.5) * 0.4;
-            if (hayRoca > 0.0) roca = lerp(aLineal(tex2Dgrad(_Roca, ladera / 27.0, lx / 27.0, ly / 27.0).rgb), aLineal(tex2Dgrad(_Roca, ladera / 5.5, lx / 5.5, ly / 5.5).rgb), 0.5);
+            // De lejos manda la foto grande y girada: la pequeña, repetida cien veces, dibujaba una cuadrícula en las laderas.
+            half lejana = saturate(lejos / 130.0 - 0.25);
+            float2 vuelta2 = (ladera.yx + ladera * float2(0.45, -0.45)) / 83.0, vx = (lx.yx + lx * float2(0.45, -0.45)) / 83.0, vy = (ly.yx + ly * float2(0.45, -0.45)) / 83.0;
+            if (hayRoca > 0.0)
+            {
+                roca = aLineal(tex2Dgrad(_Roca, ladera / 27.0, lx / 27.0, ly / 27.0).rgb);
+                if (lejana < 1.0) roca = lerp(roca, aLineal(tex2Dgrad(_Roca, ladera / 5.5, lx / 5.5, ly / 5.5).rgb), 0.5 * (1.0 - lejana));
+                if (lejana > 0.0) roca = lerp(roca, aLineal(tex2Dgrad(_Roca, vuelta2, vx, vy).rgb), 0.72 * lejana);
+            }
             // Manchas de decenas de metros: rodales de pasto en la tierra y calvas en el pasto, sin que dos laderas sean iguales.
             half isla = tex2D(_Ruido, (p + p.yx * float2(0.31, -0.31)) / 97.0).r - 0.5;
             // Pasto verde en las vaguadas y agostado en lo alto, a manchas y donde asoma la tierra.
@@ -85,7 +93,11 @@ Shader "Frente1936/Terreno"
             }
             // A media distancia, lomas y regueros que el sol rasante dibuja.
             n.xy += (tex2D(_TierraN, p.yx / 23.0).rg * 2.0 - 1.0) * (1.0 - cerca) * 0.75;
-            if (hayRoca > 0.0) n.xy += (tex2Dgrad(_RocaN, ladera / 5.5, lx / 5.5, ly / 5.5).rg * 2.0 - 1.0) * peso.z * 1.5;
+            if (hayRoca > 0.0)
+            {
+                if (lejana < 1.0) n.xy += (tex2Dgrad(_RocaN, ladera / 5.5, lx / 5.5, ly / 5.5).rg * 2.0 - 1.0) * peso.z * 1.5 * (1.0 - lejana);
+                if (lejana > 0.0) n.xy += (tex2Dgrad(_RocaN, vuelta2, vx, vy).rg * 2.0 - 1.0) * peso.z * 1.3 * lejana;
+            }
             // Al pie del soldado, chinas y terrones.
             half palmo = saturate(1.0 - lejos / 16.0) * _Detalle;
             float2 menudo = p / 0.73, mx = ddx(menudo), my = ddy(menudo);

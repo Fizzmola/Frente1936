@@ -29,6 +29,7 @@ namespace Frente.Core.Tests
         [InlineData("pueblo_de_la_vega")]
         [InlineData("pueblo_de_la_vega_ofensiva")]
         [InlineData("aren_real")]
+        [InlineData("aren_sobrecastell")]
         [InlineData("comarca_galeria")]
         [InlineData("pueblo_mediterraneo")]
         public void PlayableMapsHaveNoSeriousFaults(string file)

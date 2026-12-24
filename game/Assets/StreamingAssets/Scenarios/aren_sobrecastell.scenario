@@ -1,0 +1,53 @@
+# Generado por tools/aren_norte.py: no editar a mano.
+version 1
+name Arén y Sobrecastell 32 contra 32
+clase jugable
+map Arén y Sobrecastell
+about El Arén de hoy y el kilómetro de monte que lo separa de Sobrecastell: 1130 x 1890 m, más del doble que el mapa del pueblo.
+about Relieve del IGN, calles y plantas verdaderas. Alturas y fachadas de Sobrecastell, puertas, interiores, tapias, rocas y la batalla, inventados;
+about no representa un combate documentado. Los nombres Eras, Barranco y Camino son del juego.
+feature Sobrecastell con sus casas en su sitio, y se entra en 9
+feature Pista verdadera del castillo de Arén a Sobrecastell por el barranco
+feature El pueblo entero de Arén, igual que en su mapa
+feature F6 Sobrecastell · F7 Barranco · F8 Plaza de la Iglesia
+size 1130 1890
+side 0 Republicanos
+side 1 Nacionales
+base 40 590 100 200 1380 1480
+include aren_norte.inc
+desplaza 1000
+include aren_real_relieve.inc
+include aren_real_casco.inc
+include aren_real_nuevo.inc
+include aren_bajo.inc
+desplaza 0
+sector Sobrecastell 204 248 14
+sector Eras 206 452 14
+sector Barranco 287 582 15
+sector Camino 352 804 14
+sector Castillo 291 1053 13
+sector Iglesia 309 1281 13
+sector Colegio 346 1409 14
+landmark 205 230 Sobrecastell
+landmark 309 1277 Plaza de la Iglesia
+landmark 205 1203 Plaza Mayor
+landmark 281 1262 Iglesia de San Martín
+landmark 285 1060 Castillo
+landmark 417 1112 San Martín (ruinas)
+landmark 370 1396 Colegio
+landmark 1073 1872 Carretera nacional N-230
+camera Sobrecastell 262 360 14 320 12
+camera Barranco 330 670 12 340 8
+camera Plaza 323 1282 1.7 250 -8
+camera General 420 750 120 340 22
+squadsize 8
+squad officer support rifle rifle rifle rifle medic assault
+squadvariant officer support rifle rifle rifle rifle engineer rifle
+squadvariant officer support rifle rifle rifle rifle medic assault
+squadvariant officer support rifle rifle rifle rifle sniper rifle
+fieldkits
+relevos
+mode conquest
+minutes 30
+force 0 32 200
+force 1 32 200

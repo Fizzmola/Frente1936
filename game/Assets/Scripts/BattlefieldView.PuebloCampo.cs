@@ -35,7 +35,7 @@ namespace Frente.Game
             Color tone;
             if (cubiertaCerca != null)
             {
-                Rejilla g = x >= 0f && y >= 0f && x <= cubiertaCerca.W * 2 && y <= cubiertaCerca.H * 2 ? cubiertaCerca : cubiertaLejos;
+                Rejilla g = Cubierta(x, y);
                 float wx = (Mathf.PerlinNoise(x * 0.4f, y * 0.4f) - 0.5f) * 2f, wy = (Mathf.PerlinNoise(x * 0.4f + 50f, y * 0.4f) - 0.5f) * 2f;
                 // Los límites entre suelos ondulan unos metros: en el monte no hay líneas rectas.
                 float suelto = Mathf.Min(5f, g.Step * 1.2f) * 2f;
@@ -54,6 +54,13 @@ namespace Frente.Game
             tone = Color.Lerp(tone, CampoPesos[4], street);
             tone.a = Mathf.Clamp01(tone.a);
             return tone;
+        }
+
+        /// <summary>La cubierta fina donde la hay y, si no, la de los alrededores.</summary>
+        private Rejilla Cubierta(float x, float y)
+        {
+            float v = y - cubiertaCerca.Y;
+            return x >= 0f && v >= 0f && x <= cubiertaCerca.W * 2 && v <= cubiertaCerca.H * 2 ? cubiertaCerca : cubiertaLejos;
         }
 
         private sealed class Lienzo
@@ -229,8 +236,8 @@ namespace Frente.Game
             const int block = 60;
             // De lejos, junto al mapa basta una línea de cada ocho: fuera ya van cada 20 m.
             int fuera = outward.Length - 1;
-            int poniente = xs.Count - ys.Count > 0 && valle != null ? Mathf.Max(0, xs.FindIndex(x => x >= -outward[fuera] - 1f)) : 0;
-            System.Func<int, int, bool> guarda = (i, total) => i <= fuera + poniente || i >= total - 1 - fuera || (i - fuera) % 8 == 0 || i % block == 0;
+            int poniente = valle != null ? Mathf.Max(0, xs.FindIndex(x => x >= -outward[fuera] - 1f)) : 0;
+            System.Func<int, int, int, bool> guarda = (i, total, antes) => i <= antes || i >= total - 1 - fuera || (i - fuera) % 8 == 0 || i % block == 0;
             for (int by = 0; by + 1 < ys.Count; by += block)
                 for (int bx = 0; bx + 1 < xs.Count; bx += block)
                 {
@@ -261,8 +268,8 @@ namespace Frente.Game
                         }
                     Lienzo lejos = new Lienzo();
                     List<int> ci2 = new List<int>(), cj2 = new List<int>();
-                    for (int i = 0; i <= nx; i++) if (i == nx || guarda(bx + i, xs.Count)) ci2.Add(i);
-                    for (int j = 0; j <= ny; j++) if (j == ny || guarda(by + j, ys.Count)) cj2.Add(j);
+                    for (int i = 0; i <= nx; i++) if (i == nx || guarda(bx + i, xs.Count, fuera + poniente)) ci2.Add(i);
+                    for (int j = 0; j <= ny; j++) if (j == ny || guarda(by + j, ys.Count, fuera)) cj2.Add(j);
                     Dictionary<int, int> pasado = new Dictionary<int, int>();
                     System.Func<int, int> trae = at =>
                     {
@@ -757,7 +764,7 @@ namespace Frente.Game
                 float x = (cellX + (float)dice.NextDouble()) * PraderaCelda, z = (cellZ + (float)dice.NextDouble()) * PraderaCelda, y = h - z;
                 float size = Next(dice, 0.38f, 0.85f), turn = Next(dice, 0f, 360f), luck = (float)dice.NextDouble();
                 if (x < 1f || y < 1f || x > w - 1f || y > h - 1f) continue;
-                int kind = cubiertaCerca.Cell(x, y);
+                int kind = Cubierta(x, y).Cell(x, y);
                 float patch = Mathf.PerlinNoise(x * 0.11f + 7f, y * 0.11f + 3f);
                 if (luck > (kind == 0 ? 0.35f + patch : kind == 3 ? 0.55f + patch * 0.6f : kind == 2 ? 0.3f : 0.12f)) continue;
                 if (world.Paving != null && world.Paving[(int)y * w + (int)x] > 0)
