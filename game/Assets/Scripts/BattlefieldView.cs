@@ -89,8 +89,6 @@ namespace Frente.Game
         private Material square;
         private Material innerPlaster;
         private Material tileFloor;
-        private Mesh crateMesh;
-        private Material crateMaterial;
         private Material belchitePlaster;
         private Material belchitePaving;
         private Material fieldPropsMaterial;
@@ -1248,18 +1246,8 @@ namespace Frente.Game
 
         private Transform WoodenCrate(Transform parent, Vector3 bottom, Vector3 size)
         {
-            if (crateMaterial == null)
-            {
-                crateMesh = Resources.Load<Mesh>("Belchite/KenneyBox");
-                if (crateMesh != null)
-                {
-                    crateMaterial = ImportedSurface("Caja de madera", "Belchite/KenneySurvivalPalette", new Color(0.78f, 0.70f, 0.59f));
-                }
-                if (crateMaterial == null) crateMaterial = wood;
-            }
-            // La caja de Kenney mide 0,25 m y su origen está en la base. Part conserva las UV originales.
-            if (crateMesh != null) return Part(crateMesh, parent, bottom, size * 4f, crateMaterial);
-            return Part(Shapes.Cube, parent, bottom + Vector3.up * (size.y / 2f), size, crateMaterial);
+            // La malla de Kenney era una caja de cartón con cinta adhesiva, impropia de 1936: se queda en tablas.
+            return Part(Shapes.Cube, parent, bottom + Vector3.up * (size.y / 2f), size, wood);
         }
 
         private void BelchitePatio()
@@ -3422,13 +3410,16 @@ namespace Frente.Game
                 if (active && crate == null)
                 {
                     crate = Pivot("Caja de munición", root.transform, Vector3.zero);
-                    WoodenCrate(crate, Vector3.zero, new Vector3(0.62f, 0.32f, 0.42f));
-                    Material band = Paint(new Color(0.36f, 0.4f, 0.25f));
-                    Material steel = Paint(new Color(0.22f, 0.22f, 0.2f));
-                    Part(Shapes.Cube, crate, new Vector3(0f, 0.18f, 0f), new Vector3(0.64f, 0.07f, 0.44f), band);
-                    Part(Shapes.Cube, crate, new Vector3(-0.1f, 0.34f, 0.05f), new Vector3(0.05f, 0.03f, 0.2f), steel);
-                    Part(Shapes.Cube, crate, new Vector3(0.08f, 0.34f, -0.04f), new Vector3(0.05f, 0.03f, 0.2f), steel).localRotation = Quaternion.Euler(0f, 25f, 0f);
                     ammoCrates[s.Id] = crate;
+                    if (!CajaDeMunicion(crate))
+                    {
+                        WoodenCrate(crate, Vector3.zero, new Vector3(0.62f, 0.32f, 0.42f));
+                        Material band = Paint(new Color(0.36f, 0.4f, 0.25f));
+                        Material steel = Paint(new Color(0.22f, 0.22f, 0.2f));
+                        Part(Shapes.Cube, crate, new Vector3(0f, 0.18f, 0f), new Vector3(0.64f, 0.07f, 0.44f), band);
+                        Part(Shapes.Cube, crate, new Vector3(-0.1f, 0.34f, 0.05f), new Vector3(0.05f, 0.03f, 0.2f), steel);
+                        Part(Shapes.Cube, crate, new Vector3(0.08f, 0.34f, -0.04f), new Vector3(0.05f, 0.03f, 0.2f), steel).localRotation = Quaternion.Euler(0f, 25f, 0f);
+                    }
                 }
                 if (crate == null) continue;
                 if (active) crate.localPosition = session.ToWorld(s.AmmoX, s.AmmoY);

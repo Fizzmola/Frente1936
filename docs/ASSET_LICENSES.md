@@ -1,5 +1,36 @@
 # Registro de recursos externos
 
+## `cajas-y-radio-militares` — caja del Apoyo, latas y radio (24-12-2026)
+
+Poly Haven, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Consultado y descargado el 24-12-2026; los 46 archivos coinciden con el MD5 que publica su API. Atribución voluntaria.
+
+| Ficha | Autor | SHA-256 del glTF 1K | Archivos en `game/Assets/Resources/Militar/` |
+|---|---|---|---|
+| [old_military_crate](https://polyhaven.com/a/old_military_crate) | Jack Mavar | `ef4b69dca61542c4d724c4807233161129150220695742b5137ed65d8d2e1f24` | `CajaAbierta.obj`, `CajaCerrada.obj`, `CajaMilitar.jpg` |
+| [ammo_box](https://polyhaven.com/a/ammo_box) | DanKit | `05dd0a1f2a09d170c1274e7d28d001177920d5c325de6c7460f10d4f314b5638` | `LataMunicion.obj`, `LataMunicion.jpg` |
+| [vintage_radio_transceiver](https://polyhaven.com/a/vintage_radio_transceiver) | Mateusz Sadek | `556b668305968576b00d9f809070cb6b193b62d30c39e46b8c05cc34911757c3` | `Radio.obj`, `RadioAccesorios.obj` y sus `.jpg` |
+
+- **Modificaciones:** glTF convertido a OBJ con `tools/importar_cajas_militares.py`; de la radio solo se conservan cuerpo, dial, cable y antena. `tools/texturas_cajas_militares.ps1` tapa el rótulo «7.62 mm M80», posterior a la guerra, y otro en inglés.
+- **Uso:** caja de munición del Apoyo y pilas de los campamentos de Arén. Son adornos. **Certeza histórica:** inventado; son modelos genéricos, no piezas españolas documentadas.
+
+## `voces-y-golpes-opengameart` — voces, mortero, motor, metal y pala (24-12-2026)
+
+Descargado de OpenGameArt el 24-12-2026. Conversión a mono con `tools/importar_sonidos_combate.py`; los `.ogg` van sin cambios.
+
+| Ficha | Autor | Licencia | SHA-256 del original | Archivos en `Resources/Audio/` |
+|---|---|---|---|---|
+| [11 male human pain/death sounds](https://opengameart.org/content/11-male-human-paindeath-sounds) | Michel Baradari (apollo-music.de) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | `52c7fde802741168d87f226a343b338fce18aef47b9fd93100a0e5f47f3e0b34` | `Voces/Dolor1–6`, `Voces/Caida1–3` |
+| [2 high quality explosions](https://opengameart.org/content/2-high-quality-explosions) | Michel Baradari (apollo-music.de) | CC BY 3.0 | `17225b583e7dd40462fa7c57b880d8cc226a650073e231aba99bc91aa4f87e5b` | `Impactos/ExplosionGrande` (a 0,72 de velocidad) |
+| [Engine loop, heavy vehicle/tank](https://opengameart.org/content/engine-loop-heavy-vehicletank) | Nayckron | CC BY 3.0 | `ceac9d023e0f1196339bcfc783c925be0f8c6f2e1f1f1fc438a0513f7ca35fc9` | `Motor` |
+| [Aargh male screams](https://opengameart.org/content/aargh-male-screams) | congusbongus; tomas 3–7 de [JohnsonBrandEditing](http://freesound.org/people/JohnsonBrandEditing/sounds/173944/) | Conjunto CC BY 3.0; tomas 3–7 CC0 según su `aargh.txt` | `c7b5d1987502b3c398666f325c8afca083b9d5387f4fb00cc5873d82d858eb62` | `Voces/Grito1–5` |
+| [Metal impact sounds](https://opengameart.org/content/metal-impact-sounds) | BMacZero | CC0 | `clink1_0` `0d439cd2…`, `clink2` `ecbf5a22…`, `clink3` `dd07516e…` | `Impactos/Metal1–3` |
+| [Shovel sound](https://opengameart.org/content/shovel-sound) | themightyglider | CC0 | `1ad178afa5d959ecd4454c3d8388abb23451a1f43a028f476aa37aa3a944d195` | `Impactos/Pala` |
+
+**Atribución exigida (CC BY 3.0):** «Sounds (c) by Michel Baradari, apollo-music.de» y «Engine loop by Nayckron», con enlace a la licencia e indicación de los cambios. Figura en la pantalla de Créditos del juego.
+
+**Descargados y no usados:** soldado de nisu (uniforme negro con brazalete rojo, sin relación con esta guerra); disparos de Tabasco (la ficha dice CC0 y el archivo, CC BY 3.0 de Vincent Sevedge); fusil Lee-Enfield de Lucian Pavel (arma británica, y el juego ya tiene fusiles); muros de LFA (incluyen texturas de 2005 sin origen claro); lluvia de Ylmir (el juego no tiene lluvia); foco (modelo moderno de plástico); farol, caja de madera, barro y muro roto de Poly Haven (repetidos o demasiado pesados).
+
+
 ## `paisaje-rural-kayque-rotondo` — caminos y parcelas de Pueblo Mediterráneo
 
 - **Autor:** Kayque Rotondo (kkyqr). **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). [Repositorio original y catálogo de modelos](https://github.com/kayquer/nature-countryside-low-poly-3d-models).
@@ -13,6 +44,8 @@
 - **Archivos importados:** `game/Assets/Resources/PuebloMediterraneo/`. El conversor `tools/importar_pueblo_mediterraneo.mjs` conserva el adoquín de la plaza, centra la capilla, lleva el molino al norte y coloca caseríos y olivos en los accesos. Retira el puerto y los barcos. Fija las poses, conserva las normales y UV, convierte las tres texturas a PNG y exporta las huellas peatonales al escenario. Los caminos rurales y las casas de labor son parte de Frente 1936.
 
 ## `kenney-survival-box` — caja de madera y paleta
+
+> **Sin uso desde el 24-12-2026:** la malla resultó ser una caja de cartón con cinta adhesiva. Las cajas se dibujan con tablas.
 
 - **Autor:** Kenney. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). Atribución voluntaria, registrada aquí.
 - **Fuente:** [Survival Kit 2.0](https://kenney.nl/assets/survival-kit), [publicación de Kenney en OpenGameArt](https://opengameart.org/content/survival-kit). Licencia de la página y `License.txt` del ZIP comprobadas el 17-12-2026.

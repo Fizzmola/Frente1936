@@ -345,6 +345,7 @@ namespace Frente.Game
                     foreach (float s in new[] { -1f, 1f }) obra.Box(8, p + a * (s * wide * 0.32f), a, b, 0.07f, d * 0.86f + 0.05f, level, level + tall - 0.05f, Shade(tone, 0.8f));
                     level += tall;
                 }
+                if (k == 0) SobrePila(m, new Vector3(c.x, level, c.z) + u * ((0.5f / across - 0.5f) * w), u);
             }
         }
 

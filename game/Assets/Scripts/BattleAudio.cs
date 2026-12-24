@@ -69,6 +69,11 @@ namespace Frente.Game
         private AudioClip bolt;
         private AudioClip confirm;
         private AudioClip pain;
+        /// <summary>Quejidos al recibir un tiro y gritos al caer, grabados; null: solo el golpe.</summary>
+        private AudioClip[] moans, falls, metal;
+        private float nextCry;
+        private const float CryGap = 0.3f, CryRange = 70f;
+        private bool recordedEngine;
         private AudioClip signal;
         private AudioClip snap;
         private AudioClip echo;
@@ -216,7 +221,19 @@ namespace Frente.Game
             woodDrag = Synth.Noise("Arrastre", 0.35f, 7f, 0.1f, 0f, 24);
             // Grabación comunitaria de la puerta, con el golpe generado como reserva.
             door = Resources.Load<AudioClip>("Audio/TruckDoor") ?? Synth.Noise("Puerta del camión", 0.22f, 26f, 0.3f, 105f, 31);
-            engineLoop = Synth.Engine("Motor");
+            AudioClip engineTake = Resources.Load<AudioClip>("Audio/Motor");
+            recordedEngine = engineTake != null;
+            engineLoop = engineTake ?? Synth.Engine("Motor");
+            sack = Resources.Load<AudioClip>("Audio/Impactos/Pala") ?? sack;
+            metal = Takes("Impactos/Metal", 3);
+            moans = Takes("Voces/Dolor", 6);
+            AudioClip[] deep = Takes("Voces/Caida", 3), high = Takes("Voces/Grito", 5);
+            if (deep != null && high != null)
+            {
+                falls = new AudioClip[deep.Length + high.Length];
+                deep.CopyTo(falls, 0);
+                high.CopyTo(falls, deep.Length);
+            }
             view = GetComponent<BattlefieldView>();
             zb = Synth.Noise("ZB 26", 0.26f, 22f, 0.24f, 105f, 10);
             chirp = Synth.Tone("Pájaro", 0.09f, 3600f, 2700f, 0.12f);
@@ -255,8 +272,9 @@ namespace Frente.Game
             flameLoop = Synth.Fire("Chorro de llamas", 2f, 0.16f, 0f);
             fireLoop = Synth.Fire("Fuego", 3f, 0.05f, 1f);
             mortarShot = Synth.Noise("Disparo de mortero", 0.5f, 9f, 0.12f, 72f, 51);
+            shellBlast = Resources.Load<AudioClip>("Audio/Impactos/ExplosionGrande");
             whistle = Synth.Tone("Silbido", 1.5f, 1500f, 480f, 0.3f);
-            shellBlast = Synth.Noise("Explosión de mortero", 2.6f, 2.0f, 0.14f, 36f, 52);
+            if (shellBlast == null) shellBlast = Synth.Noise("Explosión de mortero", 2.6f, 2.0f, 0.14f, 36f, 52);
             jetVoice = LoopVoice("Lanzallamas", flameLoop);
             fireVoice = LoopVoice("Fuego", fireLoop);
             water = LoopVoice("Agua", Synth.Water("Agua", 7f));
@@ -438,6 +456,22 @@ namespace Frente.Game
             Vector3 at = session.ToWorld(e.X, e.Y) + Vector3.up * 0.6f;
             if (later.Count >= 32 || Vector3.Distance(at, rig.CameraPosition) > MechanicsRange) return;
             later.Add(new Later { Clip = clip, At = at, When = Time.time + delay, Volume = volume, Own = e.A == me, Bus = Bus.Actions });
+        }
+
+        /// <summary>
+        /// Voz de quien recibe un tiro o cae. Como mucho una cada CryGap segundos y con la prioridad más baja: en plena
+        /// batalla se oye a los de cerca, no un coro.
+        /// </summary>
+        private void Cry(AudioClip[] takes, GameEvent e, int me, float volume)
+        {
+            if (takes == null || Time.time < nextCry) return;
+            Vector3 at = session.ToWorld(e.X, e.Y) + Vector3.up * 1.4f;
+            if (e.A != me && Vector3.Distance(at, rig.CameraPosition) > CryRange) return;
+            nextCry = Time.time + CryGap;
+            // Cada soldado conserva su voz: el tono depende de quién es.
+            AudioClip take = takes[(int)((e.Tick + e.A * 7) % takes.Length)];
+            if (e.A == me) Own(take, volume, Bus.Actions);
+            else At(take, at, volume, Bus.Actions, 1, 0.92f + e.A % 6 * 0.03f);
         }
 
         /// <summary>Lo que solo oye el jugador: el pitido tras una explosión cercana y su propio aire al contenerlo y soltarlo.</summary>
@@ -636,6 +670,8 @@ namespace Frente.Game
                 return;
             }
             Soldier who = session.Sim.Soldiers[e.A];
+            if (e.Type == GameEvent.Hit) Cry(moans, e, me, 0.55f);
+            else if (e.Type == GameEvent.Death) Cry(falls, e, me, 0.7f);
             if (e.Type == GameEvent.Whistle)
             {
                 Vector3 mouth = session.ToWorld(e.X, e.Y) + Vector3.up * 1.6f;
@@ -651,7 +687,7 @@ namespace Frente.Game
             }
             if (e.Type == GameEvent.WireCut)
             {
-                for (int i = 0; i < 3; i++) Soon(iron, e, me, 0.12f * i, 0.6f);
+                for (int i = 0; i < 3; i++) Soon(metal != null ? metal[i] : iron, e, me, 0.12f * i, 0.6f);
                 return;
             }
             if (e.Type == GameEvent.FlameShot)
@@ -891,7 +927,8 @@ namespace Frente.Game
                 view.TruckAt(i, out at, out yaw);
                 a.transform.position = at + Vector3.up;
                 float speed = Mathf.Clamp01((float)(System.Math.Abs(v.Speed) / Vehicle.MaxSpeed));
-                a.pitch = Mathf.Lerp(0.8f, 2.1f, speed);
+                // La grabación ya suena a motor cargado: subirla más de vuelta y media la vuelve chillona.
+                a.pitch = recordedEngine ? Mathf.Lerp(0.8f, 1.5f, speed) : Mathf.Lerp(0.8f, 2.1f, speed);
                 a.volume = Mathf.Lerp(0.3f, 0.55f, speed) * Level(Bus.Vehicles);
                 if (!a.isPlaying) a.Play();
             }

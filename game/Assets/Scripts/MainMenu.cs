@@ -912,7 +912,10 @@ namespace Frente.Game
                 "Dirección del proyecto: Fizzmola.\n" +
                 "Programación: Claude Code (Anthropic) y Codex (OpenAI), bajo la dirección del autor.\n" +
                 "Motor: Unity 6.3 LTS con licencia Unity Personal. La simulación es un núcleo propio en C#.\n\n" +
-                "Modelos, mapas, uniformes y sonidos: provisionales, generados por código para este proyecto. No hay recursos de otros juegos ni de terceros.\n" +
+                "Modelos, mapas y uniformes provisionales, propios o de licencia libre. No hay recursos sacados de otros juegos.\n" +
+                "Voces y explosión de mortero: Michel Baradari (apollo-music.de), CC BY 3.0, modificadas. Motor: Nayckron, CC BY 3.0, modificado. Gritos: congusbongus y JohnsonBrandEditing, CC BY 3.0 y CC0.\n" +
+                "Relieve y ortofoto de Arén: CC BY 4.0 ign.es. Parcelario: Dirección General del Catastro. Contornos: Overture Maps, ODbL 1.0.\n" +
+                "Otros recursos CC0: Poly Haven, Kenney, KernelCAD, The Free Firearm Sound Library y más. Licencias: creativecommons.org/licenses/by/3.0 y by/4.0.\n" +
                 "Letras: las del sistema operativo (Bahnschrift o Segoe UI); el juego no incluye ninguna fuente.\n\n" +
                 "Investigación histórica: pendiente. Belchite (1937) será el primer escenario histórico.\n\n" +
                 "En memoria de quienes combatieron y de la población civil que sufrió la guerra.",

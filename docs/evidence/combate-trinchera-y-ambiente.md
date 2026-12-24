@@ -37,4 +37,11 @@ Corregido de paso: disparar a menos de 2 m de un muro no dibujaba impacto ni pol
 - El culatazo en tercera persona reutiliza el gesto de lanzar; no hay animación propia. Los bots casi nunca llegan a golpear.
 - La sombra de contacto de los rincones ya existía; no se ha cambiado.
 - Pendiente: artillería con corrección, bengalas, oleadas con construcción y refuerzos limitados al final. Vehículos y aviación, en su fase.
-- Modelos y sonidos externos: ninguno descargado en este bloque.
+
+## Recursos libres añadidos (24-12-2026)
+
+- Voces al recibir un tiro y al caer, explosión de mortero, motor del camión, golpes de metal al cortar alambre y pala. Caja abierta con latas para el Apoyo; caja, lata o radio sobre las pilas de los campamentos de Arén. [Autores y licencias](../ASSET_LICENSES.md).
+- **Texturas recuperadas.** Las fichas `.meta` de 17 texturas antiguas (cal, adoquín, madera, teja, camión, carteles, humo) eran mínimas y Unity 6000.7.1f1 las importaba como cubo de reflejos: el juego usaba el color de reserva. Ahora llevan la ficha completa. Comprobado en capturas de Entrenamiento, Belchite, Arén, Pueblo y Vega. No se sabe si pasaba también en 6000.3.23f1.
+- Rendimiento en Arén (1280 × 720, Alta, Radeon 860M, 10 s): 14,1 ms antes; 14,3 y 14,5 ms después. Diferencia pequeña y muestra corta.
+- Los créditos del juego decían que no había recursos de terceros; ahora citan a los autores que lo exigen.
+- Los sonidos cargan en el ejecutable, pero **nadie los ha escuchado en partida**: falta ajustar volúmenes.

@@ -124,6 +124,8 @@ namespace UnityEngine
         public Bounds bounds { get { return default(Bounds); } }
         public void SetPropertyBlock(MaterialPropertyBlock properties) { }
     }
+    public struct LOD { public LOD(float screenRelativeTransitionHeight, Renderer[] renderers) { } }
+    public sealed class LODGroup : Component { public void SetLODs(LOD[] lods) { } public void RecalculateBounds() { } }
     public sealed class MeshRenderer : Renderer { }
     public sealed class MeshFilter : Component { public Mesh sharedMesh { get; set; } }
     public sealed class MeshCollider : Component { public Mesh sharedMesh { get; set; } }
