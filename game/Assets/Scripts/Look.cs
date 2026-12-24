@@ -363,14 +363,58 @@ namespace Frente.Game
 
         public static void Disc(float x, float y, float radius, Color color)
         {
-            const int rows = 20;
-            float step = radius * 2f / rows;
-            for (int row = 0; row < rows; row++)
+            Circulo(ref disc, 0, x, y, radius, color);
+        }
+
+        /// <summary>Circunferencia fina y limpia.</summary>
+        public static void Ring(float x, float y, float radius, Color color) { Circulo(ref ring, 1, x, y, radius, color); }
+
+        /// <summary>Punta de flecha que mira hacia arriba; 'degrees' la gira en el sentido del reloj.</summary>
+        public static void Arrow(float x, float y, float radius, float degrees, Color color)
+        {
+            // Con la interfaz escalada, RotateAroundPivot gira sobre otro punto: se compone a mano.
+            Matrix4x4 before = GUI.matrix;
+            GUI.matrix = before * Matrix4x4.TRS(new Vector3(x, y, 0f), Quaternion.Euler(0f, 0f, degrees), Vector3.one) * Matrix4x4.Translate(new Vector3(-x, -y, 0f));
+            Circulo(ref arrow, 2, x, y, radius, color);
+            GUI.matrix = before;
+        }
+
+        /// <summary>Abanico de lo que se tiene delante, que se apaga hacia fuera.</summary>
+        public static void Cone(float x, float y, float radius, float degrees, Color color)
+        {
+            // Con la interfaz escalada, RotateAroundPivot gira sobre otro punto: se compone a mano.
+            Matrix4x4 before = GUI.matrix;
+            GUI.matrix = before * Matrix4x4.TRS(new Vector3(x, y, 0f), Quaternion.Euler(0f, 0f, degrees), Vector3.one) * Matrix4x4.Translate(new Vector3(-x, -y, 0f));
+            Circulo(ref cone, 3, x, y, radius, color);
+            GUI.matrix = before;
+        }
+
+        private static Texture2D disc, ring, arrow, cone;
+
+        private static void Circulo(ref Texture2D image, int kind, float x, float y, float radius, Color color)
+        {
+            if (image == null)
             {
-                float dy = (row + 0.5f) * step - radius;
-                float halfWidth = Mathf.Sqrt(radius * radius - dy * dy);
-                Fill(new Rect(x - halfWidth, y + dy - step / 2f, halfWidth * 2f, step), color);
+                const int n = 128;
+                image = new Texture2D(n, n, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
+                Color32[] px = new Color32[n * n];
+                for (int j = 0; j < n; j++)
+                    for (int i = 0; i < n; i++)
+                    {
+                        float u = (i + 0.5f) / n * 2f - 1f, v = (j + 0.5f) / n * 2f - 1f, r = Mathf.Sqrt(u * u + v * v), a;
+                        if (kind == 0) a = (0.97f - r) * n / 2f;
+                        else if (kind == 1) a = (0.045f - Mathf.Abs(r - 0.93f)) * n / 2f;
+                        else if (kind == 2) a = Mathf.Min((0.95f - v) * 0.42f - Mathf.Abs(u) * 0.95f + 0.02f, v + 0.75f - 0.32f * (1f - Mathf.Abs(u) * 1.6f)) * n / 2f;
+                        else a = v <= 0f ? 0f : Mathf.Clamp01((0.62f - Mathf.Abs(Mathf.Atan2(u, v))) * 12f) * Mathf.Clamp01(1f - r);
+                        px[j * n + i] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(a) * 255f));
+                    }
+                image.SetPixels32(px);
+                image.Apply();
             }
+            Color before = GUI.color;
+            GUI.color = new Color(color.r, color.g, color.b, color.a * before.a);
+            GUI.DrawTexture(new Rect(x - radius, y - radius, radius * 2f, radius * 2f), image);
+            GUI.color = before;
         }
 
         public static void PlanStreet(StreetSegment street, float mapX, float mapY, float scale)

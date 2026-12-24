@@ -1472,6 +1472,10 @@ namespace Frente.Core
         /// <summary>Clase de firme por metro cuadrado, o null.</summary>
         public byte[] Paving;
 
+        private Pathfinder guia;
+        /// <summary>Buscador de rutas compartido por las escuadras para elegir sitios a los que se llega andando.</summary>
+        public Pathfinder Guia { get { return guia ?? (guia = new Pathfinder(this)); } }
+
         private bool[] narrow;
         private int narrowVersion = -1;
 

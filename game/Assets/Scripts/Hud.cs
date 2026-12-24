@@ -456,11 +456,12 @@ namespace Frente.Game
             // Fichas de los sectores, con quién los tiene y cuánto.
             int count = sim.World.Sectors.Length;
             float chip = 38f;
-            float x0 = cx - (count * (chip + 6f) - 6f) / 2f;
+            // Con nombres largos, las fichas se separan para que no se pisen.
+            float gap = count > 5 ? 24f : 6f, x0 = cx - (count * (chip + gap) - gap) / 2f;
             for (int i = 0; i < count; i++)
             {
                 Sector s = sim.World.Sectors[i];
-                Rect r = new Rect(x0 + i * (chip + 6f), 70f, chip, chip);
+                Rect r = new Rect(x0 + i * (chip + gap), 70f, chip, chip);
                 Color c = !s.Active ? new Color(0.35f, 0.35f, 0.35f, 0.7f) : s.Owner < 0 ? new Color(0.85f, 0.85f, 0.8f, 0.85f) : Look.Side[s.Owner];
                 Look.Round(r, new Color(0f, 0f, 0f, 0.55f), 10f);
                 float k = Mathf.Abs((float)s.Control);
@@ -621,6 +622,7 @@ namespace Frente.Game
         {
             int subject = rig.Subject();
             Vector3 eye = rig.CameraTransform.position;
+            edges.Clear();
             foreach (Sector s in session.Sim.World.Sectors)
             {
                 if (!s.Active) continue;
@@ -630,10 +632,19 @@ namespace Frente.Game
                 float x = p.x / scale;
                 float y = Mathf.Clamp(p.y / scale, 150f, height - 200f);
                 Color c = s.Owner < 0 ? Look.Neutral : Look.Side[s.Owner];
-                Rect r = new Rect(x - 13f, y - 13f, 26f, 26f);
-                Look.Fill(r, new Color(0f, 0f, 0f, 0.5f));
-                Look.Frame(r, c, 2f);
-                Look.Text(r, Tag(s), CenterBold(), c);
+                // Cerca de donde se mira, entero; a los lados, pequeño y sin nombre. Los que caen encima de otro no se dibujan.
+                bool covered = false;
+                foreach (Vector2 q in edges) covered |= Mathf.Abs(q.x - x) < 30f && Mathf.Abs(q.y - y) < 40f;
+                if (covered) continue;
+                edges.Add(new Vector2(x, y));
+                bool looked = Mathf.Abs(x - width / 2f) < width * 0.13f;
+                float size = looked ? 13f : 9f, far = Mathf.Clamp(Vector3.Distance(eye, at) / 600f, 0f, 1f), alpha = (looked ? 0.95f : 0.6f) - 0.25f * far;
+                c.a = alpha;
+                Look.Disc(x, y, size, new Color(0f, 0f, 0f, 0.5f * alpha));
+                Look.Ring(x, y, size, c);
+                Rect r = new Rect(x - 15f, y - 13f, 30f, 26f);
+                Look.Text(r, Tag(s), looked ? CenterBold() : CenterTiny(), c);
+                if (!looked) continue;
                 string below = s.Name + (subject >= 0 ? " · " + (int)Vector3.Distance(eye, at) + " m" : "");
                 Look.Text(new Rect(x - 60f, y + 14f, 120f, 18f), below, CenterTiny(), Look.PaperDim);
             }
@@ -663,8 +674,12 @@ namespace Frente.Game
                 if (p.z < 0f) continue;
                 bool mate = s.SquadIndex == me.SquadIndex;
                 Color c = mate ? new Color(0.55f, 0.9f, 0.5f, 0.9f) : new Color(Look.Side[me.Side].r, Look.Side[me.Side].g, Look.Side[me.Side].b, 0.7f);
-                float size = mate ? 9f : 6f;
-                Look.Fill(new Rect(p.x / scale - size / 2f, p.y / scale - size / 2f, size, size), c);
+                // Punto pequeño que se apaga con la distancia y, tras una pared, apenas se insinúa.
+                bool seen = distance < 60f && session.Sim.World.LineOfSight(me.X, me.Y, s.X, s.Y);
+                c.a *= (seen ? 1f : 0.35f) * Mathf.Lerp(1f, 0.45f, distance / 90f);
+                if (!seen && !mate) continue;
+                Look.Disc(p.x / scale, p.y / scale, mate ? 4f : 3f, new Color(0f, 0f, 0f, c.a * 0.6f));
+                Look.Disc(p.x / scale, p.y / scale, mate ? 3f : 2.2f, c);
                 if (mate && me.IsMedic && s.Health < 60.0 && distance < 40f)
                 {
                     // Cruz roja sobre el compañero herido de la escuadra.
@@ -674,7 +689,7 @@ namespace Frente.Game
                     Look.Fill(new Rect(cx - 3f, cy - 9f, 6f, 18f), cross);
                     Look.Fill(new Rect(cx - 9f, cy - 3f, 18f, 6f), cross);
                 }
-                if (mate && distance < 30f) Look.Text(new Rect(p.x / scale - 50f, p.y / scale - 26f, 100f, 18f), ClassName[s.Kind] + (s.Role == Role.Leader ? " · jefe" : ""), CenterTiny(), c);
+                if (mate && seen && distance < 30f) Look.Text(new Rect(p.x / scale - 50f, p.y / scale - 26f, 100f, 18f), ClassName[s.Kind] + (s.Role == Role.Leader ? " · jefe" : ""), CenterTiny(), c);
             }
         }
 
@@ -850,6 +865,9 @@ namespace Frente.Game
         // Bloque inferior izquierdo: minimapa cuadrado, salud debajo y la escuadra a su derecha.
         private const float MiniX = 28f;
         private const float MiniSize = 220f;
+        /// <summary>Metros de lado que enseña el minimapa en los mapas grandes.</summary>
+        private const float MiniMetres = 150f;
+        private readonly List<Vector2> edges = new List<Vector2>();
         private const float LeftStack = 300f;
 
         /// <summary>Fila de ranuras con su tecla: arma principal, pistola, útiles y granadas. La que está en la mano, en blanco.</summary>
@@ -952,20 +970,61 @@ namespace Frente.Game
         {
             World world = session.Sim.World;
             float size = MiniSize;
-            float k = Mathf.Min(size / (float)world.Width, size / (float)world.Height);
+            // Los mapas grandes no caben: se ven unos 150 m alrededor de quien se sigue. El mapa entero está en el táctico.
+            float fit = Mathf.Min(size / (float)world.Width, size / (float)world.Height), k = Mathf.Max(fit, size / MiniMetres);
             float w = (float)world.Width * k, h = (float)world.Height * k;
             Rect box = new Rect(MiniX, height - 62f - size, size, size);
             Look.Glass(new Rect(box.x - 6f, box.y - 6f, box.width + 12f, box.height + 12f), 14f, 0.66f);
-            float left = box.x + (size - w) / 2f;
-            float top = box.y + (size - h) / 2f;
             int subject = rig.Subject();
             int side = session.Seat == null ? -1 : session.Seat.Side;
-            Plan(new PlanView { Area = new Rect(left, top, w, h), K = k, Large = false, Side = side, Subject = subject, Hover = -1 });
-            if (subject >= 0 && rig.Mode != ViewMode.Free)
+            Soldier me = subject >= 0 && rig.Mode != ViewMode.Free ? session.Sim.Soldiers[subject] : null;
+            Vector3 eye = rig.CameraPosition;
+            double cx = me != null ? me.X : eye.x, cy = me != null ? me.Y : world.Height - eye.z;
+            // Sin salirse por los bordes del mapa; si un lado cabe entero, queda centrado.
+            float left = w <= size ? (size - w) / 2f : Mathf.Clamp(size / 2f - (float)cx * k, size - w, 0f);
+            float top = h <= size ? (size - h) / 2f : Mathf.Clamp(size / 2f - (float)cy * k, size - h, 0f);
+            GUI.BeginGroup(box);
+            Plan(new PlanView { Area = new Rect(left, top, w, h), K = k, Large = false, Side = side, Subject = subject, Hover = -1, Window = size });
+            edges.Clear();
+            // Los objetivos que no caben se señalan en el borde, hacia donde quedan.
+            for (int i = 0; i < world.Sectors.Length; i++)
             {
-                // Hacia dónde mira el jugador.
-                Soldier me = session.Sim.Soldiers[subject];
-                for (int i = 1; i <= 4; i++) Dot(left + (float)(me.X + me.LookX * i * 3.0) * k, top + (float)(me.Y + me.LookY * i * 3.0) * k, 2f, Look.Gold);
+                Sector s = world.Sectors[i];
+                float x = left + (float)s.X * k, y = top + (float)s.Y * k;
+                if (!s.Active || x > 0f && y > 0f && x < size && y < size) continue;
+                float dx = x - size / 2f, dy = y - size / 2f, shrink = (size / 2f - 12f) / Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy));
+                x = size / 2f + dx * shrink;
+                y = size / 2f + dy * shrink;
+                // Dos objetivos en la misma dirección: el segundo se corre por el borde.
+                bool vertical = Mathf.Abs(dx) > Mathf.Abs(dy);
+                for (int guard = 0; guard < 8; guard++)
+                {
+                    bool busy = false;
+                    foreach (Vector2 q in edges) busy |= Mathf.Abs(q.x - x) + Mathf.Abs(q.y - y) < 19f;
+                    if (!busy) break;
+                    if (vertical) y += y > size / 2f ? -20f : 20f;
+                    else x += x > size / 2f ? -20f : 20f;
+                }
+                edges.Add(new Vector2(x, y));
+                Look.Disc(x, y, 9.5f, Look.Ink);
+                Look.Disc(x, y, 8f, SectorColor(s, 0.95f));
+                Look.Text(new Rect(x - 10f, y - 10f, 20f, 20f), Tag(s), CenterTiny(), Color.white);
+            }
+            GUI.EndGroup();
+            if (me != null)
+            {
+                float x = box.x + left + (float)me.X * k, y = box.y + top + (float)me.Y * k, heading = Mathf.Atan2((float)me.LookX, -(float)me.LookY) * Mathf.Rad2Deg;
+                Look.Cone(x, y, 38f, heading, new Color(1f, 0.93f, 0.7f, 0.6f));
+                Look.Arrow(x, y, 10f, heading, Look.Ink);
+                Look.Arrow(x, y, 7.5f, heading, Look.Gold);
+            }
+            // Norte y escala.
+            Look.Text(new Rect(box.x + 5f, box.y + 2f, 14f, 18f), "N", Look.Tiny, Look.Paper);
+            float bar = 50f * k;
+            if (bar < size * 0.6f)
+            {
+                Look.Fill(new Rect(box.x + 7f, box.yMax - 7f, bar, 2f), Look.Paper);
+                Look.Text(new Rect(box.x + 7f, box.yMax - 24f, 50f, 16f), "50 m", Look.Mid(Look.Tiny), Look.Paper);
             }
             Look.Key(box.xMax - 26f, box.y + 4f, Keys.Name(Act.TacticalMap), 20f);
         }

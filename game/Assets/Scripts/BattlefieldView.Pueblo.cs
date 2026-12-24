@@ -2674,26 +2674,50 @@ namespace Frente.Game
             if (planWorld == world && planImage != null) return planImage;
             if (planImage != null) Destroy(planImage);
             planWorld = world;
-            // En los mapas grandes basta uno por metro.
-            int z = world.Width > 700 ? 1 : 2, w = (int)world.Width * z, h = (int)world.Height * z;
-            float inv = 1f / z;
-            Color[] pixels = new Color[w * h];
-            Color street = new Color(0.8f, 0.74f, 0.6f), earth = new Color(0.55f, 0.51f, 0.36f);
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
+            const int z = 2;
+            int mw = (int)world.Width, mh = (int)world.Height, w = mw * z, h = mh * z;
+            // Suelo y relieve, metro a metro; luego se dobla la definición para que las casas tengan el borde limpio.
+            Color[] ground = new Color[mw * mh];
+            Color earth = new Color(0.47f, 0.48f, 0.34f);
+            Color[] firm = { earth, new Color(0.83f, 0.79f, 0.69f), new Color(0.71f, 0.62f, 0.46f), new Color(0.6f, 0.6f, 0.6f) };
+            for (int y = 0; y < mh; y++)
+                for (int x = 0; x < mw; x++)
                 {
-                    Color c = world.Paving != null && world.Paving[y / z * (w / z) + x / z] > 0 ? street : earth;
-                    // Sombreado suave de la ladera, con luz del noroeste.
-                    float light = 1f + 0.35f * Mathf.Clamp((float)(world.Ground(x * inv + 1, y * inv + 1) - world.Ground(x * inv - 1, y * inv - 1)), -0.8f, 0.8f);
-                    pixels[(h - 1 - y) * w + x] = new Color(c.r * light, c.g * light, c.b * light, 1f);
+                    int kind = world.Paving != null ? Mathf.Min(3, world.Paving[y * mw + x]) : 0;
+                    float light = 1f + (kind == 0 ? 0.4f : 0.12f) * Mathf.Clamp((float)(world.Ground(x + 1, y + 1) - world.Ground(x - 1, y - 1)), -0.9f, 0.9f);
+                    Color c = firm[kind];
+                    ground[y * mw + x] = new Color(c.r * light, c.g * light, c.b * light, 1f);
                 }
+            Color[] pixels = new Color[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++) pixels[(h - 1 - y) * w + x] = ground[y / z * mw + x / z];
+            Color roof = new Color(0.55f, 0.33f, 0.24f), open = new Color(0.72f, 0.47f, 0.32f), low = new Color(0.36f, 0.31f, 0.24f);
             foreach (Obstacle o in world.Obstacles)
-                if (o.Points != null && !o.Open) PlanFill(pixels, w, h, z, o, o.Tall ? new Color(0.25f, 0.2f, 0.15f) : new Color(0.45f, 0.37f, 0.26f));
-            planImage = new Texture2D(w, h);
+                if (o.Points != null && !o.Open) PlanFill(pixels, w, h, z, o, o.Tall ? roof : low);
+            // Las casas en las que se entra, más claras.
+            foreach (Planta p in world.Plantas)
+                for (int y = Mathf.Max(0, (int)(p.Y0 * z)); p.Hollow && y <= Mathf.Min(h - 1, (int)(p.Y1 * z)); y++)
+                    for (int x = Mathf.Max(0, (int)(p.X0 * z)); x <= Mathf.Min(w - 1, (int)(p.X1 * z)); x++)
+                        if (p.Contains((x + 0.5) / z, (y + 0.5) / z)) pixels[(h - 1 - y) * w + x] = open;
+            // Contorno oscuro de los tejados y sombra corta al sureste.
+            Color[] drawn = (Color[])pixels.Clone();
+            for (int y = 1; y < h - 2; y++)
+                for (int x = 2; x < w - 1; x++)
+                {
+                    int i = y * w + x;
+                    bool house = drawn[i] == roof || drawn[i] == open;
+                    if (house && !(drawn[i - 1] == drawn[i] && drawn[i + 1] == drawn[i] && drawn[i - w] == drawn[i] && drawn[i + w] == drawn[i])) pixels[i] = new Color(0.2f, 0.12f, 0.09f);
+                    else if (!house)
+                    {
+                        Color n = drawn[i + w - 1], m = drawn[i + 2 * w - 2];
+                        if (n == roof || n == open || m == roof || m == open) pixels[i] = new Color(drawn[i].r * 0.62f, drawn[i].g * 0.62f, drawn[i].b * 0.62f);
+                    }
+                }
+            planImage = new Texture2D(w, h, TextureFormat.RGB24, true);
             planImage.SetPixels(pixels);
-            planImage.filterMode = FilterMode.Bilinear;
+            planImage.filterMode = FilterMode.Trilinear;
             planImage.wrapMode = TextureWrapMode.Clamp;
-            planImage.Apply();
+            planImage.Apply(true, true);
             return planImage;
         }
 

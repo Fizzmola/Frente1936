@@ -148,7 +148,9 @@ namespace Frente.Core
             if (squad.Committed && squad.ReinforcementsLeft && tick - squad.AssaultTick > 200)
             {
                 Sector front = world.Sectors[squad.SectorIndex];
-                late = Distance(me.X, me.Y, front.X, front.Y) > 78.0;
+                // Quien ya va hacia el sector sigue: con una sola raya a 78 m, en las cuestas y callejones de Arén iban y venían.
+                bool going = world.Fine && Distance(mind.GoalX, mind.GoalY, squad.SlotX[me.Member], squad.SlotY[me.Member]) < 12.0;
+                late = Distance(me.X, me.Y, front.X, front.Y) > (going ? 120.0 : 78.0);
             }
             bool gathering = !squad.RallyReached || squad.Following || squad.Holding || late;
             double goalX = gathering ? squad.RallySlotX[me.Member] : squad.SlotX[me.Member];
@@ -1093,10 +1095,46 @@ namespace Frente.Core
             int phase = (tick / 60 + me.Member) % 4;
             double lateral = phase == 1 ? 0.8 : phase == 3 ? -0.8 : 0.0;
             double length = Math.Sqrt(1.0 + lateral * lateral);
-            me.Intent.LookX = (baseX - baseY * lateral) / length;
-            me.Intent.LookY = (baseY + baseX * lateral) / length;
+            double lookX = (baseX - baseY * lateral) / length, lookY = (baseY + baseX * lateral) / length;
+            if (world.Fine) OpenView(me, world, ref lookX, ref lookY);
+            me.Intent.LookX = lookX;
+            me.Intent.LookY = lookY;
             me.Mind.ScanTick = tick + 30;
         }
+
+        /// <summary>Metros despejados que bastan para vigilar en una dirección.</summary>
+        private const double WatchDepth = 14.0;
+
+        /// <summary>
+        /// Entre casas nadie vigila una pared a un palmo: si la dirección que toca está tapada, mira por la más parecida que
+        /// tenga fondo (calle abajo, una bocacalle, la puerta) y, si no hay ninguna, por la más larga.
+        /// </summary>
+        private static void OpenView(Soldier me, World world, ref double x, ref double y)
+        {
+            double bestX = x, bestY = y, best = -1.0;
+            for (int k = 0; k < 9; k++)
+            {
+                double a = (k + 1) / 2 * (k % 2 == 0 ? -1.0 : 1.0) * Math.PI / 5.0;
+                double ux = x * Math.Cos(a) - y * Math.Sin(a), uy = x * Math.Sin(a) + y * Math.Cos(a);
+                double clear = 0.0;
+                foreach (double d in WatchSteps)
+                {
+                    if (!world.LineOfSight(me.X, me.Y, me.X + ux * d, me.Y + uy * d)) break;
+                    clear = d;
+                }
+                if (clear > best + 0.5)
+                {
+                    best = clear;
+                    bestX = ux;
+                    bestY = uy;
+                }
+                if (clear >= WatchDepth) break;
+            }
+            x = bestX;
+            y = bestY;
+        }
+
+        private static readonly double[] WatchSteps = { 3.0, 7.0, WatchDepth };
 
         private bool FindCover(Soldier me, World world, double threatX, double threatY, int tick)
         {
@@ -1334,7 +1372,8 @@ namespace Frente.Core
                 mind.PathIndex++;
             }
             // Endereza el recorrido cuando hay paso libre.
-            for (int skip = 0; skip < 4 && mind.PathIndex < mind.Path.Length - 1; skip++)
+            // En los pueblos, hasta 20 m: cruza la plaza en línea recta en vez de seguir la rejilla casilla a casilla.
+            for (int skip = 0; skip < (world.Fine ? 10 : 4) && mind.PathIndex < mind.Path.Length - 1; skip++)
             {
                 int next = mind.Path[mind.PathIndex + 1];
                 if (!world.WalkableLine(me.X, me.Y, world.CellX(next), world.CellY(next))) break;
@@ -1382,6 +1421,19 @@ namespace Frente.Core
             me.Intent.LookX = me.Intent.MoveX;
             me.Intent.LookY = me.Intent.MoveY;
             me.Intent.Run = run && d > 1.0;
+            if (!world.Fine) return;
+            // Al llegar a una esquina ya mira hacia donde va a doblar, y los últimos pasos los da andando.
+            if (d < 3.0 && mind.PathIndex + 1 < mind.Path.Length)
+            {
+                int after = mind.Path[Math.Min(mind.Path.Length - 1, mind.PathIndex + 2)];
+                double ax = world.CellX(after) - me.X, ay = world.CellY(after) - me.Y, n = Math.Sqrt(ax * ax + ay * ay);
+                if (n > 0.5 && world.LineOfSight(me.X, me.Y, me.X + ax / n * 3.0, me.Y + ay / n * 3.0))
+                {
+                    me.Intent.LookX = ax / n;
+                    me.Intent.LookY = ay / n;
+                }
+            }
+            if (toGoal < 2.0 && me.Suppression < 0.2 && !world.IsStreet(here)) me.Intent.Run = false;
         }
 
         /// <summary>P5-14: si un paso de andar hacia ese punto mueve al soldado, con el mismo choque por ejes que el movimiento.</summary>
@@ -1428,9 +1480,12 @@ namespace Frente.Core
             double push = world.IsNarrow(world.CellAt(me.X, me.Y)) ? 0.3 : 1.0;
             double px = 0.0;
             double py = 0.0;
+            bool walking = world.Fine && me.Intent.MoveX * me.Intent.MoveX + me.Intent.MoveY * me.Intent.MoveY > 0.25;
             foreach (Soldier f in friends)
             {
                 if (f == me || !f.Alive) continue;
+                // Andando por una calle no le desvía quien viene detrás: solo el que lleva delante o al lado.
+                if (walking && (f.X - me.X) * me.Intent.MoveX + (f.Y - me.Y) * me.Intent.MoveY < -0.3) continue;
                 double dx = me.X - f.X;
                 double dy = me.Y - f.Y;
                 double d = Math.Sqrt(dx * dx + dy * dy);

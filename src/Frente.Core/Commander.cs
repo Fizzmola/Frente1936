@@ -436,6 +436,9 @@ namespace Frente.Core
             return count;
         }
 
+        /// <summary>Lo que se mantiene una orden de ataque aunque aparezca otra algo mejor.</summary>
+        public const int LoyalTicks = 60 * Simulation.TicksPerSecond;
+
         private double Value(Squad q, int index, int tick)
         {
             Sector s = world.Sectors[index];
@@ -458,7 +461,12 @@ namespace Frente.Core
             double dy = s.Y - q.CenterY;
             // Lo lejos que está algo depende del mapa: con 320 m fijos, en uno grande nadie salía a atacar.
             value -= Math.Sqrt(dx * dx + dy * dy) / Math.Max(320.0, world.Width * 1.4);
-            if (index == q.SectorIndex) value += 0.2;
+            if (index == q.SectorIndex)
+            {
+                value += 0.2;
+                // En un pueblo grande, una orden recién dada se cumple: cambiarla a mitad de calle hacía dar media vuelta.
+                if (world.Fine && s.Owner != Side && tick - q.OrderTick < LoyalTicks) value += 0.4;
+            }
             if (index == q.AvoidSector && tick < q.AvoidUntil) value -= 0.5;
             return value;
         }

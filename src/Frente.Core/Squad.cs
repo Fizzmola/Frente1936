@@ -349,7 +349,9 @@ namespace Frente.Core
                 double ux = Math.Cos(ApproachAngle) * -mirror;
                 double uy = Math.Sin(ApproachAngle) * -mirror;
                 RallyReached = false;
-                SetRally(world, target.X, target.Y, target.X + ux * ApproachDistance + uy * LinePosition * 26.0, target.Y + uy * ApproachDistance - ux * LinePosition * 26.0);
+                double lineX = target.X + ux * ApproachDistance + uy * LinePosition * 26.0, lineY = target.Y + uy * ApproachDistance - ux * LinePosition * 26.0;
+                if (world.Fine) OnTheWay(world, target, ApproachDistance, ref lineX, ref lineY);
+                SetRally(world, target.X, target.Y, lineX, lineY);
                 return;
             }
             RallyReached = distance < 45.0;
@@ -359,8 +361,40 @@ namespace Frente.Core
                 double side = (Index % 2 == 0) == Flanking ? 1.0 : -1.0;
                 double rx = target.X - dx / distance * 30.0 - dy / distance * side * 28.0;
                 double ry = target.Y - dy / distance * 30.0 + dx / distance * side * 28.0;
+                if (world.Fine) OnTheWay(world, target, 41.0, ref rx, ref ry);
                 SetRally(world, target.X, target.Y, rx, ry);
             }
+        }
+
+        /// <summary>Lo que puede apartarse del camino, andando, el punto donde se reúne una escuadra.</summary>
+        public const double RallyDetour = 24.0;
+
+        /// <summary>
+        /// Entre calles, un punto a tantos metros en línea recta puede caer al fondo de otra calle: la escuadra entraba hasta
+        /// allí y volvía sobre sus pasos. Si el punto pedido no queda a mano del camino al objetivo, se toma otro sobre él,
+        /// a la misma distancia. Cada escuadra tiene su propia ruta, así que siguen llegando por sitios distintos.
+        /// </summary>
+        private void OnTheWay(World world, Sector target, double before, ref double x, ref double y)
+        {
+            Pathfinder guide = world.Guia;
+            int start = world.NearestFree(CenterX, CenterY, mirror), goal = world.NearestFree(target.X, target.Y, mirror);
+            int[] path = guide.Find(start, goal, mirror, 1 + Index * 31 + (Flanking ? 7 : 0));
+            if (path.Length == 0) return;
+            guide.Survey(world.NearestFree(Math.Max(8.0, Math.Min(world.Width - 8.0, x)), Math.Max(8.0, Math.Min(world.Height - 8.0, y)), mirror), RallyDetour / World.CellSize);
+            double left = 0.0;
+            int at = 0;
+            for (int i = path.Length - 1; i >= 0; i--)
+            {
+                if (guide.Walk(path[i]) >= 0.0) return;
+                if (i + 1 < path.Length)
+                {
+                    double dx = world.CellX(path[i]) - world.CellX(path[i + 1]), dy = world.CellY(path[i]) - world.CellY(path[i + 1]);
+                    left += Math.Sqrt(dx * dx + dy * dy);
+                }
+                if (at == 0 && left >= before && !world.IsNarrow(path[i])) at = i;
+            }
+            x = world.CellX(path[at]);
+            y = world.CellY(path[at]);
         }
 
         private void SetRally(World world, double frontX, double frontY, double x, double y)
@@ -409,6 +443,8 @@ namespace Frente.Core
             double ground = world.Ground(centerX, centerY);
             double toX = enemyX - centerX, toY = enemyY - centerY, toEnemy = Math.Max(0.01, Math.Sqrt(toX * toX + toY * toY));
             int usable = 0;
+            // Un puesto al otro lado de las casas está cerca en el plano y lejísimos andando: no vale.
+            if (world.Fine) world.Guia.Survey(world.NearestFree(centerX, centerY, mirror), 1.7 * radius / World.CellSize);
             for (int row = 0; row < SlotSteps; row++)
             {
                 for (int column = 0; column < SlotSteps; column++)
@@ -421,6 +457,7 @@ namespace Frente.Core
                     double rx = x - centerX;
                     double ry = y - centerY;
                     if (!world.IsFree(cell) || rx * rx + ry * ry > radius * radius) continue;
+                    if (world.Fine && world.Guia.Walk(cell) < 0.0) continue;
                     cells[usable] = cell;
                     // Lo que vale o estorba el sitio en sí: nadie se aposta en una puerta, dentro de una casa solo sirve
                     // lo que deja ver fuera, y la altura ayuda.

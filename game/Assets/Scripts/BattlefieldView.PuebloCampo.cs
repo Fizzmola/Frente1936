@@ -221,6 +221,8 @@ namespace Frente.Game
             float[] outward = new float[valle != null ? 71 : 40];
             for (int i = 0; i < outward.Length; i++) outward[i] = i < near.Length ? near[i] : 38f + (i - near.Length + 1) * 20f;
             List<float> xs = Lines(w, outward), ys = Lines(h, outward);
+            lejosX = xs;
+            lejosY = ys;
             const int block = 60;
             // De lejos, junto al mapa basta una línea de cada ocho: fuera ya van cada 20 m.
             int fuera = outward.Length - 1;
@@ -282,6 +284,29 @@ namespace Frente.Game
                         }
                     PonCampo(p, lejos, 160f);
                 }
+        }
+
+        private List<float> lejosX, lejosY;
+
+        /// <summary>
+        /// Altura del suelo que de verdad se dibuja. Fuera del mapa la malla va cada 20 m: con la cota exacta del valle, los
+        /// árboles quedaban hasta varios metros por encima o por debajo.
+        /// </summary>
+        private float CotaDibujada(World world, float x, float y)
+        {
+            if (lejosX == null || x >= 0f && y >= 0f && x <= world.Width && y <= world.Height) return Cota(world, x, y);
+            int i = lejosX.BinarySearch(x), j = lejosY.BinarySearch(y);
+            i = Mathf.Clamp(i < 0 ? ~i - 1 : i, 0, lejosX.Count - 2);
+            j = Mathf.Clamp(j < 0 ? ~j - 1 : j, 0, lejosY.Count - 2);
+            float x0 = lejosX[i], x1 = lejosX[i + 1], y0 = lejosY[j], y1 = lejosY[j + 1], u = Mathf.Clamp01((x - x0) / (x1 - x0)), v = Mathf.Clamp01((y - y0) / (y1 - y0));
+            float a = Cota(world, x0, y0), c = Cota(world, x1, y1);
+            if (u > v)
+            {
+                float b = Cota(world, x1, y0);
+                return a + (b - a) * u + (c - b) * v;
+            }
+            float d = Cota(world, x0, y1);
+            return a + (d - a) * v + (c - d) * u;
         }
 
         // ---- árboles y matas ---------------------------------------------------
@@ -387,7 +412,7 @@ namespace Frente.Game
             }
             for (int k = 0; k < cards; k++)
             {
-                float y = 1f - (kind == 3 ? 1.15f : 1.75f) * (k + 0.5f) / cards, ring = Mathf.Sqrt(Mathf.Max(0f, 1f - y * y)), a = turn + k * 2.39996f;
+                float y = 1f - (kind == 3 ? 1.15f : kind == 1 ? 1.97f : 1.82f) * (k + 0.5f) / cards, ring = Mathf.Sqrt(Mathf.Max(0f, 1f - y * y)), a = turn + k * 2.39996f;
                 Vector3 dir = new Vector3(Mathf.Cos(a) * ring, y, Mathf.Sin(a) * ring);
                 float lump = 0f;
                 foreach (Vector3 l in lumps) lump = Mathf.Max(lump, Vector3.Dot(l, dir));
@@ -423,20 +448,24 @@ namespace Frente.Game
             if (level == 2)
             {
                 // A más de cien metros, el pie, la rodilla y la guía son la misma raya.
-                Rama(bark, Vector3.up * -0.15f, top, thick * 1.15f, thick * 0.8f, sides);
+                Rama(bark, Vector3.up * -0.6f, top, thick * 1.25f, thick * 0.85f, sides);
                 Rama(bark, top, heart + Vector3.up * (size.y * 0.5f), thick * 0.75f, thick * 0.15f, sides);
                 wood = bark.Malla("Tronco");
                 return;
             }
-            Rama(bark, Vector3.up * -0.15f, Vector3.up * 0.06f, thick * 1.75f, thick * 1.15f, sides);
-            Rama(bark, Vector3.up * 0.06f, knee, thick * 1.15f, thick * 0.95f, sides);
+            // La raíz baja más de medio radio de copa: en las laderas el tronco quedaba en el aire por el lado de abajo.
+            Rama(bark, Vector3.up * -0.6f, Vector3.up * -0.02f, thick * 2.3f, thick * 1.6f, sides);
+            Rama(bark, Vector3.up * -0.02f, Vector3.up * 0.1f, thick * 1.6f, thick * 1.12f, sides);
+            Rama(bark, Vector3.up * 0.1f, knee, thick * 1.12f, thick * 0.95f, sides);
             Rama(bark, knee, top, thick * 0.95f, thick * 0.8f, sides);
-            Rama(bark, top, heart + Vector3.up * (size.y * 0.5f), thick * 0.75f, thick * 0.15f, sides);
+            // La guía sigue por el corazón de la copa y de ella salen todas las ramas: ninguna nace en el aire.
+            Rama(bark, top, heart, thick * 0.8f, thick * 0.45f, sides);
+            Rama(bark, heart, heart + Vector3.up * (size.y * 0.5f), thick * 0.45f, thick * 0.12f, sides);
             for (int k = 0; level < 2 && k < 6; k++)
             {
                 float a = turn + k * 1.047f;
                 Vector3 from = Vector3.Lerp(top, heart, k % 3 * 0.35f);
-                Rama(bark, from, heart + new Vector3(Mathf.Cos(a) * size.x * 0.6f, Next(dice, -0.2f, 0.5f) * size.y, Mathf.Sin(a) * size.z * 0.6f), thick * 0.5f, thick * 0.1f, Mathf.Max(3, sides - 3));
+                Rama(bark, from, heart + new Vector3(Mathf.Cos(a) * size.x * 0.6f, Next(dice, -0.2f, 0.5f) * size.y, Mathf.Sin(a) * size.z * 0.6f), thick * 0.44f, thick * 0.1f, Mathf.Max(3, sides - 3));
             }
             wood = bark.Malla("Tronco");
         }
@@ -486,7 +515,7 @@ namespace Frente.Game
         private void Planta1(World world, double[] t, int seed)
         {
             System.Random dice = new System.Random(seed * 7919 + 13);
-            float r = (float)t[2], g = Cota(world, t[0], t[1]);
+            float r = (float)t[2], g = CotaDibujada(world, (float)t[0], (float)t[1]);
             bool bush = r < 0.8f;
             // Chopos donde hay agua cerca (lo hondo del valle) y en las calles; almendros los pequeños.
             float damp = Mathf.PerlinNoise((float)t[0] * 0.013f + 3f, (float)t[1] * 0.013f + 9f);

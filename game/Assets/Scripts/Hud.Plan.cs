@@ -37,6 +37,10 @@ namespace Frente.Game
             public int Subject;
             /// <summary>Sector bajo el ratón, resaltado; -1 ninguno.</summary>
             public int Hover;
+            /// <summary>Lado del recuadro si el plano se ve recortado (minimapa); 0 si se ve entero.</summary>
+            public float Window;
+
+            public bool Outside(float x, float y, float margin) { return Window > 0f && (x < -margin || y < -margin || x > Window + margin || y > Window + margin); }
 
             public float X(double x) { return Area.x + (float)x * K; }
             public float Y(double y) { return Area.y + (float)y * K; }
@@ -128,13 +132,16 @@ namespace Frente.Game
                 if (!s.Active && !v.Large) continue;
                 float r = (float)s.Radius * v.K;
                 Rect box = new Rect(v.X(s.X) - r, v.Y(s.Y) - r, r * 2f, r * 2f);
-                Look.Disc(v.X(s.X), v.Y(s.Y), r, SectorColor(s, v.Large ? 0.38f : 0.3f));
+                if (v.Outside(v.X(s.X), v.Y(s.Y), r)) continue;
+                Look.Disc(v.X(s.X), v.Y(s.Y), r, SectorColor(s, v.Large ? 0.34f : 0.26f));
+                Look.Ring(v.X(s.X), v.Y(s.Y), r, SectorColor(s, 0.9f));
                 if (s.Active && TacticalPicture.Contested(sim, s))
                 {
                     // Disputado: marco que parpadea con el color de quien va ganando.
                     Color c = LeaningColor(s);
                     c.a = 0.35f + 0.6f * blink;
-                    Look.Frame(box, c, v.Large ? 3f : 2f);
+                    Look.Ring(v.X(s.X), v.Y(s.Y), r + 3f, c);
+                    Look.Ring(v.X(s.X), v.Y(s.Y), r + 5f, c);
                 }
                 if (i == v.Hover) Look.Frame(new Rect(box.x - 3f, box.y - 3f, box.width + 6f, box.height + 6f), Look.Gold, 2f);
                 if (v.Large)
@@ -167,8 +174,12 @@ namespace Frente.Game
                 bool self = s.Id == v.Subject;
                 bool squad = subject != null && !self && s.Side == subject.Side && s.SquadIndex == subject.SquadIndex;
                 float size = (self ? 7f : squad ? 5f : 4f) * (v.Large ? 1.4f : 1f);
-                if (squad) Dot(v.X(s.X), v.Y(s.Y), size + 2f, Look.Paper);
-                Dot(v.X(s.X), v.Y(s.Y), size, self ? Look.Gold : Look.Side[s.Side]);
+                float x = v.X(s.X), y = v.Y(s.Y);
+                // En el minimapa el propio es la flecha.
+                if (v.Outside(x, y, 6f) || self && v.Window > 0f) continue;
+                if (v.Window > 0f) size += 1.5f;
+                Look.Disc(x, y, size / 2f + 1.6f, squad ? Look.Paper : Look.Ink);
+                Look.Disc(x, y, size / 2f + 0.4f, self ? Look.Gold : Look.Side[s.Side]);
             }
             // Camiones: cuadrado grande del color del bando con borde oscuro.
             foreach (Vehicle truck in world.Vehicles)
@@ -187,7 +198,11 @@ namespace Frente.Game
                 Color c = Look.Side[s.Side];
                 c.a = (float)know.Confidence[s.Id];
                 float size = v.Large ? 7f : 5f;
-                Look.Frame(new Rect(v.X(know.X[s.Id]) - size / 2f, v.Y(know.Y[s.Id]) - size / 2f, size, size), c, 2f);
+                float x = v.X(know.X[s.Id]), y = v.Y(know.Y[s.Id]);
+                if (v.Outside(x, y, 6f)) continue;
+                // Rombo: no se confunde con los propios aunque no se distingan los colores.
+                Look.Arrow(x, y, size, 0f, new Color(0f, 0f, 0f, c.a * 0.7f));
+                Look.Arrow(x, y, size - 1.6f, 0f, c);
             }
         }
 

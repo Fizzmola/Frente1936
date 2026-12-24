@@ -200,7 +200,6 @@ namespace Frente.Game
 
         // ---- ambiente -----------------------------------------------------------
 
-        private Transform[] motes;
         private Transform[] birds;
         private float[] birdPhase;
 
@@ -209,36 +208,27 @@ namespace Frente.Game
         {
             Camera cam = Camera.main;
             if (cam == null || root == null) return;
-            if (motes == null || motes[0] == null)
+            if (birds == null || birds[0] == null)
             {
-                motes = new Transform[40];
-                Material dust = Paint(new Color(0.85f, 0.8f, 0.68f));
-                for (int i = 0; i < motes.Length; i++)
-                {
-                    motes[i] = Part(Shapes.Cube, root.transform, Vector3.zero, Vector3.one * 0.012f, dust);
-                    motes[i].GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                }
                 birds = new Transform[7];
                 birdPhase = new float[birds.Length];
                 Material feather = Paint(new Color(0.12f, 0.11f, 0.1f));
                 for (int i = 0; i < birds.Length; i++)
                 {
                     birds[i] = Pivot("Pájaro", root.transform, Vector3.zero);
-                    Part(Shapes.Cube, birds[i], new Vector3(0.3f, 0f, 0f), new Vector3(0.6f, 0.03f, 0.2f), feather).name = "Ala";
-                    Part(Shapes.Cube, birds[i], new Vector3(-0.3f, 0f, 0f), new Vector3(0.6f, 0.03f, 0.2f), feather).name = "Ala";
-                    Part(Shapes.Cube, birds[i], Vector3.zero, new Vector3(0.12f, 0.1f, 0.4f), feather);
+                    Part(Shapes.Ala, birds[i], Vector3.zero, new Vector3(0.62f, 1f, 0.24f), feather).name = "Ala";
+                    Part(Shapes.Ala, birds[i], Vector3.zero, new Vector3(-0.62f, 1f, 0.24f), feather).name = "Ala";
+                    Part(Shapes.Redondo, birds[i], Vector3.zero, new Vector3(0.1f, 0.09f, 0.42f), feather);
+                    Part(Shapes.Ala, birds[i], new Vector3(0f, 0f, -0.2f), new Vector3(0.1f, 1f, 0.3f), feather);
+                    Part(Shapes.Ala, birds[i], new Vector3(0f, 0f, -0.2f), new Vector3(-0.1f, 1f, 0.3f), feather);
                     birdPhase[i] = i * 0.9f;
                 }
             }
             Vector3 eye = cam.transform.position;
             float time = Time.time;
-            for (int i = 0; i < motes.Length; i++)
-            {
-                // Cada mota recorre su propio lazo alrededor de la cámara; al alejarse vuelve a aparecer.
-                float a = i * 2.39996f;
-                Vector3 local = new Vector3(Mathf.Sin(a + time * 0.05f) * (2f + i % 5), Mathf.Repeat(i * 0.37f + time * 0.03f, 2.5f) - 1f, Mathf.Cos(a * 1.3f + time * 0.04f) * (2f + i % 7));
-                motes[i].position = eye + local;
-            }
+            // El polvo en suspensión son láminas blandas con el humo: antes eran cubos y se veían como cuadrados flotando.
+            if (Time.deltaTime > 0f && Random.value < Time.deltaTime * 3f)
+                if (particles != null) particles.Nube(eye + cam.transform.forward * Random.Range(3f, 9f) + Random.insideUnitSphere * 3f, new Vector3(0.15f, 0.03f, 0.05f), 5f, 0.35f, 0.9f, new Color(0.8f, 0.76f, 0.68f), 0.035f);
             World world = session.Sim.World;
             Vector3 center = new Vector3((float)world.Width / 2f, 0f, (float)world.Height / 2f);
             for (int i = 0; i < birds.Length; i++)

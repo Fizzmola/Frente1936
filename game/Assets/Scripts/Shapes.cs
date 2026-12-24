@@ -149,7 +149,19 @@ namespace Frente.Game
             return Faceted(name, Outward(l, Vector3.zero));
         }
 
-        private static Mesh redondo, manga, muneca;
+        private static Mesh redondo, manga, muneca, ala;
+
+        /// <summary>Ala de pájaro vista por las dos caras: del cuerpo (x = 0) a la punta (x = 1), afilada y algo echada atrás.</summary>
+        public static Mesh Ala
+        {
+            get
+            {
+                if (ala != null) return ala;
+                Vector3 a = new Vector3(0f, 0f, 0.5f), b = new Vector3(0.45f, 0f, 0.42f), c = new Vector3(1f, 0f, -0.45f), d = new Vector3(0.5f, 0f, -0.25f), e = new Vector3(0f, 0f, -0.5f);
+                List<Vector3> l = new List<Vector3> { a, b, d, b, c, d, a, d, e, a, d, b, b, d, c, a, e, d };
+                return ala = Faceted("Ala", l);
+            }
+        }
 
         /// <summary>Cubo de lado 1 con cantos muy redondeados y sombreado suave: dedos y palmas de primera persona.</summary>
         public static Mesh Redondo { get { if (redondo == null) redondo = MakeRedondo(8); return redondo; } }
