@@ -507,7 +507,7 @@ namespace Frente.Game
                 chaseYaw = Mathf.LerpAngle(chaseYaw, truckYaw, 1f - Mathf.Exp(-3f * Time.deltaTime));
                 if (own) Yaw = chaseYaw;
                 Vector3 from = truckAt + Vector3.up * 2f;
-                Vector3 target = view.FueraDeCopas(from, KeepOutOfWalls(from, truckAt + Quaternion.Euler(0f, chaseYaw, 0f) * new Vector3(0f, 4f, -9f)));
+                Vector3 target = view.FueraDeCopas(from, KeepOutOfWalls(from, truckAt + Quaternion.Euler(0f, chaseYaw, 0f) * (view.VehicleModelOf(s.Riding) == VehicleModel.Truck ? new Vector3(0f, 4f, -9f) : new Vector3(0f, 2.6f, -5.6f))));
                 target.y = Mathf.Max(target.y, GroundUnder(target) + 0.6f);
                 cam.transform.position = target;
                 cam.transform.rotation = Quaternion.LookRotation(truckAt + Vector3.up * 1.5f - target);

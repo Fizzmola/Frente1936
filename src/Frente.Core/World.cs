@@ -1022,7 +1022,7 @@ namespace Frente.Core
         {
             if (v.Parked == parked) return;
             v.Parked = parked;
-            double reach = Vehicle.Length / 2.0 + ParkedMargin + CellSize;
+            double reach = v.Model.Length / 2.0 + ParkedMargin + CellSize;
             int c0 = Math.Max(0, (int)((v.X - reach) / CellSize));
             int r0 = Math.Max(0, (int)((v.Y - reach) / CellSize));
             int c1 = Math.Min(Columns - 1, (int)((v.X + reach) / CellSize));
@@ -1471,6 +1471,8 @@ namespace Frente.Core
         public Mueble[] Muebles = new Mueble[0];
         /// <summary>Clase de firme por metro cuadrado, o null.</summary>
         public byte[] Paving;
+        /// <summary>Arroyos del escenario (Scenario.Arroyos): solo se pintan, se vadean por cualquier sitio.</summary>
+        public double[][] Arroyos = new double[0][];
 
         private Pathfinder guia;
         /// <summary>Buscador de rutas compartido por las escuadras para elegir sitios a los que se llega andando.</summary>

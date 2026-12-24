@@ -3,24 +3,26 @@ version 1
 name Arén y Sobrecastell 32 contra 32
 clase jugable
 map Arén y Sobrecastell
-about El Arén de hoy y el kilómetro de monte que lo separa de Sobrecastell: 1130 x 1890 m, más del doble que el mapa del pueblo.
+about El Arén de hoy y el kilómetro de monte que lo separa de Sobrecastell: 1560 x 1890 m, casi el triple que el mapa del pueblo.
 about Relieve del IGN, calles y plantas verdaderas. Alturas y fachadas de Sobrecastell, puertas, interiores, tapias, rocas y la batalla, inventados;
 about no representa un combate documentado. Los nombres Eras, Barranco y Camino son del juego.
 feature Sobrecastell con sus casas en su sitio, y se entra en 9
-feature Pista verdadera del castillo de Arén a Sobrecastell por el barranco
+feature Tres caminos: la pista de la ladera, la senda que baja del castillo y la nacional
+feature El barranco de Sobrecastell, con agua todo el año
 feature El pueblo entero de Arén, igual que en su mapa
 feature F6 Sobrecastell · F7 Barranco · F8 Plaza de la Iglesia
-size 1130 1890
+size 1560 1890
 side 0 Republicanos
 side 1 Nacionales
 base 40 590 100 200 1380 1480
 include aren_norte.inc
+include aren_este.inc
 desplaza 1000
-include aren_real_relieve.inc
 include aren_real_casco.inc
 include aren_real_nuevo.inc
 include aren_bajo.inc
 desplaza 0
+include aren_sobrecastell_vehiculos.inc
 sector Sobrecastell 204 248 14
 sector Eras 206 452 14
 sector Barranco 287 582 15

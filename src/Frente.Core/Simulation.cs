@@ -124,6 +124,13 @@ namespace Frente.Core
         public double VehicleMeters;
         /// <summary>F03-026: transportes de escuadra decididos, salidos, llegados al desembarco, cortados antes de llegar
         /// y anulados antes de salir; soldados que salieron en camión y marchas atrás del conductor.</summary>
+        /// <summary>Viajes de la IA en cualquier vehículo sin punto de desembarco (Simulation.Rides).</summary>
+        public int RidesStarted;
+        public int RidesCompleted;
+        public int RidesAborted;
+        public int RiddenSoldiers;
+        /// <summary>Metros recorridos por clase: camión, coche, moto y bicicleta.</summary>
+        public readonly double[] RideMeters = new double[4];
         public int TransportsPlanned;
         public int TransportsStarted;
         public int TransportsCompleted;
@@ -569,6 +576,8 @@ namespace Frente.Core
             {
                 if (Tick % 20 == 0) PlanTransports();
                 UpdateTransports();
+                if (Tick % 20 == 10) PlanRides();
+                UpdateRides();
             }
             // El orden se alterna para que nadie actúe siempre primero.
             for (int i = 0; i < Soldiers.Length; i++)
@@ -1183,12 +1192,13 @@ namespace Frente.Core
             if (World.Collides(x, y)) return true;
             foreach (Vehicle v in World.Vehicles)
             {
-                if (v.Overlaps(x, y, World.BodyRadius)) return true;
+                // Una moto o una bicicleta se aparta con el pie: no cierra el paso.
+                if (!v.Model.Small && v.Overlaps(x, y, World.BodyRadius)) return true;
             }
             return false;
         }
 
-        /// <summary>Camión al que puede subir ahora: de su bando, casi parado, a su alcance y con sitio. El más cercano.</summary>
+        /// <summary>Vehículo al que puede subir ahora: de su bando, casi parado, a su alcance y con sitio. El más cercano.</summary>
         public Vehicle MountableBy(Soldier s)
         {
             if (!s.Alive || s.Riding >= 0) return null;
@@ -1210,10 +1220,14 @@ namespace Frente.Core
         private void Mount(Soldier s)
         {
             Vehicle v = MountableBy(s);
-            if (v == null) return;
+            if (v != null) Mount(s, v);
+        }
+
+        private void Mount(Soldier s, Vehicle v)
+        {
             // Al volante si está libre; si no, a la caja.
             int seat = -1;
-            for (int i = 0; i < Vehicle.SeatCount && seat < 0; i++)
+            for (int i = 0; i < v.Seats.Length && seat < 0; i++)
             {
                 if (v.Seats[i] < 0) seat = i;
             }
@@ -1235,12 +1249,12 @@ namespace Frente.Core
             Vehicle v = World.Vehicles[s.Riding];
             double fx = v.ForwardX;
             double fy = v.ForwardY;
-            double across = Vehicle.SeatAcross[s.Seat] >= 0.0 ? 1.0 : -1.0;
-            double side = Vehicle.Width / 2.0 + 0.8;
-            double along = Vehicle.SeatAlong[s.Seat];
+            double across = v.Model.SeatAcross[s.Seat] >= 0.0 ? 1.0 : -1.0, half = v.Model.Length / 2.0;
+            double side = v.Model.Width / 2.0 + 0.8;
+            double along = v.Model.SeatAlong[s.Seat];
             double[][] tries = {
-                new double[] { along, across * side }, new double[] { -Vehicle.Length / 2.0 - 0.8, 0.0 },
-                new double[] { along, -across * side }, new double[] { Vehicle.Length / 2.0 + 0.8, 0.0 },
+                new double[] { along, across * side }, new double[] { -half - 0.8, 0.0 },
+                new double[] { along, -across * side }, new double[] { half + 0.8, 0.0 },
                 new double[] { 0.0, across * side }, new double[] { 0.0, -across * side }
             };
             foreach (double[] t in tries)
@@ -1255,8 +1269,8 @@ namespace Frente.Core
                 for (int k = 0; k < 16; k++)
                 {
                     double a = 2.0 * Math.PI * k / 16.0;
-                    double ra = Math.Cos(a) * (Vehicle.Length / 2.0 + 0.6 * ring);
-                    double rs = Math.Sin(a) * (Vehicle.Width / 2.0 + 0.6 * ring);
+                    double ra = Math.Cos(a) * (half + 0.6 * ring);
+                    double rs = Math.Sin(a) * (v.Model.Width / 2.0 + 0.6 * ring);
                     double x = v.X + fx * ra - fy * rs;
                     double y = v.Y + fy * ra + fx * rs;
                     if (!Collides(x, y) && (ring == 2 || World.WalkableLine(s.X, s.Y, x, y))) return new double[] { x, y };
@@ -1302,34 +1316,46 @@ namespace Frente.Core
                 throttle = Math.Max(-1.0, Math.Min(1.0, intent.Drive));
                 turn = Math.Max(-1.0, Math.Min(1.0, intent.Turn));
             }
+            VehicleModel m = v.Model;
             double dt = 1.0 / TicksPerSecond;
-            double steer = turn * Vehicle.MaxSteer;
-            double change = Vehicle.SteerRate * dt;
+            double steer = turn * m.MaxSteer;
+            double change = m.SteerRate * dt;
             v.Steer += Math.Max(-change, Math.Min(change, steer - v.Steer));
             double speed = v.Speed;
-            if (throttle > 0.0) speed += (speed < 0.0 ? Vehicle.Braking : Vehicle.Acceleration * throttle) * dt;
-            else if (throttle < 0.0) speed += (speed > 0.0 ? -Vehicle.Braking : Vehicle.Acceleration * throttle) * dt;
-            else speed = speed > 0.0 ? Math.Max(0.0, speed - Vehicle.Drag * dt) : Math.Min(0.0, speed + Vehicle.Drag * dt);
-            speed = Math.Max(-Vehicle.MaxReverse, Math.Min(Vehicle.MaxSpeed, speed));
+            if (throttle > 0.0) speed += (speed < 0.0 ? m.Braking : m.Acceleration * throttle) * dt;
+            else if (throttle < 0.0) speed += (speed > 0.0 ? -m.Braking : m.Acceleration * throttle) * dt;
+            else speed = speed > 0.0 ? Math.Max(0.0, speed - m.Drag * dt) : Math.Min(0.0, speed + m.Drag * dt);
+            double top = m.MaxSpeed;
+            if (m.Climb > 0.0 && Math.Abs(speed) > 0.1)
+            {
+                // Cuesta arriba va más despacio, y a partir del 55 % no sube.
+                double way = speed > 0.0 ? 1.0 : -1.0, gx = v.ForwardX * way, gy = v.ForwardY * way;
+                double grade = (World.Ground(v.X + gx * 1.5, v.Y + gy * 1.5) - World.Ground(v.X - gx * 1.5, v.Y - gy * 1.5)) / 3.0;
+                top *= grade > 0.55 ? 0.0 : Math.Max(0.3, Math.Min(1.15, 1.0 - m.Climb * grade));
+                if (speed > top) speed = Math.Max(top, speed - m.Braking * 0.5 * dt);
+                top = Math.Max(top, speed);
+            }
+            speed = Math.Max(-m.MaxReverse, Math.Min(top, speed));
             v.Speed = speed;
             if (Math.Abs(speed) > 1e-6)
             {
-                double heading = v.Heading + speed / Vehicle.Wheelbase * Math.Tan(v.Steer) * dt;
+                double heading = v.Heading + speed / m.Wheelbase * Math.Tan(v.Steer) * dt;
                 double x = v.X + Math.Cos(heading) * speed * dt;
                 double y = v.Y + Math.Sin(heading) * speed * dt;
-                if (Vehicle.Blocked(World, x, y, heading) || HitsSomeoneOnFoot(v, x, y, heading))
+                if (Vehicle.Blocked(World, x, y, heading, m) || HitsSomeoneOnFoot(v, x, y, heading))
                 {
                     v.Speed = 0.0;
                 }
                 else
                 {
                     Metrics.VehicleMeters += Math.Abs(speed) * dt;
+                    Metrics.RideMeters[Array.IndexOf(VehicleModel.All, m)] += Math.Abs(speed) * dt;
                     v.X = x;
                     v.Y = y;
                     v.Heading = heading;
                 }
             }
-            for (int i = 0; i < Vehicle.SeatCount; i++)
+            for (int i = 0; i < v.Seats.Length; i++)
             {
                 if (v.Seats[i] < 0) continue;
                 Soldier r = Soldiers[v.Seats[i]];
@@ -1340,18 +1366,50 @@ namespace Frente.Core
 
         private bool HitsSomeoneOnFoot(Vehicle v, double x, double y, double heading)
         {
-            Vehicle moved = new Vehicle(v.Id, v.Side, x, y, heading);
+            bool light = v.Model != VehicleModel.Truck;
+            double far = v.Model.Length / 2.0 + v.Model.Width / 2.0 + 1.0;
             foreach (Soldier s in Soldiers)
             {
                 if (!s.Alive || s.Riding >= 0) continue;
-                if (moved.Overlaps(s.X, s.Y, World.BodyRadius)) return true;
+                if ((s.X - x) * (s.X - x) + (s.Y - y) * (s.Y - y) > far * far) continue;
+                double d = v.DistanceTo(x, y, heading, s.X, s.Y);
+                // Quien ya estaba tocando una bicicleta no la deja clavada: basta con no acercarse más.
+                if (d < World.BodyRadius && (!light || d < v.DistanceTo(s.X, s.Y) - 1e-6 || d <= 0.0 && !v.Model.Small)) return true;
             }
             foreach (Vehicle o in World.Vehicles)
             {
                 if (o == v) continue;
-                if (moved.DistanceTo(o.X, o.Y) < Vehicle.Width / 2.0 || o.DistanceTo(x, y) < Vehicle.Width / 2.0) return true;
+                if ((o.X - x) * (o.X - x) + (o.Y - y) * (o.Y - y) > 64.0) continue;
+                if (o.Model.Small && o.FreeSeats() == o.Seats.Length && o.Trip == NoTrip)
+                {
+                    if (Touching(v, x, y, heading, o)) Shove(v, o);
+                    continue;
+                }
+                // Dos de la IA que llevan rato estorbándose acaban pasando: peor es que se quede la carretera cerrada.
+                if (v.Trip == TripDriving && v.TripRetries >= 2 && (o.Trip == TripDriving || o.FreeSeats() == o.Seats.Length)) continue;
+                if (Touching(v, x, y, heading, o) && (!light && o.Model == VehicleModel.Truck || !Touching(v, v.X, v.Y, v.Heading, o)
+                    || (o.X - x) * (o.X - x) + (o.Y - y) * (o.Y - y) < (o.X - v.X) * (o.X - v.X) + (o.Y - v.Y) * (o.Y - v.Y))) return true;
             }
             return false;
+        }
+
+        /// <summary>Una moto o una bicicleta sola en medio se aparta a un lado de un empujón, si hay sitio.</summary>
+        private void Shove(Vehicle v, Vehicle o)
+        {
+            double side = -(o.X - v.X) * v.ForwardY + (o.Y - v.Y) * v.ForwardX >= 0.0 ? 1.0 : -1.0;
+            for (int k = 0; k < 2; k++, side = -side)
+            {
+                double x = o.X - v.ForwardY * side * 0.25, y = o.Y + v.ForwardX * side * 0.25;
+                if (Vehicle.Blocked(World, x, y, o.Heading, o.Model)) continue;
+                o.X = x;
+                o.Y = y;
+                return;
+            }
+        }
+
+        private static bool Touching(Vehicle v, double x, double y, double heading, Vehicle o)
+        {
+            return v.DistanceTo(x, y, heading, o.X, o.Y) < o.Model.Width / 2.0 || o.DistanceTo(x, y) < v.Model.Width / 2.0;
         }
 
         /// <summary>El paso cambió: todos los bots vuelven a buscar camino y los mandos replanean.</summary>

@@ -74,6 +74,18 @@ Shader "Frente1936/Terreno"
                 if (lejana < 1.0) roca = lerp(roca, aLineal(tex2Dgrad(_Roca, ladera / 5.5, lx / 5.5, ly / 5.5).rgb), 0.5 * (1.0 - lejana));
                 if (lejana > 0.0) roca = lerp(roca, aLineal(tex2Dgrad(_Roca, vuelta2, vx, vy).rgb), 0.72 * lejana);
             }
+            // En un talud la foto puesta desde arriba se estira hacia abajo: ahí se pone de frente, por el costado que da la cara.
+            half3 cara = normalize(WorldNormalVector(i, half3(0.0, 0.0, 1.0)));
+            half talud = smoothstep(0.94, 0.82, cara.y);
+            float2 pared = abs(cara.x) > abs(cara.z) ? i.worldPos.zy : i.worldPos.xy;
+            float2 wx = ddx(i.worldPos.zy), wy = ddy(i.worldPos.zy);
+            if (abs(cara.x) <= abs(cara.z)) { wx = ddx(i.worldPos.xy); wy = ddy(i.worldPos.xy); }
+            if (talud > 0.0)
+            {
+                half3 frente = aLineal(tex2Dgrad(_Roca, pared / 5.5, wx / 5.5, wy / 5.5).rgb) * 0.5 + aLineal(tex2Dgrad(_Roca, pared / 19.0, wx / 19.0, wy / 19.0).rgb) * 0.5;
+                if (hayRoca > 0.0) roca = lerp(roca, frente, talud);
+                tierra = lerp(tierra, aLineal(tex2Dgrad(_Tierra, pared / 2.9, wx / 2.9, wy / 2.9).rgb), talud);
+            }
             // Manchas de decenas de metros: rodales de pasto en la tierra y calvas en el pasto, sin que dos laderas sean iguales.
             half isla = tex2D(_Ruido, (p + p.yx * float2(0.31, -0.31)) / 97.0).r - 0.5;
             // Pasto verde en las vaguadas y agostado en lo alto, a manchas y donde asoma la tierra.

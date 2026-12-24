@@ -81,8 +81,8 @@ namespace Frente.Core.Tests
             Assert.Equal(1000.0, south);
             // Edificios, alturas y calles del pueblo, los mismos y en el mismo sitio.
             int north = b.Plantas.Length - a.Plantas.Length;
-            // Las 16 hileras de Sobrecastell, partidas en casas.
-            Assert.Equal(63, north);
+            // Las hileras de Sobrecastell y las granjas de las afueras, partidas en casas.
+            Assert.Equal(72, north);
             for (int i = 0; i < a.Plantas.Length; i++)
             {
                 Assert.Equal(a.Plantas[i].X0, b.Plantas[north + i].X0, 6);

@@ -23,7 +23,15 @@ namespace Frente.Game
             foreach (string[] t in new[] { new[] { "_PastoN", "n_pasto" }, new[] { "_Tierra", "tierra" }, new[] { "_TierraN", "n_tierra" }, new[] { "_Roca", "roca" }, new[] { "_RocaN", "n_roca" }, new[] { "_Lejos", "lejos" } })
                 campoMaterial.SetTexture(t[0], Resources.Load<Texture2D>("Foto/" + t[1]));
             campoMaterial.SetTexture("_Ruido", Resources.Load<Texture2D>("Acabados/ruido"));
+            // En Alta 2 y no 8: 41 frente a 30 FPS en el bosque de Sobrecastell. En Ultra, entero.
+            FiltroCampo = Prefs.Quality >= 3 ? 8 : 2;
             return campoMaterial;
+        }
+
+        /// <summary>Filtro oblicuo de las fotos del campo: con una docena de lecturas por punto, el doble de muestras se paga caro.</summary>
+        internal static int FiltroCampo
+        {
+            set { foreach (string t in new[] { "pasto", "n_pasto", "tierra", "n_tierra", "roca", "n_roca", "lejos" }) { Texture2D foto = Resources.Load<Texture2D>("Foto/" + t); if (foto != null) foto.anisoLevel = value; } }
         }
 
         // Pasto, tierra, roca y claridad: 0 pasto, 1 roca, 2 cultivo, 3 matorral o bosque, 4 tierra rojiza.
@@ -50,7 +58,10 @@ namespace Frente.Game
             }
             else tone = Color.Lerp(CampoPesos[2], CampoPesos[0], Mathf.Clamp01((Mathf.PerlinNoise(x * 0.045f + 11f, y * 0.045f + 5f) - 0.3f) * 3f));
             tone = Color.Lerp(tone, CampoPesos[0], Ejido(x, y));
-            tone = Color.Lerp(tone, CampoPesos[1], Mathf.Clamp01((slope - 0.75f) * 1.7f));
+            // Las laderas de marga del este de Sobrecastell están peladas y surcadas: ahí la roca asoma antes.
+            float asoma = arenNorte > 0f && x > 270f && y < arenNorte - 230f ? 0.38f : 0.75f;
+            tone = Color.Lerp(tone, CampoPesos[1], Mathf.Clamp01((slope - asoma) * 1.7f));
+            tone = PesoCauce(tone, x, y);
             // Junto a calles y paredes la hierba está pisada.
             tone = Color.Lerp(tone, CampoPesos[4], street);
             tone.a = Mathf.Clamp01(tone.a);
@@ -382,6 +393,8 @@ namespace Frente.Game
         {
             Material m = new Material(Resources.Load<Shader>("Grafica/Planta") ?? Resources.Load<Shader>("Grafica/Follaje")) { name = "Pueblo " + picture };
             m.mainTexture = Resources.Load<Texture2D>("Foto/" + picture);
+            // Leer cada hoja ocho veces de lado no se nota y era lo que más costaba de todo el monte: 26 frente a 41 FPS en el bosque.
+            if (m.mainTexture != null) m.mainTexture.anisoLevel = 1;
             m.SetTexture("_Ruido", Resources.Load<Texture2D>("Acabados/ruido"));
             m.SetFloat("_Viento", wind);
             m.SetFloat("_Alcance", reach);
@@ -404,7 +417,12 @@ namespace Frente.Game
                 hierbaInstancia = Planta3D("hierba", 0.06f, PraderaRadio);
                 troncoInstancia = new Material(PuebloMaterial(18)) { enableInstancing = true };
             }
-            if (hojasMallas != null) return;
+            if (hojasMallas == null) CreaMallasDePlantas();
+            RetrataArboles();
+        }
+
+        private static void CreaMallasDePlantas()
+        {
             hojasMallas = new Mesh[Especies * Variantes, Niveles];
             troncoMallas = new Mesh[Especies * Variantes, Niveles];
             for (int k = 0; k < Especies * Variantes; k++)
@@ -476,17 +494,18 @@ namespace Frente.Game
                     {
                         if (cross == 1) side = Vector3.Cross(grow, side);
                         int n = leaf.V.Count;
-                        for (int c = 0; c < 4; c++)
+                        float[] corte = Recorte[kind];
+                        for (int c = 0; c < corte.Length; c += 2)
                         {
-                            float x = c == 0 || c == 3 ? -0.5f : 0.5f, up = c < 2 ? 0f : 1f;
+                            float x = corte[c] - 0.5f, up = corte[c + 1];
                             Vector3 p = at + side * (x * s) + grow * (up * s);
                             leaf.V.Add(p);
                             leaf.N.Add(((p - clump[k]).normalized * 0.8f + (p - heart).normalized * 0.7f + Vector3.up * 0.3f).normalized);
-                            float shade = light * (up > 0f ? 1f : 0.8f);
+                            float shade = light * (0.8f + 0.2f * up);
                             leaf.C.Add(new Color(shade, shade, shade, 0.35f + 0.65f * up));
                             leaf.Uv.Add(new Vector2(kind % 2 * 0.5f + 0.004f + (x + 0.5f) * 0.492f, 0.504f - kind / 2 * 0.5f + up * 0.492f));
                         }
-                        foreach (int c in new[] { 0, 1, 2, 0, 2, 3 }) leaf.T.Add(n + c);
+                        for (int c = 2; c < corte.Length / 2; c++) { leaf.T.Add(n); leaf.T.Add(n + c - 1); leaf.T.Add(n + c); }
                     }
                 }
             }
@@ -559,6 +578,15 @@ namespace Frente.Game
                 }
         }
 
+        /// <summary>Contorno convexo de cada rama dentro de su recuadro del atlas (x, alto). El vacío de las esquinas era casi la mitad y también se pagaba.</summary>
+        private static readonly float[][] Recorte =
+        {
+            new[] { 0.11f, 0.55f, 0.24f, 0.95f, 0.30f, 1f, 0.72f, 1f, 0.80f, 0.76f, 1f, 0.44f, 1f, 0.28f, 0.84f, 0.05f, 0.45f, 0.12f },
+            new[] { 0.06f, 0.70f, 0.23f, 1f, 0.61f, 1f, 0.95f, 0.68f, 0.93f, 0.49f, 0.77f, 0.17f, 0.50f, 0.11f, 0.20f, 0.46f },
+            new[] { 0f, 0.76f, 0.06f, 0.84f, 0.50f, 0.95f, 0.67f, 0.96f, 0.85f, 0.78f, 0.81f, 0.50f, 0.56f, 0.23f, 0.47f, 0.09f, 0.14f, 0.10f, 0.03f, 0.30f },
+            new[] { 0.02f, 0.78f, 0.31f, 1f, 0.65f, 0.99f, 0.84f, 0.89f, 0.97f, 0.45f, 0.79f, 0.19f, 0.48f, 0.10f, 0.19f, 0.14f, 0.05f, 0.45f }
+        };
+
         /// <summary>Mata baja sin tronco: tarjetas de hoja desde el suelo.</summary>
         private static void MallaMatorral(int kind, System.Random dice, int level, out Mesh leaves, out Mesh wood)
         {
@@ -591,18 +619,19 @@ namespace Frente.Game
                 {
                     if (cross == 1) side = Vector3.Cross(grow, side);
                     int n = leaf.V.Count;
-                    for (int c = 0; c < 4; c++)
+                    float[] corte = Recorte[quadrant];
+                    for (int c = 0; c < corte.Length; c += 2)
                     {
-                        float x = c == 0 || c == 3 ? -0.5f : 0.5f, up = c < 2 ? 0f : 1f;
+                        float x = corte[c] - 0.5f, up = corte[c + 1];
                         Vector3 p = at + side * (x * s) + grow * (up * s);
                         if (kind == 3 && p.y < 0.02f) p.y = 0.02f;
                         leaf.V.Add(p);
                         leaf.N.Add((Vector3.Scale(p - heart, new Vector3(1f / size.x, 1f / size.y, 1f / size.z)).normalized + Vector3.up * 0.3f).normalized);
-                        float shade = light * (up > 0f ? 1f : 0.8f);
+                        float shade = light * (0.8f + 0.2f * up);
                         leaf.C.Add(new Color(shade, shade, shade, 0.35f + 0.65f * up));
                         leaf.Uv.Add(new Vector2(quadrant % 2 * 0.5f + 0.004f + (x + 0.5f) * 0.492f, 0.504f - quadrant / 2 * 0.5f + up * 0.492f));
                     }
-                    foreach (int c in new[] { 0, 1, 2, 0, 2, 3 }) leaf.T.Add(n + c);
+                    for (int c = 2; c < corte.Length / 2; c++) { leaf.T.Add(n); leaf.T.Add(n + c - 1); leaf.T.Add(n + c); }
                 }
             }
             leaves = leaf.Malla("Hojas");
@@ -613,6 +642,8 @@ namespace Frente.Game
         private static Mesh MallaMata(int kind)
         {
             Lienzo p = new Lienzo();
+            // Hasta dónde llega de verdad la hierba de cada foto: encima solo había aire que pintar.
+            float[] punta = { 0.6f, 0.66f, 0.92f, 0.76f };
             for (int k = 0; k < 3; k++)
             {
                 float a = k * 1.047f + 0.3f, shift = (k - 1) * 0.16f;
@@ -620,10 +651,10 @@ namespace Frente.Game
                 int column = (kind * 2 + k) % 4, n = p.V.Count;
                 for (int c = 0; c < 4; c++)
                 {
-                    float x = c == 0 || c == 3 ? -0.5f : 0.5f, up = c < 2 ? 0f : 1f;
+                    float x = c == 0 || c == 3 ? -0.5f : 0.5f, up = c < 2 ? 0f : punta[column];
                     p.V.Add(u * x + new Vector3(shift, 0f, -shift * 0.7f) + Vector3.up * (up * 0.6f - 0.03f) + lean * up);
                     p.N.Add(Vector3.up);
-                    p.C.Add(up > 0f ? new Color(1f, 1f, 1f, 1f) : new Color(0.62f, 0.62f, 0.62f, 0f));
+                    p.C.Add(up > 0f ? Color.Lerp(new Color(0.62f, 0.62f, 0.62f, 0f), Color.white, up) : new Color(0.62f, 0.62f, 0.62f, 0f));
                     p.Uv.Add(new Vector2((column + 0.01f + (x + 0.5f) * 0.98f) * 0.25f, (kind < 2 ? 0.5f : 0f) + 0.008f + up * 0.3f));
                 }
                 foreach (int c in new[] { 0, 1, 2, 0, 2, 3 }) p.T.Add(n + c);
@@ -702,8 +733,13 @@ namespace Frente.Game
             if (detalleVisto != Prefs.Detail || calidadVista != Prefs.Quality) AplicaDetalle();
             if (tandas == null)
             {
-                tandas = new Tanda[Especies * Variantes * Niveles];
+                tandas = new Tanda[Especies * Variantes * Ranuras];
                 for (int i = 0; i < tandas.Length; i++) tandas[i] = new Tanda();
+            }
+            foreach (Material m in new[] { hojasInstancia, hierbaInstancia })
+            {
+                m.SetShaderPassEnabled("Always", !SinPrevia);
+                m.SetFloat("_Escribe", SinPrevia ? 1f : 0f);
             }
             Vector3 eye = cam.transform.position;
             horizonte.Mira(eye);
@@ -727,7 +763,7 @@ namespace Frente.Game
             for (int type = 0; type < b.Sitio.Length; type++)
             {
                 Matrix4x4[] sites = b.Sitio[type];
-                int slot = type * Niveles + 2;
+                int slot = type * Ranuras + 2;
                 Tanda t = tandas[slot];
                 if (type / Variantes != 3)
                 {
@@ -771,7 +807,15 @@ namespace Frente.Game
                 bool bush = cell.Tipo[i] / Variantes == 3;
                 if (bush && d > middle * 2.2f) continue;
                 if (bush) d *= 1.6f;
-                int slot = cell.Tipo[i] * Niveles + (d < near ? 0 : d < middle ? 1 : 2);
+                bool retrato = d >= near * RetratoDesde && HayRetratos;
+                int slot = cell.Tipo[i] * Ranuras + (d < near ? 0 : d < middle && !retrato ? 1 : 2);
+                if (retrato && d < middle)
+                {
+                    // La foto no da sombra: la sigue dando el árbol de hojas, que ya no se dibuja.
+                    Tanda sombra = tandas[slot + SoloSombra - 2];
+                    sombra.M[sombra.N++] = cell.Sitio[i];
+                    if (sombra.N == sombra.M.Length) Suelta(slot + SoloSombra - 2);
+                }
                 Tanda t = tandas[slot];
                 t.M[t.N++] = cell.Sitio[i];
                 if (t.N == t.M.Length) Suelta(slot);
@@ -782,7 +826,20 @@ namespace Frente.Game
         {
             Tanda t = tandas[slot];
             if (t.N == 0) return;
-            int level = slot % Niveles, kind = slot / Niveles;
+            int level = slot % Ranuras, kind = slot / Ranuras;
+            if (SinNiveles != null && SinNiveles[Mathf.Min(level, 2)]) { t.N = 0; return; }
+            if (level == SoloSombra)
+            {
+                Graphics.DrawMeshInstanced(hojasMallas[kind, 1], 0, hojasInstancia, t.M, t.N, null, UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly, false, 0, null);
+                t.N = 0;
+                return;
+            }
+            if (level == 2 && HayRetratos)
+            {
+                Graphics.DrawMeshInstanced(retratoMalla, 0, retratoInstancia, t.M, t.N, retratoDatos[kind], UnityEngine.Rendering.ShadowCastingMode.Off, false, 0, null);
+                t.N = 0;
+                return;
+            }
             UnityEngine.Rendering.ShadowCastingMode shadow = level < 2 ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
             Graphics.DrawMeshInstanced(hojasMallas[kind, level], 0, hojasInstancia, t.M, t.N, null, shadow, true, 0, null);
             int count = t.N;
@@ -794,12 +851,18 @@ namespace Frente.Game
             if (aparte) Graphics.DrawMeshInstanced(troncoMallas[kind, 1], 0, troncoInstancia, t.M, count, null, UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly, true, 0, null);
         }
 
+        private const int Ranuras = Niveles + 1;
+        /// <summary>A partir de cuántas veces la distancia de cerca un árbol pasa a ser su retrato.</summary>
+        private const float RetratoDesde = 1.8f;
         private const int PraderaCelda = 8;
+        /// <summary>Para medir: qué cuesta la hierba y qué cada nivel de árbol.</summary>
+        internal static bool SinHierba, SinPrevia;
+        internal static bool[] SinNiveles;
 
         private void DibujaPradera(Vector3 eye)
         {
             float reach = PraderaRadio;
-            if (reach <= 0f || cubiertaCerca == null) return;
+            if (SinHierba || reach <= 0f || cubiertaCerca == null) return;
             hierbaInstancia.SetFloat("_Alcance", reach);
             if (tandasHierba == null)
             {
@@ -876,6 +939,8 @@ namespace Frente.Game
                 float x = (cellX + (float)dice.NextDouble()) * PraderaCelda, z = (cellZ + (float)dice.NextDouble()) * PraderaCelda, y = h - z;
                 float size = Next(dice, 0.38f, 0.85f), turn = Next(dice, 0f, 360f), luck = (float)dice.NextDouble();
                 if (x < 1f || y < 1f || x > w - 1f || y > h - 1f) continue;
+                float mojado, grava = AlCauce(x, y, out mojado);
+                if (mojado < 0.2f || grava < 0.6f && luck > 0.05f) continue;
                 int kind = Cubierta(x, y).Cell(x, y);
                 if (kind == 1 && Ejido(x, y) > 0.55f) kind = 0;
                 float patch = Mathf.PerlinNoise(x * 0.11f + 7f, y * 0.11f + 3f);
@@ -883,7 +948,7 @@ namespace Frente.Game
                 if (world.Paving != null && world.Paving[(int)y * w + (int)x] > 0)
                 {
                     // Solo algún hierbajo entre las piedras; en el asfalto, nada.
-                    if (luck > 0.03f || world.Paving[(int)y * w + (int)x] > 2) continue;
+                    if (luck > (EnMediana(x, y) ? 0.3f : 0.03f) || world.Paving[(int)y * w + (int)x] > 2) continue;
                     size *= 0.4f;
                 }
                 if (EnEscalinata(x, z) || world.Collides(x, y) || EnCasa(casasCerca, x, y) || EnSurcos(surcosCerca, x, y)) continue;

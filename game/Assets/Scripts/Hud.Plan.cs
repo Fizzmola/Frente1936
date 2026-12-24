@@ -181,11 +181,11 @@ namespace Frente.Game
                 Look.Disc(x, y, size / 2f + 1.6f, squad ? Look.Paper : Look.Ink);
                 Look.Disc(x, y, size / 2f + 0.4f, self ? Look.Gold : Look.Side[s.Side]);
             }
-            // Camiones: cuadrado grande del color del bando con borde oscuro.
+            // Vehículos: cuadrado, más pequeño cuanto menor es. Camiones: cuadrado grande del color del bando con borde oscuro.
             foreach (Vehicle truck in world.Vehicles)
             {
                 if (!spectator && truck.Side != v.Side) continue;
-                float size = v.Large ? 12f : 8f;
+                float size = (v.Large ? 12f : 8f) * (truck.Model == VehicleModel.Truck ? 1f : truck.Model == VehicleModel.Car ? 0.8f : 0.5f);
                 Dot(v.X(truck.X), v.Y(truck.Y), size + 2f, Look.Ink);
                 Dot(v.X(truck.X), v.Y(truck.Y), size, Look.Side[truck.Side]);
             }

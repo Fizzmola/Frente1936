@@ -22,6 +22,13 @@ namespace Frente.Game
             /// <summary>Pose mostrada, ya interpolada entre dos pasos de la simulación.</summary>
             public Vector3 Pos;
             public float Yaw;
+            public VehicleModel Clase = VehicleModel.Truck;
+            public float WheelR = WheelRadius;
+            /// <summary>Lo que se inclina en una moto o una bicicleta, y lo que se mueve con las manos y los pies.</summary>
+            public Transform Cuerpo, Volante, Bielas;
+            public Transform[] Pedales;
+            public Quaternion VolanteReposo;
+            public float Vuelco, Volantazo, Pedaleo;
             /// <summary>Carrocería Grab3D; solo presentación, la caja del núcleo no cambia.</summary>
             public bool Imported;
         }
@@ -50,6 +57,8 @@ namespace Frente.Game
         /// <summary>La pose visual sigue los asientos importados; el índice y las reglas de plazas no cambian.</summary>
         private Vector3 SeatLocal(TruckFigure truck, int seat)
         {
+            float cadera;
+            if (truck.Clase != VehicleModel.Truck) return PlazaLigera(truck.Clase, seat, out cadera);
             if (truck.Imported)
             {
                 float[] along = { -0.045f, -1.0f, -1.0f, -1.65f, -1.65f, -2.3f, -2.3f, -2.5f };
@@ -61,7 +70,7 @@ namespace Frente.Game
         private void BuildTrucks(World world)
         {
             trucks = new TruckFigure[world.Vehicles.Length];
-            for (int i = 0; i < trucks.Length; i++) trucks[i] = BuildTruck(world.Vehicles[i]);
+            for (int i = 0; i < trucks.Length; i++) trucks[i] = world.Vehicles[i].Model == VehicleModel.Truck ? BuildTruck(world.Vehicles[i]) : BuildLigero(world.Vehicles[i]);
         }
 
         private Transform TruckBox(Transform parent, float x, float y, float z, float sx, float sy, float sz, Material m)
@@ -110,6 +119,12 @@ namespace Frente.Game
         /// <summary>Ojos bajo el techo y por delante del respaldo de la cabina importada.</summary>
         private Vector3 RiderEye(TruckFigure truck, int seat, Vector3 seatAt, float yaw)
         {
+            if (truck.Clase != VehicleModel.Truck)
+            {
+                float cadera;
+                PlazaLigera(truck.Clase, seat, out cadera);
+                return seatAt + (truck.Cuerpo != null ? truck.Cuerpo : truck.Root).up * (cadera + 0.66f) + truck.Root.forward * 0.1f;
+            }
             if (truck.Imported && seat == 0)
                 return seatAt + Vector3.up * 0.845f + Quaternion.Euler(0f, yaw, 0f) * new Vector3(0f, 0f, 0.18f);
             return seatAt + Vector3.up * (seat == 0 ? 1.1f : 1.15f)
@@ -242,16 +257,70 @@ namespace Frente.Game
                 t.Pos = Vector3.Lerp(t.Prev, t.Cur, session.Blend);
                 t.Yaw = Mathf.LerpAngle(t.PrevYaw, t.CurYaw, session.Blend);
                 t.Root.position = t.Pos;
-                t.Root.rotation = Quaternion.Euler(0f, t.Yaw, 0f);
+                t.Root.rotation = Asienta(t, v);
                 // Ruedas: giro según la velocidad (adelante = rodar hacia delante) y volante.
-                t.Roll += (float)v.Speed * dt / WheelRadius * Mathf.Rad2Deg;
+                t.Roll += (float)v.Speed * dt / t.WheelR * Mathf.Rad2Deg;
                 t.Roll = t.Roll % 360f;
                 Quaternion roll = Quaternion.Euler(t.Roll, 0f, 0f);
                 foreach (Transform w in t.Spinning) w.localRotation = roll;
                 // Un giro positivo del núcleo corresponde a una guiñada positiva en Unity.
                 Quaternion turn = Quaternion.Euler(0f, (float)v.Steer * Mathf.Rad2Deg, 0f);
+                if (t.Clase != VehicleModel.Truck) turn = MueveLigero(t, v, dt);
                 foreach (Transform w in t.Steered) w.localRotation = turn;
             }
+        }
+
+        /// <summary>Se apoya en el suelo que pisa: en cuesta sube el morro y, con cuatro ruedas, se ladea.</summary>
+        private Quaternion Asienta(TruckFigure t, Vehicle v)
+        {
+            Quaternion recto = Quaternion.Euler(0f, t.Yaw, 0f);
+            float largo = (float)v.Model.Wheelbase * 0.5f, ancho = (float)v.Model.Width * 0.42f, alto = (float)session.Sim.World.Height;
+            Vector3 f = recto * Vector3.forward * largo, r = recto * Vector3.right * ancho;
+            World w = session.Sim.World;
+            float delante = Suelo(w, t.Pos + f, alto), detras = Suelo(w, t.Pos - f, alto), der = Suelo(w, t.Pos + r, alto), izq = Suelo(w, t.Pos - r, alto);
+            float cabeceo = Mathf.Atan2(detras - delante, largo * 2f) * Mathf.Rad2Deg, ladeo = v.Model.Small ? 0f : Mathf.Atan2(der - izq, ancho * 2f) * Mathf.Rad2Deg;
+            t.Root.position = new Vector3(t.Pos.x, (delante + detras) * 0.5f, t.Pos.z);
+            return recto * Quaternion.Euler(Mathf.Clamp(cabeceo, -35f, 35f), 0f, Mathf.Clamp(ladeo, -20f, 20f));
+        }
+
+        private static float Suelo(World w, Vector3 p, float alto)
+        {
+            return (float)w.Ground(p.x, alto - p.z);
+        }
+
+        /// <summary>Se tumba en las curvas, descansa en su pata cuando está sola y pedalea. Devuelve el giro de la dirección.</summary>
+        private static Quaternion MueveLigero(TruckFigure t, Vehicle v, float dt)
+        {
+            float rapidez = (float)v.Speed, giro = (float)v.Steer;
+            bool sola = v.Driver < 0 && Mathf.Abs(rapidez) < 0.2f;
+            t.Volantazo = Mathf.Lerp(t.Volantazo, sola && t.Cuerpo != null ? -0.4f : giro, 1f - Mathf.Exp(-9f * dt));
+            if (t.Volante != null) t.Volante.localRotation = t.VolanteReposo * Quaternion.Euler(0f, 0f, -t.Volantazo * Mathf.Rad2Deg * 3f);
+            if (t.Cuerpo != null)
+            {
+                float curva = rapidez * rapidez * Mathf.Tan(giro) / (float)v.Model.Wheelbase / 9.8f;
+                t.Vuelco = Mathf.Lerp(t.Vuelco, sola ? 9f : -Mathf.Clamp(Mathf.Atan(curva) * Mathf.Rad2Deg, -32f, 32f), 1f - Mathf.Exp(-6f * dt));
+                t.Cuerpo.localRotation = Quaternion.Euler(0f, 0f, t.Vuelco);
+            }
+            if (t.Bielas != null)
+            {
+                // Una vuelta de pedal, unos cinco metros; cuesta abajo o parado no se pedalea.
+                if (v.Driver >= 0 && rapidez > 0.1f) t.Pedaleo = (t.Pedaleo + rapidez * dt * 72f) % 360f;
+                t.Bielas.localRotation = Quaternion.Euler(t.Pedaleo, 0f, 0f);
+                foreach (Transform p in t.Pedales) p.localRotation = Quaternion.Euler(-t.Pedaleo, 0f, 0f);
+            }
+            return Quaternion.Euler(0f, t.Volantazo * Mathf.Rad2Deg, 0f);
+        }
+
+        public VehicleModel VehicleModelOf(int id) { return session.Sim.World.Vehicles[id].Model; }
+
+        private readonly Vector3[] apoyos = new Vector3[4];
+
+        /// <summary>Giro completo de quien va montado y, si no va en camión, dónde apoya manos y pies.</summary>
+        public Quaternion RiderTurn(Soldier s, out Vector3[] puntos)
+        {
+            TruckFigure t = trucks[s.Riding];
+            puntos = Apoyos(t, s.Seat, apoyos) ? apoyos : null;
+            return t.Cuerpo != null ? t.Cuerpo.rotation : t.Root.rotation;
         }
 
         /// <summary>Si el soldado va montado: punto del suelo de su asiento (mundo) y rumbo del camión (grados).</summary>
@@ -263,7 +332,7 @@ namespace Frente.Game
             Soldier s = session.Sim.Soldiers[soldierId];
             if (s.Riding < 0 || s.Riding >= trucks.Length || s.Seat < 0) return false;
             TruckFigure t = trucks[s.Riding];
-            seat = t.Root.TransformPoint(SeatLocal(t, s.Seat));
+            seat = (t.Cuerpo != null ? t.Cuerpo : t.Root).TransformPoint(SeatLocal(t, s.Seat));
             yaw = t.Yaw;
             return true;
         }

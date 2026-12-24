@@ -179,11 +179,11 @@ namespace Frente.Core
     public sealed class Mueble
     {
         public static readonly string[] Kinds = { "mesa", "banco", "cama", "arcon", "tonel", "hogar", "altar", "fuente", "carro", "lena", "roca", "almiar", "verja", "surcos", "arco", "farol", "maceta", "portal", "malecon",
-            "trigo", "huerta", "vinedo", "barbecho", "tienda", "sacos", "cajas", "hoguera", "pozo", "gavilla", "espantajo", "escombros", "camino" };
+            "trigo", "huerta", "vinedo", "barbecho", "tienda", "sacos", "cajas", "hoguera", "pozo", "gavilla", "espantajo", "escombros", "camino", "boveda" };
         /// <summary>Cultivos: ocupan una parcela entera y se pisan.</summary>
         public static readonly string[] Crops = { "trigo", "huerta", "vinedo", "barbecho", "camino" };
         /// <summary>Los surcos se pisan, por debajo de un arco volado se pasa y lo colgado de una fachada no estorba.</summary>
-        public static readonly string[] Passable = { "surcos", "arco", "farol", "maceta", "portal", "escombros" };
+        public static readonly string[] Passable = { "surcos", "arco", "farol", "maceta", "portal", "escombros", "boveda" };
         public bool Crop { get { return Array.IndexOf(Crops, Kind) >= 0; } }
         public bool Solid { get { return Array.IndexOf(Passable, Kind) < 0 && !Crop; } }
         public readonly string Kind;

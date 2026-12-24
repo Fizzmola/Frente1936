@@ -2360,12 +2360,14 @@ namespace Frente.Game
                 if (s.Riding >= 0 && RiderPose(s.Id, out seatAt, out truckYaw))
                 {
                     f.Root.transform.position = seatAt;
-                    f.Root.transform.rotation = Quaternion.Euler(0f, truckYaw, 0f);
+                    Vector3[] apoyosDe;
+                    f.Root.transform.rotation = RiderTurn(s, out apoyosDe);
+                    if (f.Animated != null) f.Animated.Apoyos = apoyosDe;
                     if (f.Gun != null) Animate(f, s, dt, now);
                     if (f.Animated != null)
                     {
                         Vector3 eye;
-                        f.Animated.AlturaAsiento = RiderEye(s.Id, out eye) ? Mathf.Clamp(eye.y - seatAt.y - 0.66f, 0.12f, 0.6f) : 0.49f;
+                        f.Animated.AlturaAsiento = RiderEye(s.Id, out eye) ? Mathf.Clamp(eye.y - seatAt.y - 0.66f, 0.12f, 1f) : 0.49f;
                         f.Animated.EnElAire = false;
                         f.Animated.Puerta = 0f;
                         f.Animated.Actualizar(s, now, false, f.ThrowAt, f.Flinch);

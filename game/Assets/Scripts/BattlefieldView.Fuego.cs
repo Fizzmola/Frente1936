@@ -183,7 +183,8 @@ namespace Frente.Game
                 float yaw;
                 if (v.Driver < 0 || System.Math.Abs(v.Speed) < 2.0 || !TruckAt(i, out at, out yaw) || (at - eye).sqrMagnitude > 22500f) continue;
                 Vector3 ahead = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
-                particles.Polvareda(at - ahead * 2f, ahead * (float)v.Speed, (5f + 2f * (float)System.Math.Abs(v.Speed)) * Prefs.ParticleShare, 2.2f, dt);
+                float bulto = v.Model == VehicleModel.Truck ? 1f : v.Model == VehicleModel.Car ? 0.7f : v.Model.Engine ? 0.35f : 0.12f;
+                particles.Polvareda(at - ahead * (float)v.Model.Length * 0.33f, ahead * (float)v.Speed, (5f + 2f * (float)System.Math.Abs(v.Speed)) * bulto * Prefs.ParticleShare, 0.8f + 1.4f * bulto, dt);
             }
         }
 

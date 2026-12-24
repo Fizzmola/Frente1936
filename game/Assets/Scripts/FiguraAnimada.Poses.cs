@@ -17,6 +17,8 @@ namespace Frente.Game
         public bool EnElAire;
         /// <summary>Lo pone la vista: altura de la cadera sobre el punto del asiento.</summary>
         public float AlturaAsiento = 0.49f;
+        /// <summary>Manos y pies (derecha, izquierda) sobre el manillar y los pedales; null en el camión. Un cero, sin apoyo.</summary>
+        public Vector3[] Apoyos;
         /// <summary>De dónde vino el último impacto, en grados respecto al frente (positivo, a su derecha).</summary>
         public float LadoDelGolpe;
 
@@ -202,9 +204,41 @@ namespace Frente.Game
             Asentar(M.Raiz.transform.localPosition.y + AlturaAsiento - cadera);
             Sentar(piernaDer, cuerpo, 1f);
             Sentar(piernaIzq, cuerpo, -1f);
+            if (Apoyos != null)
+                for (int i = 0; i < 2; i++)
+                {
+                    Transform[] p = i == 0 ? piernaDer : piernaIzq;
+                    if (Apoyos[2 + i] == Vector3.zero) continue;
+                    Quaternion pie = p[2].rotation;
+                    Doblar(p, Apoyos[2 + i], cuerpo.forward + cuerpo.right * (i == 0 ? 0.22f : -0.22f) + cuerpo.up * 0.3f, 1f);
+                    p[2].rotation = pie;
+                }
             if (!conduce) return;
             Brazos();
             SinArma();
+            if (Apoyos != null)
+            {
+                for (int i = 0; i < 2; i++)
+                {
+                    Transform[] b = i == 0 ? brazoDer : brazoIzq;
+                    float lado = i == 0 ? 1f : -1f;
+                    if (b[0] == null || b[1] == null || b[2] == null) continue;
+                    Vector3 agarre = Apoyos[i];
+                    Doblar(b, agarre - (agarre - b[0].position).normalized * 0.07f, cuerpo.right * (lado * 0.6f) - cuerpo.up, 1f);
+                    Vector3 dedos = b[2].TransformPoint(i == 0 ? M.PalmaDer : M.PalmaIzq) - b[2].position;
+                    if (dedos.sqrMagnitude > 0.00001f)
+                    {
+                        // La palma viene hacia arriba, como sujetando el fusil: se vuelve para caer sobre el puño.
+                        Vector3 hacia = (cuerpo.forward - cuerpo.up * 0.35f).normalized;
+                        b[2].rotation = Quaternion.AngleAxis(170f, hacia) * Quaternion.FromToRotation(dedos, hacia) * b[2].rotation;
+                    }
+                    b[2].localScale = Vector3.one;
+                    if (!M.HayPalmas) continue;
+                    Cerrar(b[2], i == 0 ? M.PalmaDer : M.PalmaIzq, ManoCerrada, 1f);
+                    Llevar(b, i == 0 ? M.PalmaDer : M.PalmaIzq, agarre, cuerpo.right * (lado * 0.6f) - cuerpo.up, 1f);
+                }
+                return;
+            }
             for (int i = 0; i < 2; i++)
             {
                 Transform[] b = i == 0 ? brazoDer : brazoIzq;

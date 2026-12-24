@@ -44,6 +44,8 @@ namespace Frente.Core
         {
             foreach (Vehicle v in World.Vehicles)
             {
+                // En los mapas enormes rehacer la rejilla cuesta demasiado, y un coche se rodea resbalando por su costado.
+                if (v.Model != VehicleModel.Truck || World.Columns * World.Rows > 200000) continue;
                 bool parked = v.Driver < 0 && Math.Abs(v.Speed) < 0.01;
                 if (parked == v.Parked) continue;
                 World.SetParked(v, parked);
@@ -60,7 +62,7 @@ namespace Frente.Core
         {
             foreach (Vehicle v in World.Vehicles)
             {
-                if (v.DistanceTo(s.X, s.Y) > World.BodyRadius + 0.3) continue;
+                if (v.Model.Small || v.DistanceTo(s.X, s.Y) > World.BodyRadius + 0.3) continue;
                 double fx = v.ForwardX;
                 double fy = v.ForwardY;
                 double along = mx * fx + my * fy;
@@ -94,6 +96,7 @@ namespace Frente.Core
         {
             if (s.ControllerId != Soldier.AiController) return false;
             Squad q = SquadOf(s);
+            if (TripOf(s) != null) return true;
             if (q.TruckPhase == NoTransport) return false;
             return s.Riding == q.TruckId || q.TruckPhase == Boarding;
         }
@@ -108,9 +111,10 @@ namespace Frente.Core
         /// <summary>Busca, para cada camión libre, una escuadra a su lado a la que le compense ir en él.</summary>
         private void PlanTransports()
         {
+            if (World.Dropoffs.Length == 0) return;
             foreach (Vehicle v in World.Vehicles)
             {
-                if (Math.Abs(v.Speed) > 0.3 || v.FreeSeats() < Vehicle.SeatCount || Reserved(v)) continue;
+                if (v.Model != VehicleModel.Truck || v.Trip != 0 || Math.Abs(v.Speed) > 0.3 || v.FreeSeats() < Vehicle.SeatCount || Reserved(v)) continue;
                 foreach (Squad q in Squads)
                 {
                     if (q.Side != v.Side || !CanRide(q, v)) continue;

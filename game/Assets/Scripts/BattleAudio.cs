@@ -809,6 +809,7 @@ namespace Frente.Game
                     holder.transform.SetParent(transform, false);
                     AudioSource a = holder.AddComponent<AudioSource>();
                     a.clip = engineLoop;
+                    if (!fleet[i].Model.Engine) a.volume = 0f;
                     a.loop = true;
                     a.playOnAwake = false;
                     a.spatialBlend = 1f;
@@ -827,7 +828,7 @@ namespace Frente.Game
                 AudioSource a = engines[i];
                 Vector3 at;
                 float yaw;
-                bool driven = !silent && v.Driver >= 0 && view != null && view.TruckAt(i, out at, out yaw);
+                bool driven = !silent && v.Model.Engine && v.Driver >= 0 && view != null && view.TruckAt(i, out at, out yaw);
                 if (!driven)
                 {
                     if (a.isPlaying) a.Stop();
@@ -835,9 +836,11 @@ namespace Frente.Game
                 }
                 view.TruckAt(i, out at, out yaw);
                 a.transform.position = at + Vector3.up;
-                float speed = Mathf.Clamp01((float)(System.Math.Abs(v.Speed) / Vehicle.MaxSpeed));
-                a.pitch = Mathf.Lerp(0.8f, 2.1f, speed);
-                a.volume = Mathf.Lerp(0.3f, 0.55f, speed) * Level(Bus.Vehicles);
+                float speed = Mathf.Clamp01((float)(System.Math.Abs(v.Speed) / v.Model.MaxSpeed));
+                // El coche suena más fino que el camión, y la moto, petardeando.
+                float tono = v.Model == VehicleModel.Truck ? 1f : v.Model == VehicleModel.Car ? 1.3f : 1.75f;
+                a.pitch = Mathf.Lerp(0.8f, 2.1f, speed) * tono;
+                a.volume = Mathf.Lerp(0.3f, 0.55f, speed) * (v.Model.Small ? 0.8f : 1f) * Level(Bus.Vehicles);
                 if (!a.isPlaying) a.Play();
             }
         }

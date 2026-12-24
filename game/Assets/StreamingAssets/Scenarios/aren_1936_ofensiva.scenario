@@ -17,6 +17,7 @@ size 1130 890
 side 0 Republicanos
 side 1 Nacionales
 base 34 1112 100 370 760 880
+include aren_1936_ofensiva_vehiculos.inc
 sinasfalto
 include aren_real_relieve.inc
 include aren_real_casco.inc

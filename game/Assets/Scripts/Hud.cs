@@ -101,18 +101,18 @@ namespace Frente.Game
                 else if (sim.ExitPoint(me) == null) text = "No hay sitio para bajar";
                 else text = "[" + Keys.Name(Act.Use) + "] Bajar";
                 text += "  ·  [" + Keys.Name(Act.VehicleCamera) + "] cámara";
-                if (me.Seat == 0) text += "  ·  conduces";
+                if (me.Seat == 0) text += v.Model.Engine ? "  ·  conduces" : "  ·  pedaleas";
                 // Velocímetro: m/s del núcleo a km/h.
                 int kmh = Mathf.RoundToInt(Mathf.Abs((float)v.Speed) * 3.6f);
                 Rect meter = new Rect(width / 2f - 70f, height - 150f, 140f, 54f);
                 Look.Fill(meter, Look.InkSoft);
                 Look.Text(new Rect(meter.x, meter.y + 2f, meter.width, 34f), kmh + " km/h" + (v.Speed < -0.1 ? " R" : ""), CenterTiny(), Look.Paper);
-                Look.Bar(new Rect(meter.x + 10f, meter.y + 40f, meter.width - 20f, 6f), Mathf.Clamp01(Mathf.Abs((float)v.Speed) / (float)Vehicle.MaxSpeed), Look.Gold);
+                Look.Bar(new Rect(meter.x + 10f, meter.y + 40f, meter.width - 20f, 6f), Mathf.Clamp01(Mathf.Abs((float)v.Speed) / (float)v.Model.MaxSpeed), Look.Gold);
             }
             else
             {
                 Vehicle near = sim.MountableBy(me);
-                if (near != null) text = "[" + Keys.Name(Act.Use) + "] Subir al camión";
+                if (near != null) text = "[" + Keys.Name(Act.Use) + "] Subir " + near.Model.To;
             }
             if (text == null) return;
             Rect box = new Rect(24f, height - 168f, 300f, 30f);

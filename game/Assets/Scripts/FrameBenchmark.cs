@@ -176,6 +176,12 @@ namespace Frente.Game
             if (Apagado("sombras")) QualitySettings.shadows = ShadowQuality.Disable;
             // Pruebas de coste por píxel.
             if (Apagado("tapar")) BattlefieldView.Tapar = false;
+            BattlefieldView.SinRetratos = Apagado("retratos");
+            if (Apagado("campo8")) BattlefieldView.FiltroCampo = 8;
+            if (Apagado("campo2")) BattlefieldView.FiltroCampo = 2;
+            BattlefieldView.SinPrevia = Apagado("previa");
+            BattlefieldView.SinHierba = Apagado("hierba");
+            BattlefieldView.SinNiveles = new[] { Apagado("arbol0"), Apagado("arbol1"), Apagado("arbol2") };
             if (Apagado("penumbra"))
             {
                 Prefs.SinPenumbra = true;

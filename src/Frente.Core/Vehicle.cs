@@ -3,7 +3,7 @@ using System;
 namespace Frente.Core
 {
     /// <summary>
-    /// Camión de transporte (F03-022). Estado autoritativo del núcleo: pose, velocidad, giro y asientos.
+    /// Vehículo de transporte (F03-022): camión, coche, moto o bicicleta según su Model. Estado autoritativo del núcleo: pose, velocidad, giro y asientos.
     /// La física es de juego: un modelo de bicicleta con aceleración, frenada y rozamiento, sin terceros.
     /// El rumbo se mide como los soldados: (cos, sin) apunta hacia delante.
     /// </summary>
@@ -27,9 +27,6 @@ namespace Frente.Core
         public const double SteerRate = 1.6;
         /// <summary>Hasta esta distancia de la caja se puede subir.</summary>
         public const double EnterReach = 2.5;
-        /// <summary>Tres círculos a lo largo del eje cubren la caja para chocar.</summary>
-        private const double HitRadius = 1.15;
-        private static readonly double[] HitAlong = { -1.9, 0.0, 1.9 };
         /// <summary>Asientos en coordenadas del camión (adelante, izquierda). El 0 es el del conductor.</summary>
         public static readonly double[] SeatAlong = { 1.9, 0.3, 0.3, -0.7, -0.7, -1.7, -1.7, -2.6 };
         public static readonly double[] SeatAcross = { 0.45, 0.6, -0.6, 0.6, -0.6, 0.6, -0.6, 0.0 };
@@ -39,6 +36,7 @@ namespace Frente.Core
         public readonly int Side;
         public readonly double HomeX;
         public readonly double HomeY;
+        public readonly double HomeHeading;
         public double X;
         public double Y;
         public double Heading;
@@ -50,16 +48,31 @@ namespace Frente.Core
         /// </summary>
         public bool Parked;
         /// <summary>Soldado de cada asiento, o -1.</summary>
-        public readonly int[] Seats = new int[SeatCount];
+        public readonly int[] Seats;
+        public readonly VehicleModel Model;
 
-        public Vehicle(int id, int side, double x, double y, double heading)
+        // ---- viaje de la IA (Simulation.Rides) ----
+        public int Trip;
+        public int TripTick;
+        public int TripStuck;
+        public int TripRetries;
+        public int TripReverseUntil;
+        /// <summary>Último tic con alguien dentro: abandonado lejos, al rato vuelve a su sitio.</summary>
+        public int UsedTick;
+        /// <summary>Quién viajará en cada asiento, o -1.</summary>
+        public readonly int[] Booked;
+
+        public Vehicle(int id, int side, double x, double y, double heading, VehicleModel model = null)
         {
+            Model = model ?? VehicleModel.Truck;
+            Seats = new int[Model.Seats];
+            Booked = new int[Model.Seats];
             Id = id;
             Side = side;
             HomeX = X = x;
             HomeY = Y = y;
-            Heading = heading;
-            for (int i = 0; i < SeatCount; i++) Seats[i] = -1;
+            HomeHeading = Heading = heading;
+            for (int i = 0; i < Seats.Length; i++) Seats[i] = Booked[i] = -1;
         }
 
         public double ForwardX { get { return Math.Cos(Heading); } }
@@ -83,32 +96,44 @@ namespace Frente.Core
             double fx = ForwardX;
             double fy = ForwardY;
             // Izquierda: el giro de 90 grados hacia +rumbo.
-            x = X + fx * SeatAlong[seat] - fy * SeatAcross[seat];
-            y = Y + fy * SeatAlong[seat] + fx * SeatAcross[seat];
+            x = X + fx * Model.SeatAlong[seat] - fy * Model.SeatAcross[seat];
+            y = Y + fy * Model.SeatAlong[seat] + fx * Model.SeatAcross[seat];
         }
 
         /// <summary>Distancia de un punto a la caja del camión (0 dentro).</summary>
         public double DistanceTo(double x, double y)
         {
-            double dx = x - X;
-            double dy = y - Y;
-            double along = dx * ForwardX + dy * ForwardY;
-            double across = -dx * ForwardY + dy * ForwardX;
-            double ox = Math.Max(0.0, Math.Abs(along) - Length / 2.0);
-            double oy = Math.Max(0.0, Math.Abs(across) - Width / 2.0);
+            return DistanceTo(X, Y, Heading, x, y);
+        }
+
+        /// <summary>Lo mismo si la caja estuviera en esa pose.</summary>
+        public double DistanceTo(double atX, double atY, double heading, double x, double y)
+        {
+            double fx = Math.Cos(heading), fy = Math.Sin(heading);
+            double dx = x - atX;
+            double dy = y - atY;
+            double along = dx * fx + dy * fy;
+            double across = -dx * fy + dy * fx;
+            double ox = Math.Max(0.0, Math.Abs(along) - Model.Length / 2.0);
+            double oy = Math.Max(0.0, Math.Abs(across) - Model.Width / 2.0);
             return Math.Sqrt(ox * ox + oy * oy);
         }
 
         /// <summary>Si la caja en esa pose toca un muro, el borde del mapa o un cuerpo a menos de 'radius'.</summary>
         public static bool Blocked(World world, double x, double y, double heading)
         {
+            return Blocked(world, x, y, heading, VehicleModel.Truck);
+        }
+
+        public static bool Blocked(World world, double x, double y, double heading, VehicleModel model)
+        {
             double fx = Math.Cos(heading);
             double fy = Math.Sin(heading);
-            foreach (double a in HitAlong)
+            foreach (double a in model.HitAlong)
             {
                 double cx = x + fx * a;
                 double cy = y + fy * a;
-                if (world.Touches(cx, cy, HitRadius)) return true;
+                if (world.Touches(cx, cy, model.HitRadius)) return true;
             }
             return false;
         }
@@ -116,7 +141,8 @@ namespace Frente.Core
         /// <summary>Si un círculo de ese radio toca la caja en su pose actual.</summary>
         public bool Overlaps(double x, double y, double radius)
         {
-            return DistanceTo(x, y) < radius;
+            double dx = x - X, dy = y - Y, far = Model.Length + radius;
+            return dx * dx + dy * dy < far * far && DistanceTo(x, y) < radius;
         }
 
         public void Sync(StateCodec c)
@@ -127,6 +153,14 @@ namespace Frente.Core
             Speed = c.Real(Speed);
             Steer = c.Real(Steer);
             c.Wholes(Seats);
+            if (c.FormatVersion < 22) return;
+            Trip = c.Whole(Trip);
+            TripTick = c.Whole(TripTick);
+            TripStuck = c.Whole(TripStuck);
+            TripRetries = c.Whole(TripRetries);
+            TripReverseUntil = c.Whole(TripReverseUntil);
+            UsedTick = c.Whole(UsedTick);
+            c.Wholes(Booked);
         }
     }
 }

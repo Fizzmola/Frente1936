@@ -1,0 +1,23 @@
+# Aparcados junto a cada base. Generado por tools/medir/cochera.
+vehicle camion 34 240.4 71 0
+vehicle coche 41 243.4 73 0
+vehicle coche 26 236.4 63 0
+vehicle moto 46 244.4 71 0
+vehicle moto 22 232.4 51 0
+vehicle moto 50 245.4 67 0
+vehicle bici 26 231.4 48 0
+vehicle bici 45 240.4 54 0
+vehicle bici 54 247.4 67 0
+vehicle bici 19 229.4 46 0
+vehicle bici 49 241.4 58 0
+vehicle camion 1103 821.9 240 1
+vehicle coche 1099 815.9 233 1
+vehicle coche 1106 829.9 246 1
+vehicle moto 1112 817.9 39 1
+vehicle moto 1112 813.9 39 1
+vehicle moto 1115 820.9 27 1
+vehicle bici 1108 816.9 290 1
+vehicle bici 1116 813.9 275 1
+vehicle bici 1111 821.9 265 1
+vehicle bici 1101 827.9 222 1
+vehicle bici 1118 816.9 236 1

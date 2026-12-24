@@ -101,6 +101,7 @@ namespace UnityEngine
     {
         public Shader shader { get; set; }
         public Material(Material source) { }
+        public void SetShaderPassEnabled(string passName, bool enabled) { }
         public Material(Shader shader) { }
         public Color color { get; set; }
         public Texture mainTexture { get; set; }
@@ -159,6 +160,7 @@ namespace UnityEngine
         public void SetTangents(System.Collections.Generic.List<Vector4> v) { }
         public void SetUVs(int channel, System.Collections.Generic.List<Vector2> v) { }
         public void SetColors(System.Collections.Generic.List<Color32> v) { }
+        public void SetColors(System.Collections.Generic.List<Color> v) { }
         public void RecalculateTangents() { }
     }
     public struct CombineInstance
@@ -225,6 +227,13 @@ namespace UnityEngine
     public sealed class RenderTexture : Texture
     {
         public RenderTexture(int width, int height, int depth) { }
+        public RenderTexture(int width, int height, int depth, RenderTextureFormat format) { }
+        public bool useMipMap { get; set; }
+        public bool autoGenerateMips { get; set; }
+        public RenderBuffer colorBuffer { get { return default(RenderBuffer); } }
+        public RenderBuffer depthBuffer { get { return default(RenderBuffer); } }
+        public bool IsCreated() { return true; }
+        public void GenerateMips() { }
         public int antiAliasing { get; set; }
         public static RenderTexture active { get; set; }
         public static RenderTexture GetTemporary(int width, int height, int depth, RenderTextureFormat format) { return null; }
@@ -232,8 +241,11 @@ namespace UnityEngine
         public void Release() { }
     }
     [System.Flags] public enum DepthTextureMode { None = 0, Depth = 1, DepthNormals = 2 }
-    public enum RenderTextureFormat { DefaultHDR = 9, RGHalf = 13 }
-    public class MaterialPropertyBlock { public void SetVector(string name, Vector4 value) { } }
+    public struct RenderBuffer { }
+    public struct LOD { public LOD(float screenRelativeTransitionHeight, Renderer[] renderers) { } }
+    public sealed class LODGroup : Component { public void SetLODs(LOD[] lods) { } public void RecalculateBounds() { } }
+    public enum RenderTextureFormat { ARGB32 = 0, DefaultHDR = 9, RGHalf = 13 }
+    public class MaterialPropertyBlock { public void SetFloat(string name, float value) { } public void SetVector(string name, Vector4 value) { } }
     public struct Plane { }
     public static class GeometryUtility
     {
@@ -244,6 +256,7 @@ namespace UnityEngine
     {
         public static void DrawMeshInstanced(Mesh mesh, int submeshIndex, Material material, Matrix4x4[] matrices, int count, MaterialPropertyBlock properties, Rendering.ShadowCastingMode castShadows, bool receiveShadows, int layer, Camera camera) { }
         public static void Blit(Texture source, RenderTexture dest) { }
+        public static void ExecuteCommandBuffer(Rendering.CommandBuffer buffer) { }
         public static void Blit(Texture source, RenderTexture dest, Material mat) { }
         public static void Blit(Texture source, RenderTexture dest, Material mat, int pass) { }
     }
@@ -350,6 +363,7 @@ namespace UnityEngine
     }
     public static class SystemInfo
     {
+        public static int supportedRenderTargetCount { get { return 8; } }
         public static string graphicsDeviceName { get { return ""; } }
         public static string processorType { get { return ""; } }
     }
@@ -525,6 +539,7 @@ namespace UnityEngine
         public static float SmoothStep(float from, float to, float t) { return from; }
         public static float DeltaAngle(float a, float b) { return a; }
         public static float LerpAngle(float a, float b, float t) { return a; }
+        public static float Atan(float f) { return f; }
         public static float Atan2(float y, float x) { return y; }
         public static float Lerp(float a, float b, float t) { return a; }
         public static float InverseLerp(float a, float b, float v) { return a; }
@@ -814,6 +829,15 @@ namespace UnityEngine
 
 namespace UnityEngine.Rendering
 {
+    public struct RenderTargetIdentifier { public static implicit operator RenderTargetIdentifier(RenderBuffer b) { return default(RenderTargetIdentifier); } }
+    public sealed class CommandBuffer
+    {
+        public string name { get; set; }
+        public void SetRenderTarget(RenderTargetIdentifier[] colors, RenderTargetIdentifier depth) { }
+        public void ClearRenderTarget(bool clearDepth, bool clearColor, Color backgroundColor) { }
+        public void DrawMesh(Mesh mesh, Matrix4x4 matrix, Material material, int submeshIndex, int shaderPass, MaterialPropertyBlock properties) { }
+        public void Release() { }
+    }
     public enum ShadowCastingMode { Off = 0, On = 1, TwoSided = 2, ShadowsOnly = 3 }
     public enum IndexFormat { UInt16, UInt32 }
     public enum VertexAttribute { Position, Normal, Tangent, Color, TexCoord0, TexCoord1 }

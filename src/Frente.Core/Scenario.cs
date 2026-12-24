@@ -308,8 +308,14 @@ namespace Frente.Core
         public readonly List<int> BreakableStates = new List<int>();
         private static readonly string[] StateNames = { "intact", "damaged", "partial", "destroyed" };
         /// <summary>Camiones sin reflejar: posición, rumbo como las cámaras (0 hacia +y, 90 hacia +x) y bando.</summary>
+        /// <summary>Arroyos que se vadean, de arriba abajo: por punto, x, y, semiancho del agua, su cota (0, pegada al suelo), eje del cauce y semiancho de la grava.</summary>
+        public readonly List<double[]> Arroyos = new List<double[]>();
+        public const int ArroyoCampos = 7;
         public readonly List<double[]> Trucks = new List<double[]>();
         public const int MaxTrucks = 8;
+        /// <summary>Coches, motos, bicicletas y camiones puestos con 'vehicle': posición, rumbo, bando y clase.</summary>
+        public readonly List<double[]> Fleet = new List<double[]>();
+        public const int MaxFleet = 48;
         /// <summary>Puntos de desembarco sin reflejar: x, y y bando.</summary>
         public readonly List<double[]> Dropoffs = new List<double[]>();
         public const int MaxCameras = 8;
@@ -592,7 +598,7 @@ namespace Frente.Core
                 case "mueble": case "sector": case "camera": first = 3; break;
                 case "phasespawn": first = 4; break;
                 case "base": first = 3; step = 1; break;
-                case "water": case "wall": case "cover": case "dress": case "sandbags": case "dropoff": case "truck": case "breakable": case "mesa": case "house": return null;
+                case "arroyo": case "water": case "wall": case "cover": case "dress": case "sandbags": case "dropoff": case "truck": case "vehicle": case "breakable": case "mesa": case "house": return null;
                 default: return w;
             }
             string[] moved = (string[])w.Clone();
@@ -691,6 +697,15 @@ namespace Frente.Core
                 double most = Array.IndexOf(Mueble.Crops, w[1]) >= 0 ? 90 : 8;
                 if (At(w, 4) < 0.2 || At(w, 5) < 0.2 || At(w, 4) > most || At(w, 5) > most) return "medidas de mueble imposibles";
                 Muebles.Add(new Mueble(w[1], At(w, 2), At(w, 3), At(w, 4), At(w, 5), At(w, 6)));
+                return "";
+            }
+            if (order.Equals("arroyo"))
+            {
+                // Agua somera que se vadea: se dibuja, no estorba el paso. La que no se cruza es 'water'.
+                if (w.Length < 15 || (w.Length - 1) % ArroyoCampos != 0 || !Numbers(w, 1, w.Length - 1)) return "se esperaba: arroyo y, por punto, x y semiancho cota(0, pegada al suelo) x_del_eje y_del_eje semicauce";
+                double[] bed = new double[w.Length - 1];
+                for (int i = 0; i < bed.Length; i++) bed[i] = At(w, i + 1);
+                Arroyos.Add(bed);
                 return "";
             }
             if (order.Equals("arbol"))
@@ -891,6 +906,14 @@ namespace Frente.Core
                 if (!Numbers(w, 1, 4) || (At(w, 4) != 0 && At(w, 4) != 1)) return "se esperaba: truck x y rumbo bando";
                 if (Trucks.Count >= MaxTrucks) return "como mucho " + MaxTrucks + " camiones";
                 Trucks.Add(new double[] { At(w, 1), At(w, 2), At(w, 3), At(w, 4) });
+                return "";
+            }
+            if (order.Equals("vehicle"))
+            {
+                int kind = w.Length > 1 ? VehicleModel.Find(w[1]) : -1;
+                if (kind < 0 || !Numbers(w, 2, 4) || (At(w, 5) != 0 && At(w, 5) != 1)) return "se esperaba: vehicle camion|coche|moto|bici x y rumbo bando";
+                if (Fleet.Count >= MaxFleet) return "como mucho " + MaxFleet + " vehículos";
+                Fleet.Add(new double[] { At(w, 2), At(w, 3), At(w, 4), At(w, 5), kind });
                 return "";
             }
             if (order.Equals("dropoff"))
@@ -1341,7 +1364,7 @@ namespace Frente.Core
             }
             foreach (Vehicle v in world.Vehicles)
             {
-                if (Vehicle.Blocked(world, v.X, v.Y, v.Heading)) return "el camión en " + Plain(v.X) + " " + Plain(v.Y) + " toca un muro o se sale del mapa";
+                if (Vehicle.Blocked(world, v.X, v.Y, v.Heading, v.Model)) return v.Model.Name + " en " + Plain(v.X) + " " + Plain(v.Y) + " toca un muro o se sale del mapa";
             }
             for (int a = 0; a < world.Vehicles.Length; a++)
             {
@@ -1349,7 +1372,7 @@ namespace Frente.Core
                 {
                     Vehicle va = world.Vehicles[a];
                     Vehicle vb = world.Vehicles[b];
-                    if (va.DistanceTo(vb.X, vb.Y) < Vehicle.Length) return "dos camiones montados uno encima de otro";
+                    if (va.Model == VehicleModel.Truck && vb.Model == VehicleModel.Truck ? va.DistanceTo(vb.X, vb.Y) < Vehicle.Length : Math.Min(va.DistanceTo(vb.X, vb.Y), vb.DistanceTo(va.X, va.Y)) < Math.Min(va.Model.Width, vb.Model.Width) / 2.0 + 0.1) return va.Model != VehicleModel.Truck || vb.Model != VehicleModel.Truck ? "dos vehículos montados uno encima de otro en " + Plain(va.X) + " " + Plain(va.Y) : "dos camiones montados uno encima de otro";
                 }
             }
             Pathfinder roads = new Pathfinder(world, true);
@@ -1358,7 +1381,7 @@ namespace Frente.Core
                 if (!world.IsTruckFree(world.CellAt(d[0], d[1]))) return "el desembarco en " + Plain(d[0]) + " " + Plain(d[1]) + " no deja sitio a un camión";
                 foreach (Vehicle v in world.Vehicles)
                 {
-                    if (v.Side != (int)d[2]) continue;
+                    if (v.Side != (int)d[2] || v.Model != VehicleModel.Truck) continue;
                     if (roads.Find(world.CellAt(v.X, v.Y), world.CellAt(d[0], d[1]), v.Side == 0 ? 1 : -1).Length == 0) return "el camión en " + Plain(v.X) + " " + Plain(v.Y) + " no llega al desembarco " + Plain(d[0]) + " " + Plain(d[1]);
                 }
             }
@@ -1478,6 +1501,7 @@ namespace Frente.Core
             if (Terreno.Levels.Count > 0) world.SetLevels(Terreno.Levels);
             if (Terreno.Paving.Count > 0) world.Paving = Terreno.PavingGrid((int)Width, (int)Height);
             world.Plantas = Plantas.ToArray();
+            world.Arroyos = Arroyos.ToArray();
             world.Tapias = Tapias.ToArray();
             world.Muebles = Muebles.ToArray();
             world.Streets = Streets.ToArray();
@@ -1493,12 +1517,15 @@ namespace Frente.Core
             world.Barricades = barricades;
             world.Sandbags = sandbags;
             world.Breakables = breakables;
-            Vehicle[] trucks = new Vehicle[Trucks.Count * copies];
-            for (int t = 0; t < Trucks.Count; t++)
+            List<double[]> fleet = new List<double[]>(Trucks);
+            fleet.AddRange(Fleet);
+            Vehicle[] trucks = new Vehicle[fleet.Count * copies];
+            for (int t = 0; t < fleet.Count; t++)
             {
-                double[] k = Trucks[t];
-                trucks[t] = new Vehicle(t, (int)k[3], k[0], k[1], TruckHeading(k[2]));
-                if (Mirror) trucks[Trucks.Count + t] = new Vehicle(Trucks.Count + t, 1 - (int)k[3], Width - k[0], Height - k[1], TruckHeading(k[2] + 180.0));
+                double[] k = fleet[t];
+                VehicleModel model = VehicleModel.All[k.Length > 4 ? (int)k[4] : 0];
+                trucks[t] = new Vehicle(t, (int)k[3], k[0], k[1], TruckHeading(k[2]), model);
+                if (Mirror) trucks[fleet.Count + t] = new Vehicle(fleet.Count + t, 1 - (int)k[3], Width - k[0], Height - k[1], TruckHeading(k[2] + 180.0), model);
             }
             world.Vehicles = trucks;
             double[][] drops = new double[Dropoffs.Count * copies][];
@@ -1800,6 +1827,10 @@ namespace Frente.Core
             {
                 o.Append("truck ").Append(Plain(k[0])).Append(" ").Append(Plain(k[1])).Append(" ").Append(Plain(k[2])).Append(" ").Append(Plain(k[3])).Append("\n");
             }
+            foreach (double[] k in s.Fleet)
+            {
+                o.Append("vehicle ").Append(VehicleModel.All[(int)k[4]].Key).Append(" ").Append(Plain(k[0])).Append(" ").Append(Plain(k[1])).Append(" ").Append(Plain(k[2])).Append(" ").Append(Plain(k[3])).Append("\n");
+            }
             foreach (double[] k in s.Dropoffs)
             {
                 o.Append("dropoff ").Append(Plain(k[0])).Append(" ").Append(Plain(k[1])).Append(" ").Append(Plain(k[2])).Append("\n");
@@ -1857,6 +1888,11 @@ namespace Frente.Core
                 }
                 o.Append("mueble ").Append(m.Kind);
                 WritePoints(o, new[] { m.X, m.Y, m.Width, m.Depth, m.Turn });
+            }
+            foreach (double[] a in s.Arroyos)
+            {
+                o.Append("arroyo");
+                WritePoints(o, a);
             }
             foreach (double[] t in s.Trees)
             {

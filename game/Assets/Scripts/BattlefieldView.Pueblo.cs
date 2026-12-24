@@ -436,7 +436,9 @@ namespace Frente.Game
             obra.Suelo = (x, y) => Cota(world, x, y);
             PreparaVista(world);
             PreparaPlantas(world);
+            PreparaCauces(world);
             CampoCerca(world);
+            DibujaArroyos(world);
             world.Covered(1.0, 1.0);
             PreparaZonas(world, aren);
             foreach (Tapia t in world.Tapias) PuebloTapia(world, t);
@@ -515,7 +517,7 @@ namespace Frente.Game
                     VisteMuro(puebloMaterials[i], i);
                     if (i < 13 || i >= Losa) HondoMuro(puebloMaterials[i], i);
                 }
-            foreach (Material m in new[] { hojasInstancia, hierbaInstancia, troncoInstancia, campoMaterial })
+            foreach (Material m in new[] { hojasInstancia, hierbaInstancia, troncoInstancia, campoMaterial, retratoInstancia })
                 if (m != null) m.SetFloat("_Aren", arenTono);
             if (hojasInstancia != null) hojasInstancia.SetVector("_Granate", Ciruelos());
             if (skybox != null) skybox.SetFloat("_Aren", arenTono);
@@ -663,6 +665,8 @@ namespace Frente.Game
                     for (int x = Mathf.Max(0, (int)p.X0); x <= Mathf.Min(w - 1, (int)p.X1); x++)
                         if (p.Contains(x, y) && p.Contains(x + 1, y) && p.Contains(x, y + 1) && p.Contains(x + 1, y + 1)) indoors[y * w + x] = true;
             float[] centro = arenHoy ? Orilla(world.Paving, w, h) : null;
+            orillaCamino = centro;
+            orillaAncho = w;
             soportalesPlaza.Clear();
             foreach (Planta p in world.Plantas) if (p.Arcade && arenTono > 0f) soportalesPlaza.Add(p);
             for (int kind = 1; kind <= 3; kind++)
@@ -719,6 +723,8 @@ namespace Frente.Game
                         // Las plazas abiertas llevan un pavimento más claro.
                         if (!mayor) color = Color.Lerp(color, claro, Mathf.SmoothStep(0f, 1f, (far - 2.8f) / 2f));
                     }
+                    // Pista de campo: dos rodadas claras y pisadas y, entre ellas, hierba.
+                    if (kind == 2 && EnMediana(v.x, h - v.z)) color = new Color(color.r * 0.8f, color.g * 0.92f, color.b * 0.6f, color.a);
                     float clean = Mathf.Clamp01((f - 0.45f) / 0.5f + (Mathf.PerlinNoise(v.x * 0.9f, v.z * 0.9f) - 0.5f) * 0.9f);
                     // También el empedrado oscurece bajo los soportales de la plaza (en 1936 no hay otro suelo).
                     if (kind == 1) color.a = LuzSuelo(v.x, h - v.z);
@@ -754,6 +760,20 @@ namespace Frente.Game
                     }
             }
         }
+
+        private float[] orillaCamino;
+        private int orillaAncho;
+
+        /// <summary>El lomo de hierba entre las rodadas de una pista, solo en el monte de Sobrecastell.</summary>
+        private bool EnMediana(float x, float y)
+        {
+            if (orillaCamino == null || arenNorte <= 0f || y >= arenNorte - 2f && x < 1130f) return false;
+            int at = (int)y * orillaAncho + (int)x;
+            if (at < 0 || at >= orillaCamino.Length || FirmeEn(x, y) != 2) return false;
+            return orillaCamino[at] > 1.6f && orillaCamino[at] < 3.2f && Mathf.PerlinNoise(x * 0.17f, y * 0.17f + 50f) > 0.34f;
+        }
+
+        private int FirmeEn(float x, float y) { return session.Sim.World.Paving[(int)y * orillaAncho + (int)x]; }
 
         private static bool Covered(World world, int x, int y, int w, int h)
         {
@@ -850,7 +870,9 @@ namespace Frente.Game
                 for (int i = 1; i < v.Length; i += 2) v[i] += arenNorte;
                 n++;
                 // Lo que en el mapa grande cae dentro ya viene en su escenario.
-                if (p[0] != "camino" && v[0] > 0.0 && v[0] < w && v[1] > 0.0 && v[1] < h) continue;
+                bool dentro = p[0] != "camino" && v[0] > 0.0 && v[0] < w && v[1] > 0.0 && v[1] < h;
+                for (int i = 0; dentro && p[0] == "casa" && i < v.Length; i += 2) dentro = v[i] > 2.0 && v[i] < w - 2.0 && v[i + 1] > 2.0 && v[i + 1] < h - 2.0;
+                if (dentro) continue;
                 if (p[0] == "arbol")
                 {
                     Planta1(world, v, 5000 + n);
@@ -2768,6 +2790,9 @@ namespace Frente.Game
                     obra.Drum(3, c, 8, 0.28f, 0.22f, g, g + 1.6f, plain, false);
                     obra.Drum(3, c, 8, 0.36f, 0.12f, g + 1.6f, g + 1.95f, plain, true);
                     break;
+                case "boveda":
+                    Boveda(world, c, u, v, w);
+                    break;
                 case "roca":
                     Pena(m, c, u, v, w, d, g);
                     break;
@@ -2899,6 +2924,19 @@ namespace Frente.Game
             Color[] pixels = new Color[w * h];
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++) pixels[(h - 1 - y) * w + x] = ground[y / z * mw + x / z];
+            // El arroyo: grava clara y, dentro, el agua.
+            if (world.Arroyos.Length > 0)
+            {
+                PreparaCauces(world);
+                Color gravel = new Color(0.74f, 0.71f, 0.62f), water = new Color(0.27f, 0.47f, 0.58f);
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        float agua, wx = (x + 0.5f) / z, wy = (y + 0.5f) / z, d = AlCauce(wx, wy, out agua);
+                        if (d > 0f && agua > 0.8f || world.Paving != null && world.Paving[(int)wy * mw + (int)wx] != 0) continue;
+                        pixels[(h - 1 - y) * w + x] = agua < 0.8f ? water : gravel;
+                    }
+            }
             Color roof = new Color(0.55f, 0.33f, 0.24f), open = new Color(0.72f, 0.47f, 0.32f), low = new Color(0.36f, 0.31f, 0.24f);
             foreach (Obstacle o in world.Obstacles)
                 if (o.Points != null && !o.Open) PlanFill(pixels, w, h, z, o, o.Tall ? roof : low);
