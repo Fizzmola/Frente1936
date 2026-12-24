@@ -6,6 +6,7 @@ Empieza por el [resumen ejecutivo](00_RESUMEN_EJECUTIVO.md). Estado: **PROPUESTA
 
 | Archivo | Contenido |
 |---|---|
+| `second_search.json` | Segunda búsqueda: 68 proyectos y 601 modelos ([informe 26](26_SEGUNDA_BUSQUEDA.md)) |
 | `repositories.json` | Repositorios con commit, licencia, puntuación y decisión |
 | `assets.json` | Recursos artísticos, sonoros y de datos |
 | `reuse_candidates.json` | Candidatos numerados |
