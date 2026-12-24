@@ -516,6 +516,7 @@ namespace Frente.Game
                 galeriaMap = true;
                 flags = new GameObject[world.Sectors.Length][];
                 for (int i = 0; i < world.Sectors.Length; i++) Flagpole(i, world.Sectors[i]);
+                AplicaTiempo();
                 FinishBuild(world);
                 return;
             }
@@ -665,6 +666,7 @@ namespace Frente.Game
                     Static(bench, session.ToWorld(vega ? 111 : 128.8, vega ? 67 : 71.6), alongWall, benchSize, wood);
             }
             if (belchite) BelchitePatio();
+            AplicaTiempo();
             FinishBuild(world);
         }
 
@@ -755,8 +757,8 @@ namespace Frente.Game
         /// <summary>La distancia de dibujado decide también hasta dónde llega la bruma. Lo llama la cámara.</summary>
         public void ApplyDistance()
         {
-            RenderSettings.fogStartDistance = ViewDistance * 0.22f;
-            RenderSettings.fogEndDistance = ViewDistance;
+            RenderSettings.fogStartDistance = ViewDistance * 0.22f * bruma * (bruma < 0.3f ? 0.1f : 1f);
+            RenderSettings.fogEndDistance = ViewDistance * bruma;
             if (skybox != null)
             {
                 // El horizonte del cielo se iguala con la bruma, para que montes y campos se fundan.
@@ -2413,6 +2415,7 @@ namespace Frente.Game
             UpdateBarricades();
             UpdateSandbags();
             UpdateRallies();
+            UpdateTiempo(dt);
             UpdateBreakables();
             ShowAidCrates();
             ShowAmmoCrates();
@@ -2667,6 +2670,7 @@ namespace Frente.Game
             else if (e.Type == GameEvent.MortarFired) ShowMortarShot(e);
             else if (e.Type == GameEvent.BarricadeHit || e.Type == GameEvent.BarricadeBroken || e.Type == GameEvent.BarricadeRebuilt) BarricadeEvent(e);
             else if (e.Type == GameEvent.ArmorHit || e.Type == GameEvent.ArmorDestroyed) ArmorEvent(e);
+            else if (e.Type == GameEvent.SupportCalled) SupportEvent(e);
             else if (e.Type == GameEvent.SandbagsBuilt) SandbagEvent(e);
             else if (e.Type == GameEvent.StructureChanged || e.Type == GameEvent.StructureRepaired) BreakableEvent(e);
             else if (e.Type == GameEvent.Hit)

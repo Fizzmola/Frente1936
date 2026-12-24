@@ -92,6 +92,10 @@ namespace Frente.Core
         /// <summary>Montar un puesto de reaparición y cambiar de asiento: pulsaciones que se gastan en el mismo paso.</summary>
         public bool Rally;
         public bool SwitchSeat;
+        /// <summary>Apoyo que pide un oficial y dónde; 0 si ninguno. Se gasta en el mismo paso.</summary>
+        public int Call;
+        public double CallX;
+        public double CallY;
 
         public void Sync(StateCodec c)
         {
@@ -167,6 +171,7 @@ namespace Frente.Core
             Melee = false;
             Rally = false;
             SwitchSeat = false;
+            Call = 0;
         }
     }
 

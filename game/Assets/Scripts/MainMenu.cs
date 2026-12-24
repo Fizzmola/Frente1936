@@ -503,6 +503,9 @@ namespace Frente.Game
             step = Look.Stepper(new Rect(x2, y, col, h), "Refuerzos", Supplies[supply] + " %");
             if (step != 0) supply = Mathf.Clamp(supply + step, 0, Supplies.Length - 1);
             y += h + gap;
+            step = Look.Stepper(new Rect(x2, y, col, h), "Hora y tiempo", weather < 0 ? "El del mapa" : Simulation.WeatherNames[weather]);
+            if (step != 0) weather = Wrap(weather + 1 + step, Simulation.WeatherNames.Length + 1) - 1;
+            y += h + gap;
             Look.Fill(new Rect(x2, y, col, h), new Color(0.12f, 0.11f, 0.095f, 0.8f));
             Look.Text(new Rect(x2 + 14f, y, 140f, h), "Semilla", Look.Mid(Look.Body), Look.PaperDim);
             seed = GUI.TextField(new Rect(x2 + col * 0.45f, y + 4f, col * 0.55f - 110f, h - 8f), seed, 9, Look.Field);
@@ -573,6 +576,9 @@ namespace Frente.Game
             Look.Frame(r, new Color(0f, 0f, 0f, 0.6f), 2f);
         }
 
+        /// <summary>Hora y tiempo elegidos; -1, los del mapa.</summary>
+        private int weather = -1;
+
         private void Begin()
         {
             long value;
@@ -588,6 +594,7 @@ namespace Frente.Game
             c.Reinforcements0 = c.Reinforcements0 * Supplies[supply] / 100;
             c.Reinforcements1 = c.Reinforcements1 * Supplies[supply] / 100;
             if (minutes > 0) c.MaxMinutes = minutes;
+            if (weather >= 0) c.Weather = weather;
             c.Seed = value;
             c.Difficulty = difficulty;
             c.HumanSide = spectator ? -1 : side;

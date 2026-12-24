@@ -1229,6 +1229,7 @@ def main():
 
     escuadras = ["squadsize 8", "squad officer support rifle rifle rifle rifle medic assault", "squadvariant officer support rifle rifle rifle rifle engineer rifle",
                  "squadvariant officer support rifle rifle rifle rifle medic assault", "squadvariant officer support rifle rifle rifle rifle sniper rifle", "fieldkits"]
+    # Los apoyos del oficial, solo en 1936.
     abiertos = sum(bool(c["puerta"]) for c in casas)
     viejos = sum(bool(c["puerta"]) and not c["posterior"] for c in casas)
     for archivo, mapa, epoca in (("aren_real", "Arén real actual", False), ("aren_1936", "Arén 1936", True)):
@@ -1263,9 +1264,9 @@ def main():
         motor = {"": [], "_ofensiva": []}
         if epoca:
             fases.append(("Castillo", (230, 215), (185, 75)))
-            motor[""] = ["truck 116 406 90 0", "armored 104 430 90 0", "truck 1102 804 270 1", "armored 1070 882 270 1",
+            motor[""] = ["apoyos", "truck 116 406 90 0", "armored 104 430 90 0", "truck 1102 804 270 1", "armored 1070 882 270 1",
                          "dropoff 300 420 0", "dropoff 720 500 1", "dropoff 930 620 1"]
-            motor["_ofensiva"] = ["truck 1102 804 270 1", "armored 1070 882 270 1", "armored 900 712 90 0",
+            motor["_ofensiva"] = ["apoyos", "truck 1102 804 270 1", "armored 1070 882 270 1", "armored 900 712 90 0",
                                   "dropoff 930 620 1", "dropoff 720 500 1", "dropoff 460 440 1"]
             # Medido con partidas de bots: con 200 por bando ganaban siempre los nacionales.
             conquista[-2:] = ["force 0 32 265", "force 1 32 170"]

@@ -263,6 +263,12 @@ namespace Frente.Game
             shots = gameObject.AddComponent<AudioSource>();
             shots.playOnAwake = false;
             shots.spatialBlend = 0f;
+            rain = gameObject.AddComponent<AudioSource>();
+            rain.clip = Synth.Rain("Lluvia", 6f);
+            rain.loop = true;
+            rain.spatialBlend = 0f;
+            rain.volume = 0f;
+            bell = Synth.Bell("Campana", 330f);
             wind = gameObject.AddComponent<AudioSource>();
             wind.clip = Synth.Wind("Viento", 23f);
             wind.loop = true;
@@ -582,6 +588,29 @@ namespace Frente.Game
             voice.Play();
         }
 
+        private AudioSource rain;
+        private AudioClip bell;
+        private int tolls;
+        private float nextToll;
+        private Vector3 tower;
+
+        /// <summary>Al tomar la iglesia, su campana toca a rebato. Es ambientación inventada, no un hecho documentado.</summary>
+        private void RingChurch(GameEvent e)
+        {
+            if (e.A < 0 || e.A >= session.Sim.World.Sectors.Length || session.Sim.World.Sectors[e.A].Name != "Iglesia") return;
+            tolls = 9;
+            nextToll = Time.time + 1.2f;
+            tower = session.ToWorld(e.X, e.Y) + Vector3.up * 18f;
+        }
+
+        private void Toll()
+        {
+            if (tolls <= 0 || session.InMenu || Time.time < nextToll) return;
+            tolls--;
+            nextToll = Time.time + 1.15f;
+            if (bell != null) At(bell, tower, 1f, Bus.Actions, 3, tolls % 2 == 0 ? 1f : 1.19f);
+        }
+
         private void Own(AudioClip clip, float volume, Bus bus = Bus.Weapons)
         {
             Note(clip);
@@ -633,6 +662,7 @@ namespace Frente.Game
             if (e.Type == GameEvent.SectorChange || e.Type == GameEvent.PhaseChange || e.Type == GameEvent.Secured)
             {
                 Own(signal, 0.6f, Bus.Interface);
+                if (e.Type != GameEvent.PhaseChange) RingChurch(e);
                 return;
             }
             float scale = 1f;
@@ -959,6 +989,11 @@ namespace Frente.Game
                 indoors = session.Sim != null && !session.InMenu && rig.Mode != ViewMode.Free && RoofOver(rig.CameraPosition);
             }
             wind.volume = Mathf.MoveTowards(wind.volume, Prefs.Music * (session.InMenu ? 0.45f : indoors ? 0.1f : 0.32f), Time.unscaledDeltaTime * 0.6f);
+            bool wet = session.Sim != null && !session.InMenu && session.Sim.Config.Weather == 2;
+            if (wet && !rain.isPlaying) rain.Play();
+            rain.volume = Mathf.MoveTowards(rain.volume, !wet ? 0f : Prefs.Effects * (indoors ? 0.22f : 0.6f), Time.unscaledDeltaTime * 0.8f);
+            if (rain.isPlaying && !wet && rain.volume <= 0f) rain.Stop();
+            Toll();
             WriteTrace();
             float now = session.Sim == null ? 0f : session.Sim.Tick + session.Blend;
             for (int i = later.Count - 1; i >= 0; i--)

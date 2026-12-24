@@ -273,6 +273,10 @@ namespace Frente.Core
         public bool Charge = true;
         /// <summary>Los refuerzos entran por el sector propio más cercano al frente que esté tranquilo, no por la base.</summary>
         public bool ForwardSpawn;
+        /// <summary>Hora y tiempo: índice de <see cref="Simulation.WeatherNames"/>. Cambia lo lejos que ven los bots.</summary>
+        public int Weather;
+        /// <summary>Los oficiales pueden pedir mortero, humo, avión y bengalas.</summary>
+        public bool Calls;
         public readonly List<int[]> SquadVariants = new List<int[]>();
 
         public int[] SquadComposition(int squad)

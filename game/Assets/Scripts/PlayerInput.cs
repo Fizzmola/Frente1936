@@ -29,6 +29,8 @@ namespace Frente.Game
         private Vector2 travel;
         private float crouchPressed = -1f;
         private bool rallyLatched, seatLatched;
+        private int callLatched;
+        private double callX, callY;
 
         public void Setup(GameSession owner, CameraRig cameraRig)
         {
@@ -305,6 +307,7 @@ namespace Frente.Game
                 if (why.Length > 0) GetComponent<Hud>().Tell("Puesto: " + why, Look.PaperDim);
                 else rallyLatched = true;
             }
+            if (me != null && !riding && session.Sim.CallsEnabled && Simulation.CanCall(me)) Calls(me);
             if (riding && session.Sim.ArmorOf(me) != null && Keys.Down(Act.Jump)) seatLatched = true;
             if (Keys.Down(Act.Grenade)) throwLatched = true;
             if (Keys.Down(Act.Use)) useLatched = true;
@@ -455,6 +458,39 @@ namespace Frente.Game
         }
 
         /// <summary>Sector en disputa más cercano a donde se mira, en un cono de 25 grados.</summary>
+        private void Calls(Soldier me)
+        {
+            Hud hud = GetComponent<Hud>();
+            if (Keys.Down(Act.CallPick)) hud.CallChosen = hud.CallChosen % 4 + 1;
+            if (!Keys.Down(Act.CallGo)) return;
+            double x, y;
+            LookedGround(me, out x, out y);
+            string why = session.Sim.CallProblem(me, hud.CallChosen, x, y);
+            if (why.Length > 0) { hud.Tell(Simulation.CallNames[hud.CallChosen] + ": " + why, Look.PaperDim); return; }
+            callLatched = hud.CallChosen;
+            callX = x;
+            callY = y;
+        }
+
+        /// <summary>Punto del suelo al que mira la cámara, o el muro que lo tapa; como mucho, al alcance de los apoyos.</summary>
+        private void LookedGround(Soldier me, out double x, out double y)
+        {
+            Vector3 eye = rig.CameraPosition, dir = Quaternion.Euler(rig.Pitch, rig.Yaw, 0f) * Vector3.forward;
+            World world = session.Sim.World;
+            float reach = (float)Simulation.CallRange - 6f, last = 2f;
+            for (float d = 2f; d <= reach; d += 1.5f)
+            {
+                Vector3 p = eye + dir * d;
+                double px = p.x, py = world.Height - p.z;
+                if (px < 0.0 || py < 0.0 || px > world.Width || py > world.Height) break;
+                last = d;
+                if (p.y < session.ToWorld(px, py).y || (p.y < session.ToWorld(px, py).y + 6f && !world.LineOfSight(me.X, me.Y, px, py))) break;
+            }
+            Vector3 at = eye + dir * last;
+            x = at.x;
+            y = world.Height - at.z;
+        }
+
         private int LookedSector()
         {
             Vector3 from = session.PositionOf(session.Seat.SoldierId);
@@ -631,8 +667,12 @@ namespace Frente.Game
                 && (fire || (captured && mine.Weapon.Automatic() && !SemiAuto && Input.GetMouseButton(0)));
             intent.Deploy = mountNow && !riding;
             intent.Rally = rallyLatched && !Busy;
+            intent.Call = Busy ? 0 : callLatched;
+            intent.CallX = callX;
+            intent.CallY = callY;
             intent.SwitchSeat = seatLatched && riding && !Busy;
             rallyLatched = seatLatched = false;
+            callLatched = 0;
             if (session.Sim.Gunning(mine) && !Busy)
             {
                 intent.Fire = captured && Input.GetMouseButton(0);

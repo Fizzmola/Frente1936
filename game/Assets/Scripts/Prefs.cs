@@ -19,7 +19,9 @@ namespace Frente.Game
         // Combate cercano.
         Lean, Melee,
         // Puesto del Ingeniero.
-        Rally
+        Rally,
+        // Apoyos que pide el oficial.
+        CallPick, CallGo
     }
 
     /// <summary>
@@ -88,7 +90,8 @@ namespace Frente.Game
             "Cámara libre: subir", "Cámara libre: bajar", "Usar herramienta (alternativa)", "Lanzar granada", "Usar · subir o bajar del camión", "Mapa táctico", "Alternar arma", "Prismáticos (alternativa)",
             "Agacharse (mantener)", "Saltar o franquear", "Arma principal", "Pistola", "Equipo de clase 1", "Equipo de clase 2", "Modo de disparo", "Marcar · mantener: órdenes", "Marcador (mantener)", "Cámara del vehículo",
             "Orden: cubríos aquí", "Equipo de clase 3", "Montar o desmontar el arma",
-            "Asomarse (mantener, con Izquierda o Derecha)", "Culatazo"
+            "Asomarse (mantener, con Izquierda o Derecha)", "Culatazo",
+            "Montar un puesto de reaparición (Ingeniero)", "Apoyos del oficial: elegir", "Apoyos del oficial: pedir donde miras"
         };
 
         /// <summary>
@@ -102,7 +105,8 @@ namespace Frente.Game
             KeyCode.N, KeyCode.None, KeyCode.V, KeyCode.F, KeyCode.T, KeyCode.Y, KeyCode.H, KeyCode.I,
             KeyCode.E, KeyCode.Q, KeyCode.None, KeyCode.G, KeyCode.E, KeyCode.M, KeyCode.None, KeyCode.None,
             KeyCode.LeftControl, KeyCode.Space, KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.Alpha4, KeyCode.B, KeyCode.Q, KeyCode.Tab, KeyCode.C,
-            KeyCode.U, KeyCode.Alpha5, KeyCode.X, KeyCode.LeftAlt, KeyCode.J, KeyCode.K
+            KeyCode.U, KeyCode.Alpha5, KeyCode.X, KeyCode.LeftAlt, KeyCode.J, KeyCode.K,
+            KeyCode.L, KeyCode.O
         };
 
         /// <summary>Esquema anterior (hasta la revisión 3). Una tecla guardada igual que esta no la eligió el jugador.</summary>

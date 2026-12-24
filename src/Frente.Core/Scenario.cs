@@ -843,6 +843,14 @@ namespace Frente.Core
             if (order.Equals("weapon")) return ReadWeapon(w);
             if (order.Equals("firemode")) return ReadFireMode(w);
             if (order.Equals("relevos") && w.Length == 1) { Config.ForwardSpawn = true; return ""; }
+            if (order.Equals("apoyos") && w.Length == 1) { Config.Calls = true; return ""; }
+            if (order.Equals("tiempo"))
+            {
+                double kind = w.Length == 2 ? At(w, 1) : double.NaN;
+                if (double.IsNaN(kind) || kind < 0 || kind >= Simulation.WeatherNames.Length) return "se esperaba: tiempo 0-" + (Simulation.WeatherNames.Length - 1);
+                Config.Weather = (int)kind;
+                return "";
+            }
             if (order.Equals("fieldkits") && w.Length == 1) { Config.FieldKits = true; return ""; }
             if (order.Equals("pistols") && w.Length == 1)
             {
@@ -1743,6 +1751,8 @@ namespace Frente.Core
             if (c.SquadSize != 6) o.Append("squadsize ").Append(c.SquadSize).Append("\n");
             if (c.FieldKits) o.Append("fieldkits\n");
             if (c.ForwardSpawn) o.Append("relevos\n");
+            if (c.Calls) o.Append("apoyos\n");
+            if (c.Weather > 0) o.Append("tiempo ").Append(c.Weather).Append("\n");
             foreach (int[] variant in c.SquadVariants)
             {
                 o.Append("squadvariant");

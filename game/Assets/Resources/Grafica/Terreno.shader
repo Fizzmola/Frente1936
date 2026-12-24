@@ -24,6 +24,7 @@ Shader "Frente1936/Terreno"
         #include "Luz.cginc"
         sampler2D _MainTex, _PastoN, _Tierra, _TierraN, _Roca, _RocaN, _Lejos, _Ruido;
         half _Aren, _Detalle;
+        half _Mojado;
         struct Input
         {
             float4 color : COLOR;
@@ -106,7 +107,7 @@ Shader "Frente1936/Terreno"
             color *= (0.5 + i.color.a * 0.85) * (0.8 + medio * 0.28 + chico * 0.14) * (0.8 + 0.4 * tex2D(_Ruido, p.yx / 310.0).g);
             half gris = dot(color, half3(0.3, 0.59, 0.11));
             half3 sobrio = lerp(color, half3(gris, gris, gris) * half3(1.04, 1.0, 0.9), 0.08) * lerp(half3(1.04, 1.0, 0.94), half3(0.88, 0.9, 0.9), grande);
-            color = lerp(color, sobrio, _Aren);
+            color = lerp(color, sobrio, _Aren) * (1.0 - 0.38 * _Mojado);
             o.Albedo = color;
             o.Normal = n;
             o.Specular = 0.93;

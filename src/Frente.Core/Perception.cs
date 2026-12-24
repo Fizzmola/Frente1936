@@ -28,6 +28,10 @@ namespace Frente.Core
         public const double CrouchNoise = 5.0;
         public const double ProneNoise = 3.0;
 
+        /// <summary>Parte del alcance normal a la que se ve con el tiempo que hace. Una bengala devuelve el alcance entero.</summary>
+        public double Sight = 1.0;
+        /// <summary>De donde salen el humo y las bengalas; sin ella no hay ni unas ni otras.</summary>
+        public Simulation Conditions;
         public bool Gradual = true;
         public bool Alerts = true;
         /// <summary>Avisos dados desde el último paso, para contarlos y que se oigan.</summary>
@@ -88,8 +92,10 @@ namespace Frente.Core
 
         private bool CanSee(Soldier observer, Soldier enemy, int tick)
         {
-            if (!Looks(observer, enemy.X, enemy.Y, ViewRange)) return false;
+            double range = Sight >= 1.0 || Conditions != null && Conditions.Lit(enemy.X, enemy.Y) ? ViewRange : ViewRange * Sight;
+            if (!Looks(observer, enemy.X, enemy.Y, range)) return false;
             if (!Simulation.Exposes(world, observer.EyeX, observer.EyeY, enemy, out _, out _)) return false;
+            if (Conditions != null && Conditions.Smoked(observer.X, observer.Y, enemy.X, enemy.Y)) return false;
             bool gaveAway = tick - enemy.LastShotTick < 40;
             if (enemy.Crouched && !gaveAway)
             {

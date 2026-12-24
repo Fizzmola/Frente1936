@@ -143,6 +143,7 @@ namespace Frente.Core
         private void SyncModern(StateCodec c)
         {
             foreach (RallyPost r in Rallies) r.Sync(c);
+            SyncCalls(c);
             int count = c.Whole(World.Vehicles.Length);
             for (int i = 0; i < count; i++) (i < World.Vehicles.Length ? World.Vehicles[i] : new Vehicle(i, 0, 0, 0, 0)).SyncArmor(c);
         }

@@ -174,6 +174,7 @@ namespace Frente.Game
                     ScenarioResult read = File.Exists(file) ? Scenario.Read(File.ReadAllText(file), name => File.ReadAllText(Path.Combine(Path.GetDirectoryName(file), name))) : null;
                     if (read == null || read.Scenario == null) { Debug.LogError("Pantallazos: no se pudo leer " + file); Application.Quit(1); enabled = false; return; }
                     Debug.Log("[CARGA] leer escenario ms: " + leer.ElapsedMilliseconds);
+                    foreach (string a in Environment.GetCommandLineArgs()) if (a.StartsWith("-tiempo=", StringComparison.Ordinal)) int.TryParse(a.Substring(8), out read.Scenario.Config.Weather);
                     session.StartBattle(read.Scenario, 0);
                     Debug.Log("[CARGA] total ms: " + leer.ElapsedMilliseconds);
                     step++;

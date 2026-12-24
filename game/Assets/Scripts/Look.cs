@@ -877,6 +877,39 @@ namespace Frente.Game
         }
 
         /// <summary>Viento: ruido muy grave que sube y baja, en bucle sin cortes.</summary>
+        /// <summary>Campana de bronce: parciales inarmónicos que se apagan cada uno a su paso.</summary>
+        public static AudioClip Bell(string label, float pitch)
+        {
+            float[] ratio = { 0.5f, 1f, 1.19f, 1.5f, 2f, 2.52f, 3.01f, 4.16f };
+            float[] level = { 0.35f, 0.5f, 0.3f, 0.2f, 0.42f, 0.16f, 0.12f, 0.09f };
+            float[] data = new float[(int)(4.5f * Rate)];
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = i / (float)Rate, sum = 0f;
+                for (int k = 0; k < ratio.Length; k++) sum += Mathf.Sin(t * pitch * ratio[k] * Mathf.PI * 2f) * level[k] * Mathf.Exp(-t * (0.55f + ratio[k] * 0.6f));
+                data[i] = sum * 0.42f * Mathf.Min(1f, t * 400f) * Mathf.Clamp01((4.5f - t) * 3f);
+            }
+            return Clip(label, data);
+        }
+
+        /// <summary>Lluvia en bucle: siseo ancho con gotas sueltas.</summary>
+        public static AudioClip Rain(string label, float seconds)
+        {
+            int n = (int)(seconds * Rate), seam = Rate / 2;
+            float[] raw = new float[n + seam];
+            System.Random random = new System.Random(8);
+            float low = 0f, drop = 0f;
+            for (int i = 0; i < raw.Length; i++)
+            {
+                float noise = (float)random.NextDouble() * 2f - 1f;
+                low += (noise - low) * 0.3f;
+                if (random.NextDouble() < 0.0016) drop = 0.5f + (float)random.NextDouble() * 0.5f;
+                drop *= 0.985f;
+                raw[i] = (noise - low) * 0.09f + low * 0.12f + noise * drop * 0.12f;
+            }
+            return Clip(label, Seamless(raw, n, seam));
+        }
+
         public static AudioClip Wind(string label, float seconds)
         {
             // Se genera un trozo de más y se funde sobre el principio: la última muestra enlaza con la primera. La

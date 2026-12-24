@@ -210,6 +210,7 @@ namespace Frente.Game
             }
             // La tecla de interfaz abre y cierra la tarjeta de controles; el modo de interfaz se elige en Opciones.
             if (Keys.Down(Act.Interface)) showControls = !showControls;
+            if (session.Sim != null) TeamVoices();
             if (session.Message != shownMessage)
             {
                 shownMessage = session.Message;
@@ -272,6 +273,7 @@ namespace Frente.Game
             bool enemyHit = (e.Type == GameEvent.Hit || e.Type == GameEvent.Death || e.Type == GameEvent.Headshot)
                 && me >= 0 && e.B == me && session.Sim.Soldiers[me].ControllerId == GameSession.PlayerId
                 && session.Sim.Soldiers[e.A].Side != session.Sim.Soldiers[me].Side;
+            TeamEvent(e, me);
             if (e.Type == GameEvent.Bandaged && e.B >= 0 && e.B == me)
             {
                 Tell("Has vendado a " + ClassName[session.Sim.Soldiers[e.A].Kind].ToLower(), Look.Good);
@@ -414,6 +416,7 @@ namespace Frente.Game
                 if (Prefs.Hud < 2 && !rig.ScopeActive && !rig.BinocularsActive) Markers();
                 if (diagnosis) Thoughts();
                 if (!waiting) Fighter();
+                if (Prefs.Hud < 2) DrawMerits();
                 if (Keys.Held(Act.Scoreboard) && !input.Busy && session.Seat != null) Scoreboard();
                 if (!waiting) ControlsHelp();
                 if (full && !input.MapOpen && !input.FireMapOpen) Map();
@@ -811,6 +814,7 @@ namespace Frente.Game
             }
             if (mine) TruckPrompt(sim, me, height - LeftStack + 110f, width);
             if (mine && onFoot && me.Alive && !input.Busy) SupportPrompt(sim, me);
+            if (mine && me.Alive && !input.Busy) CallsPanel(sim, me);
             if (mine && onFoot && patient == null && me.Alive && me.Health < 60.0 && me.Bandages <= 0)
             {
                 Rect none = new Rect(24f, height - LeftStack - 40f, 300f, 34f);
@@ -1119,6 +1123,7 @@ namespace Frente.Game
                 left.Add(new[] { Keys.Name(Act.FireMode), "Modo de disparo" });
                 left.Add(new[] { Keys.Name(Act.Melee), "Culatazo" });
                 if (me.Kind == Arsenal.Engineer) left.Add(new[] { Keys.Name(Act.Rally), "Montar un puesto de reaparición" });
+                if (session.Sim.CallsEnabled && Simulation.CanCall(me)) left.Add(new[] { Keys.Name(Act.CallPick) + " " + Keys.Name(Act.CallGo), "Apoyos: elegir y pedir donde miras" });
                 if (Simulation.CarriesHeavy(me)) left.Add(new[] { Keys.Name(Act.Mount), "Montar o desmontar el arma" });
                 right.Add(new[] { Keys.Name(Act.Primary) + (me.HasSidearm ? " " + Keys.Name(Act.Sidearm) : ""), me.HasSidearm ? "Arma principal · pistola" : "Arma principal" });
                 for (int t = 1; t <= 3; t++)
@@ -1786,7 +1791,7 @@ namespace Frente.Game
             {
                 Look.Fill(new Rect(box.x + 40f, y, 880f, 2f), Look.Accent);
                 y += 14f;
-                Look.Text(new Rect(box.x + 44f, y, 880f, 26f), "TU ACTUACIÓN", Look.Small, Look.Gold);
+                Look.Text(new Rect(box.x + 44f, y, 880f, 26f), "TU ACTUACIÓN · " + meritTotal + " PUNTOS", Look.Small, Look.Gold);
                 y += 30f;
                 float accuracy = t.Shots > 0 ? t.Hits * 100f / t.Shots : 0f;
                 string[] labels = { "Enemigos abatidos", "Caídas", "Disparos", "Precisión" };

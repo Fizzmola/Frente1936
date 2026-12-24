@@ -67,6 +67,8 @@ namespace Frente.Core
         /// <summary>Un puesto de reaparición del bando B, montado o deshecho por A.</summary>
         public const int RallyBuilt = 36;
         public const int RallyLost = 37;
+        /// <summary>El oficial A pide el apoyo B sobre ese punto.</summary>
+        public const int SupportCalled = 38;
 
         public readonly int Tick;
         public readonly int Type;
@@ -98,6 +100,7 @@ namespace Frente.Core
         public int RalliesBuilt;
         public int RalliesLost;
         public int RallySpawns;
+        public int Calls;
         /// <summary>Aciertos a través de la madera de una barricada.</summary>
         public int WoodHits;
         public int Deaths;
@@ -224,6 +227,8 @@ namespace Frente.Core
         public int Winner = -1;
         public string EndReason = "";
 
+        /// <summary>Los ajustes con los que empezó la partida.</summary>
+        public readonly MatchConfig Config;
         private readonly Rng rng;
         private readonly Rule[] rules;
         private readonly Perception perception;
@@ -247,6 +252,7 @@ namespace Frente.Core
         public Simulation(World world, MatchConfig config, Rule[] rules)
         {
             World = world;
+            Config = config;
             this.rules = rules;
             difficulty = config.Difficulty;
             humanSide = config.HumanSide;
@@ -258,6 +264,8 @@ namespace Frente.Core
             perception = new Perception(world, rng);
             perception.Gradual = config.GradualSight;
             perception.Alerts = config.AlertLevels;
+            perception.Conditions = this;
+            perception.Sight = WeatherSight[Math.Max(0, Math.Min(WeatherSight.Length - 1, config.Weather))];
             footsteps = config.Footsteps;
             BotRevival = config.BotRevival;
             brain = new BotBrain(world);
@@ -452,6 +460,12 @@ namespace Frente.Core
             s.Intent.HoldBreath = wanted.HoldBreath;
             s.Intent.Melee = s.Intent.Melee || wanted.Melee;
             s.Intent.Rally = s.Intent.Rally || wanted.Rally;
+            if (wanted.Call != 0)
+            {
+                s.Intent.Call = wanted.Call;
+                s.Intent.CallX = wanted.CallX;
+                s.Intent.CallY = wanted.CallY;
+            }
             s.Intent.SwitchSeat = s.Intent.SwitchSeat || wanted.SwitchSeat;
             s.Intent.Drive = wanted.Drive;
             s.Intent.Turn = wanted.Turn;
@@ -633,6 +647,7 @@ namespace Frente.Core
                 UpdateArmor();
             }
             UpdateRallies();
+            UpdateCalls();
             // El orden se alterna para que nadie actúe siempre primero.
             for (int i = 0; i < Soldiers.Length; i++)
             {
