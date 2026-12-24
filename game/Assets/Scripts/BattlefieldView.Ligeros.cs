@@ -263,19 +263,20 @@ namespace Frente.Game
             }
         }
 
-        private const int Pintura = 0, Negro = 1, Goma = 2, Cromo = 3, Cuero = 4, Capota = 5, AceroLigero = 6, Faro = 7, Tablero = 8;
+        private const int Pintura = 0, Negro = 1, Goma = 2, Cromo = 3, Cuero = 4, Capota = 5, AceroLigero = 6, Faro = 7, Tablero = 8, Madera = 9;
         private Material[,] ligeroMateriales;
 
         private Material MaterialLigero(int cual, int bando)
         {
-            if (ligeroMateriales == null) ligeroMateriales = new Material[9, 2];
+            if (ligeroMateriales == null) ligeroMateriales = new Material[10, 2];
             if (ligeroMateriales[cual, bando] != null) return ligeroMateriales[cual, bando];
             Color[] c =
             {
                 bando == 0 ? new Color(0.21f, 0.25f, 0.18f) : new Color(0.33f, 0.31f, 0.25f), new Color(0.05f, 0.05f, 0.055f), new Color(0.075f, 0.072f, 0.07f), new Color(0.62f, 0.61f, 0.58f),
-                new Color(0.26f, 0.15f, 0.085f), new Color(0.36f, 0.33f, 0.25f), new Color(0.2f, 0.19f, 0.18f), new Color(0.9f, 0.88f, 0.76f), new Color(0.3f, 0.19f, 0.1f)
+                new Color(0.26f, 0.15f, 0.085f), new Color(0.36f, 0.33f, 0.25f), new Color(0.2f, 0.19f, 0.18f), new Color(0.9f, 0.88f, 0.76f), new Color(0.3f, 0.19f, 0.1f),
+                new Color(0.36f, 0.27f, 0.17f)
             };
-            float[] brillo = { 0.5f, 0.55f, 0.12f, 0.72f, 0.38f, 0.05f, 0.35f, 0.85f, 0.4f }, metal = { 0.05f, 0.1f, 0f, 0.75f, 0f, 0f, 0.5f, 0f, 0f };
+            float[] brillo = { 0.5f, 0.55f, 0.12f, 0.72f, 0.38f, 0.05f, 0.35f, 0.85f, 0.4f, 0.08f }, metal = { 0.05f, 0.1f, 0f, 0.75f, 0f, 0f, 0.5f, 0f, 0f, 0f };
             Material m = new Material(Base()) { color = c[cual], enableInstancing = true };
             m.SetFloat("_Glossiness", brillo[cual]);
             m.SetFloat("_Metallic", metal[cual]);
@@ -311,12 +312,13 @@ namespace Frente.Game
 
         private TruckFigure BuildLigero(Vehicle v)
         {
-            TruckFigure t = new TruckFigure { Clase = v.Model, WheelR = v.Model == VehicleModel.Car ? 0.36f : v.Model == VehicleModel.Motorcycle ? 0.33f : 0.34f };
+            TruckFigure t = new TruckFigure { Clase = v.Model, WheelR = v.Model == VehicleModel.Truck ? CamionRueda : v.Model == VehicleModel.Car ? 0.36f : v.Model == VehicleModel.Motorcycle ? 0.33f : 0.34f };
             GameObject go = new GameObject(v.Model.Key + " " + v.Id);
             go.transform.SetParent(root.transform, false);
             t.Root = go.transform;
             int b = v.Side & 1;
-            if (v.Model == VehicleModel.Car) Coche(t, b);
+            if (v.Model == VehicleModel.Truck) Camion(t, b, v.Id % 2 == 0);
+            else if (v.Model == VehicleModel.Car) Coche(t, b);
             else if (v.Model == VehicleModel.Motorcycle) Moto(t, b);
             else Bici(t, b);
             // Muy lejos no se ve: que no se dibuje.
@@ -733,8 +735,7 @@ namespace Frente.Game
         /// <summary>Dónde pone manos y pies: derecha e izquierda. El de atrás en la moto solo apoya los pies.</summary>
         private static bool Apoyos(TruckFigure t, int seat, Vector3[] p)
         {
-            if (t.Clase == VehicleModel.Truck) return false;
-            if (t.Clase == VehicleModel.Car)
+            if (t.Clase == VehicleModel.Car || t.Clase == VehicleModel.Truck)
             {
                 if (seat != 0) return false;
                 p[0] = t.Volante.TransformPoint(P(0.17f, 0.05f, -0.02f));

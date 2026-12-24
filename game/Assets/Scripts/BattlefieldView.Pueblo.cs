@@ -2608,7 +2608,7 @@ namespace Frente.Game
                     {
                         Vector2 m = Vector2.Lerp(q, r, (j + 0.5f) / caps);
                         float jig = Propio(m.x, m.y), g0 = Mathf.Lerp(gq, gr, (j + 0.5f) / caps) + h;
-                        obra.Box(3, obra.P(m.x, m.y, 0f), new Vector3(u.x, 0f, -u.y), new Vector3(-u.y, 0f, -u.x), run / caps * (0.9f + 0.08f * jig), (float)Tapia.Thickness + 0.06f + 0.08f * jig, g0 - 0.03f, g0 + 0.05f + 0.09f * jig, Shade(tone, 0.82f + 0.3f * Propio(m.y, m.x)));
+                        LosaTendida(obra.P(m.x, m.y, g0), new Vector3(u.x, (gr - gq) / run, -u.y) * (run / caps * (0.47f + 0.025f * jig)), new Vector3(-u.y, 0f, -u.x) * ((float)Tapia.Thickness * 0.5f + 0.03f + 0.04f * jig), 0.05f + 0.05f * jig, Shade(tone, 0.82f + 0.3f * Propio(m.y, m.x)));
                     }
                     obra.Fino = false;
                     foreach (float e in new[] { -1f, 1f })
@@ -2619,6 +2619,18 @@ namespace Frente.Game
                         obra.Quad(1, obra.P(c.x - n.x, c.y - n.y, g - 0.7f), obra.P(c.x + n.x, c.y + n.y, g - 0.7f), obra.P(c.x + n.x, c.y + n.y, g + h), obra.P(c.x - n.x, c.y - n.y, g + h), new Vector3(u.x, 0f, -u.y) * e, tone);
                     }
                 }
+            }
+        }
+
+        /// <summary>Losa de remate tendida según la cuesta del muro: medio largo, medio ancho y grueso.</summary>
+        private void LosaTendida(Vector3 at, Vector3 largo, Vector3 ancho, float grueso, Color color)
+        {
+            Vector3 alto = Vector3.up * grueso, pie = Vector3.up * -0.03f, plano = new Vector3(largo.x, 0f, largo.z);
+            obra.Quad(3, at - largo - ancho + alto, at + largo - ancho + alto, at + largo + ancho + alto, at - largo + ancho + alto, Vector3.up, color);
+            foreach (float s in new[] { -1f, 1f })
+            {
+                obra.Quad(3, at - largo + ancho * s + pie, at + largo + ancho * s + pie, at + largo + ancho * s + alto, at - largo + ancho * s + alto, ancho * s, color);
+                obra.Quad(3, at + largo * s - ancho + pie, at + largo * s + ancho + pie, at + largo * s + ancho + alto, at + largo * s - ancho + alto, plano * s, color);
             }
         }
 

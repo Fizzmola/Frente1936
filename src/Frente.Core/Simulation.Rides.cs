@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 
 namespace Frente.Core
 {
@@ -34,6 +35,26 @@ namespace Frente.Core
             // La moto y la bicicleta comparten el suyo: caben por los mismos callejones.
             int k = model == VehicleModel.Truck ? 0 : model == VehicleModel.Car ? 1 : 2;
             return roadFields[k] ?? (roadFields[k] = new RoadField(World, k == 2 ? VehicleModel.Motorcycle : model));
+        }
+
+        /// <summary>
+        /// Calcula de antemano las carreteras hasta cada sector, una hebra por clase, para que no se note en mitad de la partida.
+        /// No cambia nada del estado: sin llamarlo, se calculan cuando hagan falta.
+        /// </summary>
+        public void WarmRoads()
+        {
+            VehicleModel[] classes = { VehicleModel.Truck, VehicleModel.Car, VehicleModel.Motorcycle };
+            Thread[] work = new Thread[classes.Length];
+            for (int i = 0; i < classes.Length; i++)
+            {
+                VehicleModel model = classes[i];
+                bool used = false;
+                foreach (Vehicle v in World.Vehicles) used |= FreeTrips(v) && (v.Model == model || i == 2 && v.Model == VehicleModel.Bicycle);
+                if (!used) continue;
+                work[i] = new Thread(() => { foreach (Sector s in World.Sectors) RoadsFor(model).To(s.X, s.Y); });
+                work[i].Start();
+            }
+            foreach (Thread t in work) if (t != null) t.Join();
         }
 
         private bool FreeTrips(Vehicle v)

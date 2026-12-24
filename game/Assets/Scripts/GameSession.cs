@@ -286,6 +286,7 @@ namespace Frente.Game
         private void Show(Simulation sim, int side)
         {
             Sim = sim;
+            sim.WarmRoads();
             Previous = new Vector3[Sim.Soldiers.Length];
             RememberPositions();
             if (!InMenu) Prefs.Relax(false);

@@ -107,11 +107,12 @@ Shader "Frente1936/Terreno"
             n.xy += (tex2D(_TierraN, p.yx / 23.0).rg * 2.0 - 1.0) * (1.0 - cerca) * 0.75;
             if (hayRoca > 0.0)
             {
-                if (lejana < 1.0) n.xy += (tex2Dgrad(_RocaN, ladera / 5.5, lx / 5.5, ly / 5.5).rg * 2.0 - 1.0) * peso.z * 1.5 * (1.0 - lejana);
-                if (lejana > 0.0) n.xy += (tex2Dgrad(_RocaN, vuelta2, vx, vy).rg * 2.0 - 1.0) * peso.z * 1.3 * lejana;
+                if (lejana < 1.0) n.xy += (tex2Dgrad(_RocaN, ladera / 5.5, lx / 5.5, ly / 5.5).rg * 2.0 - 1.0) * peso.z * 1.5 * (1.0 - lejana) * (1.0 - talud);
+                if (lejana < 1.0 && talud > 0.0) n.xy += (tex2Dgrad(_RocaN, pared / 5.5, wx / 5.5, wy / 5.5).rg * 2.0 - 1.0) * peso.z * 1.5 * (1.0 - lejana) * talud;
+                if (lejana > 0.0) n.xy += (tex2Dgrad(_RocaN, vuelta2, vx, vy).rg * 2.0 - 1.0) * peso.z * 1.3 * lejana * (1.0 - talud);
             }
             // Al pie del soldado, chinas y terrones.
-            half palmo = saturate(1.0 - lejos / 16.0) * _Detalle;
+            half palmo = saturate(1.0 - lejos / 16.0) * _Detalle * (1.0 - talud);
             float2 menudo = p / 0.73, mx = ddx(menudo), my = ddy(menudo);
             if (palmo > 0.01)
             {

@@ -34,9 +34,9 @@ public static class Cochera
             {
                 VehicleModel m = VehicleModel.All[VehicleModel.Find(kind)];
                 RoadField f = sim.RoadsFor(m);
-                double best = 1e18, X = 0, Y = 0, H = 0;
-                for (double y = Math.Max(6, by - 70); y < Math.Min(w.Height - 6, by + 70); y += 1)
-                    for (double x = Math.Max(6, bx - 70); x < Math.Min(w.Width - 6, bx + 70); x += 1)
+                double best = 1e18, X = 0, Y = 0, H = 0, away = 0; bool clear = false;
+                for (double y = Math.Round(Math.Max(6, by - 70)); y < Math.Min(w.Height - 6, by + 70); y += 1)
+                    for (double x = Math.Round(Math.Max(6, bx - 70)); x < Math.Min(w.Width - 6, bx + 70); x += 1)
                     {
                         int cell = w.CellAt(x, y);
                         if (!f.Free(cell) || RoadField.Paved(w, x, y)) continue;
@@ -48,16 +48,21 @@ public static class Cochera
                         double d = Math.Sqrt((x - bx) * (x - bx) + (y - by) * (y - by));
                         int nextCell = cell; for (int k = 0; k < 6; k++) nextCell = f.Next(f.To(w.Sectors[0].X, w.Sectors[0].Y), nextCell);
                         double h = Math.Atan2((nextCell / w.Columns + .5) * 2 - y, (nextCell % w.Columns + .5) * 2 - x);
+                        h = Math.Round(h * 180 / Math.PI) * Math.PI / 180;
                         if (Vehicle.Blocked(w, x, y, h, m)) continue;
+                        // En un claro: bajo una copa ni se ve ni se encuentra.
+                        bool open = true;
+                        foreach (double[] t in r.Scenario.Trees) if (Math.Abs(t[0] - x) < 12 && Math.Abs(t[1] - y) < 12) open &= Math.Sqrt((t[0] - x) * (t[0] - x) + (t[1] - y) * (t[1] - y)) > t[2] + m.Length * 0.4;
                         bool apart = true;
                         foreach (double[] p in put) apart &= Math.Sqrt((p[0] - x) * (p[0] - x) + (p[1] - y) * (p[1] - y)) > p[2] / 2 + m.Length / 2 + 1.8;
                         if (!apart) continue;
-                        double score = d + slope * 60;
+                        double score = d + slope * 60 + (open ? 0 : 45) + Math.Max(0, d - 26) * 2;
                         // Cerca de la carretera, para no salir campo a través.
                         for (double q = 0; q < 6.28; q += 0.7) if (RoadField.Paved(w, x + Math.Cos(q) * 5, y + Math.Sin(q) * 5)) { score -= 12; break; }
-                        if (score < best) { best = score; X = x; Y = y; H = h; }
+                        if (score < best) { best = score; X = x; Y = y; H = h; clear = open; away = d; }
                     }
                 if (best > 1e17) { Console.Error.WriteLine("sin sitio: " + kind + " bando " + side); continue; }
+                Console.Error.WriteLine("@ " + kind + " bando " + side + " a " + (int)away + " m de la base, " + (clear ? "claro" : "BAJO ÁRBOL"));
                 put.Add(new[] { X, Y, m.Length });
                 double deg = Math.Atan2(Math.Cos(H), Math.Sin(H)) * 180 / Math.PI;
                 Console.WriteLine("vehicle " + kind + " " + X + " " + Y + " " + (int)Math.Round((deg + 360) % 360) + " " + side);
