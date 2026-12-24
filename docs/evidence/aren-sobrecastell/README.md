@@ -19,7 +19,19 @@ Vista hacia el bosque del mapa grande (`172,270`): de 31 a 47 FPS y de 10.600 a 
 ## Mapa `aren_sobrecastell`
 
 - 1130 × 1890 m, Conquista 32 contra 32, 30 minutos, siete sectores. El pueblo es el de `aren_real` corrido 1.000 m al sur (`desplaza`). Se genera con `tools/aren_norte.py`.
-- **Con fuente:** relieve (MDT25), plantas de 16 casas y caminos (OpenStreetMap). **Inventado:** nombres Eras, Barranco y Camino, alturas, fachadas, tapias, rocas y posición de cada árbol.
+- **Con fuente:** relieve (MDT25), contorno de las 16 hileras de casas y caminos (OpenStreetMap). **Inventado:** el reparto de cada hilera en casas, la plaza y las calles empedradas, la fuente, los huertos, los nombres Eras, Barranco y Camino, alturas, fachadas, tapias, rocas y posición de cada árbol.
+
+### Segunda pasada: Sobrecastell a pie de calle
+
+El usuario lo encontró «totalmente roto». Cambios:
+
+- Las 16 hileras son 63 casas (9 abiertas) con altura y tejado propios; plaza casi llana, calles, fuente, faroles, macetas y 9 huertos con tapia.
+- Las calles rehacen su perfil después de asentar las casas; dentro del pueblo el asfalto pasa a empedrado. Prados en vez de roca alrededor.
+- Árboles: tronco y ramas de una sola piel, cinco portes por especie, alturas distintas y 6.162 árboles (antes 4.318).
+- Balcones, dinteles y alféizares con cara inferior; esquinas con junta y mortero; cables que acaban en caja; gavillas atadas en lugar del doble cono naranja.
+- Desconchados: cada zona arranca en otro punto del ruido y pela más o menos.
+- Sombras (`Grafica/SombraSol.shader`, Alta y Ultra): nítidas al pie y más blandas cuanto más lejos cae la sombra. Baja y Media conservan el filtro de Unity.
+- 44 armas revisadas de perfil (derecha, izquierda y tres cuartos, modo `-perfil`): corregidos cargadores curvos, recortada, culata del subfusil compacto, bastidores de dos pistolas, tambor del revólver, visores y fusil de milicia.
 - Dos batallas solas de 10 minutos (semillas 7 y 21): 274 y 268 bajas, 4–3 las dos.
 
 ## FPS

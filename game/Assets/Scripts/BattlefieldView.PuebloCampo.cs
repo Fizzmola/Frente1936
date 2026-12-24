@@ -507,7 +507,7 @@ namespace Frente.Game
             {
                 // Sale del eje del tronco con un cuello grueso, se abre y se levanta hacia su masa de hoja.
                 Vector3 a = root[k], c = clump[k] + (clump[k] - a).normalized * (radius[k] * 0.25f), mid = Vector3.Lerp(a, c, 0.5f) + new Vector3(c.x - a.x, 0f, c.z - a.z) * 0.18f - Vector3.up * ((c - a).magnitude * 0.1f);
-                int parts = level == 0 ? 6 : 3;
+                int parts = level == 0 ? 5 : 3;
                 Vector3[] way = new Vector3[parts + 1];
                 float[] r = new float[parts + 1];
                 float r0 = thick * Mathf.Lerp(0.5f, 0.26f, Mathf.InverseLerp(trunk, summit, a.y));
@@ -515,14 +515,14 @@ namespace Frente.Game
                 {
                     float t = e / (float)parts;
                     way[e] = Vector3.Lerp(Vector3.Lerp(a, mid, t), Vector3.Lerp(mid, c, t), t);
-                    r[e] = r0 * (Mathf.Lerp(1f, 0.22f, t) + (e == 0 ? 0.55f : 0f));
+                    r[e] = r0 * (e == 0 ? 0.6f : Mathf.Lerp(1.12f, 0.22f, t));
                 }
-                Manguera(bark, way, r, level == 0 ? 6 : 4, 0f, 0f);
-                for (int e = 0; e < 3 && level == 0; e++)
+                Manguera(bark, way, r, level == 0 ? 5 : 3, 0f, 0f);
+                for (int e = 0; e < 2 && level == 0; e++)
                 {
-                    float t = 0.5f + 0.17f * e;
+                    float t = 0.74f + 0.16f * e;
                     Vector3 from = Vector3.Lerp(Vector3.Lerp(a, mid, t), Vector3.Lerp(mid, c, t), t), o = new Vector3(Next(dice, -1f, 1f), Next(dice, -0.1f, 1f), Next(dice, -1f, 1f)).normalized;
-                    Manguera(bark, new[] { from, from + o * (radius[k] * 0.4f) + Vector3.up * 0.03f, from + o * (radius[k] * 0.72f) + Vector3.up * 0.1f }, new[] { r0 * 0.38f, r0 * 0.24f, r0 * 0.08f }, 4, 0f, 0f);
+                    Manguera(bark, new[] { from, from + o * (radius[k] * 0.5f) + Vector3.up * 0.07f }, new[] { r0 * 0.38f, r0 * 0.1f }, 3, 0f, 0f);
                 }
             }
             wood = bark.Malla("Tronco");
@@ -555,7 +555,7 @@ namespace Frente.Game
                 for (int e = 0; e < sides; e++)
                 {
                     int a = n + k * (sides + 1) + e, b = a + sides + 1;
-                    foreach (int c in new[] { a, b, a + 1, a + 1, b, b + 1 }) p.T.Add(c);
+                    foreach (int c in new[] { a, a + 1, b, a + 1, b + 1, b }) p.T.Add(c);
                 }
         }
 
@@ -708,7 +708,7 @@ namespace Frente.Game
             Vector3 eye = cam.transform.position;
             horizonte.Mira(eye);
             GeometryUtility.CalculateFrustumPlanes(cam, mirada);
-            float near = Prefs.Vegetation <= 0 ? 16f : Prefs.Vegetation == 1 ? 26f : Prefs.Vegetation == 2 ? 38f : 55f, middle = near * 3.2f, reach = ViewDistance;
+            float near = Prefs.Vegetation <= 0 ? 16f : Prefs.Vegetation == 1 ? 24f : Prefs.Vegetation == 2 ? 28f : 55f, middle = near * (Prefs.Vegetation == 2 ? 3.4f : 3.2f), reach = ViewDistance;
             if (bloques == null) AgrupaBosque();
             foreach (Bloque b in bloques)
             {
@@ -785,8 +785,13 @@ namespace Frente.Game
             int level = slot % Niveles, kind = slot / Niveles;
             UnityEngine.Rendering.ShadowCastingMode shadow = level < 2 ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
             Graphics.DrawMeshInstanced(hojasMallas[kind, level], 0, hojasInstancia, t.M, t.N, null, shadow, true, 0, null);
-            if (troncoMallas[kind, level] != null) Graphics.DrawMeshInstanced(troncoMallas[kind, level], 0, troncoInstancia, t.M, t.N, null, shadow, true, 0, null);
+            int count = t.N;
             t.N = 0;
+            if (troncoMallas[kind, level] == null) return;
+            // De cerca, la sombra del tronco la da la malla intermedia: las ramitas quedan dentro de la sombra de la copa.
+            bool aparte = level == 0 && troncoMallas[kind, 1] != null;
+            Graphics.DrawMeshInstanced(troncoMallas[kind, level], 0, troncoInstancia, t.M, count, null, aparte ? UnityEngine.Rendering.ShadowCastingMode.Off : shadow, true, 0, null);
+            if (aparte) Graphics.DrawMeshInstanced(troncoMallas[kind, 1], 0, troncoInstancia, t.M, count, null, UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly, true, 0, null);
         }
 
         private const int PraderaCelda = 8;

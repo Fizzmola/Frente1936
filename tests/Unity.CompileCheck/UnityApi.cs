@@ -197,6 +197,8 @@ namespace UnityEngine
     public enum CameraClearFlags { Skybox = 1, SolidColor = 2 }
     public sealed class Camera : Behaviour
     {
+        public bool orthographic { get; set; }
+        public float orthographicSize { get; set; }
         public int cullingMask { get; set; }
         public float depth { get; set; }
         public static Camera[] allCameras { get { return new Camera[0]; } }
@@ -298,6 +300,7 @@ namespace UnityEngine
         public Color[] GetPixels() { return null; }
         public void ReadPixels(Rect source, int destX, int destY) { }
         public byte[] EncodeToPNG() { return null; }
+        public byte[] EncodeToJPG(int quality) { return null; }
         public void Apply() { }
         public void Apply(bool updateMipmaps) { }
     }
@@ -322,6 +325,16 @@ namespace UnityEngine
     public enum ShadowQuality { Disable, HardOnly, All }
     public enum ShadowResolution { Low, Medium, High, VeryHigh }
     public enum AnisotropicFiltering { Disable, Enable, ForceEnable }
+    namespace Rendering
+    {
+        public enum BuiltinShaderType { ScreenSpaceShadows = 5 }
+        public enum BuiltinShaderMode { Disabled, UseBuiltin, UseCustom }
+        public static class GraphicsSettings
+        {
+            public static void SetShaderMode(BuiltinShaderType type, BuiltinShaderMode mode) { }
+            public static void SetCustomShader(BuiltinShaderType type, Shader shader) { }
+        }
+    }
     public static class QualitySettings
     {
         public static int vSyncCount { get; set; }
@@ -351,6 +364,7 @@ namespace UnityEngine
         public static Vector3 up { get { return default(Vector3); } }
         public static Vector3 down { get { return default(Vector3); } }
         public static Vector3 right { get { return default(Vector3); } }
+        public static Vector3 left { get { return default(Vector3); } }
         public static Vector3 forward { get { return default(Vector3); } }
         public float sqrMagnitude { get { return 0f; } }
         public float magnitude { get { return 0f; } }
