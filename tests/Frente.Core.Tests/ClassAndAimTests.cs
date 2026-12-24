@@ -48,7 +48,7 @@ namespace Frente.Core.Tests
             Simulation sim = scenario.Start();
             int[] kinds = sim.Soldiers.Where(s => s.Side == 0).Select(s => s.Kind).Distinct().OrderBy(k => k).ToArray();
             Assert.Equal(Enumerable.Range(0, Arsenal.Classes.Length).ToArray(), kinds);
-            Assert.Equal(6, sim.Soldiers.Count(s => s.Side == 0 && s.Kind == 0));
+            Assert.Equal(5, sim.Soldiers.Count(s => s.Side == 0 && s.Kind == 0));
             Assert.NotEmpty(sim.World.Barricades);
         }
 

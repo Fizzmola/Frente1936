@@ -238,6 +238,15 @@ namespace Frente.Core
         /// <summary>Granadas que le quedan. La clase de asalto lleva dos por vida.</summary>
         public int Grenades;
         public int LastThrowTick = -1000;
+        /// <summary>Paso en que saldrá la granada cuyo gesto ha empezado, y a qué distancia; 0 si no hay ninguna.</summary>
+        public int ThrowAt;
+        public double ThrowReach;
+        /// <summary>Esprinta de verdad en este paso. Lo usan la vista, el sonido y las animaciones; no se guarda.</summary>
+        public bool Running;
+        /// <summary>Último paso esprintando: el arma tarda un poco en volver a la cara.</summary>
+        public int RanTick = -1000;
+        /// <summary>Fracción de tick que deben los disparos de una ráfaga, para que la cadencia media sea la del arma.</summary>
+        public double CadenceCarry;
         public double Suppression;
         /// <summary>De 0 a 1. Correr cansa; sin aliento no se puede correr. Igual para bots y humanos.</summary>
         public double Fatigue;
@@ -410,6 +419,13 @@ namespace Frente.Core
                 BurnFrom = c.Whole(BurnFrom);
             }
             if (c.FormatVersion >= 21) SurrenderUntil = c.Whole(SurrenderUntil);
+            if (c.FormatVersion >= 23)
+            {
+                ThrowAt = c.Whole(ThrowAt);
+                ThrowReach = c.Real(ThrowReach);
+                RanTick = c.Whole(RanTick);
+                CadenceCarry = c.Real(CadenceCarry);
+            }
             if (c.FormatVersion >= 19)
             {
                 Bandages = c.Whole(Bandages);
@@ -502,6 +518,8 @@ namespace Frente.Core
         /// <summary>Hasta cuándo no vuelve a salir a comprobar una posición, ni a cambiar de cobertura sin necesidad.</summary>
         public int CuriousAfter;
         public int CoverAfter;
+        /// <summary>Última vez que el arma pesada montada tuvo algo que hacer: sin blancos un rato, se recoge.</summary>
+        public int GunTick;
         /// <summary>Perdió la moral y se retira hasta recuperarla.</summary>
         public bool Shaken;
         /// <summary>Solo para medir: en su última decisión saltó bajo amenaza y si la otra mitad le cubría. No se guarda.</summary>
@@ -541,6 +559,7 @@ namespace Frente.Core
                 CuriousAfter = c.Whole(CuriousAfter);
                 CoverAfter = c.Whole(CoverAfter);
             }
+            if (c.FormatVersion >= 23) GunTick = c.Whole(GunTick);
         }
 
         public void Reset(int tick)
@@ -556,6 +575,7 @@ namespace Frente.Core
             CoverUntil = 0;
             CuriousAfter = 0;
             CoverAfter = 0;
+            GunTick = tick;
             ProgressTick = tick;
             ActionSince = tick;
             Shaken = false;

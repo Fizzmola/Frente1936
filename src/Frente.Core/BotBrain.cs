@@ -28,7 +28,7 @@ namespace Frente.Core
     }
 
     /// <summary>Decisión individual por utilidad. Escribe una intención y el motivo.</summary>
-    public sealed class BotBrain
+    public sealed partial class BotBrain
     {
         private readonly Pathfinder pathfinder;
 
@@ -155,6 +155,8 @@ namespace Frente.Core
             bool gathering = !squad.RallyReached || squad.Following || squad.Holding || late;
             double goalX = gathering ? squad.RallySlotX[me.Member] : squad.SlotX[me.Member];
             double goalY = gathering ? squad.RallySlotY[me.Member] : squad.SlotY[me.Member];
+            bool escort = squad.Heavy && EscortGoal(me, squad, world, ref goalX, ref goalY);
+            bool standoff = me.Kind == Arsenal.Heavy && Standoff(me, squad, world, ref goalX, ref goalY);
             // F03-029: con una amenaza conocida, su puesto en la formación pasa a ser el sitio protegido más cercano a
             // ese puesto. Antes iba al puesto al descubierto, se cubría a unos metros y volvía al puesto: ida y vuelta
             // cada pocos segundos (≈156 veces por partida en el Pueblo).
@@ -206,7 +208,7 @@ namespace Frente.Core
             if ((squad.SectorIndex >= 0 || squad.Following || squad.Holding) && goalDistance > arrival)
             {
                 double value = 0.55;
-                string why = squad.Holding ? "se cubre donde ordenó el jefe" : squad.Following ? "se reúne con su jefe" : squad.Regrouping ? "se repliega para reorganizarse" : gathering ? "va al punto de reunión" : "avanza hacia el sector";
+                string why = escort ? "cubre al especialista" : squad.Holding ? "se cubre donde ordenó el jefe" : squad.Following ? "se reúne con su jefe" : squad.Regrouping ? "se repliega para reorganizarse" : gathering ? "va al punto de reunión" : "avanza hacia el sector";
                 double squadDistance = Distance(squad.CenterX, squad.CenterY, goalX, goalY);
                 // Espera a los suyos, pero no para siempre: a los 20 s da otro salto.
                 int since = tick - mind.ActionSince;
@@ -337,6 +339,7 @@ namespace Frente.Core
             Intent intent = me.Intent;
             intent.Stop();
             intent.Crouch = false;
+            if (me.Kind == Arsenal.Heavy && HeavyWork(me, view, seen, threat, threatDistance, goalDistance, arrival, standoff)) return;
 
             if (best == BotAction.Hold && seen < 0 && !threatened && me.Suppression < 0.25
                 && me.CanBandage && me.ReloadUntil == 0)
@@ -607,6 +610,7 @@ namespace Frente.Core
             intent.Reload = seen < 0 && best != BotAction.Suppress && me.Rounds * 2 <= me.MagazineSize();
             intent.SwitchWeapon = WantsSwitch(me, seen, threat, threatDistance, tick);
             if (intent.SwitchWeapon) intent.Reload = false;
+            if (me.Slot == 0 && me.Primary.Flame && intent.Fire && FriendInFlame(me, view.Friends)) intent.Fire = false;
             Dodge(me, view);
             Separate(me, world, view.Friends);
         }
@@ -808,15 +812,18 @@ namespace Frente.Core
         private static bool WantsSwitch(Soldier me, int seen, int threat, double threatDistance, int tick)
         {
             if (!me.HasSidearm || me.Riding >= 0 || tick - me.SwitchTick < SwitchGapTicks) return false;
-            bool close = seen >= 0 && threatDistance <= SidearmRange;
+            bool heavy = me.Kind == Arsenal.Heavy;
+            bool close = seen >= 0 && threatDistance <= (heavy ? HeavySidearmRange : SidearmRange);
             if (me.Slot == 0)
             {
-                bool slow = me.Rounds == 0 || (me.ReloadUntil > 0 && me.ReloadUntil - tick > Simulation.TicksPerSecond);
+                // Un arma pesada sin montar no defiende a nadie, ni un lanzallamas a quien está fuera de su alcance.
+                bool slow = (heavy && (me.Primary.NeedsDeploy || threatDistance > me.Primary.Range)) || me.Rounds == 0 || (me.ReloadUntil > 0 && me.ReloadUntil - tick > Simulation.TicksPerSecond);
                 // Revisión 5: con el arma larga vacía y sin reserva, la pistola es lo único que queda.
                 return (me.PrimaryDry || (close && slow)) && me.OtherRounds > 0;
             }
             // No se vuelve a un arma larga sin cartuchos ni reserva.
             if (me.PrimaryDry) return false;
+            if (heavy && me.Primary.Flame && seen >= 0 && threatDistance < me.Primary.Range * 0.7 && me.OtherRounds > 0) return true;
             bool recent = threat >= 0 && tick - me.Knowledge.Tick[threat] < 3 * Simulation.TicksPerSecond && threatDistance <= SidearmRange * 1.6;
             return !recent || (me.Rounds == 0 && me.OtherRounds > 0);
         }

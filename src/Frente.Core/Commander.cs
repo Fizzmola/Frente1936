@@ -122,11 +122,18 @@ namespace Frente.Core
             bool assault = gathering || assaulting;
             int[] assigned = new int[world.Sectors.Length];
             bool[] placed = new bool[Squads.Length];
+            Squad support = null;
             for (int k = 0; k < Squads.Length; k++)
             {
                 Squad q = Squads[k];
                 // Las que siguen órdenes del jugador no entran en el reparto.
                 placed[k] = tick < q.PlayerUntil || (assault && !q.Garrison);
+                // Las armas pesadas no van por su cuenta: apoyan a otra escuadra, y eso se decide al final.
+                if (q.Heavy && !placed[k] && Squads.Length > 1)
+                {
+                    placed[k] = true;
+                    support = q;
+                }
                 if (placed[k]) continue;
                 bool attacking = q.SectorIndex >= 0 && world.Sectors[q.SectorIndex].Owner != Side;
                 if (attacking && !q.Regrouping && (q.LossesSinceOrder >= q.Members.Length || tick - q.OrderTick > 1600))
@@ -169,12 +176,37 @@ namespace Frente.Core
                         }
                     }
                 }
-                if (bestSquad < 0) return;
+                if (bestSquad < 0) break;
                 placed[bestSquad] = true;
                 assigned[bestSector]++;
                 Squad chosen = Squads[bestSquad];
                 if (bestSector != chosen.SectorIndex) chosen.Order(world, bestSector, tick, ThreatX(bestSector), ThreatY(bestSector));
             }
+            if (support != null && support.AliveCount > 0) Back(support, tick);
+        }
+
+        /// <summary>Lo que dura un encargo de las armas pesadas: montar, disparar un rato y recoger lleva su tiempo.</summary>
+        public const int BackTicks = 40 * Simulation.TicksPerSecond;
+
+        /// <summary>La escuadra de armas pesadas va donde va la escuadra más cercana, primero a los sectores por tomar.</summary>
+        private void Back(Squad q, int tick)
+        {
+            if (q.SectorIndex >= 0 && world.Sectors[q.SectorIndex].Active && tick - q.OrderTick < BackTicks) return;
+            int chosen = -1;
+            double best = 1e18;
+            foreach (Squad other in Squads)
+            {
+                if (other == q || other.AliveCount == 0 || other.SectorIndex < 0 || !world.Sectors[other.SectorIndex].Active) continue;
+                Sector s = world.Sectors[other.SectorIndex];
+                double dx = s.X - q.CenterX, dy = s.Y - q.CenterY;
+                double cost = Math.Sqrt(dx * dx + dy * dy) + (s.Owner == Side && KnownNear(s.X, s.Y, 60.0) == 0 ? 120.0 : 0.0)
+                    - (other.SectorIndex == q.SectorIndex ? 40.0 : 0.0);
+                if (cost >= best) continue;
+                best = cost;
+                chosen = other.SectorIndex;
+            }
+            if (chosen < 0 || chosen == q.SectorIndex) return;
+            q.Order(world, chosen, tick, ThreatX(chosen), ThreatY(chosen));
         }
 
         /// <summary>

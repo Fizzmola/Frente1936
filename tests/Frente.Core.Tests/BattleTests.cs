@@ -254,6 +254,8 @@ namespace Frente.Core.Tests
             for (int i = 0; i < 900; i++)
             {
                 run.MoveY = i / 100 % 2 == 0 ? 1.0 : -1.0;
+                run.LookX = 0.0;
+                run.LookY = run.MoveY;
                 sim.Submit(99, 0, run);
                 bool tired = runner.Winded;
                 sim.Step();
@@ -638,6 +640,12 @@ namespace Frente.Core.Tests
             return sim;
         }
 
+        /// <summary>Pide el lanzamiento y espera a que la granada salga de la mano.</summary>
+        private static void Wind(Simulation sim)
+        {
+            for (int i = 0; i <= Simulation.WindupTicks; i++) sim.Step();
+        }
+
         private static Intent Throw(double distance)
         {
             return new Intent { Throw = true, ThrowDistance = distance, LookX = 1.0, LookY = 0.0 };
@@ -651,7 +659,10 @@ namespace Frente.Core.Tests
             Soldier foe = sim.Soldiers[1];
             Assert.Equal(Grenade.PerLife, me.Grenades);
             Assert.True(sim.Submit(1, me.Id, Throw(12.0)));
+            // Primero el gesto: la granada sale unas décimas después.
             sim.Step();
+            Assert.Empty(sim.Grenades);
+            for (int i = 0; i < Simulation.WindupTicks; i++) sim.Step();
             Grenade g = Assert.Single(sim.Grenades);
             Assert.Equal(32.0, g.X, 6);
             Assert.Equal(80.0, g.Y, 6);
@@ -683,7 +694,7 @@ namespace Frente.Core.Tests
             foe.X = 36.5;
             Assert.False(sim.World.Collides(foe.X, foe.Y));
             sim.Submit(1, me.Id, Throw(12.0));
-            sim.Step();
+            Wind(sim);
             sim.Submit(1, me.Id, new Intent { LookX = 1.0 });
             while (sim.Grenades.Count > 0) sim.Step();
             Assert.True(foe.Alive);
@@ -709,11 +720,11 @@ namespace Frente.Core.Tests
             Simulation sim = Bomber();
             Soldier me = sim.Soldiers[0];
             sim.Submit(1, me.Id, Throw(20.0));
-            sim.Step();
+            Wind(sim);
             sim.Submit(1, me.Id, Throw(20.0));
             sim.Step();
             Assert.Single(sim.Grenades);
-            for (int i = 0; i < Grenade.CooldownTicks; i++)
+            for (int i = 0; i < Grenade.CooldownTicks + Simulation.WindupTicks; i++)
             {
                 sim.Submit(1, me.Id, Throw(25.0));
                 sim.Step();
@@ -739,7 +750,7 @@ namespace Frente.Core.Tests
             foe.Y = 66.0;
             Assert.False(sim.World.Collides(foe.X, foe.Y));
             sim.Submit(1, me.Id, Throw(10.0));
-            sim.Step();
+            Wind(sim);
             Grenade g = Assert.Single(sim.Grenades);
             Assert.True(g.X < 36.0, "la granada atraviesa el muro");
             // Me aparto de donde cae; el enemigo está al otro lado del muro.
@@ -768,7 +779,7 @@ namespace Frente.Core.Tests
             mate.X = 28.0;
             mate.Y = 80.0;
             sim.Submit(1, me.Id, Throw(8.0));
-            sim.Step();
+            Wind(sim);
             sim.Submit(1, me.Id, new Intent { LookX = 1.0 });
             while (sim.Grenades.Count > 0) sim.Step();
             Assert.False(mate.Alive);

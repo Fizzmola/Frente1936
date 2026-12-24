@@ -64,8 +64,8 @@ namespace Frente.Core
 
         /// <summary>Hay que pararse y montarla para disparar.</summary>
         public bool NeedsDeploy { get { return Mortar || Emplaced; } }
-        /// <summary>Solo la usa un jugador: la IA no sabe manejarla.</summary>
-        public bool PlayerOnly { get { return Mortar || Emplaced || Flame; } }
+        /// <summary>De la clase Armas pesadas: ningún otro bot sabe manejarla.</summary>
+        public bool Special { get { return Mortar || Emplaced || Flame; } }
 
         public Weapon(string name, int rounds, int reloadTicks, int intervalTicks, double spread, double damageMin, double damageMax, double range)
         {
@@ -77,6 +77,19 @@ namespace Frente.Core
             DamageMin = damageMin;
             DamageMax = damageMax;
             Range = range;
+        }
+
+        /// <summary>Si es la misma arma por su nombre, conserva su malla, cómo se usa y cuántos cargadores lleva.</summary>
+        public void KeepNature(Weapon before)
+        {
+            if (before == null || before.Name != Name) return;
+            Model = before.Model;
+            Mortar = before.Mortar;
+            Flame = before.Flame;
+            Emplaced = before.Emplaced;
+            Pellets = before.Pellets;
+            PelletSpread = before.PelletSpread;
+            Spares = before.Spares;
         }
 
         /// <summary>De tiro rápido: cada disparo desestabiliza menos que el de un cerrojo.</summary>
@@ -236,20 +249,22 @@ namespace Frente.Core
     /// <summary>Qué lleva cada clase en cada bando. Un escenario puede cambiarlo sin tocar la lógica.</summary>
     public sealed class Arsenal
     {
-        public static readonly string[] Classes = new string[] { "rifle", "support", "assault", "medic", "engineer", "sniper", "officer" };
+        public static readonly string[] Classes = new string[] { "rifle", "support", "assault", "medic", "engineer", "sniper", "officer", "heavy" };
         public const int Assault = 2;
         public const int Medic = 3;
         /// <summary>F03-034: Ingeniero. Levanta sacos terreros en los anclajes del escenario.</summary>
         public const int Engineer = 4;
         public const int Sniper = 5;
         public const int Officer = 6;
+        /// <summary>Especialista en armas pesadas: ametralladora con trípode, mortero o lanzallamas. Uno por bando.</summary>
+        public const int Heavy = 7;
         private readonly Weapon[] weapons = new Weapon[2 * Classes.Length];
         /// <summary>F03-032: arma de reserva por bando y clase; null si no lleva.</summary>
         private readonly Weapon[] sidearms = new Weapon[2 * Classes.Length];
         /// <summary>F03-040: otras armas largas que pueden elegirse al desplegar, en orden; vacía si la clase no tiene.</summary>
         private readonly List<Weapon>[] alternatives = new List<Weapon>[2 * Classes.Length];
-        /// <summary>Clases que llevan pistola: Apoyo, Sanitario, Francotirador y Oficial.</summary>
-        public static readonly int[] SidearmKinds = { 1, Medic, Sniper, Officer };
+        /// <summary>Clases que llevan pistola: Apoyo, Sanitario, Francotirador, Oficial y Armas pesadas.</summary>
+        public static readonly int[] SidearmKinds = { 1, Medic, Sniper, Officer, Heavy };
 
         public Arsenal()
         {
@@ -308,18 +323,12 @@ namespace Frente.Core
             AddAlternative(side, 1, new Weapon("Fusil ametrallador lateral", 25, 90, 10, 0.032, 42.0, 90.0, 150.0)
                 .Handling(1.1, 0.4, 0.4, 0.85, 0.08).Falloff(90.0, 160.0, 0.85).Shown("arma_apoyo_lateral").Auto(450));
 
-            // Pesadas del Apoyo: solo disparan montadas y con ellas a cuestas se anda despacio.
-            AddAlternative(side, 1, new Weapon("Ametralladora con trípode", 100, 140, 3, 0.012, 45.0, 90.0, 150.0) { Emplaced = true, Spares = 3 }
-                .Handling(0.22, 0.14, 0.6, 0.97, 0.2).Falloff(100.0, 150.0, 0.85).Shown("ametralladora_pesada").Auto(550));
-            AddAlternative(side, 1, new Weapon("Mortero", 1, 60, 10, 0.0, Grenade.ShellMaxDamage, Grenade.ShellMaxDamage, Simulation.MortarMaxRange) { Mortar = true, Spares = 14 }
-                .Handling(0.0, 0.0, 0.0, 1.0, 0.2).Shown("mortero_ligero").Semi());
-
             // Asalto: tambor, tubular de cadencia alta y recortada de dos cañones.
             AddAlternative(side, Assault, new Weapon("Subfusil de tambor", 50, 100, 3, 0.06, 22.0, 36.0, 40.0)
                 .Handling(0.6, 0.4, 0.45, 0.85, 0.1).Falloff(25.0, 55.0, 0.65).Shown("subfusil_tambor").Auto(700));
             AddAlternative(side, Assault, new Weapon("Subfusil tubular", 20, 50, 2, 0.06, 20.0, 34.0, 35.0)
                 .Handling(0.5, 0.45, 0.5, 0.86, 0.12).Falloff(20.0, 50.0, 0.65).Shown("subfusil_tubular").Auto(650));
-            AddAlternative(side, Assault, new Weapon("Escopeta recortada", 2, 70, 8, 0.03, 10.0, 18.0, 18.0) { Pellets = 9, PelletSpread = 0.09 }
+            AddAlternative(side, Assault, new Weapon("Escopeta recortada", 2, 70, 8, 0.03, 10.0, 18.0, 18.0) { Pellets = 9, PelletSpread = 0.09, Spares = 12 }
                 .Handling(5.5, 0.9, 0.5, 0.3, 0.08).Falloff(6.0, 22.0, 0.25).Shown("escopeta_recortada").Semi().ForPlayer(4));
 
             // Sanitario: carabinas ligeras.
@@ -329,19 +338,25 @@ namespace Frente.Core
                 .Handling(1.8, 0.5, 0.6, 0.65, 0.1).Falloff(50.0, 100.0, 0.75).Shown("carabina_pistolete").Semi().ForPlayer(5));
 
             // Ingeniero: dos cañones para los interiores o carabina corta.
-            AddAlternative(side, Engineer, new Weapon("Escopeta de dos cañones", 2, 75, 10, 0.022, 10.0, 17.0, 25.0) { Pellets = 9, PelletSpread = 0.06 }
+            AddAlternative(side, Engineer, new Weapon("Escopeta de dos cañones", 2, 75, 10, 0.022, 10.0, 17.0, 25.0) { Pellets = 9, PelletSpread = 0.06, Spares = 12 }
                 .Handling(5.0, 0.8, 0.5, 0.3, 0.07).Falloff(8.0, 30.0, 0.3).Shown("escopeta_dos_canones").Semi().ForPlayer(4));
             AddAlternative(side, Engineer, new Weapon("Carabina de caballería", 5, 54, 28, 0.02, 38.0, 82.0, 100.0)
                 .Handling(3.2, 0.6, 0.65, 0.42, 0.09).Shown("carabina_caballeria").Semi().ForPlayer(17));
 
+            // Armas pesadas, una plaza por bando: ametralladora con trípode y mortero, que solo disparan montados, y
+            // lanzallamas. Con las dos primeras a cuestas se anda despacio.
+            Set(side, Heavy, new Weapon("Ametralladora con trípode", 100, 140, 3, 0.012, 45.0, 90.0, 150.0) { Emplaced = true, Spares = 3 }
+                .Handling(0.22, 0.14, 0.6, 0.97, 0.2).Falloff(100.0, 150.0, 0.85).Shown("ametralladora_pesada").Auto(550));
+            AddAlternative(side, Heavy, new Weapon("Mortero", 1, 60, 10, 0.0, Grenade.ShellMaxDamage, Grenade.ShellMaxDamage, Simulation.MortarMaxRange) { Mortar = true, Spares = 14 }
+                .Handling(0.0, 0.0, 0.0, 1.0, 0.2).Shown("mortero_ligero").Semi());
             // Lanzallamas: diez segundos de chorro por depósito, letal de cerca e inútil más allá de 18 m.
-            AddAlternative(side, Engineer, new Weapon("Lanzallamas", 100, 100, 2, 0.05, 7.0, 11.0, Simulation.FlameReach) { Flame = true, Spares = 2 }
+            AddAlternative(side, Heavy, new Weapon("Lanzallamas", 100, 100, 2, 0.05, 7.0, 11.0, Simulation.FlameReach) { Flame = true, Spares = 2 }
                 .Handling(0.05, 0.08, 0.5, 1.0, 0.1).Falloff(8.0, 18.0, 0.5).Shown("lanzallamas").Auto(600));
 
-            // Francotirador: tirador sin visor más rápido o el pesado de un solo tiro.
+            // Francotirador: otro con visor, algo más rápido y menos preciso, o el pesado de un solo tiro.
             AddAlternative(side, Sniper, new Weapon("Fusil de tirador", 5, 66, 30, 0.008, 55.0, 95.0, 150.0)
                 .Handling(3.0, 0.35, 0.55, 0.35, 0.07).Shown("fusil_cerrojo_tirador").Semi().ForPlayer(21));
-            AddAlternative(side, Sniper, new Weapon("Fusil pesado", 1, 70, 40, 0.005, 95.0, 120.0, 180.0)
+            AddAlternative(side, Sniper, new Weapon("Fusil pesado", 1, 70, 40, 0.005, 95.0, 120.0, 180.0) { Spares = 15 }
                 .Handling(6.0, 0.6, 0.4, 0.2, 0.05).Shown("fusil_antitanque").Semi());
 
             // Oficial: palanca o subfusil plegable.

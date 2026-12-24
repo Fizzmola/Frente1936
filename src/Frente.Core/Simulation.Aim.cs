@@ -68,6 +68,18 @@ namespace Frente.Core
             return prone ? 0.42 : crouched ? 1.08 : 1.62;
         }
 
+        /// <summary>Altura de los pies, contando el salto: en el aire, la mira y el impacto suben con el cuerpo.</summary>
+        public double Feet(Soldier s)
+        {
+            return World.Ground(s.X, s.Y) + JumpHeight(s, 0.0);
+        }
+
+        /// <summary>Altura de los ojos de un soldado en su sitio y postura actuales, salto incluido.</summary>
+        public double Eyes(Soldier s)
+        {
+            return Feet(s) + EyeHeight(s.Crouched, s.Prone);
+        }
+
         /// <summary>Alto del cuerpo que puede recibir el disparo.</summary>
         public static double BodyHeight(bool crouched, bool prone)
         {
@@ -81,9 +93,8 @@ namespace Frente.Core
         private bool PassesAtBodyHeight(Soldier shooter, Soldier target, double along)
         {
             if (shooter.ControllerId == Soldier.AiController || !shooter.Intent.HasAimSlope) return true;
-            double height = World.Ground(shooter.X, shooter.Y) + EyeHeight(shooter.Crouched, shooter.Prone)
-                + shooter.Intent.AimSlope * along;
-            double feet = World.Ground(target.X, target.Y);
+            double height = Eyes(shooter) + shooter.Intent.AimSlope * along;
+            double feet = Feet(target);
             return height >= feet - BodyHeightMargin
                 && height <= feet + BodyHeight(target.Crouched, target.Prone) + BodyHeightMargin;
         }
@@ -106,9 +117,8 @@ namespace Frente.Core
         {
             if (shooter.ControllerId != Soldier.AiController && shooter.Intent.HasAimSlope)
             {
-                double height = World.Ground(shooter.X, shooter.Y) + EyeHeight(shooter.Crouched, shooter.Prone)
-                    + shooter.Intent.AimSlope * along;
-                double top = World.Ground(target.X, target.Y) + BodyHeight(target.Crouched, target.Prone);
+                double height = Eyes(shooter) + shooter.Intent.AimSlope * along;
+                double top = Feet(target) + BodyHeight(target.Crouched, target.Prone);
                 return height >= top - HeadBand(target.Crouched, target.Prone) && height <= top + BodyHeightMargin;
             }
             uint h = unchecked((uint)(Tick * 73856093) ^ (uint)(shooter.Id * 19349663) ^ (uint)(target.Id * 83492791));
@@ -125,7 +135,7 @@ namespace Frente.Core
         private double GroundReach(Soldier shooter, double reach, double ux, double uy)
         {
             if (shooter.ControllerId == Soldier.AiController || !shooter.Intent.HasAimSlope) return reach;
-            double start = World.Ground(shooter.X, shooter.Y) + EyeHeight(shooter.Crouched, shooter.Prone);
+            double start = Eyes(shooter);
             const double step = 0.5;
             for (double d = step; d < reach; d += step)
             {

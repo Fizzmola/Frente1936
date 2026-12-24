@@ -266,6 +266,25 @@ namespace Frente.Core
         public bool ForwardSpawn;
         public readonly List<int[]> SquadVariants = new List<int[]>();
 
+        /// <summary>Cada bando cuenta con una escuadra de armas pesadas (orden 'pesadas'), desde 32 soldados.</summary>
+        public bool HeavySquad;
+        public const int HeavySquadSize = 3;
+        public const int HeavyFrom = 32;
+        /// <summary>El especialista y los dos fusileros que le cubren.</summary>
+        public static readonly int[] HeavyKinds = { Arsenal.Heavy, 0, 0 };
+
+        public bool HasHeavy(int size)
+        {
+            return HeavySquad && size >= HeavyFrom;
+        }
+
+        /// <summary>Escuadras de un bando con esos soldados, incluida la de armas pesadas.</summary>
+        public int SquadCount(int size)
+        {
+            if (HasHeavy(size)) return (size - HeavySquadSize + SquadSize - 1) / SquadSize + 1;
+            return (size + SquadSize - 1) / SquadSize;
+        }
+
         public int[] SquadComposition(int squad)
         {
             int pattern = squad % (SquadVariants.Count + 1);

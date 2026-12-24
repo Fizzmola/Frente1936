@@ -23,7 +23,7 @@ base 80 300
 # Las dos escuadras del entrenamiento: la primera con las seis especialidades y la segunda de fusileros.
 squadsize 6
 squad officer support assault medic engineer sniper
-squadvariant rifle rifle rifle rifle rifle rifle
+squadvariant heavy rifle rifle rifle rifle rifle
 pistols
 fieldkits
 

@@ -79,6 +79,9 @@ namespace Frente.Core
         /// <summary>Si el transporte en curso se ha cortado: se baja donde esté.</summary>
         public bool Aborted;
 
+        /// <summary>Escuadra de armas pesadas: el especialista es el primero y la manda siempre que esté en pie.</summary>
+        public bool Heavy { get { return Members[0].Kind == Arsenal.Heavy; } }
+
         public Squad(int index, int side, Soldier[] members)
         {
             Index = index;
@@ -169,7 +172,8 @@ namespace Frente.Core
             if (AliveCount == 0) return;
             CenterX /= AliveCount;
             CenterY /= AliveCount;
-            if (!leaderAlive) Promote();
+            if (Heavy && Members[0].Alive && LeaderId != Members[0].Id) Appoint(Members[0]);
+            else if (!leaderAlive) Promote();
             // Saltos de 5,5 s: con menos, media escuadra se levanta y se tira al suelo sin llegar a avanzar.
             MovingHalf = tick / 110 % 2;
             if (tick >= PlayerUntil)
@@ -312,10 +316,15 @@ namespace Frente.Core
             {
                 // Antes un fusilero sereno que el sanitario o quien ha perdido el ánimo.
                 if (s.Alive && (best == null || Command(s) > Command(best))) best = s;
-                if (s.Role == Role.Leader) s.Role = Role.Rifleman;
             }
-            best.Role = Role.Leader;
-            LeaderId = best.Id;
+            Appoint(best);
+        }
+
+        private void Appoint(Soldier boss)
+        {
+            foreach (Soldier s in Members) if (s.Role == Role.Leader) s.Role = Role.Rifleman;
+            boss.Role = Role.Leader;
+            LeaderId = boss.Id;
         }
 
         private static double Command(Soldier s)

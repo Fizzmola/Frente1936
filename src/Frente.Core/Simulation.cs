@@ -53,6 +53,8 @@ namespace Frente.Core
         public const int FlameShot = 28;
         /// <summary>A se ha entregado y queda fuera de combate.</summary>
         public const int Surrendered = 29;
+        /// <summary>Empieza el gesto de lanzar una granada; sale unas décimas después (GrenadeThrown).</summary>
+        public const int GrenadeReady = 30;
 
         public readonly int Tick;
         public readonly int Type;
@@ -205,6 +207,8 @@ namespace Frente.Core
         public string EndReason = "";
 
         private readonly Rng rng;
+        private readonly long startSeed;
+        private readonly bool heavySquads;
         private readonly Rule[] rules;
         private readonly Perception perception;
         private readonly BotBrain brain;
@@ -234,14 +238,16 @@ namespace Frente.Core
             ForwardSpawn = config.ForwardSpawn;
             if (config.Training) dummySide = 1;
             rng = new Rng(config.Seed);
+            startSeed = config.Seed;
+            heavySquads = config.HeavySquad;
             arsenal = config.Arsenal;
             perception = new Perception(world, rng);
             brain = new BotBrain(world);
             Reinforcements = new int[] { config.Reinforcements0, config.Reinforcements1 };
             int population = config.Size0 + config.Size1;
             Soldiers = new Soldier[population];
-            int squads0 = (config.Size0 + config.SquadSize - 1) / config.SquadSize;
-            int squads1 = (config.Size1 + config.SquadSize - 1) / config.SquadSize;
+            int squads0 = config.SquadCount(config.Size0);
+            int squads1 = config.SquadCount(config.Size1);
             Squads = new Squad[squads0 + squads1];
             views = new BotView[Squads.Length];
             commanders = new Commander[] {
@@ -273,8 +279,12 @@ namespace Frente.Core
             int next = 0;
             for (int q = 0; q < squadCount; q++)
             {
-                int members = size / squadCount + (q < size % squadCount ? 1 : 0);
-                int[] composition = config.SquadComposition(q);
+                // La escuadra de armas pesadas es la última: tres plazas que salen del total del bando.
+                bool heavy = config.HasHeavy(size) && q == squadCount - 1;
+                int regular = config.HasHeavy(size) ? size - MatchConfig.HeavySquadSize : size;
+                int normal = config.HasHeavy(size) ? squadCount - 1 : squadCount;
+                int members = heavy ? MatchConfig.HeavySquadSize : regular / normal + (q < regular % normal ? 1 : 0);
+                int[] composition = heavy ? MatchConfig.HeavyKinds : config.SquadComposition(q);
                 Soldier[] list = new Soldier[members];
                 for (int m = 0; m < members; m++)
                 {
@@ -490,6 +500,8 @@ namespace Frente.Core
                 s.Sync(c);
                 // F03-040: el arma larga sale de la variante guardada, no del estado anterior a cargar.
                 s.Primary = arsenal.Long(s.Side, s.Kind, s.Variant);
+                // Un guardado de cuando estas armas eran del Apoyo: la suya de ahora no se monta.
+                if (!s.Primary.NeedsDeploy) Undeploy(s);
             }
             foreach (Squad q in Squads) q.Sync(c);
             foreach (Commander m in commanders) m.Sync(c);
@@ -780,6 +792,7 @@ namespace Frente.Core
                 s.RebuildTarget = -1;
                 s.Crouched = false;
                 s.Prone = false;
+                s.Running = false;
                 return;
             }
 
@@ -787,12 +800,15 @@ namespace Frente.Core
             double length = planted ? 0.0 : Math.Sqrt(intent.MoveX * intent.MoveX + intent.MoveY * intent.MoveY);
             // Solo un jugador se tumba por ahora; la IA aún no sabe decidir cuándo conviene.
             bool wasProne = s.Prone;
-            s.Prone = intent.Prone && !planted && s.ControllerId != Soldier.AiController;
+            // En el aire no hay suelo en el que tumbarse: se tumba al caer.
+            s.Prone = intent.Prone && !planted && !Airborne(s) && s.ControllerId != Soldier.AiController;
             if (wasProne && !s.Prone) s.RiseTick = Tick;
             s.Crouched = (intent.Crouch || s.Prone || planted) && !Airborne(s);
             bool crouchedForSpeed = CrouchedForSpeed(s);
             bool heavy = CarriesHeavy(s);
-            bool running = intent.Run && !crouchedForSpeed && !s.Winded && !heavy;
+            // El jugador solo esprinta hacia donde mira, y apretar el gatillo corta la carrera.
+            bool running = intent.Run && !crouchedForSpeed && !s.Winded && !heavy && s.ThrowAt == 0
+                && (s.ControllerId == Soldier.AiController || (!intent.Fire && RunsForward(s, intent.MoveX, intent.MoveY)));
             double limit = s.Prone ? 0.7 : crouchedForSpeed ? 1.5 : running ? (s.Primary.Flame ? FlameRun : 5.2) : heavy ? HeavyWalk : 3.0;
             int rising = Tick - s.RiseTick;
             if (!s.Prone && rising < RiseTicks && ProneRise != ProneRiseRule.Original)
@@ -804,7 +820,7 @@ namespace Frente.Core
                     limit = 0.7;
                 }
             }
-            bool aiming = intent.Aim && !running && s.ReloadUntil == 0;
+            bool aiming = intent.Aim && !running && s.ReloadUntil == 0 && Tick - s.SwitchTick >= DrawTicks;
             if (aiming) limit = Math.Min(limit, 1.4);
             double startX = s.X;
             double startY = s.Y;
@@ -834,6 +850,8 @@ namespace Frente.Core
             double my = s.Y - startY;
             s.Speed = Math.Sqrt(mx * mx + my * my) * TicksPerSecond;
             bool ran = running && s.Speed > 3.5;
+            s.Running = ran;
+            if (ran) s.RanTick = Tick;
             s.Fatigue = Math.Max(0.0, Math.Min(1.0, s.Fatigue + (ran ? 0.0022 : s.Speed > 0.5 ? -0.0016 : -0.005)));
             if (s.Fatigue >= 1.0) s.Winded = true;
             if (s.Fatigue < 0.5) s.Winded = false;
@@ -901,6 +919,16 @@ namespace Frente.Core
             return best;
         }
 
+        /// <summary>De la carrera a tener el arma encarada, en ticks: hasta entonces el jugador no dispara.</summary>
+        public const int RaiseTicks = 4;
+
+        /// <summary>Se corre hacia delante o en diagonal; de lado y de espaldas, al paso.</summary>
+        public static bool RunsForward(Soldier s, double moveX, double moveY)
+        {
+            double n = Math.Sqrt(moveX * moveX + moveY * moveY);
+            return n > 0.001 && (moveX * s.LookX + moveY * s.LookY) / n > 0.5;
+        }
+
         /// <summary>Mismo manejo del arma para el jugador y para la IA.</summary>
         private void HandleWeapon(Soldier s, bool aiming)
         {
@@ -914,12 +942,24 @@ namespace Frente.Core
                 s.ReloadUntil = 0;
                 FinishReload(s);
             }
+            if (s.ThrowAt > 0)
+            {
+                // Quita la anilla y echa el brazo atrás: la granada sale al final del gesto.
+                if (Tick >= s.ThrowAt) ThrowGrenade(s);
+                return;
+            }
             if (s.Weapon.NeedsDeploy && !GunReady(s)) return;
             if (s.Intent.Throw && CanThrow(s))
             {
-                ThrowGrenade(s);
+                s.ThrowAt = Tick + WindupTicks;
+                s.ThrowReach = s.Intent.ThrowDistance;
+                s.Intent.Throw = false;
+                s.Steady = 0.0;
+                Events.Add(new GameEvent(Tick, GameEvent.GrenadeReady, s.Id, -1, s.X, s.Y));
                 return;
             }
+            // Recién terminada la carrera, el arma aún no está encarada.
+            if (s.ControllerId != Soldier.AiController && Tick - s.RanTick < RaiseTicks) return;
             if (Tick < s.NextShotTick) return;
             if ((s.Rounds <= 0 || (s.Intent.Reload && s.Rounds < s.MagazineSize())) && !CanReload(s))
             {
@@ -948,7 +988,7 @@ namespace Frente.Core
         /// <summary>Se puede cambiar de arma: lleva pistola, está vivo y va a pie.</summary>
         public bool CanSwitch(Soldier s)
         {
-            return s.Alive && s.HasSidearm && s.Riding < 0 && !Planted(s);
+            return s.Alive && s.HasSidearm && s.Riding < 0 && !Planted(s) && s.ThrowAt == 0;
         }
 
         /// <summary>
@@ -970,9 +1010,13 @@ namespace Frente.Core
             Events.Add(new GameEvent(Tick, GameEvent.WeaponSwitch, s.Id, s.Slot, s.X, s.Y));
         }
 
+        /// <summary>Lo que tarda en salir la granada desde que se pide, y en volver a empuñar el arma después.</summary>
+        public const int WindupTicks = 6;
+        public const int ThrowRecoverTicks = 6;
+
         public bool CanThrow(Soldier s)
         {
-            return s.Alive && s.Grenades > 0 && s.ReloadUntil == 0 && Tick - s.LastThrowTick >= Grenade.CooldownTicks;
+            return s.Alive && s.Grenades > 0 && s.ReloadUntil == 0 && s.ThrowAt == 0 && Tick - s.LastThrowTick >= Grenade.CooldownTicks;
         }
 
         /// <summary>
@@ -981,7 +1025,7 @@ namespace Frente.Core
         /// </summary>
         private void ThrowGrenade(Soldier s)
         {
-            double wanted = Math.Max(Grenade.MinThrow, Math.Min(Grenade.MaxThrow, s.Intent.ThrowDistance));
+            double wanted = Math.Max(Grenade.MinThrow, Math.Min(Grenade.MaxThrow, s.ThrowReach));
             double ux = s.LookX;
             double uy = s.LookY;
             double wall = World.Reach(s.X, s.Y, ux, uy, wanted);
@@ -999,7 +1043,9 @@ namespace Frente.Core
             g.LandTick = Tick + Math.Max(1, (int)Math.Ceiling(distance / Grenade.FlightSpeed * TicksPerSecond));
             Grenades.Add(g);
             s.Grenades--;
+            s.ThrowAt = 0;
             s.LastThrowTick = Tick;
+            s.NextShotTick = Math.Max(s.NextShotTick, Tick + ThrowRecoverTicks);
             s.Steady = 0.0;
             s.Intent.Throw = false;
             Metrics.GrenadesThrown++;
@@ -1201,7 +1247,8 @@ namespace Frente.Core
         /// <summary>Vehículo al que puede subir ahora: de su bando, casi parado, a su alcance y con sitio. El más cercano.</summary>
         public Vehicle MountableBy(Soldier s)
         {
-            if (!s.Alive || s.Riding >= 0) return null;
+            // Con el arma montada, o en pleno salto, no se sube: antes la ametralladora seguía montada al bajar.
+            if (!s.Alive || s.Riding >= 0 || Planted(s) || Airborne(s)) return null;
             Vehicle best = null;
             double nearest = Vehicle.EnterReach;
             foreach (Vehicle v in World.Vehicles)
@@ -1448,14 +1495,21 @@ namespace Frente.Core
             if (shooter.ControllerId != Soldier.AiController)
             {
                 // El jugador dispara a la cadencia del arma, sin la pausa al azar de la IA: con el gatillo pisado
-                // una automática suena seguida. Las cadencias que no caen en ticks enteros alternan sin estado.
+                // una automática suena seguida. Las cadencias que no caen en ticks enteros acumulan la fracción.
                 interval = weapon.PlayerIntervalTicks > 0 ? weapon.PlayerIntervalTicks : weapon.IntervalTicks;
                 if (weapon.Automatic() && weapon.Rpm > 0.0)
                 {
                     double ticks = TicksPerSecond * 60.0 / weapon.Rpm;
                     int whole = (int)Math.Floor(ticks);
-                    double phase = (Tick * 0.6180339887498949) % 1.0;
-                    interval = Math.Max(1, whole + (ticks - whole > phase ? 1 : 0));
+                    // La fracción que sobra pasa al disparo siguiente: así la cadencia media es la del arma.
+                    if (Tick > shooter.NextShotTick + 1) shooter.CadenceCarry = 0.0;
+                    shooter.CadenceCarry += ticks - whole;
+                    interval = Math.Max(1, whole);
+                    if (shooter.CadenceCarry >= 1.0 - 1e-9)
+                    {
+                        shooter.CadenceCarry -= 1.0;
+                        interval++;
+                    }
                 }
             }
             shooter.NextShotTick = Tick + interval;
@@ -1525,7 +1579,7 @@ namespace Frente.Core
                 Metrics.Hits++;
                 // F03-036: el subfusil, la pistola, la escopeta y el fusil ametrallador pierden fuerza con la distancia.
                 double damage = (weapon.DamageMin + rng.NextDouble() * (weapon.DamageMax - weapon.DamageMin)) * weapon.DamageScale(nearest);
-                if (HeadHit(shooter, victim, nearest, shooter.Kind == Arsenal.Sniper))
+                if (HeadHit(shooter, victim, nearest, shooter.Kind == Arsenal.Sniper && !weapon.Sidearm))
                 {
                     victim.PendingHead = true;
                     // Solo el jugador apunta a una altura: su tiro a la cabeza hace más daño. La IA no cambia.
@@ -1600,10 +1654,13 @@ namespace Frente.Core
             // Un tiro en la cabeza no deja reanimar: queda fuera de combate hasta reaparecer.
             bool head = victim.PendingHead;
             victim.DownedAt = FieldKits && !head ? Tick : -1;
-            victim.RespawnTick = Tick + (FieldKits ? 8 * TicksPerSecond : 100);
+            // El especialista en armas pesadas es una plaza rara: tarda en llegar otro.
+            victim.RespawnTick = Tick + (heavySquads && victim.Kind == Arsenal.Heavy ? HeavyRespawnTicks : FieldKits ? 8 * TicksPerSecond : 100);
             victim.ControllerId = Soldier.AiController;
             Undeploy(victim);
             victim.BurnUntil = 0;
+            victim.ThrowAt = 0;
+            victim.Running = false;
             victim.Speed = 0.0;
             // Una baja propia (granada) no cuenta como baja enemiga.
             bool enemy = shooter.Side != victim.Side;
@@ -1743,7 +1800,11 @@ namespace Frente.Core
             s.NextShotTick = Tick;
             s.LastShotTick = -1000;
             s.BurnUntil = 0;
-            if (s.ControllerId == Soldier.AiController) DropSupportWeapon(s);
+            if (s.ControllerId == Soldier.AiController)
+            {
+                if (s.Kind == Arsenal.Heavy) ChooseHeavy(s);
+                else DropSupportWeapon(s);
+            }
             Undeploy(s);
             s.Slot = 0;
             s.Rounds = s.MagazineSize();
@@ -1761,6 +1822,10 @@ namespace Frente.Core
             s.AidUntil = 0;
             s.AidCharges = 0;
             s.LastThrowTick = -1000;
+            s.ThrowAt = 0;
+            s.RanTick = -1000;
+            s.Running = false;
+            s.CadenceCarry = 0.0;
             s.ReloadUntil = 0;
             s.Steady = 0.0;
             s.Knowledge.Clear();

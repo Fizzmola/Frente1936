@@ -896,6 +896,7 @@ namespace Frente.Core
             if (order.Equals("weapon")) return ReadWeapon(w);
             if (order.Equals("firemode")) return ReadFireMode(w);
             if (order.Equals("relevos") && w.Length == 1) { Config.ForwardSpawn = true; return ""; }
+            if (order.Equals("pesadas") && w.Length == 1) { Config.HeavySquad = true; return ""; }
             if (order.Equals("fieldkits") && w.Length == 1) { Config.FieldKits = true; return ""; }
             if (order.Equals("pistols") && w.Length == 1)
             {
@@ -1166,7 +1167,12 @@ namespace Frente.Core
                 if (!both && !w[1].Equals(side == 0 ? "0" : "1")) continue;
                 Weapon made = new Weapon(Spaced(w, 10), (int)At(w, 3), reload, interval, At(w, 6), At(w, 7), At(w, 8), At(w, 9));
                 if (sidearm) Config.Arsenal.SetSidearm(side, kind, made);
-                else Config.Arsenal.Set(side, kind, made);
+                else
+                {
+                    // Retocar el arma de la clase, o leer un guardado, no le quita lo que esta orden no dice.
+                    made.KeepNature(Config.Arsenal.Get(side, kind));
+                    Config.Arsenal.Set(side, kind, made);
+                }
             }
             return "";
         }
@@ -1788,6 +1794,7 @@ namespace Frente.Core
             if (c.SquadSize != 6) o.Append("squadsize ").Append(c.SquadSize).Append("\n");
             if (c.FieldKits) o.Append("fieldkits\n");
             if (c.ForwardSpawn) o.Append("relevos\n");
+            if (c.HeavySquad) o.Append("pesadas\n");
             foreach (int[] variant in c.SquadVariants)
             {
                 o.Append("squadvariant");

@@ -6,11 +6,11 @@ clase entrenamiento
 size 260 120
 side 0 Reclutas
 side 1 Blancos
-# Dos escuadras de reclutas: la primera reúne las seis especialidades y la segunda es de fusileros.
+# Dos escuadras de reclutas: la primera reúne seis especialidades; la segunda, armas pesadas y fusileros.
 # Así cualquier clase se puede elegir y probar sin depender de qué plaza quede libre.
 squadsize 6
 squad officer support assault medic engineer sniper
-squadvariant rifle rifle rifle rifle rifle rifle
+squadvariant heavy rifle rifle rifle rifle rifle
 pistols
 fieldkits
 

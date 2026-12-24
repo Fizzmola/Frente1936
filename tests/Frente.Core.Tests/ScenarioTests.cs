@@ -432,7 +432,7 @@ namespace Frente.Core.Tests
             Soldier me = BesideTheBarricade(sim);
             Barricade b = sim.World.Barricades[0];
             Assert.True(sim.Submit(1, me.Id, new Intent { Throw = true, ThrowDistance = 15.0, LookX = 1.0 }));
-            Run(sim, 2);
+            Run(sim, 2 + Simulation.WindupTicks);
             Grenade g = Assert.Single(sim.Grenades);
             // El muro la detiene y cae delante, al lado de la barricada.
             Assert.True(g.X < 80.0 && g.X > 77.0, "cae en " + g.X);
@@ -467,7 +467,7 @@ namespace Frente.Core.Tests
             me.X = 72.0;
             // Hacia arriba del callejón: estalla a unos 5 m de la barricada, que aguanta tocada.
             Assert.True(sim.Submit(1, me.Id, new Intent { Throw = true, ThrowDistance = 5.0, LookY = -1.0 }));
-            Run(sim, Grenade.FuseTicks + 20);
+            Run(sim, Grenade.FuseTicks + 20 + Simulation.WindupTicks);
             Barricade b = sim.World.Barricades[0];
             Assert.False(b.Broken);
             Assert.True(b.Health < Barricade.MaxHealth, "no la ha tocado");

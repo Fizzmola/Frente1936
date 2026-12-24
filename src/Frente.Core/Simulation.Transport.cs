@@ -118,6 +118,7 @@ namespace Frente.Core
                 foreach (Squad q in Squads)
                 {
                     if (q.Side != v.Side || !CanRide(q, v)) continue;
+                    if (q.Heavy && Planted(q.Members[0])) continue;
                     double goalX = q.RallyReached ? World.Sectors[q.SectorIndex].X : q.RallyX;
                     double goalY = q.RallyReached ? World.Sectors[q.SectorIndex].Y : q.RallyY;
                     double[] drop = null;

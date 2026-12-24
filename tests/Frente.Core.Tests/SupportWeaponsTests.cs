@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Frente.Core.Tests
 {
-    /// <summary>Ametralladora con trípode, mortero y lanzallamas: las armas de apoyo que elige el jugador.</summary>
+    /// <summary>Ametralladora con trípode, mortero y lanzallamas: las armas pesadas del especialista.</summary>
     public class SupportWeaponsTests
     {
         private const int Me = 7;
@@ -53,7 +53,7 @@ namespace Frente.Core.Tests
         [Fact]
         public void TheTripodGunOnlyFiresOnceMounted()
         {
-            var (_, sim, me, _) = Range(1, "Ametralladora con trípode");
+            var (_, sim, me, _) = Range(Arsenal.Heavy, "Ametralladora con trípode");
             Do(sim, me, 40, new Intent { LookX = 1.0, Fire = true });
             Assert.Equal(0, Shots(sim, me));
             Do(sim, me, Simulation.DeployTicks - 5, new Intent { LookX = 1.0, Deploy = true, Fire = true });
@@ -66,7 +66,7 @@ namespace Frente.Core.Tests
         [Fact]
         public void TheMountedGunTurnsSlowlyInsideItsArcAndDoesNotWalk()
         {
-            var (_, sim, me, _) = Range(1, "Ametralladora con trípode");
+            var (_, sim, me, _) = Range(Arsenal.Heavy, "Ametralladora con trípode");
             Mount(sim, me);
             Do(sim, me, 1, new Intent { LookX = 0.0, LookY = 1.0, MoveX = 1.0, Run = true, Jump = true });
             Assert.InRange(Math.Atan2(me.LookY, me.LookX) * 180.0 / Math.PI, 0.1, Simulation.GunTurnDegreesPerTick + 0.01);
@@ -86,7 +86,7 @@ namespace Frente.Core.Tests
         [Fact]
         public void TheMortarHitsWhereTheMapSaysWithinItsSpread()
         {
-            var (_, sim, me, foe) = Range(1, "Mortero");
+            var (_, sim, me, foe) = Range(Arsenal.Heavy, "Mortero");
             foe.X = 120.0;
             foe.Y = 30.0;
             Intent fire = new Intent { LookX = 1.0, Fire = true, HasTarget = true, TargetX = 120.0, TargetY = 30.0 };
@@ -109,7 +109,7 @@ namespace Frente.Core.Tests
         [Fact]
         public void TheMortarRefusesTargetsTooCloseOrTooFar()
         {
-            var (_, sim, me, _) = Range(1, "Mortero");
+            var (_, sim, me, _) = Range(Arsenal.Heavy, "Mortero");
             Assert.Equal("monta antes el mortero", sim.MortarProblem(me, 120.0, 30.0));
             Mount(sim, me);
             Assert.Equal("", sim.MortarProblem(me, 120.0, 30.0));
@@ -121,7 +121,7 @@ namespace Frente.Core.Tests
         [Fact]
         public void FlamesBurnUpCloseAndDoNotReachFar()
         {
-            var (_, sim, me, foe) = Range(Arsenal.Engineer, "Lanzallamas");
+            var (_, sim, me, foe) = Range(Arsenal.Heavy, "Lanzallamas");
             Do(sim, me, 4, new Intent { LookX = 1.0, Fire = true });
             Assert.True(foe.BurnUntil > sim.Tick);
             double left = foe.Health;
@@ -134,7 +134,7 @@ namespace Frente.Core.Tests
             Assert.NotEmpty(sim.Fires);
             Assert.Equal(0, Shots(sim, me));
 
-            var (_, far, shooter, target) = Range(Arsenal.Engineer, "Lanzallamas");
+            var (_, far, shooter, target) = Range(Arsenal.Heavy, "Lanzallamas");
             target.X = shooter.X + Simulation.FlameReach + 4.0;
             Do(far, shooter, 100, new Intent { LookX = 1.0, Fire = true });
             Assert.Equal(100.0, target.Health);
@@ -143,7 +143,7 @@ namespace Frente.Core.Tests
         [Fact]
         public void GroundFireBurnsAnyoneAndGoesOut()
         {
-            var (_, sim, me, foe) = Range(Arsenal.Engineer, "Lanzallamas");
+            var (_, sim, me, foe) = Range(Arsenal.Heavy, "Lanzallamas");
             foe.X = 100.0;
             Do(sim, me, 10, new Intent { LookX = 1.0, Fire = true });
             FirePatch fire = sim.Fires[0];
@@ -158,21 +158,20 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
-        public void ABotNeverKeepsASupportWeapon()
+        public void OnlyTheSpecialistKeepsAHeavyWeaponInTheHandsOfABot()
         {
-            var (_, sim, me, _) = Range(1, "Mortero");
+            var (_, sim, me, _) = Range(Arsenal.Heavy, "Mortero");
             Mount(sim, me);
             Assert.True(sim.AssignController(me.Id, Soldier.AiController));
-            Assert.False(me.Primary.PlayerOnly);
-            Assert.False(Simulation.Planted(me));
-            Assert.Equal(me.Primary.Rounds, me.Rounds);
-            foreach (Soldier s in sim.Soldiers) Assert.False(s.Primary.PlayerOnly);
+            Assert.True(me.Primary.Mortar);
+            Assert.True(sim.GunReady(me));
+            foreach (Soldier s in sim.Soldiers) Assert.Equal(s.Kind == Arsenal.Heavy, s.Primary.Special);
         }
 
         [Fact]
         public void EverythingSurvivesSavingInTheMiddle()
         {
-            var (scenario, sim, me, _) = Range(1, "Mortero");
+            var (scenario, sim, me, _) = Range(Arsenal.Heavy, "Mortero");
             Mount(sim, me);
             Do(sim, me, 1, new Intent { LookX = 1.0, Fire = true, HasTarget = true, TargetX = 120.0, TargetY = 30.0 });
             LoadResult loaded = SaveGame.Load(SaveGame.Save(scenario, sim));
@@ -184,7 +183,7 @@ namespace Frente.Core.Tests
             for (int i = 0; i < 300; i++) { sim.Step(); loaded.Sim.Step(); }
             Assert.Equal(sim.Checksum(), loaded.Sim.Checksum());
 
-            var (camp, fire, burner, _) = Range(Arsenal.Engineer, "Lanzallamas");
+            var (camp, fire, burner, _) = Range(Arsenal.Heavy, "Lanzallamas");
             Do(fire, burner, 12, new Intent { LookX = 1.0, Fire = true });
             Assert.NotEmpty(fire.Fires);
             Simulation copy = SaveGame.Load(SaveGame.Save(camp, fire)).Sim;

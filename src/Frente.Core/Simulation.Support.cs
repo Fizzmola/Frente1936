@@ -26,7 +26,8 @@ namespace Frente.Core
     }
 
     /// <summary>
-    /// Armas de apoyo que elige el jugador: ametralladora con trípode, mortero y lanzallamas. Las dos primeras solo
+    /// Armas pesadas: ametralladora con trípode, mortero y lanzallamas. Las lleva un especialista por bando, que
+    /// manda una escuadra con dos fusileros (orden 'pesadas'), sea jugador o bot. Las dos primeras solo
     /// disparan montadas: hay que pararse, montarlas y desmontarlas para moverse. Valores de juego, no reales.
     /// </summary>
     public sealed partial class Simulation
@@ -134,13 +135,14 @@ namespace Frente.Core
         }
 
         /// <summary>
-        /// Las armas de apoyo son del jugador: la IA no sabe usarlas. Quien vuelve a manos de la IA recupera el arma
-        /// de su clase, para que no quede un bot sin poder disparar.
+        /// Solo el especialista sabe usar un arma pesada: si otra clase la llevara, al volver a la IA recupera la suya.
         /// </summary>
         private void DropSupportWeapon(Soldier s)
         {
+            // El especialista conserva su arma, y montada si lo estaba: el bot sigue donde lo dejó el jugador.
+            if (s.Kind == Arsenal.Heavy) return;
             Undeploy(s);
-            if (s.Primary == null || !s.Primary.PlayerOnly) return;
+            if (s.Primary == null || !s.Primary.Special) return;
             s.Variant = AiVariant(arsenal, s.Side, s.Kind, s.Id);
             s.Primary = arsenal.Long(s.Side, s.Kind, s.Variant);
             s.Slot = 0;
@@ -150,6 +152,25 @@ namespace Frente.Core
             int supplies = s.Supplies;
             FillReserve(s);
             s.Supplies = supplies;
+        }
+
+        /// <summary>Cuánto tarda en llegar otro especialista cuando cae el del bando.</summary>
+        public const int HeavyRespawnTicks = 180 * TicksPerSecond;
+        /// <summary>Lado mayor a partir del cual un mapa es abierto: con menos, el mortero apenas tiene sitio.</summary>
+        public const double OpenMap = 300.0;
+
+        /// <summary>
+        /// Arma con la que entra un bot especialista. Quien ataca una fase lleva sobre todo lanzallamas y mortero; quien
+        /// defiende, ametralladora. En conquista alterna, con más mortero cuanto más abierto es el mapa. Sin azar.
+        /// </summary>
+        private void ChooseHeavy(Soldier s)
+        {
+            const int gun = 0, mortar = 1, flame = 2;
+            bool open = Math.Max(World.Width, World.Height) > OpenMap;
+            int[] turns = Offensive == null ? (open ? new int[] { gun, mortar, gun, flame } : new int[] { gun, flame, gun, mortar })
+                : Offensive.Attacker == s.Side ? new int[] { flame, mortar, gun } : new int[] { gun, gun, mortar };
+            s.Variant = turns[(s.Deaths + (int)(startSeed % turns.Length) + turns.Length) % turns.Length];
+            s.Primary = arsenal.Long(s.Side, s.Kind, s.Variant);
         }
 
         // ---- mortero -------------------------------------------------------

@@ -35,6 +35,15 @@ namespace Frente.Core
             return weapon.Spares >= 0 ? weapon.Spares : SpareMagazines(kind);
         }
 
+        /// <summary>
+        /// Cartuchos que da una caja o un caído: un cargador, y al menos cuatro para las armas de uno o dos tiros.
+        /// El mortero recibe los proyectiles de uno en uno.
+        /// </summary>
+        public static int RefillOf(Weapon weapon)
+        {
+            return weapon.Mortar ? 1 : Math.Max(4, weapon.Rounds);
+        }
+
         private void FillReserve(Soldier s)
         {
             s.MaxReserve = s.Primary.Rounds * SparesFor(s.Primary, s.Kind);
@@ -107,7 +116,7 @@ namespace Frente.Core
                     if (!s.Alive || s.Side != owner.Side || s.Riding >= 0 || !WantsSupplies(s)
                         || DistanceSquared(s.X, s.Y, owner.AmmoX, owner.AmmoY) > AmmoBoxRadius * AmmoBoxRadius
                         || !World.LineOfSight(s.X, s.Y, owner.AmmoX, owner.AmmoY)) continue;
-                    if (s.Reserve < s.MaxReserve) s.Reserve = Math.Min(s.MaxReserve, s.Reserve + s.Primary.Rounds);
+                    if (s.Reserve < s.MaxReserve) s.Reserve = Math.Min(s.MaxReserve, s.Reserve + RefillOf(s.Primary));
                     else if (s.Kind == Arsenal.Engineer && s.Supplies < EngineerSupplies) s.Supplies++;
                     else if (s.Bandages < s.MaxBandages) s.Bandages++;
                     else s.Grenades++;
@@ -134,7 +143,7 @@ namespace Frente.Core
                     if (body.Alive || body.Looted || body.Deaths == 0
                         || DistanceSquared(s.X, s.Y, body.X, body.Y) > LootReach * LootReach) continue;
                     body.Looted = true;
-                    s.Reserve = Math.Min(s.MaxReserve, s.Reserve + s.Primary.Rounds);
+                    s.Reserve = Math.Min(s.MaxReserve, s.Reserve + RefillOf(s.Primary));
                     Metrics.Loots++;
                     Events.Add(new GameEvent(Tick, GameEvent.Resupplied, s.Id, -1, s.X, s.Y));
                     break;
