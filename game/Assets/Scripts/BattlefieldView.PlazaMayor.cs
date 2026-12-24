@@ -428,10 +428,21 @@ namespace Frente.Game
         }
 
         /// <summary>Humedad en el muro y tierra en el suelo, siguiendo el pie de un lado de la casa.</summary>
+        /// <summary>Pie del mástil: dos gradas de sillares gastados, del mismo tamaño que el bloque liso que había.</summary>
+        private void Pedestal(World world, Sector s)
+        {
+            float g = Cota(world, s.X, s.Y);
+            Vector3 c = obra.P(s.X, s.Y, 0f);
+            foreach (float e in new[] { -1f, 1f })
+                foreach (float f in new[] { -1f, 1f })
+                    Canteado(Sillar, c + new Vector3(e * 0.35f, 0f, f * 0.35f), Vector3.right, Vector3.forward, 0.69f, 0.69f, g - 0.5f, g + 0.26f, Arenisca(Propio(s.X + e, s.Y + f), 0.5f), 0.02f);
+            Canteado(Sillar, c, Vector3.right, Vector3.forward, 0.86f, 0.86f, g + 0.2f, g + 0.5f, Arenisca(0.45f, 0.6f), 0.025f);
+        }
+
         private void Pie(World world, Planta p, int side, float length, Vector3 origin, Vector3 u, Vector3 outward)
         {
             if (sencillo) return;
-            Color damp = new Color(0.55f, 0.54f, 0.46f, 0f), soil = new Color(0.5f, 0.45f, 0.36f, 0f);
+            Color damp = new Color(0.86f, 0.85f, 0.78f, 0f), soil = new Color(0.72f, 0.67f, 0.58f, 0f);
             float skip0 = p.Hollow && side == p.DoorEdge ? (float)p.DoorOffset - 0.9f : -9f, skip1 = skip0 + 1.8f;
             double[] s = p.Side(side);
             for (float d = 0f; d < length - 0.2f; d += 1.5f)

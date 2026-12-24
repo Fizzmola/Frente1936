@@ -441,6 +441,7 @@ namespace Frente.Game
             PreparaZonas(world, aren);
             foreach (Tapia t in world.Tapias) PuebloTapia(world, t);
             if (aren) ArcoCastillo(world);
+            if (aren) foreach (Sector s in world.Sectors) Pedestal(world, s);
             foreach (Mueble m in world.Muebles)
             {
                 // Lo de dentro de las casas no se distingue de lejos: va con lo menudo.

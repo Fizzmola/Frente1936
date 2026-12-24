@@ -54,6 +54,9 @@ namespace Frente.Game
 
         /// <summary>Zonas con detalle ahora mismo, y total: para el banco de medidas.</summary>
         public int ZonasCerca { get { int n = 0; foreach (Zona z in zonas) if (z.Estado == 2) n++; return n; } }
+        /// <summary>Milisegundos de hilo aparte gastados en levantar zonas, y cuántas.</summary>
+        public double ZonaMs;
+        public int ZonasHechas;
         public int ZonasTotal { get { return zonas.Count; } }
 
         /// <summary>Qué mallas hay en pantalla y en las sombras ahora mismo, de más a menos caras: para el banco de medidas.</summary>
@@ -243,7 +246,10 @@ namespace Frente.Game
                     else Afina(z, d, eye.y);
                     continue;
                 }
-                if (z.Estado != 0 || d > reach || d >= best) continue;
+                if (z.Estado != 0 || d > reach) continue;
+                // Antes lo que se está mirando que lo que queda a la espalda.
+                if (d > 12f && !GeometryUtility.TestPlanesAABB(mirada, z.Caja)) d *= 2.5f;
+                if (d >= best) continue;
                 // Lo que tapan otras casas espera: solo se adelanta lo que está a la vuelta de la esquina.
                 if (d > 32f && Tapar && !horizonte.Vacio && horizonte.Tapa(z.Caja)) continue;
                 best = d;
@@ -256,9 +262,13 @@ namespace Frente.Game
             bool aren = arenTono > 0f;
             taller = Task.Run(() =>
             {
+                long began = System.Diagnostics.Stopwatch.GetTimestamp();
                 obra = ObraDeZona(world, aren);
                 foreach (int i in wanted.Casas) PuebloEdificio(world, world.Plantas[i], new System.Random(1936 + 7919 * i));
-                return Termina(obra, false);
+                Queue<Lista> done = Termina(obra, false);
+                ZonaMs += (System.Diagnostics.Stopwatch.GetTimestamp() - began) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                ZonasHechas++;
+                return done;
             });
         }
 

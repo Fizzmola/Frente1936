@@ -34,6 +34,30 @@ namespace Frente.Editor
             return m;
         }
 
+        /// <summary>Un arma que ya viene con todo su detalle: solo coge normales, textura y color, sin partir caras.</summary>
+        public static void Vestir(Mesh malla)
+        {
+            Refinar(malla, malla, Matrix4x4.identity, 40f, false, "", 0, 0, 0, false);
+        }
+
+        /// <summary>La forma sencilla que trae el FBX aparte, con los materiales en el mismo orden que la buena.</summary>
+        public static Mesh Pareja(Mesh sencilla, Material[] suyos, Mesh fina, Material[] buenos)
+        {
+            Mesh m = new Mesh { name = fina.name + "_lejos", vertices = sencilla.vertices };
+            List<int>[] t = new List<int>[fina.subMeshCount];
+            for (int k = 0; k < t.Length; k++) t[k] = new List<int>();
+            for (int s = 0; s < sencilla.subMeshCount; s++)
+            {
+                int donde = 0;
+                for (int k = 0; k < t.Length; k++) if (buenos[k] != null && suyos[s] != null && buenos[k].name == suyos[s].name) donde = k;
+                t[donde].AddRange(sencilla.GetTriangles(s));
+            }
+            m.subMeshCount = t.Length;
+            for (int k = 0; k < t.Length; k++) m.SetTriangles(t[k], k);
+            Refinar(m, m, Matrix4x4.identity, 48f, false, "", 0, 0, 0, false);
+            return m;
+        }
+
         private static void Refinar(Mesh malla, Mesh destino, Matrix4x4 aMetros, float angulo, bool suelo, string nombre, int tipo, int piel, int pelo, bool afinar)
         {
             Vector3[] origen = malla.vertices;

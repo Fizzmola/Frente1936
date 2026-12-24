@@ -13,7 +13,7 @@ namespace Frente.Editor
         private const string Carpeta = "Assets/Resources/Galeria";
 
         /// <summary>Subir este número hace que Unity vuelva a importar los modelos con los ajustes nuevos.</summary>
-        public override uint GetVersion() { return 13; }
+        public override uint GetVersion() { return 14; }
 
         private void OnPreprocessModel()
         {
@@ -65,7 +65,17 @@ namespace Frente.Editor
             // Las armas y piezas se cuelgan sin la conversión de ejes del FBX: su malla ya está en metros.
             foreach (MeshFilter f in modelo.GetComponentsInChildren<MeshFilter>(true))
             {
-                if (f.sharedMesh == null || !hechas.Add(f.sharedMesh)) continue;
+                if (f == null || f.sharedMesh == null || f.name.EndsWith("_bajo") || !hechas.Add(f.sharedMesh)) continue;
+                Transform bajo = f.transform.parent != null ? f.transform.parent.Find(f.name + "_bajo") : null;
+                if (bajo != null)
+                {
+                    // tools/armas/fabricar.py: el modelo ya viene fino y con su versión de lejos dentro.
+                    Mesh pareja = MallaFina.Pareja(bajo.GetComponent<MeshFilter>().sharedMesh, bajo.GetComponent<MeshRenderer>().sharedMaterials, f.sharedMesh, f.GetComponent<MeshRenderer>().sharedMaterials);
+                    context.AddObjectToAsset(pareja.name, pareja);
+                    MallaFina.Vestir(f.sharedMesh);
+                    Object.DestroyImmediate(bajo.gameObject);
+                    continue;
+                }
                 if (!soldado)
                 {
                     Mesh lejos = MallaFina.Sencilla(f.sharedMesh, Matrix4x4.identity, 48f, false);

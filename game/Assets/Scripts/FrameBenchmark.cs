@@ -411,7 +411,7 @@ namespace Frente.Game
             o.AppendLine("Llamadas de dibujo:    " + Miles(Media(Ordena(frames, m => m.Llamadas, m => true))) + "   cambios de material " + Miles(Media(Ordena(frames, m => m.Cambios, m => true))));
             o.AppendLine("Memoria:               " + (peakUsed > 0 ? peakUsed / 1048576 + " MB del proceso" : "sin dato") + ", " + (peakHeap > 0 ? peakHeap / 1048576 + " MB de C#" : "sin dato"));
             BattlefieldView town = GetComponent<BattlefieldView>();
-            if (town.ZonasTotal > 0) o.AppendLine("Zonas con detalle:     " + town.ZonasCerca + " de " + town.ZonasTotal);
+            if (town.ZonasTotal > 0) o.AppendLine("Zonas con detalle:     " + town.ZonasCerca + " de " + town.ZonasTotal + "   levantadas " + town.ZonasHechas + ", " + (town.ZonaMs / Math.Max(1, town.ZonasHechas)).ToString("F0") + " ms cada una");
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-desglose") >= 0) o.AppendLine("Mallas en el último punto (caras, piezas):").Append(town.Desglose());
             int hitches = 0, bySim = 0, byMemory = 0;
             foreach (Muestra m in frames)
