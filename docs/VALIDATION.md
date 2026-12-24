@@ -837,3 +837,9 @@ La planta se reorganiza alrededor de fachadas adosadas, Plaza definida por edifi
 Bloque implementado en la planta principal, entrada → Plaza → patio → Huerta, con iglesia, ayuntamiento, pozo, mercado, dos interiores señalados y luz neutra. **149 pruebas superadas**, compilación contra firmas de Unity con **0 errores y 0 avisos** y 12 batallas de Vega (semillas 57–68) con huellas idénticas a la base. El atasco agregado es **7,33 %**: no hay mejora de IA que se pueda afirmar. Arén no ha cambiado.
 
 El informe [revision7-vega.md](evidence/revision7-vega.md) contiene la muestra completa, las pruebas descartadas y el recorrido pendiente. **Unity no se ha ejecutado**: faltan comprobar en Play el aspecto, los interiores y techos, F6/F7/F8/F10, el recorrido a pie, el camión hasta `(54,126)` y la esquina de obra de la Huerta. No hay capturas simuladas. Build de Windows, benchmark y F01-001 siguen pendientes.
+
+## Arén: Sobrecastell, vehículos y Berganuy (24-12-2026, rama `task/aren-calidad-rendimiento`)
+
+- **Real:** 431 pruebas del núcleo superadas (.NET 9, ejecutadas en cuatro grupos), banco y gestor en verde, compilación contra firmas con 0 errores y compilación de Windows con Unity 6000.7.1f1. Batallas completas entre bots en `aren_berganuy` y `aren_sobrecastell`, con los dos bandos usando los vehículos.
+- **No comprobado:** partida jugada a mano, compilación con Unity 6000.3.23f1 (la del proyecto) y rendimiento en otro equipo.
+- Medidas y límites en [aren-sobrecastell](evidence/aren-sobrecastell/README.md).
