@@ -31,7 +31,7 @@ namespace Frente.Game
             if (arenTono <= 0f) return false;
             for (int i = 0; i < p.Sides; i++)
             {
-                double dx = p.Points[i * 2] - 206.0, dy = p.Points[i * 2 + 1] - 204.0 - arenNorte;
+                double dx = p.Points[i * 2] - 206.0 - arenOeste, dy = p.Points[i * 2 + 1] - 204.0 - arenNorte;
                 if (dx * dx + dy * dy < 19.0 * 19.0) return true;
             }
             return false;
@@ -40,6 +40,7 @@ namespace Frente.Game
         /// <summary>Metros hacia dentro del enlosado; negativo, fuera.</summary>
         private float EnPlazaMayor(float x, float y)
         {
+            x -= arenOeste;
             y -= arenNorte;
             bool inside = false;
             float near = 99f;
@@ -82,9 +83,9 @@ namespace Frente.Game
             obra.Corre = Vector2.zero;
             Vector2 n2 = new Vector2(-u2.y, u2.x);
             System.Func<Vector3, float> dentro = v => Mathf.Clamp01(0.42f + EnPlazaMayor(v.x, h - v.z) * 0.5f);
-            int norte = (int)arenNorte;
+            int norte = (int)arenNorte, oeste = (int)arenOeste;
             for (int y = norte + 185; y < norte + 222; y++)
-                for (int x = 186; x < 226; x++)
+                for (int x = oeste + 186; x < oeste + 226; x++)
                 {
                     if (world.Paving[y * w + x] != 1 || EnPlazaMayor(x + 0.5f, y + 0.5f) < -1.2f) continue;
                     // Medio metro por cuadro: el suelo hace panza y la luz de los soportales se gradúa.
@@ -130,7 +131,7 @@ namespace Frente.Game
         private void Panos(World world, System.Func<Vector2, float> suelo, Vector2 u)
         {
             int w = (int)world.Width, h = (int)world.Height;
-            Vector2 n = new Vector2(-u.y, u.x), corner = new Vector2(209.5f, 193.9f + arenNorte);
+            Vector2 n = new Vector2(-u.y, u.x), corner = new Vector2(209.5f + arenOeste, 193.9f + arenNorte);
             const float wide = PanoAncho, deep = PanoHondo, gap = 0.6f, edge = 0.028f;
             const int cells = 6;
             for (int r = 0; r < 9; r++)
@@ -141,7 +142,7 @@ namespace Frente.Game
                     for (int j = 0; j < 9 && free; j++)
                     {
                         Vector2 v = o + u * (wide * (j % 3) / 2f) + n * (deep * (j / 3) / 2f);
-                        free = v.x > 195f && v.x < 219f && v.y > 192f + arenNorte && v.y < 214f + arenNorte && world.Paving[(int)v.y * w + (int)v.x] == 1 && !Covered(world, (int)v.x, (int)v.y, w, h);
+                        free = v.x > 195f + arenOeste && v.x < 219f + arenOeste && v.y > 192f + arenNorte && v.y < 214f + arenNorte && world.Paving[(int)v.y * w + (int)v.x] == 1 && !Covered(world, (int)v.x, (int)v.y, w, h);
                         foreach (Planta p in world.Plantas)
                             if (free && v.x > p.X0 && v.x < p.X1 && v.y > p.Y0 && v.y < p.Y1 && p.Contains(v.x, v.y)) free = false;
                     }

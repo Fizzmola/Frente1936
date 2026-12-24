@@ -54,7 +54,7 @@ public static class Cochera
                         bool open = true;
                         foreach (double[] t in r.Scenario.Trees) if (Math.Abs(t[0] - x) < 12 && Math.Abs(t[1] - y) < 12) open &= Math.Sqrt((t[0] - x) * (t[0] - x) + (t[1] - y) * (t[1] - y)) > t[2] + m.Length * 0.4;
                         bool apart = true;
-                        foreach (double[] p in put) apart &= Math.Sqrt((p[0] - x) * (p[0] - x) + (p[1] - y) * (p[1] - y)) > p[2] / 2 + m.Length / 2 + 1.8;
+                        foreach (double[] p in put) apart &= Math.Sqrt((p[0] - x) * (p[0] - x) + (p[1] - y) * (p[1] - y)) > p[2] / 2 + m.Length / 2 + (p[2] > 5 && m.Length > 5 ? 5 : 1.8);
                         if (!apart) continue;
                         double score = d + slope * 60 + (open ? 0 : 45) + Math.Max(0, d - 26) * 2;
                         // Cerca de la carretera, para no salir campo a través.

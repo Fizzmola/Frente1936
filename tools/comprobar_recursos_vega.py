@@ -73,7 +73,10 @@ def main():
         for filename in (name + ".obj", name + ".jpg", name + ".obj.meta", name + ".jpg.meta"):
             used.add(filename)
     for filename, expected in HASHES.items():
-        assert hashlib.sha256((VEGA / filename).read_bytes()).hexdigest() == expected, filename
+        data = (VEGA / filename).read_bytes()
+        # La huella de los textos se tomó con finales de línea de Windows; Git puede traerlos de las dos formas.
+        if filename.endswith(".txt"): data = data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+        assert hashlib.sha256(data).hexdigest() == expected, filename
         used.add(filename)
     # El recurso final de la carrocería queda dentro de la caja lógica, no crea otra colisión.
     body, _ = obj(VEGA / "VegaVintageBody.obj")
@@ -95,8 +98,10 @@ def main():
     assert report["third_party_code_imported"] is False
     # No hay mallas combinadas del borrador ni recursos no usados en este bloque.
     scripts = "\n".join((ROOT / "game/Assets/Scripts" / name).read_text(encoding="utf-8") for name in ("BattlefieldView.cs", "BattlefieldView.Vega.cs", "BattlefieldView.Trucks.cs"))
-    for token in ("Vega/VegaVintageBody", "Vega/VegaVintageTailgate", "Vega/roof_09_diff_1k", "Vega/plastered_stone_wall_diff_1k"):
+    for token in ("Vega/roof_09_diff_1k", "Vega/plastered_stone_wall_diff_1k"):
         assert token in scripts, token
+    # El camión se construye ahora por código (BattlefieldView.Camion.cs). El modelo importado se conserva, sin uso.
+    assert "VegaVintage" not in scripts and "PlazaCamion" in (ROOT / "game/Assets/Scripts/BattlefieldView.Camion.cs").read_text(encoding="utf-8")
     assert "RiderEye" in (ROOT / "game/Assets/Scripts/BattlefieldView.Trucks.cs").read_text(encoding="utf-8")
     assert "Randomation" not in scripts and "ConvexColliderCreator" not in scripts
     for filename in ("Vega.meta", "importacion.json", "roof_09_diff_1k.jpg", "plastered_stone_wall_diff_1k.jpg"):

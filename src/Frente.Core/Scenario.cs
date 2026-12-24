@@ -581,11 +581,14 @@ namespace Frente.Core
             return -1;
         }
 
-        /// <summary>Metros que se corren hacia el sur las órdenes que siguen a 'desplaza'.</summary>
-        private double southward;
+        /// <summary>Lados mayores que se admiten: de Berganuy a la nacional hay más de cuatro kilómetros.</summary>
+        private const int MaxWidth = 4500, MaxHeight = 2000;
 
-        /// <summary>La misma orden corrida hacia el sur. Null si esa orden no sabe correrse.</summary>
-        private static string[] Southward(string[] w, double metres)
+        /// <summary>Metros que se corren hacia el sur y hacia el este las órdenes que siguen a 'desplaza'.</summary>
+        private double southward, eastward;
+
+        /// <summary>La misma orden corrida hacia el sur y el este. Null si esa orden no sabe correrse.</summary>
+        private static string[] Moved(string[] w, double south, double east)
         {
             int first, step = 0;
             switch (w[0])
@@ -605,8 +608,16 @@ namespace Frente.Core
             for (int i = first; i < w.Length; i += step)
             {
                 double y = TextTools.Number(w[i]);
-                if (!double.IsNaN(y)) moved[i] = Plain(y + metres);
+                if (!double.IsNaN(y)) moved[i] = Plain(y + south);
+                // La x va justo delante de su y; en 'base', las dos van juntas al principio.
+                double x = TextTools.Number(w[i - 1]);
+                if (step != 1 && !double.IsNaN(x)) moved[i - 1] = Plain(x + east);
                 if (step == 0) break;
+            }
+            for (int i = 1; w[0] == "base" && i < 3 && i < w.Length; i++)
+            {
+                double x = TextTools.Number(w[i]);
+                if (!double.IsNaN(x)) moved[i] = Plain(x + east);
             }
             return moved;
         }
@@ -616,14 +627,16 @@ namespace Frente.Core
             string order = w[0];
             if (order.Equals("desplaza"))
             {
-                // Un mapa mayor reutiliza las plantas de otro: lo que sigue se corre al sur esos metros ('desplaza 0' lo deja).
-                if (!Numbers(w, 1, 1) || At(w, 1) < 0 || At(w, 1) > 2000) return "se esperaba: desplaza metros_al_sur (0 a 2000)";
+                // Un mapa mayor reutiliza las plantas de otro: lo que sigue se corre al sur, y si se pide al este, esos metros ('desplaza 0' lo deja).
+                if (w.Length > 3 || !Numbers(w, 1, w.Length == 3 ? 2 : 1) || At(w, 1) < 0 || At(w, 1) > MaxHeight || w.Length == 3 && (At(w, 2) < 0 || At(w, 2) > MaxWidth))
+                    return "se esperaba: desplaza metros_al_sur (0 a " + MaxHeight + ") [metros_al_este (0 a " + MaxWidth + ")]";
                 southward = At(w, 1);
+                eastward = w.Length == 3 ? At(w, 2) : 0.0;
                 return "";
             }
-            if (southward > 0.0)
+            if (southward > 0.0 || eastward > 0.0)
             {
-                w = Southward(w, southward);
+                w = Moved(w, southward, eastward);
                 if (w == null) return "detrás de 'desplaza' no se admite '" + order + "'";
             }
             if (order.Equals("name"))
@@ -638,7 +651,7 @@ namespace Frente.Core
                 Width = At(w, 1);
                 Height = At(w, 2);
                 Base1 = Width - 10.0;
-                return Width < 40 || Height < 40 || Width > 2000 || Height > 2000 ? "el tamaño debe estar entre 40 y 2000 m" : "";
+                return Width < 40 || Height < 40 || Width > MaxWidth || Height > MaxHeight ? "el tamaño debe estar entre 40 y " + MaxWidth + " m de ancho y " + MaxHeight + " de alto" : "";
             }
             if (order.Equals("symmetry"))
             {

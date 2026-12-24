@@ -80,8 +80,8 @@ namespace Frente.Game
         /// <summary>La cubierta fina donde la hay y, si no, la de los alrededores.</summary>
         private Rejilla Cubierta(float x, float y)
         {
-            float v = y - cubiertaCerca.Y;
-            return x >= 0f && v >= 0f && x <= cubiertaCerca.W * 2 && v <= cubiertaCerca.H * 2 ? cubiertaCerca : cubiertaLejos;
+            float u = x - cubiertaCerca.X, v = y - cubiertaCerca.Y;
+            return u >= 0f && v >= 0f && u <= cubiertaCerca.W * 2 && v <= cubiertaCerca.H * 2 ? cubiertaCerca : cubiertaLejos;
         }
 
         private sealed class Lienzo

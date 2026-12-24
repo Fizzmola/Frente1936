@@ -108,6 +108,7 @@ namespace Frente.Core.Tests
         [InlineData("aren_1936")]
         [InlineData("aren_1936_ofensiva")]
         [InlineData("aren_sobrecastell")]
+        [InlineData("aren_berganuy")]
         public void BothSidesHaveEveryClassWithARoadToEverySector(string map)
         {
             Simulation sim = Aren(map).Start();
@@ -168,6 +169,7 @@ namespace Frente.Core.Tests
         [InlineData("aren_real", 1)]
         [InlineData("aren_1936", 2)]
         [InlineData("aren_sobrecastell", 3)]
+        [InlineData("aren_berganuy", 3)]
         [InlineData("aren_real_ofensiva", 2)]
         public void BotsOfBothSidesDriveThemAndDoNotGetStuck(string map, int seed)
         {

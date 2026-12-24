@@ -638,7 +638,7 @@ namespace Frente.Game
         /// </summary>
         private void ArcoCastillo(World world)
         {
-            Vector2 a = new Vector2(402.23f, 99.33f + arenNorte), b = new Vector2(403.87f, 96.17f + arenNorte), m = (a + b) / 2f, dir = (b - a).normalized;
+            Vector2 a = new Vector2(402.23f + arenOeste, 99.33f + arenNorte), b = new Vector2(403.87f + arenOeste, 96.17f + arenNorte), m = (a + b) / 2f, dir = (b - a).normalized;
             float g = Mathf.Max(Cota(world, a.x, a.y), Cota(world, b.x, b.y));
             Vector3 u = new Vector3(dir.x, 0f, -dir.y), v = new Vector3(-dir.y, 0f, -dir.x), at = obra.P(m.x, m.y, 0f);
             Color tone = new Color(0.95f, 0.8f, 0.64f);
@@ -738,7 +738,7 @@ namespace Frente.Game
                         int[] ox = { x, x + 1, x + 1, x }, oy = { y, y, y + 1, y + 1 };
                         if (field[at[0]] < corte && field[at[1]] < corte && field[at[2]] < corte && field[at[3]] < corte) continue;
                         // Bajo el enlosado de la plaza no se dibuja otro suelo.
-                        if (kind == 1 && arenHoy && x > 185 && x < 226 && y > 184 + arenNorte && y < 222 + arenNorte && EnPlazaMayor(x + 0.5f, y + 0.5f) > 2.4f) continue;
+                        if (kind == 1 && arenHoy && x > 185 + arenOeste && x < 226 + arenOeste && y > 184 + arenNorte && y < 222 + arenNorte && EnPlazaMayor(x + 0.5f, y + 0.5f) > 2.4f) continue;
                         if (indoors[y * w + x] || kind == 1 && Covered(world, x, y, w, h)) continue;
                         List<Vector3> polygon = new List<Vector3>(8);
                         for (int k = 0; k < 4; k++)
@@ -764,10 +764,10 @@ namespace Frente.Game
         private float[] orillaCamino;
         private int orillaAncho;
 
-        /// <summary>El lomo de hierba entre las rodadas de una pista, solo en el monte de Sobrecastell.</summary>
+        /// <summary>El lomo de hierba entre las rodadas de una pista, solo en el monte de Sobrecastell y de Berganuy.</summary>
         private bool EnMediana(float x, float y)
         {
-            if (orillaCamino == null || arenNorte <= 0f || y >= arenNorte - 2f && x < 1130f) return false;
+            if (orillaCamino == null || arenNorte + arenOeste <= 0f || y >= arenNorte - 2f && x >= arenOeste - 2f && x < arenOeste + 1130f) return false;
             int at = (int)y * orillaAncho + (int)x;
             if (at < 0 || at >= orillaCamino.Length || FirmeEn(x, y) != 2) return false;
             return orillaCamino[at] > 1.6f && orillaCamino[at] < 3.2f && Mathf.PerlinNoise(x * 0.17f, y * 0.17f + 50f) > 0.34f;
@@ -802,14 +802,21 @@ namespace Frente.Game
                 return g;
             }
 
+            /// <summary>Más allá de lo medido se repite del revés: alargar el último valor dejaba los montes a rayas.</summary>
+            private static float Espejo(float u, float most)
+            {
+                u = Mathf.Abs(u);
+                return Mathf.Clamp(u > most ? 2f * most - u : u, 0f, most);
+            }
+
             public int Cell(float x, float y)
             {
-                return (int)V[Mathf.Clamp(Mathf.FloorToInt((y - Y) / Step), 0, H - 1) * W + Mathf.Clamp(Mathf.FloorToInt((x - X) / Step), 0, W - 1)];
+                return (int)V[(int)Espejo((y - Y) / Step, H - 0.001f) * W + (int)Espejo((x - X) / Step, W - 0.001f)];
             }
 
             public float At(float x, float y)
             {
-                float u = Mathf.Clamp((x - X) / Step, 0f, W - 1.001f), v = Mathf.Clamp((y - Y) / Step, 0f, H - 1.001f);
+                float u = Espejo((x - X) / Step, W - 1.001f), v = Espejo((y - Y) / Step, H - 1.001f);
                 int i = (int)u, j = (int)v;
                 float a = Mathf.Lerp(V[j * W + i], V[j * W + i + 1], u - i), b = Mathf.Lerp(V[(j + 1) * W + i], V[(j + 1) * W + i + 1], u - i);
                 return Mathf.Lerp(a, b, v - j);
@@ -819,7 +826,7 @@ namespace Frente.Game
         private Rejilla valle, cubiertaCerca, cubiertaLejos;
 
         /// <summary>Árboles de hoja granate de la Plaza de la Iglesia.</summary>
-        private Vector4 Ciruelos() { return arenHoy ? new Vector4(307f, (float)session.Sim.World.Height - 285f - arenNorte, 17f, 1f) : new Vector4(0f, 0f, 0f, 0f); }
+        private Vector4 Ciruelos() { return arenHoy ? new Vector4(307f + arenOeste, (float)session.Sim.World.Height - 285f - arenNorte, 17f, 1f) : new Vector4(0f, 0f, 0f, 0f); }
 
         /// <summary>El Arén de hoy, no el de 1936: con tendido eléctrico en las fachadas y ciruelos de hoja granate en la plaza.</summary>
         private bool arenHoy;
@@ -827,20 +834,25 @@ namespace Frente.Game
         private bool CargaAren()
         {
             string map = GameSession.MapName(session.Scenario);
-            bool grande = map == "Arén y Sobrecastell";
-            arenHoy = grande || map == "Arén real actual";
+            bool grande = map == "Arén y Sobrecastell", oeste = map == "Arén y Berganuy";
+            arenHoy = grande || oeste || map == "Arén real actual";
             bool aren = arenHoy || map == "Arén 1936";
-            // Los datos de Arén tienen su cero en la esquina noroeste del mapa del pueblo, de 890 m; el grande empieza más al norte.
+            // Los datos de Arén tienen su cero en la esquina noroeste del mapa del pueblo, de 890 m; los grandes empiezan más al norte o más al oeste.
             arenNorte = grande ? (float)session.Sim.World.Height - 890f : 0f;
+            arenOeste = oeste ? (float)session.Sim.World.Width - 1130f : 0f;
+            casaAmarilla = new Vector2(342f + arenOeste, 274f + arenNorte);
             valle = aren ? Rejilla.Read("valle", false) : null;
             cubiertaCerca = aren ? Rejilla.Read("cubierta_cerca", true) : null;
             cubiertaLejos = aren ? Rejilla.Read("cubierta_lejos", true) : null;
-            foreach (Rejilla g in new[] { valle, cubiertaCerca, cubiertaLejos }) if (g != null) g.Y += (int)arenNorte;
+            foreach (Rejilla g in new[] { valle, cubiertaCerca, cubiertaLejos }) if (g != null) { g.X += (int)arenOeste; g.Y += (int)arenNorte; }
             return aren;
         }
 
-        /// <summary>Metros que el pueblo está más al sur que en su propio mapa.</summary>
-        private float arenNorte;
+        /// <summary>Metros que el pueblo está más al sur y más al este que en su propio mapa.</summary>
+        private float arenNorte, arenOeste;
+
+        /// <summary>La que cierra la Plaza de la Iglesia.</summary>
+        private static Vector2 casaAmarilla;
 
         /// <summary>Cota del suelo: la del núcleo dentro del mapa y, fuera, la del valle empalmada en 60 m.</summary>
         private float Cota(World world, double px, double py)
@@ -867,7 +879,7 @@ namespace Frente.Game
                 double[] v = new double[p.Length - first];
                 for (int i = 0; i < v.Length; i++) v[i] = double.Parse(p[first + i], System.Globalization.CultureInfo.InvariantCulture);
                 // Las coordenadas y van en los puestos impares.
-                for (int i = 1; i < v.Length; i += 2) v[i] += arenNorte;
+                for (int i = 0; i < v.Length; i++) v[i] += i % 2 == 1 ? arenNorte : arenOeste;
                 n++;
                 // Lo que en el mapa grande cae dentro ya viene en su escenario.
                 bool dentro = p[0] != "camino" && v[0] > 0.0 && v[0] < w && v[1] > 0.0 && v[1] < h;
@@ -980,7 +992,7 @@ namespace Frente.Game
                 case "cochera": return new Color(1.1f, 0.94f, 0.72f);
                 case "blanco": return (q < 0.6f ? new Color(1.1f, 1.08f, 1.03f) : new Color(1.08f, 1.01f, 0.9f)) * k;
                 // La casa amarilla que cierra la Plaza de la Iglesia.
-                case "ocre" when p.Contains(342, 274): return new Color(1.2f, 0.88f, 0.38f);
+                case "ocre" when p.Contains(casaAmarilla.x, casaAmarilla.y): return new Color(1.2f, 0.88f, 0.38f);
                 case "ocre": return (q < 0.45f ? new Color(1.06f, 0.82f, 0.64f) : q < 0.8f ? new Color(1.08f, 0.96f, 0.74f) : new Color(1.02f, 0.88f, 0.62f)) * k;
                 default: return (q < 0.5f ? new Color(1.02f, 0.92f, 0.78f) : q < 0.8f ? new Color(0.98f, 0.9f, 0.8f) : new Color(1.02f, 0.84f, 0.7f)) * k;
             }
@@ -1027,7 +1039,8 @@ namespace Frente.Game
             if (arenTono > 0f) tone = Shade(TonoCasa(p, tone), 0.84f);
             if (p.Style == "campanario")
             {
-                PuebloCampanario(p, ring, low, eaves, tone);
+                if (EnBerganuy(p)) TorreRural(ring, low, eaves, tone);
+                else PuebloCampanario(p, ring, low, eaves, tone);
                 if (sencillo) Silueta(p, ring, v => eaves + 3.5f, low - 1.5f);
                 return;
             }
@@ -1052,7 +1065,7 @@ namespace Frente.Game
             float middle = (from + to) / 2f, half = Mathf.Max(0.5f, (to - from) / 2f), rise = Mathf.Min(half * 0.34f, 3f);
             System.Func<Vector2, float> top = v => eaves + rise * (1f - Mathf.Abs(Vector2.Dot(v, across) - middle) / half);
             // La iglesia: nave central más pina y naves laterales tendidas.
-            bool church = arenTono > 0f && p.Style == "silleria" && p.Hollow;
+            bool church = arenTono > 0f && p.Style == "silleria" && p.Hollow && !EnBerganuy(p);
             quiebros = church ? new[] { -NaveMedia, 0f, NaveMedia } : new[] { 0f };
             if (church) top = v =>
             {
@@ -1153,14 +1166,14 @@ namespace Frente.Game
             else if (p.Style == "mamposteria" && !passage && Propio(p.X0, p.Y1) < 0.6f) Esquinas(ring, low - 0.5f, eaves - 0.1f, arenTono > 0f ? new Color(0.86f, 0.78f, 0.69f) : new Color(0.74f, 0.71f, 0.66f));
             if (passage) Pasadizo(world, p, under, surface, tone);
             if (p.Arcade) Soportal(p, ring, low, high, surface, tone, wood);
-            if (p.Style == "silleria") EsquinasLadrillo(ring, low - 0.5f, eaves - 0.1f);
+            if (p.Style == "silleria" && !EnBerganuy(p)) EsquinasLadrillo(ring, low - 0.5f, eaves - 0.1f);
             if (passage)
             {
                 foreach (int[] t in Triangulate(ring))
                     obra.Tri(8, obra.P(ring[t[0]].x, ring[t[0]].y, under), obra.P(ring[t[1]].x, ring[t[1]].y, under), obra.P(ring[t[2]].x, ring[t[2]].y, under), Vector3.down, new Color(0.7f, 0.65f, 0.6f));
             }
             // El interior tiene su propio azar: así la casa sencilla y la completa salen con el mismo tejado.
-            if (p.Hollow && !sencillo) Interior(world, p, ring, sill, Mathf.Min(eaves - 0.15f, p.Style == "silleria" ? 99f : sill + PuebloCeiling), wood, new System.Random((int)(p.X0 * 31.0) ^ (int)(p.Y0 * 977.0)));
+            if (p.Hollow && !sencillo) Interior(world, p, ring, sill, Mathf.Min(eaves - 0.15f, p.Style == "silleria" ? float.MaxValue : sill + PuebloCeiling), wood, new System.Random((int)(p.X0 * 31.0) ^ (int)(p.Y0 * 977.0)));
             if (sencillo) Silueta(p, ring, top, passage ? under : p.Arcade ? high + PuebloArcade : low - 1.5f);
             Tejado(world, p, ring, top, across, middle, dice);
             if (p.Style != "corral" && p.Style != "silleria" && p.Style != "nave" && !passage && dice.NextDouble() < 0.6)
@@ -1880,6 +1893,14 @@ namespace Frente.Game
             if (p.Style == "nave")
             {
                 FachadaNave(world, p, side, front, high, eaves, plate, window, origin, u, outward, length, wood);
+                return;
+            }
+            if (p.Style == "silleria" && EnBerganuy(p))
+            {
+                // Románica: un par de aspilleras por lado, muy altas, y la puerta.
+                for (float c = 3.4f; c < length - 2f && side != p.DoorEdge; c += 6.2f)
+                    if (Outdoors(world, p, side, c)) window(c, 0.26f, eaves - 2.6f, eaves - 1.3f, 0.2f, 3, Color.white);
+                if (side == p.DoorEdge) PortadaRural(origin + u * (float)p.DoorOffset, u, outward, high);
                 return;
             }
             if (p.Style == "silleria")

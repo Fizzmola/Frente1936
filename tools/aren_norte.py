@@ -765,4 +765,4 @@ def main():
     print(len(puentes), "puentes,", pretiles, "pretiles,", len(casas), "casas,", len(hueca), "abiertas,", tapias, "tapias,", rocas, "rocas,", sum(map(len, copas.values())), "árboles")
 
 
-main()
+if __name__ == "__main__": main()

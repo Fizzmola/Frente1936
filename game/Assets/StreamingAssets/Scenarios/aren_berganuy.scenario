@@ -1,0 +1,55 @@
+# Generado por tools/aren_berganuy.py: no editar a mano.
+version 1
+name Arén y Berganuy 32 contra 32
+clase jugable
+map Arén y Berganuy
+about El Arén de hoy y los tres kilómetros de monte y campos que lo separan de Berganuy, un pueblo sin vecinos: 4230 x 890 m.
+about Relieve del IGN, pistas y plantas verdaderas. Alturas, fachadas, cuál es la iglesia, puertas, interiores, campos, muros y la batalla, inventados;
+about no representa un combate documentado. Los nombres Eras, Collado, Loma y Carrasca son del juego.
+feature Berganuy con sus casas en su sitio, y se entra en 11, con la iglesia
+feature La pista de verdad, con sus curvas, de un pueblo al otro: hay camión, coches, motos y bicicletas
+feature El pueblo entero de Arén, igual que en su mapa
+feature F6 Berganuy · F7 Loma · F8 Plaza de la Iglesia
+size 4230 890
+side 0 Republicanos
+side 1 Nacionales
+base 40 3690 380 480 380 480
+include aren_oeste.inc
+desplaza 0 3100
+include aren_real_casco.inc
+include aren_real_nuevo.inc
+include aren_bajo.inc
+desplaza 0
+include aren_berganuy_vehiculos.inc
+sector Berganuy 216 512 14
+sector Eras 446 556 14
+sector Collado 861 673 14
+sector Loma 1564 693 14
+sector Carrasca 2220 793 14
+sector Iglesia 3409 281 13
+sector Colegio 3446 409 14
+landmark 188 530 Berganuy
+landmark 208 480 Iglesia de Berganuy
+landmark 203 640 Barrio de abajo
+landmark 3409 277 Plaza de la Iglesia
+landmark 3305 203 Plaza Mayor
+landmark 3381 262 Iglesia de San Martín
+landmark 3385 60 Castillo
+landmark 3517 112 San Martín (ruinas)
+landmark 3470 396 Colegio
+landmark 4173 872 Carretera nacional N-230
+camera Berganuy 264 560 14 310 12
+camera Loma 1610 715 12 285 8
+camera Plaza 3423 282 1.7 250 -8
+camera General 450 800 110 310 22
+squadsize 8
+squad officer support rifle rifle rifle rifle medic assault
+squadvariant officer support rifle rifle rifle rifle engineer rifle
+squadvariant officer support rifle rifle rifle rifle medic assault
+squadvariant officer support rifle rifle rifle rifle sniper rifle
+fieldkits
+relevos
+mode conquest
+minutes 35
+force 0 32 200
+force 1 32 200

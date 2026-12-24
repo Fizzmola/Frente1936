@@ -104,8 +104,47 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
+        public void ElMapaDeBerganuyEsElPuebloCorridoAlEsteYSeCruzaEntero()
+        {
+            Scenario big = Read("aren_berganuy.scenario");
+            World a = Town.Value.CreateWorld(), b = big.CreateWorld();
+            Assert.Equal("", Scenario.Read(Scenario.Write(big)).Error);
+            double east = b.Width - a.Width;
+            Assert.Equal(3100.0, east);
+            Assert.Equal(a.Height, b.Height);
+            // Edificios, alturas y calles del pueblo, los mismos y en el mismo sitio.
+            int west = b.Plantas.Length - a.Plantas.Length;
+            Assert.Equal(44, west);
+            for (int i = 0; i < a.Plantas.Length; i++)
+            {
+                Assert.Equal(a.Plantas[i].X0 + east, b.Plantas[west + i].X0, 6);
+                Assert.Equal(a.Plantas[i].Y0, b.Plantas[west + i].Y0, 6);
+                Assert.Equal(a.Plantas[i].Eaves, b.Plantas[west + i].Eaves);
+            }
+            for (double y = 1; y < a.Height; y += 7)
+                for (double x = 1; x < a.Width; x += 7)
+                {
+                    Assert.Equal(a.Ground(x, y), b.Ground(x + east, y), 6);
+                    Assert.Equal(a.Paving[(int)y * (int)a.Width + (int)x], b.Paving[(int)y * (int)b.Width + (int)(x + east)]);
+                }
+            // Sin escalón en la junta.
+            for (double y = 1; y < a.Height; y += 3) Assert.True(Math.Abs(b.Ground(east - 2, y) - b.Ground(east, y)) < 3.0, "escalón en " + y);
+            Assert.Empty(Scenario.Unreachable(b));
+            Pathfinder finder = new Pathfinder(b);
+            int from = b.NearestFree(b.BaseX[0], b.BaseMiddle(0), 1);
+            foreach (Sector s in b.Sectors) Assert.True(finder.Find(from, b.NearestFree(s.X, s.Y, 1), 1).Length > 0, "no se llega a " + s.Name);
+        }
+
+        [Fact]
         public void DesplazaExplicaLoQueNoSabeCorrer()
         {
+            Scenario e = Scenario.Read("version 1\nname Prueba\nsize 90 60\ndesplaza 0 40\nsector A 30 20 5\ntapia 1 10 10 20 12\nmueble roca 12 14 1 1 0\ndesplaza 0\nsector B 30 20 5\nforce 0 2 0\nforce 1 2 0\n").Scenario;
+            Assert.Equal(70.0, e.Sectors[0].X);
+            Assert.Equal(20.0, e.Sectors[0].Y);
+            Assert.Equal(30.0, e.Sectors[1].X);
+            Assert.Equal(new[] { 50.0, 10.0, 60.0, 12.0 }, e.Tapias[0].Points);
+            Assert.Equal(52.0, e.Muebles[0].X);
+            Assert.Contains("desplaza", Scenario.Read(Base + "desplaza 0 9000\n").Error);
             Assert.Contains("desplaza", Scenario.Read(Base + "desplaza 10\nwall 1 1 5 5\n").Error);
             Scenario s = Scenario.Read("version 1\nname Prueba\nsize 60 90\ndesplaza 30\nsector A 30 20 5\ntapia 1 10 10 20 12\ndesplaza 0\nsector B 30 20 5\nforce 0 2 0\nforce 1 2 0\n").Scenario;
             Assert.Equal(50.0, s.Sectors[0].Y);
