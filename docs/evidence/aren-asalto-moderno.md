@@ -22,14 +22,13 @@ Rama `task/aren-asalto-moderno`. CANDIDATA para jugar. Solo cambia Arén 1936 (C
 ## Comprobado
 
 - Núcleo: 464 pruebas bien, 0 mal.
-- Unity 6000.7.1f1 (copia; el proyecto sigue fijado en 6000.3.23f1): compila sin errores. Capturas sin excepciones de noche, lluvia, plazas, castillo, barricadas, avión, bombas, humo y bengala.
+- Unity 6000.7.1f1 (copia; el proyecto sigue fijado en 6000.3.23f1): compila sin errores. Capturas sin excepciones de noche, lluvia, niebla, amanecer, plazas, castillo, barricadas, avión, bombas, humo y bengala.
 - Equilibrio, cinco batallas de bots por modo: Conquista 2 republicanos / 3 nacionales; Ofensiva 3 defensa / 2 ataque. Muestra pequeña.
 - Rendimiento a 1920 x 1080, calidad Alta, 40 s, misma semilla: 41,9 ms de media frente a 39,7 ms de la versión anterior. Limita la gráfica. **Medida con otra partida abierta en el mismo equipo**, así que solo vale la diferencia, no los FPS absolutos.
 
 ## Sin comprobar
 
 - Nadie lo ha jugado con ratón y teclado ni ha oído los sonidos nuevos (campana, lluvia, avión, deslizarse).
-- La niebla y el amanecer no se han revisado en captura con la versión final.
 - El generador `tools/escenario_aren_real.py` se ha actualizado, pero no ejecutado (falta numpy en el equipo).
 
 ## No hecho
