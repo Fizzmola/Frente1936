@@ -2773,6 +2773,7 @@ namespace Frente.Game
 
         private void PuebloMueble(World world, Mueble m)
         {
+            if (Aerodromo(world, m)) return;
             float g = Cota(world, m.X, m.Y) + 0.04f, w = (float)m.Width, d = (float)m.Depth, a = (float)m.Turn * Mathf.Deg2Rad;
             Vector3 u = new Vector3(Mathf.Cos(a), 0f, -Mathf.Sin(a)), v = new Vector3(-Mathf.Sin(a), 0f, -Mathf.Cos(a)), c = obra.P(m.X, m.Y, 0f);
             Color plain = Color.white, dark = new Color(0.7f, 0.62f, 0.55f);

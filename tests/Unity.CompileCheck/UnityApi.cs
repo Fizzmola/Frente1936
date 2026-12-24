@@ -37,6 +37,7 @@ namespace UnityEngine
         public Transform transform { get { return null; } }
         public T GetComponent<T>() { return default(T); }
         public T[] GetComponentsInChildren<T>(bool includeInactive) { return null; }
+        public T[] GetComponentsInChildren<T>() { return null; }
     }
     public class Behaviour : Component { public bool enabled { get; set; } }
     public class MonoBehaviour : Behaviour { public Coroutine StartCoroutine(System.Collections.IEnumerator routine) { return null; } }
@@ -74,6 +75,9 @@ namespace UnityEngine
         public Vector3 position { get; set; }
         public Vector3 TransformPoint(Vector3 point) { return point; }
         public Vector3 InverseTransformPoint(Vector3 position) { return position; }
+        public Vector3 TransformDirection(Vector3 v) { return v; }
+        public Vector3 InverseTransformDirection(Vector3 v) { return v; }
+        public Vector3 InverseTransformVector(Vector3 v) { return v; }
         public Vector3 lossyScale { get { return default(Vector3); } }
         public void LookAt(Vector3 worldPosition) { }
         public bool IsChildOf(Transform parent) { return false; }
@@ -261,7 +265,7 @@ namespace UnityEngine
         public static void Blit(Texture source, RenderTexture dest, Material mat, int pass) { }
     }
     public static class ScreenCapture { public static void CaptureScreenshot(string filename) { } }
-    public sealed class SkinnedMeshRenderer : Renderer { public Mesh sharedMesh { get; set; } }
+    public sealed class SkinnedMeshRenderer : Renderer { public Transform rootBone { get; set; } public Bounds localBounds { get; set; } public Mesh sharedMesh { get; set; } }
     public sealed class AudioListener : Behaviour { public static float volume { get; set; } }
     public enum AudioRolloffMode { Logarithmic, Linear, Custom }
     public sealed class AudioClip : Object
@@ -524,6 +528,7 @@ namespace UnityEngine
         public static float Cos(float f) { return f; }
         public static float Exp(float f) { return f; }
         public static float Acos(float f) { return f; }
+        public static float Asin(float f) { return f; }
         public static float Abs(float f) { return f; }
         public static float Sign(float f) { return f; }
         public static int Abs(int f) { return f; }

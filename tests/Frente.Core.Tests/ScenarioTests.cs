@@ -686,8 +686,8 @@ namespace Frente.Core.Tests
         [Fact]
         public void SupportBotsRebuildTheBarricadeTheyDefend()
         {
-            // La 75 es la primera desde la 61 con una reconstrucción (0,1 por partida); se prueban unas cuantas más por si cambia.
-            for (long seed = 75; seed < 115; seed++)
+            // Pasa en unas 4 de cada 80 partidas (medido con las semillas 61 a 140); la 62 lo tiene. Se prueban unas cuantas más por si cambia.
+            for (long seed = 62; seed < 102; seed++)
             {
                 Simulation sim = Load("village_32", seed).Start();
                 while (!sim.Finished && sim.Metrics.BarricadesRebuilt == 0) sim.Step();

@@ -756,7 +756,7 @@ namespace Frente.Core
             if (order.Equals("mueble"))
             {
                 if (w.Length != 7 || !Numbers(w, 2, 5) || Array.IndexOf(Mueble.Kinds, w[1]) < 0) return "se esperaba: mueble " + string.Join("|", Mueble.Kinds) + " x y ancho fondo giro";
-                double most = Array.IndexOf(Mueble.Crops, w[1]) >= 0 ? 90 : w[1].Equals("marquesina") ? 24 : 8;
+                double most = Array.IndexOf(Mueble.Crops, w[1]) >= 0 ? 90 : w[1].Equals("marquesina") ? 24 : w[1].Equals("hangar") ? 16 : w[1].Equals("avion") ? 12 : 8;
                 if (At(w, 4) < 0.2 || At(w, 5) < 0.2 || At(w, 4) > most || At(w, 5) > most) return "medidas de mueble imposibles";
                 Muebles.Add(new Mueble(w[1], At(w, 2), At(w, 3), At(w, 4), At(w, 5), At(w, 6)));
                 return "";
@@ -1544,7 +1544,7 @@ namespace Frente.Core
             geometry.AddRange(walls);
             foreach (Planta p in Plantas) geometry.AddRange(p.Bodies());
             foreach (Tapia t in Tapias) geometry.AddRange(t.Bodies());
-            foreach (Mueble m in Muebles) if (m.Solid) geometry.Add(m.Body());
+            foreach (Mueble m in Muebles) if (m.Solid) geometry.AddRange(m.Bodies());
             foreach (Barricade b in barricades) geometry.Add(b.Body);
             foreach (Sandbags b in sandbags) geometry.Add(b.Body);
             foreach (Breakable b in breakables) geometry.Add(b.Body);

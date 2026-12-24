@@ -263,20 +263,22 @@ namespace Frente.Game
             }
         }
 
-        private const int Pintura = 0, Negro = 1, Goma = 2, Cromo = 3, Cuero = 4, Capota = 5, AceroLigero = 6, Faro = 7, Tablero = 8, Madera = 9;
+        private const int Pintura = 0, Negro = 1, Goma = 2, Cromo = 3, Cuero = 4, Capota = 5, AceroLigero = 6, Faro = 7, Tablero = 8, Madera = 9,
+            AvionVerde = 10, AvionVientre = 11, TanqueVerde = 12, Vidrio = 13, Encalado = 14, Bermellon = 15, Cadena = 16, Oxido = 17;
         private Material[,] ligeroMateriales;
 
         private Material MaterialLigero(int cual, int bando)
         {
-            if (ligeroMateriales == null) ligeroMateriales = new Material[10, 2];
+            if (ligeroMateriales == null) ligeroMateriales = new Material[18, 2];
             if (ligeroMateriales[cual, bando] != null) return ligeroMateriales[cual, bando];
             Color[] c =
             {
                 bando == 0 ? new Color(0.21f, 0.25f, 0.18f) : new Color(0.33f, 0.31f, 0.25f), new Color(0.05f, 0.05f, 0.055f), new Color(0.075f, 0.072f, 0.07f), new Color(0.62f, 0.61f, 0.58f),
                 new Color(0.26f, 0.15f, 0.085f), new Color(0.36f, 0.33f, 0.25f), new Color(0.2f, 0.19f, 0.18f), new Color(0.9f, 0.88f, 0.76f), new Color(0.3f, 0.19f, 0.1f),
-                new Color(0.36f, 0.27f, 0.17f)
+                new Color(0.36f, 0.27f, 0.17f), new Color(0.15f, 0.185f, 0.11f), new Color(0.47f, 0.57f, 0.62f), new Color(0.22f, 0.25f, 0.14f), new Color(0.12f, 0.15f, 0.17f),
+                new Color(0.82f, 0.8f, 0.74f), new Color(0.6f, 0.13f, 0.08f), new Color(0.15f, 0.13f, 0.115f), new Color(0.24f, 0.13f, 0.08f)
             };
-            float[] brillo = { 0.5f, 0.55f, 0.12f, 0.72f, 0.38f, 0.05f, 0.35f, 0.85f, 0.4f, 0.08f }, metal = { 0.05f, 0.1f, 0f, 0.75f, 0f, 0f, 0.5f, 0f, 0f, 0f };
+            float[] brillo = { 0.5f, 0.55f, 0.12f, 0.72f, 0.38f, 0.05f, 0.35f, 0.85f, 0.4f, 0.08f, 0.38f, 0.38f, 0.28f, 0.92f, 0.08f, 0.1f, 0.4f, 0.1f }, metal = { 0.05f, 0.1f, 0f, 0.75f, 0f, 0f, 0.5f, 0f, 0f, 0f, 0f, 0f, 0.05f, 0.2f, 0f, 0f, 0.55f, 0.1f };
             Material m = new Material(Base()) { color = c[cual], enableInstancing = true };
             m.SetFloat("_Glossiness", brillo[cual]);
             m.SetFloat("_Metallic", metal[cual]);

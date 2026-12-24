@@ -180,11 +180,12 @@ namespace Frente.Core
     {
         public static readonly string[] Kinds = { "mesa", "banco", "cama", "arcon", "tonel", "hogar", "altar", "fuente", "carro", "lena", "roca", "almiar", "verja", "surcos", "arco", "farol", "maceta", "portal", "malecon",
             "trigo", "huerta", "vinedo", "barbecho", "tienda", "sacos", "cajas", "hoguera", "pozo", "gavilla", "espantajo", "escombros", "camino", "boveda",
-            "lavadero", "canos", "silo", "marquesina", "surtidor", "precios", "pilar", "porton", "parada", "rotulo_bar", "rotulo_hostal", "rotulo_pizzeria", "rotulo_tienda", "rotulo_apartamentos" };
+            "lavadero", "canos", "silo", "marquesina", "surtidor", "precios", "pilar", "porton", "parada", "rotulo_bar", "rotulo_hostal", "rotulo_pizzeria", "rotulo_tienda", "rotulo_apartamentos",
+            "avion", "tanque", "hangar", "manga", "baliza" };
         /// <summary>Cultivos: ocupan una parcela entera y se pisan.</summary>
         public static readonly string[] Crops = { "trigo", "huerta", "vinedo", "barbecho", "camino" };
         /// <summary>Los surcos se pisan, por debajo de un arco volado se pasa y lo colgado de una fachada no estorba.</summary>
-        public static readonly string[] Passable = { "surcos", "arco", "farol", "maceta", "portal", "escombros", "boveda", "marquesina", "porton", "parada", "rotulo_bar", "rotulo_hostal", "rotulo_pizzeria", "rotulo_tienda", "rotulo_apartamentos" };
+        public static readonly string[] Passable = { "surcos", "arco", "farol", "maceta", "portal", "escombros", "boveda", "marquesina", "porton", "parada", "rotulo_bar", "rotulo_hostal", "rotulo_pizzeria", "rotulo_tienda", "rotulo_apartamentos", "baliza" };
         public bool Crop { get { return Array.IndexOf(Crops, Kind) >= 0; } }
         public bool Solid { get { return Array.IndexOf(Passable, Kind) < 0 && !Crop; } }
         public readonly string Kind;
@@ -231,10 +232,29 @@ namespace Frente.Core
             Turn = turn;
         }
 
+        /// <summary>
+        /// Lo que estorba de verdad. El avión es un fuselaje alto y unas alas bajas, y del hangar solo cuentan el fondo y los costados;
+        /// lo demás, una caja.
+        /// </summary>
+        public Obstacle[] Bodies()
+        {
+            if (Kind.Equals("avion")) return new[] { Part(0.0, 0.0, 1.2, Depth, true), Part(0.0, 1.0, Width, 1.9, false) };
+            if (Kind.Equals("hangar")) return new[] { Part(0.0, 0.15 - Depth / 2.0, Width, 0.3, true), Part(0.15 - Width / 2.0, 0.0, 0.3, Depth, true), Part(Width / 2.0 - 0.15, 0.0, 0.3, Depth, true) };
+            return new[] { Body() };
+        }
+
+        /// <summary>Caja puesta a lo ancho y hacia el frente del centro, con el giro del mueble.</summary>
+        private Obstacle Part(double across, double ahead, double width, double depth, bool tall)
+        {
+            double a = Turn * Math.PI / 180.0, ux = Math.Cos(a), uy = Math.Sin(a);
+            double x = X + ux * across - uy * ahead, y = Y + uy * across + ux * ahead;
+            return new Obstacle(Polygon.Strip(x - ux * width / 2.0, y - uy * width / 2.0, x + ux * width / 2.0, y + uy * width / 2.0, depth), tall);
+        }
+
         public Obstacle Body()
         {
             double a = Turn * Math.PI / 180.0, c = Math.Cos(a) * Width / 2.0, s = Math.Sin(a) * Width / 2.0;
-            return new Obstacle(Polygon.Strip(X - c, Y - s, X + c, Y + s, Depth), Kind.Equals("almiar") || Kind.Equals("tienda") || Kind.Equals("silo"));
+            return new Obstacle(Polygon.Strip(X - c, Y - s, X + c, Y + s, Depth), Kind.Equals("almiar") || Kind.Equals("tienda") || Kind.Equals("silo") || Kind.Equals("tanque"));
         }
     }
 

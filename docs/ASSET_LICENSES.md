@@ -322,3 +322,8 @@ Proceden de las dos fuentes CC0 ya registradas arriba: `free-firearm-sound-libra
 - **Mapa jugable `aren_grande` (Arén, Berganuy y Sobrecastell):** las mismas dos fuentes, en `Scenarios/aren_norte.inc`, `aren_oeste.inc`, `aren_grande*.inc` y `Resources/Aren/rayas.txt`; relieve remuestreado a 2 m. Lo derivado de OpenStreetMap conserva la ODbL. Sustituye a `aren_sobrecastell` y `aren_berganuy`, retirados. Alturas, fachadas, uso de cada edificio, cuál es la iglesia de Berganuy, fuente vieja, lavadero, puente, gasolinera, rótulos (genéricos, sin marcas), campos, muros y rocas son inventados o aproximados. Google Maps y Street View solo se miraron; no se copió ni se calcó nada.
 - **Camión, coche, moto y bicicleta:** originales del proyecto, por código (`BattlefieldView.Camion.cs`, `BattlefieldView.Ligeros.cs`). El modelo importado `Vega/VegaVintage*` ya no se usa; se conserva con su licencia CC0.
 - **Modelos de armas:** originales del proyecto, generados con `tools/armas/fabricar.py`. Sin mallas ajenas.
+
+## Avión, tanque, hangar y manga de viento (25-12-2026)
+
+- **Autoría:** originales del proyecto, por código (`game/Assets/Scripts/BattlefieldView.Aerodromo.cs`). Sin modelos, texturas ni marcas de terceros.
+- **Certeza histórica:** genéricos de los años treinta, no reproducen un modelo concreto. La pista es inventada.
