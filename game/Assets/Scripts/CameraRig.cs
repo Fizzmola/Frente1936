@@ -163,10 +163,10 @@ namespace Frente.Game
 
         private void Update()
         {
-            if (Mathf.Abs(shownDistance - view.ViewDistance) > 0.5f)
+            if (Mathf.Abs(shownDistance - view.ViewDistance - view.Horizon) > 0.5f)
             {
-                shownDistance = view.ViewDistance;
-                cam.farClipPlane = view.ViewDistance + 150f;
+                shownDistance = view.ViewDistance + view.Horizon;
+                cam.farClipPlane = view.Horizon + 150f;
                 view.ApplyDistance();
             }
             if (session.Sim == null || session.InMenu || session.Benchmarking) return;

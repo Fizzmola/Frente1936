@@ -18,6 +18,10 @@ Shader "Frente1936/Muro"
         _Pelado ("Revoco caído al pie", Float) = 0
         _Bajo ("Piedra bajo el revoco", 2D) = "white" {}
         _BajoN ("Relieve de esa piedra", 2D) = "bump" {}
+        _Metros ("Metros por repetición del revoco", Float) = 4
+        _Minimo ("Aspereza mínima", Float) = 0.78
+        _Tope ("Tope del reflejo del sol", Float) = 0.3
+        _Reflejo ("Reflejo del cielo", Float) = 0
     }
     SubShader
     {
@@ -29,7 +33,7 @@ Shader "Frente1936/Muro"
         #pragma multi_compile_local _ BORDE
         #include "Luz.cginc"
         sampler2D _MainTex, _Normales, _Mapas, _Ruido, _Bajo, _BajoN;
-        half _Relieve, _Fondo, _Manchas, _Aspereza, _Liso, _Mojado, _Aren, _Detalle, _Pelado;
+        half _Relieve, _Fondo, _Manchas, _Aspereza, _Liso, _Mojado, _Aren, _Detalle, _Pelado, _Metros, _Minimo, _Tope, _Reflejo;
         struct Input
         {
             float2 uv_MainTex;
@@ -71,16 +75,18 @@ Shader "Frente1936/Muro"
             if (_Fondo * cerca > 0.0005)
             {
                 // Se avanza por dentro de la textura hasta tocar su altura: la junta queda de verdad más honda que la piedra.
+                // Con poca hondura, o ya a unos metros, bastan menos pasos: el resultado no se distingue.
+                float pasos = _Fondo * cerca > 0.0095 ? 14.0 : 7.0;
                 float3 v = normalize(i.viewDir);
-                float2 paso = v.xy / max(v.z, 0.3) * (_Fondo * cerca / 14.0);
+                float2 paso = v.xy / max(v.z, 0.3) * (_Fondo * cerca / pasos);
                 float capa = 1.0;
                 float antes = 1.0;
                 float alto = tex2Dgrad(_Mapas, uv, dx, dy).b;
-                for (int k = 0; k < 14; k++)
+                for (int k = 0; k < int(pasos); k++)
                 {
                     if (alto >= capa) break;
                     antes = capa - alto;
-                    capa -= 1.0 / 14.0;
+                    capa -= 1.0 / pasos;
                     uv -= paso;
                     alto = tex2Dgrad(_Mapas, uv, dx, dy).b;
                 }
@@ -116,15 +122,16 @@ Shader "Frente1936/Muro"
             if (_Pelado > 0.5)
             {
                 // El revoco salta al pie, donde sube la humedad, y deja ver la mampostería.
-                float2 q = uv * 4.0;
+                float2 q = uv * _Metros;
                 half roto = tex2D(_Ruido, q / 0.83).g * 0.6 + tex2D(_Ruido, q / 0.21).r * 0.4;
                 half falta = tex2D(_Ruido, q / 21.0).r * 2.4 - 0.62 - i.muro.x * 0.85 + (tex2D(_Ruido, q / 5.3).g - 0.5) * 2.6 + (roto - 0.5) * 1.5;
                 half cae = saturate(falta / 0.05) * pared;
-                float2 ub = uv * 0.8;
-                half3 nb = tex2Dgrad(_BajoN, ub, dx * 0.8, dy * 0.8).rgb * 2.0 - 1.0;
+                float kb = _Metros / 5.0;
+                float2 ub = uv * kb;
+                half3 nb = tex2Dgrad(_BajoN, ub, dx * kb, dy * kb).rgb * 2.0 - 1.0;
                 // Canto roto del revoco: claro por fuera y con sombra hacia dentro.
                 t *= 1.0 + 0.1 * saturate(1.0 + falta / 0.05) * (1.0 - cae);
-                t = lerp(t, aLineal(tex2Dgrad(_Bajo, ub, dx * 0.8, dy * 0.8).rgb) * (0.55 + 0.45 * saturate(falta / 0.16)), cae);
+                t = lerp(t, aLineal(tex2Dgrad(_Bajo, ub, dx * kb, dy * kb).rgb) * (0.55 + 0.45 * saturate(falta / 0.16)), cae);
                 tinte = lerp(tinte, half3(1.0, 0.96, 0.9), cae);
                 n = normalize(lerp(n, nb, cae));
             }
@@ -143,16 +150,25 @@ Shader "Frente1936/Muro"
             color *= 1.0 - alero * 0.4;
             half hueco = m.r * (1.0 - alero * 0.35) * (1.0 - pie * 0.25);
             hueco *= lerp(1.0, saturate(0.55 + m.b * 0.75), step(0.0001, _Fondo));
+            // El alfa del vértice es el cielo que ve ese punto: fondo de soportal, techo, rincón.
+            hueco *= i.color.a;
             o.Albedo = color;
             o.Normal = n;
             // Piedra y cal secas: por debajo de esta aspereza, el sol rasante sacaba puntos blancos.
-            o.Specular = max(saturate(m.g * _Aspereza + pie * 0.1), 0.78 * _Aren);
+            o.Specular = max(saturate(m.g * _Aspereza + pie * 0.1), _Minimo * _Aren);
             // Tope del reflejo.
-            o.Gloss = lerp(4.0, 0.3, _Aren);
+            o.Gloss = lerp(4.0, _Tope, _Aren);
             half3 vuelta = WorldNormalVector(i, n);
             // El sol que da en el suelo y en la fachada de enfrente aclara y templa lo que queda en sombra.
             half3 rebote = lerp(half3(1.0, 1.0, 1.0), half3(1.62, 1.5, 1.34), _Aren * (0.4 + 0.6 * pared));
             o.Emission = color * hueco * rebote * ambiente(vuelta, unity_AmbientSky.rgb, unity_AmbientEquator.rgb, unity_AmbientGround.rgb);
+            if (_Reflejo > 0.0)
+            {
+                // Hierro, losa pisada y madera curada devuelven algo de cielo, más cuanto más de refilón se miran.
+                half3 mira = normalize(_WorldSpaceCameraPos - w), rebota = reflect(-mira, vuelta);
+                half brilla = (0.05 + 0.95 * pow(1.0 - saturate(dot(mira, vuelta)), 5.0)) * (1.0 - o.Specular) * _Reflejo;
+                o.Emission += lerp(aLineal(unity_AmbientEquator.rgb), aLineal(unity_AmbientSky.rgb) * 1.5, saturate(rebota.y * 1.5 + 0.2)) * brilla * hueco * 1.9;
+            }
             o.Alpha = 1.0;
         }
         // </superficie>

@@ -11,7 +11,7 @@ namespace UnityEngine
         public static void Destroy(Object o) { }
         public static void DontDestroyOnLoad(Object o) { }
         public static void DestroyImmediate(Object o) { }
-        public static T[] FindObjectsByType<T>(FindObjectsSortMode sortMode) where T : Object { return null; }
+        public static T FindFirstObjectByType<T>() where T : Object { return null; } public static T[] FindObjectsByType<T>(FindObjectsSortMode sortMode) where T : Object { return null; }
         public static T Instantiate<T>(T original) where T : Object { return original; }
         public static T Instantiate<T>(T original, Transform parent) where T : Object { return original; }
         public static implicit operator bool(Object o) { return o != null; }
@@ -379,6 +379,7 @@ namespace UnityEngine
         public float x, y;
         public Vector2(float x, float y) { this.x = x; this.y = y; }
         public static Vector2 zero { get { return default(Vector2); } }
+        public static Vector2 operator -(Vector2 a) { return a; }
         public static Vector2 Lerp(Vector2 a, Vector2 b, float t) { return a; }
         public static float Distance(Vector2 a, Vector2 b) { return 0f; }
         public static Vector2 operator +(Vector2 a, Vector2 b) { return a; }
@@ -420,6 +421,7 @@ namespace UnityEngine
     }
     public struct Matrix4x4
     {
+        public static Matrix4x4 Translate(Vector3 v) { return default(Matrix4x4); }
         public static Matrix4x4 identity { get { return default(Matrix4x4); } }
         public static Matrix4x4 Scale(Vector3 v) { return default(Matrix4x4); }
         public static Matrix4x4 TRS(Vector3 pos, Quaternion q, Vector3 s) { return default(Matrix4x4); }
@@ -438,6 +440,10 @@ namespace UnityEngine
         public Color(float r, float g, float b) { this.r = r; this.g = g; this.b = b; a = 1f; }
         public Color(float r, float g, float b, float a) { this.r = r; this.g = g; this.b = b; this.a = a; }
         public static Color white { get { return default(Color); } }
+        public static bool operator ==(Color a, Color b) { return a.Equals(b); }
+        public static bool operator !=(Color a, Color b) { return !a.Equals(b); }
+        public override bool Equals(object other) { return other is Color && Equals((Color)other); }
+        public override int GetHashCode() { return 0; }
         public static Color black { get { return default(Color); } }
         public static Color clear { get { return default(Color); } }
         public static Color yellow { get { return default(Color); } }
@@ -511,9 +517,11 @@ namespace UnityEngine
         public static float Clamp01(float v) { return v; }
         public static float PerlinNoise(float x, float y) { return 0f; }
     }
+    public sealed class WaitForSecondsRealtime { public WaitForSecondsRealtime(float seconds) { } }
     public static class Random
     {
         public static float value { get { return 0f; } }
+        public static Vector3 insideUnitSphere { get { return default(Vector3); } }
         public static float Range(float a, float b) { return a; }
         public static int Range(int a, int b) { return a; }
     }

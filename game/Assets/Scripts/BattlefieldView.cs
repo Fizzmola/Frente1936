@@ -741,7 +741,7 @@ namespace Frente.Game
         public void ApplyDistance()
         {
             RenderSettings.fogStartDistance = ViewDistance * 0.22f;
-            RenderSettings.fogEndDistance = ViewDistance;
+            RenderSettings.fogEndDistance = Horizon;
             if (skybox != null)
             {
                 // El horizonte del cielo se iguala con la bruma, para que montes y campos se fundan.
@@ -751,6 +751,9 @@ namespace Frente.Game
             if (sun != null) sun.shadowCustomResolution = Prefs.Quality >= 3 ? 8192 : Prefs.Quality == 2 ? 4096 : -1;
             if (sun != null) sun.shadows = Prefs.Shadows == 0 ? LightShadows.None : Prefs.Shadows == 1 ? LightShadows.Hard : LightShadows.Soft;
         }
+
+        /// <summary>Final de la bruma. En Alta y Ultra, el valle de Arén se ve hasta Berganuy: tan lejos solo hay suelo y casas.</summary>
+        public float Horizon { get { return valle != null && Prefs.Quality >= 2 ? Mathf.Max(3900f, ViewDistance) : ViewDistance; } }
 
         /// <summary>Hasta dónde se ve: lo elegido en ajustes o más del doble si el mapa trae su valle, que son pocas piezas.</summary>
         public float ViewDistance { get { return valle != null ? Prefs.DrawDistance * 2.2f : Prefs.DrawDistance; } }

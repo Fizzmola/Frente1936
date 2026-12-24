@@ -8,7 +8,7 @@ if ($Camaras) { $a += @('-camaras', "`"$Camaras`"") }
 if ($Fps) { $a += @('-warmup', '8', '-seconds', "$Segundos", '-output', "`"$d\fps.csv`"", '-logFile', "`"$d\fps.log`"") }
 else { Remove-Item "$d\*.png" -ErrorAction Ignore; $a += @('-warmup', '4', '-seconds', '9', '-apagar', 'soldados', '-capturas', "`"$d`"", '-output', "`"$d\capturas.csv`"", '-logFile', "`"$d\capturas.log`"") }
 $p = Start-Process (Resolve-Path $Exe).Path -ArgumentList ($a + $Mas) -PassThru
-if (!$p.WaitForExit(180000)) { Stop-Process -Id $p.Id; 'CORTADO a los 180 s' }
+if (!$p.WaitForExit(75000)) { Stop-Process -Id $p.Id; 'CORTADO a los 75 s' }
 if ($Fps) { Get-Content "$d\fps.txt" -Encoding UTF8 } else { Get-ChildItem $d -Filter *.png | ForEach-Object Name }
 Select-String "$d\*.log" -Pattern 'Exception|Shader error' | Select-Object -First 6 | ForEach-Object Line
 exit 0

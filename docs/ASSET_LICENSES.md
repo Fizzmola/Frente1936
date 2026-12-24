@@ -301,3 +301,21 @@ Proceden de las dos fuentes CC0 ya registradas arriba: `free-firearm-sound-libra
 | [shrub_03](https://polyhaven.com/a/shrub_03) | hojas (`hojas.png`) | Rico Cilliers | `27f9a6beb620a60bd5036e8d3bfff0af` |
 | [shrub_02](https://polyhaven.com/a/shrub_02) | hojas de boj (`hojas.png`) | Rico Cilliers | `c236bcd930367aa3a96efa01e0e503be` |
 | [grass_medium_01](https://polyhaven.com/a/grass_medium_01) | hierba (`hierba.png`) | Rob Tuytel y Rico Cilliers | `000814eb2149add70695cf71bfb52c4b` |
+
+## Plaza Mayor de Arén: cinco materiales de Poly Haven
+
+- **Fuente:** [Poly Haven](https://polyhaven.com), descargados a 4K el 24-12-2026 con permiso del usuario. **Licencia:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/).
+- **Archivos:** `game/Assets/Resources/Foto/{,n_,m_}NOMBRE.jpg`. **Modificaciones** (`tools/texturas/plaza_aren.ps1`): tamaño, luz media, tono y contraste; oclusión, aspereza y altura reunidas en `m_`.
+
+| Original | Uso | MD5 del color original |
+|---|---|---|
+| [stone_pathway](https://polyhaven.com/a/stone_pathway) | `losa_aren` | `1bde937655850878e0a05eda0a9d9526` |
+| [pavement_04](https://polyhaven.com/a/pavement_04) | `adoquin_aren` | `331177b0d18889ac91555d7be7f85dad` |
+| [weathered_planks](https://polyhaven.com/a/weathered_planks) | `tabla_aren` | `8b6cf9442022646e8d94797afcc808cf` |
+| [rock_face_03](https://polyhaven.com/a/rock_face_03) | `sillar_aren` | `50105980b509029b9040f43b1f6ddc71` |
+| [painted_plaster_wall](https://polyhaven.com/a/painted_plaster_wall) | `cal_plaza_aren` | `7db04e0e455152cf79e112f5852c973d` |
+
+## Horizonte de Arén hasta Berganuy
+
+- **Relieve:** MDT25, [CC BY 4.0 ign.es](https://www.ign.es), por el WCS de `servicios.idee.es`, 24-12-2026. Remuestreado a 20 m en `Resources/Aren/valle.txt`.
+- **Casas y caminos de Berganuy y Sobrecastell:** © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL, por Overpass, 24-12-2026. En `Resources/Aren/afueras.txt`.

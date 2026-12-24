@@ -23,7 +23,7 @@ namespace Frente.Game
             return i < 0 || i + 1 >= a.Length ? null : a[i + 1];
         }
 
-        [RuntimeInitializeOnLoadMethod]
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Empieza()
         {
             if (Valor("-armas") != null) new GameObject("Revisión de armas").AddComponent<RevisionArmas>();

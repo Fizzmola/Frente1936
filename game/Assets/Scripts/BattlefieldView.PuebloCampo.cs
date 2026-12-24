@@ -221,12 +221,16 @@ namespace Frente.Game
             float[] outward = new float[valle != null ? 71 : 40];
             for (int i = 0; i < outward.Length; i++) outward[i] = i < near.Length ? near[i] : 38f + (i - near.Length + 1) * 20f;
             List<float> xs = Lines(w, outward), ys = Lines(h, outward);
+            // Hacia poniente el valle sigue hasta Berganuy, a tres kilómetros: con una línea cada 60 m basta.
+            if (valle != null)
+                for (float x = xs[0] - 60f; x > valle.X + 10f; x -= 60f) xs.Insert(0, x);
             lejosX = xs;
             lejosY = ys;
             const int block = 60;
             // De lejos, junto al mapa basta una línea de cada ocho: fuera ya van cada 20 m.
             int fuera = outward.Length - 1;
-            System.Func<int, int, bool> guarda = (i, total) => i <= fuera || i >= total - 1 - fuera || (i - fuera) % 8 == 0 || i % block == 0;
+            int poniente = xs.Count - ys.Count > 0 && valle != null ? Mathf.Max(0, xs.FindIndex(x => x >= -outward[fuera] - 1f)) : 0;
+            System.Func<int, int, bool> guarda = (i, total) => i <= fuera + poniente || i >= total - 1 - fuera || (i - fuera) % 8 == 0 || i % block == 0;
             for (int by = 0; by + 1 < ys.Count; by += block)
                 for (int bx = 0; bx + 1 < xs.Count; bx += block)
                 {
@@ -398,8 +402,8 @@ namespace Frente.Game
             float trunk = kind == 0 ? 0.62f : kind == 1 ? 0.75f : kind == 2 ? 0.5f : 0f;
             Vector3 heart = Vector3.up * (kind == 0 ? 1.42f : kind == 1 ? 2.75f : kind == 2 ? 1.2f : 0.28f);
             Vector3 size = kind == 0 ? new Vector3(1f, 0.86f, 1f) : kind == 1 ? new Vector3(0.62f, 2.1f, 0.62f) : kind == 2 ? new Vector3(0.95f, 0.72f, 0.95f) : new Vector3(0.75f, 0.62f, 0.75f);
-            int cards = kind == 3 ? new[] { 26, 10, 4 }[level] : new[] { kind == 1 ? 130 : 110, 38, 9 }[level];
-            float card = (kind == 1 ? 0.72f : kind == 3 ? 0.62f : 0.66f) * new[] { 1f, 1.45f, 2.3f }[level];
+            int cards = kind == 3 ? new[] { 26, 10, 4 }[level] : new[] { kind == 1 ? 130 : 110, 38, 14 }[level];
+            float card = (kind == 1 ? 0.72f : kind == 3 ? 0.62f : 0.66f) * new[] { 1f, 1.45f, kind == 3 ? 2.3f : 1.95f }[level];
             int quadrant = kind == 3 ? 3 : kind;
             Lienzo leaf = new Lienzo(), bark = new Lienzo();
             float turn = Next(dice, 0f, 6.28f);
@@ -412,11 +416,12 @@ namespace Frente.Game
             }
             for (int k = 0; k < cards; k++)
             {
-                float y = 1f - (kind == 3 ? 1.15f : kind == 1 ? 1.97f : 1.82f) * (k + 0.5f) / cards, ring = Mathf.Sqrt(Mathf.Max(0f, 1f - y * y)), a = turn + k * 2.39996f;
+                float y = 1f - (kind == 3 ? 1.15f : level == 2 ? 1.5f : kind == 1 ? 1.97f : 1.82f) * (k + 0.5f) / cards, ring = Mathf.Sqrt(Mathf.Max(0f, 1f - y * y)), a = turn + k * 2.39996f;
                 Vector3 dir = new Vector3(Mathf.Cos(a) * ring, y, Mathf.Sin(a) * ring);
                 float lump = 0f;
                 foreach (Vector3 l in lumps) lump = Mathf.Max(lump, Vector3.Dot(l, dir));
-                float deep = (level == 2 ? 0.25f : k % 3 == 0 ? 0.22f : Next(dice, 0.42f, 0.7f)) * Mathf.Lerp(0.7f, 1.12f, lump);
+                // De lejos, pocas ramas y juntas: separadas se veían como hojas sueltas flotando alrededor del tronco.
+                float deep = (level == 2 ? kind == 3 ? 0.25f : 0.16f + 0.12f * (k % 2) : k % 3 == 0 ? 0.22f : Next(dice, 0.42f, 0.7f)) * Mathf.Lerp(0.7f, 1.12f, lump);
                 Vector3 at = heart + Vector3.Scale(dir, size) * deep;
                 Vector3 grow = (dir + Vector3.up * (kind == 1 ? 1.1f : 0.35f) + new Vector3(Next(dice, -0.5f, 0.5f), Next(dice, -0.35f, 0.35f), Next(dice, -0.5f, 0.5f))).normalized;
                 Vector3 side = Vector3.Cross(grow, new Vector3(Next(dice, -1f, 1f), Next(dice, -0.3f, 0.3f), Next(dice, -1f, 1f))).normalized;
