@@ -79,6 +79,8 @@ namespace Frente.Game
         private AudioClip hammer, sack, rounds, lid, iron;
         private int workBeat;
         private AudioClip woodCrack;
+        private AudioClip officerWhistle, ringing, inhale, swing;
+        private bool shocked, holding;
         private AudioClip woodCollapse;
         private AudioClip woodDrag;
         private AudioClip zb;
@@ -201,6 +203,10 @@ namespace Frente.Game
             // Barricada: golpe seco de madera, crujidos cortos, derrumbe grave con ruido y arrastre.
             woodHit = Synth.Noise("Golpe de madera", 0.2f, 28f, 0.3f, 140f, 21);
             hammer = Synth.Noise("Martillazo", 0.15f, 34f, 0.55f, 430f, 71);
+            officerWhistle = Synth.Tone("Silbato", 0.95f, 2350f, 2500f, 0.4f);
+            ringing = Synth.Tone("Pitido de oídos", 2.6f, 3100f, 3050f, 0.12f);
+            inhale = Synth.Noise("Aire", 0.4f, 6f, 0.25f, 300f, 76);
+            swing = Synth.Noise("Golpe al aire", 0.18f, 16f, 0.2f, 180f, 77);
             sack = Synth.Noise("Saco terrero", 0.22f, 19f, 0.06f, 62f, 72);
             rounds = Synth.Noise("Cartuchos", 0.05f, 75f, 0.85f, 2100f, 73);
             lid = Synth.Noise("Tapa de caja", 0.13f, 32f, 0.32f, 210f, 74);
@@ -434,11 +440,25 @@ namespace Frente.Game
             later.Add(new Later { Clip = clip, At = at, When = Time.time + delay, Volume = volume, Own = e.A == me, Bus = Bus.Actions });
         }
 
+        /// <summary>Lo que solo oye el jugador: el pitido tras una explosión cercana y su propio aire al contenerlo y soltarlo.</summary>
+        private void Senses()
+        {
+            int id = rig.Subject();
+            Soldier s = session.Sim == null || id < 0 ? null : session.Sim.Soldiers[id];
+            bool now = s != null && s.Alive && !session.InMenu && session.Sim.Shocked(s);
+            if (now && !shocked) Own(ringing, 0.35f, Bus.Actions);
+            shocked = now;
+            bool breath = s != null && s.Alive && s.HoldingBreath;
+            if (breath != holding) Own(inhale, breath ? 0.25f : 0.35f, Bus.Actions);
+            holding = breath;
+        }
+
         /// <summary>
         /// Quien trabaja cerca se oye mientras trabaja: martillo (al compás del gesto, dos por segundo), sacos y vendas.
         /// </summary>
         private void NearWork()
         {
+            Senses();
             int beat = Mathf.FloorToInt(Time.time / 0.5f);
             if (beat == workBeat) return;
             workBeat = beat;
@@ -447,12 +467,13 @@ namespace Frente.Game
             foreach (Soldier s in session.Sim.Soldiers)
             {
                 bool builds = s.RebuildTarget >= 0 && s.RebuildProgress > 0, heals = s.BandageProgress > 0;
-                if (!s.Alive || (!builds && !heals) || later.Count >= 24) continue;
+                bool tangled = s.Alive && s.Speed > 0.2 && session.Sim.World.InWire(s.X, s.Y);
+                if (!s.Alive || (!builds && !heals && !tangled) || later.Count >= 24) continue;
                 Vector3 at = session.ToWorld(s.X, s.Y) + Vector3.up * 0.6f;
                 if (Vector3.Distance(at, rig.CameraPosition) > 45f) continue;
                 bool bags = builds && s.RebuildTarget >= Simulation.SandbagTarget && s.RebuildTarget < Simulation.BreakTarget;
                 if ((bags || heals) && (beat + s.Id) % 3 != 0) continue;
-                later.Add(new Later { Clip = heals ? wrap : bags ? sack : hammer, At = at, When = Time.time + (s.Id == me ? 0f : s.Id % 5 * 0.09f), Volume = heals ? 0.25f : 0.6f, Own = s.Id == me, Bus = Bus.Actions });
+                later.Add(new Later { Clip = heals ? wrap : bags ? sack : tangled || s.RebuildTarget >= Simulation.WireTarget ? iron : hammer, At = at, When = Time.time + (s.Id == me ? 0f : s.Id % 5 * 0.09f), Volume = heals ? 0.25f : 0.6f, Own = s.Id == me, Bus = Bus.Actions });
             }
         }
 
@@ -521,6 +542,7 @@ namespace Frente.Game
             float cut = Mathf.Lerp(14000f, 3200f, Mathf.Clamp01((away - 50f) / 200f));
             bool under = session.Sim != null && RoofOver(position);
             if (under != indoors || (under && away > 14f)) cut = Mathf.Min(cut, away < 3f ? 9000f : 1900f);
+            if (shocked) cut = Mathf.Min(cut, 1100f);
             muffle[chosen].enabled = cut < 13500f;
             muffle[chosen].cutoffFrequency = cut;
             voice.Play();
@@ -614,6 +636,24 @@ namespace Frente.Game
                 return;
             }
             Soldier who = session.Sim.Soldiers[e.A];
+            if (e.Type == GameEvent.Whistle)
+            {
+                Vector3 mouth = session.ToWorld(e.X, e.Y) + Vector3.up * 1.6f;
+                if (e.A == me) Own(officerWhistle, 0.6f, Bus.Actions);
+                else At(officerWhistle, mouth, 0.9f, Bus.Actions, 3);
+                return;
+            }
+            if (e.Type == GameEvent.Melee)
+            {
+                Soon(swing, e, me, 0f, 0.7f);
+                if (e.B >= 0) Soon(woodHit, e, me, 0.12f, 0.8f);
+                return;
+            }
+            if (e.Type == GameEvent.WireCut)
+            {
+                for (int i = 0; i < 3; i++) Soon(iron, e, me, 0.12f * i, 0.6f);
+                return;
+            }
             if (e.Type == GameEvent.FlameShot)
             {
                 jetUntil = Time.time + 0.18f;

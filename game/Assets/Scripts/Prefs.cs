@@ -15,7 +15,9 @@ namespace Frente.Game
         // Tercera ranura de equipo (caja de curas del Sanitario), al final como el resto.
         Gadget3,
         // Montar y desmontar la ametralladora con trípode y el mortero.
-        Mount
+        Mount,
+        // Combate cercano.
+        Lean, Melee
     }
 
     /// <summary>
@@ -41,6 +43,9 @@ namespace Frente.Game
         public static int Vegetation = 2;
         public static int Detail = 2;
         public static int Particles = 2;
+        /// <summary>Niebla baja con volumen y rayos de sol. Necesita calidad Alta o Ultra.</summary>
+        public static readonly string[] AirNames = { "Desactivados", "Suaves", "Marcados" };
+        public static int Air = 1;
         /// <summary>0, automática; después, los pasos de Reescalado: 100, 90, 80, 70 y 60 %.</summary>
         public static int Escala;
         public static readonly string[] EscalaNames = { "Automática", "100 %", "90 %", "80 %", "70 %", "60 %" };
@@ -80,7 +85,8 @@ namespace Frente.Game
             "Orden: al sector que miras", "Orden: conmigo", "Orden: plan general", "Cambiar la interfaz",
             "Cámara libre: subir", "Cámara libre: bajar", "Usar herramienta (alternativa)", "Lanzar granada", "Usar · subir o bajar del camión", "Mapa táctico", "Alternar arma", "Prismáticos (alternativa)",
             "Agacharse (mantener)", "Saltar o franquear", "Arma principal", "Pistola", "Equipo de clase 1", "Equipo de clase 2", "Modo de disparo", "Marcar · mantener: órdenes", "Marcador (mantener)", "Cámara del vehículo",
-            "Orden: cubríos aquí", "Equipo de clase 3", "Montar o desmontar el arma"
+            "Orden: cubríos aquí", "Equipo de clase 3", "Montar o desmontar el arma",
+            "Asomarse (mantener, con Izquierda o Derecha)", "Culatazo"
         };
 
         /// <summary>
@@ -94,7 +100,7 @@ namespace Frente.Game
             KeyCode.N, KeyCode.None, KeyCode.V, KeyCode.F, KeyCode.T, KeyCode.Y, KeyCode.H, KeyCode.I,
             KeyCode.E, KeyCode.Q, KeyCode.None, KeyCode.G, KeyCode.E, KeyCode.M, KeyCode.None, KeyCode.None,
             KeyCode.LeftControl, KeyCode.Space, KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.Alpha4, KeyCode.B, KeyCode.Q, KeyCode.Tab, KeyCode.C,
-            KeyCode.U, KeyCode.Alpha5, KeyCode.X
+            KeyCode.U, KeyCode.Alpha5, KeyCode.X, KeyCode.LeftAlt, KeyCode.J
         };
 
         /// <summary>Esquema anterior (hasta la revisión 3). Una tecla guardada igual que esta no la eligió el jugador.</summary>
@@ -122,6 +128,7 @@ namespace Frente.Game
             Vegetation = PlayerPrefs.GetInt("vegetacion", Quality);
             Detail = PlayerPrefs.GetInt("detalle", 2);
             Particles = PlayerPrefs.GetInt("particulas", 2);
+            Air = PlayerPrefs.GetInt("niebla_rayos", 1);
             Escala = PlayerPrefs.GetInt("escala_imagen", 0);
             Fps = PlayerPrefs.GetInt("fps", 0);
             VSync = PlayerPrefs.GetInt("vsync", 1) == 1;
@@ -168,6 +175,7 @@ namespace Frente.Game
             Vegetation = Mathf.Clamp(Vegetation, 0, QualityNames.Length - 1);
             Detail = Mathf.Clamp(Detail, 0, QualityNames.Length - 1);
             Particles = Mathf.Clamp(Particles, 0, QualityNames.Length - 1);
+            Air = Mathf.Clamp(Air, 0, AirNames.Length - 1);
             Escala = Mathf.Clamp(Escala, 0, EscalaNames.Length - 1);
             DrawDistance = Mathf.Clamp(DrawDistance, 250f, 1500f);
             Fov = Mathf.Clamp(Fov, 60f, 100f);
@@ -207,6 +215,7 @@ namespace Frente.Game
             PlayerPrefs.SetInt("vegetacion", Vegetation);
             PlayerPrefs.SetInt("detalle", Detail);
             PlayerPrefs.SetInt("particulas", Particles);
+            PlayerPrefs.SetInt("niebla_rayos", Air);
             PlayerPrefs.SetInt("escala_imagen", Escala);
             PlayerPrefs.SetInt("fps", Fps);
             PlayerPrefs.SetInt("vsync", VSync ? 1 : 0);

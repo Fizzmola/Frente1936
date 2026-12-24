@@ -143,7 +143,7 @@ namespace Frente.Core
                     return path;
                 }
                 int cx = current % columns, cy = current / columns;
-                double enter = (!truck && world.IsStreet(current) ? StreetCost : 1.0) * (taste > 0 ? TasteAt(cx, cy, current, taste, mirror) : 1.0);
+                double enter = (truck ? 1.0 : world.IsWired(current) ? Wire.PathCost : world.IsStreet(current) ? StreetCost : 1.0) * (taste > 0 ? TasteAt(cx, cy, current, taste, mirror) : 1.0);
                 for (int dy = -1; dy <= 1; dy++)
                     for (int dx = -1; dx <= 1; dx++)
                     {
@@ -209,7 +209,7 @@ namespace Frente.Core
                         // Sin cortar esquinas.
                         if (!linked && diagonal && (!Free(cy * columns + nx) || !Free(ny * columns + cx))) continue;
                         // Cruzar calle abierta cuesta más que ir pegado a las fachadas (F02-013).
-                        double g = cost[current] + (diagonal ? 1.41421356 : 1.0) * (!truck && world.IsStreet(next) ? StreetCost : 1.0) * (taste > 0 ? TasteAt(nx, ny, next, taste, mirror) : 1.0) + Climb(current, next);
+                        double g = cost[current] + (diagonal ? 1.41421356 : 1.0) * (truck ? 1.0 : world.IsWired(next) ? Wire.PathCost : world.IsStreet(next) ? StreetCost : 1.0) * (taste > 0 ? TasteAt(nx, ny, next, taste, mirror) : 1.0) + Climb(current, next);
                         if (!seen || g < cost[next] - 1e-9) Open(next, current, g, goal);
                     }
                 }

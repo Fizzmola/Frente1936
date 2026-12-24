@@ -428,7 +428,7 @@ namespace Frente.Core
     }
 
     /// <summary>Escenario plano: geometría, sectores y consultas. No conoce a los soldados.</summary>
-    public sealed class World
+    public sealed partial class World
     {
         public const double CellSize = 2.0;
         public const double BodyRadius = 0.4;
@@ -1593,7 +1593,7 @@ namespace Frente.Core
                     if (d < ParkedMargin + CellSize && i > 0 && !IsFree(CellAt(px, py))) return false;
                 }
             }
-            return true;
+            return !CrossesWire(ax, ay, bx, by);
         }
 
         /// <summary>Celda libre más próxima, buscando en anillos.</summary>

@@ -301,6 +301,9 @@ namespace Frente.Core
         /// <summary>F03-034: anclajes de sacos terreros (con el espejo, el doble).</summary>
         public readonly List<Obstacle> Sandbags = new List<Obstacle>();
         public const int MaxSandbags = 16;
+        /// <summary>Alambradas (con el espejo, el doble).</summary>
+        public readonly List<Obstacle> Wires = new List<Obstacle>();
+        public const int MaxWires = 64;
         /// <summary>Revisión 5: muros (alto) y vallas (bajo) destructibles, sin reflejar.</summary>
         public readonly List<Obstacle> Breakables = new List<Obstacle>();
         public const int MaxBreakables = 48;
@@ -893,6 +896,14 @@ namespace Frente.Core
                 BreakableStates.Add(state);
                 return "";
             }
+            if (order.Equals("wire"))
+            {
+                if (!Numbers(w, 1, 4)) return "se esperaba: wire x y ancho alto";
+                if (Math.Min(At(w, 3), At(w, 4)) < 0.6 || Math.Min(At(w, 3), At(w, 4)) > 3.0 || Math.Max(At(w, 3), At(w, 4)) > 40.0) return "una alambrada mide de 0,6 a 3 m de fondo y hasta 40 m de largo";
+                if (Wires.Count >= MaxWires) return "como mucho " + MaxWires + " alambradas";
+                Wires.Add(new Obstacle(At(w, 1), At(w, 2), At(w, 1) + At(w, 3), At(w, 2) + At(w, 4), false));
+                return "";
+            }
             if (order.Equals("sandbags"))
             {
                 if (!Numbers(w, 1, 4)) return "se esperaba: sandbags x y ancho alto";
@@ -1227,6 +1238,8 @@ namespace Frente.Core
             {
                 if (b.X0 < 0 || b.Y0 < 0 || b.X1 > Width || b.Y1 > Height) return "hay una barricada fuera del mapa";
             }
+            foreach (Obstacle b in Wires)
+                if (b.X0 < 0 || b.Y0 < 0 || b.X1 > Width || b.Y1 > Height) return "hay una alambrada fuera del mapa";
             foreach (Obstacle b in Sandbags)
             {
                 if (b.X0 < 0 || b.Y0 < 0 || b.X1 > Width || b.Y1 > Height) return "hay unos sacos fuera del mapa";
@@ -1464,6 +1477,14 @@ namespace Frente.Core
             world.Houses = houses;
             world.Barricades = barricades;
             world.Sandbags = sandbags;
+            Wire[] wires = new Wire[Wires.Count * copies];
+            for (int b = 0; b < Wires.Count; b++)
+            {
+                Obstacle o = Wires[b];
+                wires[b] = new Wire(o.X0, o.Y0, o.X1, o.Y1);
+                if (Mirror) wires[Wires.Count + b] = new Wire(Width - o.X1, Height - o.Y1, Width - o.X0, Height - o.Y0);
+            }
+            world.SetWires(wires);
             world.Breakables = breakables;
             Vehicle[] trucks = new Vehicle[Trucks.Count * copies];
             for (int t = 0; t < Trucks.Count; t++)
@@ -1786,6 +1807,10 @@ namespace Frente.Core
                 int state = s.BreakableStates[k];
                 o.Append("breakable ").Append(Plain(b.X0)).Append(" ").Append(Plain(b.Y0)).Append(" ").Append(Plain(b.X1 - b.X0)).Append(" ").Append(Plain(b.Y1 - b.Y0)).Append(b.Tall ? " wall" : " fence");
                 o.Append(state == Breakable.Intact ? "" : " " + StateNames[state]).Append("\n");
+            }
+            foreach (Obstacle b in s.Wires)
+            {
+                o.Append("wire ").Append(Plain(b.X0)).Append(" ").Append(Plain(b.Y0)).Append(" ").Append(Plain(b.X1 - b.X0)).Append(" ").Append(Plain(b.Y1 - b.Y0)).Append("\n");
             }
             foreach (Obstacle b in s.Sandbags)
             {

@@ -33,7 +33,7 @@ namespace Frente.Core
             lookX /= n;
             lookY /= n;
             // Lo que queda entre la cámara y el soldado no cuenta: está detrás de su hombro.
-            double behind = (shooter.X - cameraX) * lookX + (shooter.Y - cameraY) * lookY;
+            double behind = (shooter.EyeX - cameraX) * lookX + (shooter.EyeY - cameraY) * lookY;
             double reach = World.Reach(cameraX, cameraY, lookX, lookY, AimRange);
             foreach (Soldier t in Soldiers)
             {
@@ -43,12 +43,12 @@ namespace Frente.Core
                 double along = dx * lookX + dy * lookY;
                 if (along <= behind + 0.5 || along >= reach) continue;
                 if (Math.Abs(dx * lookY - dy * lookX) > AimBodyRadius) continue;
-                if (!World.LineOfSight(shooter.X, shooter.Y, t.X, t.Y)) continue;
+                if (!World.LineOfSight(shooter.EyeX, shooter.EyeY, t.X, t.Y)) continue;
                 reach = along;
             }
             cameraReach = reach;
-            double ax = cameraX + lookX * reach - shooter.X;
-            double ay = cameraY + lookY * reach - shooter.Y;
+            double ax = cameraX + lookX * reach - shooter.EyeX;
+            double ay = cameraY + lookY * reach - shooter.EyeY;
             double d = Math.Sqrt(ax * ax + ay * ay);
             // Muy cerca (pegado a una pared) no se corrige: el giro sería brusco y sin sentido.
             if (d < 1.5) return false;
@@ -129,7 +129,7 @@ namespace Frente.Core
             const double step = 0.5;
             for (double d = step; d < reach; d += step)
             {
-                double x = shooter.X + ux * d, y = shooter.Y + uy * d;
+                double x = shooter.EyeX + ux * d, y = shooter.EyeY + uy * d;
                 if (x < 0.0 || y < 0.0 || x > World.Width || y > World.Height) return d;
                 if (start + shooter.Intent.AimSlope * d <= World.Ground(x, y)) return d;
             }

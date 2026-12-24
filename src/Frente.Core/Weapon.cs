@@ -62,6 +62,17 @@ namespace Frente.Core
         /// <summary>Cargadores de reserva propios; -1: los de la clase.</summary>
         public int Spares = -1;
 
+        /// <summary>Lo que se calienta con cada disparo, de 0 a 1. 0: no se calienta. Valor de juego.</summary>
+        public double HeatPerShot;
+        /// <summary>Un proyectil de fusil: atraviesa la madera de una barricada.</summary>
+        public bool Pierces { get { return !Sidearm && !Mortar && !Flame && Pellets <= 1 && DamageMax >= 60.0; } }
+
+        public Weapon Heats(double perShot)
+        {
+            HeatPerShot = perShot;
+            return this;
+        }
+
         /// <summary>Hay que pararse y montarla para disparar.</summary>
         public bool NeedsDeploy { get { return Mortar || Emplaced; } }
         /// <summary>Solo la usa un jugador: la IA no sabe manejarla.</summary>
@@ -304,13 +315,13 @@ namespace Frente.Core
 
             // Apoyo: cinta (mucha munición, poca precisión) o un arma lenta y certera.
             AddAlternative(side, 1, new Weapon("Ametralladora de cinta", 50, 140, 7, 0.05, 35.0, 80.0, 150.0)
-                .Handling(1.0, 0.55, 0.3, 0.88, 0.06).Falloff(80.0, 150.0, 0.8).Shown("ametralladora_cinta_ligera").Auto(600));
+                .Handling(1.0, 0.55, 0.3, 0.88, 0.06).Falloff(80.0, 150.0, 0.8).Shown("ametralladora_cinta_ligera").Auto(600).Heats(0.022));
             AddAlternative(side, 1, new Weapon("Fusil ametrallador lateral", 25, 90, 10, 0.032, 42.0, 90.0, 150.0)
-                .Handling(1.1, 0.4, 0.4, 0.85, 0.08).Falloff(90.0, 160.0, 0.85).Shown("arma_apoyo_lateral").Auto(450));
+                .Handling(1.1, 0.4, 0.4, 0.85, 0.08).Falloff(90.0, 160.0, 0.85).Shown("arma_apoyo_lateral").Auto(450).Heats(0.022));
 
             // Pesadas del Apoyo: solo disparan montadas y con ellas a cuestas se anda despacio.
             AddAlternative(side, 1, new Weapon("Ametralladora con trípode", 100, 140, 3, 0.012, 45.0, 90.0, 150.0) { Emplaced = true, Spares = 3 }
-                .Handling(0.22, 0.14, 0.6, 0.97, 0.2).Falloff(100.0, 150.0, 0.85).Shown("ametralladora_pesada").Auto(550));
+                .Handling(0.22, 0.14, 0.6, 0.97, 0.2).Falloff(100.0, 150.0, 0.85).Shown("ametralladora_pesada").Auto(550).Heats(0.019));
             AddAlternative(side, 1, new Weapon("Mortero", 1, 60, 10, 0.0, Grenade.ShellMaxDamage, Grenade.ShellMaxDamage, Simulation.MortarMaxRange) { Mortar = true, Spares = 14 }
                 .Handling(0.0, 0.0, 0.0, 1.0, 0.2).Shown("mortero_ligero").Semi());
 

@@ -82,6 +82,9 @@ namespace Frente.Game
                 step = Look.Stepper(new Rect(x, y, w, h), "Polvo, humo y fuego", Prefs.QualityNames[Prefs.Particles]);
                 if (step != 0) { Prefs.Particles = Mathf.Clamp(Prefs.Particles + step, 0, Prefs.QualityNames.Length - 1); changed = true; }
                 y += h + gap;
+                step = Look.Stepper(new Rect(x, y, w, h), "Niebla baja y rayos de sol", Prefs.Quality < 2 ? "Con calidad Alta" : Prefs.AirNames[Prefs.Air]);
+                if (step != 0) { Prefs.Air = Mathf.Clamp(Prefs.Air + step, 0, Prefs.AirNames.Length - 1); changed = true; }
+                y += h + gap;
                 step = Look.Stepper(new Rect(x, y, w, h), "Resolución interna", Prefs.EscalaNames[Prefs.Escala]);
                 if (step != 0) { Prefs.Escala = Wrap(Prefs.Escala + step, Prefs.EscalaNames.Length); changed = true; }
                 y += h + gap;

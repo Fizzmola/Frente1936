@@ -436,8 +436,12 @@ namespace Frente.Core
             return !q.Garrison && tick >= q.PlayerUntil;
         }
 
+        /// <summary>Paso en que dio la salida al último asalto general: ahí suena el silbato.</summary>
+        public int WhistleTick = -1;
+
         private void Release(int tick, bool assault)
         {
+            if (assault) WhistleTick = tick;
             foreach (Squad q in Squads)
             {
                 if (tick < q.PlayerUntil) continue;

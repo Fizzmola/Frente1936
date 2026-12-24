@@ -20,6 +20,8 @@ namespace Frente.Core
         public List<FirePatch> Fires = new List<FirePatch>();
         /// <summary>Los sanitarios bot reaniman en esta partida.</summary>
         public bool Revival;
+        /// <summary>El asalto general sale a la carga.</summary>
+        public bool Charge;
 
         public BotView(World world, Squad squad, Soldier[] friends)
         {
@@ -65,14 +67,14 @@ namespace Frente.Core
             while (mind.SweepStep < SweepPoints)
             {
                 double a = me.Id * 2.4 + mind.SweepStep * 2.0 * Math.PI / SweepPoints;
-                double x = Math.Max(2.0, Math.Min(world.Width - 2.0, mind.SweepX + Math.Cos(a) * SweepRadius));
-                double y = Math.Max(2.0, Math.Min(world.Height - 2.0, mind.SweepY + Math.Sin(a) * SweepRadius));
+                double x, y;
+                bool room = Room(me, world, a, out x, out y);
                 // Ver el sitio basta: no hace falta pisarlo.
                 if (Distance(me.X, me.Y, x, y) > 4.0 || !world.LineOfSight(me.X, me.Y, x, y))
                 {
                     Travel(me, world, x, y, false, tick);
                     mind.Target = -1;
-                    mind.Reason = "registra los alrededores";
+                    mind.Reason = room ? "registra la casa" : "registra los alrededores";
                     return true;
                 }
                 mind.SweepStep++;
@@ -80,6 +82,42 @@ namespace Frente.Core
             mind.SweepUntil = 0;
             return false;
         }
+
+        /// <summary>
+        /// Punto que mirar en esa dirección: si allí hay una habitación, su rincón más apartado; si no, un punto del
+        /// círculo. Es geometría del mapa: no sabe si hay alguien dentro.
+        /// </summary>
+        private static bool Room(Soldier me, World world, double angle, out double x, out double y)
+        {
+            BotMind mind = me.Mind;
+            x = Math.Max(2.0, Math.Min(world.Width - 2.0, mind.SweepX + Math.Cos(angle) * SweepRadius));
+            y = Math.Max(2.0, Math.Min(world.Height - 2.0, mind.SweepY + Math.Sin(angle) * SweepRadius));
+            double farthest = 2.5;
+            bool found = false;
+            int reach = (int)(SweepRadius / World.CellSize);
+            int home = world.CellAt(mind.SweepX, mind.SweepY);
+            for (int dy = -reach; dy <= reach; dy++)
+                for (int dx = -reach; dx <= reach; dx++)
+                {
+                    int column = home % world.Columns + dx, row = home / world.Columns + dy;
+                    if (column < 0 || row < 0 || column >= world.Columns || row >= world.Rows) continue;
+                    int cell = row * world.Columns + column;
+                    if (!world.IsFree(cell)) continue;
+                    double cx = world.CellX(cell) - mind.SweepX, cy = world.CellY(cell) - mind.SweepY;
+                    double d = Math.Sqrt(cx * cx + cy * cy);
+                    // Un tercio del círculo por punto.
+                    if (d <= farthest || d > SweepRadius || cx * Math.Cos(angle) + cy * Math.Sin(angle) < 0.5 * d) continue;
+                    if (!world.InsideHouse(world.CellX(cell), world.CellY(cell))) continue;
+                    farthest = d;
+                    x = world.CellX(cell);
+                    y = world.CellY(cell);
+                    found = true;
+                }
+            return found;
+        }
+
+        /// <summary>Lo que dura la carga tras el silbato: salen todos a la vez, sin saltos por turnos.</summary>
+        public const int ChargeTicks = 8 * Simulation.TicksPerSecond;
 
         /// <summary>Hasta dónde va el sanitario a por un caído, y con cuánto margen antes de que sea tarde.</summary>
         public const double ReviveCallRange = 20.0;
@@ -303,11 +341,12 @@ namespace Frente.Core
             // A un sitio protegido se llega del todo: a metro y medio puede seguir al descubierto.
             // Ya parado, no arranca por el empujón de un compañero: se pone en marcha a más de 1,2 m.
             double arrival = !coveredGoal ? 1.5 : mind.Action == BotAction.Advance ? 0.7 : 1.2;
-            bool myTurn = me.Member % 2 == squad.MovingHalf;
+            bool charging = view.Charge && seen < 0 && !threatened && squad.Committed && !squad.Garrison && !squad.Regrouping && tick - squad.AssaultTick < ChargeTicks;
+            bool myTurn = charging || me.Member % 2 == squad.MovingHalf;
             // Salto cubierto: la otra mitad dispara o suprime ahora mismo. Es lo que el soldado ve hacer a los suyos.
             // Quien ya ha empezado el salto lo termina: pararse a mitad es peor (como en F02-010).
             // El torpe salta sin mirar si le cubren.
-            bool covered = view.Skill < 0 || squad.AliveCount <= 2 || Covering(squad, 1 - squad.MovingHalf);
+            bool covered = charging || view.Skill < 0 || squad.AliveCount <= 2 || Covering(squad, 1 - squad.MovingHalf);
             bool bound = false;
             bool inStreet = world.IsStreet(world.CellAt(me.X, me.Y));
 
@@ -341,7 +380,8 @@ namespace Frente.Core
                     // En un asalto general los que cubren se quedan atrás solo mientras ven a quién disparar.
                     if (squad.Committed && !myTurn && seen < 0) value = 0.7;
                     why = myTurn ? (covered ? "avanza mientras le cubren" : "avanza sin cobertura de los suyos") : "avanza bajo amenaza";
-                    if (!squad.Regrouping && !gathering && myTurn && world.Sectors[squad.SectorIndex].Owner != me.Side)
+                    if (charging && !gathering) why = "sale a la carga";
+                    else if (!squad.Regrouping && !gathering && myTurn && world.Sectors[squad.SectorIndex].Owner != me.Side)
                     {
                         // Cuanto más se alarga un ataque sin conseguir el sector, más empuja quien tiene el turno.
                         value += Math.Min(0.3, (tick - squad.OrderTick) / 2000.0);
@@ -360,6 +400,8 @@ namespace Frente.Core
             }
             // El alcance que cuenta es el del arma larga: con la pistola en la mano, volver a ella es rápido (F03-032).
             bool inRange = threatDistance <= me.Primary.Range;
+            // Encima y con el arma descargada: culatazo. Si puede disparar, dispara.
+            if (seen >= 0 && threatDistance < Simulation.MeleeReach - 0.3 && (me.Rounds == 0 || me.ReloadUntil > 0)) me.Intent.Melee = true;
             if (seen >= 0 && inRange)
             {
                 double value = 0.9 - threatDistance / 200.0 + (cover == 1 ? 0.1 : 0.0) - me.Suppression * 0.3;
@@ -601,6 +643,20 @@ namespace Frente.Core
                     intent.Rebuild = true;
                     mind.Target = -1;
                     mind.Reason = b.Wall ? "rehace el muro" : "rehace la valla";
+                    return;
+                }
+            }
+
+            // Alambrada al alcance y nadie a la vista: la corta para que pasen los suyos.
+            if (me.Kind == Arsenal.Engineer && seen < 0 && !threatened && me.Suppression < 0.25 && me.ReloadUntil == 0 && best == BotAction.Advance)
+            {
+                foreach (Wire w in world.Wires)
+                {
+                    if (w.Cut || w.DistanceTo(me.X, me.Y) > Wire.CutReach - 0.2) continue;
+                    intent.Crouch = true;
+                    intent.Rebuild = true;
+                    mind.Target = -1;
+                    mind.Reason = "corta la alambrada";
                     return;
                 }
             }

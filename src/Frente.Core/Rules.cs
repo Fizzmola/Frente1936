@@ -269,6 +269,8 @@ namespace Frente.Core
         public bool Footsteps = true;
         public bool Counterattack = true;
         public bool Sweep = true;
+        /// <summary>El asalto general sale a la carga con un silbato.</summary>
+        public bool Charge = true;
         /// <summary>Los refuerzos entran por el sector propio más cercano al frente que esté tranquilo, no por la base.</summary>
         public bool ForwardSpawn;
         public readonly List<int[]> SquadVariants = new List<int[]>();

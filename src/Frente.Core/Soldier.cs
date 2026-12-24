@@ -83,6 +83,12 @@ namespace Frente.Core
         public bool HasTarget;
         public double TargetX;
         public double TargetY;
+        /// <summary>Asomarse sin mover los pies: -1 a la izquierda, 1 a la derecha.</summary>
+        public double Lean;
+        /// <summary>Contener la respiración mientras apunta quieto.</summary>
+        public bool HoldBreath;
+        /// <summary>Culatazo. Es una pulsación.</summary>
+        public bool Melee;
 
         public void Sync(StateCodec c)
         {
@@ -125,6 +131,12 @@ namespace Frente.Core
                 TargetY = c.Real(TargetY);
             }
             if (c.FormatVersion >= 22) Drag = c.Flag(Drag);
+            if (c.FormatVersion >= 23)
+            {
+                Lean = c.Real(Lean);
+                HoldBreath = c.Flag(HoldBreath);
+                Melee = c.Flag(Melee);
+            }
         }
 
         public void Stop()
@@ -147,6 +159,9 @@ namespace Frente.Core
             SwitchWeapon = false;
             Deploy = false;
             HasTarget = false;
+            Lean = 0.0;
+            HoldBreath = false;
+            Melee = false;
         }
     }
 
@@ -312,6 +327,24 @@ namespace Frente.Core
         public int BurnUntil;
         public int BurnFrom = -1;
 
+        /// <summary>Cuánto se asoma ahora, de -1 (izquierda) a 1 (derecha). La cabeza se aparta hasta LeanReach metros.</summary>
+        public double Lean;
+        public const double LeanReach = 0.55;
+        /// <summary>Dónde tiene la cabeza: de ahí mira y dispara. Sin asomarse, sobre los pies.</summary>
+        public double EyeX { get { return Lean == 0.0 ? X : X - LookY * Lean * LeanReach; } }
+        public double EyeY { get { return Lean == 0.0 ? Y : Y + LookX * Lean * LeanReach; } }
+        /// <summary>Aire para contener la respiración, de 0 a 1, y si lo ha agotado.</summary>
+        public double Breath = 1.0;
+        public bool OutOfBreath;
+        /// <summary>La contiene en este paso. No se guarda: se recalcula en cada uno.</summary>
+        public bool HoldingBreath;
+        public int MeleeTick = -1000;
+        /// <summary>Aturdido por una explosión hasta este paso.</summary>
+        public int ShockUntil;
+        /// <summary>Calor del arma larga, de 0 a 1. Recalentada no dispara hasta enfriarse.</summary>
+        public double Heat;
+        public bool Overheated;
+
         /// <summary>Arma en la mano.</summary>
         public Weapon Weapon
         {
@@ -326,6 +359,19 @@ namespace Frente.Core
         public int MagazineSize()
         {
             return Weapon.Rounds;
+        }
+
+        /// <summary>Recto, con aire, sin aturdir y con el arma fría.</summary>
+        public void Rest()
+        {
+            Lean = 0.0;
+            Breath = 1.0;
+            OutOfBreath = false;
+            HoldingBreath = false;
+            MeleeTick = -1000;
+            ShockUntil = 0;
+            Heat = 0.0;
+            Overheated = false;
         }
 
         public void Sync(StateCodec c)
@@ -417,6 +463,17 @@ namespace Frente.Core
             }
             if (c.FormatVersion >= 21) SurrenderUntil = c.Whole(SurrenderUntil);
             if (c.FormatVersion >= 22) Dragging = c.Whole(Dragging);
+            if (c.FormatVersion >= 23)
+            {
+                Lean = c.Real(Lean);
+                Breath = c.Real(Breath);
+                OutOfBreath = c.Flag(OutOfBreath);
+                MeleeTick = c.Whole(MeleeTick);
+                ShockUntil = c.Whole(ShockUntil);
+                Heat = c.Real(Heat);
+                Overheated = c.Flag(Overheated);
+            }
+            else if (!c.Writing()) Rest();
             if (c.FormatVersion >= 19)
             {
                 Bandages = c.Whole(Bandages);

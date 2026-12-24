@@ -16,7 +16,7 @@ namespace Frente.Core
         /// 21: rendición y pausas de la IA entre coberturas y entre comprobaciones.
         /// 22: detección gradual, sospecha y alarma de cada soldado, y arrastre de heridos.
         /// </summary>
-        public const int Version = 22;
+        public const int Version = 23;
         /// <summary>La más antigua que se sigue cargando.</summary>
         public const int OldestVersion = 3;
         public readonly int FormatVersion;

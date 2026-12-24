@@ -72,6 +72,8 @@ namespace Frente.Game
         private float runBlend;
         private int shotsSeen;
         private float throwAt = -10f;
+        private float strikeAt = -10f;
+        private const float StrikeSeconds = 0.55f;
         private float stepBlend;     // balanceo al andar: entra y sale poco a poco
         private float crowd;         // 0..1: hay una pared delante y el arma se recoge
         private float dip;           // el arma baja un instante al caer o al agacharse
@@ -168,6 +170,7 @@ namespace Frente.Game
         private void OnEvent(GameEvent e)
         {
             if (e.Type == GameEvent.GrenadeThrown && e.A == rig.Subject()) throwAt = Time.time;
+            if (e.Type == GameEvent.Melee && e.A == rig.Subject()) strikeAt = Time.time;
             if (e.Type != GameEvent.Shot || e.A != rig.Subject()) return;
             // F03-036: la patada visible sigue a la del arma: fuerte en el cerrojo, corta en la ráfaga.
             Weapon gun = session.Sim != null && e.A >= 0 && e.A < session.Sim.Soldiers.Length ? session.Sim.Soldiers[e.A].Weapon : null;
@@ -287,6 +290,10 @@ namespace Frente.Game
             // Al lanzar, el arma y los brazos bajan y suben: baja rápido, queda abajo un instante y vuelve.
             float throwing = (Time.time - throwAt) / ThrowSeconds;
             if (throwing >= 0f && throwing < 1f) rest += new Vector3(0.04f, -0.36f * Mathf.Sin(Mathf.Clamp01(throwing) * Mathf.PI), 0.06f * Mathf.Sin(Mathf.Clamp01(throwing) * Mathf.PI));
+            // Culatazo: recoge un instante, empuja al frente y vuelve.
+            float strike = (Time.time - strikeAt) / StrikeSeconds;
+            float push = strike < 0f || strike >= 1f ? 0f : strike < 0.25f ? -strike * 2f : Mathf.Sin((strike - 0.25f) / 0.75f * Mathf.PI);
+            if (push != 0f) rest += new Vector3(-0.1f, 0.05f, 0.4f) * push;
             // Sacar o guardar: baja del todo a mitad del gesto y vuelve a subir con el arma nueva.
             if (drawing) rest += new Vector3(0.03f, -0.42f * Mathf.Sin(draw * Mathf.PI), 0.03f * Mathf.Sin(draw * Mathf.PI));
             offset = Vector3.Lerp(offset, rest, dt * 14f);
@@ -310,13 +317,15 @@ namespace Frente.Game
             float amount = (aiming ? 0.15f : running ? 1.6f : 1f) * (0.85f + 0.5f * Heft(me.Weapon));
             Vector3 bob = new Vector3(Mathf.Sin(sway) * 0.012f, -Mathf.Abs(Mathf.Cos(sway)) * 0.01f, 0f) * amount * step;
             // Respiración: un vaivén muy leve que el apuntado reduce.
-            float breath = Mathf.Sin(Time.time * 1.6f) * (aiming ? 0.0012f : 0.004f);
+            float breath = Mathf.Sin(Time.time * 1.6f) * (me.HoldingBreath ? 0f : aiming ? 0.0012f : 0.004f);
+            // Aturdido o recién agotado el aire, el arma tiembla.
+            if (session.Sim.Shocked(me) || me.OutOfBreath) breath += Mathf.Sin(Time.time * 7f) * 0.003f;
             float tucked = Ease(crowd) * (1f - 0.6f * Ease(aimBlend));
             holder.localPosition = offset + bob + new Vector3(0f, dip * (aiming ? 0.35f : 1f) - tucked * 0.05f, -tucked * 0.16f) + new Vector3(-lag.x * 0.006f + kickSide * kick * 0.004f,
                 -lag.y * 0.006f + breath + kick * 0.006f, -kick * (aiming ? 0.045f : 0.07f));
             Vector3 runTurn = new Vector3(14f, -38f, 22f) * Ease(runBlend);
             Vector3 hipTurn = new Vector3(0f, -2.5f, 0f) * (1f - aimBlend);
-            turn = Vector3.Lerp(turn, runTurn + hipTurn + tilt, dt * 12f);
+            turn = Vector3.Lerp(turn, runTurn + hipTurn + tilt + new Vector3(0f, -55f, 35f) * push, dt * (push != 0f ? 22f : 12f));
             holder.localRotation = Quaternion.Euler(turn.x - tucked * 24f - dip * 60f - kick * (aiming ? 3f : 6f) - climb * (aiming ? 0.6f : 1.2f) + lag.y * 1.5f,
                 turn.y + kickSide * kick * 2f - lag.x * 1.5f, turn.z + lag.x * 2f + kickSide * kick * kickWeight * 1.5f);
             gunMount.localPosition = Vector3.zero;

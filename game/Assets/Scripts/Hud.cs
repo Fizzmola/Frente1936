@@ -30,7 +30,7 @@ namespace Frente.Game
                 if (!b.Built && b.DistanceTo(me.X, me.Y) <= Sandbags.Reach + 1.5) near = b;
             }
             if (near == null) return;
-            bool building = me.RebuildTarget >= Simulation.SandbagTarget && me.RebuildProgress > 0;
+            bool building = me.RebuildTarget >= Simulation.SandbagTarget && me.RebuildTarget < Simulation.BreakTarget && me.RebuildProgress > 0;
             string text;
             if (building) text = "LEVANTANDO SACOS TERREROS…";
             else if (sim.SandbagsOccupied(near)) text = "Hay alguien en el sitio: no se pueden levantar";
@@ -50,7 +50,7 @@ namespace Frente.Game
                 if (b.State >= Breakable.Partial && b.DistanceTo(me.X, me.Y) <= Breakable.RepairReach + 1.5) near = b;
             }
             if (near == null) return false;
-            bool building = me.RebuildTarget >= Simulation.BreakTarget && me.RebuildProgress > 0;
+            bool building = me.RebuildTarget >= Simulation.BreakTarget && me.RebuildTarget < Simulation.WireTarget && me.RebuildProgress > 0;
             string what = near.Wall ? "el muro" : "la valla";
             string text;
             if (building) text = "REHACIENDO " + what.ToUpper() + "…";
@@ -313,6 +313,15 @@ namespace Frente.Game
                     alarmAfter = Time.time + 12f;
                     Tell("«¡Enemigo a la vista!»", new Color(1f, 0.85f, 0.55f));
                 }
+            }
+            else if (e.Type == GameEvent.Whistle && me >= 0 && e.B == session.Sim.Soldiers[me].Side && session.Sim.Soldiers[me].Alive)
+            {
+                double wx = e.X - session.Sim.Soldiers[me].X, wy = e.Y - session.Sim.Soldiers[me].Y;
+                if (wx * wx + wy * wy < 150.0 * 150.0) Tell("Silbato: ¡al asalto!", Look.Gold);
+            }
+            else if (e.Type == GameEvent.WireCut && e.A == me)
+            {
+                Tell("Alambrada abierta", Look.Good);
             }
             else if (e.Type == GameEvent.Revived && e.A == me)
             {
@@ -777,7 +786,7 @@ namespace Frente.Game
                     ? "[clic] Dejar caja de munición · mantén junto a una barricada rota para rehacerla"
                     : "Caja de munición en camino: otra en " + Mathf.CeilToInt((me.AmmoReadyTick - sim.Tick) / (float)Simulation.TicksPerSecond) + " s",
                     Look.Small, Look.Paper);
-            if (mine && onFoot && patient == null && me.Kind == Arsenal.Engineer && !RepairPrompt(sim, me, height - LeftStack + 110f)) SandbagPrompt(sim, me, height - LeftStack + 110f);
+            if (mine && onFoot && patient == null && me.Kind == Arsenal.Engineer && !RepairPrompt(sim, me, height - LeftStack + 110f) && !WirePrompt(sim, me, height - LeftStack + 110f)) SandbagPrompt(sim, me, height - LeftStack + 110f);
             // Munición.
             bool reloading = me.ReloadUntil > 0;
             bool low = me.Rounds <= me.MagazineSize() / 4;
@@ -824,6 +833,7 @@ namespace Frente.Game
                     Look.Fill(new Rect(x - 1f, y - 1f, 2f, 2f), c);
                 }
             }
+            if (mine && onFoot) CloseState(sim, me, x, y);
             bool killed = Time.unscaledTime < killUntil;
             if (mine && !input.Busy && (killed || Time.unscaledTime < hitUntil))
             {
@@ -1059,10 +1069,12 @@ namespace Frente.Game
                 left.Add(new[] { Keys.Name(Act.Crouch), "Agacharse" });
                 left.Add(new[] { Keys.Name(Act.Prone), "Cuerpo a tierra" });
                 left.Add(new[] { Keys.Name(Act.Jump), "Saltar o franquear" });
-                left.Add(new[] { "CLIC DER.", "Apuntar" });
+                left.Add(new[] { Keys.Name(Act.Lean) + " + " + Keys.Name(Act.Left) + Keys.Name(Act.Right), "Asomarse" });
+                left.Add(new[] { "CLIC DER.", "Apuntar · " + Keys.Name(Act.Run) + ": contener el aire" });
                 left.Add(new[] { "CLIC IZQ.", "Disparar · usar equipo" });
                 left.Add(new[] { Keys.Name(Act.Reload), "Recargar" });
                 left.Add(new[] { Keys.Name(Act.FireMode), "Modo de disparo" });
+                left.Add(new[] { Keys.Name(Act.Melee), "Culatazo" });
                 if (Simulation.CarriesHeavy(me)) left.Add(new[] { Keys.Name(Act.Mount), "Montar o desmontar el arma" });
                 right.Add(new[] { Keys.Name(Act.Primary) + (me.HasSidearm ? " " + Keys.Name(Act.Sidearm) : ""), me.HasSidearm ? "Arma principal · pistola" : "Arma principal" });
                 for (int t = 1; t <= 3; t++)

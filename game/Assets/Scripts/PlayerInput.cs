@@ -21,6 +21,7 @@ namespace Frente.Game
         private bool useLatched;
         private bool switchLatched;
         private bool jumpLatched;
+        private bool meleeLatched;
         private bool placeLatched;
         // Q: pulsar marca (orden al sector que se mira); mantener abre el mapa de órdenes.
         private float markSince = -1f;
@@ -201,6 +202,7 @@ namespace Frente.Game
             useLatched = false;
             switchLatched = false;
             jumpLatched = false;
+            meleeLatched = false;
             placeLatched = false;
             markSince = -1f;
             Gadget = 0;
@@ -286,10 +288,13 @@ namespace Frente.Game
                 {
                     if (GUIUtility.hotControl == 0 && Controlling()) SetCursor(true);
                 }
+                // Sin cartuchos o recargando y con alguien encima, el clic golpea.
+                else if (Gadget == 0 && me != null && (me.Rounds == 0 || me.ReloadUntil > 0) && session.Sim.CanStrike(me) && session.Sim.StrikeTarget(me) != null) meleeLatched = true;
                 else if (Gadget == 0) fireLatched = true;
                 else placeLatched = true;
             }
             if (Keys.Down(Act.Reload)) reloadLatched = true;
+            if (Keys.Down(Act.Melee)) meleeLatched = true;
             if (Keys.Down(Act.Grenade)) throwLatched = true;
             if (Keys.Down(Act.Use)) useLatched = true;
             if (me != null) Slots(me, captured);
@@ -499,6 +504,8 @@ namespace Frente.Game
             switchLatched = false;
             bool jumpNow = jumpLatched;
             jumpLatched = false;
+            bool meleeNow = meleeLatched;
+            meleeLatched = false;
             bool placeNow = placeLatched;
             placeLatched = false;
             bool mountNow = mountLatched;
@@ -515,6 +522,11 @@ namespace Frente.Game
             bool riding = mine.Riding >= 0;
             float strafe = Busy || riding ? 0f : Keys.Strafe();
             float walk = Busy || riding ? 0f : Keys.Walk();
+            // Asomarse: con la tecla mantenida, izquierda y derecha inclinan el cuerpo en vez de moverlo.
+            bool leaning = !Busy && !riding && Keys.Held(Act.Lean);
+            intent.Lean = leaning ? strafe : 0f;
+            if (leaning) strafe = 0f;
+            intent.Melee = meleeNow && !Busy && !riding;
             // Se llega a la velocidad deseada en unos pasos de simulación. Soltar frena antes
             // que acelerar, para poder parar con precisión al llegar a una puerta.
             travel.x = Mathf.MoveTowards(travel.x, strafe, strafe == 0f ? 0.65f : 0.4f);
@@ -538,8 +550,8 @@ namespace Frente.Game
                     intent.LookX = aimX;
                     intent.LookY = aimY;
                     // También en altura: de los ojos del soldado al punto que hay bajo la cruz.
-                    double px = cameraX + look.x * reach - mine.X;
-                    double py = cameraY - look.z * reach - mine.Y;
+                    double px = cameraX + look.x * reach - mine.EyeX;
+                    double py = cameraY - look.z * reach - mine.EyeY;
                     double ground = System.Math.Sqrt(px * px + py * py);
                     double pointHeight = eye.y + intent.AimSlope * reach;
                     double eyeHeight = session.Sim.World.Ground(mine.X, mine.Y) + Simulation.EyeHeight(mine.Crouched, mine.Prone);
@@ -550,6 +562,8 @@ namespace Frente.Game
             intent.MoveY = -move.z;
             intent.Aim = rig.Aiming && !Busy;
             intent.Run = Keys.Held(Act.Run) && !intent.Aim && !rig.BinocularsActive;
+            // Apuntando, la misma tecla de correr contiene la respiración.
+            intent.HoldBreath = intent.Aim && Keys.Held(Act.Run);
             if (intent.Run && move.sqrMagnitude > 0.1f)
             {
                 // Echar a correr levanta al soldado.

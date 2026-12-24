@@ -43,7 +43,7 @@ namespace Frente.Core
                 double d = Math.Sqrt(dx * dx + dy * dy);
                 if (d < 1.0 || d > SpotRange) continue;
                 double cos = (dx * s.LookX + dy * s.LookY) / (d * n);
-                if (cos < bestCos || !World.LineOfSight(s.X, s.Y, e.X, e.Y)) continue;
+                if (cos < bestCos || !World.LineOfSight(s.EyeX, s.EyeY, e.X, e.Y)) continue;
                 bestCos = cos;
                 best = e.Id;
             }

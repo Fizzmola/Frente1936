@@ -430,6 +430,7 @@ namespace Frente.Game
             if (!sentado) Asentar(0f);
             // Fuera de cámara no se ha animado: no hay nada que ocultar ni que recolocar. Al volver a verse se pone al día.
             if (!M.Muestreado) return;
+            if (!sentado) Pisar(!Lejos && unico == null && !s.Prone && !plantado && !EnElAire);
             M.Ocultar();
             ColocarArma(fam, arma);
             if (pesada) CargarALaEspalda(plantado);

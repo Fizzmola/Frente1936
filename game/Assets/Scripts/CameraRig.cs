@@ -105,6 +105,8 @@ namespace Frente.Game
             if (side < 0 || session.AwaitingDeploy) Overview();
         }
 
+        private float lean;
+
         private void OnEvent(GameEvent e)
         {
             if (e.Type == GameEvent.Hit) lastAction = e.B;
@@ -184,9 +186,11 @@ namespace Frente.Game
                 && (me.Kind == Arsenal.Officer || me.Kind == Arsenal.Sniper)
                 && (Keys.Held(Act.Binoculars) || (GetComponent<PlayerInput>() != null && GetComponent<PlayerInput>().BinocularsInHand(me)));
             // Apuntar alternando: correr, recargar o cambiar de soldado no lo dejan puesto para después.
-            if (!Prefs.AimToggle || me == null || Keys.Held(Act.Run) || me.Riding >= 0) aimLatched = false;
+            // Quien ya apunta parado usa la tecla de correr para contener la respiración: no deja de apuntar.
+            bool running = Keys.Held(Act.Run) && !(Aiming && me != null && me.Speed < 0.5);
+            if (!Prefs.AimToggle || me == null || running || me.Riding >= 0) aimLatched = false;
             else if (captured && Input.GetMouseButtonDown(1)) aimLatched = !aimLatched;
-            Aiming = controlling && captured && !BinocularsActive && (Prefs.AimToggle ? aimLatched : Input.GetMouseButton(1)) && !Keys.Held(Act.Run)
+            Aiming = controlling && captured && !BinocularsActive && (Prefs.AimToggle ? aimLatched : Input.GetMouseButton(1)) && !running
                 && me.ReloadUntil == 0 && me.Riding < 0
                 // Un arma pesada solo se encara montada, y el mortero no tiene mira: se apunta en el mapa.
                 && !(me.Weapon.NeedsDeploy && (me.Weapon.Mortar || !session.Sim.GunReady(me)));
@@ -383,6 +387,7 @@ namespace Frente.Game
                 hidden = hide;
                 view.HideForFirstPerson(hide);
             }
+            Acabado.Suelo = GroundUnder(cam.transform.position);
             ApplyShake();
         }
 
@@ -412,6 +417,7 @@ namespace Frente.Game
             Quaternion aim = own
                 ? Quaternion.Euler(Pitch, Yaw, 0f)
                 : Quaternion.LookRotation(new Vector3((float)s.LookX, -0.08f, -(float)s.LookY));
+            lean = Mathf.MoveTowards(lean, (float)s.Lean, Time.deltaTime * 5f);
             float eyes = s.Prone ? 0.42f : s.Crouched ? 1.08f : 1.62f;
             // Agacharse y tumbarse bajan la vista con suavidad, sea cual sea la tasa de fotogramas.
             eyeHeight = Mathf.Lerp(eyeHeight, eyes, 1f - Mathf.Exp(-8f * Time.deltaTime));
@@ -425,7 +431,10 @@ namespace Frente.Game
             swaySmooth = Mathf.Lerp(swaySmooth, swayWanted, 1f - Mathf.Exp(-6f * Time.deltaTime));
             float pant = s.Winded ? Mathf.Sin(Time.time * 9f) * 0.008f : 0f;
             float lift = Mode == ViewMode.FirstPerson ? Mathf.Abs(Mathf.Sin(bob)) * swaySmooth * Prefs.HeadBob + pant : 0f;
-            Vector3 head = session.PositionOf(subject) + Vector3.up * (eyeHeight + lift);
+            // Asomado: la cabeza se aparta justo lo que dice el núcleo, de donde también sale el disparo.
+            Vector3 head = session.PositionOf(subject) + Vector3.up * (eyeHeight + lift - Mathf.Abs(lean) * 0.08f)
+                + Quaternion.Euler(0f, aim.eulerAngles.y, 0f) * Vector3.right * (lean * (float)Soldier.LeanReach);
+            if (Mode == ViewMode.FirstPerson) aim = aim * Quaternion.Euler(0f, 0f, -10f * lean);
             Vector3 target = head;
             int hide = -1;
             if (Mode == ViewMode.ThirdPerson)

@@ -135,6 +135,9 @@ namespace Frente.Game
                     jetLight.transform.position = Vector3.Lerp(from, jetTo[s.Id], 0.45f) + Vector3.up;
                     jet = true;
                 }
+                // El cañón recalentado humea hasta que se puede volver a disparar.
+                if (s.Overheated && s.Slot == 0 && Rand(0f, 1f) < dt * 14f)
+                    particles.Hilo(s.Id == firstPerson && held != null && held.Visible ? held.MuzzleWorld : MuzzleOf(s), 0.05f);
                 if (s.BurnUntil > sim.Tick) particles.Antorcha(session.PositionOf(s.Id), s.Prone ? 0.5f : s.Crouched ? 1.1f : 1.65f, dt);
             }
             jetLight.enabled = jet;

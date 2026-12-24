@@ -13,6 +13,12 @@ namespace Frente.Game
     {
         /// <summary>Lo pone la vista antes de Actualizar: 0 en campo abierto, 1 en el hueco de una puerta.</summary>
         public float Puerta;
+        /// <summary>Altura del suelo en un punto, para apoyar los pies en cuestas y escalones; null: suelo llano.</summary>
+        public System.Func<Vector3, float> Suelo;
+        private float hundido;
+        private readonly float[] apoyo = new float[2];
+        /// <summary>Lo que se asoma, de -1 a 1.</summary>
+        public float Asomado;
         /// <summary>Lo pone la vista: va por el aire (salto o franqueo).</summary>
         public bool EnElAire;
         /// <summary>Lo pone la vista: altura de la cadera sobre el punto del asiento.</summary>
@@ -225,6 +231,33 @@ namespace Frente.Game
             pierna[2].rotation = pie;
         }
 
+        /// <summary>
+        /// Cada pie, a la altura del suelo que pisa: la cadera baja lo que pide el pie más hondo y la rodilla del otro
+        /// se dobla. Solo de pie o agachado, cerca y en marcha normal; en llano no toca nada.
+        /// </summary>
+        private void Pisar(bool puede)
+        {
+            if (Suelo == null || !M.Muestreado) return;
+            if (piernaDer == null) { piernaDer = Pierna("Right"); piernaIzq = Pierna("Left"); }
+            if (piernaDer[0] == null || piernaIzq[0] == null || piernaDer[1] == null || piernaIzq[1] == null || piernaDer[2] == null || piernaIzq[2] == null) return;
+            Transform cuerpo = M.Raiz.transform.parent;
+            float centro = puede ? Suelo(cuerpo.position) : 0f, bajo = 0f;
+            float paso = Time.deltaTime * 1.6f;
+            for (int i = 0; i < 2; i++)
+            {
+                // Un salto mayor que un escalón es un borde: ahí el pie no busca el fondo.
+                float d = puede ? Suelo((i == 0 ? piernaDer : piernaIzq)[2].position) - centro : 0f;
+                apoyo[i] = Mathf.MoveTowards(apoyo[i], Mathf.Abs(d) > 0.45f ? 0f : d, paso);
+                bajo = Mathf.Min(bajo, apoyo[i]);
+            }
+            hundido = Mathf.MoveTowards(hundido, bajo, paso);
+            if (hundido > -0.005f && Mathf.Abs(apoyo[0]) < 0.01f && Mathf.Abs(apoyo[1]) < 0.01f) return;
+            Vector3 derecho = piernaDer[2].position, izquierdo = piernaIzq[2].position;
+            Asentar(hundido);
+            Doblar(piernaDer, derecho + Vector3.up * apoyo[0], cuerpo.forward, 1f);
+            Doblar(piernaIzq, izquierdo + Vector3.up * apoyo[1], cuerpo.forward, 1f);
+        }
+
         private Transform[] Pierna(string lado)
         {
             Transform m = M.Modelo.transform;
@@ -245,7 +278,7 @@ namespace Frente.Game
         {
             ladeo = Mathf.MoveTowards(ladeo, Puerta, Time.deltaTime * 4f);
             float w = Suave(ladeo);
-            M.Raiz.transform.localRotation = Quaternion.Euler(w * 4f, Giro + w * 20f, 0f);
+            M.Raiz.transform.localRotation = Quaternion.Euler(w * 4f, Giro + w * 20f, -12f * Asomado);
         }
 
         /// <summary>El arma del soldado, tumbada en el suelo donde la suelta.</summary>

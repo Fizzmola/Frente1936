@@ -8,7 +8,7 @@ Shader "Frente1936/Camara"
     sampler2D_float _CameraDepthTexture;
     float4 _MainTex_TexelSize, _Lente, _CameraDepthTexture_TexelSize;
     float _ConContacto, _Cine;
-    float4 _Sol, _SolColor;
+    float4 _Sol, _SolColor, _Niebla, _Arriba, _NieblaColor, _HaciaSol;
     struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float2 uv2 : TEXCOORD1; };
     v2f vert(appdata_img v)
     {
@@ -119,6 +119,7 @@ Shader "Frente1936/Camara"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma target 3.0
             half4 frag(v2f i) : SV_Target
             {
                 half3 c = tex2D(_MainTex, i.uv).rgb;
@@ -134,6 +135,19 @@ Shader "Frente1936/Camara"
                     half2 ao = tex2D(_Contacto, i.uv2).rg;
                     // Lo sombreado por contacto tira a cálido, no a gris; con la bruma se pierde.
                     c *= lerp(half3(1, 1, 1), lerp(half3(0.2, 0.17, 0.16), half3(1, 1, 1), ao.r), 0.85);
+                }
+                if (_Niebla.x > 0)
+                {
+                    // Densidad que cae con la altura, sumada a lo largo de la mirada (integral exacta, sin pasos).
+                    float3 p = punto(i.uv2);
+                    float lejos = length(p);
+                    float3 v = p / max(lejos, 0.001);
+                    lejos = min(lejos, 420);
+                    float k = dot(v, _Arriba.xyz) * _Niebla.y * lejos;
+                    k = clamp(abs(k) < 0.001 ? 0.001 : k, -8, 40);
+                    float suma = _Niebla.x * exp(-max(_Niebla.z, 0) * _Niebla.y) * lejos * (1 - exp(-k)) / k;
+                    float sol = pow(saturate(dot(v, _HaciaSol.xyz)), 6);
+                    c = lerp(c, _NieblaColor.rgb + half3(0.32, 0.22, 0.1) * sol, min(1 - exp(-suma), 0.6));
                 }
                 c += tex2D(_Resplandor, i.uv2).rgb * 0.35;
                 // Curva: levanta medios, comprime altas luces y mantiene negros limpios.

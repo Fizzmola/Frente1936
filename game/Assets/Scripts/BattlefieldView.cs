@@ -688,6 +688,7 @@ namespace Frente.Game
             }
             BuildGrenadePool();
             BuildParticles();
+            BuildWires(session.Sim.World);
             ApplyDistance();
         }
 
@@ -1925,13 +1926,13 @@ namespace Frente.Game
                 }
                 last = at;
             }
-            // Alambradas de estacas y espino delante de los parapetos largos.
+            // Alambradas de adorno delante de los parapetos largos, solo en los mapas que no tienen las suyas (orden wire).
             Material stake = Paint(new Color(0.36f, 0.28f, 0.2f));
             foreach (Obstacle o in world.Obstacles)
             {
                 float sx = (float)(o.X1 - o.X0);
                 float sz = (float)(o.Y1 - o.Y0);
-                if (o.Tall || Mathf.Max(sx, sz) < 6f || Mathf.Min(sx, sz) > 1.6f) continue;
+                if (world.Wires.Length > 0 || o.Tall || Mathf.Max(sx, sz) < 6f || Mathf.Min(sx, sz) > 1.6f) continue;
                 Vector3 center = session.ToWorld((o.X0 + o.X1) / 2.0, (o.Y0 + o.Y1) / 2.0);
                 bool alongX = sx >= sz;
                 // Del lado que mira al centro del mapa, por donde vendría el enemigo.
@@ -2268,7 +2269,7 @@ namespace Frente.Game
         {
             try
             {
-                f.Animated = new FiguraAnimada(f.Root.transform, s);
+                f.Animated = new FiguraAnimada(f.Root.transform, s) { Suelo = FloorAt };
             }
             catch (System.Exception e)
             {
@@ -2388,6 +2389,7 @@ namespace Frente.Game
                 {
                     // También se ve a quien se venda a sí mismo: antes solo se agachaba y se quedaba quieto.
                     bool other = s.IsMedic && s.BandageTarget >= 0 && s.BandageTarget != s.Id;
+                    f.Animated.Asomado = Mathf.MoveTowards(f.Animated.Asomado, (float)s.Lean, dt * 5f);
                     bool treating = s.BandageProgress > 0 && !s.Prone && (other || s.Speed < 0.3);
                     f.Animated.Reanimando = treating && other && !session.Sim.Soldiers[s.BandageTarget].Alive;
                     f.Animated.Lejos = away > 45f;
@@ -2450,6 +2452,7 @@ namespace Frente.Game
                 e.Item.transform.position += e.Drift * dt;
             }
             UpdateParticles(dt);
+            UpdateWires(session.Sim.World);
             Ambient(dt);
         }
 
@@ -2659,7 +2662,7 @@ namespace Frente.Game
                     break;
                 }
             }
-            else if (e.Type == GameEvent.GrenadeThrown)
+            else if (e.Type == GameEvent.GrenadeThrown || e.Type == GameEvent.Melee)
             {
                 if (figures != null) figures[e.A].ThrowAt = Time.time;
             }
@@ -2686,6 +2689,12 @@ namespace Frente.Game
                     }
                 }
             }
+        }
+
+        private float FloorAt(Vector3 p)
+        {
+            World world = session.Sim.World;
+            return (float)world.Ground(Mathf.Clamp(p.x, 0f, (float)world.Width), Mathf.Clamp((float)world.Height - p.z, 0f, (float)world.Height));
         }
 
         /// <summary>Boca del arma de un soldado: la real si su figura está montada, si no, la estimada.</summary>
@@ -2742,6 +2751,18 @@ namespace Frente.Game
             double bx = e.X + flat.x * 0.7, by = e.Y - flat.z * 0.7;
             bool wall = bx > 0.0 && by > 0.0 && bx < field.Width && by < field.Height && e.X > 0.0 && e.Y > 0.0 && e.X < field.Width && e.Y < field.Height
                 && field.Covered(bx, by) != field.Covered(e.X, e.Y);
+            Vector3 normal;
+            if (e.B < 0 && WallAt(field, e.X, e.Y, flat, out normal))
+            {
+                // La altura solo se conoce en el tiro del jugador, que lleva su inclinación; el resto pega a la altura del pecho.
+                float height = 1.15f + Rand(-0.3f, 0.3f);
+                if (shooter.Id == firstPerson && shooter.Intent.HasAimSlope)
+                    height = Camera.main.transform.position.y + (float)shooter.Intent.AimSlope * new Vector2(hit.x - from.x, hit.z - from.z).magnitude - hit.y;
+                Vector3 at = hit + Vector3.up * Mathf.Clamp(height, 0.08f, 2.3f);
+                particles.Impacto(at + normal * 0.05f, normal, true);
+                BulletMark(at, normal);
+                return;
+            }
             particles.Impacto(hit + (wall ? Vector3.up * 1.15f - flat * 0.1f : Vector3.up * 0.1f), -flat, wall);
         }
         private void Flash(Vector3 position, Vector3 size, Quaternion rotation, Color color, float seconds)

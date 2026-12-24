@@ -70,6 +70,10 @@ landmark 36 53 Puerta
 mesa 24 22 3 11 1.5
 landmark 24 22 Rampa 1,5 m
 
+# Alambrada: se cruza despacio y se oye; el Ingeniero la corta.
+wire 62 44 8 1.5
+landmark 66 43 Alambrada
+
 # Zona del soldado de referencia: cuadro de 6 x 6 m junto a la línea de tiro, a la vista de la cámara F10.
 dress marca 62 28 6 6
 landmark 65 31 Soldado de referencia

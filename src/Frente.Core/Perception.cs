@@ -58,7 +58,11 @@ namespace Frente.Core
                     if (!k.Visible[id]) k.SeenSince[id] = tick + Surprise(k, id, tick);
                     k.AlarmTick = tick;
                     k.Visible[id] = true;
-                    k.Learn(id, enemy.X, enemy.Y, tick, 1.0);
+                    // De quien se asoma por una esquina se sabe dónde tiene la cabeza, no el cuerpo escondido.
+                    double seenX, seenY;
+                    Simulation.Exposes(world, observer.EyeX, observer.EyeY, enemy, out seenX, out seenY);
+                    if (enemy.Lean == 0.0) k.Learn(id, enemy.X, enemy.Y, tick, 1.0);
+                    else k.Learn(id, seenX, seenY, tick, 1.0);
                     continue;
                 }
                 k.Visible[id] = false;
@@ -85,7 +89,7 @@ namespace Frente.Core
         private bool CanSee(Soldier observer, Soldier enemy, int tick)
         {
             if (!Looks(observer, enemy.X, enemy.Y, ViewRange)) return false;
-            if (!world.LineOfSight(observer.X, observer.Y, enemy.X, enemy.Y)) return false;
+            if (!Simulation.Exposes(world, observer.EyeX, observer.EyeY, enemy, out _, out _)) return false;
             bool gaveAway = tick - enemy.LastShotTick < 40;
             if (enemy.Crouched && !gaveAway)
             {
@@ -159,7 +163,7 @@ namespace Frente.Core
             foreach (Soldier walker in soldiers)
             {
                 if (!walker.Alive || walker.Riding >= 0 || walker.Surrendered || walker.Speed < 0.5) continue;
-                double noise = walker.Prone ? ProneNoise : walker.Crouched ? CrouchNoise : walker.Speed > 3.5 ? RunNoise : WalkNoise;
+                double noise = world.InWire(walker.X, walker.Y) ? Wire.Noise : walker.Prone ? ProneNoise : walker.Crouched ? CrouchNoise : walker.Speed > 3.5 ? RunNoise : WalkNoise;
                 foreach (Soldier s in soldiers)
                 {
                     if (s.Side == walker.Side || !s.Alive || s.Surrendered) continue;

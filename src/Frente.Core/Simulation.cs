@@ -55,6 +55,12 @@ namespace Frente.Core
         public const int Surrendered = 29;
         /// <summary>A: quien da la voz de alarma al sorprender a un adversario.</summary>
         public const int Alarm = 30;
+        /// <summary>A da un culatazo; B, a quién alcanza, o -1 al aire.</summary>
+        public const int Melee = 31;
+        /// <summary>Una alambrada queda abierta (B, índice) por obra de A.</summary>
+        public const int WireCut = 32;
+        /// <summary>A, el jefe que toca el silbato: su bando (B) sale a la carga.</summary>
+        public const int Whistle = 33;
 
         public readonly int Tick;
         public readonly int Type;
@@ -79,6 +85,11 @@ namespace Frente.Core
     {
         public int Shots;
         public int Hits;
+        public int Strikes;
+        public int WiresCut;
+        public int Charges;
+        /// <summary>Aciertos a través de la madera de una barricada.</summary>
+        public int WoodHits;
         public int Deaths;
         public int Decisions;
         public int ActionChanges;
@@ -304,6 +315,7 @@ namespace Frente.Core
                 views[firstSquad + q] = new BotView(World, own[q], friends);
                 views[firstSquad + q].Grenades = Grenades;
                 views[firstSquad + q].Fires = Fires;
+                views[firstSquad + q].Charge = config.Charge;
                 views[firstSquad + q].Revival = FieldKits && BotRevival;
             }
             return new Commander(World, side, own, population);
@@ -426,6 +438,9 @@ namespace Frente.Core
             s.Intent.HasTarget = wanted.HasTarget;
             s.Intent.TargetX = wanted.TargetX;
             s.Intent.TargetY = wanted.TargetY;
+            s.Intent.Lean = wanted.Lean;
+            s.Intent.HoldBreath = wanted.HoldBreath;
+            s.Intent.Melee = s.Intent.Melee || wanted.Melee;
             s.Intent.Drive = wanted.Drive;
             s.Intent.Turn = wanted.Turn;
             s.Intent.HasAimSlope = wanted.HasAimSlope;
@@ -555,6 +570,8 @@ namespace Frente.Core
             }
             if (c.FormatVersion >= 15) SyncBreakables(c);
             if (c.FormatVersion >= 20) SyncFires(c);
+            if (c.FormatVersion >= 23) SyncClose(c);
+            else if (!c.Writing()) foreach (Wire w in World.Wires) World.CutWire(w, false);
         }
 
         // ---- avance --------------------------------------------------------
@@ -586,7 +603,11 @@ namespace Frente.Core
             {
                 replan = false;
                 foreach (Squad q in Squads) q.ReinforcementsLeft = Reinforcements[q.Side] > 0;
-                foreach (Commander c in commanders) c.Plan(Tick);
+                foreach (Commander c in commanders)
+                {
+                    c.Plan(Tick);
+                    Whistle(c);
+                }
             }
             foreach (Soldier s in Soldiers)
             {
@@ -751,6 +772,7 @@ namespace Frente.Core
         {
             Intent intent = s.Intent;
             s.Suppression = Math.Max(0.0, s.Suppression - 0.01);
+            Cool(s);
             double look = Math.Sqrt(intent.LookX * intent.LookX + intent.LookY * intent.LookY);
             if (s.DeployUntil > 0) UpdateDeploy(s);
             if (look > 0.001)
@@ -798,7 +820,14 @@ namespace Frente.Core
                 s.RebuildTarget = -1;
                 s.Crouched = false;
                 s.Prone = false;
+                s.Lean = 0.0;
+                intent.Melee = false;
                 return;
+            }
+            if (intent.Melee)
+            {
+                intent.Melee = false;
+                Strike(s);
             }
 
             bool planted = Planted(s);
@@ -830,6 +859,14 @@ namespace Frente.Core
             }
             bool aiming = intent.Aim && !running && !dragging && s.ReloadUntil == 0;
             if (aiming) limit = Math.Min(limit, 1.4);
+            UpdateLean(s, !running && !s.Prone && !planted && !dragging && !Airborne(s));
+            if (s.Lean != 0.0) limit = Math.Min(limit, LeanWalk);
+            if (Shocked(s)) limit *= 0.8;
+            if (World.InWire(s.X, s.Y))
+            {
+                running = false;
+                limit = Math.Min(limit, Wire.Speed);
+            }
             double startX = s.X;
             double startY = s.Y;
             if (CarryVault(s))
@@ -858,6 +895,7 @@ namespace Frente.Core
             double my = s.Y - startY;
             if (dragging) Pull(s);
             s.Speed = Math.Sqrt(mx * mx + my * my) * TicksPerSecond;
+            UpdateBreath(s, aiming);
             bool ran = running && s.Speed > 3.5;
             s.Fatigue = Math.Max(0.0, Math.Min(1.0, s.Fatigue + (ran ? 0.0022 : s.Speed > 0.5 ? -0.0016 : -0.005)));
             if (s.Fatigue >= 1.0) s.Winded = true;
@@ -931,7 +969,7 @@ namespace Frente.Core
         {
             // El trípode sujeta el arma: montada está firme aunque no se apunte.
             double ready = GunReady(s) ? 1.0 : !aiming ? 0.0 : s.Speed > 0.5 ? 0.5 : 1.0;
-            if (s.Steady < ready) s.Steady = Math.Min(ready, s.Steady + s.Weapon.SteadyGain);
+            if (s.Steady < ready) s.Steady = Math.Min(ready, s.Steady + s.Weapon.SteadyGain * (Shocked(s) ? 0.5 : 1.0));
             else s.Steady = Math.Max(ready, s.Steady - 0.2);
             if (s.ReloadUntil > 0)
             {
@@ -961,7 +999,7 @@ namespace Frente.Core
                 Events.Add(new GameEvent(Tick, GameEvent.Reload, s.Id, -1, s.X, s.Y));
                 return;
             }
-            if (!s.Intent.Fire) return;
+            if (!s.Intent.Fire || (s.Overheated && s.Slot == 0)) return;
             if (s.Weapon.Mortar) FireMortar(s);
             else if (s.Weapon.Flame) FireFlame(s);
             else Shoot(s);
@@ -1051,6 +1089,7 @@ namespace Frente.Core
                     double d = Math.Sqrt(dx * dx + dy * dy);
                     if (d > g.ScareRadius || !World.LineOfSight(g.X, g.Y, t.X, t.Y)) continue;
                     t.Suppression = Math.Min(1.0, t.Suppression + 0.6);
+                    Shock(t, g, d);
                     double damage = g.Damage(d);
                     if (roof) damage *= 0.3;
                     if (damage <= 0.0) continue;
@@ -1089,6 +1128,7 @@ namespace Frente.Core
                 MapChanged();
             }
             DamageBreakables(g);
+            BlastWires(g);
         }
 
         /// <summary>
@@ -1102,7 +1142,9 @@ namespace Frente.Core
                 int bags = SandbagSite(s);
                 if (bags >= 0) return SandbagTarget + bags;
                 int repair = RepairSite(s);
-                return repair < 0 ? -1 : BreakTarget + repair;
+                if (repair >= 0) return BreakTarget + repair;
+                int wire = WireSite(s);
+                return wire < 0 ? -1 : WireTarget + wire;
             }
             if (!s.Alive || s.Kind != Barricade.BuilderKind) return -1;
             for (int i = 0; i < World.Barricades.Length; i++)
@@ -1166,6 +1208,11 @@ namespace Frente.Core
 
         private void FinishRebuild(Soldier s)
         {
+            if (s.RebuildTarget >= WireTarget)
+            {
+                FinishWire(s);
+                return;
+            }
             if (s.RebuildTarget >= BreakTarget)
             {
                 FinishRepair(s);
@@ -1439,6 +1486,7 @@ namespace Frente.Core
             Metrics.Shots++;
             if (weapon.Sidearm) Metrics.SidearmShots++;
             shooter.Rounds--;
+            Warm(shooter);
             // El arma dispersa igual para todos. El pulso de la IA es un error añadido;
             // el del jugador ya lo pone su propia mano.
             double spread = weapon.Spread + 0.05 * (1.0 - shooter.Steady) + 0.08 * shooter.Suppression + 0.02 * shooter.Fatigue;
@@ -1449,10 +1497,13 @@ namespace Frente.Core
             bool scoped = shooter.ControllerId != Soldier.AiController && shooter.Kind == Arsenal.Sniper
                 && !weapon.Sidearm && shooter.Intent.Aim && shooter.Speed < 0.5;
             if (scoped) spread *= 0.4;
+            if (shooter.HoldingBreath) spread *= BreathSpread;
+            if (Shocked(shooter)) spread += 0.03;
             if (FieldKits && shooter.Kind == 1 && shooter.Prone && shooter.Intent.Aim && !weapon.Sidearm) spread *= 0.7;
             shooter.Steady *= weapon.KeepAfterShot();
             double aim = rng.NextCentered() * spread;
             double maxRange = scoped ? 185.0 : 150.0;
+            double eyeX = shooter.EyeX, eyeY = shooter.EyeY;
             // F03-040: la escopeta lanza varios perdigones alrededor del primero. Con un solo proyectil, el orden
             // de los números aleatorios es el de antes. Solo el primero suprime, se oye y deja la estela del disparo.
             int pellets = Math.Max(1, weapon.Pellets);
@@ -1465,34 +1516,50 @@ namespace Frente.Core
                 ux /= n;
                 uy /= n;
                 Soldier victim = null;
+                bool wood = false;
+                double victimX = 0.0, victimY = 0.0;
                 double nearest = maxRange;
                 foreach (Soldier t in Soldiers)
                 {
                     if (t.Side == shooter.Side || !t.Alive) continue;
-                    double dx = t.X - shooter.X;
-                    double dy = t.Y - shooter.Y;
+                    double dx = t.X - eyeX;
+                    double dy = t.Y - eyeY;
                     double along = dx * ux + dy * uy;
                     if (along < 0.0 || along > maxRange) continue;
                     double across = Math.Abs(dx * uy - dy * ux);
-                    if (across > 2.0 || !World.LineOfSight(shooter.X, shooter.Y, t.X, t.Y)) continue;
+                    if (across > 2.0) continue;
+                    double tx, ty;
+                    bool through = false;
+                    if (!Exposes(World, eyeX, eyeY, t, out tx, out ty))
+                    {
+                        through = weapon.Pierces && World.OnlyWoodBetween(eyeX, eyeY, t.X, t.Y);
+                        if (!through) continue;
+                        tx = t.X;
+                        ty = t.Y;
+                    }
+                    bool peeking = tx != t.X || ty != t.Y;
+                    if (peeking) across = Math.Abs((tx - eyeX) * uy - (ty - eyeY) * ux);
                     if (pellet == 0) t.Suppression = Math.Min(1.0, t.Suppression + 0.22);
-                    double width = t.Prone ? 0.2 : t.Crouched ? 0.28 : 0.38;
+                    double width = peeking ? LeanWidth : t.Prone ? 0.2 : t.Crouched ? 0.28 : 0.38;
                     // Acertar a quien corre es más difícil cuanto más lejos está.
                     if (t.Speed > 2.0) width *= Math.Max(0.35, 1.0 - along / 70.0);
                     if (across < width && along < nearest && PassesAtBodyHeight(shooter, t, along))
                     {
                         nearest = along;
                         victim = t;
+                        wood = through;
+                        victimX = tx;
+                        victimY = ty;
                     }
                 }
                 if (pellet == 0)
                 {
                     perception.Hear(shooter, Soldiers, Tick);
-                    double reach = victim != null ? nearest : GroundReach(shooter, World.Reach(shooter.X, shooter.Y, ux, uy, scoped ? maxRange : 90.0), ux, uy);
-                    Events.Add(new GameEvent(Tick, GameEvent.Shot, shooter.Id, -1, shooter.X + ux * reach, shooter.Y + uy * reach));
+                    double reach = victim != null ? nearest : GroundReach(shooter, World.Reach(eyeX, eyeY, ux, uy, scoped ? maxRange : 90.0), ux, uy);
+                    Events.Add(new GameEvent(Tick, GameEvent.Shot, shooter.Id, -1, eyeX + ux * reach, eyeY + uy * reach));
                 }
                 if (victim == null) continue;
-                if (World.CoverAgainst(victim.X, victim.Y, shooter.X, shooter.Y) > 0)
+                if (World.CoverAgainst(victimX, victimY, eyeX, eyeY) > 0)
                 {
                     double block = 0.3;
                     if (victim.Crouched) block = Tick - victim.LastShotTick < 30 ? 0.3 : 0.7;
@@ -1501,6 +1568,11 @@ namespace Frente.Core
                 Metrics.Hits++;
                 // F03-036: el subfusil, la pistola, la escopeta y el fusil ametrallador pierden fuerza con la distancia.
                 double damage = (weapon.DamageMin + rng.NextDouble() * (weapon.DamageMax - weapon.DamageMin)) * weapon.DamageScale(nearest);
+                if (wood)
+                {
+                    damage *= WoodKeep;
+                    Metrics.WoodHits++;
+                }
                 if (HeadHit(shooter, victim, nearest, shooter.Kind == Arsenal.Sniper))
                 {
                     victim.PendingHead = true;
@@ -1741,6 +1813,7 @@ namespace Frente.Core
             s.ReloadUntil = 0;
             s.Steady = 0.0;
             s.Dragging = -1;
+            s.Rest();
             s.Knowledge.Clear();
             // Quien entra de refuerzo sabe que hay una batalla: solo está en calma quien abre la partida.
             if (Tick > 0) s.Knowledge.AlarmTick = Tick;

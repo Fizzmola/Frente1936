@@ -27,6 +27,8 @@ wall  168 50 4 6
 # Obra para el Ingeniero (sacos) y barricada para practicar la demolición y la reconstrucción.
 sandbags 40 44 1 3
 barricade 48 66 2 8
+# Alambrada para practicar: cruzarla despacio o cortarla con el Ingeniero.
+wire 50 84 1.5 10
 sector Galería 240 60 10
 base 10 250
 
