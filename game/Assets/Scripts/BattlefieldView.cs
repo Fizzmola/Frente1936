@@ -2877,7 +2877,7 @@ namespace Frente.Game
                 v.Length = Mathf.Max(sx, sz);
                 v.Width = Mathf.Min(sx, sz);
                 Vector3 c = session.ToWorld((b.Body.X0 + b.Body.X1) / 2.0, (b.Body.Y0 + b.Body.Y1) / 2.0);
-                v.Center = new Vector3(c.x, 0f, c.z);
+                v.Center = c;
                 v.Pivot = Pivot("Barricada " + (i + 1), root.transform, v.Center);
                 v.Pivot.localRotation = Quaternion.Euler(0f, v.Along ? 0f : 90f, 0f);
                 v.Model = Pivot("Entera", v.Pivot, Vector3.zero);
@@ -2895,14 +2895,15 @@ namespace Frente.Game
             float hx = v.Length / 2f - margin;
             float hz = v.Width / 2f - margin;
             Transform m = v.Model;
-            Material beam = wood;
-            Material sack = burlap;
-            Material plank = Paint(new Color(0.36f, 0.25f, 0.15f));
+            Material beam = Paint(new Color(0.3f, 0.22f, 0.15f));
+            Material[] sacks = { Paint(new Color(0.56f, 0.49f, 0.36f)), Paint(new Color(0.5f, 0.43f, 0.31f)), Paint(new Color(0.61f, 0.54f, 0.41f)) };
+            Material[] boards = { Paint(new Color(0.42f, 0.32f, 0.22f)), Paint(new Color(0.34f, 0.26f, 0.18f)), Paint(new Color(0.47f, 0.4f, 0.31f)) };
+            Material plank = boards[1];
             Material iron = Paint(new Color(0.22f, 0.21f, 0.2f));
             System.Random r = new System.Random(4100 + index);
-            // Sacos terreros: tres hileras de 0,31 m hasta 0,95 m, a todo lo ancho y largo.
-            int count = Mathf.Max(2, Mathf.RoundToInt(hx * 2f / 0.75f));
-            for (int layer = 0; layer < 3; layer++)
+            // Sacos terreros a soga, seis hiladas apretadas hasta 1,1 m, a todo lo ancho y largo.
+            int count = Mathf.Max(2, Mathf.RoundToInt(hx * 2f / 0.6f));
+            for (int layer = 0; layer < 6; layer++)
             {
                 bool shifted = layer % 2 == 1;
                 int n = shifted ? count - 1 : count;
@@ -2910,9 +2911,16 @@ namespace Frente.Game
                 float start = -hx + len * (shifted ? 1f : 0.5f);
                 for (int k = 0; k < n; k++)
                 {
-                    float h = 0.3f + (float)r.NextDouble() * 0.04f;
-                    Piece(Shapes.Ico, m, new Vector3(start + k * len, 0.16f + layer * 0.31f, 0f), Vector3.zero, new Vector3(len * 0.98f, h, hz * 1.96f), sack);
+                    float h = 0.215f + (float)r.NextDouble() * 0.03f, slip = (float)r.NextDouble() - 0.5f;
+                    Piece(Shapes.Redondo, m, new Vector3(start + k * len, 0.09f + layer * 0.185f, slip * 0.08f), new Vector3(slip * 5f, slip * 8f, 0f), new Vector3(len * 1.06f, h, hz * 1.9f), sacks[r.Next(3)]);
                 }
+            }
+            // Detrás, tablones y puertas viejas puestos de pie, cada uno a su altura: cierran la vista como en el núcleo.
+            for (float x = -hx; x < hx - 0.04f; )
+            {
+                float wide = Mathf.Min(0.17f + (float)r.NextDouble() * 0.16f, hx - x), tall = 2.05f + (float)r.NextDouble() * 0.4f;
+                Piece(Shapes.Cube, m, new Vector3(x + wide / 2f, tall / 2f - 0.3f, ((float)r.NextDouble() - 0.5f) * 0.07f), new Vector3(0f, 0f, ((float)r.NextDouble() - 0.5f) * 3f), new Vector3(wide * 0.99f, tall + 0.6f, 0.05f), boards[r.Next(3)]);
+                x += wide;
             }
             // Postes y vigas horizontales en las dos caras.
             int posts = Mathf.Max(2, Mathf.RoundToInt(v.Length / 1.6f) + 1);
@@ -2925,9 +2933,9 @@ namespace Frente.Game
                 for (int p = 0; p < posts; p++)
                 {
                     float x = -hx + 0.09f + p * step;
-                    Piece(Shapes.Cube, m, new Vector3(x, BarricadeHeight / 2f, z), Vector3.zero, new Vector3(0.18f, BarricadeHeight, 0.18f), beam);
+                    Piece(Shapes.Cube, m, new Vector3(x, BarricadeHeight / 2f - 0.3f, z), Vector3.zero, new Vector3(0.13f, BarricadeHeight, 0.13f), beam);
                 }
-                Piece(Shapes.Cube, m, new Vector3(0f, 2.2f, z), Vector3.zero, new Vector3(hx * 2f, 0.14f, 0.12f), plank);
+                Piece(Shapes.Cube, m, new Vector3(0f, 1.95f, z), Vector3.zero, new Vector3(hx * 2f, 0.14f, 0.05f), boards[2]);
                 Piece(Shapes.Cube, m, new Vector3(0f, 1.1f, z), Vector3.zero, new Vector3(hx * 2f, 0.12f, 0.12f), plank);
                 // Vigas cruzadas entre cada par de postes: la del tramo central cae con el daño.
                 for (int p = 0; p < posts - 1; p++)
@@ -3121,7 +3129,7 @@ namespace Frente.Game
                 float length = Mathf.Max(sx, sz);
                 float width = Mathf.Min(sx, sz);
                 Vector3 c = session.ToWorld((b.Body.X0 + b.Body.X1) / 2.0, (b.Body.Y0 + b.Body.Y1) / 2.0);
-                SandbagView v = new SandbagView { Source = b, Center = new Vector3(c.x, 0f, c.z), Length = length };
+                SandbagView v = new SandbagView { Source = b, Center = c, Length = length };
                 Transform pivot = Pivot("Sacos " + (i + 1), root.transform, v.Center);
                 pivot.localRotation = Quaternion.Euler(0f, along ? 0f : 90f, 0f);
                 v.Wall = Pivot("Muro", pivot, Vector3.zero);

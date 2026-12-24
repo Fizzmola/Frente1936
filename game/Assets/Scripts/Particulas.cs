@@ -50,6 +50,9 @@ namespace Frente.Game
         private readonly int[] order = new int[Tope];
         private readonly float[] depth = new float[Tope];
 
+        /// <summary>Luz que recibe el humo: blanco de día y azul apagado de noche.</summary>
+        public static Color Luz = Color.white;
+
         public void Vaciar() { count = 0; }
 
         private float R(float a, float b) { return a + (float)random.NextDouble() * (b - a); }
@@ -298,7 +301,7 @@ namespace Frente.Game
                 u = right * c + up * s;
                 v = up * c - right * s;
             }
-            Color color = fire ? Heat(p.Cell == Chispa ? t * 0.7f : t, p.Tone) : p.Color;
+            Color color = fire ? Heat(p.Cell == Chispa ? t * 0.7f : t, p.Tone) : p.Color * Luz;
             // Aparece en un instante y se apaga al final; el humo tarda más en irse.
             color.a = p.Alpha * Mathf.Clamp01(t * (fire ? 25f : 12f) + (fire ? 0.5f : 0.1f)) * (fire ? 1f - t * t : Mathf.Pow(1f - t, 1.25f));
             int k = lote.Quads++ * 4;

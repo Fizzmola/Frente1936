@@ -88,6 +88,28 @@ namespace Frente.Game
         /// <summary>Vistas a medida: -mirar nombre:x:y:alto:tx:ty (coordenadas del escenario; mira a 1 m del suelo).</summary>
         private readonly List<string> miradas = new List<string>();
 
+        /// <summary>-apoyo=x:y pide a la vez los cuatro apoyos sobre ese punto, para poder fotografiarlos.</summary>
+        private void Apoyos()
+        {
+            foreach (string a in Environment.GetCommandLineArgs())
+            {
+                string[] p = a.StartsWith("-apoyo=", StringComparison.Ordinal) ? a.Substring(7).Split(':') : new string[0];
+                double x, y;
+                if (p.Length != 2 || !double.TryParse(p[0], out x) || !double.TryParse(p[1], out y)) continue;
+                int call = 1;
+                foreach (Soldier s in session.Sim.Soldiers)
+                {
+                    if (call > 4 || !Simulation.CanCall(s) || s.ControllerId != Soldier.AiController) continue;
+                    s.X = x - 60;
+                    s.Y = y + call;
+                    s.ControllerId = 90 + call;
+                    s.Intent.Call = call++;
+                    s.Intent.CallX = x;
+                    s.Intent.CallY = y + (s.Intent.Call == Simulation.CallSmoke ? -22 : 0);
+                }
+            }
+        }
+
         private void PrepararVistas()
         {
             poses.Clear();
@@ -102,6 +124,7 @@ namespace Frente.Game
                 if (!ok) continue;
                 poses.Add(new KeyValuePair<string, Vector3[]>("m_" + p[0], new[] { session.ToWorld(v[0], v[1]) + Vector3.up * v[2], session.ToWorld(v[3], v[4]) + Vector3.up }));
             }
+            Apoyos();
             if (miradas.Count > 0) return;
             float w = (float)sc.Width, h = (float)sc.Height;
             Vector3 centro = session.ToWorld(w / 2, h / 2);

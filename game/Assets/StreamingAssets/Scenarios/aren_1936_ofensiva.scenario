@@ -54,6 +54,12 @@ squadvariant officer support rifle rifle rifle rifle medic assault
 squadvariant officer support rifle rifle rifle rifle sniper rifle
 fieldkits
 apoyos
+barricade 199.2 172.6 4.3 0.8
+barricade 199.6 239.5 0.8 4
+barricade 151.7 223.6 5.3 0.8
+barricade 161.6 256.5 0.8 4
+barricade 278.7 276.6 5.6 0.8
+barricade 250.6 245 0.8 3
 mode offensive attacker 1
 phase 960 1112 Carretera
 phase 800 1010 Ribagorza

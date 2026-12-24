@@ -603,6 +603,25 @@ namespace Frente.Game
             tower = session.ToWorld(e.X, e.Y) + Vector3.up * 18f;
         }
 
+        private int[] slid;
+
+        /// <summary>Roce contra el suelo al empezar a deslizarse.</summary>
+        private void Slides()
+        {
+            Simulation sim = session.Sim;
+            if (sim == null || session.InMenu) return;
+            if (slid == null || slid.Length != sim.Soldiers.Length) slid = new int[sim.Soldiers.Length];
+            foreach (Soldier s in sim.Soldiers)
+            {
+                if (sim.Sliding(s) && s.Alive && slid[s.Id] != s.SlideTick)
+                {
+                    if (s.Id == rig.Subject()) Own(woodDrag, 0.5f, Bus.Actions);
+                    else At(woodDrag, session.PositionOf(s.Id), 0.5f, Bus.Actions, 1);
+                }
+                slid[s.Id] = s.SlideTick;
+            }
+        }
+
         private void Toll()
         {
             if (tolls <= 0 || session.InMenu || Time.time < nextToll) return;
@@ -994,6 +1013,7 @@ namespace Frente.Game
             rain.volume = Mathf.MoveTowards(rain.volume, !wet ? 0f : Prefs.Effects * (indoors ? 0.22f : 0.6f), Time.unscaledDeltaTime * 0.8f);
             if (rain.isPlaying && !wet && rain.volume <= 0f) rain.Stop();
             Toll();
+            Slides();
             WriteTrace();
             float now = session.Sim == null ? 0f : session.Sim.Tick + session.Blend;
             for (int i = later.Count - 1; i >= 0; i--)

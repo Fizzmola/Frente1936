@@ -2,6 +2,8 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
+- **Arén: asalto moderno (24-12-2026). CANDIDATA para jugar** en `task/aren-asalto-moderno`: movimiento con peso, autoametralladora, puestos de reaparición, siete fases hasta el castillo, bots por parejas, hora y tiempo, apoyos del oficial, embudos y barricadas. 464/464 pruebas y compilado en Unity 6000.7.1f1. **Falta jugarlo y oírlo.** Sin hacer: moto, mulas, repetición final y casas que se derrumben. [Detalle](evidence/aren-asalto-moderno.md).
+
 - **Combate cercano, alambradas y ambiente (24-12-2026). CANDIDATA para jugar** en `task/mejoras-reutilizacion-externa`: asomarse, respiración, culatazo, aturdimiento, marcas de bala, alambradas, madera, calor del arma, carga de bots, niebla y pies en cuestas. Compilado y ejecutado en Unity 6000.7.1f1. **Falta jugarlo y oírlo.** Siguiente: recursos libres (necesitan permiso de descarga). [Detalle](evidence/combate-trinchera-y-ambiente.md).
 
 - **Mejoras de la investigación externa (24-12-2026). CANDIDATA** en `task/mejoras-reutilizacion-externa` (incluye Arén hasta `551bdb6`): sanitarios, detección gradual, contraataque, sonidos CC0, cascotes, casas por ficha, láminas y prueba de red. 435/435 pruebas y compilación en Unity. **Falta jugarlo y oírlo**, y los modelos de Sketchfab. [Detalle](evidence/mejoras-reutilizacion-externa.md).

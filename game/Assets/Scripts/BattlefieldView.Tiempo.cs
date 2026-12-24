@@ -69,6 +69,7 @@ namespace Frente.Game
                 clouds = 0.42f;
                 tint = new Color(0.17f, 0.215f, 0.33f);
             }
+            Particulas.Luz = tiempo == 4 ? new Color(0.24f, 0.28f, 0.38f) : tiempo == 2 ? new Color(0.75f, 0.77f, 0.8f) : Color.white;
             Shader.SetGlobalFloat("_Mojado", tiempo == 2 ? 1f : 0f);
             if (skybox != null)
             {
@@ -156,10 +157,10 @@ namespace Frente.Game
                     if (age < 0 || age > SmokeCloud.LastTicks - 5 * Simulation.TicksPerSecond) continue;
                     Vector3 at = session.ToWorld(c.X, c.Y);
                     // Al caer, deprisa para que cierre a tiempo; después, lo justo para mantenerla.
-                    if (Random.value < dt * (age < SmokeCloud.GrowTicks ? 16f : 6.5f))
+                    if (Random.value < dt * (age < SmokeCloud.GrowTicks ? 34f : 15f))
                     {
                         float turn = Rand(0f, 6.283f), off = Mathf.Sqrt(Random.value) * (float)SmokeCloud.Radius * 0.75f;
-                        particles.Nube(at + new Vector3(Mathf.Cos(turn) * off, Rand(0.5f, 2f), Mathf.Sin(turn) * off), new Vector3(Rand(0f, 0.35f), Rand(0.05f, 0.25f), Rand(-0.15f, 0.15f)), Rand(5f, 7f), 3.2f, 6.5f, new Color(0.82f, 0.82f, 0.8f), 0.8f);
+                        particles.Nube(at + new Vector3(Mathf.Cos(turn) * off, Rand(0.5f, 2f), Mathf.Sin(turn) * off), new Vector3(Rand(0f, 0.35f), Rand(0.05f, 0.25f), Rand(-0.15f, 0.15f)), Rand(6f, 8.5f), 4.2f, 8f, new Color(0.82f, 0.82f, 0.8f), 0.95f);
                     }
                 }
             foreach (SignalFlare f in sim.Flares)
@@ -178,7 +179,7 @@ namespace Frente.Game
                 }
                 float life = (sim.Tick - f.From) / (float)SignalFlare.LastTicks;
                 l.transform.position = session.ToWorld(f.X, f.Y) + new Vector3(Mathf.Sin(Time.time * 0.7f) * 2f, 46f - 30f * life, Mathf.Cos(Time.time * 0.5f) * 2f);
-                l.intensity = (2.6f + Mathf.PerlinNoise(Time.time * 9f, 0.5f) * 0.7f) * Mathf.Clamp01((1f - life) * 6f);
+                l.intensity = (tiempo == 4 ? 1f : 0.06f) * (0.5f + Mathf.PerlinNoise(Time.time * 9f, 0.5f) * 0.14f) * Mathf.Clamp01((1f - life) * 6f);
                 if (particles != null && Random.value < dt * 5f) particles.Hilo(l.transform.position + Vector3.up * 0.5f, 0.5f);
             }
             if (luces.Count > sim.Flares.Count)

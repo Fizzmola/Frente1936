@@ -117,7 +117,7 @@ namespace Frente.Game
 
         private void UpdateParticles(float dt)
         {
-            Camera cam = Camera.main;
+            Camera cam = CamaraFoto != null ? CamaraFoto : Camera.main;
             if (particles == null || cam == null) return;
             if (session.Paused) return;
             Simulation sim = session.Sim;
@@ -214,7 +214,7 @@ namespace Frente.Game
             light.type = LightType.Point;
             light.color = new Color(1f, 0.7f, 0.35f);
             light.range = 17f * scale;
-            light.intensity = 6f;
+            light.intensity = 2.4f;
             effects.Add(new Effect { Item = flash, Born = Time.time, Until = Time.time + 0.16f });
             // Terrones y piedras que salen en abanico, caen y se quedan un rato.
             int pieces = shell ? 20 : 12;
@@ -235,6 +235,58 @@ namespace Frente.Game
             // Tierra quemada: dos manchas planas que se retiran cuando hay muchas.
             Scorch(ground + Vector3.up * 0.02f, 1.5f * scale, new Color(0.3f, 0.25f, 0.2f));
             Scorch(ground + Vector3.up * 0.035f, 0.8f * scale, new Color(0.17f, 0.15f, 0.13f));
+            if (shell) Estrago(ground);
+        }
+
+        /// <summary>Lo que deja un proyectil: el labio de tierra del embudo y, si hay un muro al lado, un desconchón grande con cascotes al pie.</summary>
+        private void Estrago(Vector3 ground)
+        {
+            if (Prefs.Particles == 0) return;
+            World world = session.Sim.World;
+            GameObject heap = new GameObject("Embudo");
+            heap.transform.SetParent(root.transform, false);
+            Material earth = Paint(new Color(0.33f, 0.27f, 0.2f)), stone = Paint(new Color(0.56f, 0.51f, 0.44f));
+            for (int i = 0; i < 11; i++)
+            {
+                float a = i / 11f * 6.2832f + Rand(-0.2f, 0.2f), d = Rand(1.25f, 1.75f), size = Rand(0.35f, 0.75f);
+                Vector3 at = ground + new Vector3(Mathf.Cos(a) * d, 0f, Mathf.Sin(a) * d);
+                if (at.x < 1f || at.z < 1f || at.x > world.Width - 1f || at.z > world.Height - 1f || world.Covered(at.x, world.Height - at.z)) continue;
+                Transform t = Part(Shapes.Ico, heap.transform, session.ToWorld(at.x, world.Height - at.z), new Vector3(size, size * 0.38f, size), earth);
+                t.rotation = Quaternion.Euler(Rand(-12f, 12f), Rand(0f, 360f), 0f);
+            }
+            int walls = 0;
+            for (int i = 0; i < 8 && walls < 2; i++)
+            {
+                float a = i * Mathf.PI / 4f;
+                Vector3 way = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)), normal;
+                for (float d = 0.8f; d < 4.2f; d += 0.3f)
+                {
+                    Vector3 p = ground + way * d;
+                    double x = p.x, y = world.Height - p.z;
+                    if (x < 1.0 || y < 1.0 || x > world.Width - 1.0 || y > world.Height - 1.0) break;
+                    if (!world.Covered(x + way.x * 0.5, y - way.z * 0.5)) continue;
+                    if (!WallAt(world, x, y, way, out normal)) break;
+                    walls++;
+                    float big = Mathf.Lerp(1.7f, 0.8f, d / 4.2f);
+                    Quaternion turn = Quaternion.LookRotation(normal) * Quaternion.Euler(90f, 0f, 0f);
+                    Vector3 hit = session.ToWorld(x, y) + Vector3.up * Rand(1f, 1.6f);
+                    for (int k = 0; k < 4; k++)
+                    {
+                        Vector3 slip = turn * new Vector3(Rand(-0.4f, 0.4f), 0f, Rand(-0.4f, 0.4f)) * big;
+                        Part(Shapes.Hex, heap.transform, hit + slip + normal * (0.012f + k * 0.004f), new Vector3(big * Rand(0.5f, 0.9f), 0.006f, big * Rand(0.4f, 0.8f)), k == 3 ? Paint(new Color(0.24f, 0.21f, 0.18f)) : stone).rotation = turn * Quaternion.Euler(0f, Rand(0f, 360f), 0f);
+                    }
+                    for (int k = 0; k < 9; k++)
+                    {
+                        Vector3 side = Vector3.Cross(Vector3.up, normal);
+                        Vector3 foot = hit + normal * Rand(0.15f, 0.9f) + side * Rand(-1f, 1f);
+                        float size = Rand(0.1f, 0.3f);
+                        Part(Shapes.Cube, heap.transform, session.ToWorld(foot.x, world.Height - foot.z) + Vector3.up * size * 0.3f, new Vector3(size, size * 0.7f, size * 1.2f), stone).rotation = Quaternion.Euler(Rand(-30f, 30f), Rand(0f, 360f), Rand(-30f, 30f));
+                    }
+                    break;
+                }
+            }
+            foreach (Renderer r in heap.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            scorches.Enqueue(heap);
         }
 
         private void Scorch(Vector3 at, float width, Color color)

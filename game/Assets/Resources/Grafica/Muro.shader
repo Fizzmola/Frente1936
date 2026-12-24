@@ -115,6 +115,9 @@ Shader "Frente1936/Muro"
             half3 tinte = aLineal(saturate(i.color.rgb * 0.8)) * 1.6;
             if (_Pelado > 0.5)
             {
+                // Las grietas de la foto se repetían como garabatos: quedan apenas insinuadas.
+                half3 llano = aLineal(tex2Dlod(_MainTex, float4(uv, 0.0, 6.0)).rgb);
+                t = max(t, llano * lerp(0.84, 0.93, grande));
                 // El revoco salta al pie, donde sube la humedad, y deja ver la mampostería.
                 float2 q = uv * 4.0;
                 half roto = tex2D(_Ruido, q / 0.83).g * 0.6 + tex2D(_Ruido, q / 0.21).r * 0.4;

@@ -1264,9 +1264,9 @@ def main():
         motor = {"": [], "_ofensiva": []}
         if epoca:
             fases.append(("Castillo", (230, 215), (185, 75)))
-            motor[""] = ["apoyos", "truck 116 406 90 0", "armored 104 430 90 0", "truck 1102 804 270 1", "armored 1070 882 270 1",
+            motor[""] = ["apoyos", "barricade 199.2 172.6 4.3 0.8", "barricade 199.6 239.5 0.8 4", "barricade 151.7 223.6 5.3 0.8", "barricade 161.6 256.5 0.8 4", "barricade 278.7 276.6 5.6 0.8", "barricade 250.6 245 0.8 3", "truck 116 406 90 0", "armored 104 430 90 0", "truck 1102 804 270 1", "armored 1070 882 270 1",
                          "dropoff 300 420 0", "dropoff 720 500 1", "dropoff 930 620 1"]
-            motor["_ofensiva"] = ["apoyos", "truck 1102 804 270 1", "armored 1070 882 270 1", "armored 900 712 90 0",
+            motor["_ofensiva"] = ["apoyos", "barricade 199.2 172.6 4.3 0.8", "barricade 199.6 239.5 0.8 4", "barricade 151.7 223.6 5.3 0.8", "barricade 161.6 256.5 0.8 4", "barricade 278.7 276.6 5.6 0.8", "barricade 250.6 245 0.8 3", "truck 1102 804 270 1", "armored 1070 882 270 1", "armored 900 712 90 0",
                                   "dropoff 930 620 1", "dropoff 720 500 1", "dropoff 460 440 1"]
             # Medido con partidas de bots: con 200 por bando ganaban siempre los nacionales.
             conquista[-2:] = ["force 0 32 265", "force 1 32 170"]

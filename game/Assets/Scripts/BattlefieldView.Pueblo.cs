@@ -879,7 +879,7 @@ namespace Frente.Game
                 case "blanco": return (q < 0.6f ? new Color(1.1f, 1.08f, 1.03f) : new Color(1.08f, 1.01f, 0.9f)) * k;
                 // La casa amarilla que cierra la Plaza de la Iglesia.
                 case "ocre" when p.Contains(342, 274): return new Color(1.2f, 0.88f, 0.38f);
-                case "ocre": return (q < 0.45f ? new Color(1.06f, 0.82f, 0.64f) : q < 0.8f ? new Color(1.08f, 0.96f, 0.74f) : new Color(1.02f, 0.88f, 0.62f)) * k;
+                case "ocre": return (q < 0.2f ? new Color(1.2f, 0.79f, 0.46f) : q < 0.45f ? new Color(1.06f, 0.82f, 0.64f) : q < 0.8f ? new Color(1.08f, 0.96f, 0.74f) : new Color(1.02f, 0.88f, 0.62f)) * k;
                 default: return (q < 0.5f ? new Color(1.02f, 0.92f, 0.78f) : q < 0.8f ? new Color(0.98f, 0.9f, 0.8f) : new Color(1.02f, 0.84f, 0.7f)) * k;
             }
         }
@@ -1914,9 +1914,9 @@ namespace Frente.Game
         {
             float q = Propio(at.x * 1.3, at.z), house = Propio(p.X1, p.Y0 * 1.1), down = q < 0.3f ? 1f : Mathf.Lerp(0.25f, 0.8f, Propio(at.z, at.x + from));
             // Teja, marrón, verde agua, crema y verde oscuro: los colores que se ven hoy en sus calles.
-            bool agua = Azules(p) || house > 0.68f && house < 0.82f;
+            bool agua = Azules(p) || house > 0.5f && house < 0.8f;
             int m = agua ? 0 : 8;
-            Color c = Shade(agua ? new Color(0.4f, 0.58f, 0.53f) : house < 0.4f ? new Color(1.35f, 0.74f, 0.52f) : house < 0.68f ? new Color(0.9f, 0.6f, 0.43f) : house < 0.93f ? new Color(1.5f, 1.32f, 1.1f) : new Color(0.42f, 0.66f, 0.46f), 0.9f + 0.2f * q);
+            Color c = Shade(agua ? new Color(0.4f, 0.58f, 0.53f) : house < 0.3f ? new Color(1.35f, 0.74f, 0.52f) : house < 0.68f ? new Color(0.9f, 0.6f, 0.43f) : house < 0.93f ? new Color(1.5f, 1.32f, 1.1f) : new Color(0.42f, 0.66f, 0.46f), 0.9f + 0.2f * q);
             float low = Mathf.Lerp(to, from, down) + 0.02f;
             Vector3 a = at - u * half - outward * 0.09f, b = at + u * half - outward * 0.09f;
             obra.Quad(m, a + Vector3.up * low, b + Vector3.up * low, b + Vector3.up * to, a + Vector3.up * to, outward, Shade(c, 0.62f));
