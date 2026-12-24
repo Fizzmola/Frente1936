@@ -53,15 +53,23 @@ Portátil con Radeon 860M, 1080p, Alta, 64 combatientes. Se frena con el calor: 
 
 **La vista aérea no se puede dar por cumplida:** entre la mejor pasada de antes (56) y las de ahora hay más de un 10 %, y el ruido entre pasadas es igual de grande.
 
-`aren_sobrecastell`: 44 de media (pueblo 44, bosque 39, barranco 37, plaza 56), 1 % peor 29, 2,9 GB. **No llega a 60 FPS en este portátil.**
+Segunda pasada, `aren_sobrecastell`, build anterior y nueva alternadas:
+
+- Cinco vistas, dos parejas: 45 y 44 antes, 45 y 47 ahora. En esa tanda el bosque bajaba de 26,5 a 24.
+- Después se acortó la copa más fina en Alta (de 38 a 28 m). Solo bosque: 37 → 36 en frío; 21 y 22 → 20 con el equipo caliente (−3 % y −7 %). La penumbra no muestra coste medible.
+- Descartadas dos tandas por cruzarse con otro juego abierto o por bajar las dos versiones a la mitad.
+
+`aren_sobrecastell`, primera pasada: 44 de media (pueblo 44, bosque 39, barranco 37, plaza 56), 1 % peor 29, 2,9 GB. **No llega a 60 FPS en este portátil.**
 
 ## Lo que no cumple o no se ha comprobado
 
-- Persianas, bajantes y cables en 1936 no tienen fuente. Algunos cabos de cable quedan cortados cerca de (328, 205).
-- Los desconchados se repiten si se buscan; las sombras no pasan de nítidas a suaves con la distancia.
+- **Mapa grande desequilibrado:** los Republicanos (norte) ganan 7 de 8 batallas solas (semillas 1-7 y 21); antes de rehacer Sobrecastell, 6 de 6. Acercar la base nacional a x = 530 (8-2) y 500 (7-1) no lo arregla y a 470 lo invierte (0-4); se dejó como estaba. Causa sin encontrar.
+- Persianas, bajantes y cables en 1936 no tienen fuente.
+- En Sobrecastell el empedrado aún ondula junto a algunas casas y hay cuestas cortas y empinadas al borde de la plaza; las laderas de roca se ven estiradas; varias fachadas tienen pocas ventanas.
+- El primer tirón de la partida sigue ahí.
 - Sin compilar con Unity 6000.3.23f1, sin medir en el PC de referencia y sin jugar una partida a mano.
 - El equilibrio del mapa grande solo se ha probado con dos semillas.
 
 ## Pruebas
 
-413 del núcleo (.NET 9), 24 del banco de medidas, `Unity.CompileCheck` y Unity 6000.7.1f1 sin errores. Las del orquestador, que no se ha tocado, no se completaron: pasaron de 55 s y se cortaron.
+413 del núcleo (.NET 9; la del mapa grande espera ahora 63 casas en vez de 16), 24 del banco de medidas, las cuatro series del orquestador, `Unity.CompileCheck` y Unity 6000.7.1f1 sin errores. Ocho batallas solas, 0 % de atasco.
