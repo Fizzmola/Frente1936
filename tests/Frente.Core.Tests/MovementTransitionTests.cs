@@ -42,6 +42,8 @@ namespace Frente.Core.Tests
         {
             var (sim, me) = Recruit(60.0, 30.0);
             sim.CrouchJump = rule;
+            // Estas medidas describen el paso instantáneo anterior al movimiento con peso.
+            sim.Momentum = rule != Simulation.CrouchJumpRule.Original;
             Walk(sim, me, 20, run: true, crouch: true);
             double ground = Walk(sim, me, Simulation.JumpTicks, run: true, crouch: true);
             double air = Walk(sim, me, Simulation.JumpTicks, run: true, crouch: true, jumpFirst: true);
@@ -107,6 +109,8 @@ namespace Frente.Core.Tests
         {
             var (sim, me) = Recruit(60.0, 30.0);
             sim.ProneRise = rule;
+            // Aquí se mide solo la regla de levantarse; la inercia tiene sus pruebas en MovementWeightTests.
+            sim.Momentum = false;
             Walk(sim, me, 20, prone: true);
             Assert.True(me.Prone);
             double rising = Walk(sim, me, Simulation.RiseTicks, run: true);

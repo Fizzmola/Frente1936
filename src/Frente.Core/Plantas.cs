@@ -148,7 +148,7 @@ namespace Frente.Core
     /// <summary>Tapia de corral o murete: línea quebrada con su altura. Desde 1,5 m tapa la vista; por debajo, solo protege.</summary>
     public sealed class Tapia
     {
-        public const double Thickness = 0.45, TallFrom = 1.5;
+        public const double Thickness = 0.45, TallFrom = 1.5, ScaleTo = 2.3;
         public readonly double Height;
         public readonly double[] Points;
         /// <summary>"tapia"; "ruina": muro roto de sillería con su grosor; "cortado": borde de un precipicio, que no se cruza ni tapa ni protege; "cerca": tapia de huerto con pilares y alambre, que solo cambia el dibujo.</summary>
@@ -171,7 +171,7 @@ namespace Frente.Core
             for (int i = 0; i + 3 < Points.Length; i += 2)
             {
                 double[] q = Polygon.Strip(Points[i], Points[i + 1], Points[i + 2], Points[i + 3], Width);
-                bodies.Add(new Obstacle(q, Height >= TallFrom) { Water = Kind.Equals("cortado") });
+                bodies.Add(new Obstacle(q, Height >= TallFrom) { Water = Kind.Equals("cortado"), Scalable = Height >= TallFrom && Height <= ScaleTo });
             }
             return bodies.ToArray();
         }

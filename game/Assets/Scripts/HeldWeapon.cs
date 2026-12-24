@@ -294,6 +294,9 @@ namespace Frente.Game
             float strike = (Time.time - strikeAt) / StrikeSeconds;
             float push = strike < 0f || strike >= 1f ? 0f : strike < 0.25f ? -strike * 2f : Mathf.Sin((strike - 0.25f) / 0.75f * Mathf.PI);
             if (push != 0f) rest += new Vector3(-0.1f, 0.05f, 0.4f) * push;
+            // Trepando, las manos van a la tapia; deslizándose, el arma se recoge contra el pecho.
+            if (me.Climbing && session.Sim.Airborne(me)) rest += new Vector3(0.02f, -0.45f, 0.02f);
+            else if (session.Sim.Sliding(me)) rest += new Vector3(-0.05f, 0.05f, -0.06f);
             // Sacar o guardar: baja del todo a mitad del gesto y vuelve a subir con el arma nueva.
             if (drawing) rest += new Vector3(0.03f, -0.42f * Mathf.Sin(draw * Mathf.PI), 0.03f * Mathf.Sin(draw * Mathf.PI));
             offset = Vector3.Lerp(offset, rest, dt * 14f);
@@ -317,7 +320,7 @@ namespace Frente.Game
             float amount = (aiming ? 0.15f : running ? 1.6f : 1f) * (0.85f + 0.5f * Heft(me.Weapon));
             Vector3 bob = new Vector3(Mathf.Sin(sway) * 0.012f, -Mathf.Abs(Mathf.Cos(sway)) * 0.01f, 0f) * amount * step;
             // Respiración: un vaivén muy leve que el apuntado reduce.
-            float breath = Mathf.Sin(Time.time * 1.6f) * (me.HoldingBreath ? 0f : aiming ? 0.0012f : 0.004f);
+            float breath = Mathf.Sin(Time.time * 1.6f) * (me.HoldingBreath || session.Sim.Rested(me) ? 0f : aiming ? 0.0012f : 0.004f);
             // Aturdido o recién agotado el aire, el arma tiembla.
             if (session.Sim.Shocked(me) || me.OutOfBreath) breath += Mathf.Sin(Time.time * 7f) * 0.003f;
             float tucked = Ease(crowd) * (1f - 0.6f * Ease(aimBlend));

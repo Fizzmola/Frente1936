@@ -144,7 +144,8 @@ Shader "Frente1936/Camara"
                     float3 v = p / max(lejos, 0.001);
                     lejos = min(lejos, 420);
                     float k = dot(v, _Arriba.xyz) * _Niebla.y * lejos;
-                    k = clamp(abs(k) < 0.001 ? 0.001 : k, -8, 40);
+                    // Hacia abajo no se espesa sin fin: mirando el valle desde lo alto tiene que verse el pueblo.
+                    k = clamp(abs(k) < 0.001 ? 0.001 : k, -0.9, 40);
                     float suma = _Niebla.x * exp(-max(_Niebla.z, 0) * _Niebla.y) * lejos * (1 - exp(-k)) / k;
                     float sol = pow(saturate(dot(v, _HaciaSol.xyz)), 6);
                     c = lerp(c, _NieblaColor.rgb + half3(0.32, 0.22, 0.1) * sol, min(1 - exp(-suma), 0.6));

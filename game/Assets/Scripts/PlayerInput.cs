@@ -27,6 +27,7 @@ namespace Frente.Game
         private float markSince = -1f;
         private bool wasControlling;
         private Vector2 travel;
+        private float crouchPressed = -1f;
 
         public void Setup(GameSession owner, CameraRig cameraRig)
         {
@@ -308,6 +309,7 @@ namespace Frente.Game
             if (!riding)
             {
                 // C alterna; Ctrl izq. agacha mientras se mantiene (se suma en SubmitIntent).
+                if (Keys.Down(Act.Crouch)) crouchPressed = Time.time;
                 if (Keys.Down(Act.Crouch))
                 {
                     crouched = prone || !crouched;
@@ -527,10 +529,9 @@ namespace Frente.Game
             intent.Lean = leaning ? strafe : 0f;
             if (leaning) strafe = 0f;
             intent.Melee = meleeNow && !Busy && !riding;
-            // Se llega a la velocidad deseada en unos pasos de simulación. Soltar frena antes
-            // que acelerar, para poder parar con precisión al llegar a una puerta.
-            travel.x = Mathf.MoveTowards(travel.x, strafe, strafe == 0f ? 0.65f : 0.4f);
-            travel.y = Mathf.MoveTowards(travel.y, walk, walk == 0f ? 0.65f : 0.4f);
+            // El peso del cuerpo (arrancar, frenar, girar) lo pone el núcleo; aquí va lo que pide la tecla.
+            travel.x = strafe;
+            travel.y = walk;
             if (Busy || riding) travel = Vector2.zero;
             Vector3 move = heading * new Vector3(travel.x, 0f, travel.y);
             intent.LookX = look.x;
@@ -570,7 +571,8 @@ namespace Frente.Game
                 crouched = false;
                 prone = false;
             }
-            intent.Crouch = crouched || (!riding && !prone && Keys.Held(Act.CrouchHold));
+            // Agacharse corriendo es lanzarse a deslizar: la pulsación llega al núcleo aunque se siga corriendo.
+            intent.Crouch = crouched || Time.time - crouchPressed < 0.12f && !riding || (!riding && !prone && Keys.Held(Act.CrouchHold));
             intent.Jump = jumpNow && !Busy && !riding;
             intent.Prone = prone;
             intent.Reload = reload;

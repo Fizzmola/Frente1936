@@ -373,8 +373,8 @@ namespace Frente.Game
             float trunk = kind == 0 ? 0.62f : kind == 1 ? 0.75f : kind == 2 ? 0.5f : 0f;
             Vector3 heart = Vector3.up * (kind == 0 ? 1.42f : kind == 1 ? 2.75f : kind == 2 ? 1.2f : 0.28f);
             Vector3 size = kind == 0 ? new Vector3(1f, 0.86f, 1f) : kind == 1 ? new Vector3(0.62f, 2.1f, 0.62f) : kind == 2 ? new Vector3(0.95f, 0.72f, 0.95f) : new Vector3(0.75f, 0.62f, 0.75f);
-            int cards = kind == 3 ? new[] { 26, 10, 4 }[level] : new[] { kind == 1 ? 130 : 110, 38, 9 }[level];
-            float card = (kind == 1 ? 0.72f : kind == 3 ? 0.62f : 0.66f) * new[] { 1f, 1.45f, 2.3f }[level];
+            int cards = kind == 3 ? new[] { 26, 10, 4 }[level] : new[] { kind == 1 ? 210 : 190, 44, 9 }[level];
+            float card = (kind == 1 ? 0.72f : kind == 3 ? 0.62f : 0.66f) * new[] { 0.76f, 1.36f, 2.3f }[level];
             int quadrant = kind == 3 ? 3 : kind;
             Lienzo leaf = new Lienzo(), bark = new Lienzo();
             float turn = Next(dice, 0f, 6.28f);
@@ -506,6 +506,32 @@ namespace Frente.Game
             cell.Pie.Add(foot);
             if (!bush) ApuntaCopa(foot + Vector3.up * r * 2.2f, new Vector3(r * 1.8f, r * 3f, r * 1.8f));
             cell.Sitio.Add(Matrix4x4.TRS(foot, Quaternion.Euler(Next(dice, -4f, 4f), Next(dice, 0f, 360f), Next(dice, -4f, 4f)), new Vector3(r, r * Next(dice, 0.86f, 1.18f), r) * (bush ? 1.35f : 1f)));
+        }
+
+        /// <summary>
+        /// Matorral de la solana de Arén: romero, aliaga y coscoja entre las lajas. Es bajo y solo se ve: ni cubre ni frena,
+        /// como la hierba. Reparto propio, según la roca y la cuesta; no hay censo de matas.
+        /// </summary>
+        private void SiembraMatorral(World world)
+        {
+            System.Random dice = new System.Random(1936);
+            double[] t = new double[3];
+            for (int n = 0, puestas = 0; n < 60000 && puestas < 7000; n++)
+            {
+                double x = 2 + dice.NextDouble() * (world.Width - 4), y = 2 + dice.NextDouble() * (world.Height - 4), azar = dice.NextDouble();
+                int kind = cubiertaCerca.Cell((float)x, (float)y);
+                if (kind == 2) continue;
+                double sx = world.Ground(x + 1, y) - world.Ground(x - 1, y), sy = world.Ground(x, y + 1) - world.Ground(x, y - 1);
+                double cuesta = System.Math.Sqrt(sx * sx + sy * sy) / 2.0;
+                float rodal = Mathf.PerlinNoise((float)x * 0.045f + 21f, (float)y * 0.045f + 5f);
+                if (cuesta < 0.16 || azar > (kind == 1 ? 0.35 : 0.55) * (rodal * 2.2f - 0.45f)) continue;
+                if (world.Paving != null && world.Paving[(int)y * (int)world.Width + (int)x] > 0 || world.Touches(x, y, 0.7) || world.InsideHouse(x, y)) continue;
+                t[0] = x;
+                t[1] = y;
+                t[2] = 0.24 + dice.NextDouble() * 0.26;
+                Planta1(world, t, 90000 + n);
+                puestas++;
+            }
         }
 
         private void AgrupaBosque()

@@ -64,18 +64,31 @@ Shader "Frente1936/Terreno"
             // Pasto verde en las vaguadas y agostado en lo alto, a manchas y donde asoma la tierra.
             half seco = saturate(grande * 1.5 + medio * 0.6 - 0.62 + i.color.g * 0.35 + isla * 0.9);
             pasto *= lerp(half3(0.62, 0.72, 0.5), half3(1.02, 0.84, 0.55), seco);
+            // Arén: la solana es de lajas de arenisca gris que buzan todas hacia el mismo lado, con pasto ralo entre medias.
+            half3 cara = WorldNormalVector(i, half3(0.0, 0.0, 1.0));
+            half cuesta = saturate((1.0 - cara.y) * 7.0 - 0.3) * _Aren;
+            float estrato = dot(i.worldPos, float3(0.42, 0.9, -0.34)) / 4.3 + (grande - 0.5) * 2.2 + (medio - 0.5) * 0.7;
+            half banda = abs(frac(estrato) * 2.0 - 1.0);
+            half losa = smoothstep(0.28, 0.62, banda + (chico - 0.5) * 0.5 + isla * 0.7) * cuesta;
+            half junta = saturate(1.0 - banda * 5.0) * cuesta;
+            half grisRoca = dot(roca, half3(0.3, 0.59, 0.11));
+            roca = lerp(roca, half3(grisRoca, grisRoca, grisRoca) * half3(1.12, 1.04, 0.92), 0.78 * _Aren);
+            pasto *= lerp(half3(1.0, 1.0, 1.0), half3(0.8, 0.67, 0.74), _Aren);
             // El límite entre suelos lo decide también el grano de cada textura, no solo el vértice.
-            half3 peso = max(i.color.rgb + half3(isla * 2.6 + (chico - 0.5) * 0.3, (medio - 0.5) * 0.5 + (chico - 0.5) * 0.3, (chico - 0.5) * 0.4), half3(0.0, 0.0, 0.0));
+            half3 peso = max(i.color.rgb + half3(isla * 2.6 + (chico - 0.5) * 0.3, (medio - 0.5) * 0.5 + (chico - 0.5) * 0.3, (chico - 0.5) * 0.4 + losa * 1.5), half3(0.0, 0.0, 0.0));
             peso *= half3(0.6 + dot(pasto, half3(2.0, 2.0, 2.0)), 0.6 + dot(tierra, half3(1.0, 1.0, 1.0)), 0.6 + dot(roca, half3(1.2, 1.2, 1.2)));
             peso = pow(max(peso, half3(0.0001, 0.0001, 0.0001)), half3(2.6, 2.6, 2.6));
             peso /= peso.x + peso.y + peso.z;
             half3 color = pasto * peso.x + tierra * peso.y * half3(0.76, 0.71, 0.64) + roca * peso.z * 0.62;
+            color *= 1.0 - junta * peso.z * 0.62;
             half3 n = half3(0.0, 0.0, 1.0);
             n.xy += (tex2D(_PastoN, p / 2.6).rg * 2.0 - 1.0) * peso.x * 1.1 * cerca;
             n.xy += (tex2D(_TierraN, p / 2.9).rg * 2.0 - 1.0) * peso.y * 1.2 * cerca;
             // A media distancia, lomas y regueros que el sol rasante dibuja.
             n.xy += (tex2D(_TierraN, p.yx / 23.0).rg * 2.0 - 1.0) * (1.0 - cerca) * 0.75;
             n.xy += (tex2D(_RocaN, ladera / 5.5).rg * 2.0 - 1.0) * peso.z * 1.5;
+            // Canto de cada laja.
+            n.xy += half2(0.42, -0.34) * (smoothstep(0.0, 0.3, banda) - 1.0) * cuesta * peso.z * 1.6;
             // Al pie del soldado, chinas y terrones.
             half palmo = saturate(1.0 - lejos / 16.0) * _Detalle;
             float2 menudo = p / 0.73, mx = ddx(menudo), my = ddy(menudo);
@@ -86,6 +99,9 @@ Shader "Frente1936/Terreno"
                 color *= lerp(half3(1.0, 1.0, 1.0), fina / max(comun, half3(0.05, 0.05, 0.05)), 0.7 * palmo);
                 n.xy += (tex2Dgrad(_TierraN, menudo, mx, my).rg * 2.0 - 1.0) * 0.9 * palmo;
             }
+            // Romero, aliaga y coscoja: de lejos, el matorral son motas oscuras.
+            half mata = smoothstep(0.56, 0.7, tex2D(_Ruido, p.yx / 9.1).g + isla * 0.35) * saturate(lejos / 160.0 - 0.6) * saturate(cuesta * 1.5 + 0.2 * _Aren);
+            color = lerp(color, half3(0.045, 0.06, 0.028), mata * 0.62);
             n = normalize(n);
             color *= (0.5 + i.color.a * 0.85) * (0.8 + medio * 0.28 + chico * 0.14) * (0.8 + 0.4 * tex2D(_Ruido, p.yx / 310.0).g);
             half gris = dot(color, half3(0.3, 0.59, 0.11));

@@ -833,10 +833,12 @@ namespace Frente.Core
             bool planted = Planted(s);
             double length = planted ? 0.0 : Math.Sqrt(intent.MoveX * intent.MoveX + intent.MoveY * intent.MoveY);
             // Solo un jugador se tumba por ahora; la IA aún no sabe decidir cuándo conviene.
+            bool weighty = HasMomentum(s) && !planted;
+            if (weighty) TrySlide(s);
             bool wasProne = s.Prone;
             s.Prone = intent.Prone && !planted && s.ControllerId != Soldier.AiController;
             if (wasProne && !s.Prone) s.RiseTick = Tick;
-            s.Crouched = (intent.Crouch || s.Prone || planted) && !Airborne(s);
+            s.Crouched = (intent.Crouch || s.Prone || planted || weighty && Sliding(s)) && !Airborne(s);
             bool crouchedForSpeed = CrouchedForSpeed(s);
             bool heavy = CarriesHeavy(s);
             bool running = intent.Run && !crouchedForSpeed && !s.Winded && !heavy;
@@ -873,17 +875,24 @@ namespace Frente.Core
             {
                 // Franqueando: el arco lleva el cuerpo de un lado al otro del obstáculo bajo.
             }
-            else if (length > 0.001)
+            else if (weighty || length > 0.001)
             {
-                double step = limit * Math.Min(1.0, length) / TicksPerSecond;
-                double nx = s.X + intent.MoveX / length * step;
-                double ny = s.Y + intent.MoveY / length * step;
+                double stepX, stepY;
+                if (weighty) Steer(s, limit, length, out stepX, out stepY);
+                else
+                {
+                    double step = limit * Math.Min(1.0, length) / TicksPerSecond;
+                    stepX = intent.MoveX / length * step;
+                    stepY = intent.MoveY / length * step;
+                }
+                double nx = s.X + stepX;
+                double ny = s.Y + stepY;
                 if (!Collides(nx, s.Y)) s.X = nx;
                 if (!Collides(s.X, ny)) s.Y = ny;
-                if (s.X == startX && s.Y == startY) SlideAlongTruck(s, intent.MoveX / length * step, intent.MoveY / length * step);
+                if (s.X == startX && s.Y == startY) SlideAlongTruck(s, stepX, stepY);
                 if (s.X == startX && s.Y == startY)
                 {
-                    double[] slide = World.Slide(s.X, s.Y, intent.MoveX / length * step, intent.MoveY / length * step);
+                    double[] slide = World.Slide(s.X, s.Y, stepX, stepY);
                     if (slide != null && !Collides(s.X + slide[0], s.Y + slide[1]))
                     {
                         s.X += slide[0];
@@ -893,6 +902,8 @@ namespace Frente.Core
             }
             double mx = s.X - startX;
             double my = s.Y - startY;
+            if (weighty) Settle(s, mx, my);
+            else s.VelX = s.VelY = 0.0;
             if (dragging) Pull(s);
             s.Speed = Math.Sqrt(mx * mx + my * my) * TicksPerSecond;
             UpdateBreath(s, aiming);
@@ -1498,6 +1509,8 @@ namespace Frente.Core
                 && !weapon.Sidearm && shooter.Intent.Aim && shooter.Speed < 0.5;
             if (scoped) spread *= 0.4;
             if (shooter.HoldingBreath) spread *= BreathSpread;
+            if (Rested(shooter)) spread *= shooter.Prone ? 0.9 : 0.65;
+            if (Sliding(shooter)) spread += 0.05;
             if (Shocked(shooter)) spread += 0.03;
             if (FieldKits && shooter.Kind == 1 && shooter.Prone && shooter.Intent.Aim && !weapon.Sidearm) spread *= 0.7;
             shooter.Steady *= weapon.KeepAfterShot();

@@ -22,6 +22,8 @@ namespace Frente.Core
         public bool Water;
         /// <summary>Un paso peatonal estrecho bloquea la rejilla de camiones aunque la infantería pueda cruzarlo.</summary>
         public bool PedestrianOnly;
+        /// <summary>Tapia de hasta 2,3 m: tapa como un muro, pero a pulso se trepa.</summary>
+        public bool Scalable;
         /// <summary>Pared real de un edificio hueco de la galería: la dibuja su modelo, no la vista de obstáculos.</summary>
         public bool Unseen;
 

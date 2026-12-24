@@ -362,6 +362,7 @@ namespace Frente.Game
             }
             int n = 0;
             foreach (double[] t in session.Scenario.Trees) Planta1(world, t, 77 + n++);
+            if (aren && cubiertaCerca != null && Prefs.Vegetation > 0) SiembraMatorral(world);
             Levanta(true);
             // Los alrededores, en trozos mayores: se ven de lejos y así son pocas piezas que dibujar.
             obra = new Obra((float)world.Height, 280f) { Tiles = aren ? ArenTiles : PuebloTiles };

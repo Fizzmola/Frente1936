@@ -194,6 +194,12 @@ namespace Frente.Core
         public double Speed;
         /// <summary>Salto del jugador: paso en que despegó (sin saltar, muy negativo). No se guarda: dura 0,6 s.</summary>
         public int JumpTick = -1000;
+        /// <summary>Velocidad que lleva quien controla una persona, y paso en que empezó a deslizarse.</summary>
+        public double VelX;
+        public double VelY;
+        public int SlideTick = -1000;
+        /// <summary>Trepando una tapia: tarda el doble que un salto y ocupa las manos.</summary>
+        public bool Climbing;
         /// <summary>P2-07: despegó agachado (Ctrl izq. mantenido). Como JumpTick, no se guarda.</summary>
         public bool JumpCrouched;
         /// <summary>P2-07: paso en que dejó de estar tumbado. Como JumpTick, no se guarda: dura 0,45 s.</summary>
@@ -372,6 +378,9 @@ namespace Frente.Core
             ShockUntil = 0;
             Heat = 0.0;
             Overheated = false;
+            VelX = 0.0;
+            VelY = 0.0;
+            SlideTick = -1000;
         }
 
         public void Sync(StateCodec c)
@@ -474,6 +483,19 @@ namespace Frente.Core
                 Overheated = c.Flag(Overheated);
             }
             else if (!c.Writing()) Rest();
+            if (c.FormatVersion >= 24)
+            {
+                VelX = c.Real(VelX);
+                VelY = c.Real(VelY);
+                SlideTick = c.Whole(SlideTick);
+                JumpTick = c.Whole(JumpTick);
+                Vaulting = c.Flag(Vaulting);
+                Climbing = c.Flag(Climbing);
+                VaultFromX = c.Real(VaultFromX);
+                VaultFromY = c.Real(VaultFromY);
+                VaultToX = c.Real(VaultToX);
+                VaultToY = c.Real(VaultToY);
+            }
             if (c.FormatVersion >= 19)
             {
                 Bandages = c.Whole(Bandages);

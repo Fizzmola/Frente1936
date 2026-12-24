@@ -106,6 +106,29 @@ namespace Frente.Game
         }
 
         private float lean;
+        private float recoilSide, burstAt = -10f, roll, strafeTilt, landing, landingVel, slideTilt;
+        private int burst;
+        private bool wasUp;
+
+        /// <summary>Peso del cuerpo en la vista propia: se vence al ir de lado, cede al caer y se tumba al deslizarse.</summary>
+        private Vector3 Weight(Soldier s)
+        {
+            float dt = Time.deltaTime, bobbing = Mathf.Lerp(0.3f, 1f, Prefs.HeadBob);
+            float lateral = (float)(s.VelX * -s.LookY + s.VelY * s.LookX);
+            strafeTilt = Mathf.Lerp(strafeTilt, Mathf.Clamp(-lateral * 0.42f, -1.7f, 1.7f) * (Aiming ? 0.35f : 1f), 1f - Mathf.Exp(-7f * dt));
+            slideTilt = Mathf.Lerp(slideTilt, session.Sim.Sliding(s) ? 1f : 0f, 1f - Mathf.Exp(-10f * dt));
+            roll = Mathf.Lerp(roll, 0f, 1f - Mathf.Exp(-11f * dt));
+            bool up = session.Sim.Airborne(s);
+            if (wasUp && !up) landingVel -= s.Climbing ? 1.7f : 1.1f;
+            wasUp = up;
+            for (float left = Mathf.Min(dt, 0.1f); left > 0f; left -= 0.008f)
+            {
+                float h = Mathf.Min(0.008f, left);
+                landingVel += (-150f * landing - 17f * landingVel) * h;
+                landing += landingVel * h;
+            }
+            return new Vector3(-landing * 45f * bobbing, landing * bobbing - slideTilt * 0.28f, strafeTilt * bobbing + slideTilt * 4f + roll);
+        }
 
         private void OnEvent(GameEvent e)
         {
@@ -128,13 +151,18 @@ namespace Frente.Game
             // Sube la vista y desvía un poco: el jugador debe corregir. Tumbado, el retroceso es menor.
             Soldier me = session.Sim.Soldiers[e.A];
             Weapon gun = me.Weapon;
-            float steady = me.Prone ? 0.5f : me.Crouched ? 0.8f : 1f;
+            float steady = (me.Prone ? 0.5f : me.Crouched ? 0.8f : 1f) * (!me.Prone && session.Sim.Rested(me) ? 0.55f : 1f);
             // F03-036: cada arma con su patada. El cerrojo sube mucho y vuelve; la ráfaga sube poco y se acumula.
             float kick = (float)gun.KickUp * steady;
             recoil += kick;
             recoilReturn += kick * (float)gun.KickRecover;
             lastShotTime = Time.time;
-            Yaw += (e.Tick % 3 - 1) * (float)gun.KickSide * steady;
+            // Cada arma tira hacia su lado y serpentea: la ráfaga se aprende y se corrige, no es un dado.
+            if (Time.time - burstAt > 0.45f) burst = 0;
+            burstAt = Time.time;
+            float own = gun.Name.Length % 2 == 0 ? 0.45f : -0.45f;
+            recoilSide += (own + Mathf.Sin(burst++ * 0.85f + gun.Name.Length)) * (float)gun.KickSide * steady;
+            roll = Mathf.Clamp(roll + (burst % 2 == 0 ? 1f : -1f) * kick * 0.35f, -2.2f, 2.2f);
             fovPunch = Mathf.Max(fovPunch, Mathf.Clamp((float)gun.KickUp * 0.35f, 0.2f, 1.6f) * steady);
         }
 
@@ -197,12 +225,15 @@ namespace Frente.Game
             ScopeActive = Aiming && free && Mode == ViewMode.FirstPerson && me.Kind == Arsenal.Sniper && !me.Weapon.Sidearm;
             // Correr abre un poco la vista; apuntar la cierra. Suavizado independiente de los fotogramas.
             float wanted = BinocularsActive ? Prefs.Fov * 0.45f : ScopeActive ? Prefs.Fov * 0.36f
-                : Aiming ? Prefs.Fov * 0.6f : me != null && me.Riding < 0 && me.Speed > 4.2 ? Prefs.Fov + 5f : Prefs.Fov;
+                : Aiming ? Prefs.Fov * 0.6f : me != null && me.Riding < 0 && me.Speed > 4.2 ? Prefs.Fov + (session.Sim.Sliding(me) ? 9f : 6f) : Prefs.Fov;
             cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, wanted, 1f - Mathf.Exp(-11f * Time.deltaTime)) + fovPunch;
             fovPunch = Mathf.MoveTowards(fovPunch, 0f, Time.deltaTime * 12f);
             float climb = recoil * Mathf.Min(1f, Time.deltaTime * 14f);
             recoil -= climb;
             Pitch -= climb;
+            float drift = recoilSide * Mathf.Min(1f, Time.deltaTime * 14f);
+            recoilSide -= drift;
+            Yaw += drift;
             // Pasada una décima sin disparar, el arma vuelve sola la parte que le corresponde.
             if (Time.time - lastShotTime > 0.1f && recoilReturn > 0f)
             {
@@ -435,6 +466,12 @@ namespace Frente.Game
             Vector3 head = session.PositionOf(subject) + Vector3.up * (eyeHeight + lift - Mathf.Abs(lean) * 0.08f)
                 + Quaternion.Euler(0f, aim.eulerAngles.y, 0f) * Vector3.right * (lean * (float)Soldier.LeanReach);
             if (Mode == ViewMode.FirstPerson) aim = aim * Quaternion.Euler(0f, 0f, -10f * lean);
+            if (own && Mode == ViewMode.FirstPerson)
+            {
+                Vector3 body = Weight(s);
+                head.y += body.y;
+                aim = aim * Quaternion.Euler(body.x, 0f, body.z);
+            }
             Vector3 target = head;
             int hide = -1;
             if (Mode == ViewMode.ThirdPerson)
