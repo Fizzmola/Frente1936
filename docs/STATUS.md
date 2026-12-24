@@ -31,6 +31,7 @@ En `task/mapas-bloque3-calidad`, sin integrar y sin ver en Unity: [bloque3-jugab
 | 2 Sanitarios | Mosquetón, pistola y vendajes. **G** dejando de moverte suelta una caja con tres curas de hasta 20 puntos, solo para aliados y con tope de 75 de vida. Se agota en 24 s o al consumir las cargas. **N** junto a un aliado caído durante tres segundos le devuelve 45 de vida. Cada sanitario puede hacerlo una vez por vida y el mismo caído solo vuelve una vez antes de reaparecer en base. |
 | 1 Ingeniero | Carabina, pistola, pala y martillo en el equipo, y una granada para abrir paso. **N** construye sacos desde sus anclajes. |
 | 1 Francotirador | Fusil con visor, pistola y prismáticos con **B**. La puntería del jugador se aplica al disparo en el mismo paso del núcleo. |
+| 1 Armas pesadas | Ametralladora con trípode, mortero o lanzallamas, a elegir al desplegar, y dos Fusileros de escolta. Escuadra propia, una por bando y solo desde 32 soldados; si cae, su puesto tarda unos 3 min en volver. Las demás cifras de la tabla son anteriores a esta clase. |
 | 4 Oficiales | Carabina, pistola y prismáticos con **B**. Cada oficial manda su escuadra y usa las órdenes de sector, seguimiento y plan general. |
 
 Las cajas y reanimaciones están disponibles para el jugador. Los bots sanitarios conservan el vendaje. El guardado de esta candidata es formato 13 y cada campo nuevo se omite al leer guardados de versiones anteriores.

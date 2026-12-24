@@ -1351,7 +1351,7 @@ namespace Frente.Game
                 Look.Text(new Rect(r.x, r.y + 2f, r.width - 6f, 16f), free + "/" + total, Look.RightMid(Look.Tiny), free > 0 ? (selected ? ink : Look.PaperDim) : Look.Bad);
             }
             else Look.Text(new Rect(r.x, r.y + 8f, r.width, 40f), "?", Look.Mid(CenterTitle()), ink);
-            string label = (kind < 0 ? "Cualquiera" : ClassName[kind]).ToUpperInvariant();
+            string label = (kind < 0 ? "Cualquiera" : kind == Arsenal.Heavy ? "Pesadas" : ClassName[kind]).ToUpperInvariant();
             Look.Text(new Rect(r.x, r.y + 52f, r.width, 22f), label, Look.Fit(Look.Mid(CenterLabel()), label, r.width - 10f), ink);
             bool pressed = GUI.Button(r, "", GUIStyle.none);
             if (pressed) Look.PlayClick();

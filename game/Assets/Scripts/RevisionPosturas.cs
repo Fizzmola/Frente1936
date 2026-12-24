@@ -42,6 +42,19 @@ namespace Frente.Game
             began = clock;
         }
 
+        /// <summary>El especialista con su arma número variante, de pie o agachado.</summary>
+        private void FreshHeavy(int variant, bool crouched)
+        {
+            Fresh(crouched, false);
+            who.Kind = Arsenal.Heavy;
+            who.Primary = new Arsenal().Long(1, Arsenal.Heavy, variant);
+            who.Rounds = 1;
+            Destroy(body.gameObject);
+            body = new GameObject("Especialista de revisión").transform;
+            body.position = new Vector3(0f, 900f, 0f);
+            figure = new FiguraAnimada(body, who);
+        }
+
         private void Update()
         {
             clock += Time.deltaTime * Simulation.TicksPerSecond;
@@ -71,6 +84,24 @@ namespace Frente.Game
             floor.transform.localScale = new Vector3(12f, 0.1f, 12f);
             foreach (Hud hud in FindObjectsByType<Hud>(FindObjectsSortMode.None)) hud.enabled = false;
             foreach (MainMenu menu in FindObjectsByType<MainMenu>(FindObjectsSortMode.None)) menu.enabled = false;
+
+            Vector3 front = cam.transform.position;
+            Quaternion look = cam.transform.rotation;
+            for (int v = 0; v < 3; v++)
+            {
+                foreach (bool low in new[] { false, true })
+                {
+                    FreshHeavy(v, low);
+                    for (int side = 0; side < 2; side++)
+                    {
+                        cam.transform.position = side == 0 ? new Vector3(2.8f, 901.5f, 0.2f) : new Vector3(1.4f, 901.7f, -2.6f);
+                        cam.transform.LookAt(new Vector3(0f, 900.9f, 0f));
+                        yield return Serie(dir, "pesada_" + v + (low ? "_agachado_" : "_pie_") + side, null, 0.8f);
+                    }
+                }
+            }
+            cam.transform.position = front;
+            cam.transform.rotation = look;
 
             Fresh(false, true);
             yield return Serie(dir, "tumbado_recarga", t => who.ReloadUntil = t < 3f ? (int)(began + 60f) : 0, 0.3f, 0.9f, 1.5f, 2.6f);

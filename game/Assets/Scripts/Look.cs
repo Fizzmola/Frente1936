@@ -614,7 +614,7 @@ namespace Frente.Game
         {
             float w = style.CalcSize(new GUIContent(text)).x;
             if (w <= width || w <= 0f) return style;
-            int size = Mathf.Max(10, Mathf.FloorToInt(style.fontSize * width / w));
+            int size = Mathf.Max(9, Mathf.FloorToInt(style.fontSize * width / w));
             // Clave por propiedades: Mid() rehace su estilo a menudo y una clave por referencia crecería sin fin.
             string key = (style.font != null ? style.font.name : "-") + "|" + style.fontStyle + "|" + style.alignment + "|" + style.wordWrap + "|" + size;
             GUIStyle s;

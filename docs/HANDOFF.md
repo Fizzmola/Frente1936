@@ -2,6 +2,8 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
+- **Armas, movimientos y escuadra de armas pesadas (24-12-2026). CANDIDATA para jugar** en `task/armas-y-escuadra-pesada` (sobre `eebeb07`). 25 errores corregidos y escuadra única por bando (especialista y dos fusileros). 447/447 pruebas y compila con Unity 6000.7.1f1. **Falta jugarla a mano** y compilar con 6000.3.23f1. No integrar en `develop` ni `main`. [Detalle y límites](evidence/armas-y-escuadra-pesada.md).
+
 - **Arén: Berganuy, vehículos y tercera pasada de Sobrecastell (24-12-2026). WIP para jugar** en `task/aren-calidad-rendimiento`. Mapa nuevo `aren_berganuy` (4230 × 890 m); camiones, coches, motos y bicicletas que usan los dos bandos (parte de F07, adelantada por el usuario); arroyo, tres caminos y muros con sentido. Falta jugarlo a mano y compilar con Unity 6000.3.23f1. [Detalle y lo que no cumple](evidence/aren-sobrecastell/README.md).
 
 - **Arén: pueblo entero, carga por zonas, armas nuevas y mapa jugable hasta Sobrecastell (24-12-2026). WIP para jugar** en `task/aren-calidad-rendimiento`. El usuario aprobó la Plaza Mayor y pidió el resto. Segunda pasada hecha: Sobrecastell con casas y calles, árboles, balcones, sombras con penumbra y 44 armas revisadas. Siguiente: que lo juegue; después, equilibrar el mapa grande (el norte gana 7 de 8). [Detalle, medidas y lo que no cumple](evidence/aren-sobrecastell/README.md); [Plaza Mayor](evidence/plaza-mayor/README.md)

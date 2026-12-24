@@ -490,10 +490,68 @@ namespace Frente.Game
             if (!ver) return;
             Transform t = armaMalla.transform;
             if (t.parent != M.Raiz.transform) t.SetParent(M.Raiz.transform, false);
+            // Sigue al tronco: de pie va vertical, agachado se inclina y tumbado queda a lo largo de la espalda.
             Vector3 frente = Quaternion.Euler(0f, -Giro, 0f) * M.Raiz.transform.forward;
-            t.rotation = Quaternion.LookRotation(-frente, Vector3.down);
-            t.position = M.Columna.position - frente * 0.14f - Vector3.up * 0.15f;
+            Vector3 alto = M.Cabeza != null ? (M.Cabeza.position - M.Columna.position).normalized : Vector3.up;
+            Vector3 dorso = Vector3.Dot(alto, frente) > 0.7f ? Vector3.up : -frente;
+            Vector3 atras = (dorso - alto * Vector3.Dot(dorso, alto)).normalized;
+            t.rotation = Quaternion.LookRotation(atras, alto) * Quaternion.Euler(0f, 0f, 14f);
+            t.position = M.Columna.position + atras * 0.19f + alto * 0.05f;
             t.localScale = Vector3.one;
+        }
+
+        /// <summary>
+        /// El arma pesada desmontada para llevarla a cuestas: cada pieza derecha, con su lado largo hacia arriba, plegada
+        /// a unos centímetros de fondo y una detrás de otra. El origen queda en el centro de la cara que toca la espalda.
+        /// </summary>
+        private GameObject Fardo(params string[] piezas)
+        {
+            GameObject fardo = new GameObject("Fardo");
+            fardo.transform.SetParent(M.Raiz.transform, false);
+            float fondo = 0f;
+            foreach (string pieza in piezas)
+            {
+                GameObject prefab = Resources.Load<GameObject>("Galeria/Piezas/" + pieza);
+                if (prefab == null) continue;
+                Transform hueco = new GameObject(pieza).transform;
+                hueco.SetParent(fardo.transform, false);
+                GameObject malla = GaleriaMuneco.Colgar(prefab, hueco);
+                Bounds caja = new Bounds();
+                bool hay = false;
+                foreach (MeshFilter f in malla.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (f.sharedMesh == null) continue;
+                    Bounds b = f.sharedMesh.bounds;
+                    Matrix4x4 m = hueco.worldToLocalMatrix * f.transform.localToWorldMatrix;
+                    for (int i = 0; i < 8; i++)
+                    {
+                        Vector3 p = m.MultiplyPoint3x4(b.center + Vector3.Scale(b.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1)));
+                        if (hay) caja.Encapsulate(p);
+                        else caja = new Bounds(p, Vector3.zero);
+                        hay = true;
+                    }
+                }
+                if (!hay) continue;
+                Vector3 s = caja.size;
+                int largo = s.x >= s.y && s.x >= s.z ? 0 : s.y >= s.z ? 1 : 2;
+                int corto = s.x <= s.y && s.x <= s.z ? 0 : s.y <= s.z ? 1 : 2;
+                if (corto == largo) corto = (largo + 1) % 3;
+                Vector3 arriba = Vector3.zero, detras = Vector3.zero;
+                arriba[largo] = 1f;
+                detras[corto] = 1f;
+                Quaternion giro = Quaternion.Inverse(Quaternion.LookRotation(detras, arriba));
+                float grueso = Mathf.Min(s[corto], 0.13f);
+                // El pliegue aplasta solo el fondo: las patas abiertas quedan recogidas contra la espalda.
+                Transform eje = new GameObject("Eje").transform;
+                eje.SetParent(fardo.transform, false);
+                eje.localPosition = new Vector3(0f, 0f, fondo + grueso * 0.5f);
+                eje.localScale = new Vector3(1f, 1f, grueso / Mathf.Max(0.001f, s[corto]));
+                hueco.SetParent(eje, false);
+                hueco.localRotation = giro;
+                hueco.localPosition = -(giro * caja.center);
+                fondo += grueso * 0.8f;
+            }
+            return fardo;
         }
 
         // ---- manos sobre el arma ---------------------------------------------------
@@ -690,7 +748,9 @@ namespace Frente.Game
                 GameObject prefab = referencia && cat.Piezas.TryGetValue(f.Nodo, out recurso)
                     ? Resources.Load<GameObject>("Galeria/Piezas/" + recurso)
                     : Resources.Load<GameObject>("Galeria/Armas/" + a.Clave);
-                if (prefab != null)
+                if (a.Clave == "ametralladora_pesada" && !referencia) armaMalla = Fardo("03_Ametralladora_tripode", "03_Ametralladora");
+                else if (a.Clave == "mortero_ligero" && !referencia) armaMalla = Fardo("03_Mortero_bipode", "03_Mortero_base", "03_Mortero");
+                else if (prefab != null)
             {
                 GaleriaMuneco.CargaLejanas((prefab.name == a.Clave ? "Galeria/Armas/" : "Galeria/Piezas/") + prefab.name);
                 armaMalla = GaleriaMuneco.Colgar(prefab, M.Raiz.transform);
