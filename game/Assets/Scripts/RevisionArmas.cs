@@ -43,6 +43,12 @@ namespace Frente.Game
             yield return new WaitForSecondsRealtime(3f);
             foreach (TrainingCoach c in FindObjectsByType<TrainingCoach>(FindObjectsSortMode.None)) c.enabled = false;
             foreach (Hud hud in FindObjectsByType<Hud>(FindObjectsSortMode.None)) hud.enabled = false;
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-perfil") >= 0)
+            {
+                yield return Perfiles(dir);
+                Application.Quit(0);
+                yield break;
+            }
             string[] fases = (Valor("-fases") ?? "0.3,0.45,0.58").Split(',');
             foreach (string malla in (Valor("-lista") ?? Todas).Split(','))
             {
@@ -57,6 +63,51 @@ namespace Frente.Game
             }
             yield return new WaitForSecondsRealtime(0.3f);
             Application.Quit(0);
+        }
+
+        /// <summary>Cada arma sola, de perfil por la derecha, por la izquierda y desde arriba, sobre fondo liso.</summary>
+        private static IEnumerator Perfiles(string dir)
+        {
+            const int ancho = 1500, alto = 460;
+            Vector3 sitio = new Vector3(0f, 900f, 0f);
+            Camera cam = new GameObject("Perfil").AddComponent<Camera>();
+            cam.enabled = false;
+            cam.orthographic = true;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.62f, 0.66f, 0.7f);
+            cam.nearClipPlane = 0.01f;
+            cam.farClipPlane = 12f;
+            RenderTexture rt = new RenderTexture(ancho, alto, 24) { antiAliasing = 8 };
+            cam.targetTexture = rt;
+            Texture2D hoja = new Texture2D(ancho, alto * 3, TextureFormat.RGB24, false);
+            foreach (GameObject prefab in Resources.LoadAll<GameObject>("Galeria/Armas"))
+            {
+                GameObject nodo = new GameObject("Arma");
+                nodo.transform.position = sitio;
+                GameObject g = GaleriaMuneco.Colgar(prefab, nodo.transform);
+                Bounds b = new Bounds();
+                bool any = false;
+                foreach (Renderer r in g.GetComponentsInChildren<Renderer>())
+                {
+                    if (!any) b = r.bounds; else b.Encapsulate(r.bounds);
+                    any = true;
+                }
+                // En su modelo, el cañón apunta hacia -Y y las miras quedan hacia +Z.
+                for (int k = 0; k < 3; k++)
+                {
+                    Vector3 mira = k == 0 ? Vector3.right : k == 1 ? Vector3.left : (Vector3.back * 1.3f + Vector3.right + Vector3.down * 0.35f).normalized;
+                    cam.orthographicSize = Mathf.Max(b.size.y * 0.52f * alto / ancho, k < 2 ? b.size.z * 0.52f : (b.size.x + b.size.z) * 0.36f);
+                    cam.transform.position = b.center - mira * 5f;
+                    cam.transform.rotation = Quaternion.LookRotation(mira, Vector3.forward);
+                    cam.Render();
+                    RenderTexture.active = rt;
+                    hoja.ReadPixels(new Rect(0, 0, ancho, alto), 0, alto * (2 - k));
+                }
+                hoja.Apply();
+                File.WriteAllBytes(Path.Combine(dir, prefab.name + ".jpg"), hoja.EncodeToJPG(88));
+                DestroyImmediate(nodo);
+                yield return null;
+            }
         }
 
         private static IEnumerator Foto(string dir, string name, float reload, float shot, bool aim)

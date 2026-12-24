@@ -62,6 +62,27 @@ def pistolete(a, z=-0.05, y=-0.035, mat=None, largo=0.095, ancho=0.032, cae=0.03
     a.der, a.agarre = (0.006, y - 0.04, z - 0.012), "pistolete"
 
 
+def cargador_curvo(a, z, y, frente, largo, grados, sube=False, ancho=0.024, tapa=True):
+    """Cargador en arco, del mismo grueso de arriba abajo: nace en (z, y) y se va curvando hacia la boca."""
+    import math as _m
+    pasos, lado = 8, 1 if sube else -1
+    centro, borde = [(z, y)], []
+    for i in range(pasos + 1):
+        t = _m.radians(grados) * i / pasos
+        d = (_m.sin(t), lado * _m.cos(t))
+        if i:
+            centro.append((centro[-1][0] + d[0] * largo / pasos, centro[-1][1] + d[1] * largo / pasos))
+        borde.append((abs(d[1]) * frente / 2, -lado * d[0] * frente / 2))
+    zy = [(c[0] + b[0], c[1] + b[1]) for c, b in zip(centro, borde)] + [(c[0] - b[0], c[1] - b[1]) for c, b in reversed(list(zip(centro, borde)))]
+    a.pieza = "Cargador"
+    a.perfil(PAVON, zy, ancho, 0.003)
+    if tapa:
+        t = _m.radians(grados)
+        d, (cz, cy), (bz, by) = (_m.sin(t), lado * _m.cos(t)), centro[-1], (borde[-1][0] * 1.1, borde[-1][1] * 1.1)
+        a.perfil(GRIS, [(cz + bz - d[0] * 0.002, cy + by - d[1] * 0.002), (cz + bz + d[0] * 0.005, cy + by + d[1] * 0.005), (cz - bz + d[0] * 0.005, cy - by + d[1] * 0.005), (cz - bz - d[0] * 0.002, cy - by - d[1] * 0.002)], ancho + 0.005, 0.001)
+    a.pieza = "Cuerpo"
+
+
 def recamara(a, z0=-0.065, z1=0.12, r=0.0165, y=0.02, mat=ACERO):
     """Cajón cilíndrico con puente trasero, ventana arriba y anillo delantero."""
     a.tubo(mat, (0, y - 0.003, z0), (0, y - 0.003, z1), r - 0.001, n=12)
@@ -177,8 +198,12 @@ def fusil_cerrojo_milicia(a):
         a.caja("cuerda", (0, -0.0295, -0.143 + i * 0.0105), (0.0445, 0.046, 0.009), 0.004, (18, 0, 0))
     for i in range(4):
         a.caja("cuerda", (0, 0.0, 0.33 + i * 0.0105), (0.047, 0.066, 0.009), 0.006, (6, 0, 0))
-    a.caja("lona", (0, 0.02, 0.475), (0.03, 0.03, 0.05), 0.008, (0, 0, 20))
-    a.perfil("lona", [(0.465, 0.008), (0.49, 0.008), (0.484, -0.045), (0.472, -0.05)], 0.012, 0.002)
+    # Trapo atado al cañón: vueltas una sobre otra y dos puntas que cuelgan del nudo.
+    for i in range(4):
+        a.tubo("lona", (0, 0.0195, 0.458 + i * 0.011), (0, 0.0195, 0.4715 + i * 0.011), 0.0135 + 0.0012 * (i % 2), 0.0128, n=12)
+    a.bola("lona", (0.004, 0.005, 0.478), 0.0075)
+    a.perfil("lona", [(0.474, 0.004), (0.482, 0.004), (0.49, -0.02), (0.487, -0.036), (0.472, -0.032), (0.471, -0.016)], 0.003, 0.0008, 0.005)
+    a.perfil("lona", [(0.473, 0.004), (0.481, 0.004), (0.476, -0.014), (0.468, -0.025), (0.459, -0.02), (0.466, -0.008)], 0.003, 0.0008, 0.0)
     a.alza_muesca(0.2, 0.03, 0.049, ancho=0.02, hoja=0.03)
     a.punto_mira(0.744, 0.028, 0.049, "hoja", LATON)
     a.correa(-0.33, -0.094, 0.29, -0.032, "lona", 0.028, cae=0.03)
@@ -406,7 +431,8 @@ def fusil_antitanque(a):
 @arma("subfusil")
 def subfusil_compacto(a):
     """Subfusil de culata de madera, camisa corta agujereada y cargador recto por debajo."""
-    culata(a, -0.35, -0.04, alto=0.012, bajo=-0.042, estilo="semi", punta=-0.125)
+    culata(a, -0.35, -0.05, alto=-0.004, bajo=-0.04, estilo="semi", punta=-0.125, ancho=0.034)
+    a.caja(ACERO, (0, -0.004, -0.066), (0.03, 0.03, 0.03), 0.004)
     a.tubo(PAVON, (0, 0.02, -0.085), (0, 0.02, 0.15), 0.0185, n=14)
     a.tubo(ACERO, (0, 0.02, -0.092), (0, 0.02, -0.075), 0.0198, n=14)
     a.camisa(0.145, 0.285, 0.02, 0.0165, 5)
@@ -549,7 +575,8 @@ def carabina_pistolete(a):
     a.canon(0.12, 0.47, r0=0.0115, r1=0.0085)
     a.caja(ACERO, (0, 0.02, 0.338), (0.034, 0.036, 0.012), 0.006)
     pistolete(a, -0.05, -0.022, largo=0.105)
-    a.cargador(PAVON, [(0.04, -0.02), (0.082, -0.02), (0.088, -0.07), (0.104, -0.118), (0.124, -0.15), (0.088, -0.166), (0.064, -0.126), (0.046, -0.074)], 0.024, base=False)
+    cargador_curvo(a, 0.06, -0.018, 0.04, 0.15, 34)
+    a.modo = "cargador"
     a.carga, a.salida, a.pivote_carga = (0, -0.11, 0.08), (0, -0.13, 0.02), (0, -0.03, 0.06)
     manilla_lateral(a, 0.026, 0.05, 0.017)
     a.guardamonte(-0.036, 0.034, y=-0.022)
@@ -575,7 +602,7 @@ def pistola_compacta(a):
     a.alza_muesca(-0.077, 0.033, 0.0445, ancho=0.018, hueco=0.0056)
     a.punto_mira(0.094, 0.0325, 0.0445, "hoja")
     a.pieza = "Cuerpo"
-    a.perfil(ACERO, [(-0.088, -0.014), (-0.094, 0.01), (0.098, 0.01), (0.1, -0.004), (0.04, -0.012), (-0.02, -0.018)], 0.024, 0.004)
+    a.perfil(ACERO, [(-0.088, -0.014), (-0.094, 0.01), (0.1, 0.01), (0.1, -0.004), (0.034, -0.006), (0.028, -0.014), (-0.03, -0.016)], 0.024, 0.003)
     a.tubo(GRIS, (0, 0.021, 0.09), (0, 0.021, 0.107), 0.0065, n=10)
     a.boca = (0, 0.021, 0.107)
     cachas(a, -0.082, -0.03, -0.006, -0.108, 0.02, ACERO, 0.022, 0.004)
@@ -605,7 +632,7 @@ def pistola_bolsillo(a):
     a.alza_muesca(-0.043, 0.0195, 0.0275, ancho=0.014, hueco=0.0048)
     a.punto_mira(0.058, 0.019, 0.0275, "hoja")
     a.pieza = "Cuerpo"
-    a.perfil(NIQUEL, [(-0.052, -0.012), (-0.054, 0.004), (0.06, 0.004), (0.062, -0.006), (0.01, -0.012)], 0.0185, 0.003)
+    a.perfil(NIQUEL, [(-0.052, -0.012), (-0.054, 0.004), (0.064, 0.004), (0.064, -0.005), (0.022, -0.006), (0.018, -0.0115)], 0.0185, 0.002)
     a.tubo(PAVON, (0, 0.011, 0.06), (0, 0.011, 0.0695), 0.0045, n=8)
     a.boca = (0, 0.011, 0.0695)
     cachas(a, -0.051, -0.018, -0.006, -0.066, 0.009, NIQUEL, 0.018, 0.003)
@@ -666,12 +693,20 @@ def pistola_senales(a):
 def revolver_servicio(a):
     """Revólver de servicio: tambor acanalado, puente cerrado, varilla extractora y martillo de espuela."""
     a.perfil(ACERO, [(-0.062, -0.012), (-0.06, 0.018), (-0.05, 0.035), (0.034, 0.035), (0.04, 0.03), (0.04, 0.012), (0.034, 0.008), (0.034, 0.03),
-                     (-0.026, 0.03), (-0.026, -0.012), (0.034, -0.012), (0.034, 0.006), (0.04, 0.004), (0.04, -0.016), (0.03, -0.021), (-0.03, -0.021)], 0.018, 0.002)
-    a.torno(PAVON, 0.006, [(-0.025, 0.0165), (-0.021, 0.0195), (0.026, 0.0195), (0.032, 0.0165)], 18)
+                     (-0.026, 0.03), (-0.026, -0.0165), (0.034, -0.0165), (0.034, 0.006), (0.04, 0.004), (0.04, -0.018), (0.03, -0.023), (-0.03, -0.023)], 0.018, 0.0015)
+    # Tambor más ancho que el armazón, con seis acanaladuras hundidas de verdad y sus topes detrás.
     import math as _m
+    lados, r = 72, 0.0215
+    def canal(i):
+        t = (i * 360.0 / lados - 30) % 60 - 30
+        return 0.0052 * max(0.0, 1 - (t / 13.0) ** 2)
+    anillos = [(-0.0245, r - 0.0015, 0), (-0.023, r, 0), (-0.006, r, 0), (0.0, r, 0.75), (0.006, r, 1), (0.0305, r, 1), (0.0325, r - 0.0015, 0.9)]
+    verts = [(_m.cos(i * 2 * _m.pi / lados) * (rr - k * canal(i)), 0.0068 + _m.sin(i * 2 * _m.pi / lados) * (rr - k * canal(i)), z) for z, rr, k in anillos for i in range(lados)]
+    m = len(anillos)
+    a.solido(GRIS, verts, [[k * lados + i, k * lados + (i + 1) % lados, (k + 1) * lados + (i + 1) % lados, (k + 1) * lados + i] for k in range(m - 1) for i in range(lados)] + [list(range(lados)), list(range((m - 1) * lados, m * lados))])
     for i in range(6):
-        t = _m.radians(30 + i * 60)
-        a.tubo("hueco", (_m.cos(t) * 0.0195, 0.006 + _m.sin(t) * 0.0195, 0.0), (_m.cos(t) * 0.0195, 0.006 + _m.sin(t) * 0.0195, 0.031), 0.0042, n=8)
+        t = _m.radians(i * 60)
+        a.tubo("hueco", (_m.cos(t) * (r - 0.0016), 0.0068 + _m.sin(t) * (r - 0.0016), -0.016), (_m.cos(t) * (r + 0.0002), 0.0068 + _m.sin(t) * (r + 0.0002), -0.016), 0.0022, n=8)
     a.canon(0.034, 0.166, y=0.0225, r0=0.0102, r1=0.0085)
     a.perfil(ACERO, [(0.036, 0.024), (0.036, 0.035), (0.16, 0.034), (0.166, 0.028), (0.166, 0.024)], 0.007, 0.001)
     a.tubo(GRIS, (0.0, 0.004, 0.036), (0.0, 0.004, 0.128), 0.0052, n=8)
@@ -830,14 +865,15 @@ def escopeta_superpuesta(a):
 def escopeta_recortada(a):
     """Recortada: cañones serrados y culata cortada en pistolete vendado con cuero."""
     a.perfil(a.madera, [(-0.03, -0.034), (-0.03, 0.014), (-0.075, 0.01), (-0.1, -0.008), (-0.118, -0.05), (-0.14, -0.1), (-0.138, -0.116), (-0.098, -0.122), (-0.084, -0.08), (-0.066, -0.05)], 0.036, 0.01)
-    a.caja(CUERO, (0, -0.07, -0.107), (0.039, 0.042, 0.038), 0.01, (-22, 0, 0))
-    a.perfil(ACERO, [(-0.075, -0.012), (-0.06, 0.02), (-0.045, 0.032), (0.05, 0.032), (0.05, 0.012), (0.068, 0.0), (0.068, -0.03), (-0.055, -0.038)], 0.044, 0.006)
+    for y, z0, z1 in ((-0.058, -0.123, -0.0695), (-0.0715, -0.129, -0.078), (-0.085, -0.135, -0.0845)):
+        a.perfil(CUERO, [(z0 - 0.005, y - 0.007), (z0, y + 0.007), (z1, y + 0.007), (z1 - 0.005, y - 0.007)], 0.0395, 0.004)
+    a.perfil(ACERO, [(-0.075, -0.012), (-0.06, 0.02), (-0.045, 0.032), (0.05, 0.032), (0.05, 0.012), (0.068, 0.01), (0.068, -0.03), (-0.055, -0.038)], 0.044, 0.004)
     for s in (-1, 1):
         a.varilla(PAVON, [(s * 0.019, 0.008, -0.045), (s * 0.021, 0.028, -0.056), (s * 0.019, 0.034, -0.072)], 0.0045)
         a.tubo(ACERO, (s * 0.0128, 0.02, 0.045), (s * 0.0126, 0.02, 0.33), 0.0146, 0.0135, 12, )
         a.tubo("hueco", (s * 0.0126, 0.02, 0.329), (s * 0.0126, 0.02, 0.3306), 0.0098, n=10)
     a.caja(ACERO, (0, 0.029, 0.188), (0.0085, 0.008, 0.28), 0.001)
-    a.perfil(a.madera, [(0.07, -0.028), (0.066, 0.01), (0.235, 0.012), (0.25, 0.002), (0.235, -0.024)], 0.048, 0.011)
+    a.perfil(a.madera, [(0.06, -0.028), (0.06, 0.012), (0.235, 0.012), (0.25, 0.002), (0.235, -0.024)], 0.048, 0.011)
     a.caja("cuerda", (0, -0.006, 0.2), (0.0505, 0.044, 0.026), 0.012)
     basculante(a, ACERO, 0.03, True)
     a.alza_muesca(0.035, 0.031, 0.0425, ancho=0.018, hueco=0.0085)
@@ -875,9 +911,7 @@ def arma_apoyo_bipode(a):
     a.boca = (0, 0.024, 0.775)
     a.tubo(ACERO, (0, -0.004, 0.14), (0, -0.004, 0.57), 0.0095, n=10)
     a.caja(ACERO, (0, 0.01, 0.55), (0.02, 0.045, 0.02), 0.004)
-    a.pieza = "Cargador"
-    a.perfil(PAVON, [(0.0, 0.036), (0.052, 0.036), (0.066, 0.105), (0.092, 0.175), (0.044, 0.19), (0.016, 0.112)], 0.026, 0.003)
-    a.pieza = "Cuerpo"
+    cargador_curvo(a, 0.026, 0.036, 0.046, 0.155, 26, True, 0.026)
     a.pivote_carga = (0, 0.05, 0.0)
     a.modo, a.carga, a.salida = "cargador", (-0.004, 0.15, 0.05), (0, 0.15, 0)
     a.caja(PAVON, (0, 0.044, 0.026), (0.034, 0.012, 0.07), 0.002)

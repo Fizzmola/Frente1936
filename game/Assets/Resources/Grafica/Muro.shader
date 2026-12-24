@@ -127,7 +127,11 @@ Shader "Frente1936/Muro"
                 float2 qx = dx * _Metros;
                 float2 qy = dy * _Metros;
                 half roto = tex2Dgrad(_Ruido, q / 0.83, qx / 0.83, qy / 0.83).g * 0.6 + tex2Dgrad(_Ruido, q / 0.21, qx / 0.21, qy / 0.21).r * 0.4;
-                half falta = tex2Dgrad(_Ruido, q / 21.0, qx / 21.0, qy / 21.0).r * 2.4 - 0.62 - i.muro.x * 0.85 + (tex2Dgrad(_Ruido, q / 5.3, qx / 5.3, qy / 5.3).g - 0.5) * 2.6 + (roto - 0.5) * 1.5;
+                // Cada fachada arranca en otro sitio del ruido y pela más o menos: antes el mismo desconchado salía en todas las casas.
+                float4 sitio = tex2Dlod(_Ruido, float4(w.xz / 143.0, 0.0, 3.0));
+                float suerte = saturate(sitio.r * 1.6 - 0.3);
+                float2 salto = float2(sitio.r * 2.3, sitio.g * 1.7);
+                half falta = tex2Dgrad(_Ruido, q / 21.0 + salto, qx / 21.0, qy / 21.0).r * (1.9 + suerte) - 0.62 - i.muro.x * (0.65 + 0.7 * saturate(sitio.g * 1.6 - 0.3)) + (tex2Dgrad(_Ruido, q / 5.3 + salto.yx, qx / 5.3, qy / 5.3).g - 0.5) * 2.6 + (roto - 0.5) * 1.5;
                 half cae = saturate(falta / 0.05) * pared;
                 float kb = _Metros / 5.0;
                 float2 ub = uv * kb;

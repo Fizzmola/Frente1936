@@ -49,11 +49,21 @@ namespace Frente.Game
                     tone += CampoPesos[g.Cell(x + wx + (k % 2 * 2 - 1) * half, y + wy + (k / 2 * 2 - 1) * half)] * ((k % 2 == 0 ? 1f - u : u) * (k / 2 == 0 ? 1f - v : v));
             }
             else tone = Color.Lerp(CampoPesos[2], CampoPesos[0], Mathf.Clamp01((Mathf.PerlinNoise(x * 0.045f + 11f, y * 0.045f + 5f) - 0.3f) * 3f));
+            tone = Color.Lerp(tone, CampoPesos[0], Ejido(x, y));
             tone = Color.Lerp(tone, CampoPesos[1], Mathf.Clamp01((slope - 0.75f) * 1.7f));
             // Junto a calles y paredes la hierba está pisada.
             tone = Color.Lerp(tone, CampoPesos[4], street);
             tone.a = Mathf.Clamp01(tone.a);
             return tone;
+        }
+
+        /// <summary>Alrededor de Sobrecastell la foto aérea solo da «claro»: allí son prados y ejidos, no peña. A manchas.</summary>
+        private float Ejido(float x, float y)
+        {
+            if (arenNorte <= 0f) return 0f;
+            float d = Mathf.Sqrt((x - 206f) * (x - 206f) + (y - 270f) * (y - 270f));
+            if (d > 230f) return 0f;
+            return Mathf.Clamp01((230f - d) / 90f) * Mathf.Clamp01(0.35f + Mathf.PerlinNoise(x * 0.035f + 4f, y * 0.035f + 8f) * 1.25f);
         }
 
         /// <summary>La cubierta fina donde la hay y, si no, la de los alrededores.</summary>
@@ -323,7 +333,7 @@ namespace Frente.Game
         // ---- árboles y matas ---------------------------------------------------
 
         private const float BosqueCelda = 40f;
-        private const int Especies = 4, Variantes = 2, Niveles = 3;
+        private const int Especies = 4, Variantes = 5, Niveles = 3;
 
         private sealed class Parcela
         {
@@ -398,17 +408,161 @@ namespace Frente.Game
             hojasMallas = new Mesh[Especies * Variantes, Niveles];
             troncoMallas = new Mesh[Especies * Variantes, Niveles];
             for (int k = 0; k < Especies * Variantes; k++)
-                for (int level = 0; level < Niveles; level++) MallaArbol(k / Variantes, new System.Random(71 + k), level, out hojasMallas[k, level], out troncoMallas[k, level]);
+                for (int level = 0; level < Niveles; level++) MallaArbol(k / Variantes, k % Variantes, new System.Random(71 + k * 13), level, out hojasMallas[k, level], out troncoMallas[k, level]);
             hierbaMallas = new Mesh[4];
             for (int k = 0; k < 4; k++) hierbaMallas[k] = MallaMata(k);
         }
 
-        /// <summary>Árbol de copa de radio 1: tronco, ramas y tarjetas con ramas de hojas. 0 encina, 1 chopo, 2 almendro, 3 mata.</summary>
-        private static void MallaArbol(int kind, System.Random dice, int level, out Mesh leaves, out Mesh wood)
+        /// <summary>Árbol de copa de radio 1. La copa son varias masas de hoja y a cada una le llega su rama, que nace dentro del tronco.
+        /// 0 encina, 1 chopo, 2 almendro. Los tres niveles salen de los mismos números: al alejarse no cambia de forma.</summary>
+        private static void MallaArbol(int kind, int form, System.Random dice, int level, out Mesh leaves, out Mesh wood)
         {
-            float trunk = kind == 0 ? 0.62f : kind == 1 ? 0.75f : kind == 2 ? 0.5f : 0f;
-            Vector3 heart = Vector3.up * (kind == 0 ? 1.42f : kind == 1 ? 2.75f : kind == 2 ? 1.2f : 0.28f);
-            Vector3 size = kind == 0 ? new Vector3(1f, 0.86f, 1f) : kind == 1 ? new Vector3(0.62f, 2.1f, 0.62f) : kind == 2 ? new Vector3(0.95f, 0.72f, 0.95f) : new Vector3(0.75f, 0.62f, 0.75f);
+            if (kind == 3)
+            {
+                MallaMatorral(kind, dice, level, out leaves, out wood);
+                return;
+            }
+            // De cada especie, cinco portes: normal, ancho, alto, vencido a un lado y ralo.
+            float wide = new[] { 1f, 1.16f, 0.8f, 0.96f, 0.92f }[form], tall = new[] { 1f, 0.84f, 1.22f, 0.96f, 1.08f }[form], lean = form == 3 ? 0.3f : 0.07f;
+            float trunk = (kind == 0 ? 0.66f : kind == 1 ? 0.8f : 0.5f) * tall, summit = (kind == 0 ? 2.05f : kind == 1 ? 4.7f : 1.75f) * tall, thick = kind == 1 ? 0.085f : kind == 0 ? 0.1f : 0.09f;
+            float turn = Next(dice, 0f, 6.28f), tilt = Next(dice, 0f, 6.28f), wave = Next(dice, 0f, 6.28f);
+            Vector3 toLean = new Vector3(Mathf.Cos(tilt), 0f, Mathf.Sin(tilt));
+            System.Func<float, Vector3> spine = y => toLean * (lean * Mathf.Max(0f, y) * (0.45f + 0.25f * Mathf.Max(0f, y) / summit * 2f)) + new Vector3(Mathf.Sin(y * 2.3f + wave), 0f, Mathf.Cos(y * 1.9f + wave)) * (0.045f * Mathf.Clamp01(y * 2f)) + Vector3.up * y;
+            int count = kind == 0 ? 10 : kind == 1 ? 11 : 8;
+            if (form == 4) count -= 2;
+            Vector3[] clump = new Vector3[count], root = new Vector3[count];
+            float[] radius = new float[count];
+            for (int k = 0; k < count; k++)
+            {
+                float t = k / (count - 1f), a = turn + k * 2.39996f + Next(dice, -0.35f, 0.35f), reach, y;
+                if (kind == 1)
+                {
+                    y = Mathf.Lerp(trunk + 0.35f, summit - 0.25f, t);
+                    reach = Mathf.Lerp(0.34f, 0.06f, t * t) * wide;
+                    radius[k] = Mathf.Lerp(0.46f, 0.27f, t * t) * Next(dice, 0.88f, 1.14f);
+                    root[k] = spine(Mathf.Max(trunk * 0.8f, y - 0.55f));
+                }
+                else
+                {
+                    // Abajo abiertas y grandes, arriba recogidas: copa en cúpula, con entrantes.
+                    float low = trunk + (kind == 0 ? 0.24f : 0.3f);
+                    y = Mathf.Lerp(low, summit - 0.38f, Mathf.Pow(t, 0.85f)) + Next(dice, -0.1f, 0.1f);
+                    reach = Mathf.Sqrt(Mathf.Max(0.02f, 1f - t * t * 0.97f)) * Next(dice, 0.5f, 0.74f) * wide;
+                    radius[k] = (kind == 0 ? 0.47f : 0.38f) * Next(dice, 0.82f, 1.16f) * (form == 4 ? 0.88f : 1f);
+                    root[k] = spine(Mathf.Lerp(trunk * (kind == 0 ? 0.82f : 0.72f), y * 0.8f, t));
+                }
+                clump[k] = spine(y) + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * reach;
+            }
+            Vector3 heart = Vector3.zero;
+            foreach (Vector3 c in clump) heart += c / count;
+            Lienzo leaf = new Lienzo(), bark = new Lienzo();
+            float size = (kind == 1 ? 0.6f : 0.58f) * new[] { 1f, 1.5f, 2.15f }[level];
+            for (int k = 0; k < count; k++)
+            {
+                int cards = level == 0 ? 13 : level == 1 ? 5 : k % 3 == 0 ? 1 : 2;
+                float spin = Next(dice, 0f, 6.28f);
+                for (int e = 0; e < cards; e++)
+                {
+                    float up1 = 1f - 1.75f * (e + 0.5f) / cards, ring = Mathf.Sqrt(Mathf.Max(0f, 1f - up1 * up1)), a = spin + e * 2.39996f;
+                    Vector3 dir = new Vector3(Mathf.Cos(a) * ring, up1, Mathf.Sin(a) * ring);
+                    float deep = level == 2 ? 0.1f : e % 4 == 0 ? 0.15f : Next(dice, 0.35f, 0.72f);
+                    Vector3 at = clump[k] + dir * (radius[k] * deep) - Vector3.up * (level == 2 ? size * 0.3f : 0.06f);
+                    Vector3 grow = (dir + Vector3.up * (kind == 1 ? 1f : 0.4f) + new Vector3(Next(dice, -0.45f, 0.45f), Next(dice, -0.3f, 0.3f), Next(dice, -0.45f, 0.45f))).normalized;
+                    Vector3 side = Vector3.Cross(grow, new Vector3(Next(dice, -1f, 1f), Next(dice, -0.3f, 0.3f), Next(dice, -1f, 1f))).normalized;
+                    float s = size * Next(dice, 0.82f, 1.18f) * Mathf.Lerp(0.8f, 1.15f, Mathf.InverseLerp(0.25f, 0.55f, radius[k]));
+                    // Cada masa tiene su lado de sombra, y la copa entera también por dentro y por debajo.
+                    float light = Mathf.Lerp(0.6f, 1f, up1 * 0.5f + 0.5f) * Mathf.Lerp(0.74f, 1.04f, Mathf.InverseLerp(trunk, summit, at.y)) * Mathf.Lerp(0.82f, 1f, deep * 1.3f);
+                    for (int cross = 0; cross < 2; cross++)
+                    {
+                        if (cross == 1) side = Vector3.Cross(grow, side);
+                        int n = leaf.V.Count;
+                        for (int c = 0; c < 4; c++)
+                        {
+                            float x = c == 0 || c == 3 ? -0.5f : 0.5f, up = c < 2 ? 0f : 1f;
+                            Vector3 p = at + side * (x * s) + grow * (up * s);
+                            leaf.V.Add(p);
+                            leaf.N.Add(((p - clump[k]).normalized * 0.8f + (p - heart).normalized * 0.7f + Vector3.up * 0.3f).normalized);
+                            float shade = light * (up > 0f ? 1f : 0.8f);
+                            leaf.C.Add(new Color(shade, shade, shade, 0.35f + 0.65f * up));
+                            leaf.Uv.Add(new Vector2(kind % 2 * 0.5f + 0.004f + (x + 0.5f) * 0.492f, 0.504f - kind / 2 * 0.5f + up * 0.492f));
+                        }
+                        foreach (int c in new[] { 0, 1, 2, 0, 2, 3 }) leaf.T.Add(n + c);
+                    }
+                }
+            }
+            leaves = leaf.Malla("Hojas");
+            // Tronco de una pieza, del suelo a la guía, con el pie abierto en raíces.
+            float[] ys = level == 2 ? new[] { -0.6f, trunk, summit * 0.85f }
+                : level == 1 ? new[] { -0.6f, 0f, 0.16f, trunk * 0.6f, trunk, Mathf.Lerp(trunk, summit, 0.45f), summit * 0.88f }
+                : new[] { -0.6f, -0.05f, 0.03f, 0.11f, 0.24f, trunk * 0.6f, trunk, Mathf.Lerp(trunk, summit, 0.25f), Mathf.Lerp(trunk, summit, 0.5f), summit * 0.9f };
+            Vector3[] path = new Vector3[ys.Length];
+            float[] fat = new float[ys.Length];
+            for (int k = 0; k < ys.Length; k++)
+            {
+                path[k] = spine(ys[k]);
+                fat[k] = thick * (ys[k] < 0.24f ? 1.08f + 0.85f * Mathf.Pow(Mathf.InverseLerp(0.24f, -0.1f, ys[k]), 1.7f) : ys[k] <= trunk ? Mathf.Lerp(1.08f, 0.86f, ys[k] / trunk) : Mathf.Lerp(0.8f, 0.1f, Mathf.InverseLerp(trunk, summit * 0.9f, ys[k])));
+            }
+            Manguera(bark, path, fat, level == 0 ? 11 : level == 1 ? 6 : 3, level == 0 ? 0.2f : 0f, wave);
+            for (int k = 0; k < count && level < 2; k++)
+            {
+                // Sale del eje del tronco con un cuello grueso, se abre y se levanta hacia su masa de hoja.
+                Vector3 a = root[k], c = clump[k] + (clump[k] - a).normalized * (radius[k] * 0.25f), mid = Vector3.Lerp(a, c, 0.5f) + new Vector3(c.x - a.x, 0f, c.z - a.z) * 0.18f - Vector3.up * ((c - a).magnitude * 0.1f);
+                int parts = level == 0 ? 6 : 3;
+                Vector3[] way = new Vector3[parts + 1];
+                float[] r = new float[parts + 1];
+                float r0 = thick * Mathf.Lerp(0.5f, 0.26f, Mathf.InverseLerp(trunk, summit, a.y));
+                for (int e = 0; e <= parts; e++)
+                {
+                    float t = e / (float)parts;
+                    way[e] = Vector3.Lerp(Vector3.Lerp(a, mid, t), Vector3.Lerp(mid, c, t), t);
+                    r[e] = r0 * (Mathf.Lerp(1f, 0.22f, t) + (e == 0 ? 0.55f : 0f));
+                }
+                Manguera(bark, way, r, level == 0 ? 6 : 4, 0f, 0f);
+                for (int e = 0; e < 3 && level == 0; e++)
+                {
+                    float t = 0.5f + 0.17f * e;
+                    Vector3 from = Vector3.Lerp(Vector3.Lerp(a, mid, t), Vector3.Lerp(mid, c, t), t), o = new Vector3(Next(dice, -1f, 1f), Next(dice, -0.1f, 1f), Next(dice, -1f, 1f)).normalized;
+                    Manguera(bark, new[] { from, from + o * (radius[k] * 0.4f) + Vector3.up * 0.03f, from + o * (radius[k] * 0.72f) + Vector3.up * 0.1f }, new[] { r0 * 0.38f, r0 * 0.24f, r0 * 0.08f }, 4, 0f, 0f);
+                }
+            }
+            wood = bark.Malla("Tronco");
+        }
+
+        /// <summary>Tubo de una sola piel por una línea de puntos. Con «ribs», el arranque se abre en raíces.</summary>
+        private static void Manguera(Lienzo p, Vector3[] path, float[] radius, int sides, float ribs, float phase)
+        {
+            int n = p.V.Count;
+            float run = 0f;
+            Vector3 whole = (path[path.Length - 1] - path[0]).normalized, u = Vector3.Cross(whole, Mathf.Abs(whole.y) > 0.8f ? Vector3.right : Vector3.up).normalized;
+            for (int k = 0; k < path.Length; k++)
+            {
+                Vector3 axis = (path[Mathf.Min(k + 1, path.Length - 1)] - path[Mathf.Max(k - 1, 0)]).normalized;
+                u = (u - axis * Vector3.Dot(u, axis)).normalized;
+                Vector3 v = Vector3.Cross(axis, u);
+                if (k > 0) run += (path[k] - path[k - 1]).magnitude;
+                float open = ribs * Mathf.InverseLerp(0.26f, -0.05f, path[k].y);
+                for (int e = 0; e <= sides; e++)
+                {
+                    float t = e * Mathf.PI * 2f / sides;
+                    Vector3 o = u * Mathf.Cos(t) + v * Mathf.Sin(t);
+                    p.V.Add(path[k] + o * (radius[k] * (1f + open * Mathf.Sin(t * 4f + phase))));
+                    p.N.Add(o);
+                    p.C.Add(new Color(0.8f, 0.8f, 0.8f));
+                    p.Uv.Add(new Vector2(e / (float)sides, run * 1.2f));
+                }
+            }
+            for (int k = 0; k + 1 < path.Length; k++)
+                for (int e = 0; e < sides; e++)
+                {
+                    int a = n + k * (sides + 1) + e, b = a + sides + 1;
+                    foreach (int c in new[] { a, b, a + 1, a + 1, b, b + 1 }) p.T.Add(c);
+                }
+        }
+
+        /// <summary>Mata baja sin tronco: tarjetas de hoja desde el suelo.</summary>
+        private static void MallaMatorral(int kind, System.Random dice, int level, out Mesh leaves, out Mesh wood)
+        {
+            Vector3 heart = Vector3.up * 0.28f, size = new Vector3(0.75f, 0.62f, 0.75f);
             int cards = kind == 3 ? new[] { 26, 10, 4 }[level] : new[] { kind == 1 ? 130 : 110, 38, 14 }[level];
             float card = (kind == 1 ? 0.72f : kind == 3 ? 0.62f : 0.66f) * new[] { 1f, 1.45f, kind == 3 ? 2.3f : 1.95f }[level];
             int quadrant = kind == 3 ? 3 : kind;
@@ -453,53 +607,6 @@ namespace Frente.Game
             }
             leaves = leaf.Malla("Hojas");
             wood = null;
-            if (kind == 3) return;
-            int sides = level == 0 ? 8 : level == 1 ? 5 : 3;
-            float thick = kind == 1 ? 0.085f : 0.11f;
-            Vector3 top = new Vector3(Next(dice, -0.1f, 0.1f), trunk, Next(dice, -0.1f, 0.1f)), knee = new Vector3(Next(dice, -0.05f, 0.05f), trunk * 0.45f, Next(dice, -0.05f, 0.05f));
-            if (level == 2)
-            {
-                // A más de cien metros, el pie, la rodilla y la guía son la misma raya.
-                Rama(bark, Vector3.up * -0.6f, top, thick * 1.25f, thick * 0.85f, sides);
-                Rama(bark, top, heart + Vector3.up * (size.y * 0.5f), thick * 0.75f, thick * 0.15f, sides);
-                wood = bark.Malla("Tronco");
-                return;
-            }
-            // La raíz baja más de medio radio de copa: en las laderas el tronco quedaba en el aire por el lado de abajo.
-            Rama(bark, Vector3.up * -0.6f, Vector3.up * -0.02f, thick * 2.3f, thick * 1.6f, sides);
-            Rama(bark, Vector3.up * -0.02f, Vector3.up * 0.1f, thick * 1.6f, thick * 1.12f, sides);
-            Rama(bark, Vector3.up * 0.1f, knee, thick * 1.12f, thick * 0.95f, sides);
-            Rama(bark, knee, top, thick * 0.95f, thick * 0.8f, sides);
-            // La guía sigue por el corazón de la copa y de ella salen todas las ramas: ninguna nace en el aire.
-            Rama(bark, top, heart, thick * 0.8f, thick * 0.45f, sides);
-            Rama(bark, heart, heart + Vector3.up * (size.y * 0.5f), thick * 0.45f, thick * 0.12f, sides);
-            for (int k = 0; level < 2 && k < 6; k++)
-            {
-                float a = turn + k * 1.047f;
-                Vector3 from = Vector3.Lerp(top, heart, k % 3 * 0.35f);
-                Rama(bark, from, heart + new Vector3(Mathf.Cos(a) * size.x * 0.6f, Next(dice, -0.2f, 0.5f) * size.y, Mathf.Sin(a) * size.z * 0.6f), thick * 0.44f, thick * 0.1f, Mathf.Max(3, sides - 3));
-            }
-            wood = bark.Malla("Tronco");
-        }
-
-        private static void Rama(Lienzo p, Vector3 a, Vector3 b, float r0, float r1, int sides)
-        {
-            Vector3 axis = (b - a).normalized, u = Vector3.Cross(axis, Mathf.Abs(axis.y) > 0.8f ? Vector3.right : Vector3.up).normalized, v = Vector3.Cross(axis, u);
-            int n = p.V.Count;
-            float length = (b - a).magnitude;
-            for (int k = 0; k <= sides; k++)
-            {
-                float t = k * Mathf.PI * 2f / sides;
-                Vector3 o = u * Mathf.Cos(t) + v * Mathf.Sin(t);
-                foreach (float e in new[] { 0f, 1f })
-                {
-                    p.V.Add(Vector3.Lerp(a, b, e) + o * Mathf.Lerp(r0, r1, e));
-                    p.N.Add(o);
-                    p.C.Add(new Color(0.8f, 0.8f, 0.8f));
-                    p.Uv.Add(new Vector2(k / (float)sides, (a.y + e * length) * 1.2f));
-                }
-            }
-            for (int k = 0; k < sides; k++) foreach (int c in new[] { 0, 1, 3, 0, 3, 2 }) p.T.Add(n + k * 2 + c);
         }
 
         /// <summary>Mata de hierba: tres recortes cruzados. 0 y 1, verdes; 2 y 3, secas.</summary>
@@ -533,7 +640,7 @@ namespace Frente.Game
             float damp = Mathf.PerlinNoise((float)t[0] * 0.013f + 3f, (float)t[1] * 0.013f + 9f);
             int kind = bush ? 3 : r < 1.7f && dice.NextDouble() < 0.6 ? 2 : damp > 0.6f ? 1 : 0;
             if (!bush) r = Mathf.Clamp(r, 0.8f, 3.4f) * 1.12f;
-            Vector3 foot = obra.P(t[0], t[1], g - 0.05f);
+            Vector3 foot = obra.P(t[0], t[1], g - 0.03f);
             long key = (long)Mathf.FloorToInt(foot.x / BosqueCelda + 500f) * 10000L + Mathf.FloorToInt(foot.z / BosqueCelda + 500f);
             Parcela cell;
             if (!bosque.TryGetValue(key, out cell))
@@ -546,7 +653,7 @@ namespace Frente.Game
             cell.Tipo.Add(kind * Variantes + dice.Next(Variantes));
             cell.Pie.Add(foot);
             if (!bush) ApuntaCopa(foot + Vector3.up * r * 2.2f, new Vector3(r * 1.8f, r * 3f, r * 1.8f));
-            cell.Sitio.Add(Matrix4x4.TRS(foot, Quaternion.Euler(Next(dice, -4f, 4f), Next(dice, 0f, 360f), Next(dice, -4f, 4f)), new Vector3(r, r * Next(dice, 0.86f, 1.18f), r) * (bush ? 1.35f : 1f)));
+            cell.Sitio.Add(Matrix4x4.TRS(foot, Quaternion.Euler(Next(dice, -4f, 4f), Next(dice, 0f, 360f), Next(dice, -4f, 4f)), new Vector3(r, r * Next(dice, 0.82f, 1.24f), r) * (bush ? 1.35f : 1f)));
         }
 
         private void AgrupaBosque()
@@ -765,6 +872,7 @@ namespace Frente.Game
                 float size = Next(dice, 0.38f, 0.85f), turn = Next(dice, 0f, 360f), luck = (float)dice.NextDouble();
                 if (x < 1f || y < 1f || x > w - 1f || y > h - 1f) continue;
                 int kind = Cubierta(x, y).Cell(x, y);
+                if (kind == 1 && Ejido(x, y) > 0.55f) kind = 0;
                 float patch = Mathf.PerlinNoise(x * 0.11f + 7f, y * 0.11f + 3f);
                 if (luck > (kind == 0 ? 0.35f + patch : kind == 3 ? 0.55f + patch * 0.6f : kind == 2 ? 0.3f : 0.12f)) continue;
                 if (world.Paving != null && world.Paving[(int)y * w + (int)x] > 0)

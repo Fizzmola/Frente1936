@@ -37,7 +37,7 @@ namespace Frente.Editor
         /// <summary>Un arma que ya viene con todo su detalle: solo coge normales, textura y color, sin partir caras.</summary>
         public static void Vestir(Mesh malla)
         {
-            Refinar(malla, malla, Matrix4x4.identity, 40f, false, "", 0, 0, 0, false);
+            Refinar(malla, malla, Matrix4x4.identity, 40f, false, "", 0, 0, 0, false, true);
         }
 
         /// <summary>La forma sencilla que trae el FBX aparte, con los materiales en el mismo orden que la buena.</summary>
@@ -54,11 +54,11 @@ namespace Frente.Editor
             }
             m.subMeshCount = t.Length;
             for (int k = 0; k < t.Length; k++) m.SetTriangles(t[k], k);
-            Refinar(m, m, Matrix4x4.identity, 48f, false, "", 0, 0, 0, false);
+            Refinar(m, m, Matrix4x4.identity, 48f, false, "", 0, 0, 0, false, true);
             return m;
         }
 
-        private static void Refinar(Mesh malla, Mesh destino, Matrix4x4 aMetros, float angulo, bool suelo, string nombre, int tipo, int piel, int pelo, bool afinar)
+        private static void Refinar(Mesh malla, Mesh destino, Matrix4x4 aMetros, float angulo, bool suelo, string nombre, int tipo, int piel, int pelo, bool afinar, bool peso = false)
         {
             Vector3[] origen = malla.vertices;
             if (origen.Length == 0) return;
@@ -165,7 +165,7 @@ namespace Frente.Editor
                     }
             }
             else if (nombre.Contains("Cinturon")) Hinchar(puntos, caras, 0.005f / escala);
-            Montar(destino, puntos, pesos, conPesos, atado, caras, subs, corte, aMetros, suelo && !cabeza, pintura);
+            Montar(destino, puntos, pesos, conPesos, atado, caras, subs, corte, aMetros, suelo && !cabeza, pintura, peso);
         }
 
         /// <summary>Pliegues anchos de la ropa, en la pose de brazos en cruz. Depende solo del sitio: bolsillos y botones van con su tela.</summary>
@@ -248,7 +248,7 @@ namespace Frente.Editor
         }
 
         /// <summary>Normal de cada esquina: la media de las caras del vértice que se doblan poco respecto a la suya.</summary>
-        private static Vector3[] Esquinas(List<Vector3> puntos, List<Cara> caras, Vector3[] normal, float corte)
+        private static Vector3[] Esquinas(List<Vector3> puntos, List<Cara> caras, Vector3[] normal, float corte, bool peso = false)
         {
             List<int>[] en = new List<int>[puntos.Count];
             for (int f = 0; f < caras.Count; f++)
@@ -269,7 +269,8 @@ namespace Frente.Editor
                         if (g != f && Vector3.Dot(normal[f], normal[g]) < corte) continue;
                         int j = caras[g].A == p ? 0 : caras[g].B == p ? 1 : 2;
                         Vector3 u = puntos[Esquina(caras[g], (j + 1) % 3)] - puntos[p], v = puntos[Esquina(caras[g], (j + 2) % 3)] - puntos[p];
-                        suma += normal[g] * Vector3.Angle(u, v);
+                        // Manda la cara grande: si no, el chaflán torcía la luz de todo el costado y el cajón parecía alabeado.
+                        suma += normal[g] * (Vector3.Angle(u, v) * (peso ? Vector3.Cross(u * 1000f, v * 1000f).magnitude : 1f));
                     }
                     n[f * 3 + k] = suma.sqrMagnitude > 1e-12f ? suma.normalized : normal[f];
                 }
@@ -372,11 +373,11 @@ namespace Frente.Editor
         }
 
         private static void Montar(Mesh malla, List<Vector3> puntos, List<BoneWeight> pesos, bool conPesos, Matrix4x4[] atado,
-            List<Cara> caras, int subs, float corte, Matrix4x4 aMetros, bool suelo, List<float> pintura)
+            List<Cara> caras, int subs, float corte, Matrix4x4 aMetros, bool suelo, List<float> pintura, bool peso)
         {
             Vector3[] normal = new Vector3[caras.Count];
             for (int f = 0; f < caras.Count; f++) normal[f] = NormalDe(puntos, caras[f]);
-            Vector3[] esquina = Esquinas(puntos, caras, normal, corte);
+            Vector3[] esquina = Esquinas(puntos, caras, normal, corte, peso);
 
             // Cuánto sobresale o se hunde cada punto respecto a sus vecinos.
             Vector3[] media = new Vector3[puntos.Count];
@@ -391,8 +392,17 @@ namespace Frente.Editor
                 Vector3 d = (puntos[a.P] - puntos[a.Q]).normalized;
                 if (a.Viva) canto[a.P] = canto[a.Q] = true;
                 float mide = aMetros.MultiplyVector(puntos[a.P] - puntos[a.Q]).magnitude;
-                largo[a.P] += mide;
-                largo[a.Q] += mide;
+                if (!peso)
+                {
+                    largo[a.P] += mide;
+                    largo[a.Q] += mide;
+                }
+                else if (!a.Viva)
+                {
+                    // En las armas cuenta la cara más larga que sale del canto: en un visor el desgaste se corría a tiras por todo el tubo.
+                    largo[a.P] = Mathf.Max(largo[a.P], mide);
+                    largo[a.Q] = Mathf.Max(largo[a.Q], mide);
+                }
                 curva[a.P] += Vector3.Dot(media[a.P], d);
                 curva[a.Q] -= Vector3.Dot(media[a.Q], d);
                 vecinos[a.P]++;
@@ -449,7 +459,7 @@ namespace Frente.Editor
                         uv.Add(new Vector2(metros[p][eu], metros[p][ev]));
                         float c = curva[p] / Mathf.Max(1, vecinos[p]) * 1.6f;
                         // Solo gasta un canto vivo, y menos si la cara que sale de él es larga: el color se estira por toda ella.
-                        float gasta = canto[p] ? Mathf.Clamp01(c) * Mathf.Clamp01(0.014f * Mathf.Max(1, vecinos[p]) / Mathf.Max(0.0001f, largo[p])) : 0f;
+                        float gasta = canto[p] ? Mathf.Clamp01(c) * Mathf.Clamp01((peso ? 0.014f : 0.014f * Mathf.Max(1, vecinos[p])) / Mathf.Max(0.0001f, largo[p])) : 0f;
                         color.Add(new Color(gasta, Mathf.Clamp01(-c), suelo ? Mathf.Clamp01(1f - metros[p].y / 0.7f) : 0f, pintura != null ? pintura[p] : 1f));
                         if (conPesos) w.Add(pesos[p]);
                     }

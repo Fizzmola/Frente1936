@@ -43,8 +43,7 @@ namespace Frente.Game
                 case "escombros": Escombros(world, m, c, u, v, w, d); return true;
                 case "gavilla":
                     Color straw = Shade(new Color(0.86f, 0.76f, 0.52f), 0.85f + 0.3f * Propio(m.X, m.Y));
-                    obra.Drum(16, c, 7, w * 0.46f, w * 0.2f, g - 0.1f, g + 0.5f, straw, false);
-                    obra.Drum(16, c, 7, w * 0.2f, w * 0.48f, g + 0.5f, g + 1f, straw, true);
+                    Gavilla(c, w * 0.4f, g, straw);
                     return true;
                 case "espantajo":
                     obra.Box(8, c, u, v, 0.07f, 0.07f, g - 0.2f, g + 1.75f, Color.white);

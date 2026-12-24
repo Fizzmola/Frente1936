@@ -2070,7 +2070,8 @@ namespace Frente.Game
             }
             if (arenHoy && length > 3f)
             {
-                // Tendido grapado a la pared, con su panza entre grapa y grapa.
+                // Tendido grapado a la pared, con su panza entre grapa y grapa. Donde la pared deja de dar a la calle
+                // no se corta en el aire: acaba en una caja de registro y baja por un tubo.
                 Color rubber = new Color(0.09f, 0.09f, 0.09f);
                 for (int line = 0; line < 2; line++)
                 {
@@ -2082,6 +2083,15 @@ namespace Frente.Game
                         float a = length * k / (spans * 3f), b = length * (k + 1f) / (spans * 3f), pa = k % 3 / 3f, pb = pa + 1f / 3f;
                         if (!libre((a + b) / 2f)) continue;
                         Vector3 o = outward * 0.05f;
+                        if (line == 0)
+                            foreach (float s1 in new[] { -1f, 1f })
+                            {
+                                float next = (a + b) / 2f + s1 * (b - a), edge = s1 < 0f ? a : b;
+                                if (next < 0f || next > length || libre(next)) continue;
+                                Vector3 box = origin + u * edge + outward * 0.045f + Vector3.up * (y + 0.04f);
+                                obra.Box(0, box, u, Vector3.Cross(u, Vector3.up), 0.17f, 0.09f, box.y - 0.12f, box.y + 0.12f, new Color(0.62f, 0.61f, 0.58f));
+                                obra.Tubo(0, box - Vector3.up * 0.12f, box - Vector3.up * 1.35f, 0.014f, 0.014f, 5, new Color(0.5f, 0.5f, 0.48f), false, Vector3.zero);
+                            }
                         obra.Tubo(0, origin + u * a + o + Vector3.up * (y - 0.2f * pa * (1f - pa)), origin + u * b + o + Vector3.up * (y - 0.2f * pb * (1f - pb)), 0.011f, 0.011f, 3, rubber, false, Vector3.zero);
                     }
                 }
@@ -2092,6 +2102,28 @@ namespace Frente.Game
                 float x = Propio(p.Y0, p.X1) < 0.5f ? 0.55f : length - 0.55f;
                 if (libre(x)) Trepadora(origin + u * x, u * (x < length / 2f ? 1f : -1f), outward, suelo(x), Mathf.Min(eaves - 0.6f, high + 5.2f), Mathf.Min(length - 1.1f, 4.6f));
             }
+        }
+
+        /// <summary>Haz de mies de pie: tallos inclinados que se cruzan en la atadura y se abren en espigas.</summary>
+        private void Gavilla(Vector3 c, float r, float g, Color straw)
+        {
+            float waist = g + 0.52f;
+            obra.Drum(16, c, 9, r * 0.8f, r * 0.34f, g - 0.08f, waist, Shade(straw, 0.8f), false);
+            obra.Drum(16, c, 9, r * 0.34f, r * 0.5f, waist, g + 0.86f, Shade(straw, 0.85f), true);
+            obra.Drum(16, c, 9, r * 0.39f, r * 0.39f, waist - 0.03f, waist + 0.03f, Shade(straw, 0.5f), true);
+            if (sencillo) return;
+            obra.Fino = true;
+            for (int k = 0; k < 44; k++)
+            {
+                float q = Propio(c.x + k * 1.7f, c.z), z = Propio(c.z + k * 0.9f, c.x), a = k * 2.39996f;
+                Vector3 o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)), mid = c + o * (r * 0.33f) + Vector3.up * waist;
+                Vector3 foot = c + o * (r * (0.8f + 0.25f * q)) + Vector3.up * (g - 0.04f), tip = c + o * (r * (0.35f + 0.55f * z)) + Vector3.up * (g + 0.86f + 0.2f * q);
+                Color t = Shade(straw, 0.8f + 0.4f * z);
+                obra.Tubo(0, foot, mid, 0.008f, 0.008f, 3, t, false, Vector3.zero);
+                obra.Tubo(0, mid, tip, 0.008f, 0.006f, 3, t, false, Vector3.zero);
+                obra.Tubo(0, tip, tip + (o * 0.6f + Vector3.up).normalized * 0.09f, 0.014f, 0.004f, 4, Shade(t, 0.9f), true, Vector3.zero);
+            }
+            obra.Fino = false;
         }
 
         /// <summary>Trepadora de flor: sube por la esquina y se echa sobre los balcones.</summary>

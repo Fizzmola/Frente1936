@@ -231,7 +231,7 @@ class Arma:
             for s in (-1, 1):
                 self.varilla(mat, [(x + s * 0.0055, base, z), (x + s * 0.0125, base + (ys - base) * 0.55, z), (x + s * 0.0125, ys + 0.004, z)], 0.0019, mira=True)
         if tipo == "tunel":
-            self.tubo(mat, (x, ys - 0.001, z - 0.009), (x, ys - 0.001, z + 0.009), 0.0145, n=14, hueco=0.0122, mira=True)
+            self.tubo(mat, (x, ys - 0.001, z - 0.006), (x, ys - 0.001, z + 0.006), 0.0145, n=14, hueco=0.0122, mira=True)
         self.punto = (x, ys, z)
 
     def visor(self, z0, z1, ys, r=0.0125, campana=0.019, monturas=(), base=0.034, mat=PAVON, torretas=True):

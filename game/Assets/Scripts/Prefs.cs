@@ -36,6 +36,8 @@ namespace Frente.Game
         public static int Window;
         public static int Quality = 2;
         public static int Shadows = 2;
+        /// <summary>Solo para medir cuánto cuesta la penumbra propia.</summary>
+        public static bool SinPenumbra;
         public static float DrawDistance = 650f;
         /// <summary>Del 0 al 3, como la calidad, que los fija a la vez; después se puede cambiar cada uno.</summary>
         public static int Vegetation = 2;
@@ -269,6 +271,11 @@ namespace Frente.Game
             QualitySettings.shadows = Shadows == 0 ? ShadowQuality.Disable : Shadows == 1 ? ShadowQuality.HardOnly : ShadowQuality.All;
             QualitySettings.shadowResolution = Quality <= 0 ? ShadowResolution.Low : Quality == 1 ? ShadowResolution.Medium : Quality == 2 ? ShadowResolution.High : ShadowResolution.VeryHigh;
             QualitySettings.shadowDistance = Quality <= 0 ? 45f : Quality == 1 ? 80f : Quality == 2 ? 130f : 200f;
+            // En Alta y Ultra, sombra con penumbra: nítida al pie de las cosas y blanda lejos. Por debajo, el filtro normal de Unity.
+            Shader sombra = Quality >= 2 && Shadows >= 2 && !SinPenumbra ? Resources.Load<Shader>("Grafica/SombraSol") : null;
+            bool propia = sombra != null && sombra.isSupported;
+            if (propia) UnityEngine.Rendering.GraphicsSettings.SetCustomShader(UnityEngine.Rendering.BuiltinShaderType.ScreenSpaceShadows, sombra);
+            UnityEngine.Rendering.GraphicsSettings.SetShaderMode(UnityEngine.Rendering.BuiltinShaderType.ScreenSpaceShadows, propia ? UnityEngine.Rendering.BuiltinShaderMode.UseCustom : UnityEngine.Rendering.BuiltinShaderMode.UseBuiltin);
             QualitySettings.shadowCascades = Quality <= 1 ? 2 : 4;
             // Más sombra donde se mira: los primeros metros se llevan un mapa entero.
             QualitySettings.shadowCascade4Split = new Vector3(0.055f, 0.16f, 0.42f);

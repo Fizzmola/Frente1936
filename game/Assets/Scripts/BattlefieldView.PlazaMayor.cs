@@ -203,6 +203,8 @@ namespace Frente.Game
                 obra.Quad(m, p(a.x, a.y, from + bevel, 0f), p(b.x, b.y, from + bevel, 0f), p(b.x, b.y, from, bevel), p(a.x, a.y, from, bevel), face + Vector3.down, Shade(color, 0.85f));
             }
             obra.Quad(m, p(-1f, -1f, to, bevel), p(1f, -1f, to, bevel), p(1f, 1f, to, bevel), p(-1f, 1f, to, bevel), Vector3.up, color);
+            // Sin la cara de abajo, un balcón o un dintel visto desde la calle era transparente.
+            obra.Quad(m, p(-1f, -1f, from, bevel), p(1f, -1f, from, bevel), p(1f, 1f, from, bevel), p(-1f, 1f, from, bevel), Vector3.down, Shade(color, 0.72f));
         }
 
         /// <summary>Pilar de sillares apilados sobre una basa, sin dos iguales y con la argamasa hundida entre ellos.</summary>
@@ -296,8 +298,14 @@ namespace Frente.Game
                     if (plaster && (y > from + 3.4f || z < 0.35f)) { y += high; continue; }
                     bool longA = k % 2 == 0;
                     float wa = longA ? 0.62f + 0.24f * z : 0.3f + 0.12f * z, wb = longA ? 0.3f + 0.12f * q : 0.6f + 0.26f * q, proud = 0.022f + 0.02f * z, soft = 0.018f;
-                    Vector3 lo = Vector3.up * (y + 0.007f), hi = Vector3.up * (y + high - 0.007f), oa = corner + na * proud, ob = corner + nb * proud, tip = corner + (na + nb) * (proud - soft * 0.6f);
+                    Vector3 lo = Vector3.up * (y + 0.0035f), hi = Vector3.up * (y + high - 0.0035f), oa = corner + na * proud, ob = corner + nb * proud, tip = corner + (na + nb) * (proud - soft * 0.6f);
                     Color c = Arenisca(q, z);
+                    // Mortero en la junta: sin él, entre sillar y sillar se veía una ranura negra hasta el otro lado de la esquina.
+                    Color lime = new Color(0.78f, 0.72f, 0.62f);
+                    float back = proud * 0.45f, ja = Mathf.Min(wa, 0.3f), jb = Mathf.Min(wb, 0.3f);
+                    Vector3 jo = Vector3.up * (y - 0.006f), ju = Vector3.up * (y + 0.01f), jt = corner + (na + nb) * back;
+                    obra.Quad(3, jt + jo, corner + na * back + a * ja + jo, corner + na * back + a * ja + ju, jt + ju, na, lime);
+                    obra.Quad(3, jt + jo, corner + nb * back + b * jb + jo, corner + nb * back + b * jb + ju, jt + ju, nb, lime);
                     // Dos caras, el chaflán gastado de la arista y los cantos.
                     Vector3 ia = oa + a * soft, ib = ob + b * soft;
                     obra.Quad(Sillar, ia + lo, oa + a * wa + lo, oa + a * wa + hi, ia + hi, na, c);
