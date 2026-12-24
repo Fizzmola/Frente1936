@@ -488,7 +488,7 @@ namespace Frente.Game
                 float[] far = new float[32];
                 far[CapaDetalle] = Prefs.DetailDistance;
                 far[CapaMuebles] = 26f;
-                far[CapaTejas] = Mathf.Min(Prefs.DetailDistance, 32f + 14f * Prefs.Quality);
+                far[CapaTejas] = Mathf.Min(Prefs.DetailDistance, Prefs.Quality >= 3 ? 74f : 24f + 6f * Prefs.Quality);
                 cam.layerCullDistances = far;
                 cam.layerCullSpherical = true;
             }

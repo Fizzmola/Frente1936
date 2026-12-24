@@ -77,6 +77,7 @@ namespace UnityEngine
         public Vector3 lossyScale { get { return default(Vector3); } }
         public void LookAt(Vector3 worldPosition) { }
         public bool IsChildOf(Transform parent) { return false; }
+        public Transform Find(string name) { return null; }
         public Matrix4x4 localToWorldMatrix { get { return default(Matrix4x4); } }
         public Matrix4x4 worldToLocalMatrix { get { return default(Matrix4x4); } }
         public Vector3 localPosition { get; set; }
@@ -108,6 +109,7 @@ namespace UnityEngine
         public void SetFloat(string name, float value) { }
         public void SetColor(string name, Color value) { }
         public void SetTexture(string name, Texture value) { }
+        public Texture GetTexture(string name) { return null; }
         public void SetVector(string name, Vector4 value) { }
         public void EnableKeyword(string keyword) { }
         public bool HasProperty(string name) { return false; }
@@ -147,6 +149,7 @@ namespace UnityEngine
         public bool isReadable { get { return true; } }
         public int subMeshCount { get; set; }
         public int[] GetTriangles(int submesh) { return null; }
+        public uint GetIndexCount(int submesh) { return 0; }
         public void SetTriangles(System.Collections.Generic.List<int> triangles, int submesh) { }
         public BoneWeight[] boneWeights { get; set; }
         public Matrix4x4[] bindposes { get; set; }
