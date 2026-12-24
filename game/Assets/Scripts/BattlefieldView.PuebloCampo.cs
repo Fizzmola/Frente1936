@@ -641,8 +641,16 @@ namespace Frente.Game
         private void DibujaParcela(Parcela cell, Vector3 eye, float near, float middle, float reach)
         {
             float away = Mathf.Sqrt(cell.Caja.SqrDistance(eye));
-            // Lo cercano se dibuja aunque quede detrás: su sombra sí se ve.
-            if (away > reach || away > 45f && !GeometryUtility.TestPlanesAABB(mirada, cell.Caja) || PlantaTapada(cell.Caja, away < middle)) return;
+            if (away > reach) return;
+            // Lo que queda fuera de la vista solo se dibuja si su sombra entra en ella.
+            Bounds alcance = cell.Caja;
+            if (away < middle)
+            {
+                Vector3 corre = haciaSombra * (cell.Caja.size.y + 1f);
+                alcance.Encapsulate(cell.Caja.min + corre);
+                alcance.Encapsulate(cell.Caja.max + corre);
+            }
+            if (!GeometryUtility.TestPlanesAABB(mirada, alcance) || PlantaTapada(cell.Caja, away < middle)) return;
             for (int i = 0; i < cell.Tipo.Count; i++)
             {
                 float d = (cell.Pie[i] - eye).magnitude;

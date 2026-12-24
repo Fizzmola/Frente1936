@@ -119,12 +119,15 @@ Shader "Frente1936/Muro"
             // Manchas grandes que rompen la repetición y churretes en los muros.
             half mancha = lerp(1.0, 0.66 + grande * 0.42 + medio * 0.26, _Manchas) * lerp(1.0, 0.78 + chorro * 0.44, pared * _Manchas);
             half3 tinte = aLineal(saturate(i.color.rgb * 0.8)) * 1.6;
-            if (_Pelado > 0.5)
+            // Por encima de 4,6 m el revoco nunca falta: no se leen esas seis texturas.
+            if (_Pelado > 0.5 && i.muro.x < 4.6 && pared > 0.0)
             {
                 // El revoco salta al pie, donde sube la humedad, y deja ver la mampostería.
                 float2 q = uv * _Metros;
-                half roto = tex2D(_Ruido, q / 0.83).g * 0.6 + tex2D(_Ruido, q / 0.21).r * 0.4;
-                half falta = tex2D(_Ruido, q / 21.0).r * 2.4 - 0.62 - i.muro.x * 0.85 + (tex2D(_Ruido, q / 5.3).g - 0.5) * 2.6 + (roto - 0.5) * 1.5;
+                float2 qx = dx * _Metros;
+                float2 qy = dy * _Metros;
+                half roto = tex2Dgrad(_Ruido, q / 0.83, qx / 0.83, qy / 0.83).g * 0.6 + tex2Dgrad(_Ruido, q / 0.21, qx / 0.21, qy / 0.21).r * 0.4;
+                half falta = tex2Dgrad(_Ruido, q / 21.0, qx / 21.0, qy / 21.0).r * 2.4 - 0.62 - i.muro.x * 0.85 + (tex2Dgrad(_Ruido, q / 5.3, qx / 5.3, qy / 5.3).g - 0.5) * 2.6 + (roto - 0.5) * 1.5;
                 half cae = saturate(falta / 0.05) * pared;
                 float kb = _Metros / 5.0;
                 float2 ub = uv * kb;

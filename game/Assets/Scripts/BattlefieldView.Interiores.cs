@@ -152,7 +152,7 @@ namespace Frente.Game
             System.Random dice = new System.Random((int)(middle.x * 131f) ^ (int)(middle.y * 977f));
             TallerPueblo t = new TallerPueblo { Obra = obra, Suelo = floor + 0.05f };
             float high = ceiling - floor - 0.05f;
-            obra.Fino = true;
+            obra.Dentro = true;
             bool civic = p.Style == "silleria" || p.Style == "escuela";
             int kind = dice.Next(Enseres), hearths = 0, wall = -1;
             float widest = 0f;
@@ -241,7 +241,7 @@ namespace Frente.Game
                 }
             }
             if (!civic) Quinque(t, obra.P(middle.x, middle.y, 0f), high);
-            obra.Fino = false;
+            obra.Dentro = false;
         }
 
         /// <summary>Lo mismo en las casas rectangulares: el centro de cada pared libre, vigas y quinqué.</summary>

@@ -184,6 +184,11 @@ namespace Frente.Game
         /// <summary>Bloque con las aristas de arriba y de los lados matadas: de cerca no es una caja perfecta.</summary>
         private void Canteado(int m, Vector3 center, Vector3 u, Vector3 v, float w, float d, float from, float to, Color color, float bevel = 0.014f)
         {
+            if (sencillo)
+            {
+                obra.Box(m, center, u, v, w, d, from, to, color);
+                return;
+            }
             Vector3 o = new Vector3(center.x, 0f, center.z);
             System.Func<float, float, float, float, Vector3> p = (a, b, y, inset) => o + u * (a * (w / 2f - inset)) + v * (b * (d / 2f - inset)) + Vector3.up * y;
             Vector2[] c = { new Vector2(-1f, -1f), new Vector2(1f, -1f), new Vector2(1f, 1f), new Vector2(-1f, 1f) };
@@ -201,6 +206,12 @@ namespace Frente.Game
         /// <summary>Pilar de sillares apilados sobre una basa, sin dos iguales y con la argamasa hundida entre ellos.</summary>
         private void PilarSillares(Vector3 at, Vector3 u, Vector3 v, float side, float from, float ground, float to)
         {
+            if (sencillo)
+            {
+                obra.Box(Sillar, at, u, v, side, side, from, to, Arenisca(0.3f, 0.6f));
+                siluetas.Box(0, at, u, v, side, side, from, to, Color.white);
+                return;
+            }
             obra.Box(1, at, u, v, side - 0.012f, side - 0.012f, from, to, new Color(1.05f, 0.98f, 0.88f));
             float y = ground - 0.5f;
             int k = 0;
@@ -233,6 +244,7 @@ namespace Frente.Game
         /// <summary>Dovelas sueltas de un arco, cada una con su grosor, su saliente y su junta.</summary>
         private void Dovelas(Vector3 middle, Vector3 u, Vector3 outward, float half, float spring, float rise, float top, float thick, bool pointed)
         {
+            if (sencillo) return;
             int wedges = Mathf.Max(9, Mathf.RoundToInt((half * 2f + rise * 1.4f) / 0.24f) | 1);
             for (int k = 0; k < wedges; k++)
             {
@@ -267,6 +279,7 @@ namespace Frente.Game
         /// <summary>Esquinas de piedra a soga y tizón, con grosor, aristas gastadas y ningún bloque igual a otro.</summary>
         private void EsquinasGruesas(Vector2[] ring, float from, float to, bool plaster)
         {
+            if (sencillo) return;
             for (int i = 0; i < ring.Length; i++)
             {
                 Vector2 before = ring[(i + ring.Length - 1) % ring.Length], at = ring[i], after = ring[(i + 1) % ring.Length];
@@ -313,7 +326,7 @@ namespace Frente.Game
                 to = Mathf.Max(to, Vector2.Dot(v, ridge));
             }
             List<float> hits = new List<float>();
-            obra.Fino = true;
+            obra.Tejas = true;
             const float course = 0.38f;
             for (float s = from + 0.12f; s < to; s += 0.232f)
             {
@@ -341,7 +354,7 @@ namespace Frente.Game
                         }
                     }
             }
-            obra.Fino = false;
+            obra.Tejas = false;
         }
 
         // ---- madera y hierro ---------------------------------------------------
@@ -352,6 +365,11 @@ namespace Frente.Game
         /// </summary>
         private void Porton(Vector3 at, Vector3 u, Vector3 outward, float half, float ground, float top, Color wood)
         {
+            if (sencillo)
+            {
+                obra.Box(Tabla, at, u, outward, half * 2f, 0.06f, ground, top, wood);
+                return;
+            }
             foreach (float e in new[] { -1f, 1f })
                 for (int k = 0; k < 6; k++)
                 {
@@ -412,6 +430,7 @@ namespace Frente.Game
         /// <summary>Humedad en el muro y tierra en el suelo, siguiendo el pie de un lado de la casa.</summary>
         private void Pie(World world, Planta p, int side, float length, Vector3 origin, Vector3 u, Vector3 outward)
         {
+            if (sencillo) return;
             Color damp = new Color(0.55f, 0.54f, 0.46f, 0f), soil = new Color(0.5f, 0.45f, 0.36f, 0f);
             float skip0 = p.Hollow && side == p.DoorEdge ? (float)p.DoorOffset - 0.9f : -9f, skip1 = skip0 + 1.8f;
             double[] s = p.Side(side);

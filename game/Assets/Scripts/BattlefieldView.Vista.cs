@@ -58,16 +58,17 @@ namespace Frente.Game
             haciaSombra = new Vector3(rayo.x, 0f, rayo.z) / Mathf.Max(0.2f, -rayo.y);
         }
 
-        private void Apunta(MeshRenderer drawn, Mesh lejos = null, float desde = 0f)
+        private Pieza Apunta(MeshRenderer drawn, Mesh lejos = null, float desde = 0f)
         {
             Pieza p = new Pieza { Dibujo = drawn, Caja = drawn.bounds, Sombra = drawn.shadowCastingMode != ShadowCastingMode.Off };
             piezas.Add(p);
-            if (lejos == null) return;
+            if (lejos == null) return p;
             p.Malla = drawn.GetComponent<MeshFilter>();
             p.Cerca = p.Malla.sharedMesh;
             p.Lejos = lejos;
             p.Desde = desde;
             conLejos.Add(p);
+            return p;
         }
 
         /// <summary>Cambia suelos y calles por su versión con menos caras donde la diferencia no llega a un punto de pantalla.</summary>
@@ -146,10 +147,10 @@ namespace Frente.Game
         /// 40 octetos por vértice en vez de 72, y la posición aparte: el paso de profundidad y los de sombra, que
         /// dibujan lo mismo otra vez, leen solo 20.
         /// </summary>
-        private static Mesh Empaqueta(string name, List<Vector3> v, List<Vector3> n, List<Vector4> g, List<Color> c, float tono, List<Vector2> uv, List<Vector2> m, List<int> t)
+        private static void Compacta(List<Vector3> v, List<Vector3> n, List<Vector4> g, List<Color> c, float tono, List<Vector2> uv, List<Vector2> m, out Sitio3[] a, out Aspecto[] b)
         {
-            Sitio3[] a = new Sitio3[v.Count];
-            Aspecto[] b = new Aspecto[v.Count];
+            a = new Sitio3[v.Count];
+            b = new Aspecto[v.Count];
             for (int i = 0; i < a.Length; i++)
             {
                 Vector3 e = n[i];
@@ -164,6 +165,13 @@ namespace Frente.Game
                     Mx = Mathf.FloatToHalf(m != null ? m[i].x : 9f), My = Mathf.FloatToHalf(m != null ? m[i].y : 9f)
                 };
             }
+        }
+
+        private static Mesh Empaqueta(string name, List<Vector3> v, List<Vector3> n, List<Vector4> g, List<Color> c, float tono, List<Vector2> uv, List<Vector2> m, List<int> t)
+        {
+            Sitio3[] a;
+            Aspecto[] b;
+            Compacta(v, n, g, c, tono, uv, m, out a, out b);
             Mesh mesh = new Mesh { name = name };
             mesh.indexFormat = v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
             mesh.SetVertexBufferParams(v.Count, Reparto);

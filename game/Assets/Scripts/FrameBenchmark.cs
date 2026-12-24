@@ -174,6 +174,13 @@ namespace Frente.Game
         private void Apaga()
         {
             if (Apagado("sombras")) QualitySettings.shadows = ShadowQuality.Disable;
+            // Pruebas de coste por píxel.
+            if (Apagado("bordes")) QualitySettings.antiAliasing = 0;
+            if (Apagado("oblicuo")) QualitySettings.anisotropicFiltering = AnisotropicFiltering.Disable;
+            if (Apagado("oblicuo8")) QualitySettings.anisotropicFiltering = AnisotropicFiltering.Enable;
+            if (Apagado("orden"))
+                foreach (MeshRenderer r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+                    if (r.sharedMaterial != null && r.sharedMaterial.renderQueue > 2000 && r.sharedMaterial.renderQueue < 2100) r.sharedMaterial.renderQueue = 2000;
             if (Apagado("acabado"))
                 foreach (Acabado a in FindObjectsByType<Acabado>(FindObjectsSortMode.None)) a.enabled = false;
             GetComponent<BattlefieldView>().ApagaParaMedir(Apagado("plantas"), Apagado("soldados"), Apagado("pueblo"));
@@ -403,6 +410,9 @@ namespace Frente.Game
             o.AppendLine("Triángulos:            " + Miles(Media(Ordena(frames, m => m.Triangulos, m => true))) + "   (con sombras y profundidad)");
             o.AppendLine("Llamadas de dibujo:    " + Miles(Media(Ordena(frames, m => m.Llamadas, m => true))) + "   cambios de material " + Miles(Media(Ordena(frames, m => m.Cambios, m => true))));
             o.AppendLine("Memoria:               " + (peakUsed > 0 ? peakUsed / 1048576 + " MB del proceso" : "sin dato") + ", " + (peakHeap > 0 ? peakHeap / 1048576 + " MB de C#" : "sin dato"));
+            BattlefieldView town = GetComponent<BattlefieldView>();
+            if (town.ZonasTotal > 0) o.AppendLine("Zonas con detalle:     " + town.ZonasCerca + " de " + town.ZonasTotal);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-desglose") >= 0) o.AppendLine("Mallas en el último punto (caras, piezas):").Append(town.Desglose());
             int hitches = 0, bySim = 0, byMemory = 0;
             foreach (Muestra m in frames)
             {

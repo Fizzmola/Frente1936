@@ -265,7 +265,7 @@ namespace Frente.Game
             ApplyRate();
             QualitySettings.antiAliasing = Quality == 0 ? 0 : Quality == 1 ? 2 : Quality == 2 ? 4 : 8;
             if (Quality >= 2) QualitySettings.skinWeights = SkinWeights.FourBones;
-            QualitySettings.anisotropicFiltering = Quality == 0 ? AnisotropicFiltering.Disable : AnisotropicFiltering.ForceEnable;
+            QualitySettings.anisotropicFiltering = Quality == 0 ? AnisotropicFiltering.Disable : AnisotropicFiltering.Enable;
             QualitySettings.shadows = Shadows == 0 ? ShadowQuality.Disable : Shadows == 1 ? ShadowQuality.HardOnly : ShadowQuality.All;
             QualitySettings.shadowResolution = Quality <= 0 ? ShadowResolution.Low : Quality == 1 ? ShadowResolution.Medium : Quality == 2 ? ShadowResolution.High : ShadowResolution.VeryHigh;
             QualitySettings.shadowDistance = Quality <= 0 ? 45f : Quality == 1 ? 80f : Quality == 2 ? 130f : 200f;

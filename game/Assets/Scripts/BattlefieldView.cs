@@ -683,6 +683,7 @@ namespace Frente.Game
 
         public void Clear()
         {
+            CierraZonas();
             if (root != null) Destroy(root);
             root = null;
             figures = null;
@@ -2310,7 +2311,7 @@ namespace Frente.Game
             }
         }
 
-        private bool sinPlantas, sinSoldados;
+        private bool sinPlantas, sinSoldados, sinPueblo;
         /// <summary>Milisegundos de este fotograma en colocar soldados y en preparar la vegetación.</summary>
         public float CosteSoldados { get; private set; }
         public float CostePlantas { get; private set; }
@@ -2325,7 +2326,9 @@ namespace Frente.Game
         {
             sinPlantas = plants;
             sinSoldados = soldiers;
+            sinPueblo = town;
             if (!town || root == null) return;
+            CierraZonas();
             foreach (MeshRenderer r in root.GetComponentsInChildren<MeshRenderer>())
                 if (r.gameObject.name.StartsWith("Pueblo: ", System.StringComparison.Ordinal) && r.gameObject.name != "Pueblo: campo") r.enabled = false;
         }
@@ -2335,6 +2338,7 @@ namespace Frente.Game
             if (figures == null || session.Sim == null) return;
             float dt = Time.deltaTime;
             long planted = System.Diagnostics.Stopwatch.GetTimestamp();
+            if (Camera.main != null) MueveZonas(Camera.main.transform.position);
             if (!sinPlantas) DibujaPlantas();
             CostePlantas = Pasado(planted);
             float now = session.Sim.Tick + session.Blend;
