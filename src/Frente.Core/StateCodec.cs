@@ -13,10 +13,11 @@ namespace Frente.Core
         /// 4: intención y progreso del vendaje. 17: pendiente de la mira. 18 (P6-06): la huella cubre también
         /// el escenario y no se admiten datos sobrantes tras el estado; el estado no cambia.
         /// 20: carril de avance de la IA, armas de apoyo desplegables, proyectiles de mortero y fuego.
-        /// 23: gesto de la granada, fin de la carrera, fracción de cadencia y última vez útil del arma pesada.
+        /// 23: expediciones de la IA a los pueblos lejanos.
+        /// 24: gesto de la granada, fin de la carrera, fracción de cadencia y última vez útil del arma pesada.
         /// 21: rendición y pausas de la IA entre coberturas y entre comprobaciones.
         /// </summary>
-        public const int Version = 23;
+        public const int Version = 24;
         /// <summary>La más antigua que se sigue cargando.</summary>
         public const int OldestVersion = 3;
         public readonly int FormatVersion;

@@ -1247,7 +1247,7 @@ def main():
                 "feature F6 Plaza de la Iglesia · F7 Vista aérea · F8 Castillo",
                 f"size {ANCHO} {ALTO}", "side 0 Republicanos", "side 1 Nacionales", "base 34 1112 100 370 760 880",
                 *(["sinasfalto"] if epoca else []),
-                "include aren_real_relieve.inc", "include aren_real_casco.inc", "include aren_1936_campos.inc" if epoca else "include aren_real_nuevo.inc", "include aren_bajo.inc", # tools/aren_bajo.py
+                "include aren_real_relieve.inc", "include aren_real_casco.inc", "include aren_1936_campos.inc" if epoca else "include aren_real_nuevo.inc", "include aren_bajo.inc", "include aren_fuente.inc", # tools/aren_bajo.py
                 *(f"sector {carretera if k == 'Nacional' else k} {x + DX} {y + DY} {r}" for k, x, y, r in SECTORES),
                 f"landmark {104 + DX} {77 + DY} Plaza de la Iglesia", f"landmark {DX} {3 + DY} Plaza Mayor",
                 f"landmark {76 + DX} {62 + DY} Iglesia de San Martín",

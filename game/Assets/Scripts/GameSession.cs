@@ -289,6 +289,8 @@ namespace Frente.Game
         {
             Sim = sim;
             sim.WarmRoads();
+            // El primer paso busca la primera ruta de todos: 0,2 s en el mapa grande. Mejor con la pantalla de carga puesta.
+            if (sim.Tick == 0) sim.Step();
             Previous = new Vector3[Sim.Soldiers.Length];
             RememberPositions();
             if (!InMenu) Prefs.Relax(false);
@@ -298,7 +300,10 @@ namespace Frente.Game
             Paused = false;
             menuRestart = 0f;
             Tally = new Tally();
+            // Leer y levantar el mapa deja cientos de megas de restos. Se recogen aquí, con la pantalla de carga puesta.
+            System.GC.Collect();
             view.Build(this);
+            System.GC.Collect();
             Seat = side < 0 ? null : new PlayerSeat(PlayerId, side);
             AwaitingDeploy = Seat != null;
             if (Seat != null)

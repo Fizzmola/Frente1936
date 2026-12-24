@@ -1,15 +1,15 @@
-"""Alarga Arén hacia el norte hasta Sobrecastell y lo hace jugable: escribe aren_norte.inc y aren_sobrecastell.scenario.
+"""El norte y el este del mapa grande de Arén: Sobrecastell, la ladera, el valle y las carreteras. Escribe aren_norte.inc.
 
-    python tools/aren_norte.py osm.json [mdt25.asc]
+    python tools/aren_norte.py osm.json && python tools/aren_berganuy.py osm.json
 
-El pueblo no se toca: sus mismos archivos se cargan corridos NORTE metros al sur con la orden 'desplaza'.
-Relieve: MDT25, CC BY 4.0 ign.es (el de Resources/Aren/valle.txt, a 20 m), suavizado a 2 m. Plantas de las casas y trazado de
-caminos: © colaboradores de OpenStreetMap, ODbL. Inventado: alturas, fachadas, qué casas se abren, muebles, tapias, rocas,
-corrales, dónde está cada árbol, el firme de cada camino y la batalla. Los nombres de los sectores del monte son del juego.
+El pueblo no se toca: sus mismos archivos se cargan corridos con la orden 'desplaza'. El relieve y el firme van a un archivo de paso
+(artifacts/geo/norte.txt) que aren_berganuy.py completa por poniente.
+Relieve: MDT25, CC BY 4.0 ign.es (el de Resources/Aren/valle.txt, a 20 m), suavizado a 2 m. Plantas de las casas y trazado de la
+A-2614 y de los caminos: © colaboradores de OpenStreetMap, ODbL. Inventado: alturas, fachadas, qué casas se abren, muebles, tapias,
+rocas, corrales, dónde está cada árbol, el firme de cada camino y la batalla.
 Mirando Google Maps y Street View, sin copiar ni calcar imágenes, se aproximan a ojo: el cauce del barranc de Sobrecastell (que baja
-seco casi todo el año y aquí lleva agua siempre), la N-230, el Noguera y qué son casas y qué son naves. La A-2614 pasa en la realidad
-hasta 300 m más al norte de donde acaba el mapa: aquí va pegada a su borde.
-Con el mdt25 de argumento alarga además valle.txt por el norte, que solo es horizonte.
+seco casi todo el año y aquí lleva agua siempre), la N-230, el Noguera, qué son casas y qué son naves, el silo, la cochera amarilla y
+para qué sirve cada edificio de la nacional (gasolinera, bar, hostal, pizzería y pisos).
 """
 import json
 import math
@@ -20,12 +20,13 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent / "game/Assets"
 AREN, DESTINO = RAIZ / "Resources/Aren", RAIZ / "StreamingAssets/Scenarios"
 # El pueblo mide ANCHO; el mapa grande llega al este hasta GRANDE para que quepa la nacional.
-ANCHO, GRANDE, NORTE, ALTO, PASO = 1130, 1560, 1000, 890, 2
+ANCHO, GRANDE, NORTE, ALTO, SUR, PASO = 1130, 1560, 1350, 890, 990, 2
 MLAT, LAT, LON = 111085.0, 42.2611, 0.717312
 AJUSTE = (0.08, -0.41)     # encaje fino con las casas que ya puso aren_horizonte.py
 LLANO = 2.9                # alrededor de una casa, a qué distancia sigue llano
 AZAR = random.Random(1936)
-# Sectores del mapa grande, en coordenadas del mapa del pueblo. De Sobrecastell al colegio hay un paso por sector.
+PASAJE = RAIZ.parent.parent / "artifacts/geo/norte.txt"
+# Sitios del monte con algo de resguardo, en coordenadas del mapa del pueblo.
 SECTORES = [("Sobrecastell", 204, -752, 14), ("Eras", 206, -548, 14), ("Barranco", 287, -418, 15), ("Camino", 352, -196, 14), ("Castillo", 291, 53, 13), ("Iglesia", 309, 281, 13), ("Colegio", 346, 409, 14)]
 
 
@@ -49,10 +50,17 @@ def a_segmento(x, y, a, b):
 # De arriba abajo. Luego cada punto se ajusta al fondo del valle en el relieve medido.
 BARRANCO = [(-6, -925), (14, -868), (32, -814), (60, -778), (92, -748), (142, -703), (183, -659), (204, -622), (216, -586), (238, -512), (282, -476), (341, -506), (385, -505), (407, -454), (392, -399), (400, -340), (412, -270), (442, -205), (520, -160), (590, -110), (612, -50),
             (612, 0), (668, 45), (740, 82), (803, 100), (870, 140), (950, 189), (1030, 204), (1097, 210), (1200, 262), (1300, 292), (1400, 345), (1470, 358), (1507, 364), (1552, 372), (1580, 376)]
-NOGUERA = [(1836, -1421), (1850, -1093), (1716, -764), (1660, -525), (1640, -227), (1655, -18), (1605, 221), (1578, 370), (1553, 520), (1545, 600), (1498, 750), (1455, 830), (1447, 990)]
-NACIONAL = [(1076, 879), (1334, 727), (1392, 691), (1447, 654), (1482, 618), (1498, 580), (1504, 490), (1507, 400), (1510, 191), (1498, 42), (1474, -167), (1447, -346), (1425, -540), (1403, -734), (1388, -930), (1381, -1010)]
-A2614 = [(1383, -985), (1330, -986), (1240, -980), (1150, -977), (1060, -975), (950, -978), (850, -985), (760, -984), (673, -984), (572, -986), (482, -985), (430, -986), (383, -987), (354, -986), (324, -984), (309, -977), (294, -969)]
+NOGUERA = [(1836, -1421), (1850, -1093), (1716, -764), (1660, -525), (1640, -227), (1655, -18), (1605, 221), (1578, 370), (1553, 520), (1545, 600), (1498, 750), (1455, 830), (1440, 1030)]
+NACIONAL = [(700, 1100), (940, 938), (1030, 897), (1086, 866), (1142, 835), (1334, 727), (1392, 691), (1447, 654), (1482, 618), (1498, 580), (1504, 490), (1507, 400), (1510, 191), (1498, 42), (1474, -167), (1447, -346), (1425, -540), (1403, -734), (1388, -930), (1377, -1010), (1366, -1130), (1362, -1240), (1370, -1310), (1400, -1372)]
+# A la ermita de San Pedro, ladera arriba desde el puente. Trazado inventado; el sitio, aproximado.
+SENDA_ERMITA = [(207, -554), (188, -566), (164, -590), (143, -622), (118, -650), (84, -668), (46, -672), (8, -668), (-34, -672), (-70, -676), (-92, -676)]
+NACIONALES = {(1195.3, 777.5): {"estilo": "blanco", "alto": 3.6, "rotulo": "tienda", "abre": True}, (1213.3, 827.5): {"estilo": "ocre", "alto": 6.2, "rotulo": "bar", "abre": True},
+              (1214.3, 855.1): {"estilo": "revoco", "alto": 9.1, "rotulo": "hostal"}, (1178.4, 852.8): {"estilo": "blanco", "alto": 6.6, "rotulo": "pizzeria", "abre": True},
+              (1137.3, 900.6): {"estilo": "ocre", "alto": 9.1, "rotulo": "apartamentos"}}
 # El patio de labor entre las casas, casi llano.
+# La nacional a su paso por Arén. Las plantas son las del mapa abierto; qué es cada una y el sitio de los aparcamientos, a ojo.
+CUBIERTA = (1205.2, 782.9, 19.6, 12.2, -31.5)      # la planta suelta de la gasolinera: centro, medidas y giro
+APARCA = [[(1184, 789), (1210, 768), (1233, 780), (1243, 779), (1217, 794), (1203, 802)], [(1238, 822), (1254, 811), (1264, 826), (1248, 837)], [(1146, 834), (1168, 821), (1176, 836), (1156, 848)]]
 PLAZA = [(193, -762), (208, -765), (219, -756), (214, -744), (199, -738), (190, -746)]
 
 
@@ -68,8 +76,8 @@ def curva(p, cada):
     return r + [p[-1]]
 
 
-def suelto(x, y): return math.hypot(max(0.0, x - ANCHO), max(0.0, -y))     # metros hasta el mapa del pueblo, que no se toca
-def en_mapa(x, y, m=0): return m <= x <= GRANDE - m and -NORTE + m <= y <= ALTO - m
+def suelto(x, y): return math.hypot(max(0.0, x - ANCHO), max(0.0, -y, y - ALTO))     # metros hasta el mapa del pueblo, que no se toca
+def en_mapa(x, y, m=0): return m <= x <= GRANDE - m and -NORTE + m <= y <= SUR - m
 
 
 def al_borde(p, x, y): return min(a_segmento(x, y, a, b)[0] for a, b in zip(p, p[1:] + p[:1]))
@@ -131,6 +139,32 @@ def reparte(c, azar):
         r.append({"estilo": azar.choice(("mamposteria", "revoco", "ocre") if bajo else ("mamposteria", "mamposteria", "mamposteria", "revoco")),
                   "alto": round(azar.uniform(2.9, 3.7) if bajo else azar.uniform(5.3, 6.9), 1), "p": q})
     return r if sum(area(v["p"]) for v in r) > area(p) * 0.8 else [c]
+
+
+def rio(puntos_, semi, agua, hondo, ajusta, pisa, en_mapa, suelto):
+    """Muestras (x, y, semiancho de agua, cota del agua o 0 si va pegada al suelo, x del eje, y del eje, semicauce)."""
+    s = curva(puntos_, 4)
+    for vuelta in range(3 if ajusta else 0):
+        n = []
+        for k, v in enumerate(s):
+            a, b = s[max(0, k - 1)], s[min(len(s) - 1, k + 1)]
+            l = math.dist(a, b) or 1.0
+            ux, uy = -(b[1] - a[1]) / l, (b[0] - a[0]) / l
+            n.append(min(((v[0] + ux * d, v[1] + uy * d) for d in range(-ajusta, ajusta + 1, 2)), key=lambda q: pisa(*q) + math.dist(q, v) * 0.05) if en_mapa(*v, 4) else v)
+        for _ in range(14): n = [n[0]] + [tuple((n[k - 1][i] + 2 * n[k][i] + n[k + 1][i]) / 4 for i in (0, 1)) for k in range(1, len(n) - 1)] + [n[-1]]
+        s = curva(n[::6] + [n[-1]], 4)
+    r, z = [], 1e9
+    for k, v in enumerate(s):
+        a, b = s[max(0, k - 1)], s[min(len(s) - 1, k + 1)]
+        l = math.dist(a, b) or 1.0
+        c = semi * (1 + 0.28 * math.sin(k * 0.11 + 1) + 0.12 * math.sin(k * 0.37))
+        lado = (c - agua - 0.6) * math.sin(k * 0.17) if semi > agua + 1 else 0
+        x, y = v[0] - (b[1] - a[1]) / l * lado, v[1] + (b[0] - a[0]) / l * lado
+        libre_ = suelto(*v)
+        if en_mapa(*v):
+            z = min(z, min(pisa(*v), pisa(x, y)) - hondo * liso(libre_ / 40))
+        r.append((x, y, agua * (1 + 0.22 * math.sin(k * 0.23)), z if en_mapa(*v) and libre_ > 6 else 0, *v, c if libre_ > 0 else c * 0.6))
+    return r
 
 
 def puntos(p): return " ".join(num(q) for v in p for q in (v[0], v[1] + NORTE))
@@ -197,17 +231,17 @@ def main():
         t = e.get("tags", {})
         if "highway" not in t: continue
         q = [aqui(g["lat"], g["lon"]) for g in e["geometry"]]
-        if not any(-40 < x < GRANDE + 40 and -NORTE - 40 < y < 0 for x, y in q): continue
+        if not any(en_mapa(x, y, -40) and suelto(x, y) > 0 for x, y in q): continue
         clase = t["highway"]
         if clase == "path":
+            if min(y for x, y in q) > 0 or max(x for x, y in q) < 0: continue
             # La senda del castillo sigue en el mapa del pueblo, que la empieza al pie del cortado.
             q = [v for v in q if v[1] < 6]
             if q and 200 < q[-1][0] < 260 and -60 < q[-1][1] < 0: q += [(231, -14), (235, 1)]
             elif q and 200 < q[0][0] < 260 and -60 < q[0][1] < 0: q = [(235, 1), (231, -14)] + q
-        # La carretera que en la realidad se sale por el norte se sustituye por la que cabe.
-        if clase == "tertiary": q = [v for v in q if v[1] > -984 and v[0] < 326]
-        if len(q) >= 2: vias.append((5.0 if clase == "tertiary" else 3.6 if clase == "service" else 2.2 if clase == "path" else 3.4, 3 if clase == "tertiary" else 2, q))
-    vias += [(7.2, 3, curva(NACIONAL, 24)), (5.0, 3, curva(A2614, 20)), (4.6, 3, [(1127, 594.5), (1160, 601), (1196, 608)])]
+        if len(q) >= 2: vias.append((6.0 if clase == "tertiary" else 3.6 if clase == "service" else 2.2 if clase == "path" else 3.4, 3 if clase == "tertiary" else 2, q))
+    nacional = len(vias)
+    vias += [(8.4, 3, curva(NACIONAL, 24)), (2.0, 2, curva(SENDA_ERMITA, 6)), (4.6, 3, [(1127, 594.5), (1160, 601), (1196, 608)])]
     casas = []
     for l in (AREN / "afueras.txt").read_text(encoding="utf-8").splitlines():
         p = l.split()
@@ -215,12 +249,16 @@ def main():
             q = [(float(p[i]), float(p[i + 1])) for i in range(3, len(p), 2)]
             if all(en_mapa(x, y, 2) and suelto(x, y) > 2 for x, y in q): casas.append({"estilo": p[1], "alto": float(p[2]), "p": q})
     azar = random.Random(752)
-    # Las dos naves de ganado y almacén que se ven desde la carretera quedan enteras, bajas y de bloque revocado.
+    casas = [c for c in casas if c["p"][0] != (1200, 793.2)]
+    # Las naves de ganado y almacén que se ven desde la carretera quedan enteras, bajas y de bloque revocado.
     for c in casas:
-        if c["p"][0] in ((231.2, -770.0), (145.8, -893.3)): c.update(estilo="revoco", alto=4.4, nave=True)
+        if c["p"][0] in ((231.2, -770.0), (145.8, -893.3), (111.6, -945.3)): c.update(estilo="nave", alto=4.4, nave=True)
+        if c["p"][0] == (161.9, -898.6): c.update(estilo="cochera", alto=4.0, nave=True)
+        # Junto a la nacional, obra corriente de los años setenta: revocos, y cocheras en lo bajo.
+        if c["p"][0][1] > 690: c.update(NACIONALES.get(c["p"][0], {"estilo": "cochera" if c["alto"] < 4 and area(c["p"]) > 60 else "revoco" if c["estilo"] == "mamposteria" else c["estilo"]}))
     casas = [v for c in casas for v in (reparte(c, azar) if c["p"][0][1] < 0 and "nave" not in c else [c])]
     # ---- relieve a 2 m: el del MDT, con el camino asentado, cada casa en su rellano y la junta con el pueblo ----
-    nx, ny = GRANDE // PASO + 1, (NORTE + ALTO) // PASO + 1
+    nx, ny = GRANDE // PASO + 1, (NORTE + SUR) // PASO + 1
     pueblo, calle = [], []
     for l in (DESTINO / "aren_real_relieve.inc").read_text(encoding="utf-8").splitlines():
         if l.startswith("cotas"): pueblo.append([int(q) / 10 for q in l.split()[1:]])
@@ -238,20 +276,33 @@ def main():
         if cruce is None or not tramos_n: continue
         salto = min(((a + b) / 2 - cruce for a, b in tramos_n), key=abs)
         if 0.4 < abs(salto) < 9: vias[k] = (ancho, clase, [(x + salto * liso(1 + y / 60), y) if y < 0 else (x + salto * (1 - liso(y / 60)), y) for x, y in fino])
+    tramos_s = []
+    for i in range(1, ANCHO):
+        if calle[-1][i] and not calle[-1][i - 1]: tramos_s.append([i, i])
+        if calle[-1][i] and tramos_s: tramos_s[-1][1] = i + 1
+    for k, (ancho, clase, q) in enumerate(vias):
+        fino = curva(q, 4)
+        cruce = next((a[0] + (b[0] - a[0]) * (ALTO - a[1]) / (b[1] - a[1]) for a, b in zip(fino, fino[1:]) if (a[1] < ALTO) != (b[1] < ALTO) and a[0] < ANCHO), None)
+        if cruce is None or not tramos_s: continue
+        salto = min(((a + b) / 2 - cruce for a, b in tramos_s), key=abs)
+        if 0.4 < abs(salto) < 12: vias[k] = (ancho, clase, [(x + salto * (1 - liso((y - ALTO) / 50)), y) if y > ALTO else (x + salto * (1 - liso((x - ANCHO) / 60)), y) for x, y in fino])
     def en_calle(x, y, r):
         """A menos de r metros de una calle del pueblo."""
-        return any(calle[j][i] for j in range(max(0, int(y - r)), min(len(calle), int(y + r) + 1)) for i in range(max(0, int(x - r)), min(ANCHO, int(x + r) + 1))) if y > -r and x < ANCHO + r else False
+        return any(calle[j][i] for j in range(max(0, int(y - r)), min(len(calle), int(y + r) + 1)) for i in range(max(0, int(x - r)), min(ANCHO, int(x + r) + 1))) if -r < y < ALTO + r and x < ANCHO + r else False
     def mata(x, y): return 0.35 * math.sin(x * 0.11 + 2 * math.sin(y * 0.05)) * math.sin(y * 0.09 + 1.3 * math.sin(x * 0.07)) + 0.12 * math.sin(x * 0.43 + y * 0.31)
-    tope, suelo = ANCHO // PASO, []
-    salto_n = [pueblo[0][i] - cota(i * PASO, 0) for i in range(tope + 1)]
+    tope, fondo, suelo = ANCHO // PASO, ALTO // PASO, []
+    # Lo que el pueblo se aparta del MDT en su borde se reparte en setenta metros.
+    salto = {}
+    for i in range(tope + 1): salto[i, 0], salto[i, fondo] = pueblo[0][i] - cota(i * PASO, 0), pueblo[fondo][i] - cota(i * PASO, ALTO)
+    for s in range(fondo + 1): salto[tope, s] = pueblo[s][tope] - cota(ANCHO, s * PASO)
     for j in range(ny):
-        y, s = -NORTE + j * PASO, max(0, j - NORTE // PASO)
-        fila = pueblo[s][:] if y >= 0 else []
-        salto_e = pueblo[s][tope] - cota(ANCHO, max(0, y))
+        y = -NORTE + j * PASO
+        s = min(fondo, max(0, y // PASO))
+        fila = pueblo[s][:] if 0 <= y <= ALTO else []
         for i in range(len(fila), nx):
             x = i * PASO
             k = 1 - liso(suelto(x, y) / 70)
-            fila.append(cota(x, y) + mata(x, y) * (1 - k) + (salto_n[i] if i <= tope else salto_e) * k)
+            fila.append(cota(x, y) + mata(x, y) * (1 - k) + (salto[min(i, tope), s] * k if k else 0))
         suelo.append(fila)
     def pisa(x, y):
         u, v = min(max(x / PASO, 0), nx - 1.001), min(max((y + NORTE) / PASO, 0), ny - 1.001)
@@ -259,31 +310,7 @@ def main():
         return (suelo[b][a] * (1 - u + a) + suelo[b][a + 1] * (u - a)) * (1 - v + b) + (suelo[b + 1][a] * (1 - u + a) + suelo[b + 1][a + 1] * (u - a)) * (v - b)
 
     # ---- el barranco: cauce de grava excavado en el fondo del valle y un hilo de agua que serpentea por él ----
-    def rio(puntos_, semi, agua, hondo, ajusta):
-        """Muestras (x, y, semiancho de agua, cota del agua o 0 si va pegada al suelo, x del eje, y del eje, semicauce)."""
-        s = curva(puntos_, 4)
-        for vuelta in range(3 if ajusta else 0):
-            n = []
-            for k, v in enumerate(s):
-                a, b = s[max(0, k - 1)], s[min(len(s) - 1, k + 1)]
-                l = math.dist(a, b) or 1.0
-                ux, uy = -(b[1] - a[1]) / l, (b[0] - a[0]) / l
-                n.append(min(((v[0] + ux * d, v[1] + uy * d) for d in range(-ajusta, ajusta + 1, 2)), key=lambda q: pisa(*q) + math.dist(q, v) * 0.05) if en_mapa(*v, 4) else v)
-            for _ in range(14): n = [n[0]] + [tuple((n[k - 1][i] + 2 * n[k][i] + n[k + 1][i]) / 4 for i in (0, 1)) for k in range(1, len(n) - 1)] + [n[-1]]
-            s = curva(n[::6] + [n[-1]], 4)
-        r, z = [], 1e9
-        for k, v in enumerate(s):
-            a, b = s[max(0, k - 1)], s[min(len(s) - 1, k + 1)]
-            l = math.dist(a, b) or 1.0
-            c = semi * (1 + 0.28 * math.sin(k * 0.11 + 1) + 0.12 * math.sin(k * 0.37))
-            lado = (c - agua - 0.6) * math.sin(k * 0.17) if semi > agua + 1 else 0
-            x, y = v[0] - (b[1] - a[1]) / l * lado, v[1] + (b[0] - a[0]) / l * lado
-            libre_ = suelto(*v)
-            if en_mapa(*v):
-                z = min(z, min(pisa(*v), pisa(x, y)) - hondo * liso(libre_ / 40))
-            r.append((x, y, agua * (1 + 0.22 * math.sin(k * 0.23)), z if en_mapa(*v) and libre_ > 6 else 0, *v, c if libre_ > 0 else c * 0.6))
-        return r
-    barranco, noguera = rio(BARRANCO, 6.5, 1.7, 1.0, 14), rio(NOGUERA, 15, 11, 0.8, 0)
+    barranco, noguera = rio(BARRANCO, 6.5, 1.7, 1.0, 14, pisa, en_mapa, suelto), rio(NOGUERA, 15, 11, 0.8, 0, pisa, en_mapa, suelto)
     cerca = {}
     for x, y, a, z, ex, ey, c in barranco + noguera:
         if z == 0: continue
@@ -371,7 +398,7 @@ def main():
             nota = via - l * 0.3
             if mejor is None or nota < mejor[0]: mejor = (nota, k, l / 2, en)
         c["puerta"] = mejor
-    hueca = sorted((c for c in casas if c["puerta"] and c["alto"] > 5 and c["p"][0][1] < 0), key=lambda c: c["puerta"][0])[:9]
+    hueca = sorted((c for c in casas if c["puerta"] and c["alto"] > 5 and c["p"][0][1] < 0), key=lambda c: c["puerta"][0])[:11] + [c for c in casas if c.get("abre") and c["puerta"]]
     # Las casas pegadas comparten rellano; entre las demás, cada punto es de la más cercana.
     aparte = lambda a, b: min(min(distancia(b["p"], *v) for v in a["p"]), min(distancia(a["p"], *v) for v in b["p"]))
     grupo = list(range(len(casas)))
@@ -405,28 +432,29 @@ def main():
             z = sum(h / (0.05 + e) ** 2 for e, h in de) / sum(1 / (0.05 + e) ** 2 for e, h in de)
             if d < 8: suelo[j][i] += (z - suelo[j][i]) * (1 - liso((d - LLANO) / 5))
 
-    # La plaza, casi llana: un desnivel del 5 % como mucho, y la ladera se salva en el borde con un muro.
-    dentro_ = [(x, y, pisa(x, y)) for x in range(186, 224, 2) for y in range(-770, -732, 2) if dentro(PLAZA, x, y)]
-    mx, my, mz = (sum(v[k] for v in dentro_) / len(dentro_) for k in range(3))
-    sxx, sxy, syy, sxz, syz = (sum(f(x - mx, y - my, h - mz) for x, y, h in dentro_) for f in (lambda a, b, c: a * a, lambda a, b, c: a * b, lambda a, b, c: b * b, lambda a, b, c: a * c, lambda a, b, c: b * c))
-    det = sxx * syy - sxy * sxy
-    gx, gy = (sxz * syy - syz * sxy) / det, (syz * sxx - sxz * sxy) / det
-    frena = min(1.0, 0.05 / max(1e-6, math.hypot(gx, gy)))
-    llana = lambda x, y: mz + (gx * (x - mx) + gy * (y - my)) * frena
-    natural = pisa
-    for j in range(100, 150):
-        y = -NORTE + j * PASO
-        for i in range(85, 120):
-            x = i * PASO
-            d = distancia(PLAZA, x, y)
-            casa = min(distancia(c["p"], x, y) for c in casas)
-            if d < 8: suelo[j][i] += (llana(x, y) - suelo[j][i]) * (1 - liso((d - 0.5) / 7)) * liso((casa - 0.8) / 2.6)
+    # La plaza y los aparcamientos, casi llanos: un desnivel del 5 % como mucho, y la ladera se salva en el borde.
+    def explana(poli):
+        x0, x1, y0, y1 = (int(f(v[k] for v in poli)) for k in (0, 1) for f in (min, max))
+        dentro_ = [(x, y, pisa(x, y)) for x in range(x0, x1 + 1, 2) for y in range(y0, y1 + 1, 2) if dentro(poli, x, y)]
+        mx, my, mz = (sum(v[k] for v in dentro_) / len(dentro_) for k in range(3))
+        sxx, sxy, syy, sxz, syz = (sum(f(x - mx, y - my, h - mz) for x, y, h in dentro_) for f in (lambda a, b, c: a * a, lambda a, b, c: a * b, lambda a, b, c: b * b, lambda a, b, c: a * c, lambda a, b, c: b * c))
+        det = sxx * syy - sxy * sxy
+        gx, gy = (sxz * syy - syz * sxy) / det, (syz * sxx - sxz * sxy) / det
+        frena = min(1.0, 0.05 / max(1e-6, math.hypot(gx, gy)))
+        for j in range((y0 + NORTE - 10) // PASO, (y1 + NORTE + 12) // PASO):
+            for i in range((x0 - 10) // PASO, (x1 + 12) // PASO):
+                x, y = i * PASO, j * PASO - NORTE
+                d = distancia(poli, x, y)
+                if d >= 8 or suelto(x, y) == 0: continue
+                casa = min(distancia(c["p"], x, y) for c in casas)
+                suelo[j][i] += (mz + (gx * (x - mx) + gy * (y - my)) * frena - suelo[j][i]) * (1 - liso((d - 0.5) / 7)) * liso((casa - 0.8) / 2.6)
+    for poli in [PLAZA] + APARCA: explana(poli)
     # Los rellanos de las casas dejaban las calles a tumbos: se rehace su perfil, mucho más suave, sin tocar el pie de las paredes.
     for ancho, _, q in vias:
         if any(130 < x < 300 and -870 < y < -600 for x, y in q): asienta(ancho, q, 90, True)
     # ---- firme cada metro ----
-    firme = [[0] * GRANDE for _ in range(NORTE)] + [f + [0] * (GRANDE - ANCHO) for f in calle]
-    for j in range(150, 345):
+    firme = [[0] * GRANDE for _ in range(NORTE)] + [f + [0] * (GRANDE - ANCHO) for f in calle[:ALTO]] + [[0] * GRANDE for _ in range(SUR - ALTO)]
+    for j in range(NORTE - 850, NORTE - 655):
         for i in range(150, 285):
             x, y = i + 0.5, j - NORTE + 0.5
             if dentro(PLAZA, x, y): firme[j][i] = 2; continue
@@ -436,21 +464,25 @@ def main():
             elif c and c[0] < 2.2 + 1.2 * math.sin(x * 0.31 + y * 0.23): firme[j][i] = 2
     for ancho, clase, q in sorted(vias, key=lambda v: v[1]):
         for a, b in zip(q, q[1:]):
-            for j in range(max(0, int(min(a[1], b[1]) + NORTE - 5)), min(NORTE + ALTO, int(max(a[1], b[1]) + NORTE + 6))):
+            for j in range(max(0, int(min(a[1], b[1]) + NORTE - 5)), min(NORTE + SUR, int(max(a[1], b[1]) + NORTE + 6))):
                 for i in range(max(0, int(min(a[0], b[0]) - 5)), min(GRANDE, int(max(a[0], b[0]) + 6))):
-                    if (j < NORTE or i >= ANCHO) and a_segmento(i + 0.5, j - NORTE + 0.5, a, b)[0] < ancho / 2: firme[j][i] = clase
+                    if (j < NORTE or j >= NORTE + ALTO or i >= ANCHO) and a_segmento(i + 0.5, j - NORTE + 0.5, a, b)[0] < ancho / 2: firme[j][i] = clase
+    for poli in APARCA:
+        for j in range(int(min(v[1] for v in poli)), int(max(v[1] for v in poli)) + 1):
+            for i in range(int(min(v[0] for v in poli)), int(max(v[0] for v in poli)) + 1):
+                if dentro(poli, i + 0.5, j + 0.5) and suelto(i, j) > 0 and not any(dentro(c["p"], i + 0.5, j + 0.5) for c in casas): firme[j + NORTE][i] = 3
     for c in hueca:
         # De la puerta a la calle, tierra pisada.
         for f in range(0, 6):
             x, y = c["puerta"][3](-f)
             for i in (-1, 0, 1):
                 a, b = int(x + i), int(y + NORTE)
-                if 0 <= a < ANCHO and 0 <= b < NORTE and firme[b][a] == 0 and not any(dentro(o["p"], a + 0.5, b - NORTE + 0.5) for o in casas): firme[b][a] = 2
+                if 0 <= a < GRANDE and 0 <= b < NORTE + SUR and suelto(a, b - NORTE) > 0 and firme[b][a] == 0 and not any(dentro(o["p"], a + 0.5, b - NORTE + 0.5) for o in casas): firme[b][a] = 2
 
     o, ocupado = [], []
     def libre(x, y, r): return all(abs(x - q[0]) > 26 or math.dist((x, y), q[:2]) > r + q[2] for q in ocupado)
     def pende(x, y): return math.hypot(pisa(x + 2, y) - pisa(x - 2, y), pisa(x, y + 2) - pisa(x, y - 2)) / 4
-    def sitio(x, y, r, casa=2.5): return en_mapa(x, y, 4) and suelto(x, y) > 4 and al_rio(x, y) > r + 0.5 and not en_via(x, y, r + 0.8) and all(distancia(c["p"], x, y) > r + casa for c in casas) and libre(x, y, r)
+    def sitio(x, y, r, casa=2.5): return en_mapa(x, y, 4) and suelto(x, y) > 4 and al_rio(x, y) > r + 0.5 and not en_via(x, y, r + 0.8) and all(distancia(c["p"], x, y) > r + casa for c in casas) and libre(x, y, r) and all(distancia(q, x, y) > r for q in APARCA)
     for x, y, r in [(s[1], s[2], 5) for s in SECTORES if s[2] < 0] + [(*c["puerta"][3](-f), 2.2) for c in hueca for f in (1, 4)]: ocupado.append((x, y, r))
     for c in casas:
         if c in hueca:
@@ -470,6 +502,54 @@ def main():
                         break
         else: o.append(f"solar {c['estilo']} {num(c['alto'])} {puntos(c['p'])}")
 
+    # ---- la nacional: gasolinera, rótulos, mesas del bar y parada ----
+    def pon(clase, x, y, w, f, giro, r=0):
+        o.append(f"mueble {clase} {num(x)} {num(y + NORTE)} {w} {f} {num(giro)}")
+        ocupado.append((x, y, r or max(w, f) / 2))
+    cx, cy, cw, cd, giro = CUBIERTA
+    ux, uy = math.cos(math.radians(giro)), math.sin(math.radians(giro))
+    bajo = lambda e, f: (cx + ux * e - uy * f, cy + uy * e + ux * f)
+    pon("marquesina", cx, cy, cw, cd, giro)
+    for e in (-5.6, 5.6):
+        pon("pilar", *bajo(e, 0), 0.55, 0.55, giro)
+        for s in (-1.9, 1.9): pon("surtidor", *bajo(e + s, 0), 0.9, 0.55, giro)
+    pon("precios", *bajo(13.5, 6.4), 1.8, 0.4, giro + 90)
+    for c in casas:
+        if "rotulo" not in c: continue
+        if c["puerta"] and c.get("abre"):
+            en = c["puerta"][3]
+            (ax, ay), (bx, by) = en(0), en(-1)
+        else:
+            def eje_(l):
+                m = ((l[0][0] + l[1][0]) / 2, (l[0][1] + l[1][1]) / 2)
+                return min(a_segmento(*m, s, t)[0] for s, t in zip(NACIONAL, NACIONAL[1:])) - math.dist(*l)
+            a, b = min(zip(c["p"], c["p"][1:] + c["p"][:1]), key=eje_)
+            l = math.dist(a, b)
+            ax, ay = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+            nx_, ny_ = (b[1] - a[1]) / l, -(b[0] - a[0]) / l
+            if dentro(c["p"], ax + nx_ * 0.5, ay + ny_ * 0.5): nx_, ny_ = -nx_, -ny_
+            bx, by = ax + nx_, ay + ny_
+        nx_, ny_ = bx - ax, by - ay
+        gira = math.degrees(math.atan2(-nx_, ny_))
+        o.append(f"mueble rotulo_{c['rotulo']} {num(ax + nx_ * 0.16)} {num(ay + ny_ * 0.16 + NORTE)} {({'tienda': 3.4, 'bar': 7, 'hostal': 6, 'pizzeria': 5.4, 'apartamentos': 6.5})[c['rotulo']]} 0.3 {num(gira)}")
+        if c["rotulo"] in ("bar", "pizzeria"):
+            for e in (-4.2, 2.4, 4.6):
+                x, y = ax + nx_ * 2.6 - ny_ * e, ay + ny_ * 2.6 + nx_ * e
+                if en_via(x, y, 0.8) or any(distancia(k["p"], x, y) < 1 for k in casas): continue
+                pon("mesa", x, y, 0.9, 0.9, gira)
+                for s in (-0.85, 0.85): pon("banco", x - ny_ * s, y + nx_ * s, 0.42, 0.42, gira)
+    # La parada del autobús, donde arranca el cruce del pueblo.
+    s = curva(vias[nacional][2], 2)
+    k = min(range(1, len(s) - 1), key=lambda k: math.dist(s[k], (1290, 752)))
+    l = math.dist(s[k - 1], s[k + 1])
+    nx_, ny_ = (s[k + 1][1] - s[k - 1][1]) / l, -(s[k + 1][0] - s[k - 1][0]) / l
+    if ny_ > 0: nx_, ny_ = -nx_, -ny_
+    pon("parada", s[k][0] + nx_ * 7, s[k][1] + ny_ * 7, 3.4, 1.5, math.degrees(math.atan2(nx_, -ny_)))
+    # Dos silos de pienso junto a las naves de Sobrecastell.
+    for nave in ((145.8, -893.3), (111.6, -945.3)):
+        p = next(c["p"] for c in casas if c["p"][0] == nave)
+        for x, y in sorted(((x, y) for x in range(100, 200) for y in range(-960, -840)), key=lambda v: abs(distancia(p, *v) - 2.6)):
+            if distancia(p, x, y) > 2 and sitio(x, y, 1.5, 0.5) and pende(x, y) < 0.3: pon("silo", x, y, 2.8, 2.8, 0, 2.2); break
     # ---- Sobrecastell por fuera: huertos con su tapia, farolas, macetas, bancos y leña ----
     def cabe(x, y, r): return all(distancia(c["p"], x, y) > r for c in casas) and libre(x, y, r) and not en_via(x, y, r)
     def pega(clase, x, y, w, f, giro, r=None):
@@ -723,45 +803,28 @@ def main():
         for _ in range(26):
             g, d = AZAR.uniform(0, 6.28), AZAR.uniform(6, 34)
             planta(c["p"][0][0] + math.cos(g) * d, c["p"][0][1] + math.sin(g) * d, AZAR.uniform(1.4, 2.4) if AZAR.random() < 0.6 else AZAR.uniform(0.45, 0.78), 3.0)
-    for _ in range(74000):
-        x, y = AZAR.uniform(4, GRANDE - 4), AZAR.uniform(-NORTE + 4, ALTO - 4)
+    for _ in range(101000):
+        x, y = AZAR.uniform(4, GRANDE - 4), AZAR.uniform(-NORTE + 4, SUR - 4)
         if suelto(x, y) < 4: continue
         c = cubierta(x, y)
         # Las cárcavas de marga del este del pueblo están peladas.
         if x > 270 and y < -230 and pende(x, y) > 0.42: continue
         if AZAR.random() < (0.6 if c == 3 else 0.07 if c == 0 else 0.03 if c == 1 else 0.01): planta(x, y, AZAR.uniform(0.9, 1.5) if AZAR.random() < 0.4 else AZAR.uniform(1.4, 2.7), 3.3 if c == 3 else 4.0)
 
-    cab = ["# Generado por tools/aren_norte.py: no editar a mano. Un kilómetro al norte del mapa del pueblo, hasta Sobrecastell.",
-           "# Relieve: MDT25, CC BY 4.0 ign.es. Casas y caminos: © colaboradores de OpenStreetMap, ODbL. Alturas, tapias, rocas y muebles, inventados."]
-    este = ["# Generado por tools/aren_norte.py: no editar a mano. El relieve y las calles del pueblo, tal cual, y al este el valle hasta la nacional.",
-            "# Pueblo: Dirección General del Catastro; MDT, CC BY 4.0 ign.es; © colaboradores de OpenStreetMap, ODbL. Al este, MDT25, CC BY 4.0 ign.es."]
-    for f in suelo[NORTE // PASO:]: este.append("cotas " + " ".join(str(max(0, round(v * 10))) for v in f))
-    for f in firme[NORTE:]:
-        corte = [0] + [i for i in range(1, GRANDE) if f[i] != f[i - 1]] + [GRANDE]
-        este.append("firme " + " ".join(f"{b - a} {f[a]}" for a, b in zip(corte, corte[1:])))
-    (DESTINO / "aren_este.inc").write_text("\n".join(este) + "\n", encoding="utf-8", newline="\n")
-    for r_ in (barranco, noguera): o.append("arroyo " + " ".join(f"{num(q[0])} {num(q[1] + NORTE)} {num(q[2])} {num(q[3])} {num(q[4])} {num(q[5] + NORTE)} {num(q[6])}" for q in r_))
-    for f in suelo[:NORTE // PASO]: cab.append("cotas " + " ".join(str(max(0, round(v * 10))) for v in f))
-    for f in firme[:NORTE]:
-        corte = [0] + [i for i in range(1, GRANDE) if f[i] != f[i - 1]] + [GRANDE]
-        cab.append("firme " + " ".join(f"{b - a} {f[a]}" for a, b in zip(corte, corte[1:])))
+    PASAJE.parent.mkdir(parents=True, exist_ok=True)
+    paso = ["cotas " + " ".join(f"{v:.2f}" for v in f) for f in suelo] + ["firme " + "".join(map(str, f)) for f in firme]
+    paso += ["arroyo " + " ".join(f"{num(q[0])} {num(q[1])} {num(q[2])} {num(q[3])} {num(q[4])} {num(q[5])} {num(q[6])}" for q in r_) for r_ in (barranco, noguera)]
+    PASAJE.write_text("\n".join(paso) + "\n", encoding="utf-8", newline="\n")
+    pinta = ["# Eje de las carreteras pintadas, en coordenadas del mapa del pueblo: ancho x y x y... Lo escribe tools/aren_norte.py. A-2614: © colaboradores de OpenStreetMap, ODbL. N-230: a ojo."]
+    pinta += [" ".join(["8.4"] + [num(v) for p in curva(vias[nacional][2], 3) for v in p])]
+    for e in osm:
+        if e.get("tags", {}).get("ref") == "A-2614":
+            q = [v for v in curva([aqui(g["lat"], g["lon"]) for g in e["geometry"]], 3) if v[1] > -NORTE - 20]
+            pinta.append(" ".join(["6"] + [num(v) for p in q for v in p]))
+    (AREN / "rayas.txt").write_text("\n".join(pinta) + "\n", encoding="utf-8", newline="\n")
+    cab = ["# Generado por tools/aren_norte.py: no editar a mano. Al norte y al este del pueblo de Arén: Sobrecastell, la ladera y la nacional.",
+           "# Casas y caminos: © colaboradores de OpenStreetMap, ODbL. Alturas, usos, tapias, rocas y muebles, inventados o a ojo."]
     (DESTINO / "aren_norte.inc").write_text("\n".join(cab + o) + "\n", encoding="utf-8", newline="\n")
-
-    esc = ["# Generado por tools/aren_norte.py: no editar a mano.", "version 1", "name Arén y Sobrecastell 32 contra 32", "clase jugable", "map Arén y Sobrecastell",
-           f"about El Arén de hoy y el kilómetro de monte que lo separa de Sobrecastell: {GRANDE} x {NORTE + ALTO} m, casi el triple que el mapa del pueblo.",
-           "about Relieve del IGN, calles y plantas verdaderas. Alturas y fachadas de Sobrecastell, puertas, interiores, tapias, rocas y la batalla, inventados;",
-           "about no representa un combate documentado. Los nombres Eras, Barranco y Camino son del juego.",
-           "feature Sobrecastell con sus casas en su sitio, y se entra en %d" % len(hueca), "feature Tres caminos: la pista de la ladera, la senda que baja del castillo y la nacional", "feature El barranco de Sobrecastell, con agua todo el año",
-           "feature El pueblo entero de Arén, igual que en su mapa", "feature F6 Sobrecastell · F7 Barranco · F8 Plaza de la Iglesia",
-           f"size {GRANDE} {NORTE + ALTO}", "side 0 Republicanos", "side 1 Nacionales", f"base 40 590 {NORTE - 900} {NORTE - 800} {NORTE + 380} {NORTE + 480}",
-           "include aren_norte.inc", "include aren_este.inc", f"desplaza {NORTE}", "include aren_real_casco.inc", "include aren_real_nuevo.inc", "include aren_bajo.inc", "desplaza 0", "include aren_sobrecastell_vehiculos.inc"]
-    esc += [f"sector {n} {x} {y + NORTE} {r}" for n, x, y, r in SECTORES]
-    esc += [f"landmark {x} {y + NORTE} {n}" for x, y, n in ((205, -770, "Sobrecastell"), (309, 277, "Plaza de la Iglesia"), (205, 203, "Plaza Mayor"), (281, 262, "Iglesia de San Martín"), (285, 60, "Castillo"), (417, 112, "San Martín (ruinas)"), (370, 396, "Colegio"), (1073, 872, "Carretera nacional N-230"))]
-    esc += [f"camera Sobrecastell 262 {NORTE - 640} 14 320 12", f"camera Barranco 330 {NORTE - 330} 12 340 8", f"camera Plaza 323 {NORTE + 282} 1.7 250 -8", f"camera General 420 {NORTE - 250} 120 340 22"]
-    esc += ["squadsize 8", "squad officer support rifle rifle rifle rifle medic assault", "squadvariant officer support rifle rifle rifle rifle engineer rifle",
-            "squadvariant officer support rifle rifle rifle rifle medic assault", "squadvariant officer support rifle rifle rifle rifle sniper rifle",
-            "fieldkits", "relevos", "pesadas", "mode conquest", "minutes 30", "force 0 32 200", "force 1 32 200"]
-    (DESTINO / "aren_sobrecastell.scenario").write_text("\n".join(esc) + "\n", encoding="utf-8", newline="\n")
     print(len(puentes), "puentes,", pretiles, "pretiles,", len(casas), "casas,", len(hueca), "abiertas,", tapias, "tapias,", rocas, "rocas,", sum(map(len, copas.values())), "árboles")
 
 

@@ -16,7 +16,8 @@ namespace Frente.Game
             if (campoMaterial != null) return campoMaterial;
             Shader shader = Resources.Load<Shader>("Grafica/Terreno");
             if (shader == null) return PuebloMaterial(10);
-            campoMaterial = new Material(shader) { name = "Pueblo campo", renderQueue = 2030 };
+            // Después de casas y árboles: así no se calcula la luz del suelo que tapan. Antes de las manchas y del agua, que lo oscurecen.
+            campoMaterial = new Material(shader) { name = "Pueblo campo", renderQueue = 2455 };
             campoMaterial.SetFloat("_Aren", arenTono);
             campoMaterial.SetFloat("_Detalle", Prefs.Quality >= 2 ? 1f : 0f);
             campoMaterial.mainTexture = Resources.Load<Texture2D>("Foto/pasto");
@@ -59,7 +60,7 @@ namespace Frente.Game
             else tone = Color.Lerp(CampoPesos[2], CampoPesos[0], Mathf.Clamp01((Mathf.PerlinNoise(x * 0.045f + 11f, y * 0.045f + 5f) - 0.3f) * 3f));
             tone = Color.Lerp(tone, CampoPesos[0], Ejido(x, y));
             // Las laderas de marga del este de Sobrecastell están peladas y surcadas: ahí la roca asoma antes.
-            float asoma = arenNorte > 0f && x > 270f && y < arenNorte - 230f ? 0.38f : 0.75f;
+            float asoma = arenNorte > 0f && x > arenOeste + 270f && y < arenNorte - 230f ? 0.38f : 0.75f;
             tone = Color.Lerp(tone, CampoPesos[1], Mathf.Clamp01((slope - asoma) * 1.7f));
             tone = PesoCauce(tone, x, y);
             // Junto a calles y paredes la hierba está pisada.
@@ -72,7 +73,7 @@ namespace Frente.Game
         private float Ejido(float x, float y)
         {
             if (arenNorte <= 0f) return 0f;
-            float d = Mathf.Sqrt((x - 206f) * (x - 206f) + (y - 270f) * (y - 270f));
+            float d = Mathf.Sqrt((x - arenOeste - 206f) * (x - arenOeste - 206f) + (y - arenNorte + 730f) * (y - arenNorte + 730f));
             if (d > 230f) return 0f;
             return Mathf.Clamp01((230f - d) / 90f) * Mathf.Clamp01(0.35f + Mathf.PerlinNoise(x * 0.035f + 4f, y * 0.035f + 8f) * 1.25f);
         }
@@ -162,11 +163,25 @@ namespace Frente.Game
                     }
                 street = soft;
             }
+            // Campo abierto sin calles ni casas: un trozo de 64 m en vez de cuatro de 32. En los mapas grandes es casi todo.
+            System.Func<int, int, bool> abierto = (x, y) =>
+            {
+                x -= x % (block * 2);
+                y -= y % (block * 2);
+                for (int k = 0; k < 4; k++)
+                {
+                    int cx = x / block + k % 2, cy = y / block + k / 2;
+                    if (cx * block >= w || cy * block >= h || busy[cy * (w / block + 1) + cx]) return false;
+                }
+                return true;
+            };
             for (int by = 0; by < h; by += block)
                 for (int bx = 0; bx < w; bx += block)
                 {
-                    int step = busy[by / block * (w / block + 1) + bx / block] ? 1 : 2;
-                    int nx = Mathf.CeilToInt(Mathf.Min(block, w - bx) / (float)step), ny = Mathf.CeilToInt(Mathf.Min(block, h - by) / (float)step);
+                    bool ancho = abierto(bx, by);
+                    if (ancho && (bx % (block * 2) != 0 || by % (block * 2) != 0)) continue;
+                    int step = busy[by / block * (w / block + 1) + bx / block] ? 1 : 2, lado = ancho ? block * 2 : block;
+                    int nx = Mathf.CeilToInt(Mathf.Min(lado, w - bx) / (float)step), ny = Mathf.CeilToInt(Mathf.Min(lado, h - by) / (float)step);
                     Lienzo p = new Lienzo();
                     for (int j = 0; j <= ny; j++)
                         for (int i = 0; i <= nx; i++)
@@ -186,7 +201,7 @@ namespace Frente.Game
                             foreach (int k in new[] { a, a + 1, c + 1, a, c + 1, c }) p.T.Add(k);
                         }
                     float error;
-                    Lienzo lejos = CampoSencillo(p, nx, ny, step == 1 ? 4 : 2, street, w, h, out error);
+                    Lienzo lejos = CampoSencillo(p, nx, ny, step == 1 || ancho ? 4 : 2, street, w, h, out error);
                     PonCampo(p, lejos, Mathf.Max(70f, error * 900f));
                 }
             if (world.Paving != null)
@@ -830,7 +845,7 @@ namespace Frente.Game
             if (SinNiveles != null && SinNiveles[Mathf.Min(level, 2)]) { t.N = 0; return; }
             if (level == SoloSombra)
             {
-                Graphics.DrawMeshInstanced(hojasMallas[kind, 1], 0, hojasInstancia, t.M, t.N, null, UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly, false, 0, null);
+                Graphics.DrawMeshInstanced(hojasMallas[kind, SombraFina ? 1 : 2], 0, hojasInstancia, t.M, t.N, null, UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly, false, 0, null);
                 t.N = 0;
                 return;
             }
@@ -857,6 +872,16 @@ namespace Frente.Game
         private const int PraderaCelda = 8;
         /// <summary>Para medir: qué cuesta la hierba y qué cada nivel de árbol.</summary>
         internal static bool SinHierba, SinPrevia;
+        /// <summary>Para medir: los árboles de media distancia dan sombra con la malla intermedia.</summary>
+        internal static bool SombraFina;
+
+        internal string CarasDeArbol()
+        {
+            string s = "";
+            for (int k = 0; k < Especies * Variantes; k += Variantes)
+                for (int n = 0; n < Niveles; n++) s += (n == 0 ? " | " : " ") + hojasMallas[k, n].GetIndexCount(0) / 3 + "+" + (troncoMallas[k, n] == null ? 0 : troncoMallas[k, n].GetIndexCount(0) / 3);
+            return s;
+        }
         internal static bool[] SinNiveles;
 
         private void DibujaPradera(Vector3 eye)

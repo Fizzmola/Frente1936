@@ -419,7 +419,7 @@ namespace Frente.Core
                 BurnFrom = c.Whole(BurnFrom);
             }
             if (c.FormatVersion >= 21) SurrenderUntil = c.Whole(SurrenderUntil);
-            if (c.FormatVersion >= 23)
+            if (c.FormatVersion >= 24)
             {
                 ThrowAt = c.Whole(ThrowAt);
                 ThrowReach = c.Real(ThrowReach);
@@ -559,7 +559,7 @@ namespace Frente.Core
                 CuriousAfter = c.Whole(CuriousAfter);
                 CoverAfter = c.Whole(CoverAfter);
             }
-            if (c.FormatVersion >= 23) GunTick = c.Whole(GunTick);
+            if (c.FormatVersion >= 24) GunTick = c.Whole(GunTick);
         }
 
         public void Reset(int tick)

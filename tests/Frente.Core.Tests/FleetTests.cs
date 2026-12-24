@@ -107,8 +107,7 @@ namespace Frente.Core.Tests
         [InlineData("aren_real_ofensiva")]
         [InlineData("aren_1936")]
         [InlineData("aren_1936_ofensiva")]
-        [InlineData("aren_sobrecastell")]
-        [InlineData("aren_berganuy")]
+        [InlineData("aren_grande")]
         public void BothSidesHaveEveryClassWithARoadToEverySector(string map)
         {
             Simulation sim = Aren(map).Start();
@@ -119,7 +118,7 @@ namespace Frente.Core.Tests
                 foreach (Sector s in w.Sectors)
                 {
                     RoadField roads = sim.RoadsFor(v.Model);
-                    int[] cost = roads.To(s.X, s.Y);
+                    RoadRoute cost = roads.To(s.X, s.Y);
                     int cell = roads.Near(w.CellAt(v.X, v.Y), cost);
                     Assert.True(cell >= 0, v.Model.Key + " " + v.Id + " no llega a " + s.Name);
                     int hops = 0;
@@ -168,8 +167,7 @@ namespace Frente.Core.Tests
         [Theory]
         [InlineData("aren_real", 1)]
         [InlineData("aren_1936", 2)]
-        [InlineData("aren_sobrecastell", 3)]
-        [InlineData("aren_berganuy", 3)]
+        [InlineData("aren_grande", 3)]
         [InlineData("aren_real_ofensiva", 2)]
         public void BotsOfBothSidesDriveThemAndDoNotGetStuck(string map, int seed)
         {

@@ -4,7 +4,7 @@ Shader "Frente1936/Mancha"
     Properties { _Ruido ("Ruido", 2D) = "gray" {} }
     SubShader
     {
-        Tags { "Queue"="Geometry+60" "RenderType"="Transparent" "IgnoreProjector"="True" }
+        Tags { "Queue"="AlphaTest+10" "RenderType"="Transparent" "IgnoreProjector"="True" }
         Pass
         {
             Blend DstColor Zero

@@ -22,8 +22,11 @@ namespace Frente.Core
         public const double RideGain = 130.0;
         /// <summary>En algo de dos ruedas se sube y se baja en un momento: compensa antes.</summary>
         public const double SmallRideGain = 90.0;
+        /// <summary>Metros por segundo que avanza de media quien va a pie a un objetivo, para comparar con el viaje en coche.</summary>
+        private const double OnFoot = 3.2;
         private const int BoardTicks = 22 * TicksPerSecond;
-        private const int TripTicks = 240 * TicksPerSecond;
+        /// <summary>Lo que se espera a que un viaje acabe: cuatro minutos y, en un mapa con pueblos lejanos, lo que se tarde en llegar.</summary>
+        private int TripTicks { get { return (int)Math.Max(240.0, (World.Width - 1400.0) / 4.0) * TicksPerSecond; } }
         /// <summary>Abandonado este tiempo, sin nadie a menos de 45 m, vuelve a su aparcamiento.</summary>
         public const int RecallTicks = 75 * TicksPerSecond;
 
@@ -51,7 +54,7 @@ namespace Frente.Core
                 bool used = false;
                 foreach (Vehicle v in World.Vehicles) used |= FreeTrips(v) && (v.Model == model || i == 2 && v.Model == VehicleModel.Bicycle);
                 if (!used) continue;
-                work[i] = new Thread(() => { foreach (Sector s in World.Sectors) RoadsFor(model).To(s.X, s.Y); });
+                work[i] = new Thread(() => { foreach (Sector s in World.Sectors) RoadsFor(model).To(s.X, s.Y); RoadsFor(model).Tidy(); });
                 work[i].Start();
             }
             foreach (Thread t in work) if (t != null) t.Join();
@@ -78,7 +81,7 @@ namespace Frente.Core
         }
 
         /// <summary>Coste por carretera desde cada casilla hasta el sector que le toca a esa escuadra.</summary>
-        private int[] RouteOf(Vehicle v, Squad q)
+        private RoadRoute RouteOf(Vehicle v, Squad q)
         {
             Sector s = World.Sectors[q.SectorIndex];
             return RoadsFor(v.Model).To(s.X, s.Y);
@@ -183,7 +186,13 @@ namespace Frente.Core
             }
             if (driver == null) return;
             Squad q = SquadOf(driver);
-            if (RoadsFor(v.Model).Near(World.CellAt(v.X, v.Y), RouteOf(v, q)) < 0) return;
+            RoadRoute route = RouteOf(v, q);
+            int from = RoadsFor(v.Model).Near(World.CellAt(v.X, v.Y), route);
+            if (from < 0) return;
+            // Si por carretera se da un rodeo tan largo que a pie se llega antes, se va a pie.
+            double goalX, goalY;
+            GoalOf(World, q, out goalX, out goalY);
+            if (route[from] / 5.0 / (v.Model.MaxSpeed * 0.65) + 15.0 > Distance(v.X, v.Y, goalX, goalY) * 1.3 / OnFoot) return;
             int seat = 0;
             v.Booked[seat++] = driver.Id;
             // Los más cercanos de su escuadra ocupan el resto.
@@ -424,7 +433,7 @@ namespace Frente.Core
             // Cada uno se queda a una distancia: si no, se amontonan todos en el mismo punto.
             double shy = (v.Model.Small ? 38.0 : 58.0) + v.Id % 5 * 5.0;
             RoadField roads = RoadsFor(v.Model);
-            int[] cost = RouteOf(v, q);
+            RoadRoute cost = RouteOf(v, q);
             int cell = roads.Near(World.CellAt(v.X, v.Y), cost);
             if (left < shy || cell < 0 || cost[cell] == 0)
             {
@@ -434,7 +443,7 @@ namespace Frente.Core
             Follow(v, driver, roads, cost, cell, left - shy);
         }
 
-        private void Follow(Vehicle v, Soldier driver, RoadField roads, int[] cost, int cell, double remaining)
+        private void Follow(Vehicle v, Soldier driver, RoadField roads, RoadRoute cost, int cell, double remaining)
         {
             VehicleModel m = v.Model;
             double speed = Math.Abs(v.Speed);

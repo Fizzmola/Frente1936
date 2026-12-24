@@ -34,6 +34,11 @@ namespace Frente.Core
         private double approachAngle;
         private double approachDistance = 82.0;
         private int failedApproach;
+        /// <summary>Sectores a los que se va de expedición: no tienen ningún otro a menos de RemoteDistance.</summary>
+        private readonly bool[] remote;
+        /// <summary>Hay pueblos lejanos y gente bastante para tener siempre una escuadra dedicada a ellos.</summary>
+        private readonly bool expeditions;
+        public const double RemoteDistance = 800.0;
         /// <summary>Le toca atacar por reglamento: no le basta con conservar lo que tiene.</summary>
         private bool attacker;
 
@@ -51,6 +56,17 @@ namespace Frente.Core
             Squads = squads;
             foreach (Squad q in squads) q.Allies = squads;
             failures = new int[world.Sectors.Length];
+            remote = new bool[world.Sectors.Length];
+            for (int i = 0; i < remote.Length && remote.Length > 1; i++)
+            {
+                remote[i] = true;
+                for (int k = 0; k < remote.Length; k++)
+                {
+                    double dx = world.Sectors[i].X - world.Sectors[k].X, dy = world.Sectors[i].Y - world.Sectors[k].Y;
+                    if (k != i && dx * dx + dy * dy < RemoteDistance * RemoteDistance) remote[i] = false;
+                }
+            }
+            expeditions = squads.Length > 2 && Array.IndexOf(remote, true) >= 0 && Array.IndexOf(remote, false) >= 0;
             contactX = new double[population];
             contactY = new double[population];
             contactTick = new int[population];
@@ -77,6 +93,9 @@ namespace Frente.Core
             pressing = c.Flag(pressing);
             planTick = c.Whole(planTick);
             planOwned = c.Whole(planOwned);
+            if (c.FormatVersion < 23) return;
+            expeditionTicks = c.Whole(expeditionTicks);
+            keptSince = c.Whole(keptSince);
         }
 
         public void Plan(int tick)
@@ -116,10 +135,69 @@ namespace Frente.Core
             planTick = tick;
         }
 
+        /// <summary>De expedición en un pueblo lejano: no se la llama para el asalto de otro sitio, que tardaría media batalla en volver.</summary>
+        private bool Away(Squad q) { return q.SectorIndex >= 0 && remote[q.SectorIndex]; }
+
+        /// <summary>
+        /// Una escuadra por bando se ocupa de los pueblos lejanos. Empieza por el que tiene más a mano que el enemigo, así
+        /// los dos bandos no salen siempre hacia el mismo; después va al que no sea suyo y le pille más cerca, y cuando los
+        /// tiene todos se queda en el último. Las demás pelean donde están las otras banderas.
+        /// </summary>
+        private void Expedition(int tick)
+        {
+            Squad gone = null;
+            foreach (Squad q in Squads)
+                if (!q.Heavy && Away(q) && tick >= q.PlayerUntil && (gone == null || q.AliveCount > gone.AliveCount)) gone = q;
+            if (gone != null && world.Sectors[gone.SectorIndex].Owner != Side && (gone.Regrouping || tick - gone.OrderTick < expeditionTicks)) return;
+            // El pueblo recién tomado se guarda un rato antes de salir hacia el siguiente.
+            if (gone == null || world.Sectors[gone.SectorIndex].Owner != Side) keptSince = -1;
+            else if (keptSince < 0) keptSince = tick;
+            if (keptSince >= 0 && tick - keptSince < KeepTicks) return;
+            Squad chosen = null;
+            int target = -1;
+            double best = 1e18;
+            foreach (Squad q in Squads)
+            {
+                if (gone != null ? q != gone : q.Heavy || tick < q.PlayerUntil || q.AliveCount == 0) continue;
+                for (int i = 0; i < remote.Length; i++)
+                {
+                    if (!remote[i] || !world.Sectors[i].Active || world.Sectors[i].Owner == Side) continue;
+                    double dx = world.Sectors[i].X - q.CenterX, dy = world.Sectors[i].Y - q.CenterY;
+                    double d = Math.Sqrt(dx * dx + dy * dy);
+                    // Al salir de la base cuenta la ventaja sobre el enemigo.
+                    if (gone == null) d = 1e4 + FromBase(Side, i) - FromBase(1 - Side, i) + 0.01 * d;
+                    // Lo que ya se ha intentado sin éxito se deja para después.
+                    if (i == q.SectorIndex) d += 1e5;
+                    if (d >= best) continue;
+                    best = d;
+                    chosen = q;
+                    target = i;
+                }
+            }
+            if (chosen == null || target == chosen.SectorIndex) return;
+            chosen.Garrison = false;
+            chosen.Committed = false;
+            chosen.Coordinated = false;
+            double wayX = world.Sectors[target].X - chosen.CenterX, wayY = world.Sectors[target].Y - chosen.CenterY;
+            // Tiempo de llegar andando sin prisa y de pelear allí antes de darlo por perdido.
+            expeditionTicks = 6000 + (int)(Math.Sqrt(wayX * wayX + wayY * wayY) / 1.5 * Simulation.TicksPerSecond);
+            chosen.Order(world, target, tick, ThreatX(target), ThreatY(target));
+        }
+
+        private int expeditionTicks, keptSince = -1;
+        private const int KeepTicks = 240 * Simulation.TicksPerSecond;
+
+        private double FromBase(int side, int sector)
+        {
+            double dx = world.Sectors[sector].X - world.BaseX[side], dy = world.Sectors[sector].Y - (world.Top(side) + world.Bottom(side)) / 2.0;
+            return Math.Sqrt(dx * dx + dy * dy);
+        }
+
         /// <summary>Reparte las escuadras que no participan en un asalto general.</summary>
         private void Distribute(int tick)
         {
             bool assault = gathering || assaulting;
+            if (expeditions) Expedition(tick);
             int[] assigned = new int[world.Sectors.Length];
             bool[] placed = new bool[Squads.Length];
             Squad support = null;
@@ -127,7 +205,7 @@ namespace Frente.Core
             {
                 Squad q = Squads[k];
                 // Las que siguen órdenes del jugador no entran en el reparto.
-                placed[k] = tick < q.PlayerUntil || (assault && !q.Garrison);
+                placed[k] = tick < q.PlayerUntil || (expeditions ? Away(q) || assault && !q.Garrison : assault && !q.Garrison && !Away(q));
                 // Las armas pesadas no van por su cuenta: apoyan a otra escuadra, y eso se decide al final.
                 if (q.Heavy && !placed[k] && Squads.Length > 1)
                 {
@@ -136,7 +214,7 @@ namespace Frente.Core
                 }
                 if (placed[k]) continue;
                 bool attacking = q.SectorIndex >= 0 && world.Sectors[q.SectorIndex].Owner != Side;
-                if (attacking && !q.Regrouping && (q.LossesSinceOrder >= q.Members.Length || tick - q.OrderTick > 1600))
+                if (attacking && !(assault && Away(q)) && !q.Regrouping && (q.LossesSinceOrder >= q.Members.Length || tick - q.OrderTick > 1600))
                 {
                     // El plan no funciona: descarta ese sector un tiempo y cambia de flanco.
                     q.AvoidSector = q.SectorIndex;
@@ -166,7 +244,9 @@ namespace Frente.Core
                         // Cada bando recorre los sectores desde su propia izquierda: sin ventaja por el orden.
                         int i = Side == 0 ? n : world.Sectors.Length - 1 - n;
                         // Durante un asalto, la guarnición no sale de lo propio.
-                        if (assault && world.Sectors[i].Owner != Side) continue;
+                        if (assault && world.Sectors[i].Owner != Side && !(Away(Squads[k]) && i == Squads[k].SectorIndex)) continue;
+                        // A un pueblo lejano va una escuadra; el grueso se queda donde está el combate.
+                        if (remote[i] && (expeditions || !assault && assigned[i] > 0)) continue;
                         double score = values[k * world.Sectors.Length + i] - assigned[i] * 0.4;
                         if (score > bestScore)
                         {
@@ -196,7 +276,7 @@ namespace Frente.Core
             double best = 1e18;
             foreach (Squad other in Squads)
             {
-                if (other == q || other.AliveCount == 0 || other.SectorIndex < 0 || !world.Sectors[other.SectorIndex].Active) continue;
+                if (other == q || other.AliveCount == 0 || other.SectorIndex < 0 || !world.Sectors[other.SectorIndex].Active || expeditions && remote[other.SectorIndex]) continue;
                 Sector s = world.Sectors[other.SectorIndex];
                 double dx = s.X - q.CenterX, dy = s.Y - q.CenterY;
                 double cost = Math.Sqrt(dx * dx + dy * dy) + (s.Owner == Side && KnownNear(s.X, s.Y, 60.0) == 0 ? 120.0 : 0.0)
@@ -220,7 +300,7 @@ namespace Frente.Core
             for (int n = 0; n < world.Sectors.Length; n++)
             {
                 int i = Side == 0 ? n : world.Sectors.Length - 1 - n;
-                if (world.Sectors[i].Owner == Side || !world.Sectors[i].Active) continue;
+                if (world.Sectors[i].Owner == Side || !world.Sectors[i].Active || expeditions && remote[i]) continue;
                 double cost = KnownNear(world.Sectors[i].X, world.Sectors[i].Y, 60.0) + failures[i] * 2.0;
                 foreach (Squad q in Squads)
                 {
@@ -357,7 +437,7 @@ namespace Frente.Core
                 int k = 0;
                 foreach (Squad q in Squads)
                 {
-                    if (tick < q.PlayerUntil) continue;
+                    if (tick < q.PlayerUntil || Away(q)) continue;
                     q.Committed = false;
                     q.Coordinated = !q.Garrison;
                     if (q.Garrison) continue;
@@ -408,16 +488,16 @@ namespace Frente.Core
             }
         }
 
-        private static bool InForce(Squad q, int tick)
+        private bool InForce(Squad q, int tick)
         {
-            return !q.Garrison && tick >= q.PlayerUntil;
+            return !q.Garrison && tick >= q.PlayerUntil && !Away(q);
         }
 
         private void Release(int tick, bool assault)
         {
             foreach (Squad q in Squads)
             {
-                if (tick < q.PlayerUntil) continue;
+                if (tick < q.PlayerUntil || Away(q)) continue;
                 q.Coordinated = false;
                 if (!assault) q.Garrison = false;
                 if (q.Garrison) continue;

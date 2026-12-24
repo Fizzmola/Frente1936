@@ -25,6 +25,10 @@ namespace Frente.Game
         /// <summary>Solo para comparar imágenes: con false se dibuja también lo tapado.</summary>
         public static bool Tapar = true;
         public static int Tapadas;
+        /// <summary>Para medir: que las casas con puerta y los soportales también tapen.</summary>
+        internal static bool TapaCasas = true;
+
+        internal void RehazVista() { horizonte.Limpia(); PonMuros(session.Sim.World); if (valle != null) MontesQueTapan(session.Sim.World); }
 
         private readonly List<Pieza> piezas = new List<Pieza>();
         private readonly Horizonte horizonte = new Horizonte();
@@ -42,21 +46,35 @@ namespace Frente.Game
             conLejos.Clear();
             horizonte.Limpia();
             tapando = false;
-            foreach (Planta p in world.Plantas)
-            {
-                // Solo casas macizas: por una puerta, un arco o un pasadizo se ve el otro lado.
-                if (p.Kind != "solar" || p.DoorEdge >= 0 || p.Arcade || p.Style == "campanario" || p.Style == "corral") continue;
-                float low = float.MaxValue;
-                for (int i = 0; i < p.Sides; i++) low = Mathf.Min(low, Cota(world, p.Points[i * 2], p.Points[i * 2 + 1]));
-                for (int i = 0; i < p.Sides; i++)
-                {
-                    int j = (i + 1) % p.Sides;
-                    horizonte.Pon(obra.P(p.Points[i * 2], p.Points[i * 2 + 1], 0f), obra.P(p.Points[j * 2], p.Points[j * 2 + 1], 0f), low + (float)p.Eaves);
-                }
-            }
+            PonMuros(world);
             if (valle != null) MontesQueTapan(world);
             Vector3 rayo = sun.transform.forward;
             haciaSombra = new Vector3(rayo.x, 0f, rayo.z) / Mathf.Max(0.2f, -rayo.y);
+        }
+
+        /// <summary>Los paños de casa que no dejan ver lo que hay detrás.</summary>
+        private void PonMuros(World world)
+        {
+            foreach (Planta p in world.Plantas)
+            {
+                // Bajo un pasadizo se ve el otro lado.
+                if (p.Kind == "pasadizo" || p.Style == "campanario" || p.Style == "corral") continue;
+                float low = float.MaxValue;
+                for (int i = 0; i < p.Sides; i++) low = Mathf.Min(low, Cota(world, p.Points[i * 2], p.Points[i * 2 + 1]));
+                // De un soportal tapa lo que hay detrás de los arcos.
+                double[] ring = p.Arcade ? p.BehindArcade() : p.Points;
+                for (int i = 0; i < ring.Length / 2; i++)
+                {
+                    int j = (i + 1) % (ring.Length / 2);
+                    Vector3 a = obra.P(ring[i * 2], ring[i * 2 + 1], 0f), b = obra.P(ring[j * 2], ring[j * 2 + 1], 0f);
+                    if (!TapaCasas && p.DoorEdge >= 0) continue;
+                    if (!p.Hollow || i != p.DoorEdge) { horizonte.Pon(a, b, low + (float)p.Eaves); continue; }
+                    // Una casa en la que se entra tapa como las demás salvo por el hueco de la puerta: sus ventanas no dejan ver.
+                    float length = (b - a).magnitude, half = (float)Planta.DoorWidth / 2f + 0.25f, from = (float)p.DoorOffset - half, to = (float)p.DoorOffset + half;
+                    if (from > 0.3f) horizonte.Pon(a, Vector3.Lerp(a, b, from / length), low + (float)p.Eaves);
+                    if (to < length - 0.3f) horizonte.Pon(Vector3.Lerp(a, b, to / length), b, low + (float)p.Eaves);
+                }
+            }
         }
 
         /// <summary>Terreno cada 8 m para el horizonte: detrás de una loma tampoco se dibuja nada.</summary>

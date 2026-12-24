@@ -1,4 +1,5 @@
-"""Retoques del relieve de Arén que no salen del MDT: la escalinata de la iglesia y el suelo de los soportales del fondo de su plaza.
+"""Retoques del relieve de Arén que no salen del MDT: la escalinata de la iglesia, el suelo de los soportales del fondo de su plaza y
+la terraza de la fuente vieja y el lavadero, a la salida de poniente (aren_fuente.inc).
 
 Trabaja sobre las filas de cotas en decímetros cada 2 m. Lo usa escenario_aren_real.py al escribir el relieve; suelto,
 retoca una sola vez el .inc ya generado, sin necesitar numpy:  python tools/retoques_aren.py
@@ -13,6 +14,14 @@ RELLANO, PIE, DESNIVEL = 2.3, 4.9, 7
 # Soportales de la Plaza de la Iglesia: los dos extremos de su fachada, con el interior a la izquierda.
 FRENTES = [((320.6, 264.6), (312.2, 261.4)), ((331.3, 268.8), (325.2, 266.4))]
 HONDO = 4.6
+# Terraza de la fuente vieja: x0, y0, x1, y1 y cota en decímetros, la del final de la calle.
+TERRAZA = (14, 192, 28, 200, 729)
+
+
+def terraza(filas):
+    """La ladera, allanada donde va el lavadero. Filas nuevas."""
+    x0, y0, x1, y1, cota = TERRAZA
+    return [[cota if x0 <= i * PASO <= x1 and y0 <= j * PASO <= y1 else v for i, v in enumerate(f)] for j, f in enumerate(filas)]
 
 
 def _lado(a, b, x, y):
@@ -52,7 +61,7 @@ def retoca(filas):
                 if 0 < dentro < HONDO and -0.5 < largo < l + 0.5:
                     t = min(1, max(0, largo / l))
                     nuevas[j][i] = round(_cota(filas, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)) + (1 if dentro > 2.4 else 0)
-    return nuevas
+    return terraza(nuevas)
 
 
 def _contiene(p, x, y):
@@ -106,3 +115,5 @@ if __name__ == "__main__":
     print("cotas cambiadas:", sum(a != b for f, h in zip(antes, despues) for a, b in zip(f, h)))
     for y in range(256, 288, 2):
         print(y, *despues[y // 2][143:168])
+# Además, a mano en aren_real_casco.inc: fuera los nueve árboles y matas inventados que caían encima de la fuente vieja y del
+# lavadero (27 197, 23 193, 23 197, 19 201, 19 191, 23 189 y las matas 15.93 195.98, 22.22 197.91 y 18.08 195.97).
