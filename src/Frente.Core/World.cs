@@ -156,12 +156,19 @@ namespace Frente.Core
             if (string.IsNullOrEmpty(Name)) return "?";
             string upper = Name.ToUpperInvariant();
             if (upper.Length <= 2) return upper;
+            string tag = upper.Substring(0, 1);
             foreach (Sector other in all)
             {
                 if (other == this || string.IsNullOrEmpty(other.Name)) continue;
-                if (other.Name.ToUpperInvariant()[0] == upper[0]) return upper.Substring(0, 2);
+                string name = other.Name.ToUpperInvariant();
+                if (name[0] != upper[0]) continue;
+                if (tag.Length == 1) tag = upper.Substring(0, 2);
+                // Carretera y Castillo empiezan igual: inicial y la primera letra que los separa (CR y CS).
+                if (name.Length < 2 || name[1] != upper[1]) continue;
+                for (int i = 2; i < upper.Length && i < name.Length; i++)
+                    if (name[i] != upper[i]) return "" + upper[0] + upper[i];
             }
-            return upper.Substring(0, 1);
+            return tag;
         }
 
         public readonly string Name;

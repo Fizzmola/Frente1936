@@ -61,6 +61,12 @@ namespace Frente.Core
         public const int WireCut = 32;
         /// <summary>A, el jefe que toca el silbato: su bando (B) sale a la carga.</summary>
         public const int Whistle = 33;
+        /// <summary>Un tiro de A rebota en la chapa del vehículo B; o B queda destruido por obra de A.</summary>
+        public const int ArmorHit = 34;
+        public const int ArmorDestroyed = 35;
+        /// <summary>Un puesto de reaparición del bando B, montado o deshecho por A.</summary>
+        public const int RallyBuilt = 36;
+        public const int RallyLost = 37;
 
         public readonly int Tick;
         public readonly int Type;
@@ -88,6 +94,10 @@ namespace Frente.Core
         public int Strikes;
         public int WiresCut;
         public int Charges;
+        public int ArmorLost;
+        public int RalliesBuilt;
+        public int RalliesLost;
+        public int RallySpawns;
         /// <summary>Aciertos a través de la madera de una barricada.</summary>
         public int WoodHits;
         public int Deaths;
@@ -441,6 +451,8 @@ namespace Frente.Core
             s.Intent.Lean = wanted.Lean;
             s.Intent.HoldBreath = wanted.HoldBreath;
             s.Intent.Melee = s.Intent.Melee || wanted.Melee;
+            s.Intent.Rally = s.Intent.Rally || wanted.Rally;
+            s.Intent.SwitchSeat = s.Intent.SwitchSeat || wanted.SwitchSeat;
             s.Intent.Drive = wanted.Drive;
             s.Intent.Turn = wanted.Turn;
             s.Intent.HasAimSlope = wanted.HasAimSlope;
@@ -572,6 +584,7 @@ namespace Frente.Core
             if (c.FormatVersion >= 20) SyncFires(c);
             if (c.FormatVersion >= 23) SyncClose(c);
             else if (!c.Writing()) foreach (Wire w in World.Wires) World.CutWire(w, false);
+            if (c.FormatVersion >= 24) SyncModern(c);
         }
 
         // ---- avance --------------------------------------------------------
@@ -611,13 +624,15 @@ namespace Frente.Core
             }
             foreach (Soldier s in Soldiers)
             {
-                if (s.Alive && s.ControllerId == Soldier.AiController && (Tick + s.Phase) % DecisionTicks == 0 && !InTransport(s)) Think(s);
+                if (s.Alive && s.ControllerId == Soldier.AiController && (Tick + s.Phase) % DecisionTicks == 0 && !InTransport(s) && !Crewing(s)) Think(s);
             }
             if (World.Vehicles.Length > 0)
             {
                 if (Tick % 20 == 0) PlanTransports();
                 UpdateTransports();
+                UpdateArmor();
             }
+            UpdateRallies();
             // El orden se alterna para que nadie actúe siempre primero.
             for (int i = 0; i < Soldiers.Length; i++)
             {
@@ -822,8 +837,15 @@ namespace Frente.Core
                 s.Prone = false;
                 s.Lean = 0.0;
                 intent.Melee = false;
+                if (intent.SwitchSeat) ChangeSeat(s);
+                intent.SwitchSeat = false;
+                intent.Rally = false;
+                if (Gunning(s)) FireTurret(s, World.Vehicles[s.Riding]);
                 return;
             }
+            if (intent.Rally) BuildRally(s);
+            intent.Rally = false;
+            intent.SwitchSeat = false;
             if (intent.Melee)
             {
                 intent.Melee = false;
@@ -926,7 +948,9 @@ namespace Frente.Core
                 }
             }
             Soldier patient = !still ? null : intent.Revive ? RevivalPatient(s) : intent.Bandage ? Patient(s) : null;
-            int site = patient == null && intent.Rebuild && still ? RebuildSite(s) : -1;
+            Vehicle broken = patient == null && intent.Rebuild && still ? ArmorToRepair(s) : null;
+            if (broken != null) broken.Health = Math.Min(Vehicle.FullHealth, broken.Health + ArmorRepair);
+            int site = patient == null && broken == null && intent.Rebuild && still ? RebuildSite(s) : -1;
             if (site != s.RebuildTarget) s.RebuildProgress = 0;
             s.RebuildTarget = site;
             if (site >= 0)
@@ -1098,7 +1122,7 @@ namespace Frente.Core
                     double dx = t.X - g.X;
                     double dy = t.Y - g.Y;
                     double d = Math.Sqrt(dx * dx + dy * dy);
-                    if (d > g.ScareRadius || !World.LineOfSight(g.X, g.Y, t.X, t.Y)) continue;
+                    if (d > g.ScareRadius || ArmorOf(t) != null || !World.LineOfSight(g.X, g.Y, t.X, t.Y)) continue;
                     t.Suppression = Math.Min(1.0, t.Suppression + 0.6);
                     Shock(t, g, d);
                     double damage = g.Damage(d);
@@ -1140,6 +1164,8 @@ namespace Frente.Core
             }
             DamageBreakables(g);
             BlastWires(g);
+            BlastArmor(g);
+            BlastRallies(g);
         }
 
         /// <summary>
@@ -1288,7 +1314,7 @@ namespace Frente.Core
             double nearest = Vehicle.EnterReach;
             foreach (Vehicle v in World.Vehicles)
             {
-                if (v.Side != s.Side || Math.Abs(v.Speed) > 1.5 || v.FreeSeats() == 0) continue;
+                if (v.Side != s.Side || v.Wrecked || Math.Abs(v.Speed) > 1.5 || v.FreeSeats() == 0) continue;
                 double d = v.DistanceTo(s.X, s.Y);
                 if (d <= nearest)
                 {
@@ -1305,7 +1331,7 @@ namespace Frente.Core
             if (v == null) return;
             // Al volante si está libre; si no, a la caja.
             int seat = -1;
-            for (int i = 0; i < Vehicle.SeatCount && seat < 0; i++)
+            for (int i = 0; i < v.Places && seat < 0; i++)
             {
                 if (v.Seats[i] < 0) seat = i;
             }
@@ -1394,6 +1420,7 @@ namespace Frente.Core
                 throttle = Math.Max(-1.0, Math.Min(1.0, intent.Drive));
                 turn = Math.Max(-1.0, Math.Min(1.0, intent.Turn));
             }
+            if (v.Wrecked) throttle = 0.0;
             double dt = 1.0 / TicksPerSecond;
             double steer = turn * Vehicle.MaxSteer;
             double change = Vehicle.SteerRate * dt;
@@ -1532,9 +1559,10 @@ namespace Frente.Core
                 bool wood = false;
                 double victimX = 0.0, victimY = 0.0;
                 double nearest = maxRange;
+                Vehicle plate = Shielded(shooter, ux, uy, ref nearest);
                 foreach (Soldier t in Soldiers)
                 {
-                    if (t.Side == shooter.Side || !t.Alive) continue;
+                    if (t.Side == shooter.Side || !t.Alive || ArmorOf(t) != null) continue;
                     double dx = t.X - eyeX;
                     double dy = t.Y - eyeY;
                     double along = dx * ux + dy * uy;
@@ -1568,10 +1596,16 @@ namespace Frente.Core
                 if (pellet == 0)
                 {
                     perception.Hear(shooter, Soldiers, Tick);
-                    double reach = victim != null ? nearest : GroundReach(shooter, World.Reach(eyeX, eyeY, ux, uy, scoped ? maxRange : 90.0), ux, uy);
+                    double reach = victim != null || plate != null ? nearest : GroundReach(shooter, World.Reach(eyeX, eyeY, ux, uy, scoped ? maxRange : 90.0), ux, uy);
                     Events.Add(new GameEvent(Tick, GameEvent.Shot, shooter.Id, -1, eyeX + ux * reach, eyeY + uy * reach));
                 }
-                if (victim == null) continue;
+                if (victim == null)
+                {
+                    if (plate == null) continue;
+                    Events.Add(new GameEvent(Tick, GameEvent.ArmorHit, shooter.Id, plate.Id, eyeX + ux * nearest, eyeY + uy * nearest));
+                    if (weapon.Pierces && plate.Side != shooter.Side) Batter(plate, ArmorScratch, shooter.Id);
+                    continue;
+                }
                 if (World.CoverAgainst(victimX, victimY, eyeX, eyeY) > 0)
                 {
                     double block = 0.3;

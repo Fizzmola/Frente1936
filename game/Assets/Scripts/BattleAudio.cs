@@ -685,6 +685,23 @@ namespace Frente.Game
                 if (e.B >= 0) Soon(woodHit, e, me, 0.12f, 0.8f);
                 return;
             }
+            if (e.Type == GameEvent.ArmorHit)
+            {
+                At(metal != null ? metal[e.Tick % metal.Length] : iron, session.ToWorld(e.X, e.Y) + Vector3.up * 1.4f, 0.8f, Bus.Weapons, 2);
+                return;
+            }
+            if (e.Type == GameEvent.ArmorDestroyed)
+            {
+                Vector3 wreck = session.ToWorld(e.X, e.Y) + Vector3.up;
+                At(shellBlast, wreck, 1f, Bus.Weapons, 4);
+                return;
+            }
+            if (e.Type == GameEvent.RallyBuilt || e.Type == GameEvent.RallyLost)
+            {
+                Soon(woodDrag, e, me, 0f, 0.7f);
+                Soon(woodHit, e, me, 0.35f, 0.7f);
+                return;
+            }
             if (e.Type == GameEvent.WireCut)
             {
                 for (int i = 0; i < 3; i++) Soon(metal != null ? metal[i] : iron, e, me, 0.12f * i, 0.6f);

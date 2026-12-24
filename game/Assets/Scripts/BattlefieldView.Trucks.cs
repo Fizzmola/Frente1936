@@ -19,6 +19,7 @@ namespace Frente.Game
             public float PrevYaw, CurYaw;
             public int Tick = -1;
             public float Roll;
+            public bool Settled;
             /// <summary>Pose mostrada, ya interpolada entre dos pasos de la simulación.</summary>
             public Vector3 Pos;
             public float Yaw;
@@ -60,8 +61,9 @@ namespace Frente.Game
 
         private void BuildTrucks(World world)
         {
+            armors.Clear();
             trucks = new TruckFigure[world.Vehicles.Length];
-            for (int i = 0; i < trucks.Length; i++) trucks[i] = BuildTruck(world.Vehicles[i]);
+            for (int i = 0; i < trucks.Length; i++) trucks[i] = world.Vehicles[i].Armored ? BuildArmored(world.Vehicles[i]) : BuildTruck(world.Vehicles[i]);
         }
 
         private Transform TruckBox(Transform parent, float x, float y, float z, float sx, float sy, float sz, Material m)
@@ -89,7 +91,7 @@ namespace Frente.Game
             vintageChecked = true;
             vintageBody = LoadPropMesh("Vega/VegaVintageBody");
             vintageTailgate = LoadPropMesh("Vega/VegaVintageTailgate");
-            vintageBodyMaterial = ImportedSurface("Camioneta Grab3D, oliva provisional", "Vega/VegaVintageBody", Color.white);
+            vintageBodyMaterial = ImportedSurface("Camioneta Grab3D, oliva provisional", "Vega/VegaVintageBody", new Color(0.74f, 0.6f, 0.55f));
             vintageTailgateMaterial = ImportedSurface("Portón de madera Grab3D", "Vega/VegaVintageTailgate", Color.white);
             return vintageBody != null && vintageTailgate != null && vintageBodyMaterial != null && vintageTailgateMaterial != null;
         }
@@ -242,7 +244,9 @@ namespace Frente.Game
                 t.Pos = Vector3.Lerp(t.Prev, t.Cur, session.Blend);
                 t.Yaw = Mathf.LerpAngle(t.PrevYaw, t.CurYaw, session.Blend);
                 t.Root.position = t.Pos;
-                t.Root.rotation = Quaternion.Euler(0f, t.Yaw, 0f);
+                t.Root.rotation = Quaternion.Slerp(t.Root.rotation, OnSlope(t.Pos, t.Yaw), t.Settled ? 1f - Mathf.Exp(-9f * dt) : 1f);
+                t.Settled = true;
+                if (v.Armored) UpdateArmored(v, t, dt);
                 // Ruedas: giro según la velocidad (adelante = rodar hacia delante) y volante.
                 t.Roll += (float)v.Speed * dt / WheelRadius * Mathf.Rad2Deg;
                 t.Roll = t.Roll % 360f;
@@ -276,6 +280,14 @@ namespace Frente.Game
             float yaw;
             if (!RiderPose(soldierId, out seatAt, out yaw)) return false;
             Soldier s = session.Sim.Soldiers[soldierId];
+            if (session.Sim.World.Vehicles[s.Riding].Armored)
+            {
+                // El conductor mira por encima del morro; el tirador, junto a su arma, asomado a la torreta.
+                TruckFigure t = trucks[s.Riding];
+                Quaternion look = Quaternion.LookRotation(new Vector3((float)s.LookX, 0f, -(float)s.LookY));
+                eye = s.Seat == Simulation.ArmorGunner ? t.Root.TransformPoint(new Vector3(0f, 2.98f, -0.55f)) - look * new Vector3(0f, 0f, 0.35f) : t.Root.TransformPoint(new Vector3(s.Seat == 0 ? -0.35f : 0.35f, 1.98f, 1.02f));
+                return true;
+            }
             eye = RiderEye(trucks[s.Riding], s.Seat, seatAt, yaw);
             return true;
         }

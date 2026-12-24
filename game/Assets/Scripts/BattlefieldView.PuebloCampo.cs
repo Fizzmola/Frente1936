@@ -104,12 +104,15 @@ namespace Frente.Game
         {
             int w = (int)world.Width, h = (int)world.Height;
             float[] levels = new float[(w + 1) * (h + 1)], street = new float[levels.Length];
-            for (int y = 0; y <= h; y++)
+            // Cada fila escribe solo lo suyo: se reparten entre los núcleos con el mismo resultado.
+            System.Threading.Tasks.Parallel.For(0, h + 1, y =>
+            {
                 for (int x = 0; x <= w; x++)
                 {
                     levels[y * (w + 1) + x] = (float)world.Ground(x, y);
                     if (world.Paving != null && world.Paving[Mathf.Min(h - 1, y) * w + Mathf.Min(w - 1, x)] > 0) street[y * (w + 1) + x] = 1f;
                 }
+            });
             const int block = 32;
             bool[] busy = new bool[(w / block + 1) * (h / block + 1)];
             for (int y = 0; y <= h; y++)
@@ -124,14 +127,17 @@ namespace Frente.Game
             // Borde pisado de unos 3 m: dos medias móviles.
             for (int pass = 0; pass < 2; pass++)
             {
-                float[] soft = new float[street.Length];
-                for (int y = 0; y <= h; y++)
+                float[] soft = new float[street.Length], from = street;
+                bool across = pass == 0;
+                System.Threading.Tasks.Parallel.For(0, h + 1, y =>
+                {
                     for (int x = 0; x <= w; x++)
                     {
                         float sum = 0f;
-                        for (int k = -2; k <= 2; k++) sum += pass == 0 ? street[y * (w + 1) + Mathf.Clamp(x + k, 0, w)] : street[Mathf.Clamp(y + k, 0, h) * (w + 1) + x];
+                        for (int k = -2; k <= 2; k++) sum += across ? from[y * (w + 1) + Mathf.Clamp(x + k, 0, w)] : from[Mathf.Clamp(y + k, 0, h) * (w + 1) + x];
                         soft[y * (w + 1) + x] = sum / 5f;
                     }
+                });
                 street = soft;
             }
             for (int by = 0; by < h; by += block)
@@ -572,10 +578,13 @@ namespace Frente.Game
 
         private static float PraderaRadio { get { return Prefs.Vegetation <= 0 ? 0f : Prefs.Vegetation == 1 ? 22f : Prefs.Vegetation == 2 ? 36f : 50f; } }
 
+        /// <summary>Cámara de las capturas automáticas: las plantas se dibujan para ella y no para el jugador.</summary>
+        public static Camera CamaraFoto;
+
         /// <summary>Vegetación de este fotograma: solo lo que ve la cámara, con menos hojas cuanto más lejos.</summary>
         private void DibujaPlantas()
         {
-            Camera cam = Camera.main;
+            Camera cam = CamaraFoto != null ? CamaraFoto : Camera.main;
             if (bosque == null || cam == null) return;
             if (detalleVisto != Prefs.Detail || calidadVista != Prefs.Quality) AplicaDetalle();
             if (tandas == null)

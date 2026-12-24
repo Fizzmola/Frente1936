@@ -861,11 +861,11 @@ namespace Frente.Core
                 Landmarks.Add((At(w, 1), At(w, 2), Spaced(w, 3)));
                 return "";
             }
-            if (order.Equals("truck"))
+            if (order.Equals("truck") || order.Equals("armored"))
             {
-                if (!Numbers(w, 1, 4) || (At(w, 4) != 0 && At(w, 4) != 1)) return "se esperaba: truck x y rumbo bando";
+                if (!Numbers(w, 1, 4) || (At(w, 4) != 0 && At(w, 4) != 1)) return "se esperaba: " + order + " x y rumbo bando";
                 if (Trucks.Count >= MaxTrucks) return "como mucho " + MaxTrucks + " camiones";
-                Trucks.Add(new double[] { At(w, 1), At(w, 2), At(w, 3), At(w, 4) });
+                Trucks.Add(new double[] { At(w, 1), At(w, 2), At(w, 3), At(w, 4), order.Equals("armored") ? 1.0 : 0.0 });
                 return "";
             }
             if (order.Equals("dropoff"))
@@ -1492,6 +1492,8 @@ namespace Frente.Core
                 double[] k = Trucks[t];
                 trucks[t] = new Vehicle(t, (int)k[3], k[0], k[1], TruckHeading(k[2]));
                 if (Mirror) trucks[Trucks.Count + t] = new Vehicle(Trucks.Count + t, 1 - (int)k[3], Width - k[0], Height - k[1], TruckHeading(k[2] + 180.0));
+                trucks[t].Armored = k[4] > 0.0;
+                if (Mirror) trucks[Trucks.Count + t].Armored = k[4] > 0.0;
             }
             world.Vehicles = trucks;
             double[][] drops = new double[Dropoffs.Count * copies][];
@@ -1791,7 +1793,7 @@ namespace Frente.Core
             }
             foreach (double[] k in s.Trucks)
             {
-                o.Append("truck ").Append(Plain(k[0])).Append(" ").Append(Plain(k[1])).Append(" ").Append(Plain(k[2])).Append(" ").Append(Plain(k[3])).Append("\n");
+                o.Append(k[4] > 0.0 ? "armored " : "truck ").Append(Plain(k[0])).Append(" ").Append(Plain(k[1])).Append(" ").Append(Plain(k[2])).Append(" ").Append(Plain(k[3])).Append("\n");
             }
             foreach (double[] k in s.Dropoffs)
             {

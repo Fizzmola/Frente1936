@@ -164,9 +164,13 @@ namespace Frente.Game
             }
             string[] files = Directory.GetFiles(ScenarioFolder(), "*.scenario");
             Array.Sort(files, string.CompareOrdinal);
-            foreach (string file in files)
+            // Leer y comprobar un mapa grande cuesta segundos: cada uno en su hilo, y el orden se decide después.
+            ScenarioResult[] all = new ScenarioResult[files.Length];
+            System.Threading.Tasks.Parallel.For(0, files.Length, i => all[i] = ReadScenario(files[i]));
+            for (int i = 0; i < files.Length; i++)
             {
-                ScenarioResult read = ReadScenario(file);
+                string file = files[i];
+                ScenarioResult read = all[i];
                 // El campo de entrenamiento tiene su propia entrada en el menú.
                 if (read.Scenario != null && read.Scenario.Config.Training) continue;
                 if (read.Scenario != null) found.Add(read.Scenario);

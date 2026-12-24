@@ -39,6 +39,7 @@ namespace Frente.Core
         public readonly int Side;
         public readonly double HomeX;
         public readonly double HomeY;
+        public readonly double HomeHeading;
         public double X;
         public double Y;
         public double Heading;
@@ -49,6 +50,60 @@ namespace Frente.Core
         /// resto del estado al empezar cada tic, así que no se guarda.
         /// </summary>
         public bool Parked;
+        /// <summary>Autoametralladora en vez de camión: tres plazas, chapa y torreta (ver Simulation.Armor).</summary>
+        public bool Armored;
+        public const double FullHealth = 100.0;
+        public double Health = FullHealth;
+        /// <summary>Paso en que quedó destruida; -1 si funciona.</summary>
+        public int WreckTick = -1;
+        public int Belt = Simulation.ArmorBelt;
+        public int ReloadUntil;
+        public int CrewDriver = -1;
+        public int CrewGunner = -1;
+        /// <summary>Ruta de los bots. Se guarda para que una partida cargada siga igual.</summary>
+        public int[] Route;
+        public int RouteIndex;
+        public int RouteTick;
+        public double RouteX;
+        public double RouteY;
+        public int StuckTicks;
+        public int BackUntil;
+        public bool Wrecked { get { return WreckTick >= 0; } }
+        public int Places { get { return Armored ? 3 : SeatCount; } }
+
+        /// <summary>Otra igual sale de la base.</summary>
+        public void Restore()
+        {
+            X = HomeX;
+            Y = HomeY;
+            Heading = HomeHeading;
+            Speed = Steer = 0.0;
+            Health = FullHealth;
+            WreckTick = -1;
+            Belt = Simulation.ArmorBelt;
+            ReloadUntil = 0;
+            Route = null;
+        }
+
+        public void SyncArmor(StateCodec c)
+        {
+            Health = c.Real(Health);
+            WreckTick = c.Whole(WreckTick);
+            Belt = c.Whole(Belt);
+            ReloadUntil = c.Whole(ReloadUntil);
+            CrewDriver = c.Whole(CrewDriver);
+            CrewGunner = c.Whole(CrewGunner);
+            int n = c.Whole(Route == null ? -1 : Route.Length);
+            if (!c.Writing()) Route = n < 0 ? null : new int[n];
+            for (int i = 0; i < n; i++) Route[i] = c.Whole(Route[i]);
+            RouteIndex = c.Whole(RouteIndex);
+            RouteTick = c.Whole(RouteTick);
+            RouteX = c.Real(RouteX);
+            RouteY = c.Real(RouteY);
+            StuckTicks = c.Whole(StuckTicks);
+            BackUntil = c.Whole(BackUntil);
+        }
+
         /// <summary>Soldado de cada asiento, o -1.</summary>
         public readonly int[] Seats = new int[SeatCount];
 
@@ -58,7 +113,7 @@ namespace Frente.Core
             Side = side;
             HomeX = X = x;
             HomeY = Y = y;
-            Heading = heading;
+            Heading = HomeHeading = heading;
             for (int i = 0; i < SeatCount; i++) Seats[i] = -1;
         }
 
@@ -70,9 +125,9 @@ namespace Frente.Core
         public int FreeSeats()
         {
             int n = 0;
-            foreach (int s in Seats)
+            for (int i = 0; i < Places; i++)
             {
-                if (s < 0) n++;
+                if (Seats[i] < 0) n++;
             }
             return n;
         }

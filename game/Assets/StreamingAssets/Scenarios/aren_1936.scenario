@@ -42,6 +42,13 @@ landmark 1073 872 Carretera del valle
 camera Castillo 309 88 6 320 0
 landmark 285 60 Castillo
 landmark 417 112 San Martín (ruinas)
+truck 116 406 90 0
+armored 104 430 90 0
+truck 1102 804 270 1
+armored 1070 882 270 1
+dropoff 300 420 0
+dropoff 720 500 1
+dropoff 930 620 1
 squadsize 8
 squad officer support rifle rifle rifle rifle medic assault
 squadvariant officer support rifle rifle rifle rifle engineer rifle
@@ -51,5 +58,5 @@ fieldkits
 relevos
 mode conquest
 minutes 25
-force 0 32 200
-force 1 32 200
+force 0 32 265
+force 1 32 170

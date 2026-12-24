@@ -676,6 +676,7 @@ namespace Frente.Game
             BuildSandbags(world);
             BuildBreakables(world);
             BuildTrucks(world);
+            PasoCarga("piezas");
 
             figures = new Figure[session.Sim.Soldiers.Length];
             aidCrates = session.Sim.FieldKits ? new Transform[figures.Length] : null;
@@ -684,10 +685,15 @@ namespace Frente.Game
             {
                 figures[s.Id] = IsTrainingTarget(s) ? CreateTrainingTarget(s) : CreateFigure(s);
             }
+            PasoCarga("soldados");
             BuildGrenadePool();
             BuildParticles();
             BuildWires(session.Sim.World);
             ApplyDistance();
+            PasoCarga("efectos");
+            Debug.Log("[CARGA] ms: " + cargaPasos);
+            cargaReloj = null;
+            cargaPasos = "";
         }
 
         public void Clear()
@@ -2344,7 +2350,8 @@ namespace Frente.Game
             foreach (Soldier s in session.Sim.Soldiers)
             {
                 Figure f = figures[s.Id];
-                bool shown = s.Alive && !sinSoldados;
+                // Dentro del blindado no se ve a nadie.
+                bool shown = s.Alive && !sinSoldados && session.Sim.ArmorOf(s) == null;
                 if (f.Root.activeSelf != shown) f.Root.SetActive(shown);
                 if (!shown) continue;
                 // F03-023: montado, el soldado va sentado en su asiento y mira como el camión.
@@ -2405,6 +2412,7 @@ namespace Frente.Game
             }
             UpdateBarricades();
             UpdateSandbags();
+            UpdateRallies();
             UpdateBreakables();
             ShowAidCrates();
             ShowAmmoCrates();
@@ -2658,6 +2666,7 @@ namespace Frente.Game
             else if (e.Type == GameEvent.FlameShot) ShowFlameShot(e);
             else if (e.Type == GameEvent.MortarFired) ShowMortarShot(e);
             else if (e.Type == GameEvent.BarricadeHit || e.Type == GameEvent.BarricadeBroken || e.Type == GameEvent.BarricadeRebuilt) BarricadeEvent(e);
+            else if (e.Type == GameEvent.ArmorHit || e.Type == GameEvent.ArmorDestroyed) ArmorEvent(e);
             else if (e.Type == GameEvent.SandbagsBuilt) SandbagEvent(e);
             else if (e.Type == GameEvent.StructureChanged || e.Type == GameEvent.StructureRepaired) BreakableEvent(e);
             else if (e.Type == GameEvent.Hit)
@@ -2689,6 +2698,8 @@ namespace Frente.Game
         private Vector3 MuzzleOf(Soldier s)
         {
             // Arma montada: la boca está baja y delante, no en las manos.
+            Vector3 turret;
+            if (TurretMuzzle(s, out turret)) return turret;
             if (Simulation.Planted(s)) return session.ToWorld(s.X, s.Y) + new Vector3((float)s.LookX * 0.9f, 0.6f, -(float)s.LookY * 0.9f);
             Figure f = figures == null ? null : figures[s.Id];
             // Soldado animado: el fogonazo y el trazador salen del arma que se ve, no de la figura de cubos oculta.

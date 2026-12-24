@@ -62,7 +62,7 @@ namespace Frente.Core
                 if (s.Alive || sim.Tick < s.RespawnTick || sim.Reinforcements[s.Side] <= 0) continue;
                 sim.Reinforcements[s.Side]--;
                 sim.Spawn(s);
-                if (sim.ForwardSpawn) sim.Advance(s);
+                if (!sim.EnterByRally(s) && sim.ForwardSpawn) sim.Advance(s);
             }
         }
     }

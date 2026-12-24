@@ -89,6 +89,9 @@ namespace Frente.Core
         public bool HoldBreath;
         /// <summary>Culatazo. Es una pulsación.</summary>
         public bool Melee;
+        /// <summary>Montar un puesto de reaparición y cambiar de asiento: pulsaciones que se gastan en el mismo paso.</summary>
+        public bool Rally;
+        public bool SwitchSeat;
 
         public void Sync(StateCodec c)
         {
@@ -162,6 +165,8 @@ namespace Frente.Core
             Lean = 0.0;
             HoldBreath = false;
             Melee = false;
+            Rally = false;
+            SwitchSeat = false;
         }
     }
 
@@ -352,9 +357,12 @@ namespace Frente.Core
         public bool Overheated;
 
         /// <summary>Arma en la mano.</summary>
+        /// <summary>El arma de la torreta mientras dispara; null el resto del tiempo.</summary>
+        internal Weapon Mounted;
+
         public Weapon Weapon
         {
-            get { return Slot == 1 && Secondary != null ? Secondary : Primary; }
+            get { return Mounted ?? (Slot == 1 && Secondary != null ? Secondary : Primary); }
         }
 
         public bool HasSidearm

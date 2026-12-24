@@ -23,6 +23,11 @@ namespace Frente.Game
         public static void Vestir(GameObject modelo)
         {
             if (modelo == null || !Hay()) return;
+            // Hay modelos con la cabeza de una piel y el cuello y las manos de otra: manda la de la cabeza.
+            Material rostro = null;
+            foreach (Renderer r in modelo.GetComponentsInChildren<Renderer>(true))
+                if (r.name.Contains("Cabeza"))
+                    foreach (Material m in r.sharedMaterials) if (m != null && m.name.StartsWith("Soldado_Piel")) rostro = m;
             foreach (Renderer r in modelo.GetComponentsInChildren<Renderer>(true))
             {
                 Material[] ms = r.sharedMaterials;
@@ -30,7 +35,7 @@ namespace Frente.Game
                 for (int i = 0; i < ms.Length; i++)
                 {
                     if (ms[i] == null || ms[i].shader == shader) continue;
-                    Material m = Para(ms[i]);
+                    Material m = Para(rostro != null && ms[i].name.StartsWith("Soldado_Piel") ? rostro : ms[i]);
                     if (m == ms[i]) continue;
                     ms[i] = m;
                     cambia = true;
@@ -49,9 +54,17 @@ namespace Frente.Game
             bloque.SetVector("_Variante", new Vector4(claro * Mathf.Lerp(0.95f, 1.06f, b), claro, claro * Mathf.Lerp(1.07f, 0.92f, b), a * 3.7f));
             foreach (Renderer r in modelo.GetComponentsInChildren<Renderer>(true))
                 if (!r.name.Contains("Piel") && !r.name.Contains("Cabeza")) r.SetPropertyBlock(bloque);
+            // La cara, el cuello y las manos de una misma persona, con el mismo tono; de una a otra cambia un poco.
+            float tez = Mathf.Lerp(0.8f, 1.16f, Mathf.Repeat(semilla * 0.754878f, 1f));
+            bloque.SetVector("_Variante", new Vector4(tez, tez * Mathf.Lerp(0.96f, 1.03f, a), tez * Mathf.Lerp(0.92f, 1.05f, b), b));
+            foreach (Renderer r in modelo.GetComponentsInChildren<Renderer>(true))
+                if (r.name.Contains("Piel") || r.name.Contains("Cabeza")) r.SetPropertyBlock(bloque);
         }
 
         public static Material Piel(Color color) { return Hay() ? Hacer("mano", color, Materia.Piel) : null; }
+        public static Material Chapa(Color color) { return Hay() ? Hacer("chapa", color, Materia.Pintura) : null; }
+        public static Material Hierro(Color color) { return Hay() ? Hacer("hierro", color, Materia.Metal) : null; }
+        public static Material Lona(Color color) { return Hay() ? Hacer("toldo", color, Materia.Tela) : null; }
         public static Material Manga(Color color) { return Hay() ? Hacer("manga", color, Materia.Tela) : null; }
 
         private static bool Hay()

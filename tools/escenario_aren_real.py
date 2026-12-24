@@ -1259,14 +1259,24 @@ def main():
         fases = [(carretera, (1112, 780), (960, 700)), # Con los edificios de hoy la defensa se rehace antes: aparece más lejos y el ataque más cerca.
                  ("Ribagorza", (1010, 720), (800, 540)) if epoca else ("Ribagorza", (985, 695), (745, 500)), ("Granjas", (720, 490), (490, 425)),
                  ("Colegio", (470, 440), (250, 300)), ("Iglesia", (400, 370), (200, 200)), ("Mayor", (310, 290), (90, 190))]
-        ofensiva = ["mode offensive attacker 1", *(f"phase {d_[0]} {a[0]} {k}" for k, a, d_ in fases),
+        # En 1936 el asalto acaba arriba, en el castillo; y hay camión, autoametralladora y sitios donde bajar a la tropa.
+        motor = {"": [], "_ofensiva": []}
+        if epoca:
+            fases.append(("Castillo", (230, 215), (185, 75)))
+            motor[""] = ["truck 116 406 90 0", "armored 104 430 90 0", "truck 1102 804 270 1", "armored 1070 882 270 1",
+                         "dropoff 300 420 0", "dropoff 720 500 1", "dropoff 930 620 1"]
+            motor["_ofensiva"] = ["truck 1102 804 270 1", "armored 1070 882 270 1", "armored 900 712 90 0",
+                                  "dropoff 930 620 1", "dropoff 720 500 1", "dropoff 460 440 1"]
+            # Medido con partidas de bots: con 200 por bando ganaban siempre los nacionales.
+            conquista[-2:] = ["force 0 32 265", "force 1 32 170"]
+        ofensiva = ["mode offensive attacker 1", *(f"phase {60 if k == 'Castillo' else d_[0]} {a[0]} {k}" for k, a, d_ in fases),
                     *(f"phasespawn {k} {bando} {x} {y}" for k, (_, a, d_) in enumerate(fases, 1) for bando, (x, y) in ((1, a), (0, d_))),
-                    "minutes 6", "hold 30", "force 0 32 180", "force 1 32 240"]
+                    "minutes 8" if epoca else "minutes 6", "hold 30", "force 0 32 180", "force 1 32 240"]
         en_fase = [k for k, _, _ in fases]
         for sufijo, modo, titulo in (("", conquista, ""), ("_ofensiva", ofensiva, " · Ofensiva")):
             # En la Ofensiva solo están los sectores que se disputan.
             suya = [q for q in base if not (sufijo and q.startswith("sector ") and q.split()[1] not in en_fase)]
-            s = [aviso + "version 1", f"name {mapa}{titulo} 32 contra 32", "clase " + ("historico" if "1936" in mapa else "jugable"), *suya, *modo]
+            s = [aviso + "version 1", f"name {mapa}{titulo} 32 contra 32", "clase " + ("historico" if "1936" in mapa else "jugable"), *suya, *motor[sufijo], *modo]
             (DESTINO / f"{archivo}{sufijo}.scenario").write_text("\n".join(s) + "\n", "utf8", newline="\n")
     print(f"{len(casas)} edificios ({rehechas} rehechas en manzana antigua, {cortadas} cortados por el borde, {sueltas} sin Catastro; {modernas} cuerpos modernos fuera), {numero} con puerta, {len(tapias)} tapias, {len(muebles)} muebles, "
           f"{len(arboles)} árboles, {len(matas)} matas, {len(ruinas)} trozos de ruina, {len(bancales)} de bancal, fuera {len(fuera)} árboles y {lejanas} casas,"

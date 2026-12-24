@@ -178,6 +178,15 @@ namespace Frente.Game
                 Dot(v.X(truck.X), v.Y(truck.Y), size + 2f, Look.Ink);
                 Dot(v.X(truck.X), v.Y(truck.Y), size, Look.Side[truck.Side]);
             }
+            for (int side = 0; side < 2; side++)
+            {
+                RallyPost post = sim.Rallies[side];
+                if (!post.Up || !spectator && side != v.Side) continue;
+                float size = v.Large ? 16f : 11f;
+                Rect tent = new Rect(v.X(post.X) - size / 2f, v.Y(post.Y) - size / 2f, size, size);
+                Look.Fill(tent, Look.Ink);
+                Look.Frame(tent, Look.Side[side], 2f);
+            }
             if (spectator || subject == null) return;
             // Del adversario, solo lo que tu soldado ha visto u oído, y cada vez con menos certeza.
             Knowledge know = subject.Knowledge;

@@ -102,6 +102,7 @@ namespace Frente.Game
                 else text = "[" + Keys.Name(Act.Use) + "] Bajar";
                 text += "  ·  [" + Keys.Name(Act.VehicleCamera) + "] cámara";
                 if (me.Seat == 0) text += "  ·  conduces";
+                if (v.Armored) ArmorPanel(sim, me, v, width, height);
                 // Velocímetro: m/s del núcleo a km/h.
                 int kmh = Mathf.RoundToInt(Mathf.Abs((float)v.Speed) * 3.6f);
                 Rect meter = new Rect(width / 2f - 70f, height - 150f, 140f, 54f);
@@ -112,7 +113,8 @@ namespace Frente.Game
             else
             {
                 Vehicle near = sim.MountableBy(me);
-                if (near != null) text = "[" + Keys.Name(Act.Use) + "] Subir al camión";
+                if (near != null) text = "[" + Keys.Name(Act.Use) + "] Subir al " + (near.Armored ? "blindado" : "camión");
+                else if (sim.ArmorToRepair(me) != null) text = "Repara el blindado con la herramienta · " + (int)sim.ArmorToRepair(me).Health + " %";
                 else if (me.Dragging >= 0) text = "Arrastrando · suelta [" + Keys.Name(Act.Use) + "] para dejarlo";
                 else if (sim.DragPatient(me) != null) text = "[" + Keys.Name(Act.Use) + "] mantén: arrastrar al compañero";
             }
@@ -120,6 +122,26 @@ namespace Frente.Game
             Rect box = new Rect(24f, height - 168f, 300f, 30f);
             Look.Fill(box, Look.InkSoft);
             Look.Text(new Rect(box.x + 12f, box.y + 4f, 280f, 22f), text, Look.Small, Look.Paper);
+        }
+
+        private static readonly string[] ArmorSeat = { "CONDUCTOR", "TORRETA", "PASAJERO" };
+
+        /// <summary>Estado del blindado; en la torreta, además, la cinta y la cruz.</summary>
+        private void ArmorPanel(Simulation sim, Soldier me, Vehicle v, float width, float height)
+        {
+            Rect r = new Rect(width - 330f, height - 150f, 290f, 92f);
+            Look.Round(r, Look.InkSoft, 8f);
+            Look.Text(new Rect(r.x + 14f, r.y + 6f, 260f, 20f), "BLINDADO · " + ArmorSeat[me.Seat], Look.Small, Look.Gold);
+            Look.Bar(new Rect(r.x + 14f, r.y + 32f, 262f, 6f), (float)(v.Health / Vehicle.FullHealth), v.Health < 35.0 ? Look.Bad : Look.Paper);
+            Look.Text(new Rect(r.x + 14f, r.y + 42f, 262f, 20f), v.ReloadUntil > 0 ? "CAMBIANDO LA CINTA…" : "Cinta " + v.Belt + " / " + Simulation.ArmorBelt, Look.Small, Look.Paper);
+            Look.Text(new Rect(r.x + 14f, r.y + 64f, 262f, 20f), "[" + Keys.Name(Act.Jump) + "] cambiar de puesto", Look.Small, Look.PaperDim);
+            if (!sim.Gunning(me) || rig.Mode != ViewMode.FirstPerson) return;
+            float x = width / 2f, y = height / 2f;
+            Color c = new Color(1f, 1f, 1f, 0.85f);
+            Look.Fill(new Rect(x - 26f, y - 1f, 14f, 2f), c);
+            Look.Fill(new Rect(x + 12f, y - 1f, 14f, 2f), c);
+            Look.Fill(new Rect(x - 1f, y + 12f, 2f, 14f), c);
+            Look.Fill(new Rect(x - 1f, y - 1f, 2f, 2f), c);
         }
 
         private static readonly string[] StanceName = { "De pie", "Agachado", "Cuerpo a tierra" };
@@ -319,6 +341,15 @@ namespace Frente.Game
                 double wx = e.X - session.Sim.Soldiers[me].X, wy = e.Y - session.Sim.Soldiers[me].Y;
                 if (wx * wx + wy * wy < 150.0 * 150.0) Tell("Silbato: ¡al asalto!", Look.Gold);
             }
+            else if (e.Type == GameEvent.ArmorDestroyed && me >= 0)
+            {
+                bool ours = session.Sim.World.Vehicles[e.B].Side == session.Sim.Soldiers[me].Side;
+                Tell(ours ? "Hemos perdido un blindado" : "Blindado enemigo destruido", ours ? Look.Bad : Look.Good);
+            }
+            else if ((e.Type == GameEvent.RallyBuilt || e.Type == GameEvent.RallyLost) && me >= 0 && e.B == session.Sim.Soldiers[me].Side)
+            {
+                Tell(e.Type == GameEvent.RallyBuilt ? "Puesto de reaparición montado" : "Hemos perdido el puesto de reaparición", e.Type == GameEvent.RallyBuilt ? Look.Good : Look.Bad);
+            }
             else if (e.Type == GameEvent.WireCut && e.A == me)
             {
                 Tell("Alambrada abierta", Look.Good);
@@ -348,7 +379,7 @@ namespace Frente.Game
 
         private float alarmAfter;
 
-        private void Tell(string what, Color color)
+        public void Tell(string what, Color color)
         {
             notices.Add(new Notice { Text = what, Color = color, Until = Time.time + 6f });
             if (notices.Count > 6) notices.RemoveAt(0);
@@ -482,6 +513,17 @@ namespace Frente.Game
             int count = sim.World.Sectors.Length;
             float chip = 38f;
             float x0 = cx - (count * (chip + 6f) - 6f) / 2f;
+            int named = -1;
+            Soldier self = session.Seat != null && session.Seat.SoldierId >= 0 ? sim.Soldiers[session.Seat.SoldierId] : null;
+            if (self != null)
+            {
+                if (self.SquadIndex >= 0) named = sim.Squads[self.SquadIndex].SectorIndex;
+                for (int i = 0; i < count; i++)
+                {
+                    double sx = self.X - sim.World.Sectors[i].X, sy = self.Y - sim.World.Sectors[i].Y;
+                    if (sx * sx + sy * sy <= sim.World.Sectors[i].Radius * sim.World.Sectors[i].Radius) named = i;
+                }
+            }
             for (int i = 0; i < count; i++)
             {
                 Sector s = sim.World.Sectors[i];
@@ -495,7 +537,9 @@ namespace Frente.Game
                 Look.Outline(r, c, 10f);
                 Look.Outline(new Rect(r.x + 0.5f, r.y + 0.5f, r.width - 1f, r.height - 1f), c, 10f);
                 Look.Text(r, Tag(s), CenterBold(), Color.white);
-                Look.Text(new Rect(r.x - 14f, r.yMax + 1f, chip + 28f, 16f), s.Name, CenterTiny(), Look.Paper);
+                // Con muchos sectores los nombres se pisarían: solo el que se pisa o al que va la escuadra.
+                if (count <= 5) Look.Text(new Rect(r.x - 14f, r.yMax + 1f, chip + 28f, 16f), s.Name, CenterTiny(), Look.Paper);
+                else if (i == named) Look.Text(new Rect(cx - 120f, r.yMax + 1f, 240f, 16f), s.Name.ToUpper(), CenterTiny(), Look.Gold);
             }
         }
 
@@ -1056,6 +1100,7 @@ namespace Frente.Game
                 left.Add(new[] { Keys.Name(Act.Forward) + " " + Keys.Name(Act.Back), "Acelerar · frenar" });
                 left.Add(new[] { Keys.Name(Act.Left) + " " + Keys.Name(Act.Right), "Girar" });
                 left.Add(new[] { Keys.Name(Act.Use), "Bajar (casi parado)" });
+                if (session.Sim.ArmorOf(me) != null) left.Add(new[] { Keys.Name(Act.Jump), "Volante · torreta · pasajero" });
                 right.Add(new[] { Keys.Name(Act.VehicleCamera), "Cámara de cabina o de fuera" });
                 right.Add(new[] { Keys.Name(Act.NextSoldier), "Otro soldado" });
             }
@@ -1065,13 +1110,15 @@ namespace Frente.Game
                 left.Add(new[] { Keys.Name(Act.Run), "Correr" });
                 left.Add(new[] { Keys.Name(Act.Crouch), "Agacharse" });
                 left.Add(new[] { Keys.Name(Act.Prone), "Cuerpo a tierra" });
-                left.Add(new[] { Keys.Name(Act.Jump), "Saltar o franquear" });
+                left.Add(new[] { Keys.Name(Act.Jump), "Saltar, franquear o trepar una tapia" });
+                left.Add(new[] { Keys.Name(Act.CrouchHold), "Agacharse; corriendo, deslizarse" });
                 left.Add(new[] { Keys.Name(Act.Lean) + " + " + Keys.Name(Act.Left) + Keys.Name(Act.Right), "Asomarse" });
                 left.Add(new[] { "CLIC DER.", "Apuntar · " + Keys.Name(Act.Run) + ": contener el aire" });
                 left.Add(new[] { "CLIC IZQ.", "Disparar · usar equipo" });
                 left.Add(new[] { Keys.Name(Act.Reload), "Recargar" });
                 left.Add(new[] { Keys.Name(Act.FireMode), "Modo de disparo" });
                 left.Add(new[] { Keys.Name(Act.Melee), "Culatazo" });
+                if (me.Kind == Arsenal.Engineer) left.Add(new[] { Keys.Name(Act.Rally), "Montar un puesto de reaparición" });
                 if (Simulation.CarriesHeavy(me)) left.Add(new[] { Keys.Name(Act.Mount), "Montar o desmontar el arma" });
                 right.Add(new[] { Keys.Name(Act.Primary) + (me.HasSidearm ? " " + Keys.Name(Act.Sidearm) : ""), me.HasSidearm ? "Arma principal · pistola" : "Arma principal" });
                 for (int t = 1; t <= 3; t++)
@@ -1199,6 +1246,7 @@ namespace Frente.Game
                 int left = Mathf.Max(0, session.Seat.WaitingUntil - sim.Tick + Simulation.TicksPerSecond - 1) / Simulation.TicksPerSecond;
                 Look.Text(new Rect(width - 548f, 20f, 500f, 30f), "HAS CAÍDO", Look.RightMid(Look.Label), Look.Bad);
                 Look.Text(new Rect(width - 548f, 38f, 500f, 50f), "REAPARICIÓN EN " + left + " s", Look.RightMid(Look.Heading), Look.Paper);
+                Look.Text(new Rect(width - 548f, 78f, 500f, 24f), "[" + Keys.Name(Act.NextSoldier) + "] seguir ya con otro soldado", Look.RightMid(Look.Small), Look.Gold);
             }
 
             float bottom = height - 300f;

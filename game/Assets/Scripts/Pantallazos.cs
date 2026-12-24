@@ -28,6 +28,8 @@ namespace Frente.Game
         private bool tercera;
         /// <summary>Con -vistas: tras la tercera persona, vistas del mapa desde el aire y en cada sector.</summary>
         private bool vistas;
+        /// <summary>-solovistas: directo a las vistas y salir, sin galería. Para revisar el mapa sin esperar.</summary>
+        private bool soloVistas;
         /// <summary>-equipo N: el jugador lleva en la mano la ranura N de su equipo en las capturas del HUD.</summary>
         private int equipo;
         private int vista;
@@ -49,6 +51,7 @@ namespace Frente.Game
                 if (args[i] == "-equipo") int.TryParse(args[i + 1], out equipo);
             }
             foreach (string a in args) if (a == "-vistas") vistas = true;
+            foreach (string a in args) if (a == "-solovistas") vistas = soloVistas = true;
             foreach (string a in args) if (a == "-usar") HeldWeapon.PruebaUso = true;
             if (string.IsNullOrEmpty(dir)) enabled = false;
             else Directory.CreateDirectory(dir);
@@ -159,17 +162,20 @@ namespace Frente.Game
             switch (step)
             {
                 case 0:
-                    if (t < 5f) return;
-                    Shot("1_menu");
+                    if (t < (soloVistas ? 0.5f : 5f)) return;
+                    if (!soloVistas) Shot("1_menu");
                     step++;
                     t = 0f;
                     return;
                 case 1:
                     if (t < 1f) return;
                     string file = Path.Combine(Application.streamingAssetsPath, "Scenarios", scenarioName + ".scenario");
+                    System.Diagnostics.Stopwatch leer = System.Diagnostics.Stopwatch.StartNew();
                     ScenarioResult read = File.Exists(file) ? Scenario.Read(File.ReadAllText(file), name => File.ReadAllText(Path.Combine(Path.GetDirectoryName(file), name))) : null;
                     if (read == null || read.Scenario == null) { Debug.LogError("Pantallazos: no se pudo leer " + file); Application.Quit(1); enabled = false; return; }
+                    Debug.Log("[CARGA] leer escenario ms: " + leer.ElapsedMilliseconds);
                     session.StartBattle(read.Scenario, 0);
+                    Debug.Log("[CARGA] total ms: " + leer.ElapsedMilliseconds);
                     step++;
                     t = 0f;
                     return;
@@ -190,9 +196,9 @@ namespace Frente.Game
                     t = 0f;
                     return;
                 case 4:
-                    if (t < 6f) return;
+                    if (t < (soloVistas ? 3f : 6f)) return;
                     Shot("3_hud_jugador");
-                    step++;
+                    step = soloVistas ? 6 : step + 1;
                     t = 0f;
                     return;
                 case 5:
@@ -230,12 +236,13 @@ namespace Frente.Game
                     if (vista >= poses.Count)
                     {
                         Destroy(vistaCam.gameObject);
-                        step = 7;
+                        step = soloVistas ? 12 : 7;
                         t = 0f;
                         return;
                     }
                     if (t < 0.3f)
                     {
+                        BattlefieldView.CamaraFoto = vistaCam;
                         vistaCam.transform.position = poses[vista].Value[0];
                         // La cenital mira recta hacia abajo con el norte del plano arriba; las demás, a su objetivo.
                         if (vista == 0) vistaCam.transform.rotation = Quaternion.Euler(90f, 0f, 0f);

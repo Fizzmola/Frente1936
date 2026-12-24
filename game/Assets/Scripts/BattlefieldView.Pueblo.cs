@@ -339,20 +339,43 @@ namespace Frente.Game
 
         private static Color Shade(Color c, float k) { return new Color(c.r * k, c.g * k, c.b * k); }
 
+        private static System.Diagnostics.Stopwatch cargaReloj;
+        private static string cargaPasos;
+
+        /// <summary>Cuánto ha tardado cada paso de levantar el mapa: una línea en el registro, para no adivinar dónde se va la carga.</summary>
+        private static void PasoCarga(string name)
+        {
+            if (name == null)
+            {
+                cargaReloj = System.Diagnostics.Stopwatch.StartNew();
+                cargaPasos = "";
+                return;
+            }
+            if (cargaReloj == null) return;
+            cargaPasos += name + " " + cargaReloj.ElapsedMilliseconds + " · ";
+            cargaReloj.Reset();
+            cargaReloj.Start();
+        }
+
         private void PuebloReal(World world)
         {
+            PasoCarga(null);
             bool aren = CargaAren();
             LuzPueblo();
             TonoAren(aren);
             obra = new Obra((float)world.Height, PuebloChunk) { Tiles = aren ? ArenTiles : PuebloTiles };
             obra.Suelo = (x, y) => Cota(world, x, y);
             PreparaVista(world);
+            PasoCarga("vista");
             PreparaPlantas(world);
+            PasoCarga("plantas");
             CampoCerca(world);
+            PasoCarga("campo cerca");
             int seed = 0;
             foreach (Planta p in world.Plantas) PuebloEdificio(world, p, new System.Random(1936 + 7919 * seed++));
             foreach (Tapia t in world.Tapias) PuebloTapia(world, t);
             if (aren) ArcoCastillo(world);
+            PasoCarga("casas");
             foreach (Mueble m in world.Muebles)
             {
                 // Lo de dentro de las casas no se distingue de lejos: va con lo menudo.
@@ -360,10 +383,13 @@ namespace Frente.Game
                 PuebloMueble(world, m);
                 obra.Fino = false;
             }
+            PasoCarga("muebles");
             int n = 0;
             foreach (double[] t in session.Scenario.Trees) Planta1(world, t, 77 + n++);
             if (aren && cubiertaCerca != null && Prefs.Vegetation > 0) SiembraMatorral(world);
+            PasoCarga("siembra");
             Levanta(true);
+            PasoCarga("mallas");
             // Los alrededores, en trozos mayores: se ven de lejos y así son pocas piezas que dibujar.
             obra = new Obra((float)world.Height, 280f) { Tiles = aren ? ArenTiles : PuebloTiles };
             CampoLejos(world);
@@ -371,6 +397,7 @@ namespace Frente.Game
             // Fuera del mapa nadie distingue sus sombras: no se calculan.
             Levanta(false);
             obra = null;
+            PasoCarga("lejos");
         }
 
         /// <summary>Tarde despejada: sol cálido y sombra azulada.</summary>
@@ -499,9 +526,14 @@ namespace Frente.Game
         private void Levanta(bool shadows)
         {
             Alisa();
-            foreach (KeyValuePair<long, Trozo> pair in obra.Trozos)
+            // Unir vértices solo toca datos propios de cada trozo: se reparte entre los núcleos. Las mallas, en el hilo de Unity.
+            List<KeyValuePair<long, Trozo>> todos = new List<KeyValuePair<long, Trozo>>(obra.Trozos);
+            Trozo[] unidos = new Trozo[todos.Count];
+            System.Threading.Tasks.Parallel.For(0, unidos.Length, i => unidos[i] = Suelda(todos[i].Value));
+            for (int hecho = 0; hecho < unidos.Length; hecho++)
             {
-                Trozo t = Suelda(pair.Value);
+                KeyValuePair<long, Trozo> pair = todos[hecho];
+                Trozo t = unidos[hecho];
                 // El sombreador deshace este 0,8: así caben tonos algo más claros que la textura.
                 Mesh mesh = Empaqueta("Pueblo", t.V, t.N, t.G, t.C, 0.8f, t.Uv, t.M, t.T);
                 int index = (int)(pair.Key / 1000000L);

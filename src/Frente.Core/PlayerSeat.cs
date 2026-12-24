@@ -59,6 +59,14 @@
             return TakeBest(sim, SoldierId);
         }
 
+        /// <summary>Tras caer, entrar ya en otro soldado vivo en vez de agotar la espera; un segundo como mínimo.</summary>
+        public bool Hurry(Simulation sim)
+        {
+            if (SoldierId >= 0 || !wantsSoldier || WaitingUntil <= 0 || sim.Finished) return false;
+            if (sim.Tick < WaitingUntil - RespawnDelay + Simulation.TicksPerSecond) return false;
+            return TakeBest(sim, -1, true);
+        }
+
         public void Leave(Simulation sim)
         {
             wantsSoldier = false;

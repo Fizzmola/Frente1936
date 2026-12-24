@@ -17,7 +17,9 @@ namespace Frente.Game
         // Montar y desmontar la ametralladora con trípode y el mortero.
         Mount,
         // Combate cercano.
-        Lean, Melee
+        Lean, Melee,
+        // Puesto del Ingeniero.
+        Rally
     }
 
     /// <summary>
@@ -100,7 +102,7 @@ namespace Frente.Game
             KeyCode.N, KeyCode.None, KeyCode.V, KeyCode.F, KeyCode.T, KeyCode.Y, KeyCode.H, KeyCode.I,
             KeyCode.E, KeyCode.Q, KeyCode.None, KeyCode.G, KeyCode.E, KeyCode.M, KeyCode.None, KeyCode.None,
             KeyCode.LeftControl, KeyCode.Space, KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.Alpha4, KeyCode.B, KeyCode.Q, KeyCode.Tab, KeyCode.C,
-            KeyCode.U, KeyCode.Alpha5, KeyCode.X, KeyCode.LeftAlt, KeyCode.J
+            KeyCode.U, KeyCode.Alpha5, KeyCode.X, KeyCode.LeftAlt, KeyCode.J, KeyCode.K
         };
 
         /// <summary>Esquema anterior (hasta la revisión 3). Una tecla guardada igual que esta no la eligió el jugador.</summary>

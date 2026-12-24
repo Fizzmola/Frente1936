@@ -32,9 +32,12 @@ namespace Frente.Core
     }
 
     /// <summary>Decisión individual por utilidad. Escribe una intención y el motivo.</summary>
-    public sealed class BotBrain
+    public sealed partial class BotBrain
     {
         private readonly Pathfinder pathfinder;
+
+        /// <summary>Salida escalonada, parejas y vistazos. Se apaga solo para comparar en las pruebas.</summary>
+        public bool Natural = true;
 
         public BotBrain(World world)
         {
@@ -413,7 +416,7 @@ namespace Frente.Core
                 }
             }
             // Quien corre hacia una cobertura termina la carrera: dar media vuelta a mitad es lo peor.
-            bool enRoute = mind.Action == BotAction.TakeCover && threat >= 0 && tick - know.Tick[threat] < 200
+            bool enRoute = mind.Action == BotAction.TakeCover && mind.CoverCell >= 0 && threat >= 0 && tick - know.Tick[threat] < 200
                 && Distance(me.X, me.Y, world.CellX(mind.CoverCell), world.CellY(mind.CoverCell)) > 1.2;
             if ((threatened && cover == 0) || enRoute)
             {
@@ -706,7 +709,20 @@ namespace Frente.Core
                 }
             }
 
-            if (best == BotAction.Advance)
+            if (best == BotAction.Advance && seen < 0 && Natural && Waits(me, view, goalX, goalY, threatened, inStreet, cover))
+            {
+                intent.Crouch = true;
+                if (threatened)
+                {
+                    // Mientras su pareja se acerca, la cubre: dispara a donde sabe que está el enemigo.
+                    LookAt(me, know.X[threat], know.Y[threat]);
+                    intent.Aim = true;
+                    intent.Fire = inRange && me.ReloadUntil == 0 && me.Rounds > 1 && Aimed(me, know.X[threat], know.Y[threat]) && !FriendInLine(me, view.Friends, know.X[threat], know.Y[threat]);
+                }
+                else if (tick >= mind.ScanTick) Scan(me, squad, world, tick);
+                mind.Reason = threatened ? "cubre a su pareja" : "sale detrás de los suyos";
+            }
+            else if (best == BotAction.Advance)
             {
                 // En plena calle no se cruza al paso: se corre hasta la otra fachada.
                 bool run = !threatened || myTurn || inStreet;
@@ -723,7 +739,11 @@ namespace Frente.Core
                 }
                 // Al paso y con el enemigo cerca de donde lo recuerda, no le quita ojo.
                 else if (threatened && !run) LookAt(me, know.X[threat], know.Y[threat]);
-                else Breach(me, view, goalX, goalY);
+                else
+                {
+                    if (Natural && Distance(me.X, me.Y, goalX, goalY) > 45.0) Glance(me, squad, tick);
+                    Breach(me, view, goalX, goalY);
+                }
             }
             else if (best == BotAction.TakeCover)
             {

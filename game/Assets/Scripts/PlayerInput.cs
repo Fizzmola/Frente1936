@@ -28,6 +28,7 @@ namespace Frente.Game
         private bool wasControlling;
         private Vector2 travel;
         private float crouchPressed = -1f;
+        private bool rallyLatched, seatLatched;
 
         public void Setup(GameSession owner, CameraRig cameraRig)
         {
@@ -278,6 +279,8 @@ namespace Frente.Game
                 if (gunner == null || !gunner.Alive || !Simulation.CarriesHeavy(gunner) || !session.Sim.GunReady(gunner)) OpenFireMap(false);
                 else if (Keys.Down(Act.Mount)) mountLatched = true;
             }
+            // Recién caído: la misma tecla entra ya en otro de los suyos, sin esperar la cuenta ni pasar por el despliegue.
+            if (session.Seat != null && !session.AwaitingDeploy && session.Seat.SoldierId < 0 && Keys.Down(Act.NextSoldier) && session.Seat.Hurry(session.Sim) && Deploying) OpenDeployment(false);
             if (Busy) return;
             bool captured = Cursor.lockState == CursorLockMode.Locked;
             Soldier me = Controlling() ? session.Sim.Soldiers[session.Seat.SoldierId] : null;
@@ -296,6 +299,13 @@ namespace Frente.Game
             }
             if (Keys.Down(Act.Reload)) reloadLatched = true;
             if (Keys.Down(Act.Melee)) meleeLatched = true;
+            if (Keys.Down(Act.Rally) && me != null && me.Kind == Arsenal.Engineer)
+            {
+                string why = session.Sim.RallyProblem(me);
+                if (why.Length > 0) GetComponent<Hud>().Tell("Puesto: " + why, Look.PaperDim);
+                else rallyLatched = true;
+            }
+            if (riding && session.Sim.ArmorOf(me) != null && Keys.Down(Act.Jump)) seatLatched = true;
             if (Keys.Down(Act.Grenade)) throwLatched = true;
             if (Keys.Down(Act.Use)) useLatched = true;
             if (me != null) Slots(me, captured);
@@ -620,6 +630,15 @@ namespace Frente.Game
             intent.Fire = !Busy && !riding && !rig.BinocularsActive && Gadget == 0
                 && (fire || (captured && mine.Weapon.Automatic() && !SemiAuto && Input.GetMouseButton(0)));
             intent.Deploy = mountNow && !riding;
+            intent.Rally = rallyLatched && !Busy;
+            intent.SwitchSeat = seatLatched && riding && !Busy;
+            rallyLatched = seatLatched = false;
+            if (session.Sim.Gunning(mine) && !Busy)
+            {
+                intent.Fire = captured && Input.GetMouseButton(0);
+                intent.Reload = reload;
+                intent.HasAimSlope = true;
+            }
             intent.HasTarget = false;
             if (Simulation.CarriesHeavy(mine) && mine.Slot == 0)
             {

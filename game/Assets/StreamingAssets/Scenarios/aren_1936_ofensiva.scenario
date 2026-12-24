@@ -28,6 +28,7 @@ sector Colegio 346 409 14
 sector Granjas 606 425 15
 sector Ribagorza 895 601 16
 sector Carretera 1073 872 18
+sector Castillo 291 53 13
 landmark 309 277 Plaza de la Iglesia
 landmark 205 203 Plaza Mayor
 landmark 281 262 Iglesia de San Martín
@@ -40,6 +41,12 @@ landmark 1073 872 Carretera del valle
 camera Castillo 309 88 6 320 0
 landmark 285 60 Castillo
 landmark 417 112 San Martín (ruinas)
+truck 1102 804 270 1
+armored 1070 882 270 1
+armored 900 712 90 0
+dropoff 930 620 1
+dropoff 720 500 1
+dropoff 460 440 1
 squadsize 8
 squad officer support rifle rifle rifle rifle medic assault
 squadvariant officer support rifle rifle rifle rifle engineer rifle
@@ -53,6 +60,7 @@ phase 490 720 Granjas
 phase 250 470 Colegio
 phase 200 400 Iglesia
 phase 90 310 Mayor
+phase 60 230 Castillo
 phasespawn 1 1 1112 780
 phasespawn 1 0 960 700
 phasespawn 2 1 1010 720
@@ -65,7 +73,9 @@ phasespawn 5 1 400 370
 phasespawn 5 0 200 200
 phasespawn 6 1 310 290
 phasespawn 6 0 90 190
-minutes 6
+phasespawn 7 1 230 215
+phasespawn 7 0 185 75
+minutes 8
 hold 30
 force 0 32 180
 force 1 32 240
