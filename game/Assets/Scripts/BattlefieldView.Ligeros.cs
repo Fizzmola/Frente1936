@@ -748,7 +748,7 @@ namespace Frente.Game
             for (int i = 0; i < 2; i++)
             {
                 float s = i == 0 ? 1f : -1f;
-                p[i] = seat != 0 ? Vector3.zero : manillar.TransformPoint(bici ? P(s * 0.27f, 0.212f, -0.24f) : P(s * 0.35f, 0.145f, -0.225f));
+                p[i] = seat != 0 ? Vector3.zero : manillar.TransformPoint(bici ? P(s * 0.27f, 0.212f, -0.205f) : P(s * 0.35f, 0.145f, -0.185f));
                 p[2 + i] = bici ? t.Pedales[i].position + t.Cuerpo.up * 0.09f : t.Cuerpo.TransformPoint(seat == 0 ? P(s * 0.19f, 0.385f, 0.0f) : P(s * 0.17f, 0.43f, -0.54f));
             }
             return true;

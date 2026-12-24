@@ -576,90 +576,112 @@ namespace Frente.Game
         }
 
         /// <summary>Charnela de las escopetas basculantes, en los ejes del arma.</summary>
-        private static readonly Vector3 Charnela = new Vector3(0f, -0.012f, 0.058f);
+        internal static readonly Vector3 Charnela = new Vector3(0f, -0.012f, 0.058f);
+
+        private static void Bascula(GunModel g)
+        {
+            Transform raiz = g.Root.transform;
+            g.Barrels = SeparaCanones(raiz, raiz.InverseTransformPoint, Charnela);
+            if (g.Barrels != null) g.MagHand = new Vector3(0f, 0.035f, 0.03f);
+        }
+
+        /// <summary>Lo fijo y lo que bascula de cada malla ya partida: sirve para todos los que llevan esa escopeta.</summary>
+        private static readonly Dictionary<Mesh, Mesh[]> partidas = new Dictionary<Mesh, Mesh[]>();
 
         /// <summary>
         /// La malla viene de una pieza: se separan los cañones y el guardamanos (los trozos sueltos que quedan por
-        /// delante de la charnela) y se cuelgan de un eje para poder abrirla.
+        /// delante de la charnela) y se cuelgan de un eje para poder abrirla. La usan la primera y la tercera persona.
         /// </summary>
-        private static void Bascula(GunModel g)
+        /// <param name="enArma">De un punto del mundo a los ejes del arma (z hacia la boca, y arriba).</param>
+        /// <param name="charnela">La charnela en los ejes de <paramref name="raiz"/>.</param>
+        internal static Transform SeparaCanones(Transform raiz, System.Func<Vector3, Vector3> enArma, Vector3 charnela)
         {
             Transform axis = null;
-            foreach (MeshFilter f in g.Root.GetComponentsInChildren<MeshFilter>(true))
+            foreach (MeshFilter f in raiz.GetComponentsInChildren<MeshFilter>(true))
             {
-                Mesh m = f.sharedMesh;
-                if (m == null || !m.isReadable) continue;
-                Vector3[] v = m.vertices;
-                int[] group = new int[v.Length];
-                Dictionary<Vector3Int, int> same = new Dictionary<Vector3Int, int>();
-                Vector3[] at = new Vector3[v.Length];
-                for (int i = 0; i < v.Length; i++)
-                {
-                    at[i] = g.Root.transform.InverseTransformPoint(f.transform.TransformPoint(v[i]));
-                    Vector3Int k = Vector3Int.RoundToInt(at[i] * 20000f);
-                    int first;
-                    if (same.TryGetValue(k, out first)) group[i] = first;
-                    else { same[k] = i; group[i] = i; }
-                }
-                int[][] sub = new int[m.subMeshCount][];
-                for (int s = 0; s < sub.Length; s++)
-                {
-                    sub[s] = m.GetTriangles(s);
-                    for (int i = 0; i + 2 < sub[s].Length; i += 3)
-                    {
-                        Join(group, sub[s][i], sub[s][i + 1]);
-                        Join(group, sub[s][i], sub[s][i + 2]);
-                    }
-                }
-                float[] low = new float[v.Length], high = new float[v.Length];
-                for (int i = 0; i < v.Length; i++) { low[i] = 1e9f; high[i] = -1e9f; }
-                for (int i = 0; i < v.Length; i++)
-                {
-                    int r = Head(group, i);
-                    low[r] = Mathf.Min(low[r], at[i].z);
-                    high[r] = Mathf.Max(high[r], at[i].z);
-                }
-                Mesh stay = Instantiate(m), swing = Instantiate(m);
-                int moved = 0, left = 0;
-                for (int s = 0; s < sub.Length; s++)
-                {
-                    List<int> a = new List<int>(), b = new List<int>();
-                    for (int i = 0; i + 2 < sub[s].Length; i += 3)
-                    {
-                        int r = Head(group, sub[s][i]);
-                        bool front = low[r] > -0.005f && (low[r] + high[r]) * 0.5f > Charnela.z + 0.03f;
-                        List<int> to = front ? b : a;
-                        to.Add(sub[s][i]);
-                        to.Add(sub[s][i + 1]);
-                        to.Add(sub[s][i + 2]);
-                    }
-                    stay.SetTriangles(a, s);
-                    swing.SetTriangles(b, s);
-                    moved += b.Count;
-                    left += a.Count;
-                }
-                if (moved == 0) continue;
+                Mesh[] dos = Partida(f.sharedMesh, f.transform, enArma);
+                if (dos == null) continue;
+                Mesh sencilla = GaleriaMuneco.Cambia(f.sharedMesh, true);
+                Mesh[] lejos = sencilla == f.sharedMesh ? null : Partida(sencilla, f.transform, enArma);
+                if (lejos != null) { GaleriaMuneco.Empareja(dos[0], lejos[0]); GaleriaMuneco.Empareja(dos[1], lejos[1]); }
                 if (axis == null)
                 {
                     axis = new GameObject("Cañones").transform;
-                    axis.SetParent(g.Root.transform, false);
-                    axis.localPosition = Charnela;
+                    axis.SetParent(raiz, false);
+                    axis.localPosition = charnela;
                 }
                 Transform copy = new GameObject("Cañones " + f.name).transform;
                 copy.SetParent(f.transform.parent, false);
                 copy.localPosition = f.transform.localPosition;
                 copy.localRotation = f.transform.localRotation;
                 copy.localScale = f.transform.localScale;
-                copy.gameObject.AddComponent<MeshFilter>().sharedMesh = swing;
+                copy.gameObject.AddComponent<MeshFilter>().sharedMesh = dos[1];
                 MeshRenderer own = f.GetComponent<MeshRenderer>(), made = copy.gameObject.AddComponent<MeshRenderer>();
                 made.sharedMaterials = own.sharedMaterials;
                 made.shadowCastingMode = own.shadowCastingMode;
                 made.receiveShadows = own.receiveShadows;
                 copy.SetParent(axis, true);
-                f.sharedMesh = stay;
+                f.sharedMesh = dos[0];
             }
-            g.Barrels = axis;
-            if (axis != null) g.MagHand = new Vector3(0f, 0.035f, 0.03f);
+            return axis;
+        }
+
+        /// <summary>Lo que se queda y lo que bascula; null si no se puede leer o no hay nada que separar.</summary>
+        private static Mesh[] Partida(Mesh m, Transform donde, System.Func<Vector3, Vector3> enArma)
+        {
+            if (m == null || !m.isReadable) return null;
+            Mesh[] dos;
+            if (partidas.TryGetValue(m, out dos) && (dos == null || dos[0] != null)) return dos;
+            Vector3[] v = m.vertices;
+            int[] group = new int[v.Length];
+            Dictionary<Vector3Int, int> same = new Dictionary<Vector3Int, int>();
+            Vector3[] at = new Vector3[v.Length];
+            for (int i = 0; i < v.Length; i++)
+            {
+                at[i] = enArma(donde.TransformPoint(v[i]));
+                // A un kilómetro del origen la posición de mundo pierde décimas de milímetro: se suelda por la de la malla.
+                Vector3Int k = Vector3Int.RoundToInt(v[i] * 20000f);
+                int first;
+                if (same.TryGetValue(k, out first)) group[i] = first;
+                else { same[k] = i; group[i] = i; }
+            }
+            int[][] sub = new int[m.subMeshCount][];
+            for (int s = 0; s < sub.Length; s++)
+            {
+                sub[s] = m.GetTriangles(s);
+                for (int i = 0; i + 2 < sub[s].Length; i += 3)
+                {
+                    Join(group, sub[s][i], sub[s][i + 1]);
+                    Join(group, sub[s][i], sub[s][i + 2]);
+                }
+            }
+            float[] low = new float[v.Length], high = new float[v.Length];
+            for (int i = 0; i < v.Length; i++) { low[i] = 1e9f; high[i] = -1e9f; }
+            for (int i = 0; i < v.Length; i++)
+            {
+                int r = Head(group, i);
+                low[r] = Mathf.Min(low[r], at[i].z);
+                high[r] = Mathf.Max(high[r], at[i].z);
+            }
+            Mesh stay = Instantiate(m), swing = Instantiate(m);
+            int moved = 0;
+            for (int s = 0; s < sub.Length; s++)
+            {
+                List<int> a = new List<int>(), b = new List<int>();
+                for (int i = 0; i + 2 < sub[s].Length; i += 3)
+                {
+                    int r = Head(group, sub[s][i]);
+                    bool front = low[r] > -0.005f && (low[r] + high[r]) * 0.5f > Charnela.z + 0.03f;
+                    List<int> to = front ? b : a;
+                    to.Add(sub[s][i]);
+                    to.Add(sub[s][i + 1]);
+                    to.Add(sub[s][i + 2]);
+                }
+                stay.SetTriangles(a, s);
+                swing.SetTriangles(b, s);
+                moved += b.Count;
+            }
+            return partidas[m] = moved == 0 ? null : new[] { stay, swing };
         }
 
         private static int Head(int[] group, int i)

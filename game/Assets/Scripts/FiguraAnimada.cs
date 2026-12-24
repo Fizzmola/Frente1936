@@ -67,6 +67,8 @@ namespace Frente.Game
                 "Salto_Vuelo", "Salto_Aterrizaje", "Apoyo_Dar_Municion", "Gesto_Avanzar", "Gesto_Alto", "Gesto_Agruparse",
                 "Impacto_Frente", "Impacto_Izq", "Impacto_Der", "Impacto_Espalda", "Muerte_Atras", "Muerte_Frente", "Muerte_Rodillas",
                 "Ametralladora_Servir", "Ametralladora_Rafaga", "Ametralladora_Cinta", "Mortero_Cargar",
+                "Franqueo_Muro", "Arranque_Carrera", "Frenada", "Pie_A_Agachado", "Agachado_A_Pie", "Aterrizaje_Fuerte", "Sanitario_Arrodillarse",
+                "Cambio_Fusil_A_Pistola", "Cambio_Pistola_A_Fusil",
             };
             foreach (GaleriaFamilia f in GaleriaFamilia.Todas.Values)
             {
@@ -209,7 +211,17 @@ namespace Frente.Game
         private string unicoLuego;   // acción de cuerpo entero que sigue (cerrojo tras el disparo tumbado)
         private string torso;        // clip de torso con peso
         private float torsoHasta;    // fin de un disparo, cerrojo, recarga o cambio (Time.time)
-        private string despues;      // clip de torso que sigue al actual (cerrojo tras el disparo, fin de recarga)
+        private string despues;      // clip de torso que sigue al actual (cerrojo tras el disparo)
+        private readonly List<Tanda> cola = new List<Tanda>(); // lo que falta de una recarga bala a bala
+        private struct Tanda { public string Clip; public float Segundos; public int Veces; }
+        private string paso;         // clip de transición de las piernas (arrancar a correr, frenar, agacharse…)
+        private float pasoHasta, pasoRitmo, cambioPiernas = -10f;
+        private string quiso;        // última postura pedida a las piernas
+        private bool franqueaba;
+        private GaleriaCatalogo.Arma armaAntes, armaAhora; // la de antes de cambiar de arma y la de la mano
+        private GaleriaFamilia famAntes, famAhora;
+        /// <summary>Tiene la ametralladora o el mortero montados delante.</summary>
+        public bool Montada { get; private set; }
         private readonly float fase;     // 0..1: cada soldado respira y pisa a su aire, no todos a la vez
         private bool tumbado, agachado;  // postura del fotograma anterior
         private int ultimoDisparo = -1000;
@@ -237,6 +249,7 @@ namespace Frente.Game
             fase = Mathf.Repeat(s.Id * 0.618f, 1f);
             tumbado = s.Prone;
             agachado = s.Crouched;
+            MedirEspalda();
             Piernas("Reposo_Fusil", 0f);
         }
 
@@ -283,6 +296,10 @@ namespace Frente.Game
             bool anda = speed > 0.3f;
             bool pesada = Simulation.CarriesHeavy(s) && s.Slot == 0;
             bool plantado = pesada && Simulation.Planted(s);
+            Montada = plantado && s.DeployUntil <= 0;
+            if (armaAhora != null && arma != null && arma.Clave != armaAhora.Clave) { armaAntes = armaAhora; famAntes = famAhora; }
+            armaAhora = arma;
+            famAhora = fam;
 
             // Cuerpo entero: granada y curar.
             if (lanzo > ultimaGranada + 0.05f)
@@ -292,8 +309,11 @@ namespace Frente.Game
                 if (Time.time - lanzo < 0.3f && !s.Prone) Unico(s.Crouched ? "Granada_Lanzar_Agachado" : "Granada_Lanzar", 25f / 30f * Simulation.TicksPerSecond / Simulation.WindupTicks);
             }
             // Salto: el arco lo da el núcleo; aquí, las piernas recogidas y, si cae casi parado, la flexión al aterrizar.
-            if (enElAire && !EnElAire && speed < 1.5f && !s.Prone) Unico("Salto_Aterrizaje", 1.5f);
+            // El franqueo tiene su clip: la mano en el muro y las piernas por encima.
+            if (!enElAire && EnElAire && s.Vaulting) { Unico("Franqueo_Muro", M.Tiene("Franqueo_Muro") ? M.Estado("Franqueo_Muro").length * Simulation.TicksPerSecond / Simulation.JumpTicks : 1f); franqueaba = true; }
+            if (enElAire && !EnElAire && speed < 1.5f && !s.Prone) Unico(franqueaba ? "Aterrizaje_Fuerte" : "Salto_Aterrizaje", franqueaba ? 2.2f : 1.5f);
             enElAire = EnElAire;
+            if (!enElAire) franqueaba = false;
             // Tumbarse y levantarse pasan por la rodilla y las manos en vez de fundir de pie a tumbado.
             if (s.Prone != tumbado && !sentado && !tratando)
             {
@@ -308,6 +328,7 @@ namespace Frente.Game
                 unico = null;
                 unicoLuego = null;
                 piernas = null;
+                paso = null;
                 if (sigue != null) Unico(sigue);
             }
 
@@ -320,12 +341,15 @@ namespace Frente.Game
                 else if (plantado) want = ClipDelPuesto(s, now);
                 else if (sentado) want = "Reposo_Fusil";
                 else if (EnElAire) want = "Salto_Vuelo";
-                else if (s.Prone) want = anda ? "Tumbado_Arrastre" : "Tumbado_Reposo";
+                else if (s.Prone) want = anda && !DeCostado(s) ? "Tumbado_Arrastre" : "Tumbado_Reposo";
                 else if (s.Crouched) want = anda ? "Agachado_Paso" : "Agachado_Reposo";
                 else if (corre) want = "Carrera_Fusil";
                 else if (anda) want = ClipDePie(s, speed);
                 else want = "Reposo_Fusil";
-                if (want != piernas) Piernas(want, 0.22f);
+                if (want != quiso) { Transicion(quiso, want); quiso = want; }
+                if (paso != null && t >= pasoHasta) paso = null;
+                if (paso != null) want = paso;
+                if (want != piernas) { Piernas(want, paso != null ? 0.12f : 0.22f); cambioPiernas = t; if (paso != null) M.Estado(paso).time = 0f; }
                 AnimationState st = M.Estado(piernas);
                 if (st != null)
                 {
@@ -333,6 +357,7 @@ namespace Frente.Game
                     st.speed = natural > 0f ? Mathf.Clamp(speed / natural, 0.5f, 2.2f) : 1f;
                     // Agachado y tumbado solo hay clip de avance: hacia atrás se da al revés.
                     if ((s.Prone || s.Crouched) && anda && natural > 0f && Avance(s) < -0.35f) st.speed = -st.speed;
+                    if (paso != null) st.speed = pasoRitmo;
                     if (plantado) RitmoDelPuesto(s, now, st);
                 }
             }
@@ -346,7 +371,12 @@ namespace Frente.Game
             Frente.Core.Weapon w = s.Weapon;
             int ticks = w == null ? 30 : w.PlayerIntervalTicks > 0 ? w.PlayerIntervalTicks : w.IntervalTicks;
             bool rafaga = w != null && w.Automatic();
-            bool acciona = !fam.Automatica && !rafaga && ticks >= 10 && s.Rounds > 0;
+            string modo = arma != null && arma.Puntos != null ? arma.Puntos.Modo : "";
+            // La palanca se mueve aparte, con su pieza (MoverPiezas).
+            bool acciona = !fam.Automatica && !rafaga && ticks >= 10 && s.Rounds > 0 && modo != "palanca";
+            string disparo = s.Intent.Aim ? fam.DisparoMira : fam.DisparoCadera;
+            // El gesto de la corredera es solo de la que la lleva.
+            if (fam.Id == "escopeta" && modo != "corredera") disparo = s.Intent.Aim ? "Fusil_Disparo_Mira" : "Fusil_Disparo_Cadera";
             if (s.Prone && s.LastShotTick != ultimoDisparo && (unico == null || EsTumbado(unico)) && fam.TumbadoDisparo != null)
             {
                 // Tumbado, el disparo es de cuerpo entero (y el cerrojo, si toca).
@@ -357,6 +387,7 @@ namespace Frente.Game
             {
                 Torso(null, 0.15f);
                 despues = null;
+                cola.Clear();
                 recargando = recarga;
                 ultimoDisparo = s.LastShotTick;
                 ultimoCambio = s.SwitchTick;
@@ -369,22 +400,34 @@ namespace Frente.Game
                     // Con balas aún en el arma se mete bala a bala (si la familia sabe); vacía, o si lleva cargador, entero.
                     bool cargador = arma != null && arma.Puntos != null && (arma.Puntos.Modo == "cargador" || arma.Puntos.Modo == "cerrojo_cargador");
                     bool sueltas = fam.Bala != null && (fam.Recarga == null || (s.Rounds > 0 && !cargador));
-                    if (sueltas) TorsoUnico(fam.Bala, seconds, fam.BalaFin);
+                    // Con la mira telescópica encima tampoco cabe el peine.
+                    if (fam.Bala != null && Visor(arma)) sueltas = true;
+                    cola.Clear();
+                    // Cargador y válvula los mueven las manos (MoverPiezas) con el arma en su postura de reposo.
+                    if (DeCargador(fam) || DeValvula) { torsoHasta = 0f; despues = null; }
+                    else if (sueltas) BalaABala(fam, seconds, Mathf.Max(1, (w == null ? 5 : w.Rounds) - s.Rounds));
                     else if (fam.Recarga != null) TorsoUnico(fam.Recarga, seconds, null);
                 }
                 else if (s.LastShotTick != ultimoDisparo)
                 {
-                    string shot = s.Intent.Aim ? fam.DisparoMira : fam.DisparoCadera;
+                    string shot = disparo;
+                    cola.Clear();
                     string bolt = acciona ? fam.Accion : null;
                     // En ráfaga el golpe dura lo que va de un disparo al siguiente: antes el clip volvía a empezar
                     // cada 0,1 s y el torso quedaba clavado en el primer fotograma.
                     float seconds = rafaga && w.Rpm > 0.0 ? Mathf.Max(0.07f, (float)(60.0 / w.Rpm)) : -1f;
-                    if (rafaga && torso == shot && t < torsoHasta) torsoHasta = Time.time + seconds;
+                    if (rafaga && torso == shot && t < torsoHasta)
+                    {
+                        torsoHasta = Time.time + seconds;
+                        if (M.Estado(shot).wrapMode != WrapMode.Loop) M.Estado(shot).time = 0f;
+                    }
                     else TorsoUnico(shot, seconds, bolt);
                 }
                 else if (s.SwitchTick != ultimoCambio && fam.Sacar != null)
                 {
-                    TorsoUnico(fam.Sacar, Simulation.DrawTicks / (float)Simulation.TicksPerSecond, null);
+                    string cambio = s.Slot == 1 ? "Cambio_Fusil_A_Pistola" : "Cambio_Pistola_A_Fusil";
+                    bool entero = armaAntes != null && s.Primary != null && !s.Primary.NeedsDeploy && s.HasSidearm && M.Tiene(cambio);
+                    TorsoUnico(entero ? cambio : fam.Sacar, Simulation.DrawTicks / (float)Simulation.TicksPerSecond, null);
                 }
                 recargando = recarga;
                 ultimoDisparo = s.LastShotTick;
@@ -392,7 +435,13 @@ namespace Frente.Game
 
                 if (t >= torsoHasta)
                 {
-                    if (despues != null)
+                    if (cola.Count > 0)
+                    {
+                        Tanda x = cola[0];
+                        cola.RemoveAt(0);
+                        TorsoUnico(x.Clip, x.Segundos, null, x.Veces);
+                    }
+                    else if (despues != null)
                     {
                         string next = despues;
                         despues = null;
@@ -411,7 +460,8 @@ namespace Frente.Game
                             TorsoUnico(g, M.Tiene(g) ? M.Estado(g).length : -1f, null);
                             steady = torso;
                         }
-                        else if (corre || EnElAire) steady = null;
+                        // Con pistola no hay carrera propia: se corre con ella recogida en las dos manos.
+                        else if (corre || EnElAire) steady = fam.Secundaria ? fam.Reposo : null;
                         else if (Puerta > 0.5f && !s.Intent.Fire && sinceShot > 0.6f) steady = fam.Reposo;
                         else if (s.Intent.Aim || sinceShot < 2f) steady = fam.Mira;
                         else steady = fam.Reposo;
@@ -419,7 +469,8 @@ namespace Frente.Game
                     }
                 }
             }
-            if (golpe > 0.95f && ultimoGolpe <= 0.95f && libre && t >= torsoHasta) TorsoUnico(ClipDeImpacto(), -1f, null);
+            // Se mira si ha subido, no a cuánto: a 30 imágenes por segundo ya llegaba por debajo de 0,95 y casi nunca saltaba.
+            if (golpe > ultimoGolpe + 0.05f && libre && !recarga) { cola.Clear(); TorsoUnico(ClipDeImpacto(), -1f, null); }
             ultimoGolpe = golpe;
 
             // Al reanimar, el gesto de curar lleva la jeringuilla en la mano en lugar de la venda.
@@ -438,15 +489,28 @@ namespace Frente.Game
             // Fuera de cámara no se ha animado: no hay nada que ocultar ni que recolocar. Al volver a verse se pone al día.
             if (!M.Muestreado) return;
             M.Ocultar();
-            PiernasDeLado(s, anda && s.Crouched && !s.Prone && unico == null && !tratando);
-            ColocarArma(fam, arma);
-            if (pesada) CargarALaEspalda(plantado);
+            PiernasDeLado(s, anda && !s.Prone && unico == null && !tratando && !sentado && !plantado && !EnElAire);
+            // Al cambiar de arma, hasta media maniobra se ve la que se guarda.
+            float maniobra = torso != null && torso.StartsWith("Cambio_", System.StringComparison.Ordinal) && t < torsoHasta ? Mathf.Clamp01(M.Estado(torso).normalizedTime) : 1f;
+            bool aPistola = torso == "Cambio_Fusil_A_Pistola";
+            bool conLaDeAntes = maniobra < (aPistola ? 0.44f : 0.30f) && armaAntes != null && famAntes != null;
+            // Al atender o al martillar, el arma va a la espalda de golpe: el clip la pasaba de las manos al lomo a través del pecho.
+            bool guardada = tratando || (!sentado && !s.Prone && s.RebuildTarget >= 0 && s.RebuildProgress > 0);
+            ColocarArma(guardada ? null : conLaDeAntes ? famAntes : fam, conLaDeAntes ? armaAntes : arma);
+            Espalda(s, !(plantado && Montaje(s, now) != -1f && Montaje(s, now) >= 0.1f) && !Montada
+                && (pesada || guardada || (s.Slot == 1 && s.HasSidearm && !conLaDeAntes) || (s.Slot == 0 && conLaDeAntes) || (sentado && EnDosRuedas)));
+            if (unico == "Franqueo_Muro") BajarFranqueo();
+            else if (!sentado && !Lejos && t < cambioPiernas + 0.35f) NoHundirse();
+            if (s.Prone && anda && DeCostado(s) && unico == null) ReptarDeCostado(s, speed);
+            if (pesada) { if (plantado) Puesto(s, now); }
             // De lejos no se distingue si la palma toca el guardamanos.
             else if (Lejos) { }
-            else if (!(sentado && s.Seat == 0)) Agarrar(arma);
+            else if (!sentado) Agarrar(arma);
+            if (s.Prone && !pesada && !sentado && !Lejos && (unico == null || EsTumbado(unico))) PegarAlSuelo(arma);
+            if (!pesada) MoverPiezas(s, fam, now);
             if (s.Prone && !pesada && !sentado && !Lejos) ManosTumbado(s, now, lanzo);
             else tumbadoRecarga = -1f;
-            if (sentado) Sentado(s.Seat == 0);
+            if (sentado) Sentado(s, pesada);
             if (alto > 0f) BrazosEnAlto(Suave(alto));
         }
 
@@ -455,8 +519,8 @@ namespace Frente.Game
         /// <summary>Montando o desmontando se trabaja con las manos; montada, cada arma tiene sus clips con sus piezas.</summary>
         private static string ClipDelPuesto(Soldier s, float now)
         {
-            if (s.DeployUntil > 0) return "Ingeniero_Martillar";
             if (s.Primary.Mortar) return "Mortero_Cargar";
+            if (s.DeployUntil > 0) return Montaje(s, now) < 0.78f ? "Ametralladora_Servir" : "Ametralladora_Cinta";
             if (s.ReloadUntil > 0) return "Ametralladora_Cinta";
             return (now - s.LastShotTick) / Simulation.TicksPerSecond < 0.2f ? "Ametralladora_Rafaga" : "Ametralladora_Servir";
         }
@@ -468,7 +532,14 @@ namespace Frente.Game
         private static void RitmoDelPuesto(Soldier s, float now, AnimationState st)
         {
             float carga = s.ReloadUntil > 0 ? Mathf.Clamp01(1f - (s.ReloadUntil - now) / s.Primary.ReloadTicks) : -1f;
-            if (st.name == "Ametralladora_Cinta" && carga >= 0f)
+            float monta = Montaje(s, now);
+            if (monta >= 0f)
+            {
+                // Al montarla, lo último es pasar la cinta. El mortero se queda en el primer fotograma, con las manos libres.
+                if (st.name == "Ametralladora_Cinta") { st.speed = 0f; st.normalizedTime = Mathf.Clamp((monta - 0.78f) / 0.22f, 0f, 0.99f); }
+                else if (st.name == "Mortero_Cargar") { st.speed = 0f; st.normalizedTime = 0f; }
+            }
+            else if (st.name == "Ametralladora_Cinta" && carga >= 0f)
             {
                 st.speed = 0f;
                 st.normalizedTime = Mathf.Min(0.99f, carga);
@@ -481,33 +552,15 @@ namespace Frente.Game
             }
         }
 
-        /// <summary>Desmontada, el arma pesada va atada a la espalda; montada, se ven las piezas del clip y no esta malla.</summary>
-        private void CargarALaEspalda(bool plantado)
-        {
-            if (armaMalla == null) return;
-            bool ver = !plantado && M.Columna != null;
-            if (armaMalla.activeSelf != ver) armaMalla.SetActive(ver);
-            if (!ver) return;
-            Transform t = armaMalla.transform;
-            if (t.parent != M.Raiz.transform) t.SetParent(M.Raiz.transform, false);
-            // Sigue al tronco: de pie va vertical, agachado se inclina y tumbado queda a lo largo de la espalda.
-            Vector3 frente = Quaternion.Euler(0f, -Giro, 0f) * M.Raiz.transform.forward;
-            Vector3 alto = M.Cabeza != null ? (M.Cabeza.position - M.Columna.position).normalized : Vector3.up;
-            Vector3 dorso = Vector3.Dot(alto, frente) > 0.7f ? Vector3.up : -frente;
-            Vector3 atras = (dorso - alto * Vector3.Dot(dorso, alto)).normalized;
-            t.rotation = Quaternion.LookRotation(atras, alto) * Quaternion.Euler(0f, 0f, 14f);
-            t.position = M.Columna.position + atras * 0.19f + alto * 0.05f;
-            t.localScale = Vector3.one;
-        }
-
         /// <summary>
         /// El arma pesada desmontada para llevarla a cuestas: cada pieza derecha, con su lado largo hacia arriba, plegada
         /// a unos centímetros de fondo y una detrás de otra. El origen queda en el centro de la cara que toca la espalda.
         /// </summary>
-        private GameObject Fardo(params string[] piezas)
+        private static GameObject Fardo(Transform padre, bool mortero)
         {
+            string[] piezas = mortero ? new[] { "03_Mortero_bipode", "03_Mortero_base", "03_Mortero" } : new[] { "03_Ametralladora_tripode", "03_Ametralladora" };
             GameObject fardo = new GameObject("Fardo");
-            fardo.transform.SetParent(M.Raiz.transform, false);
+            fardo.transform.SetParent(padre, false);
             float fondo = 0f;
             foreach (string pieza in piezas)
             {
@@ -583,14 +636,25 @@ namespace Frente.Game
             if (brazoDer == null) { brazoDer = Brazo("Right"); brazoIzq = Brazo("Left"); }
             Transform nodo = armaMalla.transform.parent;
             brazoDer[2].localScale = brazoIzq[2].localScale = Vector3.one;
+            Transform malla = armaMalla.transform;
+            if (prestada)
+            {
+                // La derecha ya la tiene cogida; tumbado, la izquierda la sujeta por debajo.
+                if (tumbado && unico == null) Llevar(brazoIzq, M.PalmaIzq, GaleriaMuneco.DelArma(malla, a.Puntos.Derecha.Value + new Vector3(-0.03f, -0.035f, 0.005f)), Atras(nodo), 1f);
+                return;
+            }
             bool corta = nodo.name == "Pistola" || nodo.name == "Revolver";
+            float adelanto = GaleriaMuneco.EnElArma(nodo, malla.position).z;
             if (a.Puntos.Derecha.HasValue)
             {
                 Vector3 c = GaleriaMuneco.EnElArma(nodo, brazoDer[2].TransformPoint(M.PalmaDer));
                 Vector3 clip = corta ? new Vector3(0.022f, -0.095f, -0.026f) : new Vector3(0.026f, -0.08f, -0.05f);
                 float w = Cerca((c - clip).magnitude);
                 Cerrar(brazoDer[2], M.PalmaDer, ManoCerrada, w);
-                Llevar(brazoDer, M.PalmaDer, GaleriaMuneco.DelArma(nodo, a.Puntos.Derecha.Value + PalmaDer), Atras(nodo), w);
+                Llevar(brazoDer, M.PalmaDer, GaleriaMuneco.DelArma(malla, a.Puntos.Derecha.Value + PalmaDer), Atras(nodo), w);
+                // Adelantada el arma, la mano que va al cerrojo tiene que ir lo mismo.
+                if (adelanto > 0.03f && w < 1f && AlTramo(c, new Vector3(0.03f, 0f, -0.25f), new Vector3(0.03f, 0f, 0.15f)) < 0.13f)
+                    Llevar(brazoDer, M.PalmaDer, brazoDer[2].TransformPoint(M.PalmaDer) - Atras(nodo) * adelanto, Atras(nodo), 1f - w);
             }
             if (a.Puntos.Izquierda.HasValue)
             {
@@ -608,7 +672,7 @@ namespace Frente.Game
                     mano.rotation = Quaternion.Slerp(Quaternion.identity, giro, w) * mano.rotation;
                 }
                 Cerrar(brazoIzq[2], M.PalmaIzq, a.Puntos.Apoyo == "palma" ? ManoAbierta : ManoCerrada, w);
-                Llevar(brazoIzq, M.PalmaIzq, GaleriaMuneco.DelArma(nodo, a.Puntos.Izquierda.Value + PalmaIzq), Atras(nodo), w);
+                Llevar(brazoIzq, M.PalmaIzq, GaleriaMuneco.DelArma(malla, a.Puntos.Izquierda.Value + PalmaIzq), Atras(nodo), w);
             }
         }
 
@@ -688,6 +752,48 @@ namespace Frente.Game
             M.Estado(clip).normalizedTime = momento;
         }
 
+        /// <summary>Clips de paso entre dos posturas de las piernas; el torso sigue a lo suyo.</summary>
+        private void Transicion(string de, string a)
+        {
+            paso = null;
+            if (de == null) return;
+            bool quieto = de == "Reposo_Fusil", trabajo = de == "Sanitario_Curar" || de == "Ingeniero_Martillar";
+            if (a == "Carrera_Fusil" && quieto) Paso("Arranque_Carrera", 1.4f);
+            else if (de == "Carrera_Fusil" && a == "Reposo_Fusil") Paso("Frenada", 1.3f);
+            else if (a == "Agachado_Reposo" && quieto) Paso("Pie_A_Agachado", 1.3f);
+            else if (a == "Reposo_Fusil" && (de == "Agachado_Reposo" || trabajo)) Paso("Agachado_A_Pie", 1.4f);
+            else if (a == "Sanitario_Curar" && !tumbado) Paso("Sanitario_Arrodillarse", 1.3f);
+            else if (a == "Ingeniero_Martillar" && quieto) Paso("Pie_A_Agachado", 1.3f);
+        }
+
+        private void Paso(string clip, float ritmo)
+        {
+            if (!M.Tiene(clip)) return;
+            paso = clip;
+            pasoRitmo = ritmo;
+            pasoHasta = Time.time + M.Estado(clip).length / ritmo;
+        }
+
+        /// <summary>Abre, mete las balas que faltan una a una y cierra, todo en lo que dura la recarga.</summary>
+        private void BalaABala(GaleriaFamilia f, float segundos, int faltan)
+        {
+            float abre = M.Tiene(f.BalaInicio) ? M.Estado(f.BalaInicio).length : 0f, cierra = M.Tiene(f.BalaFin) ? M.Estado(f.BalaFin).length : 0f;
+            float una = M.Tiene(f.Bala) ? M.Estado(f.Bala).length : 0.5f;
+            // Si no da tiempo a todo, se acorta el abrir y el cerrar antes que quedarse sin meter ninguna.
+            float corto = Mathf.Min(1f, segundos * 0.5f / Mathf.Max(0.01f, abre + cierra));
+            abre *= corto;
+            cierra *= corto;
+            float resto = segundos - abre - cierra;
+            int veces = Mathf.Clamp(Mathf.RoundToInt(resto / una), 1, faltan);
+            if (cierra > 0f) cola.Add(new Tanda { Clip = f.BalaFin, Segundos = cierra, Veces = 1 });
+            if (abre > 0f)
+            {
+                cola.Insert(0, new Tanda { Clip = f.Bala, Segundos = resto, Veces = veces });
+                TorsoUnico(f.BalaInicio, abre, null);
+            }
+            else TorsoUnico(f.Bala, resto, null, veces);
+        }
+
         private static bool EsTumbado(string clip) { return clip.StartsWith("Tumbado_", System.StringComparison.Ordinal) && !clip.StartsWith("Tumbado_A_", System.StringComparison.Ordinal); }
 
         private void Unico(string clip) { Unico(clip, 1f); }
@@ -706,12 +812,12 @@ namespace Frente.Game
         }
 
         /// <summary>Clip de torso de una vez. Con <paramref name="seconds"/> &gt; 0 se estira o encoge para durar eso.</summary>
-        private void TorsoUnico(string clip, float seconds, string luego)
+        private void TorsoUnico(string clip, float seconds, string luego, int veces = 1)
         {
             if (!M.Tiene(clip)) { despues = luego; torsoHasta = 0f; return; }
             AnimationState st = M.Estado(clip);
             float length = Mathf.Max(0.05f, st.length);
-            st.speed = seconds > 0f && st.wrapMode != WrapMode.Loop ? length / seconds : 1f;
+            st.speed = seconds > 0f && (st.wrapMode != WrapMode.Loop || veces > 1) ? length * veces / seconds : 1f;
             Torso(clip, 0.06f);
             st.time = 0f;
             torsoHasta = Time.time + (seconds > 0f ? seconds : length / Mathf.Max(0.05f, st.speed));
@@ -730,34 +836,30 @@ namespace Frente.Game
             torso = clip;
         }
 
-        /// <summary>El arma en el nodo que la mueve ahora; el arma de referencia de su familia usa sus piezas sueltas.</summary>
+        /// <summary>
+        /// El arma en el nodo que la mueve ahora, siempre con su malla completa: las piezas sueltas de los clips eran de
+        /// un arma por familia y, cuando el clip no las movía, la escopeta se quedaba sin cañones.
+        /// </summary>
         private void ColocarArma(GaleriaFamilia f, GaleriaCatalogo.Arma a)
         {
-            if (f == null || a == null) { if (armaMalla != null) armaMalla.SetActive(false); return; }
-            bool referencia = a.Clave == f.Referencia;
+            if (f == null || a == null || a.Familia == "fija") { if (armaMalla != null) armaMalla.SetActive(false); return; }
             string nodo = null;
+            prestada = false;
             if (M.Visible(f.Nodo)) nodo = f.Nodo;
             else foreach (string alt in f.Alternos) if (M.Visible(alt)) { nodo = alt; break; }
-            if (nodo == null && !f.Secundaria && M.Visible("Fusil")) nodo = "Fusil";
+            if (nodo == null && M.Visible("Fusil")) { nodo = "Fusil"; prestada = f.Secundaria; }
             if (armaClave != a.Clave)
             {
                 if (armaMalla != null) Object.Destroy(armaMalla);
                 armaMalla = null;
                 armaClave = a.Clave;
-                string recurso;
-                GameObject prefab = referencia && cat.Piezas.TryGetValue(f.Nodo, out recurso)
-                    ? Resources.Load<GameObject>("Galeria/Piezas/" + recurso)
-                    : Resources.Load<GameObject>("Galeria/Armas/" + a.Clave);
-                if (a.Clave == "ametralladora_pesada" && !referencia) armaMalla = Fardo("03_Ametralladora_tripode", "03_Ametralladora");
-                else if (a.Clave == "mortero_ligero" && !referencia) armaMalla = Fardo("03_Mortero_bipode", "03_Mortero_base", "03_Mortero");
-                else if (prefab != null)
-            {
-                GaleriaMuneco.CargaLejanas((prefab.name == a.Clave ? "Galeria/Armas/" : "Galeria/Piezas/") + prefab.name);
-                armaMalla = GaleriaMuneco.Colgar(prefab, M.Raiz.transform);
-            }
-                foreach (GaleriaFamilia o in GaleriaFamilia.Todas.Values)
-                    foreach (string p in o.Partes) M.VaciarNodo(p);
-                if (referencia) foreach (string p in f.Partes) M.PiezaEnNodo(p);
+                GameObject prefab = Resources.Load<GameObject>("Galeria/Armas/" + a.Clave);
+                if (prefab != null)
+                {
+                    GaleriaMuneco.CargaLejanas("Galeria/Armas/" + a.Clave);
+                    armaMalla = GaleriaMuneco.Colgar(prefab, M.Raiz.transform);
+                }
+                MirarPiezas(f, a);
                 // Si el soldado es el que se ve en primera persona, sus mallas están ocultas: la nueva también.
                 Renderer cuerpo = M.Modelo.GetComponentInChildren<Renderer>(true);
                 if (armaMalla != null && cuerpo != null && !cuerpo.enabled)
@@ -765,16 +867,17 @@ namespace Frente.Game
             }
             if (armaMalla == null) return;
             Transform t;
-            if (nodo == null || !M.Nodos.TryGetValue(nodo, out t)) { armaMalla.SetActive(false); return; }
-            if (!armaMalla.activeSelf) armaMalla.SetActive(true);
-            if (armaMalla.transform.parent != t || armaMovida)
-            {
-                armaMovida = false;
-                armaMalla.transform.SetParent(t, false);
-                armaMalla.transform.localPosition = Vector3.zero;
-                armaMalla.transform.localRotation = Quaternion.identity;
-                armaMalla.transform.localScale = Vector3.one;
-            }
+            Vector3 sitio = Vector3.zero;
+            bool ver = nodo != null && M.Nodos.TryGetValue(nodo, out t);
+            t = ver ? M.Nodos[nodo] : null;
+            if (ver && prestada) ver = SitioPrestado(a, t, out sitio);
+            else if (ver && !f.Secundaria) sitio = new Vector3(0f, 0f, Adelanto(nodo));
+            if (armaMalla.activeSelf != ver) armaMalla.SetActive(ver);
+            if (!ver) return;
+            if (armaMalla.transform.parent != t) armaMalla.transform.SetParent(t, false);
+            armaMalla.transform.localPosition = AlNodo(sitio);
+            armaMalla.transform.localRotation = Quaternion.identity;
+            armaMalla.transform.localScale = Vector3.one;
         }
 
         /// <summary>
@@ -806,7 +909,7 @@ namespace Frente.Game
         }
 
         /// <summary>Cuerpo caído: el modelo del soldado con una de las tres muertes, quieto en su último fotograma.</summary>
-        public static GameObject Caido(Transform padre, Soldier s, Vector3 posicion, Quaternion giro, int variante)
+        public static GameObject Caido(Transform padre, Soldier s, Vector3 posicion, Quaternion giro, int variante, bool montada = false)
         {
             GaleriaCatalogo c = Catalogo;
             string[] muertes = { "Muerte_Atras", "Muerte_Frente", "Muerte_Rodillas" };
@@ -822,7 +925,9 @@ namespace Frente.Game
             // El fusil cae con el cuerpo: los clips de muerte mueven el nodo "Fusil".
             GaleriaCatalogo.Arma arma = MallaEnMano(s);
             Transform mano;
-            if (arma != null && m.Nodos.TryGetValue("Fusil", out mano))
+            // La ametralladora y el mortero no caen de las manos: el tubo atravesaba el cuerpo.
+            if (arma != null && arma.Familia == "fija") PesadaEnElSuelo(raiz.transform, s, montada);
+            else if (arma != null && m.Nodos.TryGetValue("Fusil", out mano))
             {
                 GaleriaMuneco.Colgar(Resources.Load<GameObject>("Galeria/Armas/" + arma.Clave), mano);
             }

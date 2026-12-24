@@ -2370,6 +2370,8 @@ namespace Frente.Game
                         Vector3 eye;
                         f.Animated.AlturaAsiento = RiderEye(s.Id, out eye) ? Mathf.Clamp(eye.y - seatAt.y - 0.66f, 0.12f, 1f) : 0.49f;
                         f.Animated.EnElAire = false;
+                        f.Animated.Lejos = false;
+                        f.Animated.EnDosRuedas = VehicleModelOf(s.Riding).Small;
                         f.Animated.Puerta = 0f;
                         f.Animated.Actualizar(s, now, false, f.ThrowAt, f.Flinch);
                     }
@@ -3272,7 +3274,7 @@ namespace Frente.Game
                 GameObject dead = null;
                 try
                 {
-                    dead = FiguraAnimada.Caido(root.transform, s, session.ToWorld(e.X, e.Y), FacingOf(s), e.A + e.Tick);
+                    dead = FiguraAnimada.Caido(root.transform, s, session.ToWorld(e.X, e.Y), FacingOf(s), e.A + e.Tick, figures != null && figures[e.A].Animated != null && figures[e.A].Animated.Montada);
                 }
                 catch (System.Exception ex)
                 {

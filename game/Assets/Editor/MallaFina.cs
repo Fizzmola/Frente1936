@@ -133,6 +133,7 @@ namespace Frente.Editor
                 }
                 if (cabeza || botas) caras.Clear();
                 int primero = puntos.Count;
+                BoneWeight[] pie = botas && conPesos ? HuesosDelPie(puntos, pesos) : null;
                 pintura = new List<float>();
                 for (int i = 0; i < primero; i++) pintura.Add(1f);
                 for (int i = 0; i < e.Puntos.Count; i++)
@@ -147,7 +148,8 @@ namespace Frente.Editor
                     }
                     puntos.Add(e.Puntos[i]);
                     pintura.Add(e.Pintura[i]);
-                    if (conPesos) pesos.Add(pesos[cerca]);
+                    if (pie != null) pesos.Add(PesoDeBota(pie, e.Puntos[i]));
+                    else if (conPesos) pesos.Add(pesos[cerca]);
                 }
                 foreach (Cara c in e.Caras) caras.Add(new Cara { A = c.A + primero, B = c.B + primero, C = c.C + primero, Sub = c.Sub });
                 corte = Mathf.Cos((botas ? 50f : 85f) * Mathf.Deg2Rad);
@@ -166,6 +168,38 @@ namespace Frente.Editor
             }
             else if (nombre.Contains("Cinturon")) Hinchar(puntos, caras, 0.005f / escala);
             Montar(destino, puntos, pesos, conPesos, atado, caras, subs, corte, aMetros, suelo && !cabeza, pintura, peso);
+        }
+
+        /// <summary>Hueso del pie y de los dedos de cada lado: los que mandan en el talón y en la puntera de la bota de antes.</summary>
+        private static BoneWeight[] HuesosDelPie(List<Vector3> puntos, List<BoneWeight> pesos)
+        {
+            BoneWeight[] r = new BoneWeight[4];
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 busca = i % 2 == 0 ? new Vector3(0f, 0.04f, 0.11f) : new Vector3(0f, -0.20f, 0.06f);
+                busca.x = i < 2 ? 0.095f : -0.095f;
+                float mejor = float.MaxValue;
+                for (int k = 0; k < puntos.Count; k++)
+                {
+                    // La suela iba repartida entre los dos: solo cuentan los puntos de un hueso.
+                    if (pesos[k].weight0 < 0.95f) continue;
+                    float d = (puntos[k] - busca).sqrMagnitude;
+                    if (d < mejor) { mejor = d; r[i] = pesos[k]; }
+                }
+                if (mejor == float.MaxValue) return null;
+            }
+            return r;
+        }
+
+        /// <summary>
+        /// Bota y suela se doblan por el mismo sitio, la bola del pie, y con un paso suave. Antes cada punto copiaba al más
+        /// cercano: la suela iba por su cuenta y al levantar el talón se abría la bota.
+        /// </summary>
+        private static BoneWeight PesoDeBota(BoneWeight[] pie, Vector3 p)
+        {
+            int i = p.x > 0f ? 0 : 2;
+            float dedos = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.075f, -0.135f, p.y));
+            return new BoneWeight { boneIndex0 = pie[i].boneIndex0, weight0 = 1f - dedos, boneIndex1 = pie[i + 1].boneIndex0, weight1 = dedos };
         }
 
         /// <summary>Pliegues anchos de la ropa, en la pose de brazos en cruz. Depende solo del sitio: bolsillos y botones van con su tela.</summary>

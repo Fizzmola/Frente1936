@@ -319,7 +319,8 @@ namespace Frente.Editor
                 int[] fila = new int[n + 1];
                 for (int i = 0; i <= n; i++)
                 {
-                    float a = i * Mathf.PI / n, c = Mathf.Cos(a), s = Mathf.Sin(a);
+                    // El seno de pi sale un pelo negativo y su potencia no es un número: faltaba un lado entero de cada bota.
+                    float a = i * Mathf.PI / n, c = Mathf.Cos(a), s = Mathf.Max(0f, Mathf.Sin(a));
                     float x = Mathf.Sign(c) * Mathf.Pow(Mathf.Abs(c), 0.72f), z = Mathf.Pow(s, 0.8f);
                     // El empeine es más estrecho que la planta.
                     float estrecha = Mathf.Lerp(1f, j > 5 ? 0.8f : 0.92f, z);

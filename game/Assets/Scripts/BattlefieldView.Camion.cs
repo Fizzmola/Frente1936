@@ -11,8 +11,8 @@ namespace Frente.Game
     public sealed partial class BattlefieldView
     {
         private const float CamionRueda = 0.42f, CabinaSuelo = 0.88f, CajaSuelo = 1.08f;
-        /// <summary>Dónde se sienta cada uno a lo largo: el conductor en la cabina y los demás en los bancos.</summary>
-        private static readonly float[] CamionPlazas = { 0.10f, -0.85f, -0.85f, -1.50f, -1.50f, -2.12f, -2.12f, -2.58f };
+        /// <summary>Dónde se sienta cada uno a lo largo: el conductor en la cabina y los demás en los bancos, con las rodillas dentro de la caja.</summary>
+        private static readonly float[] CamionPlazas = { 0.10f, -1.12f, -1.12f, -1.66f, -1.66f, -2.20f, -2.20f, -2.66f };
 
         private static Vector3 PlazaCamion(int seat, out float cadera)
         {

@@ -31,23 +31,23 @@ namespace Frente.Game
                 Capacidad = 5, Cadencia = 0.2f, Sonido = "Rifle" } },
             { "subfusil", new GaleriaFamilia { Id = "subfusil", Nodo = "Subfusil", Alternos = new[] { "Fusil" }, Partes = new[] { "Subfusil_Cargador" }, Referencia = "subfusil_compacto",
                 Reposo = "Subfusil_Reposo", Mira = "Subfusil_Mira", DisparoMira = "Subfusil_Rafaga_Mira", DisparoCadera = "Subfusil_Rafaga_Cadera",
-                Recarga = "Subfusil_Recarga", Sacar = "Subfusil_Sacar", Guardar = "Subfusil_Guardar", Capacidad = 30, Automatica = true, Cadencia = 0.1f, Sonido = "Smg" } },
+                Recarga = "Subfusil_Recarga", Sacar = "Subfusil_Sacar", Guardar = "Subfusil_Guardar", TumbadoDisparo = "Tumbado_Disparo", Capacidad = 30, Automatica = true, Cadencia = 0.1f, Sonido = "Smg" } },
             { "pistola", new GaleriaFamilia { Id = "pistola", Nodo = "Pistola", Alternos = new string[0], Partes = new string[0], Referencia = "pistola_compacta",
                 Reposo = "Pistola_Reposo", Mira = "Pistola_Mira", DisparoMira = "Pistola_Disparo", DisparoCadera = "Pistola_Disparo",
-                Recarga = "Pistola_Recarga", Sacar = "Pistola_Sacar", Guardar = "Pistola_Guardar", Capacidad = 8, Cadencia = 0.22f, Sonido = "Pistol", Secundaria = true } },
+                Recarga = "Pistola_Recarga", Sacar = "Pistola_Sacar", Guardar = "Pistola_Guardar", TumbadoDisparo = "Tumbado_Disparo", Capacidad = 8, Cadencia = 0.22f, Sonido = "Pistol", Secundaria = true } },
             { "revolver", new GaleriaFamilia { Id = "revolver", Nodo = "Revolver", Alternos = new[] { "Pistola" }, Partes = new string[0], Referencia = "revolver_servicio",
                 Reposo = "Pistola_Reposo", Mira = "Revolver_Mira", DisparoMira = "Revolver_Disparo", DisparoCadera = "Revolver_Disparo",
                 BalaInicio = "Revolver_Recarga_Inicio", Bala = "Revolver_Recarga_Bala", BalaFin = "Revolver_Recarga_Fin",
-                Sacar = "Pistola_Sacar", Guardar = "Pistola_Guardar", Capacidad = 6, Cadencia = 0.35f, Sonido = "Pistol", Secundaria = true } },
+                Sacar = "Pistola_Sacar", Guardar = "Pistola_Guardar", TumbadoDisparo = "Tumbado_Disparo", Capacidad = 6, Cadencia = 0.35f, Sonido = "Pistol", Secundaria = true } },
             { "escopeta", new GaleriaFamilia { Id = "escopeta", Nodo = "Escopeta", Alternos = new[] { "Fusil" }, Partes = new string[0], Referencia = "escopeta_corredera",
                 Mira = "Fusil_Mira_Reposo", DisparoMira = "Escopeta_Disparo_Bombeo", DisparoCadera = "Escopeta_Disparo_Bombeo",
                 BalaInicio = "Escopeta_Recarga_Inicio", Bala = "Escopeta_Recarga_Bala", BalaFin = "Escopeta_Recarga_Fin",
-                Sacar = "Fusil_Sacar", Guardar = "Fusil_Guardar", Capacidad = 5, Cadencia = 0.3f, Sonido = "Shotgun" } },
+                Sacar = "Fusil_Sacar", Guardar = "Fusil_Guardar", TumbadoDisparo = "Tumbado_Disparo", Capacidad = 5, Cadencia = 0.3f, Sonido = "Shotgun" } },
             { "escopeta2", new GaleriaFamilia { Id = "escopeta2", Nodo = "Escopeta2", Alternos = new[] { "Fusil" }, Partes = new[] { "Escopeta2_Canones" }, Referencia = "escopeta_dos_canones",
                 Mira = "Fusil_Mira_Reposo", DisparoMira = "Escopeta2_Disparo", DisparoCadera = "Escopeta2_Disparo", Recarga = "Escopeta2_Recarga",
-                Sacar = "Fusil_Sacar", Guardar = "Fusil_Guardar", Capacidad = 2, Cadencia = 0.3f, Sonido = "Shotgun" } },
+                Sacar = "Fusil_Sacar", Guardar = "Fusil_Guardar", TumbadoDisparo = "Tumbado_Disparo", Capacidad = 2, Cadencia = 0.3f, Sonido = "Shotgun" } },
             { "apoyo", new GaleriaFamilia { Id = "apoyo", Nodo = "Apoyo", Alternos = new[] { "Fusil" }, Partes = new[] { "Apoyo_Cargador", "Apoyo_bipode" }, Referencia = "arma_apoyo_bipode",
-                Reposo = "Apoyo_Reposo", Mira = "Apoyo_Reposo", DisparoMira = "Apoyo_Rafaga_Cadera", DisparoCadera = "Apoyo_Rafaga_Cadera", Recarga = "Apoyo_Recarga",
+                Reposo = "Apoyo_Reposo", Mira = "Fusil_Mira_Reposo", DisparoMira = "Fusil_Disparo_Mira", DisparoCadera = "Apoyo_Rafaga_Cadera", Recarga = "Apoyo_Recarga",
                 TumbadoDisparo = "Tumbado_Bipode_Rafaga", TumbadoPreparar = "Tumbado_Bipode_Desplegar",
                 Capacidad = 25, Automatica = true, Cadencia = 0.13f, Sonido = "Lmg" } },
         };
@@ -1033,7 +1033,8 @@ namespace Frente.Game
             GaleriaFamilia f = Familia;
             GaleriaCatalogo.Arma a = Arma;
             if (f == null || a == null || puestoClip != null) { if (armaMalla != null) armaMalla.SetActive(false); return; }
-            bool referencia = a.Clave == f.Referencia;
+            // La escopeta de dos cañones y el arma de apoyo se ven enteras aunque el clip no mueva sus piezas.
+            bool referencia = a.Clave == f.Referencia && f.Id != "escopeta2" && f.Id != "apoyo";
             string nodo = null;
             if (Muneco.Visible(f.Nodo)) nodo = f.Nodo;
             else foreach (string alt in f.Alternos) if (Muneco.Visible(alt)) { nodo = alt; break; }

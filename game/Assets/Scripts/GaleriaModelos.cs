@@ -168,6 +168,7 @@ namespace Frente.Game
             public readonly List<GameObject> Piezas = new List<GameObject>();
             public bool Puestas = true;
             public int Movido, DeTorso;
+            public bool Arma;
         }
 
         private sealed class Pista
@@ -194,6 +195,18 @@ namespace Frente.Game
 
         private static int creados;
 
+        private static bool EsDeArma(string nodo)
+        {
+            if (nodo.StartsWith("Ametralladora") || nodo.StartsWith("Mortero")) return true;
+            foreach (GaleriaFamilia f in GaleriaFamilia.Todas.Values)
+            {
+                if (f.Nodo == nodo) return true;
+                foreach (string a in f.Alternos) if (a == nodo) return true;
+                foreach (string p in f.Partes) if (p == nodo) return true;
+            }
+            return false;
+        }
+
         public GaleriaMuneco(GaleriaCatalogo catalogo, string soldado, Transform padre) : this(catalogo, soldado, padre, null) { }
 
         /// <summary>Con <paramref name="soloClips"/> se añaden solo esos clips (la batalla no necesita los gestos de la galería).</summary>
@@ -212,6 +225,7 @@ namespace Frente.Game
             Telas.Variar(Modelo, creados++);
             Modelo.transform.localPosition = Vector3.zero;
             Modelo.transform.localRotation = Quaternion.identity;
+            foreach (SkinnedMeshRenderer r in Modelo.GetComponentsInChildren<SkinnedMeshRenderer>(true)) CajaDelCuerpo(r);
             Cabeza = Buscar(Modelo.transform, "Head");
             cadera = Buscar(Modelo.transform, "Hips");
             Columna = Buscar(Modelo.transform, "Spine");
@@ -229,7 +243,7 @@ namespace Frente.Game
                 g.transform.SetParent(Modelo.transform, false);
                 g.transform.localScale = Vector3.zero;
                 Nodos[nodo] = g.transform;
-                Nodo n = new Nodo { T = g.transform };
+                Nodo n = new Nodo { T = g.transform, Arma = EsDeArma(nodo) };
                 porNombre[nodo] = n;
                 todos.Add(n);
             }
@@ -336,6 +350,20 @@ namespace Frente.Game
                     if (lejos.name == fina.name + "_lejos") { sencillas[fina] = lejos; finas[lejos] = fina; }
         }
 
+        /// <summary>Empareja dos mallas hechas en el juego, como las mitades de una escopeta.</summary>
+        public static void Empareja(Mesh fina, Mesh lejos) { sencillas[fina] = lejos; finas[lejos] = fina; }
+
+        /// <summary>
+        /// La caja que trae cada pieza del cuerpo es la de la pose en cruz: arrodillado, las botas quedaban fuera de la suya
+        /// y desaparecían según el encuadre. Vale para todas una caja alrededor de la cadera que abarque cualquier postura.
+        /// </summary>
+        public static void CajaDelCuerpo(SkinnedMeshRenderer r)
+        {
+            Transform raiz = r.rootBone != null ? r.rootBone : r.transform;
+            Vector3 e = raiz.lossyScale;
+            r.localBounds = new Bounds(Vector3.zero, new Vector3(2.4f / Mathf.Max(1e-4f, Mathf.Abs(e.x)), 2.4f / Mathf.Max(1e-4f, Mathf.Abs(e.y)), 2.4f / Mathf.Max(1e-4f, Mathf.Abs(e.z))));
+        }
+
         /// <summary>La versión sencilla o la fina de esa malla; si no tiene pareja, ella misma.</summary>
         public static Mesh Cambia(Mesh m, bool sencilla)
         {
@@ -428,6 +456,8 @@ namespace Frente.Game
                 if (p.Torso) torso += peso;
                 foreach (Nodo n in p.Nodos)
                 {
+                    // Lo que se coge aparece cuando la mano ya ha llegado, no flotando mientras funde la postura.
+                    if (!n.Arma && peso < 0.8f && !todosEnUso) continue;
                     n.Movido = vuelta;
                     if (p.Torso) n.DeTorso = vuelta;
                 }

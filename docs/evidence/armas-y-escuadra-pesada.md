@@ -36,6 +36,45 @@ El «Fusil de tirador» conserva el visor; se corrigió su descripción.
 
 Además, dos soldados ya no aparecen en el mismo punto, y un camión abandonado en una calle estrecha ya no deja clavada a la gente de a pie: el bot que lleva más de un segundo empujando se cuela por su costado. Los mapas de hasta 300 000 casillas marcan ahora el camión parado como obstáculo para las rutas (antes, hasta 200 000).
 
+## Segunda pasada: animaciones y modelos
+
+El usuario pidió revisar animaciones y modelos y corregir los 21 errores encontrados. Solo cambia la presentación; el núcleo no se ha tocado.
+
+| # | Antes | Ahora |
+|---|---|---|
+| 1 | La pistola desaparecía al correr, saltar o tumbarse | Siempre en la mano, con disparo tumbado |
+| 2 | La escopeta de dos cañones salía sin cañones | Cañones completos |
+| 3 | Botas y manos dejaban de dibujarse según el ángulo | Caja del cuerpo de tamaño fijo |
+| 4 | Los pies patinaban en diagonal y de lado | Piernas orientadas al avance (medidas abajo) |
+| 5 | Fusil ametrallador y lanzallamas sin encarar | Se apuntan |
+| 6 | Al morir con un arma pesada, esta desaparecía o flotaba | Montada se queda en su sitio; a cuestas cae plegada al lado |
+| 7 | Los impactos no se notaban | Reacción breve del cuerpo |
+| 8 | Botas abiertas por un lado | Cerradas: un cálculo no válido borraba media bota |
+| 9 | La granada del mortero no iba en la mano | Se lleva al tubo con las aletas hacia arriba |
+| 10 | El tirador de la ametralladora se sentaba en el suelo | Postura detrás del arma |
+| 11 | Al montar, el arma aparecía de golpe | Se arma pieza a pieza |
+| 12 | La recortada no se abría | Bascula y se carga |
+| 13 | Recargas sin cargador ni válvula | Se ven el cargador y la válvula |
+| 14 | El fusil antitanque se metía en el hombro | Culata adelantada |
+| 15 | El arma de la espalda atravesaba la mochila | Separada según lleve mochila o no |
+| 16 | Ocupantes mal sentados en camión, coche, moto y bicicleta | Asientos, manos y pies en su sitio |
+| 17 | Al curar o martillar se hundían y flotaba la herramienta | Rodillas en el suelo, herramienta en la mano y arma a la espalda |
+| 18 | Tumbado, el bípode no se abría | Abierto y apoyado |
+| 19 | Recarga suelta sin cartucho | Cartucho a cartucho |
+| 20 | Manos fuera de la empuñadura | En su agarre |
+| 21 | Reptar de lado, franquear y cambiar de postura, a saltos | Transiciones propias |
+
+Deslizamiento del pie apoyado (m/s, menos es mejor):
+
+| Movimiento | Antes | Ahora |
+|---|---|---|
+| Trote a 45° / 135° / 225° / 315° | 2,38 / 2,27 / 2,28 / 2,38 | 0,61 / 0,45 / 0,51 / 1,14 |
+| Andar en diagonal | ≈ 1,1 | ≈ 0,27 |
+| Agachado de lado (90° / 270°) | 0,86 / 0,95 | 0,45 / 0,54 |
+| Tumbado de lado | 1,52 / 1,64 | 0,27 / 0,26 |
+
+Comprobado: compila con Unity 6000.7.1f1; capturas del ejecutable de las posturas y gestos corregidos, y de las dos escopetas en primera persona; 447 de 447 pruebas; un minuto de `village_32` con 64 soldados sin excepciones en el registro. El trote a 315° sigue patinando el doble que las otras diagonales.
+
 ## Escuadra «Armas pesadas»
 
 - Una por bando y solo con 32 o más soldados. Orden `pesadas` del escenario.
@@ -67,6 +106,8 @@ La prueba `VillageBotsSpendLittleTimeExposedInStreets` usa ahora ocho semillas e
 
 - **Sin jugar a mano.** Los sonidos, la sensación al correr, disparar y compensar el retroceso, y el clic recordado no se ven en capturas.
 - Sin compilar con Unity 6000.3.23f1.
+- Segunda pasada: no se midió su coste en FPS frente a la versión anterior, y las batallas completas de la tabla son de la primera pasada (el núcleo es el mismo).
+- Puede haber conflictos con la rama de Arén en `BattlefieldView` y los vehículos.
 - Las partidas duran más con la escuadra (3,6 y 1,6 min de media).
 - El bando 0 gana mucho más en `village_32` y la Vega, con y sin la escuadra. Es anterior a este cambio y sigue sin corregir.
 - En Arén las armas pesadas matan poco en los primeros cinco minutos: de 0 a 5 bajas entre los dos especialistas.

@@ -22,6 +22,8 @@ namespace Frente.Game
         /// <summary>De dónde vino el último impacto, en grados respecto al frente (positivo, a su derecha).</summary>
         public float LadoDelGolpe;
 
+        /// <summary>Lo pone la vista: va en moto o en bicicleta, sin sitio para el fusil entre las rodillas.</summary>
+        public bool EnDosRuedas;
         /// <summary>Lo pone la vista: tan lejos que sobran los ajustes finos de las manos.</summary>
         public bool Lejos;
 
@@ -89,7 +91,7 @@ namespace Frente.Game
                 }
             }
             for (int i = 0; i < partes.Length; i++)
-                if (partes[i] != null) partes[i].sharedMesh = quiere ? lejanas[i] : buenas[i];
+                if (partes[i] != null) { partes[i].sharedMesh = quiere ? lejanas[i] : buenas[i]; GaleriaMuneco.CajaDelCuerpo(partes[i]); }
         }
 
         /// <summary>Equipo pegado al cuerpo: su sombra cae dentro de la del soldado.</summary>
@@ -194,8 +196,9 @@ namespace Frente.Game
         }
 
         /// <summary>Sentado: cadera a la altura del asiento, muslos al frente, piernas colgando y, al volante, las manos delante.</summary>
-        private void Sentado(bool conduce)
+        private void Sentado(Soldier s, bool pesada)
         {
+            bool conduce = s.Seat == 0;
             if (!M.Muestreado) return;
             if (piernaDer == null) { piernaDer = Pierna("Right"); piernaIzq = Pierna("Left"); }
             if (piernaDer[0] == null || piernaIzq[0] == null || piernaDer[2] == null || piernaIzq[2] == null) return;
@@ -213,7 +216,13 @@ namespace Frente.Game
                     Doblar(p, Apoyos[2 + i], cuerpo.forward + cuerpo.right * (i == 0 ? 0.22f : -0.22f) + cuerpo.up * 0.3f, 1f);
                     p[2].rotation = pie;
                 }
-            if (!conduce) return;
+            if (!conduce)
+            {
+                // El fusil cruzado se metía en el de delante y, en la primera fila, en la cabina.
+                if (EnDosRuedas || pesada || s.Slot == 1) { SinArma(); ManosLibres(EnDosRuedas); }
+                else ArmaDerecha();
+                return;
+            }
             Brazos();
             SinArma();
             if (Apoyos != null)
@@ -274,7 +283,12 @@ namespace Frente.Game
 
         private float giroPiernas;
 
-        /// <summary>Agachado y de lado, las piernas se giran hacia la marcha y el torso sigue mirando al frente.</summary>
+        private Transform cadera;
+
+        /// <summary>
+        /// En diagonal o agachado, la cadera y las piernas se giran hacia la marcha y el torso sigue apuntando: los clips
+        /// solo van de frente, de lado y hacia atrás, y entre medias los pies patinaban a más de dos metros por segundo.
+        /// </summary>
         private void PiernasDeLado(Soldier s, bool anda)
         {
             float quiere = 0f;
@@ -282,16 +296,135 @@ namespace Frente.Game
             {
                 double mx = s.Intent.MoveX, my = s.Intent.MoveY;
                 float frente = (float)(mx * s.LookX + my * s.LookY), derecha = (float)(my * s.LookX - mx * s.LookY);
-                // Hacia atrás el paso va al revés: las piernas apuntan al lado contrario.
-                if (Avance(s) < -0.35f) { frente = -frente; derecha = -derecha; }
-                if (Mathf.Abs(frente) + Mathf.Abs(derecha) > 0.01f) quiere = Mathf.Clamp(Mathf.Atan2(derecha, frente) * Mathf.Rad2Deg, -65f, 65f);
+                // Hacia dónde anda el clip por sí solo; agachado hacia atrás, el paso va al revés.
+                float propio = 0f;
+                if (s.Crouched) { if (Avance(s) < -0.35f) propio = 180f; }
+                else if (piernas == "Paso_Atras_Fusil" || piernas == "Trote_Atras") propio = 180f;
+                else if (piernas == "Paso_Lateral_Der" || piernas == "Trote_Lateral_Der") propio = 90f;
+                else if (piernas == "Paso_Lateral_Izq" || piernas == "Trote_Lateral_Izq") propio = -90f;
+                if (Mathf.Abs(frente) + Mathf.Abs(derecha) > 0.01f) quiere = Mathf.Clamp(Mathf.DeltaAngle(propio, Mathf.Atan2(derecha, frente) * Mathf.Rad2Deg), -88f, 88f);
             }
             giroPiernas = Mathf.MoveTowards(giroPiernas, quiere, Time.deltaTime * 320f);
             if (Mathf.Abs(giroPiernas) < 0.5f || !M.Muestreado) return;
             if (piernaDer == null) { piernaDer = Pierna("Right"); piernaIzq = Pierna("Left"); }
-            Quaternion giro = Quaternion.AngleAxis(giroPiernas, Vector3.up);
+            // La cadera acompaña hasta donde da la cintura y el resto lo ponen los muslos.
+            if (cadera == null) cadera = GaleriaMuneco.Buscar(M.Modelo.transform, "Hips");
+            float deCadera = Mathf.Clamp(giroPiernas, -40f, 40f);
+            if (cadera != null && M.Columna != null)
+            {
+                Quaternion tronco = M.Columna.rotation;
+                cadera.rotation = Quaternion.AngleAxis(deCadera, Vector3.up) * cadera.rotation;
+                M.Columna.rotation = tronco;
+            }
+            else deCadera = 0f;
+            Quaternion giro = Quaternion.AngleAxis(giroPiernas - deCadera, Vector3.up);
             if (piernaDer[0] != null) piernaDer[0].rotation = giro * piernaDer[0].rotation;
             if (piernaIzq[0] != null) piernaIzq[0].rotation = giro * piernaIzq[0].rotation;
+        }
+
+        /// <summary>Tumbado y moviéndose más de lado que de frente.</summary>
+        private static bool DeCostado(Soldier s) { return Mathf.Abs(Avance(s)) < 0.6f; }
+
+        private float reptado;
+
+        /// <summary>
+        /// Reptar de costado: el cuerpo se balancea y cada pierna se abre, se apoya y deja pasar el cuerpo, por turnos.
+        /// Mientras apoya, el pie se queda clavado en el suelo.
+        /// </summary>
+        private void ReptarDeCostado(Soldier s, float velocidad)
+        {
+            if (piernaDer == null) { piernaDer = Pierna("Right"); piernaIzq = Pierna("Left"); }
+            if (piernaDer[2] == null || piernaIzq[2] == null) return;
+            const float zancada = 0.34f;
+            // Media vuelta de cada pie apoyada: en ese tiempo el cuerpo avanza una zancada.
+            reptado = Mathf.Repeat(reptado + velocidad * Time.deltaTime / (zancada * 2f), 1f);
+            Transform cuerpo = M.Raiz.transform.parent;
+            float haciaDer = (float)(s.Intent.MoveY * s.LookX - s.Intent.MoveX * s.LookY) >= 0f ? 1f : -1f;
+            Vector3 lado = cuerpo.right * haciaDer;
+            for (int i = 0; i < 2; i++)
+            {
+                Transform[] p = i == 0 ? piernaDer : piernaIzq;
+                float f = Mathf.Repeat(reptado + i * 0.5f, 1f);
+                float x = f < 0.5f ? 0.5f - f * 2f : Suave((f - 0.5f) * 2f) - 0.5f, sube = f < 0.5f ? 0f : Mathf.Sin((f - 0.5f) * 2f * Mathf.PI) * 0.05f;
+                Quaternion pie = p[2].rotation;
+                Doblar(p, p[2].position + lado * (x * zancada) + cuerpo.forward * (0.05f + sube) + Vector3.up * sube, (i == 0 ? cuerpo.right : -cuerpo.right) + Vector3.down * 0.15f, 1f);
+                p[2].rotation = pie;
+            }
+        }
+
+        private Transform[] apoyosDelSuelo;
+
+        /// <summary>
+        /// Al fundir de pie a arrodillado las piernas se doblan antes de que baje la cadera y se metían doce centímetros
+        /// bajo tierra. Se sube el cuerpo lo que falte.
+        /// </summary>
+        private void NoHundirse()
+        {
+            if (apoyosDelSuelo == null)
+            {
+                Transform m = M.Modelo.transform;
+                apoyosDelSuelo = new[] { GaleriaMuneco.Buscar(m, "RightFoot"), GaleriaMuneco.Buscar(m, "LeftFoot"), GaleriaMuneco.Buscar(m, "RightLowerLeg"), GaleriaMuneco.Buscar(m, "LeftLowerLeg"), GaleriaMuneco.Buscar(m, "RightToes"), GaleriaMuneco.Buscar(m, "LeftToes") };
+            }
+            Transform cuerpo = M.Raiz.transform.parent;
+            float falta = 0f;
+            for (int i = 0; i < 6; i++)
+            {
+                if (apoyosDelSuelo[i] == null) continue;
+                float y = cuerpo.InverseTransformPoint(apoyosDelSuelo[i].position).y - M.Raiz.transform.localPosition.y;
+                falta = Mathf.Max(falta, (i < 2 ? 0.055f : i < 4 ? 0.05f : 0.02f) - y);
+            }
+            if (falta > 0f) Asentar(Mathf.Min(falta, 0.25f));
+        }
+
+        /// <summary>El arco del franqueo ya lo pone el núcleo: del clip se quita lo que sube la cadera por su cuenta.</summary>
+        private void BajarFranqueo()
+        {
+            if (cadera == null) cadera = GaleriaMuneco.Buscar(M.Modelo.transform, "Hips");
+            if (cadera == null) return;
+            float y = M.Raiz.transform.parent.InverseTransformPoint(cadera.position).y - M.Raiz.transform.localPosition.y;
+            Asentar(-Mathf.Max(0f, y - 0.95f));
+        }
+
+        /// <summary>
+        /// Tumbado, el arma de bípode quedaba con las patas a un palmo del suelo. Se bajan los hombros y el arma con ellos,
+        /// y lo que falte se inclina el cañón desde la culata.
+        /// </summary>
+        private void PegarAlSuelo(GaleriaCatalogo.Arma a)
+        {
+            if (a == null || a.Familia != "apoyo" || a.Clave == "lanzallamas" || armaMalla == null || !armaMalla.activeInHierarchy || M.Columna == null || !M.HayPalmas) return;
+            Transform malla = armaMalla.transform, cuerpo = M.Raiz.transform.parent;
+            float patas = float.MaxValue;
+            foreach (MeshFilter f in malla.GetComponentsInChildren<MeshFilter>())
+            {
+                if (f.sharedMesh == null) continue;
+                Bounds b = f.sharedMesh.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 p = f.transform.TransformPoint(b.center + Vector3.Scale(b.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1)));
+                    if (GaleriaMuneco.EnElArma(malla, p).z > 0.1f) patas = Mathf.Min(patas, cuerpo.InverseTransformPoint(p).y);
+                }
+            }
+            if (patas > 1f || patas < 0.015f) return;
+            Brazos();
+            Vector3 d = GaleriaMuneco.EnElArma(malla, brazoDer[2].TransformPoint(M.PalmaDer)), z = GaleriaMuneco.EnElArma(malla, brazoIzq[2].TransformPoint(M.PalmaIzq));
+            Quaternion cara = M.Cabeza != null ? M.Cabeza.rotation : Quaternion.identity;
+            // Hombros: hasta diez centímetros.
+            float baja = Mathf.Min(0.10f, patas);
+            float brazo = Mathf.Max(0.2f, Vector3.Dot(brazoDer[0].position - M.Columna.position, cuerpo.forward));
+            M.Columna.rotation = Quaternion.AngleAxis(Mathf.Asin(Mathf.Clamp01(baja / brazo)) * Mathf.Rad2Deg, cuerpo.right) * M.Columna.rotation;
+            malla.position -= Vector3.up * baja;
+            float falta = patas - baja;
+            if (falta > 0.005f)
+            {
+                Vector3 hombro = GaleriaMuneco.DelArma(malla, new Vector3(0f, 0f, culata));
+                float largo = Mathf.Max(0.4f, 0.55f - culata);
+                Quaternion q = Quaternion.AngleAxis(Mathf.Asin(Mathf.Clamp(falta / largo, 0f, 0.2f)) * Mathf.Rad2Deg, cuerpo.right);
+                malla.position = hombro + q * (malla.position - hombro);
+                malla.rotation = q * malla.rotation;
+            }
+            if (M.Cabeza != null) M.Cabeza.rotation = cara;
+            Llevar(brazoDer, M.PalmaDer, GaleriaMuneco.DelArma(malla, d), -cuerpo.forward, 1f);
+            Llevar(brazoIzq, M.PalmaIzq, GaleriaMuneco.DelArma(malla, z), -cuerpo.forward, 1f);
         }
 
         private float tumbadoRecarga = -1f;
@@ -319,6 +452,8 @@ namespace Frente.Game
                 Alcanzar(brazoDer, donde, derecha + Vector3.up * 0.4f, Suave(lanza / 0.2f) * (1f - Suave((lanza - 0.75f) / 0.25f)));
                 return;
             }
+            // El cargador y la válvula van aparte (MoverPiezas).
+            if (tumbadoRecarga >= 0f && (cargador != null || DeValvula) && s.Slot == 0) return;
             if (tumbadoRecarga >= 0f)
             {
                 float total = Mathf.Max(1f, s.ReloadUntil - tumbadoRecarga);
@@ -352,11 +487,8 @@ namespace Frente.Game
                 float baja = Mathf.Sin(saca * Mathf.PI);
                 Alcanzar(brazoDer, M.Columna.position + derecha * 0.24f - adelante * 0.12f, derecha, Suave(baja));
                 if (armaMalla != null) armaMalla.transform.position += (derecha * 0.16f - adelante * 0.22f) * baja;
-                armaMovida = true;
             }
         }
-
-        private bool armaMovida;
 
         private static void Alcanzar(Transform[] brazo, Vector3 donde, Vector3 codo, float peso)
         {
