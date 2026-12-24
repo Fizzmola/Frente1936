@@ -717,8 +717,16 @@ namespace Frente.Game
                 if (alternative && boltOpen != null && boltClose != null)
                 {
                     // F03-040: Gunsmith.Work lleva la corredera o la palanca atrás hasta 0,37 s y la cierra a 0,62 s.
-                    Mechanic(e, me, boltOpen, 80, 0.26f, 0.45f * scale, false);
-                    Mechanic(e, me, boltClose, 30, 0.58f, 0.45f * scale, false);
+                    float cycle = cadence / (float)Simulation.TicksPerSecond;
+                    Mechanic(e, me, boltOpen, 80, 0.4f * cycle, 0.45f * scale, false);
+                    Mechanic(e, me, boltClose, 30, 0.86f * cycle, 0.45f * scale, false);
+                }
+                else if (boltAction && e.A == me && boltOpen != null && boltClose != null)
+                {
+                    // El cerrojo propio va a la cadencia del arma: el tirón y el cierre suenan donde se ven.
+                    float cycle = cadence / (float)Simulation.TicksPerSecond;
+                    Mechanic(e, me, boltOpen, 80, Gunsmith.BoltPull * cycle, 0.45f * scale, false);
+                    Mechanic(e, me, boltClose, 30, Gunsmith.BoltShut * cycle, 0.45f * scale, false);
                 }
                 else if (rifleman && boltOpen != null && boltClose != null)
                 {

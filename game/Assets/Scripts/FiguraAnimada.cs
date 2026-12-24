@@ -160,6 +160,7 @@ namespace Frente.Game
         public static GaleriaCatalogo.Arma MallaEnMano(Soldier s)
         {
             GaleriaCatalogo.Arma arma = null;
+            if (HeldWeapon.PruebaMalla != null) return ArmaPorClave(HeldWeapon.PruebaMalla);
             bool larga = !(s.Slot == 1 && s.HasSidearm);
             if (larga && s.Primary != null && !string.IsNullOrEmpty(s.Primary.Model)) arma = ArmaPorClave(s.Primary.Model);
             return arma ?? ArmaPara(Gunsmith.ModelOf(s));
@@ -391,7 +392,9 @@ namespace Frente.Game
                     {
                         string next = despues;
                         despues = null;
-                        TorsoUnico(next, -1f, null);
+                        // El cerrojo acaba antes de que toque el tiro siguiente.
+                        float queda = ticks / (float)Simulation.TicksPerSecond - sinceShot;
+                        TorsoUnico(next, next == fam.Accion && queda > 0.3f && M.Tiene(next) ? Mathf.Min(M.Estado(next).length, queda) : -1f, null);
                     }
                     else
                     {

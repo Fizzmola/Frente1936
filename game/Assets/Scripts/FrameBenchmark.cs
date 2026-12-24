@@ -15,6 +15,8 @@ namespace Frente.Game
     /// Frente1936.exe -benchmark conquest_32 -seconds 60 -output resultado.csv
     /// Con -side 50 cambia los soldados por bando. Con -view player sigue a un soldado en primera persona y con
     /// -view tour recorre siempre los mismos puntos: cada sector a la altura de los ojos y una vista general.
+    /// Con -view fijas, seis cámaras quietas de la Plaza Mayor de Arén (o las de -camaras "nombre,x,y,alto,rumbo,cabeceo;..."):
+    /// sirven para comparar el antes y el después de un cambio de aspecto.
     /// Si no, observa la batalla desde una cámara fija; 15 s de calentamiento no se cuentan.
     /// Con -capturas DIR guarda capturas de pantalla (seis, o una por punto del recorrido).
     /// Con -calidad 0..3 y -sombras 0..2 cambia los gráficos solo durante la medida. -apagar quita partes para saber
@@ -54,6 +56,12 @@ namespace Frente.Game
         private bool running;
         private bool follow;
         private bool touring;
+        private bool fixedViews;
+        private string cameras = PlazaMayor;
+
+        /// <summary>Tres a la altura de los ojos, dos a un metro de un muro y una aérea.</summary>
+        private const string PlazaMayor = "1_ojos_este,205,205,1.7,110,-4;2_ojos_oeste,206,204,1.7,290,-4;3_ojos_norte,206,211,1.7,8,-3;"
+            + "4_muro_revoco,206.1,193.2,1.6,347,4;5_muro_piedra,198.1,204,1.6,250,2;6_aerea,207,232,34,0,48";
         private bool validSeed = true;
         private string captures;
         private string off = "";
@@ -85,7 +93,8 @@ namespace Frente.Game
             {
                 if (args[i] == "-benchmark") scenarioName = args[i + 1];
                 if (args[i] == "-side") int.TryParse(args[i + 1], out perSide);
-                if (args[i] == "-view") { follow = args[i + 1] == "player"; touring = args[i + 1] == "tour"; }
+                if (args[i] == "-view") { follow = args[i + 1] == "player"; fixedViews = args[i + 1] == "fijas"; touring = fixedViews || args[i + 1] == "tour"; }
+                if (args[i] == "-camaras") cameras = args[i + 1];
                 if (args[i] == "-output") output = args[i + 1];
                 if (args[i] == "-seconds") float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out seconds);
                 if (args[i] == "-warmup" && !float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out warmUp)) warmUp = -1f;
@@ -140,7 +149,8 @@ namespace Frente.Game
             session.StartBattle(read.Scenario, -1);
             rig = GetComponent<CameraRig>();
             if (follow) rig.WatchNext();
-            if (touring) Recorrido();
+            if (fixedViews) Fijas();
+            else if (touring) Recorrido();
             if (off.Length > 0) Apaga();
             calls = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
             passes = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count");
@@ -187,6 +197,28 @@ namespace Frente.Game
             tour.Add(new Parada { Nombre = "Sobre el pueblo", Ojo = high, Rumbo = 0f, Cabeceo = 24f, Giro = 360f });
         }
 
+        private void Fijas()
+        {
+            foreach (string text in cameras.Split(';'))
+            {
+                string[] p = text.Split(',');
+                float[] v = new float[5];
+                bool valid = p.Length == 6;
+                for (int i = 0; valid && i < 5; i++) valid = float.TryParse(p[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out v[i]);
+                if (!valid) { Debug.LogError("Cámara fija mal escrita: " + text); continue; }
+                tour.Add(new Parada { Nombre = p[0], Ojo = session.ToWorld(v[0], v[1]) + Vector3.up * v[2], Rumbo = v[3], Cabeceo = v[4] });
+            }
+            foreach (Hud hud in FindObjectsByType<Hud>(FindObjectsSortMode.None)) hud.enabled = false;
+        }
+
+        /// <summary>Las cámaras fijas mandan sobre la cámara del juego, con el mismo ángulo de visión siempre.</summary>
+        private void LateUpdate()
+        {
+            if (!running || !fixedViews) return;
+            Mueve();
+            if (Camera.main != null) Camera.main.fieldOfView = 62f;
+        }
+
         private static float Hacia(Vector3 from, Vector3 to) { return Mathf.Atan2(to.x - from.x, to.z - from.z) * Mathf.Rad2Deg; }
 
         /// <summary>Coloca la cámara según lo medido: la misma vista a la misma fracción de la prueba, vaya a los FPS que vaya.</summary>
@@ -194,6 +226,7 @@ namespace Frente.Game
         {
             if (!touring || Camera.main == null) return;
             float part = warmed < warmUp ? 0f : Mathf.Clamp01((float)(measured / seconds)) * tour.Count;
+            if (tour.Count == 0) return;
             int now = Mathf.Min(tour.Count - 1, (int)part);
             if (now != stop)
             {
@@ -267,7 +300,7 @@ namespace Frente.Game
             if (!string.IsNullOrEmpty(captures) && shots < wanted && measured >= seconds * (shots + 0.5f) / wanted)
             {
                 Directory.CreateDirectory(captures);
-                ScreenCapture.CaptureScreenshot(Path.Combine(captures, scenarioName + "_" + Vista + "_" + shots.ToString("00") + ".png"));
+                ScreenCapture.CaptureScreenshot(Path.Combine(captures, scenarioName + "_" + (fixedViews ? tour[Mathf.Min(shots, tour.Count - 1)].Nombre : Vista + "_" + shots.ToString("00")) + ".png"));
                 shots++;
             }
             if (measured < seconds)
@@ -280,7 +313,7 @@ namespace Frente.Game
             Application.Quit(0);
         }
 
-        private string Vista { get { return touring ? "tour" : follow ? "player" : "free"; } }
+        private string Vista { get { return fixedViews ? "fijas" : touring ? "tour" : follow ? "player" : "free"; } }
 
         private static int Cuenta(ProfilerRecorder r) { return r.Valid ? (int)r.LastValue : -1; }
 

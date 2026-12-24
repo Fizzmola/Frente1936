@@ -193,6 +193,37 @@ namespace Frente.Game
             return Suave("Redondo", v, normal, uv, t);
         }
 
+        /// <summary>Pieza torneada a lo largo de z: pares (z, radio), con la luz suave entre tramos y arista donde se repite z.</summary>
+        public static Mesh Torno(string name, int lados, params float[] perfil)
+        {
+            List<Vector3> v = new List<Vector3>(), normal = new List<Vector3>();
+            List<Vector2> uv = new List<Vector2>();
+            List<int> t = new List<int>();
+            for (int j = 0; j + 3 < perfil.Length; j += 2)
+            {
+                float z0 = perfil[j], r0 = perfil[j + 1], z1 = perfil[j + 2], r1 = perfil[j + 3], dz = z1 - z0, dr = r1 - r0;
+                float largo = Mathf.Max(0.000001f, Mathf.Sqrt(dz * dz + dr * dr));
+                int first = v.Count;
+                for (int i = 0; i <= lados; i++)
+                {
+                    float a = i * Mathf.PI * 2f / lados;
+                    Vector3 o = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f), n = (o * (dz / largo) + Vector3.back * (dr / largo)).normalized;
+                    v.Add(o * r0 + Vector3.forward * z0);
+                    v.Add(o * r1 + Vector3.forward * z1);
+                    normal.Add(n);
+                    normal.Add(n);
+                    uv.Add(new Vector2(i / (float)lados * 0.05f, z0));
+                    uv.Add(new Vector2(i / (float)lados * 0.05f, z1));
+                }
+                for (int i = 0; i < lados; i++)
+                {
+                    int k = first + i * 2;
+                    t.AddRange(new[] { k, k + 2, k + 3, k, k + 3, k + 1 });
+                }
+            }
+            return Suave(name, v, normal, uv, t);
+        }
+
         private static float Potencia(float x) { return Mathf.Sign(x) * Mathf.Pow(Mathf.Abs(x), 2.2f); }
 
         private static Mesh MakeManga(string name, float arruga, bool vuelta)
@@ -235,7 +266,7 @@ namespace Frente.Game
         }
 
         /// <summary>Malla con normales propias; pone cada triángulo mirando hacia donde dicen sus normales.</summary>
-        private static Mesh Suave(string name, List<Vector3> v, List<Vector3> normal, List<Vector2> uv, List<int> t)
+        internal static Mesh Suave(string name, List<Vector3> v, List<Vector3> normal, List<Vector2> uv, List<int> t)
         {
             for (int i = 0; i < t.Count; i += 3)
             {

@@ -120,6 +120,8 @@ namespace Frente.Game
                     left.Flat.SetActive(true);
                     left.Fist.gameObject.SetActive(false);
                     if (left.Palm != null) left.Palm.gameObject.SetActive(false);
+                    left.Pinch.gameObject.SetActive(false);
+                    right.Pinch.gameObject.SetActive(false);
                 }
                 else
                 {
