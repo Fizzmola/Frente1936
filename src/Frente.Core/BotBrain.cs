@@ -1307,17 +1307,19 @@ namespace Frente.Core
         /// buscaban en el mismo paso (hasta 60 ms). Quien no cabe sigue su ruta anterior y lo intenta en la decisión siguiente.
         /// </summary>
         private const int RouteBudget = 24000;
+        /// <summary>En un mapa de más de 400.000 casillas (Arén y Sobrecastell) las rutas son el doble de largas: se reparten en más pasos.</summary>
+        private const int HugeBudget = 6000, HugeCells = 400000;
         private readonly long[] spent = new long[2];
         private int spentTick = -1;
 
-        private bool Overspent(int side, int tick)
+        private bool Overspent(int side, int tick, World world)
         {
             if (spentTick != tick)
             {
                 spentTick = tick;
                 spent[0] = spent[1] = 0;
             }
-            return spent[side] >= RouteBudget;
+            return spent[side] >= (world.Columns * world.Rows > HugeCells ? HugeBudget : RouteBudget);
         }
 
         private void Travel(Soldier me, World world, double x, double y, bool run, int tick)
@@ -1334,7 +1336,7 @@ namespace Frente.Core
                 mind.ProgressTick = tick;
             }
             bool wanted = cell != mind.GoalCell || stuck || tick >= mind.RepathTick;
-            if (wanted && Overspent(me.Side, tick) && !stuck && Distance(me.X, me.Y, world.CellX(cell), world.CellY(cell)) > OwnRouteDistance)
+            if (wanted && Overspent(me.Side, tick, world) && !stuck && Distance(me.X, me.Y, world.CellX(cell), world.CellY(cell)) > OwnRouteDistance)
             {
                 // Sin ruta que seguir mientras tanto, espera su turno: son décimas de segundo.
                 if (mind.PathIndex >= mind.Path.Length) return;

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 
 namespace Frente.Core
 {
@@ -101,6 +102,11 @@ namespace Frente.Core
             return tasteValue[block];
         }
 
+        /// <summary>Lo que falta por manzanas de 16 m hasta el destino, en las rutas largas de un mapa enorme.</summary>
+        private float[] orienta;
+        private const int LongRoute = 120, GuidedLimit = 90000;
+        private const double GuidedPull = 1.5;
+
         /// <summary>Casillas abiertas desde que se creó: mide el trabajo hecho sin mirar el reloj, para poder repartirlo.</summary>
         public long Visited { get; private set; }
 
@@ -111,7 +117,12 @@ namespace Frente.Core
             if (goal != start && !Reachable(start, goal)) return new int[0];
             // Un destino al fondo de un recinto obliga a abrir medio mapa antes de dar con su entrada. Buscando desde el
             // destino se sale por ella enseguida: si la ida se alarga, se deja y se hace la vuelta.
+            // Una ruta larga que tropieza con un cortado abría 200.000 casillas buscando por dónde rodearlo.
+            Grueso coarse = truck ? null : world.Grueso;
+            int columns = world.Columns;
+            if (coarse != null && Math.Max(Math.Abs(start % columns - goal % columns), Math.Abs(start / columns - goal / columns)) > LongRoute) orienta = coarse.Hasta(goal);
             int[] path = Forward(start, goal, mirror, taste);
+            orienta = null;
             return path ?? Backward(start, goal, mirror, taste);
         }
 
@@ -172,11 +183,11 @@ namespace Frente.Core
         {
             int columns = world.Columns, rows = world.Rows;
             bool linked = !truck && world.Fine, vast = Vast;
-            int limit = vast ? VastLimit : ForwardLimit;
+            int limit = orienta != null ? GuidedLimit : vast ? VastLimit : ForwardLimit;
             int opened = 0;
             search++;
             size = 0;
-            pull = taste > 0 ? TastePull : 1.0;
+            pull = orienta != null ? GuidedPull : taste > 0 ? TastePull : 1.0;
             Open(start, -1, 0.0, goal);
             while (size > 0)
             {
@@ -328,7 +339,8 @@ namespace Frente.Core
             {
                 double dx = Math.Abs(cell % world.Columns - goal % world.Columns);
                 double dy = Math.Abs(cell / world.Columns - goal / world.Columns);
-                ahead[cell] = pull * (Math.Max(dx, dy) + 0.41421356 * Math.Min(dx, dy));
+                double left = Math.Max(dx, dy) + 0.41421356 * Math.Min(dx, dy);
+                ahead[cell] = pull * (orienta != null ? Math.Max(left, world.Grueso.Falta(orienta, cell)) : left);
             }
             estimate[cell] = g + ahead[cell];
             if (!known || place[cell] == 0)
@@ -396,6 +408,90 @@ namespace Frente.Core
                 at--;
             }
             return path;
+        }
+    }
+
+    /// <summary>
+    /// El mapa por manzanas de 8 casillas: de cuál a cuál se pasa andando. Solo orienta la búsqueda; la ruta la sigue dando el
+    /// mapa fino, así que un error aquí cuesta tiempo, no un camino imposible.
+    /// </summary>
+    internal sealed class Grueso
+    {
+        private const int Lado = 8, Recuerdo = 96;
+        private readonly int columns, wide, high;
+        private readonly bool[] right, down;
+        private readonly Dictionary<int, float[]> hechas = new Dictionary<int, float[]>();
+
+        public Grueso(World world)
+        {
+            columns = world.Columns;
+            wide = (world.Columns + Lado - 1) / Lado;
+            high = (world.Rows + Lado - 1) / Lado;
+            right = new bool[wide * high];
+            down = new bool[wide * high];
+            for (int y = 0; y < world.Rows; y++)
+                for (int x = 0; x < world.Columns; x++)
+                {
+                    int cell = y * world.Columns + x, block = y / Lado * wide + x / Lado;
+                    if (!world.IsFree(cell)) continue;
+                    if (x % Lado == Lado - 1 && x + 1 < world.Columns && world.IsFree(cell + 1) && (!world.Fine || world.Linked(cell, 1, 0))) right[block] = true;
+                    if (y % Lado == Lado - 1 && y + 1 < world.Rows && world.IsFree(cell + world.Columns) && (!world.Fine || world.Linked(cell, 0, 1))) down[block] = true;
+                }
+        }
+
+        private bool Pasa(int block, int dx, int dy)
+        {
+            return dx > 0 ? right[block] : dx < 0 ? right[block - 1] : dy > 0 ? down[block] : down[block - wide];
+        }
+
+        /// <summary>Distancia en casillas de cada manzana a la del destino. Se guardan las últimas.</summary>
+        public float[] Hasta(int goal)
+        {
+            int target = goal / columns / Lado * wide + goal % columns / Lado;
+            float[] far;
+            if (hechas.TryGetValue(target, out far)) return far;
+            if (hechas.Count >= Recuerdo) hechas.Clear();
+            far = new float[wide * high];
+            for (int i = 0; i < far.Length; i++) far[i] = float.PositiveInfinity;
+            // Cola circular: los costes son casi iguales, así que cada manzana se repasa pocas veces.
+            Queue<int> queue = new Queue<int>();
+            far[target] = 0f;
+            queue.Enqueue(target);
+            while (queue.Count > 0)
+            {
+                int at = queue.Dequeue(), x = at % wide, y = at / wide;
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        if (dx == 0 && dy == 0 || x + dx < 0 || y + dy < 0 || x + dx >= wide || y + dy >= high) continue;
+                        if (dx == 0 || dy == 0) { if (!Pasa(at, dx, dy)) continue; }
+                        // En diagonal, por las dos esquinas.
+                        else if (!Pasa(at, dx, 0) || !Pasa(at + dx, 0, dy) || !Pasa(at, 0, dy) || !Pasa(at + dy * wide, dx, 0)) continue;
+                        int next = at + dy * wide + dx;
+                        float d = far[at] + (dx == 0 || dy == 0 ? Lado : Lado * 1.41421356f);
+                        if (d >= far[next] - 0.01f) continue;
+                        far[next] = d;
+                        queue.Enqueue(next);
+                    }
+            }
+            hechas[target] = far;
+            return far;
+        }
+
+        /// <summary>Casillas que faltan desde esa, pasando por el centro de la mejor manzana vecina.</summary>
+        public double Falta(float[] far, int cell)
+        {
+            int cx = cell % columns, cy = cell / columns, x = cx / Lado, y = cy / Lado;
+            double best = double.PositiveInfinity;
+            for (int by = Math.Max(0, y - 1); by <= Math.Min(high - 1, y + 1); by++)
+                for (int bx = Math.Max(0, x - 1); bx <= Math.Min(wide - 1, x + 1); bx++)
+                {
+                    float d = far[by * wide + bx];
+                    if (float.IsPositiveInfinity(d)) continue;
+                    double dx = Math.Abs(cx - bx * Lado - (Lado - 1) / 2.0), dy = Math.Abs(cy - by * Lado - (Lado - 1) / 2.0);
+                    best = Math.Min(best, d + Math.Max(dx, dy) + 0.41421356 * Math.Min(dx, dy));
+                }
+            return double.IsPositiveInfinity(best) ? 0.0 : best;
         }
     }
 }

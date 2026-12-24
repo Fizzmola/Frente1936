@@ -455,7 +455,11 @@ namespace Frente.Game
                 Vector3 a = origin + u * d, b = origin + u * e, o = outward * 0.013f;
                 obra.Parche(Mancha, a + o + Vector3.up * g0, b + o + Vector3.up * g1, b + o + Vector3.up * (g1 + high), a + o + Vector3.up * (g0 + high), outward, damp);
                 float f0 = Cota(world, s[0] + s[2] * d + s[3] * 0.6, s[1] + s[3] * d - s[2] * 0.6), f1 = Cota(world, s[0] + s[2] * e + s[3] * 0.6, s[1] + s[3] * e - s[2] * 0.6);
-                obra.Parche(Mancha, a + Vector3.up * (g0 + 0.085f), b + Vector3.up * (g1 + 0.085f), b + outward * 0.6f + Vector3.up * (f1 + 0.085f), a + outward * 0.6f + Vector3.up * (f0 + 0.085f), Vector3.up, soil);
+                // El enlosado va 8 cm por encima de la tierra. Sin él, a esa altura la lámina flotaba y dejaba una franja negra en el muro.
+                int px = (int)(s[0] + s[2] * mid + s[3] * 0.6), py = (int)(s[1] + s[3] * mid - s[2] * 0.6), wide = (int)world.Width;
+                bool paved = world.Paving != null && px >= 0 && py >= 0 && px < wide && py * wide + px < world.Paving.Length && world.Paving[py * wide + px] == 1;
+                Vector3 up = Vector3.up * (paved ? 0.085f : 0.02f);
+                obra.Parche(Mancha, a + Vector3.up * g0 + up, b + Vector3.up * g1 + up, b + outward * 0.6f + Vector3.up * f1 + up, a + outward * 0.6f + Vector3.up * f0 + up, Vector3.up, paved ? soil : new Color(0.88f, 0.86f, 0.81f, 0f));
             }
         }
     }

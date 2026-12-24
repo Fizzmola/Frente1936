@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Frente.Game
 {
     /// <summary>
-    /// Qué tapan las casas desde un punto. Cada dirección guarda, de cerca a lejos, hasta qué altura tapa cada muro; como el
+    /// Qué tapan las casas y los montes desde un punto. Cada dirección guarda, de cerca a lejos, hasta qué altura tapa cada muro; como el
     /// suelo es macizo, lo que queda detrás y por debajo no se ve. No depende de hacia dónde se mire.
     /// </summary>
     public sealed class Horizonte
@@ -31,9 +31,9 @@ namespace Frente.Game
             }
         }
 
-        public bool Vacio { get { return muros.Count == 0; } }
+        public bool Vacio { get { return muros.Count == 0 && suelo == null; } }
 
-        public void Limpia() { muros.Clear(); hecho = false; }
+        public void Limpia() { muros.Clear(); hecho = false; suelo = null; mirado = false; }
 
         /// <summary>Paño macizo, sin puertas, desde el suelo hasta 'alto'.</summary>
         public void Pon(Vector3 a, Vector3 b, float alto) { muros.Add(new Muro { Ax = a.x, Az = a.z, Bx = b.x, Bz = b.z, Alto = alto }); }
@@ -48,6 +48,7 @@ namespace Frente.Game
             hecho = true;
             Vuelta++;
             ojo = desde;
+            if (suelo != null && (!mirado || (ojo - cima).sqrMagnitude > Holgura * Holgura)) MiraSuelo();
             System.Array.Clear(cuantos, 0, Columnas);
             for (int i = 0; i < muros.Count; i++)
             {
@@ -110,8 +111,93 @@ namespace Frente.Game
             cuantos[col] = (byte)(k + 1 + quedan);
         }
 
-        /// <summary>La caja entera queda detrás de muros.</summary>
+        // ---- montes ------------------------------------------------------------
+
+        private const int Rumbos = 1024, Pasos = 110;
+        /// <summary>Metros que se puede mover el ojo sin volver a mirar los montes.</summary>
+        private const float Holgura = 1.5f;
+        private static readonly float[] Radio = new float[Pasos];
+        private float[] suelo;
+        private int sueloAncho, sueloAlto;
+        private float sueloCelda;
+        private readonly float[] cresta = new float[Rumbos * Pasos];
+        private Vector3 cima;
+        private bool mirado;
+
+        /// <summary>
+        /// Altura del terreno por celdas, de sur a norte. Cada celda lleva la cota más baja de su alrededor (una celda a cada
+        /// lado): así una loma nunca tapa más de lo que tapa.
+        /// </summary>
+        public void PonSuelo(float[] bajas, int ancho, int alto, float celda)
+        {
+            suelo = bajas;
+            sueloAncho = ancho;
+            sueloAlto = alto;
+            sueloCelda = celda;
+            mirado = false;
+            for (int k = 0; k < Pasos; k++) Radio[k] = k < 50 ? 14f + k * 8f : 414f + (k - 50) * 16f;
+        }
+
+        private void MiraSuelo()
+        {
+            mirado = true;
+            cima = ojo;
+            for (int c = 0; c < Rumbos; c++)
+            {
+                int col = c * (Columnas / Rumbos) + Columnas / Rumbos / 2, de = c * Pasos;
+                float cos = Cos[col] / sueloCelda, sen = Sen[col] / sueloCelda, x = cima.x / sueloCelda, z = cima.z / sueloCelda, tope = -1e9f;
+                for (int k = 0; k < Pasos; k++)
+                {
+                    float r = Radio[k], i = x + cos * r, j = z + sen * r;
+                    if (i >= 0f && j >= 0f && i < sueloAncho && j < sueloAlto)
+                    {
+                        float tan = (suelo[(int)j * sueloAncho + (int)i] - cima.y - Holgura) / r;
+                        if (tan > tope) tope = tan;
+                    }
+                    cresta[de + k] = tope;
+                }
+            }
+        }
+
+        private bool TapaMonte(Bounds caja)
+        {
+            Vector3 min = caja.min, max = caja.max;
+            float x0 = min.x - cima.x, x1 = max.x - cima.x, z0 = min.z - cima.z, z1 = max.z - cima.z;
+            float nx = x0 > 0f ? x0 : x1 < 0f ? x1 : 0f, nz = z0 > 0f ? z0 : z1 < 0f ? z1 : 0f, cerca = Mathf.Sqrt(nx * nx + nz * nz) - Holgura;
+            if (cerca < 40f) return false;
+            // El último paso que queda delante de la caja, con el ancho de su celda.
+            float hasta = cerca - sueloCelda * 1.5f;
+            int k = hasta < 406f ? Mathf.FloorToInt((hasta - 14f) / 8f) : Mathf.Min(Pasos - 1, hasta < 414f ? 49 : 50 + Mathf.FloorToInt((hasta - 414f) / 16f));
+            if (k < 0) return false;
+            float alto = max.y - cima.y + Holgura + 0.3f, tan;
+            if (alto >= 0f) tan = alto / cerca;
+            else
+            {
+                float fx = Mathf.Max(-x0, x1), fz = Mathf.Max(-z0, z1);
+                tan = alto / Mathf.Sqrt(fx * fx + fz * fz);
+            }
+            float medio = Angulo((x0 + x1) * 0.5f, (z0 + z1) * 0.5f), menos = 0f, mas = 0f;
+            for (int e = 0; e < 4; e++)
+            {
+                float d = Angulo((e & 1) == 0 ? x0 : x1, e < 2 ? z0 : z1) - medio;
+                if (d > Columnas / 2) d -= Columnas;
+                else if (d < -Columnas / 2) d += Columnas;
+                if (d < menos) menos = d;
+                if (d > mas) mas = d;
+            }
+            int fin = Mathf.FloorToInt((medio + mas) * Rumbos / Columnas) + 1;
+            for (int c = Mathf.FloorToInt((medio + menos) * Rumbos / Columnas) - 1; c <= fin; c++)
+                if (cresta[(c & (Rumbos - 1)) * Pasos + k] <= tan) return false;
+            return true;
+        }
+
+        /// <summary>La caja entera queda detrás de muros o de un monte.</summary>
         public bool Tapa(Bounds caja)
+        {
+            return suelo != null && mirado && TapaMonte(caja) || muros.Count > 0 && TapaMuro(caja);
+        }
+
+        private bool TapaMuro(Bounds caja)
         {
             Vector3 min = caja.min, max = caja.max;
             float x0 = min.x - ojo.x - 0.05f, x1 = max.x - ojo.x + 0.05f, z0 = min.z - ojo.z - 0.05f, z1 = max.z - ojo.z + 0.05f;

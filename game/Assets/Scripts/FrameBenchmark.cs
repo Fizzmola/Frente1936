@@ -175,6 +175,7 @@ namespace Frente.Game
         {
             if (Apagado("sombras")) QualitySettings.shadows = ShadowQuality.Disable;
             // Pruebas de coste por píxel.
+            if (Apagado("tapar")) BattlefieldView.Tapar = false;
             if (Apagado("bordes")) QualitySettings.antiAliasing = 0;
             if (Apagado("oblicuo")) QualitySettings.anisotropicFiltering = AnisotropicFiltering.Disable;
             if (Apagado("oblicuo8")) QualitySettings.anisotropicFiltering = AnisotropicFiltering.Enable;

@@ -1474,6 +1474,10 @@ namespace Frente.Core
 
         private Pathfinder guia;
         /// <summary>Buscador de rutas compartido por las escuadras para elegir sitios a los que se llega andando.</summary>
+        private Grueso grueso;
+        /// <summary>Mapa grueso que orienta las rutas largas. Null si el mapa no pasa de 400.000 casillas: ahí no hace falta.</summary>
+        internal Grueso Grueso { get { return grueso ?? (Columns * Rows > 400000 ? grueso = new Grueso(this) : null); } }
+
         public Pathfinder Guia { get { return guia ?? (guia = new Pathfinder(this)); } }
 
         private bool[] narrow;

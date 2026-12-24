@@ -54,8 +54,35 @@ namespace Frente.Game
                     horizonte.Pon(obra.P(p.Points[i * 2], p.Points[i * 2 + 1], 0f), obra.P(p.Points[j * 2], p.Points[j * 2 + 1], 0f), low + (float)p.Eaves);
                 }
             }
+            if (valle != null) MontesQueTapan(world);
             Vector3 rayo = sun.transform.forward;
             haciaSombra = new Vector3(rayo.x, 0f, rayo.z) / Mathf.Max(0.2f, -rayo.y);
+        }
+
+        /// <summary>Terreno cada 8 m para el horizonte: detrás de una loma tampoco se dibuja nada.</summary>
+        private void MontesQueTapan(World world)
+        {
+            const int celda = 8;
+            float h = (float)world.Height;
+            int nx = (int)world.Width / celda, nz = (int)world.Height / celda;
+            float[] baja = new float[nx * nz], fin = new float[nx * nz];
+            for (int j = 0; j < nz; j++)
+                for (int i = 0; i < nx; i++)
+                {
+                    float low = float.MaxValue;
+                    for (int b = 0; b <= celda; b += 2)
+                        for (int a = 0; a <= celda; a += 2) low = Mathf.Min(low, (float)world.Ground(i * celda + a, h - j * celda - b));
+                    baja[j * nx + i] = low;
+                }
+            for (int j = 0; j < nz; j++)
+                for (int i = 0; i < nx; i++)
+                {
+                    float low = float.MaxValue;
+                    for (int b = Mathf.Max(0, j - 1); b <= Mathf.Min(nz - 1, j + 1); b++)
+                        for (int a = Mathf.Max(0, i - 1); a <= Mathf.Min(nx - 1, i + 1); a++) low = Mathf.Min(low, baja[b * nx + a]);
+                    fin[j * nx + i] = low;
+                }
+            horizonte.PonSuelo(fin, nx, nz, celda);
         }
 
         private Pieza Apunta(MeshRenderer drawn, Mesh lejos = null, float desde = 0f)
