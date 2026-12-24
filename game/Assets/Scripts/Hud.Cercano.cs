@@ -13,11 +13,11 @@ namespace Frente.Game
                 Look.Bar(new Rect(x - 45f, y + 74f, 90f, 3f), (float)me.Breath, me.OutOfBreath ? Look.Bad : Look.Paper);
             if (me.Slot == 0 && me.Heat > 0.4)
             {
-                if (me.Overheated) Look.Text(new Rect(x - 200f, y + 82f, 400f, 22f), "ARMA RECALENTADA", Look.Mid(Look.Label), Look.Bad);
+                if (me.Overheated) Look.Text(new Rect(x - 200f, y + 82f, 400f, 22f), "ARMA RECALENTADA", Look.Center, Look.Bad);
                 Look.Bar(new Rect(x - 45f, y + 106f, 90f, 3f), (float)me.Heat, me.Overheated ? Look.Bad : Look.Gold);
             }
-            if (sim.World.InWire(me.X, me.Y)) Look.Text(new Rect(x - 200f, y + 112f, 400f, 22f), "ENREDADO EN LA ALAMBRADA", Look.Mid(Look.Label), Look.Gold);
-            else if (sim.Shocked(me)) Look.Text(new Rect(x - 200f, y + 112f, 400f, 22f), "ATURDIDO", Look.Mid(Look.Label), Look.Gold);
+            if (sim.World.InWire(me.X, me.Y)) Look.Text(new Rect(x - 200f, y + 112f, 400f, 22f), "ENREDADO EN LA ALAMBRADA", Look.Center, Look.Gold);
+            else if (sim.Shocked(me)) Look.Text(new Rect(x - 200f, y + 112f, 400f, 22f), "ATURDIDO", Look.Center, Look.Gold);
         }
 
         /// <summary>Ingeniero junto a una alambrada en pie.</summary>

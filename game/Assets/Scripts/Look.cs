@@ -270,6 +270,33 @@ namespace Frente.Game
             GUI.color = before;
         }
 
+        private static Texture2D edges;
+
+        /// <summary>Oscurece los bordes de la pantalla de forma gradual, sin marco visible; el centro queda limpio.</summary>
+        public static void Edges(Rect r, Color c)
+        {
+            if (edges == null)
+            {
+                const int n = 128;
+                edges = new Texture2D(n, n, TextureFormat.RGBA32, false);
+                edges.wrapMode = TextureWrapMode.Clamp;
+                edges.filterMode = FilterMode.Bilinear;
+                Color[] px = new Color[n * n];
+                for (int y = 0; y < n; y++)
+                    for (int x = 0; x < n; x++)
+                    {
+                        float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
+                        px[y * n + x] = new Color(1f, 1f, 1f, Mathf.SmoothStep(0f, 1f, (Mathf.Sqrt(dx * dx + dy * dy) - 0.6f) / 0.65f));
+                    }
+                edges.SetPixels(px);
+                edges.Apply();
+            }
+            Color before = GUI.color;
+            GUI.color = new Color(c.r, c.g, c.b, c.a * before.a);
+            GUI.DrawTexture(r, edges);
+            GUI.color = before;
+        }
+
         /// <summary>Panel de cristal: oscuro translúcido, esquinas suaves, contorno claro y un brillo fino arriba.</summary>
         public static void Glass(Rect r, float radius = 12f, float alpha = 0.72f)
         {

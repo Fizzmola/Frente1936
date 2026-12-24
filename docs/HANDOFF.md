@@ -2,6 +2,8 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
+- **Combate cercano, alambradas y ambiente (24-12-2026). CANDIDATA para jugar** en `task/mejoras-reutilizacion-externa`: asomarse, respiración, culatazo, aturdimiento, marcas de bala, alambradas, madera, calor del arma, carga de bots, niebla y pies en cuestas. Compilado y ejecutado en Unity 6000.7.1f1. **Falta jugarlo y oírlo.** Siguiente: recursos libres (necesitan permiso de descarga). [Detalle](evidence/combate-trinchera-y-ambiente.md).
+
 - **Mejoras de la investigación externa (24-12-2026). CANDIDATA** en `task/mejoras-reutilizacion-externa` (incluye Arén hasta `551bdb6`): sanitarios, detección gradual, contraataque, sonidos CC0, cascotes, casas por ficha, láminas y prueba de red. 435/435 pruebas y compilación en Unity. **Falta jugarlo y oírlo**, y los modelos de Sketchfab. [Detalle](evidence/mejoras-reutilizacion-externa.md).
 
 - **Arén: calidad gráfica y rendimiento (23-12-2026). EN CURSO (WIP)** en `task/aren-calidad-rendimiento` (sobre `bbb81f7`). Hechos soldados, vegetación en menos llamadas, picos de rutas, aspecto, ajustes, banco de medidas y parte baja con una vega de cultivos y campamentos inventados, soldados, armas, materiales y luz con más definición, dibujo más rápido sin quitar nada (lo tapado por casas no se dibuja, resolución interna automática), y fachadas, muros, caras e iglesia de San Martín (con escalinata y soportales en su plaza), Plaza Mayor, calles y arco del castillo rehechos con el pueblo real como referencia. Compila y arranca con Unity 6000.7.1f1; falta compilar con 6000.3.23f1 y medir en el PC de referencia. **No integrar en `develop` ni `main`.** [Encargo, mediciones, lo pendiente y por dónde seguir](evidence/aren-calidad-rendimiento.md)

@@ -163,6 +163,7 @@ namespace Frente.Game
 
         private void Apaga()
         {
+            if (Apagado("niebla")) Prefs.Air = 0;
             if (Apagado("sombras")) QualitySettings.shadows = ShadowQuality.Disable;
             if (Apagado("acabado"))
                 foreach (Acabado a in FindObjectsByType<Acabado>(FindObjectsSortMode.None)) a.enabled = false;

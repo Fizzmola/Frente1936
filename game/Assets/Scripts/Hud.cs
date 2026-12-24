@@ -845,10 +845,7 @@ namespace Frente.Game
             {
                 // Bajo fuego o malherido, los bordes se oscurecen y enrojecen.
                 Color dark = new Color(0.25f * pain, 0f, 0f, Mathf.Max((float)me.Suppression * 0.45f, pain * 0.4f));
-                Look.Fill(new Rect(0f, 0f, width, height * 0.08f), dark);
-                Look.Fill(new Rect(0f, height * 0.92f, width, height * 0.08f), dark);
-                Look.Fill(new Rect(0f, 0f, width * 0.06f, height), dark);
-                Look.Fill(new Rect(width * 0.94f, 0f, width * 0.06f, height), dark);
+                Look.Edges(new Rect(0f, 0f, width, height), dark);
             }
             if (diagnosis && !mine)
             {

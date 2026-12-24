@@ -2722,12 +2722,15 @@ namespace Frente.Game
             Vector3 from = MuzzleOf(shooter);
             Vector3 to = session.ToWorld(e.X, e.Y) + Vector3.up;
             float length = Vector3.Distance(from, to);
-            if (length < 2f) return;
-            Vector3 direction = (to - from).normalized;
+            // Desde los ojos hasta el impacto, no desde la boca del arma: pegado a un muro, la boca puede quedar dentro de él.
+            Vector3 line = new Vector3((float)(e.X - shooter.EyeX), 0f, (float)(shooter.EyeY - e.Y));
+            if (line.sqrMagnitude < 0.01f) return;
+            bool close = length < 2f;
+            Vector3 direction = close ? line.normalized : (to - from).normalized;
             Quaternion facing = Quaternion.LookRotation(direction);
             // Trazador corto a mitad de recorrido: se ve la dirección sin una raya continua.
             float start = Mathf.Min(length * 0.3f, 8f);
-            Flash(from + direction * (start + (length - start) * 0.5f), new Vector3(0.018f, 0.018f, (length - start) * 0.5f), facing, new Color(1f, 0.92f, 0.65f), 0.04f);
+            if (!close) Flash(from + direction * (start + (length - start) * 0.5f), new Vector3(0.018f, 0.018f, (length - start) * 0.5f), facing, new Color(1f, 0.92f, 0.65f), 0.04f);
             // Fogonazo en estrella y humo de pólvora que se queda flotando.
             // P2-05: en primera persona, HeldWeapon ya dibuja el fogonazo (con su luz) en la boca del arma que se ve.
             // Este otro salía en la boca del cuerpo oculto, en otro sitio de la pantalla: dos fogonazos por disparo.
@@ -2746,7 +2749,7 @@ namespace Frente.Game
             if (particles == null || Camera.main == null) return;
             Vector3 hit = session.ToWorld(e.X, e.Y);
             if ((hit - Camera.main.transform.position).sqrMagnitude > 32400f) return;
-            Vector3 flat = new Vector3(direction.x, 0f, direction.z).normalized;
+            Vector3 flat = line.normalized;
             World field = session.Sim.World;
             double bx = e.X + flat.x * 0.7, by = e.Y - flat.z * 0.7;
             bool wall = bx > 0.0 && by > 0.0 && bx < field.Width && by < field.Height && e.X > 0.0 && e.Y > 0.0 && e.X < field.Width && e.Y < field.Height
