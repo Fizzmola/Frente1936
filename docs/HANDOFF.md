@@ -2,6 +2,8 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
+- **Bandera y cañón del castillo, y Asalto por sectores en Arén grande (25-12-2026). CANDIDATA para jugar** en `task/pista-avion-tanque`: **seguir desde aquí**. Quien tiene la bandera del castillo tiene un cañón en el borde que mira al pueblo; lo usan jugador e IA. Mapa nuevo `aren_grande_ofensiva`: defiende la República, siete sectores de uno en uno. Guardado en versión 26. Refuerzos de `aren_grande`: 315 y 285. Falta jugarlo a mano y compilar con 6000.3.23f1. No integrar en `develop` ni `main`. [Detalle](evidence/castillo-canon-asalto.md).
+
 - **Pistola, mortero y mapas con zoom (25-12-2026). WIP para jugar** en `task/mortero-mapa-tira` (sobre `cc96e6e`). La tira amarilla eran cartuchos apilados sin fin sobre el cargador (`Gunsmith.Municiona` se repetía en cada fotograma); el mortero se ve en brazos y montado en primera persona; los mapas táctico, de tiro y de despliegue se abren cerca y tienen zoom (`Hud.Zoom.cs`). Capturas: `Frente1936.exe -pantallas DIR -escenario aren_grande -clase 7 -variante 1 -mortero`. Compila con Unity 6000.7.1f1; falta jugarlo a mano y unirlo a `task/pista-avion-tanque`.
 
 - **Gráficos en los demás mapas (25-12-2026). CANDIDATA para jugar** en `task/pista-avion-tanque`: **seguir desde aquí**. Fotos y relieve en casas y suelo, árboles de hojas y hierba en todos los mapas que no son Arén (`Obra.shader`, `BattlefieldView.Obra.cs`). Cuesta algo de FPS por las hojas. Falta jugarlo a mano y medir con el PC libre. No integrar en `develop` ni `main`. [Detalle](evidence/graficos-modernos.md).

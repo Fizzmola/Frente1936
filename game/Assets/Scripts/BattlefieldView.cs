@@ -2419,7 +2419,7 @@ namespace Frente.Game
                     if (f.Animated != null)
                     {
                         Vector3 eye;
-                        f.Animated.AlturaAsiento = RiderEye(s.Id, out eye) ? Mathf.Clamp(eye.y - seatAt.y - 0.66f, 0.12f, 1f) : 0.49f;
+                        f.Animated.AlturaAsiento = VehicleModelOf(s.Riding).Fixed ? 0.5f : RiderEye(s.Id, out eye) ? Mathf.Clamp(eye.y - seatAt.y - 0.66f, 0.12f, 1f) : 0.49f;
                         f.Animated.EnElAire = false;
                         f.Animated.Lejos = false;
                         f.Animated.EnDosRuedas = VehicleModelOf(s.Riding).Small;

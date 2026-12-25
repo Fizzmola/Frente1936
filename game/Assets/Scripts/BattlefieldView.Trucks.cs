@@ -31,6 +31,8 @@ namespace Frente.Game
             /// <summary>Tanque y avión: torre, cañón que sube y baja, cuerpo del avión sobre sus ruedas, hélice y bombas colgadas.</summary>
             public Transform Torre, Canon, Posado, Helice;
             public Transform[] Bombas;
+            /// <summary>Distintivo de cada bando en el cañón de posición: se ve el de quien lo tiene.</summary>
+            public Transform[] Distintivos;
             public float PrevTorre, CurTorre, PrevAlza, CurAlza, PrevAlto, CurAlto, PrevMorro, CurMorro, PrevLadeo, CurLadeo;
             public float Retroceso, Cola, Giro, Vuelta, Caida, CaeA;
             public bool Roto;
@@ -159,7 +161,7 @@ namespace Frente.Game
         {
             TruckFigure t = trucks[s.Riding];
             puntos = !t.Clase.Armed && Apoyos(t, s.Seat, apoyos) ? apoyos : null;
-            return t.Cuerpo != null ? t.Cuerpo.rotation : t.Root.rotation;
+            return t.Clase.Fixed ? t.Torre.rotation : t.Cuerpo != null ? t.Cuerpo.rotation : t.Root.rotation;
         }
 
         /// <summary>Si el soldado va montado: punto del suelo de su asiento (mundo) y rumbo del camión (grados).</summary>

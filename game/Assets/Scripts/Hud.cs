@@ -102,7 +102,7 @@ namespace Frente.Game
                 else if (sim.ExitPoint(me) == null) text = "No hay sitio para bajar";
                 else text = "[" + Keys.Name(Act.Use) + "] Bajar";
                 text += "  ·  [" + Keys.Name(Act.VehicleCamera) + "] cámara";
-                if (me.Seat == 0) text += v.Model.Flies ? "  ·  pilotas" : v.Model.Engine ? "  ·  conduces" : "  ·  pedaleas";
+                if (me.Seat == 0) text += v.Model.Flies ? "  ·  pilotas" : v.Model.Fixed ? "  ·  apuntas" : v.Model.Engine ? "  ·  conduces" : "  ·  pedaleas";
                 if (v.Model.Armed) ArmedPanel(sim, me, v);
                 // Velocímetro: m/s del núcleo a km/h. En el tanque y el avión va con lo demás, sin tapar la mira.
                 if (!v.Model.Armed)
@@ -323,6 +323,11 @@ namespace Frente.Game
             else if (e.Type == GameEvent.Secured)
             {
                 Tell("Sector " + session.Sim.World.Sectors[e.A].Name + " asegurado", Color.white);
+            }
+            else if (e.Type == GameEvent.GunTaken)
+            {
+                Vehicle gun = session.Sim.World.Vehicles[e.A];
+                Tell(SideName[e.B] + " tienen el cañón" + (gun.Flag >= 0 ? " · " + session.Sim.World.Sectors[gun.Flag].Name : ""), Look.Side[e.B]);
             }
             else if (e.Type == GameEvent.PhaseChange)
             {
@@ -741,7 +746,7 @@ namespace Frente.Game
                 Look.Text(new Rect(MiniX, hy - 8f, nw, 40f), hp, Look.Mid(Look.Title), health > 0.35f ? Look.Paper : Look.Bad);
                 Look.Bar(new Rect(MiniX + nw, hy + 6f, MiniSize - nw, 6f), health, health > 0.35f ? Look.Paper : Look.Bad);
                 Look.Bar(new Rect(MiniX + nw, hy + 17f, MiniSize - nw, 2f), 1f - (float)me.Fatigue, me.Winded ? Look.Bad : new Color(0.6f, 0.75f, 0.92f));
-                string stance = !onFoot ? (me.Seat == 0 ? "Conduciendo" : "Pasajero")
+                string stance = !onFoot ? (session.Sim.World.Vehicles[me.Riding].Model.Fixed ? "Al cañón" : me.Seat == 0 ? "Conduciendo" : "Pasajero")
                     : mine ? StanceName[input.Stance] : me.Prone ? StanceName[2] : me.Crouched ? StanceName[1] : StanceName[0];
                 Look.Text(new Rect(MiniX + nw, hy - 14f, MiniSize - nw, 18f), (me.Winded ? "<color=" + Look.Hex(Look.Bad) + ">SIN ALIENTO</color>   " : "") + stance.ToUpper(), Look.RightMid(Look.Label), Look.PaperDim);
             }
@@ -932,7 +937,7 @@ namespace Frente.Game
             Look.FadeUp(new Rect(width - 640f, height - 300f, 640f, 300f), 0.5f, true, false);
             Look.Text(new Rect(right - 360f, y, 360f, 26f), VehicleLabel(v.Model).ToUpper(), Look.RightMid(Look.Heading), Look.Paper);
             float health = Mathf.Clamp01((float)(v.Health / v.Model.MaxHealth));
-            Look.Text(new Rect(right - 360f, y + 28f, 360f, 18f), (v.Model.Armoured ? "BLINDAJE " : "FUSELAJE ") + Mathf.CeilToInt(health * 100f) + " %", Look.RightMid(Look.Label), health > 0.35f ? Look.PaperDim : Look.Bad);
+            Look.Text(new Rect(right - 360f, y + 28f, 360f, 18f), (v.Model.Fixed ? "ESTADO " : v.Model.Armoured ? "BLINDAJE " : "FUSELAJE ") + Mathf.CeilToInt(health * 100f) + " %", Look.RightMid(Look.Label), health > 0.35f ? Look.PaperDim : Look.Bad);
             Look.Bar(new Rect(right - 260f, y + 48f, 260f, 6f), health, health > 0.35f ? Look.Paper : Look.Bad);
             List<string> rows = new List<string>();
             bool plane = v.Model.Flies;
@@ -946,11 +951,12 @@ namespace Frente.Game
             {
                 int wait = v.NextShellTick - sim.Tick;
                 rows.Add("Clic izq.  cañón  " + v.Shells + (wait > 0 && v.Shells > 0 ? "  · cargando" : ""));
-                rows.Add("Clic der.  ametralladora");
-                if (wait > 0 && v.Shells > 0) Look.Bar(new Rect(right - 260f, y + 58f, 260f, 3f), 1f - Mathf.Clamp01(wait / (4f * Simulation.TicksPerSecond)), Look.Gold);
+                rows.Add(v.Model.Fixed ? "Clic der.  apuntar en recto" : "Clic der.  ametralladora");
+                if (v.Model.Fixed) rows.Add(v.Seats[1] >= 0 ? "Con cargador: dispara antes" : "Sin cargador: tarda más");
+                if (wait > 0 && v.Shells > 0) Look.Bar(new Rect(right - 260f, y + 58f, 260f, 3f), 1f - Mathf.Clamp01(wait / (float)Simulation.ReloadOf(v)), Look.Gold);
             }
-            else rows.Add("Clic izq.  ametralladora");
-            rows.Add("Velocidad  " + Mathf.RoundToInt(Mathf.Abs((float)v.Speed) * 3.6f) + " km/h" + (v.Speed < -0.1 ? " atrás" : ""));
+            else rows.Add(v.Model.Fixed ? "Cargas el cañón: el apuntador dispara antes" : "Clic izq.  ametralladora");
+            if (!v.Model.Fixed) rows.Add("Velocidad  " + Mathf.RoundToInt(Mathf.Abs((float)v.Speed) * 3.6f) + " km/h" + (v.Speed < -0.1 ? " atrás" : ""));
             for (int i = 0; i < rows.Count; i++) Look.Text(new Rect(right - 400f, y + 66f + i * 22f, 400f, 20f), rows[i], Look.RightMid(Look.Small), Look.Paper);
             if (plane)
             {
@@ -964,13 +970,14 @@ namespace Frente.Game
             Look.Fill(new Rect(x - 14f, cy - 1f, 9f, 2f), c);
             Look.Fill(new Rect(x + 5f, cy - 1f, 9f, 2f), c);
             Look.Fill(new Rect(x - 1f, cy + 5f, 2f, 9f), c);
+            if (v.Model.Fixed && me.Seat != 0) return;
             Vector3 boca, hacia;
             if (FiguraAnimada.Vista == null || !FiguraAnimada.Vista.BocaVehiculo(v.Id, me.Seat, out boca, out hacia)) return;
             float lejos = Mathf.Max(15f, input.VehicleReach);
             Vector3 punto = boca + hacia * lejos;
             if (!plane && me.Seat == 0 && !Input.GetMouseButton(1))
             {
-                float t = lejos / (float)Simulation.ShellSpeed;
+                float t = lejos / (float)v.Model.ShellSpeed;
                 punto.y -= 4.905f * t * t;
             }
             Vector3 p = rig.OnScreen(punto);
@@ -1284,7 +1291,7 @@ namespace Frente.Game
             string goal = config.Training
                 ? "Despliega con el jefe (★) si quieres practicar órdenes."
                 : config.Offensive
-                ? (config.Attacker == side ? "Atacáis: tomad los sectores de cada fase antes de que se acabe el tiempo." : "Defendéis: aguantad los sectores hasta que el enemigo se quede sin tiempo o sin refuerzos.")
+                ? (config.Attacker == side ? "Atacáis: tomad cada sector antes de que acabe el tiempo." : "Defendéis: aguantad cada sector hasta que acabe el tiempo.")
                 : "Conquista: tomad y mantened más sectores que el enemigo hasta agotar sus refuerzos.";
             Look.Text(new Rect(50f, 70f, width - 600f, 20f), "<color=" + Look.Hex(Look.Side[side]) + ">" + SideName[side].ToUpper() + "</color>   " + GameSession.MapName(session.Scenario).ToUpper() + "   ·   " + goal, Look.Small, Look.PaperDim);
             if (!first && session.Seat.SoldierId < 0)

@@ -319,6 +319,8 @@ namespace Frente.Core
         /// <summary>Coches, motos, bicicletas y camiones puestos con 'vehicle': posición, rumbo, bando y clase.</summary>
         public readonly List<double[]> Fleet = new List<double[]>();
         public const int MaxFleet = 48;
+        /// <summary>Cañones de posición: x, y y rumbo, y el sector que da el cañón a quien lo tenga.</summary>
+        public readonly List<(double X, double Y, double Heading, string Flag)> Guns = new List<(double, double, double, string)>();
         /// <summary>Zonas de salida exclusivas: x, y, radio y bando.</summary>
         public readonly List<double[]> Zones = new List<double[]>();
         /// <summary>Puntos de desembarco sin reflejar: x, y y bando.</summary>
@@ -650,7 +652,7 @@ namespace Frente.Core
                 case "casa": case "soportal": first = 5; step = 2; break;
                 case "arbol": case "landmark": first = 2; break;
                 case "mueble": case "sector": case "camera": first = 3; break;
-                case "zona": first = 2; break;
+                case "zona": case "canon": first = 2; break;
                 case "phasespawn": first = 4; break;
                 case "base": first = 3; step = 1; break;
                 case "arroyo": case "water": case "wall": case "cover": case "dress": case "sandbags": case "dropoff": case "truck": case "vehicle": case "breakable": case "mesa": case "house": return null;
@@ -978,8 +980,16 @@ namespace Frente.Core
             {
                 int kind = w.Length > 1 ? VehicleModel.Find(w[1]) : -1;
                 if (kind < 0 || !Numbers(w, 2, 4) || (At(w, 5) != 0 && At(w, 5) != 1)) return "se esperaba: vehicle camion|coche|moto|bici|tanque|avion x y rumbo bando";
+                if (VehicleModel.Every[kind].Fixed) return "el cañón de posición va con: canon x y rumbo sector";
                 if (Fleet.Count >= MaxFleet) return "como mucho " + MaxFleet + " vehículos";
                 Fleet.Add(new double[] { At(w, 2), At(w, 3), At(w, 4), At(w, 5), kind });
+                return "";
+            }
+            if (order.Equals("canon"))
+            {
+                if (w.Length != 5 || double.IsNaN(At(w, 1)) || double.IsNaN(At(w, 2)) || double.IsNaN(At(w, 3))) return "se esperaba: canon x y rumbo sector";
+                if (Guns.Count >= 4) return "como mucho 4 cañones de posición";
+                Guns.Add((At(w, 1), At(w, 2), At(w, 3), w[4]));
                 return "";
             }
             if (order.Equals("zona"))
@@ -1445,6 +1455,8 @@ namespace Frente.Core
                 if (!water.Water || water.Points != null) continue;
                 if (water.X1 - water.X0 <= 1.3 || water.Y1 - water.Y0 <= 1.3) return "el agua queda con un corte demasiado estrecho: revisa los puentes";
             }
+            foreach (var g in Guns)
+                if (Array.FindIndex(world.Sectors, q => q.Name == g.Flag) < 0) return "el cañón de posición depende de un sector que no existe: " + g.Flag;
             foreach (Vehicle v in world.Vehicles)
             {
                 if (Vehicle.Blocked(world, v.X, v.Y, v.Heading, v.Model)) return v.Model.Name + " en " + Plain(v.X) + " " + Plain(v.Y) + " toca un muro o se sale del mapa";
@@ -1609,13 +1621,19 @@ namespace Frente.Core
             world.Breakables = breakables;
             List<double[]> fleet = new List<double[]>(Trucks);
             fleet.AddRange(Fleet);
-            Vehicle[] trucks = new Vehicle[fleet.Count * copies];
+            Vehicle[] trucks = new Vehicle[fleet.Count * copies + Guns.Count];
             for (int t = 0; t < fleet.Count; t++)
             {
                 double[] k = fleet[t];
                 VehicleModel model = VehicleModel.Every[k.Length > 4 ? (int)k[4] : 0];
                 trucks[t] = new Vehicle(t, (int)k[3], k[0], k[1], TruckHeading(k[2]), model);
                 if (Mirror) trucks[fleet.Count + t] = new Vehicle(fleet.Count + t, 1 - (int)k[3], Width - k[0], Height - k[1], TruckHeading(k[2] + 180.0), model);
+            }
+            for (int g = 0; g < Guns.Count; g++)
+            {
+                // Nace sin dueño: lo recibe quien tenga su bandera en el primer paso.
+                int id = fleet.Count * copies + g;
+                trucks[id] = new Vehicle(id, -1, Guns[g].X, Guns[g].Y, TruckHeading(Guns[g].Heading), VehicleModel.Cannon, Array.FindIndex(world.Sectors, q => q.Name == Guns[g].Flag));
             }
             world.Vehicles = trucks;
             double[][] drops = new double[Dropoffs.Count * copies][];
@@ -1926,6 +1944,8 @@ namespace Frente.Core
             {
                 o.Append("vehicle ").Append(VehicleModel.Every[(int)k[4]].Key).Append(" ").Append(Plain(k[0])).Append(" ").Append(Plain(k[1])).Append(" ").Append(Plain(k[2])).Append(" ").Append(Plain(k[3])).Append("\n");
             }
+            foreach (var k in s.Guns)
+                o.Append("canon ").Append(Plain(k.X)).Append(" ").Append(Plain(k.Y)).Append(" ").Append(Plain(k.Heading)).Append(" ").Append(k.Flag).Append("\n");
             foreach (double[] k in s.Zones)
                 o.Append("zona ").Append(Plain(k[0])).Append(" ").Append(Plain(k[1])).Append(" ").Append(Plain(k[2])).Append(" ").Append(Plain(k[3])).Append("\n");
             foreach (double[] k in s.Dropoffs)

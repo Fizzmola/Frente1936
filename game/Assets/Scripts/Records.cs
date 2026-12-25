@@ -96,7 +96,7 @@ namespace Frente.Game
             new Medal("superviviente", "Superviviente", "Gana una batalla de 5 minutos o más sin caer."),
             new Medal("certero", "Tirador certero", "En una batalla, acierta la mitad de 20 disparos o más."),
             new Medal("cinco", "Cinco en una jornada", "Abate a 5 enemigos en una batalla."),
-            new Medal("ofensiva", "Ruptura del frente", "Gana una Ofensiva o un Asalto."),
+            new Medal("ofensiva", "Ruptura del frente", "Gana un Asalto, de un sector o de varios."),
             new Medal("tenaz", "Tenacidad", "Termina 10 batallas."),
             new Medal("veterano", "Veterano del frente", "Termina 50 batallas."),
             new Medal("cien", "Cien bajas", "Abate a 100 enemigos en total."),
@@ -133,7 +133,7 @@ namespace Frente.Game
                 case "superviviente": return r.Result == "Victoria" && r.Deaths == 0 && r.Seconds >= 300;
                 case "certero": return r.Shots >= 20 && r.Hits * 2 >= r.Shots;
                 case "cinco": return r.Kills >= 5;
-                case "ofensiva": return r.Result == "Victoria" && (r.Mode == "Ofensiva" || r.Mode == "Asalto");
+                case "ofensiva": return r.Result == "Victoria" && (r.Mode == "Ofensiva" || r.Mode == GameSession.SectorAssault || r.Mode == "Asalto");
                 case "tenaz": return Battles >= 10;
                 case "veterano": return Battles >= 50;
                 case "cien": return Kills >= 100;

@@ -100,7 +100,7 @@ namespace Frente.Core.Tests
             for (double x = 1; x < a.Width; x += 3)
                 foreach (double y in new[] { south, south + a.Height }) Assert.True(Math.Abs(b.Ground(x + east, y - 2) - b.Ground(x + east, y + 2)) < 5.0, "escalón en " + x + " " + y);
             Assert.Empty(Scenario.Unreachable(b));
-            Assert.Equal(new[] { "Berganuy", "Sobrecastell", "Iglesia", "Colegio", "Entrada", "Báscula" }, Array.ConvertAll(b.Sectors, s => s.Name));
+            Assert.Equal(new[] { "Berganuy", "Sobrecastell", "Iglesia", "Colegio", "Entrada", "Báscula", "Castillo" }, Array.ConvertAll(b.Sectors, s => s.Name));
             Pathfinder finder = new Pathfinder(b);
             for (int side = 0; side < 2; side++)
                 foreach (Sector s in b.Sectors) Assert.True(finder.Find(b.NearestFree(b.BaseX[side], b.BaseMiddle(side), 1), b.NearestFree(s.X, s.Y, 1), 1).Length > 0, "no se llega a " + s.Name);
