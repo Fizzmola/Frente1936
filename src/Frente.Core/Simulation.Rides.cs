@@ -54,10 +54,18 @@ namespace Frente.Core
                 bool used = false;
                 foreach (Vehicle v in World.Vehicles) used |= v.Model.Tracked && i == 0 || FreeTrips(v) && (v.Model == model || i == 2 && v.Model == VehicleModel.Bicycle);
                 if (!used) continue;
-                work[i] = new Thread(() => { foreach (Sector s in World.Sectors) RoadsFor(model).To(s.X, s.Y); RoadsFor(model).Tidy(); });
+                bool heavy = i == 0;
+                work[i] = new Thread(() =>
+                {
+                    foreach (Sector s in World.Sectors) RoadsFor(model).To(s.X, s.Y);
+                    // Los de guerra vuelven a su plaza a municionar.
+                    if (heavy) foreach (Vehicle v in World.Vehicles) if (v.Model.Tracked) RoadsFor(model).To(v.HomeX, v.HomeY);
+                    RoadsFor(model).Tidy();
+                });
                 work[i].Start();
             }
             foreach (Thread t in work) if (t != null) t.Join();
+            Roads.Warm();
         }
 
         private bool FreeTrips(Vehicle v)

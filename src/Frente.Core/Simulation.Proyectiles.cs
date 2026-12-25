@@ -307,10 +307,12 @@ namespace Frente.Core
                 // Dos en el mismo sitio hacen uno algo mayor.
                 if (DistanceSquared(k.X, k.Y, x, y) > k.Radius * k.Radius * 0.5) continue;
                 k.Radius = Math.Min(5.5, Math.Max(k.Radius, radius) + 0.3);
+                World.SinkCraters();
                 return;
             }
             if (World.Craters.Count >= Crater.Most) World.Craters.RemoveAt(0);
             World.Craters.Add(new Crater { X = x, Y = y, Radius = radius });
+            World.SinkCraters();
         }
 
         // ---- minas ----

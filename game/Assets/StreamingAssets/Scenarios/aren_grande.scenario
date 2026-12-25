@@ -6,7 +6,8 @@ map Arén, Berganuy y Sobrecastell
 about El Arén de hoy con los dos pueblos vecinos y todo el monte de en medio: 4660 x 2340 m.
 about Relieve del IGN, carreteras, pistas y plantas verdaderas. Alturas, fachadas, para qué sirve cada casa, interiores, campos, muros y la batalla, inventados;
 about no representa un combate documentado.
-feature Seis banderas: cuatro en Arén, una en Berganuy y otra en Sobrecastell
+feature Siete banderas: cinco en Arén, contando el castillo, una en Berganuy y otra en Sobrecastell
+feature Quien tiene la bandera del castillo tiene su cañón: desde el borde tira sobre el pueblo, la entrada y la báscula
 feature La República sale de lo alto de Arén, junto a la fuente vieja; los Nacionales, de la carretera nacional, junto a la gasolinera
 feature A Berganuy, por la pista de verdad: cuatro kilómetros
 feature A Sobrecastell, por la ladera, por el castillo o por la nacional y la A-2614
@@ -47,6 +48,10 @@ sector Iglesia 3409 1631 13
 sector Colegio 3446 1759 14
 sector Entrada 3745 1850 14
 sector Báscula 4040 1942 14
+sector Castillo 3391 1403 13
+# allanado bajo el cañón: en la cuesta quedaba torcido
+explanada -0.2 1.5 0 3388.5 1413.5 3393.5 1413.5 3393.5 1418.5 3388.5 1418.5
+canon 3391 1416 352 Castillo
 landmark 188 1880 Berganuy
 landmark 208 1830 Iglesia de Berganuy
 landmark 3305 580 Sobrecastell
@@ -76,5 +81,5 @@ relevos
 pesadas
 mode conquest
 minutes 30
-force 0 32 285
-force 1 32 315
+force 0 32 225
+force 1 32 400

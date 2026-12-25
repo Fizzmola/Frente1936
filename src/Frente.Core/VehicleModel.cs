@@ -54,7 +54,11 @@ namespace Frente.Core
         public double Height = 1.7;
 
         /// <summary>De guerra: ni transporte ni paseo. La IA de los viajes no lo toca.</summary>
-        public bool Armed { get { return Tracked || Flies; } }
+        public bool Armed { get { return Tracked || Flies || Fixed; } }
+        /// <summary>Cañón de posición: no anda, gira entero sobre su eje y es de quien tenga su bandera.</summary>
+        public bool Fixed;
+        /// <summary>Lo que gira la torre por segundo, hasta dónde baja y sube el cañón, y velocidad del proyectil.</summary>
+        public double TurretRate = Simulation.TurretRate, GunLow = Simulation.GunLow, GunHigh = Simulation.GunHigh, ShellSpeed = Simulation.ShellSpeed;
 
         public int Seats { get { return SeatAlong.Length; } }
 
@@ -103,10 +107,18 @@ namespace Frente.Core
             MaxHealth = 420.0, Flies = true, Enclosed = true, MaxShells = 6, MaxBelt = 600, RestoreSeconds = 90, Height = 2.6
         };
 
+        public static readonly VehicleModel Cannon = new VehicleModel
+        {
+            Key = "canon", Name = "el cañón", To = "al cañón", From = "del cañón", Length = 2.4, Width = 1.9, MaxSpeed = 0.0, MaxReverse = 0.0,
+            Wheelbase = 1.0, HitRadius = 1.0, HitAlong = new[] { 0.0 }, SeatAlong = new[] { -0.75, -0.95 }, SeatAcross = new[] { 0.55, -0.6 },
+            Engine = false, MaxHealth = 600.0, Armoured = true, Fixed = true, MaxShells = 24, RestoreSeconds = 90, Height = 1.6,
+            TurretRate = 0.35, GunLow = -0.60, GunHigh = 0.70, ShellSpeed = 75.0
+        };
+
         /// <summary>Los de transporte, que son los que la IA coge para viajar.</summary>
         public static readonly VehicleModel[] All = { Truck, Car, Motorcycle, Bicycle };
         /// <summary>Todos, en el orden en que se guardan en el escenario.</summary>
-        public static readonly VehicleModel[] Every = { Truck, Car, Motorcycle, Bicycle, Tank, Plane };
+        public static readonly VehicleModel[] Every = { Truck, Car, Motorcycle, Bicycle, Tank, Plane, Cannon };
 
         public static int Find(string key)
         {

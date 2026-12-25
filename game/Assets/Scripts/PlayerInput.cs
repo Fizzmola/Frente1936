@@ -526,10 +526,11 @@ namespace Frente.Game
             intent.AimSlope = slope;
             VehicleReach = 300f;
             if (v.Model.Flies) return;
+            if (v.Model.Fixed && mine.Seat != 0) return;
             Vector3 eye = rig.CameraPosition;
-            double x = eye.x, y = world.Height - eye.z, reach = session.Sim.SightReach(v.Side, x, y, eye.y, look.x, -look.z, slope, 500.0);
+            double x = eye.x, y = world.Height - eye.z, reach = session.Sim.SightReach(v.Side, x, y, eye.y, look.x, -look.z, slope, v.Model.Fixed ? 1000.0 : 500.0);
             bool hull = mine.Seat == 1;
-            double fromX = hull ? v.X + v.ForwardX * 1.6 : v.X, fromY = hull ? v.Y + v.ForwardY * 1.6 : v.Y, up = world.Ground(v.X, v.Y) + (hull ? 1.2 : 1.75);
+            double fromX = hull ? v.X + v.ForwardX * 1.6 : v.X, fromY = hull ? v.Y + v.ForwardY * 1.6 : v.Y, up = world.Ground(v.X, v.Y) + (hull ? 1.2 : Simulation.MouthHeight(v.Model));
             double dx = x + look.x * reach - fromX, dy = y - look.z * reach - fromY, flat = System.Math.Sqrt(dx * dx + dy * dy);
             // Con algo pegado a la cámara no hay a dónde apuntar: se sigue la mirada.
             if (flat < 4.0 || dx * look.x - dy * look.z < 0.0) return;
@@ -537,7 +538,7 @@ namespace Frente.Game
             intent.LookX = dx / flat;
             intent.LookY = dy / flat;
             double rise = eye.y + slope * reach - up;
-            intent.AimSlope = hull || intent.Aim && !intent.Fire ? rise / flat : Simulation.Ballistic(flat, rise, Simulation.ShellSpeed, 9.81);
+            intent.AimSlope = hull || intent.Aim && !intent.Fire ? rise / flat : Simulation.Ballistic(flat, rise, v.Model.ShellSpeed, 9.81);
         }
 
         public void SubmitIntent()

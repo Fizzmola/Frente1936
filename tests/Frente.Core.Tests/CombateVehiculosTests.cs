@@ -219,6 +219,53 @@ namespace Frente.Core.Tests
             Assert.InRange(sim.World.Vehicles[1].X, 222, 230);
         }
 
+        /// <summary>El camión tumba un árbol, revienta y su explosión tumba otros mientras se recorre la lista.</summary>
+        [Fact]
+        public void ATruckThatBlowsUpAgainstATreeDoesNotBreakTheBattle()
+        {
+            Simulation sim = Start("arbol 230 149 3\narbol 230 150 3\narbol 230 151 3\narbol 232 150 3\nvehicle camion 180 150 90 0\n");
+            Soldier a = Player(sim, 0, 0, 180, 153);
+            Vehicle truck = sim.World.Vehicles[0];
+            Assert.Equal("", sim.TakeVehicle(1, a.Id, 0));
+            for (int t = 0; t < 400 && !truck.Wrecked; t++)
+            {
+                Park(sim);
+                a.Intent.Drive = 1;
+                truck.Health = Math.Min(truck.Health, 5.0);
+                sim.Step();
+            }
+            Assert.True(truck.Wrecked);
+            Assert.True(sim.World.Fallen.Count >= 2);
+        }
+
+        /// <summary>Al caer una casa solo se repasa su alrededor: debe dar lo mismo que contar el mapa entero.</summary>
+        [Fact]
+        public void RuinsLeaveTheSameWaysAsCountingTheWholeMap()
+        {
+            string folder = AppContext.BaseDirectory;
+            while (!Directory.Exists(Path.Combine(folder, "game", "Assets"))) folder = Path.GetDirectoryName(folder);
+            folder = Path.Combine(folder, "game", "Assets", "StreamingAssets", "Scenarios");
+            World w = Scenario.Read(File.ReadAllText(Path.Combine(folder, "aren_real.scenario")), n => File.ReadAllText(Path.Combine(folder, n))).Scenario.CreateWorld();
+            Assert.True(w.Fine);
+            System.Reflection.BindingFlags hidden = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            bool[] shut = (bool[])typeof(World).GetField("sealedOff", hidden).GetValue(w);
+            System.Reflection.MethodInfo whole = typeof(World).GetMethod("SealPockets", hidden), splits = typeof(World).GetMethod("Splits", hidden);
+            System.Collections.Generic.List<int> broken = new System.Collections.Generic.List<int>();
+            int smashed = 0;
+            for (int i = 0; i < w.Plantas.Length; i += 12)
+            {
+                Planta p = w.Plantas[i];
+                w.RuinPlanta(i);
+                w.HurtLoose(p.X0, p.Y0, 9.0, 2000.0, broken);
+                smashed += broken.Count;
+                bool[] near = (bool[])shut.Clone();
+                if (i % 96 == 0) for (int c = 0; c < shut.Length; c++) Assert.Equal((bool)splits.Invoke(w, new object[] { c }), w.IsNarrow(c));
+                whole.Invoke(w, null);
+                Assert.True(near.SequenceEqual(shut), "casa " + i);
+            }
+            Assert.True(smashed > 0);
+        }
+
         [Fact]
         public void ThePlaneFliesBombsAndItsPilotBailsOut()
         {
@@ -303,9 +350,15 @@ namespace Frente.Core.Tests
             Simulation sim = scenario.Start();
             for (int t = 0; t < 2400; t++) sim.Step();
             sim.Mines.Add(new Mine { X = 300, Y = 150, Side = 1, Owner = sim.Soldiers.First(s => s.Side == 1).Id });
+            double flat = sim.World.Ground(250, 100);
             sim.World.Craters.Add(new Crater { X = 250, Y = 100, Radius = 2 });
+            sim.World.SinkCraters();
+            // El hoyo baja el suelo en el centro y no fuera de él, también en la partida cargada.
+            Assert.True(sim.World.Ground(250, 100) < flat - 0.3);
+            Assert.Equal(flat, sim.World.Ground(253, 100), 6);
             LoadResult loaded = SaveGame.Load(SaveGame.Save(scenario, sim));
             Assert.Equal("", loaded.Error);
+            Assert.Equal(sim.World.Ground(250.4, 100), loaded.Sim.World.Ground(250.4, 100), 9);
             for (int t = 0; t < 900; t++)
             {
                 sim.Step();

@@ -382,6 +382,7 @@ namespace Frente.Game
                 if (scale.x > 1.4f && scale.y > 1f) ApuntaCopa(position, scale);
                 return;
             }
+            if (ApuntaPalo(mesh, position, rotation, scale, material)) return;
             List<CombineInstance> list;
             if (!batches.TryGetValue(material, out list))
             {
@@ -687,6 +688,7 @@ namespace Frente.Game
         /// <summary>Lo común a todos los mapas: mallas agrupadas, piezas que cambian en la partida y soldados.</summary>
         private void FinishBuild(World world)
         {
+            EmparejaArboles();
             Flush();
             BuildBarricades(world);
             BuildSandbags(world);
@@ -2419,7 +2421,7 @@ namespace Frente.Game
                     if (f.Animated != null)
                     {
                         Vector3 eye;
-                        f.Animated.AlturaAsiento = RiderEye(s.Id, out eye) ? Mathf.Clamp(eye.y - seatAt.y - 0.66f, 0.12f, 1f) : 0.49f;
+                        f.Animated.AlturaAsiento = VehicleModelOf(s.Riding).Fixed ? 0.5f : RiderEye(s.Id, out eye) ? Mathf.Clamp(eye.y - seatAt.y - 0.66f, 0.12f, 1f) : 0.49f;
                         f.Animated.EnElAire = false;
                         f.Animated.Lejos = false;
                         f.Animated.EnDosRuedas = VehicleModelOf(s.Riding).Small;
@@ -2701,7 +2703,11 @@ namespace Frente.Game
             {
                 if (figures != null) figures[e.A].ThrowAt = Time.time;
             }
-            else if (e.Type == GameEvent.Explosion) Blast(session.ToWorld(e.X, e.Y), e.B);
+            else if (e.Type == GameEvent.Explosion)
+            {
+                Blast(session.ToWorld(e.X, e.Y), e.B);
+                if (e.B > 0) TumbaSueltos(session.ToWorld(e.X, e.Y), (float)BlastKind.Edge(e.B) * 0.45f, false);
+            }
             else if (SucesoAcorazado(e)) return;
             else if (e.Type == GameEvent.FlameShot) ShowFlameShot(e);
             else if (e.Type == GameEvent.MortarFired) ShowMortarShot(e);

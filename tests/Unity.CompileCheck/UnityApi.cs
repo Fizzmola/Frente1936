@@ -101,7 +101,7 @@ namespace UnityEngine
         public Transform GetChild(int index) { return null; }
     }
     public class Collider : Component { public bool enabled { get; set; } }
-    public class Shader : Object { public bool isSupported { get { return true; } } public static Shader Find(string name) { return null; } public static void SetGlobalFloat(string name, float value) { } public static void SetGlobalTexture(string name, Texture value) { } public static void SetGlobalVector(string name, Vector4 value) { } public static Vector4 GetGlobalVector(string name) { return default(Vector4); } }
+    public class Shader : Object { public static void EnableKeyword(string name) { } public static void DisableKeyword(string name) { } public bool isSupported { get { return true; } } public static Shader Find(string name) { return null; } public static void SetGlobalFloat(string name, float value) { } public static void SetGlobalTexture(string name, Texture value) { } public static void SetGlobalVector(string name, Vector4 value) { } public static Vector4 GetGlobalVector(string name) { return default(Vector4); } }
     public class Material : Object
     {
         public Vector2 mainTextureScale { get; set; }
@@ -305,7 +305,7 @@ namespace UnityEngine
     public sealed class AudioLowPassFilter : Behaviour { public float cutoffFrequency { get; set; } }
     public enum TextureWrapMode { Repeat, Clamp }
     public enum FilterMode { Point, Bilinear, Trilinear }
-    public enum TextureFormat { RGB24 = 3, RGBA32 = 4 }
+    public enum TextureFormat { RGFloat, RGB24 = 3, RGBA32 = 4 }
     public class Texture : Object
     {
         public TextureWrapMode wrapMode { get; set; }
@@ -325,6 +325,7 @@ namespace UnityEngine
         public static Texture2D whiteTexture { get { return null; } }
         public void SetPixel(int x, int y, Color c) { }
         public void SetPixels(Color[] colors) { }
+        public void SetPixelData<T>(T[] data, int mipLevel) { }
         public void SetPixels(int x, int y, int blockWidth, int blockHeight, Color[] colors) { }
         public Color[] GetPixels() { return null; }
         public void ReadPixels(Rect source, int destX, int destY) { }

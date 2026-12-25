@@ -26,7 +26,9 @@ Shader "Frente1936/Obra"
         #pragma surface surf Obra vertex:vert finalcolor:sale noambient nolightmap exclude_path:deferred exclude_path:prepass nofog
         #pragma target 3.0
         #pragma multi_compile_local _ SUELO
+        #pragma multi_compile _ HOYOS
         #include "Luz.cginc"
+        #include "Hoyos.cginc"
         sampler2D _MainTex, _Foto, _FotoN, _FotoM, _Pasto, _PastoN, _Ruido;
         fixed4 _Color;
         half _Metros, _Fuerza, _Relieve, _Propia, _Faldon;
@@ -77,6 +79,9 @@ Shader "Frente1936/Obra"
         }
         void surf(Input i, inout Salida o)
         {
+            #ifdef HOYOS
+            abreHoyo(i.worldPos, i.worldNormal.y);
+            #endif
             float3 w = i.worldPos, n = normalize(i.worldNormal), wx = ddx(w), wy = ddy(w), a = abs(n);
             float lejos = distance(w, _WorldSpaceCameraPos);
             half grande = tex2D(_Ruido, (w.xz + w.y * 0.7) / 21.0).r, medio = tex2D(_Ruido, (w.xz + w.yy) / 5.3).g;

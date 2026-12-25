@@ -395,10 +395,10 @@ namespace Frente.Game
             minutes = 0;
             mode = Mathf.Max(0, modes.IndexOf("Conquista"));
             bool mediterranean = scenarios.Exists(GameSession.MediterraneanVillage);
-            if (which > 0 && !mediterranean && modes.IndexOf("Ofensiva") >= 0)
+            if (which > 0 && !mediterranean && modes.IndexOf(GameSession.SectorAssault) >= 0)
             {
                 int conquest = mode;
-                mode = modes.IndexOf("Ofensiva");
+                mode = modes.IndexOf(GameSession.SectorAssault);
                 bool vega = false;
                 foreach (int i in MapsOfMode()) vega |= GameSession.MainVillage(scenarios[i]);
                 if (!vega) mode = conquest;

@@ -284,7 +284,7 @@ namespace Frente.Core
                 }
                 return false;
             }
-            if (regionVersion != world.Version) Flood();
+            if (regionVersion != Changes) Flood();
             int target = region[goal];
             if (Free(start) && region[start] == target) return true;
             int columns = world.Columns;
@@ -299,6 +299,12 @@ namespace Frente.Core
                 }
             return false;
         }
+
+        /// <summary>A un camión solo le importa lo que cambia para los camiones.</summary>
+        private int Changes { get { return truck && world.Fine ? world.TruckVersion : world.Version; } }
+
+        /// <summary>Deja hecha la cuenta de zonas, para que no caiga en el primer paso.</summary>
+        internal void Warm() { if (regionVersion != Changes) Flood(); }
 
         private void Flood()
         {
@@ -330,7 +336,7 @@ namespace Frente.Core
                 }
                 next++;
             }
-            regionVersion = world.Version;
+            regionVersion = Changes;
         }
 
         private bool Free(int cell)
@@ -446,7 +452,7 @@ namespace Frente.Core
         {
             if (level != null) return level;
             float[] made = new float[Place.Length];
-            for (int i = 0; i < made.Length; i++) made[i] = (float)world.Ground(world.CellX(i), world.CellY(i));
+            for (int i = 0; i < made.Length; i++) made[i] = (float)world.Soil(world.CellX(i), world.CellY(i));
             return level = made;
         }
     }

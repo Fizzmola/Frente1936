@@ -21,6 +21,10 @@ namespace Frente.Core
         public int Shells;
         public int Belt;
 
+        /// <summary>Último punto que la IA ha dado al cañón de posición, y cuándo (-1, ninguno).</summary>
+        public double AimX, AimY;
+        public int AimTick = -1;
+
         /// <summary>Metros sobre el suelo. En tierra, 0.</summary>
         public double Lift;
         public double Pitch;
@@ -80,6 +84,11 @@ namespace Frente.Core
             Pitch = c.Real(Pitch);
             Roll = c.Real(Roll);
             Throttle = c.Real(Throttle);
+            if (c.FormatVersion < 27) return;
+            Side = c.Whole(Side);
+            AimX = c.Real(AimX);
+            AimY = c.Real(AimY);
+            AimTick = c.Whole(AimTick);
         }
     }
 }

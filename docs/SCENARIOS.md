@@ -14,6 +14,7 @@ Cada `.scenario` de `game/Assets/StreamingAssets/Scenarios/` aparece solo en el 
 | `aren` | Arén, diseño provisional no histórico: río, relieve, cinco sectores y tres puentes. Su planta compartida es `aren_layout.inc` |
 | `aren_real_ofensiva` | El mismo Arén, en seis fases de la carretera a la Plaza Mayor |
 | `aren_1936`, `aren_1936_ofensiva` | Arén ambientado en 1936: sin las construcciones ni el asfalto modernos. No es una reconstrucción |
+| `aren_grande_ofensiva` | Asalto por sectores en Arén grande: la República defiende siete sectores, de la Báscula a Sobrecastell. Lo genera `tools/asalto_aren.py` a partir de `aren_grande` |
 | `comarca_galeria` | Pueblo y comarca con los modelos de la galería. Generado por `tools/escenario_comarca_galeria.py` |
 | `pueblo_mediterraneo` | Pueblo con acequia, sencillo para las primeras partidas |
 | `aren_real` | Arén entero, del castillo a la N-230, con calles, plantas y relieve medidos, 1130 × 890 m. Conquista 32 contra 32. Generado por `tools/escenario_aren_real.py`: no se edita a mano. [Detalle](evidence/aren-real.md) |
@@ -77,6 +78,7 @@ Distancias en metros. `x` va de oeste a este e `y` de norte a sur. La primera or
 | `relevos` | Los refuerzos entran por un sector propio y no solo por la base |
 | `force 0 32 200` | Bando, soldados y refuerzos |
 | `minutes 20` | Duración. En Ofensiva, por fase |
+| `canon X Y RUMBO SECTOR` | Cañón fijo, de quien tenga ese sector. Rumbo en grados: 0 sur, 90 este |
 | `mode conquest` o `mode offensive attacker 0` | Modo |
 | `phase 10 190 Uno Dos` | Bases de cada bando y sectores que hay que tomar |
 

@@ -216,12 +216,14 @@ namespace Frente.Game
             return read.Scenario;
         }
 
-        /// <summary>Conquista, Ofensiva (varias fases), Asalto (una sola) o Entrenamiento.</summary>
+        public const string SectorAssault = "Asalto por sectores";
+
+        /// <summary>Conquista, Asalto por sectores (varias fases), Asalto (una sola) o Entrenamiento.</summary>
         public static string ModeName(Scenario s)
         {
             if (s.Config.Training) return "Entrenamiento";
             if (!s.Config.Offensive) return "Conquista";
-            return s.Phases.Count <= 1 ? "Asalto" : "Ofensiva";
+            return s.Phases.Count <= 1 ? "Asalto" : SectorAssault;
         }
 
         /// <summary>Nombre del mapa sin el tamaño. Todos los mapas actuales son provisionales.</summary>

@@ -64,7 +64,7 @@ namespace Frente.Core
                     continue;
                 }
                 if (Tick % TicksPerSecond != 0) continue;
-                if (v.Model.Armed && v.FreeSeats() == v.Seats.Length && v.Trip == NoTrip && !v.Flying && Tick - v.UsedTick > RecallTicks && Distance(v.X, v.Y, v.HomeX, v.HomeY) > 6.0)
+                if (v.Model.Armed && !v.Model.Fixed && v.FreeSeats() == v.Seats.Length && v.Trip == NoTrip && !v.Flying && Tick - v.UsedTick > RecallTicks && Distance(v.X, v.Y, v.HomeX, v.HomeY) > 6.0)
                 {
                     bool near = false;
                     foreach (Soldier s in Soldiers) near |= s.Alive && Distance(s.X, s.Y, v.X, v.Y) < 45.0;
@@ -73,7 +73,7 @@ namespace Frente.Core
                 if (v.FreeSeats() < v.Seats.Length) v.UsedTick = Tick;
                 if (v.Flying || Math.Abs(v.Speed) > 3.0 || Tick - v.HurtTick < 6 * TicksPerSecond || !AtDepot(v)) continue;
                 v.Health = Math.Min(v.Model.MaxHealth, v.Health + v.Model.MaxHealth * 0.05);
-                if (v.Shells < v.Model.MaxShells && Tick % (3 * TicksPerSecond) == 0) v.Shells++;
+                if (v.Shells < v.Model.MaxShells && Tick % ((v.Model.Fixed ? 12 : 3) * TicksPerSecond) == 0) v.Shells++;
                 v.Belt = Math.Min(v.Model.MaxBelt, v.Belt + 80);
             }
         }
@@ -126,14 +126,17 @@ namespace Frente.Core
 
         // ---- árboles y atropellos ----
 
+        /// <summary>Lista propia: si el golpe revienta el vehículo, la explosión busca árboles a su vez.</summary>
+        private readonly List<int> inWay = new List<int>();
+
         /// <summary>Un tronco para a un vehículo ligero; uno pesado lo tumba. A la IA que va por su camino no le estorban.</summary>
         private bool TreeStops(Vehicle v, double x, double y, double heading)
         {
             if (World.Trees.Length == 0 || v.Trip == TripDriving && !v.Model.Tracked) return false;
             VehicleModel m = v.Model;
-            World.TreesNear(x, y, m.Length / 2.0 + m.Width / 2.0 + 0.8, trees);
+            World.TreesNear(x, y, m.Length / 2.0 + m.Width / 2.0 + 0.8, inWay);
             bool stops = false;
-            foreach (int i in trees)
+            foreach (int i in inWay)
             {
                 double tx = World.Trees[i][0], ty = World.Trees[i][1], trunk = World.Trunk(World.Trees[i][2]), d = v.DistanceTo(x, y, heading, tx, ty);
                 if (d > trunk || d >= v.DistanceTo(v.X, v.Y, v.Heading, tx, ty) - 1e-6 && d > 0.0) continue;
@@ -205,19 +208,19 @@ namespace Frente.Core
             {
                 if (intent.Fire && v.Shells > 0 && Tick >= v.NextShellTick)
                 {
-                    v.NextShellTick = Tick + ShellTicks;
+                    v.NextShellTick = Tick + ReloadOf(v);
                     v.Shells--;
                     s.LastShotTick = Tick;
-                    double e = rng.NextCentered() * (0.004 + 0.012 * Math.Min(1.0, Math.Abs(v.Speed) / 3.0));
+                    double e = rng.NextCentered() * ((v.Model.Fixed ? 0.0015 : 0.004) + 0.012 * Math.Min(1.0, Math.Abs(v.Speed) / 3.0));
                     double dx = ux - uy * e, dy = uy + ux * e, n = Math.Sqrt(dx * dx + dy * dy);
                     // La boca del cañón, o pegada al casco si hay un muro delante.
                     double ahead = Math.Max(0.4, Math.Min(2.4, World.Reach(v.X, v.Y, ux, uy, 2.6) - 0.3));
-                    Launch(BlastKind.Cannon, s, v.Id, v.X + ux * ahead, v.Y + uy * ahead, ground + 1.75 + v.GunSlope * ahead, dx / n, dy / n, v.GunSlope, ShellSpeed);
+                    Launch(BlastKind.Cannon, s, v.Id, v.X + ux * ahead, v.Y + uy * ahead, ground + MouthHeight(v.Model) + v.GunSlope * ahead, dx / n, dy / n, v.GunSlope, v.Model.ShellSpeed);
                     perception.Hear(s, Soldiers, Tick);
                     Metrics.Shots++;
                     Events.Add(new GameEvent(Tick, GameEvent.CannonFired, s.Id, v.Id, v.X + ux * 2.4, v.Y + uy * 2.4));
                 }
-                if (intent.Aim && Tick >= v.NextGunTick)
+                if (intent.Aim && !v.Model.Fixed && Tick >= v.NextGunTick)
                 {
                     v.NextGunTick = Tick + 2;
                     s.LastShotTick = Tick;
@@ -225,6 +228,7 @@ namespace Frente.Core
                 }
                 return;
             }
+            if (v.Model.Fixed) return;
             // El ayudante lleva la del casco: hacia donde mira, sin salirse de lo que ve por delante.
             if (!intent.Fire || Tick < s.NextShotTick) return;
             if (s.LookX * v.ForwardX + s.LookY * v.ForwardY < 0.5) return;
@@ -483,7 +487,7 @@ namespace Frente.Core
         {
             foreach (Vehicle v in World.Vehicles)
             {
-                if (!v.Model.Armed || v.Wrecked) continue;
+                if (!v.Model.Tracked && !v.Model.Flies || v.Wrecked) continue;
                 if (v.Trip == TripBoarding) BoardTank(v);
                 else if (v.Trip == TripDriving && v.Model.Flies) FlyPlane(v);
                 else if (v.Trip == TripDriving) FightTank(v);
@@ -534,7 +538,9 @@ namespace Frente.Core
             foreach (Vehicle v in World.Vehicles)
             {
                 if (!v.Model.Armed || v.Side != s.Side || v.Wrecked || !AtDepot(v)) continue;
-                bool mate = v.Model.Tracked && v.Trip == TripDriving && v.TripTick == Tick && v.Booked[1] < 0 && v.FreeSeats() > 0;
+                // Al cañón no se cae uno tras otro: hay un rato para quedarse con él.
+                if (v.Model.Fixed && Tick - v.UsedTick < GunIdleTicks) continue;
+                bool mate = !v.Model.Flies && v.Trip == TripDriving && v.TripTick == Tick && v.Booked[1] < 0 && v.FreeSeats() > 0;
                 if (!mate && (v.Trip != NoTrip || v.Health < v.Model.MaxHealth * 0.9 || HumanOn(v.Side) && Tick - v.UsedTick < CrewPatience || VehicleFor(s.Side, v.Id).Length > 0)) continue;
                 Mount(s, v);
                 s.LookX = v.ForwardX;
@@ -585,7 +591,7 @@ namespace Frente.Core
             Soldier mate = v.Seats.Length > 1 && v.Seats[1] >= 0 ? Soldiers[v.Seats[1]] : null;
             Vehicle foe = null;
             foreach (Vehicle o in World.Vehicles)
-                if (o.Side != v.Side && !o.Wrecked && !o.Flying && o.FreeSeats() < o.Seats.Length && o.Model.Engine && Distance(o.X, o.Y, v.X, v.Y) < 130.0 && World.LineOfSight(v.X, v.Y, o.X, o.Y)) foe = o;
+                if (o.Side != v.Side && !o.Wrecked && !o.Flying && o.FreeSeats() < o.Seats.Length && (o.Model.Engine || o.Model.Fixed) && Distance(o.X, o.Y, v.X, v.Y) < 130.0 && World.LineOfSight(v.X, v.Y, o.X, o.Y)) foe = o;
             Soldier known = Prey(v, driver) ?? (mate != null ? Prey(v, mate) : null);
             double tx = 0.0, ty = 0.0, rise = 0.0;
             bool aims = foe != null || known != null, cannon = false;
@@ -687,6 +693,15 @@ namespace Frente.Core
                 nearest = d;
                 best = s;
             }
+            // Quien defiende no tiene nada que tomar: aguanta en el sector que ahora se disputa.
+            if (best == null)
+                foreach (Sector s in World.Sectors)
+                {
+                    double d = Distance(s.X, s.Y, v.X, v.Y);
+                    if (!s.Active || d >= nearest) continue;
+                    nearest = d;
+                    best = s;
+                }
             if (best == null && !spent) return;
             double goalX = spent ? v.HomeX : best.X, goalY = spent ? v.HomeY : best.Y;
             RoadField roads = RoadsFor(v.Model);

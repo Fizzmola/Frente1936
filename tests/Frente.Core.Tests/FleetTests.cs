@@ -114,7 +114,7 @@ namespace Frente.Core.Tests
             World w = sim.World;
             for (int side = 0; side < 2; side++)
                 foreach (VehicleModel m in VehicleModel.All) Assert.Contains(w.Vehicles, v => v.Side == side && v.Model == m);
-            foreach (Vehicle v in w.Vehicles)
+            foreach (Vehicle v in w.Vehicles.Where(q => !q.Model.Fixed))
                 foreach (Sector s in w.Sectors)
                 {
                     RoadField roads = sim.RoadsFor(v.Model);

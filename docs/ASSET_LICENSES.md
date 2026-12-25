@@ -333,6 +333,11 @@ Proceden de las dos fuentes CC0 ya registradas arriba: `free-firearm-sound-libra
 - **Autoría:** originales del proyecto. Lanzacohetes, mina, cohete, paracaídas, ruinas, hoyos y tocones, por código (`Gunsmith`, `HeldWeapon.Equipo`, `BattlefieldView.Acorazados.cs`, `BattlefieldView.Destrozos.cs`); `Resources/Grafica/Hoyo.shader`; iconos `Resources/UI/Armas/lanzacohetes.png` y `Resources/UI/ArmasColor/lanzacohetes.png`, dibujados con un programa propio. Sin material de terceros.
 - **Certeza histórica:** el lanzacohetes es un **anacronismo aceptado por jugabilidad**: no hubo armas así en la guerra de 1936 a 1939 (el bazuca es de 1942). Las minas antitanque de serie, los paracaidistas de emergencia y el reparto de tanques y aviones por bando son también licencias de juego. Las franjas de color de tanques y aviones solo sirven para distinguir los bandos.
 
+## Cañón de posición (25-12-2026)
+
+- **Identificador:** `BattlefieldView.Canon.cs` (afuste, rueda, tubo y distintivos). **Autor:** proyecto Frente 1936, modelado por código. **Licencia:** la del proyecto. **Fuente:** ninguna externa; reutiliza los materiales y sonidos del tanque ya registrados.
+- **Certeza histórica:** modelo genérico de los años treinta, no representa una pieza concreta. Que hubiera un cañón en el castillo de Arén es **inventado por jugabilidad**.
+
 ## `aren-recintos` — fuente vieja, cementerio y polideportivo de Arén
 
 - **Archivos:** `Scenarios/aren_fuente.inc`, `aren_cementerio.inc`, `aren_polideportivo.inc` (generados por `tools/aren_recintos.py`) y `BattlefieldView.Recintos.cs`.
@@ -347,4 +352,10 @@ Proceden de las dos fuentes CC0 ya registradas arriba: `free-firearm-sound-libra
 - **Asfalto:** trozos sin grietas recolocados de [asphalt_02](https://polyhaven.com/a/asphalt_02) (Rob Tuytel, CC0), que ya estaba en el proyecto.
 - **Hojas:** dibujadas por código dentro de la silueta de las ramas de `hojas.png` (island_tree_02, shrub_02 y shrub_03, CC0).
 - **Fachadas:** criterio tomado mirando una fotografía de la Plaza Mayor publicada en [DescubreHuesca](https://descubrehuesca.com). No se copió la imagen ni se usa en el juego.
+- **Revisión:** 25-12-2026.
+
+## `soldados-caras-propias` — caras, cuerpos y retratos de clase
+
+- **Archivos:** forma por código en `game/Assets/Editor/Escultor.cs` y `MallaFina.cs`; `game/Assets/Resources/UI/Heroes/*.png`, capturados en el propio juego.
+- **Autoría:** originales del proyecto. Caras inventadas; no representan a nadie real. Sin material de terceros nuevo.
 - **Revisión:** 25-12-2026.

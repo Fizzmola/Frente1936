@@ -63,9 +63,147 @@ namespace Frente.Game
             session.Sim.Projectiles.Add(new Projectile { Kind = kind, Owner = session.Seat.SoldierId, Side = 0, Born = session.Sim.Tick, X = x, Y = y, Z = session.Sim.World.Ground(x, y) + alto, VZ = -10.0 });
         }
 
+        /// <summary>Con -mapa NOMBRE: una bomba en la arboleda de cualquier otro mapa.</summary>
+        private IEnumerator Arboleda(string mapa)
+        {
+            string file = Path.Combine(Application.streamingAssetsPath, "Scenarios", mapa + ".scenario");
+            ScenarioResult read = Scenario.Read(File.ReadAllText(file), name => File.ReadAllText(Path.Combine(Path.GetDirectoryName(file), name)));
+            session.StartBattle(read.Scenario, 0);
+            yield return Pausa(4f);
+            session.Deploy(-1);
+            yield return Pausa(3f);
+            World world = session.Sim.World;
+            BattlefieldView vista = session.GetComponent<BattlefieldView>();
+            Vector3 b = vista.MasArboles();
+            int antes = vista.ArbolesSueltos;
+            double x = b.x + 1.2, y = world.Height - b.z + 1.2;
+            // El suelo se abre alrededor del jugador: que esté cerca.
+            Soldier yo = session.Sim.Soldiers[session.Seat.SoldierId];
+            yo.X = x + 22.0;
+            yo.Y = y + 22.0;
+            Mira(b + new Vector3(15f, 7f, -15f), b + Vector3.up * 1.5f);
+            yield return Pausa(3f);
+            Foto("20_antes");
+            yield return Pausa(0.4f);
+            Suelta(x, y, BlastKind.Bomb, 20.0);
+            yield return Pausa(2.6f);
+            Foto("21_cayendo");
+            yield return Pausa(5f);
+            Foto("22_caidos");
+            Debug.Log("[COMBATE] árboles sueltos " + antes + ", quedan " + vista.ArbolesSueltos + ", hoyos " + world.Craters.Count);
+            yield return Pausa(1f);
+            Application.Quit(0);
+        }
+
+        /// <summary>Con -canon: el Asalto por sectores y el cañón del castillo, por fuera, por dentro y disparando.</summary>
+        private IEnumerator Castillo()
+        {
+            string file = Path.Combine(Application.streamingAssetsPath, "Scenarios", "aren_grande_ofensiva.scenario");
+            ScenarioResult read = Scenario.Read(File.ReadAllText(file), name => File.ReadAllText(Path.Combine(Path.GetDirectoryName(file), name)));
+            session.StartBattle(read.Scenario, 0);
+            yield return Pausa(4f);
+            Simulation sim = session.Sim;
+            int id = Busca(VehicleModel.Cannon);
+            Vehicle gun = sim.World.Vehicles[id];
+            // Que no lo ocupe la IA: es para quien mira.
+            session.WantedKind = 0;
+            session.WantedVehicle = id;
+            yield return Pausa(1f);
+            Foto("01_despliegue");
+            yield return Pausa(0.4f);
+            PlayerInput.Prueba = (s, i) => { if (maneja != null) maneja(s, i); };
+            session.Deploy(-1);
+            yield return Pausa(2f);
+            Soldier me = sim.Soldiers[session.Seat.SoldierId];
+            Debug.Log("[COMBATE] montado en " + me.Riding + " de " + id + " motivo " + sim.VehicleFor(0, id));
+            if (me.Riding != id)
+            {
+                foreach (int seat in gun.Seats) if (seat >= 0) sim.Soldiers[seat].Intent.Use = true;
+                yield return Pausa(0.5f);
+                Debug.Log("[COMBATE] otra vez: " + sim.TakeVehicle(GameSession.PlayerId, me.Id, id));
+            }
+            rig.Mode = ViewMode.ThirdPerson;
+            rig.Yaw = TruckYawOf(gun);
+            rig.Pitch = 6f;
+            yield return Pausa(3f);
+            Foto("02_canon_fuera");
+            yield return Pausa(0.4f);
+            Vector3 en = session.ToWorld(gun.X, gun.Y), f = Quaternion.Euler(0f, rig.Yaw, 0f) * Vector3.forward, lado = new Vector3(f.z, 0f, -f.x);
+            Mira(en + f * 3.2f + lado * 3f + Vector3.up * 1.9f, en + Vector3.up * 0.8f);
+            yield return Pausa(1f);
+            Foto("03_canon_delante");
+            Mira(en - f * 3.4f + lado * 2.4f + Vector3.up * 2f, en + Vector3.up * 0.8f);
+            yield return Pausa(1f);
+            Foto("04_canon_detras");
+            Mira(en + lado * 4.2f + Vector3.up * 1.1f, en + Vector3.up * 0.8f);
+            yield return Pausa(1f);
+            Foto("05_canon_lado");
+            maneja = (s, i) => i.Fire = true;
+            yield return Pausa(0.12f);
+            Foto("06_canon_dispara");
+            yield return Pausa(0.3f);
+            maneja = null;
+            fuera.enabled = false;
+            rig.Mode = ViewMode.FirstPerson;
+            // Hacia la Entrada, que es lo que domina.
+            Sector to = null;
+            foreach (Sector s in sim.World.Sectors) if (s.Name == "Entrada") to = s;
+            Vector3 a = session.ToWorld(to.X, to.Y) - en;
+            rig.Yaw = Mathf.Atan2(a.x, a.z) * Mathf.Rad2Deg;
+            rig.Pitch = -Mathf.Atan2(a.y - 1.7f, new Vector2(a.x, a.z).magnitude) * Mathf.Rad2Deg;
+            yield return Pausa(7f);
+            Foto("07_canon_dentro");
+            yield return Pausa(0.3f);
+            maneja = (s, i) => i.Fire = true;
+            yield return Pausa(0.1f);
+            Foto("08_canon_dentro_dispara");
+            maneja = null;
+            int antes = gun.Shells;
+            for (int n = 0; n < 200 && sim.Projectiles.Count > 0; n++)
+            {
+                Projectile p = sim.Projectiles[sim.Projectiles.Count - 1];
+                Mira(session.ToWorld(to.X, to.Y) + new Vector3(-30f, 25f, 30f), session.ToWorld(to.X, to.Y));
+                yield return null;
+            }
+            Foto("09_llega_a_la_entrada");
+            yield return Pausa(0.5f);
+            Debug.Log("[COMBATE] proyectiles " + antes + " bando " + gun.Side + " fase " + sim.Offensive.Current);
+            if (fuera != null) fuera.enabled = false;
+            // Un ayudante de la IA y la bandera del castillo desde fuera.
+            Mira(en + new Vector3(16f, 9f, -16f), en + Vector3.up);
+            yield return Pausa(3f);
+            Foto("10_castillo");
+            // Cambia la bandera: el cañón debe soltar a quien lo lleva y cambiar de distintivo.
+            Sector flag = sim.World.Sectors[gun.Flag];
+            flag.Owner = 1;
+            flag.Control = 1.0;
+            Mira(en - f * 3.4f + lado * 3f + Vector3.up * 2f, en + Vector3.up * 0.8f);
+            yield return Pausa(1f);
+            Foto("11_cambia_de_bando");
+            Debug.Log("[COMBATE] tras la bandera: bando " + gun.Side + ", jugador en " + me.Riding);
+            fuera.enabled = false;
+            yield return Pausa(1.5f);
+            Foto("12_aviso");
+            yield return Pausa(1f);
+            Application.Quit(0);
+        }
+
+        private static float TruckYawOf(Vehicle v) { return BattlefieldView.TruckYaw(v.Turret); }
+
         private IEnumerator Secuencia()
         {
             yield return Pausa(5f);
+            int otro = Array.IndexOf(Environment.GetCommandLineArgs(), "-mapa");
+            if (otro >= 0)
+            {
+                yield return Arboleda(Environment.GetCommandLineArgs()[otro + 1]);
+                yield break;
+            }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-canon") >= 0)
+            {
+                yield return Castillo();
+                yield break;
+            }
             string file = Path.Combine(Application.streamingAssetsPath, "Scenarios", "aren_grande.scenario");
             ScenarioResult read = Scenario.Read(File.ReadAllText(file), name => File.ReadAllText(Path.Combine(Path.GetDirectoryName(file), name)));
             session.StartBattle(read.Scenario, 0);
@@ -201,6 +339,9 @@ namespace Frente.Game
             Mira(b + new Vector3(8f, 3f, -8f), session.ToWorld(tx + 1.5, ty + 1.5));
             yield return Pausa(2f);
             Foto("25_hoyo");
+            Vector3 centro = session.ToWorld(tx + 1.5, ty + 1.5);
+            foreach (MeshRenderer r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+                if ((r.bounds.center - centro).magnitude < 6f && r.bounds.size.magnitude < 12f) Debug.Log("[COMBATE] en el hoyo: " + r.transform.parent.name + "/" + r.name + " " + r.bounds.center + " " + r.bounds.size);
             yield return Pausa(0.4f);
 
             // Los cuatro tamaños de explosión, en la pista.

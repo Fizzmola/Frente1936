@@ -218,6 +218,16 @@ namespace Frente.Game
             // Vehículos: cuadrado, más pequeño cuanto menor es. Camiones: cuadrado grande del color del bando con borde oscuro.
             foreach (Vehicle truck in world.Vehicles)
             {
+                if (truck.Model.Fixed)
+                {
+                    // El cañón de posición no se mueve de su sitio: todos saben dónde está y de quién es.
+                    Color dueño = truck.Wrecked || truck.Side < 0 ? new Color(0.45f, 0.45f, 0.43f) : Look.Side[truck.Side];
+                    float lado = v.Large ? 17f : 12f, cx = v.X(truck.X), cy = v.Y(truck.Y) + (v.Large ? 20f : 14f);
+                    Dot(cx, cy, lado + 2f, Look.Ink);
+                    Dot(cx, cy, lado, dueño);
+                    Look.Text(new Rect(cx - 12f, cy - 9f, 24f, 18f), "C", CenterTiny(), Color.white);
+                    continue;
+                }
                 if (truck.Wrecked || !spectator && truck.Side != v.Side) continue;
                 float size = (v.Large ? 12f : 8f) * (truck.Model.Armed ? 1.25f : truck.Model == VehicleModel.Truck ? 1f : truck.Model == VehicleModel.Car ? 0.8f : 0.5f);
                 Dot(v.X(truck.X), v.Y(truck.Y), size + 2f, Look.Ink);

@@ -7,7 +7,16 @@ namespace Frente.Core
     public sealed class Crater
     {
         public const int Most = 160;
+        /// <summary>Hondura en el centro por metro de radio.</summary>
+        public const double Steep = 0.3;
         public double X, Y, Radius;
+
+        /// <summary>Cuánto baja el suelo ahí: un cuenco, sin pasar de lo que se cava en tierra.</summary>
+        public double DepthAt(double x, double y)
+        {
+            double t = ((x - X) * (x - X) + (y - Y) * (y - Y)) / (Radius * Radius);
+            return t >= 1.0 ? 0.0 : Radius * Steep * (1.0 - t);
+        }
 
         public void Sync(StateCodec c)
         {
@@ -61,7 +70,9 @@ namespace Frente.Core
         {
             if (PlantaRuined[i]) return;
             PlantaRuined[i] = true;
+            Hold();
             foreach (Obstacle o in plantaBodies[i]) SetLowered(o, true);
+            Release();
             Edificios[houses.Length + i].Ruined = true;
         }
 
@@ -69,7 +80,9 @@ namespace Frente.Core
         {
             if (!PlantaRuined[i]) return;
             PlantaRuined[i] = false;
+            Hold();
             foreach (Obstacle o in plantaBodies[i]) SetLowered(o, false);
+            Release();
             Edificios[houses.Length + i].Ruined = false;
         }
 
@@ -117,6 +130,7 @@ namespace Frente.Core
         public void HurtLoose(double x, double y, double reach, double power, List<int> broken)
         {
             broken.Clear();
+            Hold();
             for (int i = 0; i < tapiaBodies.Length; i++)
             {
                 if (Tapias[i].Kind == "cortado") continue;
@@ -143,6 +157,7 @@ namespace Frente.Core
                 SettleMueble(i);
                 broken.Add(-1 - i);
             }
+            Release();
         }
 
         private void SyncLoose(StateCodec c)
@@ -219,6 +234,41 @@ namespace Frente.Core
 
         public readonly List<Crater> Craters = new List<Crater>();
 
+        // Por cuadros de 16 m. Se cambia entero, nunca se retoca: la vista lee el suelo desde otro hilo.
+        private const double PitZone = 16.0;
+        private Dictionary<int, Crater[]> pits;
+
+        private static int PitKey(double x, double y) { return (int)(y / PitZone) * 100000 + (int)(x / PitZone); }
+
+        /// <summary>Hay que llamarlo siempre que cambien los hoyos: el suelo se hunde con ellos.</summary>
+        public void SinkCraters()
+        {
+            if (Craters.Count == 0) { pits = null; return; }
+            Dictionary<int, List<Crater>> by = new Dictionary<int, List<Crater>>();
+            foreach (Crater k in Craters)
+                for (int c = (int)(Math.Max(0.0, k.X - k.Radius) / PitZone); c <= (int)((k.X + k.Radius) / PitZone); c++)
+                    for (int r = (int)(Math.Max(0.0, k.Y - k.Radius) / PitZone); r <= (int)((k.Y + k.Radius) / PitZone); r++)
+                    {
+                        List<Crater> l;
+                        if (!by.TryGetValue(r * 100000 + c, out l)) by[r * 100000 + c] = l = new List<Crater>();
+                        l.Add(new Crater { X = k.X, Y = k.Y, Radius = k.Radius });
+                    }
+            Dictionary<int, Crater[]> done = new Dictionary<int, Crater[]>();
+            foreach (KeyValuePair<int, List<Crater>> p in by) done[p.Key] = p.Value.ToArray();
+            pits = done;
+        }
+
+        /// <summary>Lo que los hoyos bajan el suelo en ese punto. Dos que se pisan no se suman: manda el más hondo.</summary>
+        public double PitAt(double x, double y)
+        {
+            Dictionary<int, Crater[]> now = pits;
+            Crater[] near;
+            if (now == null || !now.TryGetValue(PitKey(x, y), out near)) return 0.0;
+            double deep = 0.0;
+            foreach (Crater k in near) deep = Math.Max(deep, k.DepthAt(x, y));
+            return deep;
+        }
+
         public bool InCrater(double x, double y)
         {
             foreach (Crater k in Craters)
@@ -278,7 +328,8 @@ namespace Frente.Core
                 for (int i = 0; i < holes && i < Crater.Most; i++) Craters.Add(new Crater());
             }
             foreach (Crater k in Craters) k.Sync(c);
-            if (c.FormatVersion >= 26) SyncLoose(c);
+            if (!c.Writing()) SinkCraters();
+            if (c.FormatVersion >= 27) SyncLoose(c);
         }
     }
 }

@@ -16,8 +16,9 @@ namespace Frente.Core
         /// 23: expediciones de la IA a los pueblos lejanos.
         /// 24: gesto de la granada, fin de la carrera, fracción de cadencia y última vez útil del arma pesada.
         /// 21: rendición y pausas de la IA entre coberturas y entre comprobaciones.
+        /// 27: cañón de posición (de quién es y a dónde tira) y tapias, trastos y casas rotos. La 26 no se carga: dos ramas la usaron para cosas distintas.
         /// </summary>
-        public const int Version = 26;
+        public const int Version = 27;
         /// <summary>La más antigua que se sigue cargando.</summary>
         public const int OldestVersion = 3;
         public readonly int FormatVersion;
@@ -186,6 +187,12 @@ namespace Frente.Core
             // Se cargan las versiones 3 en adelante: cada campo nuevo se lee solo si el guardado lo tiene.
             int version = Number(parts[0]);
             if (version < 0)
+            {
+                result.Error = "la batalla se guardó con otra versión del juego";
+                return result;
+            }
+            // La 26 la usaron dos ramas a la vez para datos distintos: no se puede saber cuál es.
+            if (version == 26)
             {
                 result.Error = "la batalla se guardó con otra versión del juego";
                 return result;

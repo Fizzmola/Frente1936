@@ -73,6 +73,8 @@ namespace Frente.Core
         public const int LooseBroken = 40;
         /// <summary>A: casa tocada, con el tejado abierto. B: quién. X e Y, dónde ha dado.</summary>
         public const int HouseHurt = 41;
+        /// <summary>El cañón de posición A pasa a ser del bando B, que ha tomado su bandera.</summary>
+        public const int GunTaken = 42;
 
         public readonly int Tick;
         public readonly int Type;
@@ -624,6 +626,7 @@ namespace Frente.Core
                 if (Tick % 20 == 10) PlanRides();
                 UpdateRides();
                 UpdateTanks();
+                UpdateGuns();
             }
             // El orden se alterna para que nadie actúe siempre primero.
             for (int i = 0; i < Soldiers.Length; i++)
@@ -831,7 +834,7 @@ namespace Frente.Core
                 s.Crouched = false;
                 s.Prone = false;
                 s.Running = false;
-                if (s.Enclosed) Man(s, World.Vehicles[s.Riding]);
+                if (World.Vehicles[s.Riding].Model.Armed) Man(s, World.Vehicles[s.Riding]);
                 return;
             }
             if (Drift(s)) return;
@@ -1382,6 +1385,7 @@ namespace Frente.Core
         {
             if (v.Wrecked) return;
             if (v.Model.Flies) Fly(v);
+            else if (v.Model.Fixed) Train(v);
             else
             {
                 Roll(v);
@@ -1399,12 +1403,12 @@ namespace Frente.Core
         /// <summary>La torre sigue la mirada del conductor, a su paso, y las cadenas arrollan.</summary>
         private void Train(Vehicle v)
         {
-            Crush(v);
+            if (v.Model.Tracked) Crush(v);
             if (v.Driver < 0) return;
             Soldier s = Soldiers[v.Driver];
-            double step = TurretRate / TicksPerSecond, turn = Wrap(Math.Atan2(s.LookY, s.LookX) - v.Turret);
+            double step = v.Model.TurretRate / TicksPerSecond, turn = Wrap(Math.Atan2(s.LookY, s.LookX) - v.Turret);
             v.Turret = Wrap(v.Turret + Math.Max(-step, Math.Min(step, turn)));
-            double slope = Math.Max(GunLow, Math.Min(GunHigh, s.Intent.HasAimSlope ? s.Intent.AimSlope : 0.0)), rise = 0.5 / TicksPerSecond;
+            double slope = Math.Max(v.Model.GunLow, Math.Min(v.Model.GunHigh, s.Intent.HasAimSlope ? s.Intent.AimSlope : 0.0)), rise = 0.5 / TicksPerSecond;
             v.GunSlope += Math.Max(-rise, Math.Min(rise, slope - v.GunSlope));
         }
 
@@ -1613,7 +1617,7 @@ namespace Frente.Core
                 Soldier victim = null;
                 double nearest = maxRange;
                 Vehicle struck = armed || mounted ? InTheWay(shooter, ux, uy, maxRange, out nearest) : null;
-                if (struck != null && !struck.Model.Armed)
+                if (struck != null && (!struck.Model.Armed || struck.Model.Fixed && !Shielded(struck, ux, uy)))
                 {
                     // Un coche no es un parapeto: la bala que da a quien va encima también cuenta.
                     nearest = maxRange;

@@ -44,7 +44,7 @@ namespace Frente.Game
             cam.fieldOfView = 40f;
             cam.nearClipPlane = 0.05f;
             cam.farClipPlane = 1500f;
-            Acabado.Poner(cam);
+            if (Array.IndexOf(args, "-heroes") < 0) Acabado.Poner(cam);
             var hechos = new HashSet<VehicleModel>();
             foreach (Vehicle v in session.Sim.World.Vehicles)
             {
@@ -68,6 +68,12 @@ namespace Frente.Game
             double cx = camion.X + camion.ForwardX * 9.0, cy = camion.Y + camion.ForwardY * 9.0;
             suelo = session.ToWorld(cx, cy);
             Arsenal arsenal = new Arsenal();
+            if (Array.IndexOf(args, "-heroes") >= 0)
+            {
+                yield return Heroes(session, cam, dir, suelo, camion, arsenal);
+                Application.Quit(0);
+                yield break;
+            }
             for (int i = 0; i < 6; i++)
             {
                 int bando = i / 3, clase = i % 3 * 2;
@@ -145,6 +151,83 @@ namespace Frente.Game
                 yield return Foto(dir, "soldados_pose_lejos");
             }
             Application.Quit(0);
+        }
+
+        /// <summary>
+        /// -modelos CARPETA -heroes: los retratos de clase del menú y del despliegue (Resources/UI/Heroes), con fondo transparente.
+        /// La transparencia sale de retratar lo mismo sobre negro y sobre blanco.
+        /// </summary>
+        private IEnumerator Heroes(GameSession session, Camera cam, string dir, Vector3 suelo, Vehicle camion, Arsenal arsenal)
+        {
+            const int ancho = 640, alto = 1000, capa = 31;
+            cam.enabled = false;
+            cam.cullingMask = 1 << capa;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.fieldOfView = 22f;
+            cam.allowHDR = false;
+            // De cara al sol, algo girados para que la sombra dé volumen.
+            Vector3 mira = RenderSettings.sun != null ? -RenderSettings.sun.transform.forward : new Vector3((float)camion.ForwardX, 0f, -(float)camion.ForwardY);
+            mira.y = 0f;
+            mira = Quaternion.Euler(0f, 20f, 0f) * mira.normalized;
+            Vector3 lado = new Vector3(mira.z, 0f, -mira.x);
+            var lienzo = new RenderTexture(ancho * 2, alto * 2, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            var foto = new Texture2D(ancho * 2, alto * 2, TextureFormat.RGB24, false);
+            cam.targetTexture = lienzo;
+            for (int i = 0; i < 14; i++)
+            {
+                int bando = i / 7, clase = i % 7;
+                Soldier s = new Soldier(900 + i * 7, bando, 0, 0, 0, 2) { Kind = clase, LookX = mira.x, LookY = -mira.z };
+                s.Primary = arsenal.Long(bando, clase, 0);
+                s.Secondary = arsenal.GetSidearm(bando, 0);
+                s.Rounds = 5;
+                Transform cuerpo = new GameObject("Héroe " + i).transform;
+                cuerpo.SetPositionAndRotation(suelo, Quaternion.LookRotation(mira));
+                quienes.Add(s);
+                figuras.Add(new FiguraAnimada(cuerpo, s));
+                yield return new WaitForSecondsRealtime(1f);
+                yield return new WaitForEndOfFrame();
+                foreach (Transform t in cuerpo.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = capa;
+                Vector3 centro = suelo + Vector3.up * 0.93f;
+                cam.transform.position = centro + (mira * 0.82f + lado * 0.57f).normalized * 5.3f + Vector3.up * 0.25f;
+                cam.transform.LookAt(centro);
+                cam.transform.position += cam.transform.right * 0.19f;
+                Color32[] negro = Retrata(cam, lienzo, foto, Color.black), blanco = Retrata(cam, lienzo, foto, Color.white);
+                var sale = new Texture2D(ancho, alto, TextureFormat.RGBA32, false);
+                var puntos = new Color32[ancho * alto];
+                for (int y = 0; y < alto; y++)
+                    for (int x = 0; x < ancho; x++)
+                    {
+                        float r = 0f, g = 0f, b = 0f, a = 0f;
+                        for (int k = 0; k < 4; k++)
+                        {
+                            int n = (y * 2 + k / 2) * ancho * 2 + x * 2 + k % 2;
+                            r += negro[n].r;
+                            g += negro[n].g;
+                            b += negro[n].b;
+                            a += 255 - Mathf.Clamp(blanco[n].g - negro[n].g, 0, 255);
+                        }
+                        a /= 4f;
+                        float q = a > 0.5f ? 255f / a / 4f : 0f;
+                        puntos[y * ancho + x] = new Color32((byte)Mathf.Min(255f, r * q), (byte)Mathf.Min(255f, g * q), (byte)Mathf.Min(255f, b * q), (byte)a);
+                    }
+                sale.SetPixels32(puntos);
+                File.WriteAllBytes(Path.Combine(dir, Records.ClassNames[clase] + (bando == 1 ? "_nacional" : "") + ".png"), sale.EncodeToPNG());
+                Destroy(sale);
+                figuras.Clear();
+                quienes.Clear();
+                Destroy(cuerpo.gameObject);
+            }
+        }
+
+        private static Color32[] Retrata(Camera cam, RenderTexture lienzo, Texture2D foto, Color fondo)
+        {
+            cam.backgroundColor = fondo;
+            cam.Render();
+            RenderTexture antes = RenderTexture.active;
+            RenderTexture.active = lienzo;
+            foto.ReadPixels(new Rect(0f, 0f, lienzo.width, lienzo.height), 0, 0);
+            RenderTexture.active = antes;
+            return foto.GetPixels32();
         }
 
         private static IEnumerator Foto(string dir, string nombre)

@@ -33,7 +33,9 @@ namespace Frente.Core
 
         public readonly int Id;
         /// <summary>Bando dueño: solo los suyos pueden subir.</summary>
-        public readonly int Side;
+        public int Side;
+        /// <summary>Sector del que depende un cañón de posición, o -1: su bando es el de la bandera.</summary>
+        public readonly int Flag;
         public readonly double HomeX;
         public readonly double HomeY;
         public readonly double HomeHeading;
@@ -62,8 +64,9 @@ namespace Frente.Core
         /// <summary>Quién viajará en cada asiento, o -1.</summary>
         public readonly int[] Booked;
 
-        public Vehicle(int id, int side, double x, double y, double heading, VehicleModel model = null)
+        public Vehicle(int id, int side, double x, double y, double heading, VehicleModel model = null, int flag = -1)
         {
+            Flag = flag;
             Model = model ?? VehicleModel.Truck;
             Seats = new int[Model.Seats];
             Booked = new int[Model.Seats];
@@ -96,8 +99,9 @@ namespace Frente.Core
         /// <summary>Dónde va sentado quien ocupa ese asiento.</summary>
         public void SeatPosition(int seat, out double x, out double y)
         {
-            double fx = ForwardX;
-            double fy = ForwardY;
+            // Los del cañón de posición giran con él.
+            double fx = Model.Fixed ? Math.Cos(Turret) : ForwardX;
+            double fy = Model.Fixed ? Math.Sin(Turret) : ForwardY;
             // Izquierda: el giro de 90 grados hacia +rumbo.
             x = X + fx * Model.SeatAlong[seat] - fy * Model.SeatAcross[seat];
             y = Y + fy * Model.SeatAlong[seat] + fx * Model.SeatAcross[seat];

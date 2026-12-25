@@ -1,0 +1,101 @@
+# Generado por tools/asalto_aren.py a partir de aren_grande.scenario: no editar a mano.
+version 1
+name Arén, Berganuy y Sobrecastell · Asalto por sectores
+clase jugable
+map Arén, Berganuy y Sobrecastell
+about El Arén de hoy con los dos pueblos vecinos y todo el monte de en medio: 4660 x 2340 m.
+about Relieve del IGN, carreteras, pistas y plantas verdaderas. Alturas, fachadas, para qué sirve cada casa, interiores, campos, muros y la batalla, inventados;
+about no representa un combate documentado.
+feature La República empieza con el cañón del castillo; quien tome el castillo se lo queda
+feature La República defiende; los Nacionales atacan sector a sector desde la carretera nacional
+feature Siete sectores: Báscula, Entrada, Colegio, Iglesia, Plaza Mayor, Castillo y Sobrecastell
+feature Cada fase son 10 minutos; al avanzar, el ataque recibe refuerzos y los dos bandos salen más adelante
+feature A Sobrecastell, por la ladera, por el castillo o por la nacional y la A-2614
+feature Hay camiones, coches, motos y bicicletas en las dos salidas
+feature Dos pistas de aterrizaje inventadas, una junto a cada salida, con dos aviones y un tanque cada una: se conducen
+feature La salida de cada bando es solo suya: el otro no entra
+feature F6 Plaza · F7 Sobrecastell · F8 Berganuy
+size 4660 2340
+side 0 Republicanos
+side 1 Nacionales
+base 3118 4262 1442 1492 2156 2210
+include aren_grande_relieve.inc
+include aren_oeste.inc
+desplaza 0 3100
+include aren_norte.inc
+desplaza 1350 3100
+include aren_real_casco.inc
+include aren_real_nuevo.inc
+include aren_bajo.inc
+include aren_fuente.inc
+include aren_cementerio.inc
+include aren_polideportivo.inc
+desplaza 0
+camino 2.6 0.16 2903 1550 2891 1526.5 2918 1499 2945 1466 2965.5 1445.5 2986 1429.5 3001 1428.5
+camino 2.6 0.2 2953.4 1559 2982.6 1547.7 3005 1528.8 3028 1518 3053 1497.5 3077 1491 3094 1484.8 3110.6 1470.8
+camino 2.6 0.26 2977 1600 3001.5 1607.6 3033.7 1613.6 3077 1613 3088.6 1611 3198.5 1611 3232 1609 3244 1615 3253 1617
+camino 2.6 0.2 2981 1601.5 2999 1632.7 3021.8 1676 3029 1734 3045 1765.5 3092 1812 3157.5 1854 3230 1886.8 3302.7 1906 3353.5 1911.4 3430 1910.7 3473 1901 3491.5 1870.7
+include aren_grande_vehiculos.inc
+include aren_grande_pista.inc
+explanada -0.2 1.5 0 3388.5 1413.5 3393.5 1413.5 3393.5 1418.5 3388.5 1418.5
+sector Báscula 4040 1942 14
+sector Entrada 3745 1850 14
+sector Colegio 3446 1759 14
+sector Iglesia 3409 1631 13
+sector Mayor 3305 1555 11
+sector Castillo 3391 1403 13
+sector Sobrecastell 3304 598 14
+canon 3391 1416 352 Castillo
+landmark 188 1880 Berganuy
+landmark 208 1830 Iglesia de Berganuy
+landmark 3305 580 Sobrecastell
+landmark 3002 668 Ermita de San Pedro (ruinas)
+landmark 3409 1627 Plaza de la Iglesia
+landmark 3305 1553 Plaza Mayor
+landmark 3381 1612 Iglesia de San Martín
+landmark 3385 1410 Castillo
+landmark 3517 1462 San Martín (ruinas)
+landmark 3470 1746 Colegio
+landmark 3121 1546 Fuente vieja y lavadero
+landmark 4306 2133 Gasolinera
+landmark 4173 2222 Carretera nacional N-230
+camera Plaza 3423 1632 1.7 250 -8
+camera Sobrecastell 3362 710 14 320 12
+camera Berganuy 264 1910 14 310 12
+camera Nacional 4205 2230 12 60 8
+camera Fuente 3104 1564 5 40 6
+camera General 3800 2290 160 320 20
+squadsize 8
+squad officer support rifle rifle rifle rifle medic assault
+squadvariant officer support rifle rifle rifle rifle engineer rifle
+squadvariant officer support rifle rifle rifle rifle medic assault
+squadvariant officer support rifle rifle rifle rifle sniper rifle
+fieldkits
+pesadas
+mode offensive attacker 1
+garrison 2
+minutes 10
+hold 20
+phase 3830 4210 Báscula
+phase 3540 3950 Entrada
+phase 3300 3570 Colegio
+phase 3300 3500 Iglesia
+phase 3190 3410 Mayor
+phase 3285 3330 Castillo
+phase 3280 3400 Sobrecastell
+phasespawn 1 0 3830 1870
+phasespawn 1 1 4210 2130
+phasespawn 2 0 3540 1790
+phasespawn 2 1 3950 1920
+phasespawn 3 0 3300 1590
+phasespawn 3 1 3570 1790
+phasespawn 4 0 3300 1550
+phasespawn 4 1 3500 1720
+phasespawn 5 0 3190 1540
+phasespawn 5 1 3410 1640
+phasespawn 6 0 3285 1425
+phasespawn 6 1 3330 1565
+phasespawn 7 0 3280 420
+phasespawn 7 1 3400 830
+force 0 32 205
+force 1 32 320

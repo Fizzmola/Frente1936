@@ -22,7 +22,9 @@ Shader "Frente1936/Terreno"
         CGPROGRAM
         #pragma surface surf Suelo vertex:vert finalcolor:sale noambient nolightmap exclude_path:deferred exclude_path:prepass nofog
         #pragma target 3.0
+        #pragma multi_compile _ HOYOS
         #include "Luz.cginc"
+        #include "Hoyos.cginc"
         sampler2D _MainTex, _PastoN, _Tierra, _TierraN, _Roca, _RocaN, _Lejos, _Ruido, _TierraM;
         half _Aren, _Detalle;
         struct Input
@@ -55,6 +57,9 @@ Shader "Frente1936/Terreno"
         // <superficie>
         void surf(Input i, inout SurfaceOutput o)
         {
+            #ifdef HOYOS
+            abreHoyo(i.worldPos, WorldNormalVector(i, half3(0.0, 0.0, 1.0)).y);
+            #endif
             float2 p = i.worldPos.xz;
             float lejos = distance(i.worldPos, _WorldSpaceCameraPos);
             half cerca = saturate(1.3 - lejos / 90.0);
@@ -72,8 +77,21 @@ Shader "Frente1936/Terreno"
             half medio = tex2D(_Ruido, p / 13.0).g;
             half chico = tex2D(_Ruido, p / 3.7).r;
             // Cada textura a dos tamaños: la grande manda a lo lejos y así no se ve la cuadrícula.
-            half3 pasto = lerp(aLineal(tex2D(_Lejos, p / 31.0).rgb) * 1.05, aLineal(tex2D(_MainTex, p / 2.6).rgb), 0.35 + 0.65 * cerca);
-            half3 tierra = lerp(lerp(aLineal(tex2D(_Tierra, p / 23.0).rgb), aLineal(tex2D(_Tierra, (p.yx + p * float2(0.45, -0.45)) / 71.0).rgb), saturate(lejos / 260.0) * 0.85), aLineal(tex2D(_Tierra, p / 2.9).rgb), 0.35 + 0.65 * cerca);
+            // A más de 180 m la foto pequeña ya es un color medio: se lee de un golpe, sin filtrarla en ocho direcciones.
+            half3 pastoFino, tierraFina;
+            float2 gx = ddx(p), gy = ddy(p);
+            if (lejos > 180.0)
+            {
+                pastoFino = tex2Dlod(_MainTex, float4(p / 2.6, 0.0, 5.5)).rgb;
+                tierraFina = tex2Dlod(_Tierra, float4(p / 2.9, 0.0, 5.5)).rgb;
+            }
+            else
+            {
+                pastoFino = tex2Dgrad(_MainTex, p / 2.6, gx / 2.6, gy / 2.6).rgb;
+                tierraFina = tex2Dgrad(_Tierra, p / 2.9, gx / 2.9, gy / 2.9).rgb;
+            }
+            half3 pasto = lerp(aLineal(tex2D(_Lejos, p / 31.0).rgb) * 1.05, aLineal(pastoFino), 0.35 + 0.65 * cerca);
+            half3 tierra = lerp(lerp(aLineal(tex2D(_Tierra, p / 23.0).rgb), aLineal(tex2D(_Tierra, (p.yx + p * float2(0.45, -0.45)) / 71.0).rgb), saturate(lejos / 260.0) * 0.85), aLineal(tierraFina), 0.35 + 0.65 * cerca);
             float2 ladera = p + i.worldPos.y * float2(0.7, 0.45);
             float2 lx = ddx(ladera);
             float2 ly = ddy(ladera);
