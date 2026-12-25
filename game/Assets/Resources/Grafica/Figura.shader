@@ -100,9 +100,14 @@ Shader "Frente1936/Figura"
                 color *= lerp(half3(1, 1, 1), half3(0.7, 0.72, 0.76) * (0.75 + 0.5 * f.b), saturate(1 - abs(a - 0.9) * 12));
                 color = lerp(color, color * half3(0.84, 0.68, 0.66), saturate(1 - abs(a - 0.75) * 9));
                 half ojo = smoothstep(0.62, 0.54, a);
-                color = lerp(color, lerp(half3(0.3, 0.275, 0.25), half3(0.018, 0.011, 0.007), smoothstep(0.36, 0.2, a)), ojo);
+                color = lerp(color, lerp(lerp(half3(0.27, 0.245, 0.22), half3(0.062, 0.034, 0.018), smoothstep(0.38, 0.28, a)), half3(0.006, 0.005, 0.004), smoothstep(0.14, 0.06, a)), ojo);
                 aspereza = lerp(aspereza, 0.16, ojo);
                 n = lerp(n, half3(0, 0, 1), ojo);
+                // Cejas, bigote, barba y nacimiento del pelo: hebras a lo alto de la cara, tan juntas como diga el azul del vértice.
+                half hebra = tex2D(_Fino, float2(uv.x / 0.05, uv.y / 0.011)).b * 0.6 + tex2D(_Fino, float2(uv.x / 0.021, uv.y / 0.0047) + 0.3).b * 0.4;
+                half vello = smoothstep(0.42, 0.72, i.color.b * (0.62 + 0.76 * hebra)) * 0.94 * (1 - ojo);
+                color = lerp(color, half3(0.017, 0.011, 0.007) * (0.4 + 1.3 * hebra), vello);
+                aspereza = lerp(aspereza, 0.62, vello);
             }
             // Cantos: donde sobresale y además roza (el ruido decide), asoma el metal, la madera clara o la tela gastada.
             half canto = saturate((i.color.r * 1.5 + (g.b - 0.5) * 0.9 + (f.b - 0.5) * 0.5 - 0.42) * 3) * _Desgaste;
@@ -110,13 +115,15 @@ Shader "Frente1936/Figura"
             aspereza = lerp(aspereza, min(aspereza, 0.42), canto * _Metal);
             // Polvo en los rincones; barro de rodilla para abajo.
             half polvo = saturate(i.color.g * 1.2 + g.b * 0.3 - 0.15) * 0.5 + saturate(i.color.b * 1.25 + (g.b - 0.5) * 0.8 - 0.5) * 0.7;
-            polvo *= _Polvo;
+            // En la cara el azul no es suelo, es pelo.
+            polvo *= _Polvo * (1 - 0.8 * step(0.5, _Piel));
             color = lerp(color, half3(0.15, 0.112, 0.07) * (0.7 + 0.6 * f.b), saturate(polvo));
             aspereza = lerp(aspereza, 0.95, saturate(polvo));
             metal *= 1 - saturate(polvo);
             o.Normal = normalize(n);
             half3 w = WorldNormalVector(i, o.Normal), ojo = normalize(_WorldSpaceCameraPos - i.worldPos);
-            half hueco = 1 - 0.5 * i.color.g;
+            // En la piel, menos: la oreja y el rabillo del ojo quedaban negros.
+            half hueco = 1 - 0.5 * i.color.g * (1 - 0.6 * step(0.5, _Piel));
             half3 f0 = lerp(half3(0.04, 0.04, 0.04), color, metal);
             half3 cielo = unity_AmbientSky.rgb, lado = unity_AmbientEquator.rgb, tierra = unity_AmbientGround.rgb;
             half luz = lerp(0.62, 1, saturate(_LuzFigura * 2 - 1));

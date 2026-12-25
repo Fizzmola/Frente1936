@@ -1,6 +1,6 @@
 # Unión con los aviones de la IA, hoyos que se hunden y menos tirones (25-12-2026)
 
-Rama `task/pista-avion-tanque`. Une `origin/task/aren-salidas-pequenas` (`7aaea26` y después `d15a54c`, solo imagen; las medidas de abajo son anteriores a este último).
+Rama `task/pista-avion-tanque`. Une `origin/task/aren-salidas-pequenas` (`7aaea26`, `d15a54c` y `31667fc`; los dos últimos solo cambian la imagen).
 
 ## Qué cambia
 
@@ -18,17 +18,15 @@ Al caer una casa se recorría el mapa entero (2,7 millones de casillas) por cada
 
 ## FPS
 
-2560 × 1440, Alta, resolución interna automática, gráfica integrada Radeon 860M, `aren_grande`. Una medida por versión y con otros programas en marcha: la media está dentro del ruido.
+2560 × 1440, Alta, resolución interna automática, gráfica integrada Radeon 860M, `aren_grande`.
 
-| Punto | Antes | Ahora |
-|---|---|---|
-| Media | 59 | 65 |
-| Plaza | 48 | 53 |
-| Fuente vieja | 37 | 40 |
-| Valle | 38 | 41 |
-| Tirones anotados | 13 | 1 |
+El PC da cifras distintas según la hora: la misma escena dio 65 de media a media tarde y 54 por la noche. Solo valen las comparaciones alternadas. Alternando una versión anterior de `task/aren-salidas-pequenas` (de las 16:07, sin soldados nuevos) con esta: 55 y 54 frente a 53 y 54. **No hay diferencia medible, ni mejora ni pérdida.**
 
-A resolución completa la media era 37 antes de estos cambios; no se ha repetido entera. **La fuente, el valle y la plaza siguen por debajo de 60.** Los tirones de «antes» son de otra medida, con cámara fija en la fuente.
+Por zonas, en la última medida: plaza 49, calle 70, Sobrecastell 52, avión 90, tanque 47, campo 52, fuente vieja 32, valle 31. **Solo la calle y la vista desde el avión pasan de 60.**
+
+## Pruebas
+
+476 de 476: 469 en ocho grupos y las 7 de `AragoneseStreetTests` y `FleetBattleTests`, que el reparto se saltaba por no llamarse como su archivo.
 
 ## Equilibrio (republicanos–nacionales)
 

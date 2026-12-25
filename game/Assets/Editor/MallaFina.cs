@@ -21,17 +21,44 @@ namespace Frente.Editor
 
         /// <param name="aMetros">De la malla a metros, con y hacia arriba en los soldados.</param>
         /// <param name="angulo">Dos caras que se doblan menos que esto son una misma superficie curva.</param>
-        public static void Refinar(Mesh malla, Matrix4x4 aMetros, float angulo, bool suelo, string nombre = "", int tipo = 0, int piel = 0, int pelo = 1)
+        public static void Refinar(Mesh malla, Matrix4x4 aMetros, float angulo, bool suelo, string nombre = "", int tipo = 0, int piel = 0, int pelo = 1, int semilla = 0)
         {
-            Refinar(malla, malla, aMetros, angulo, suelo, nombre, tipo, piel, pelo, true);
+            Refinar(malla, malla, aMetros, angulo, suelo, nombre, tipo, piel, pelo, true, false, semilla);
         }
 
         /// <summary>La misma malla sin afinar, para verla de lejos: coge textura y color como la buena con la cuarta parte de caras.</summary>
-        public static Mesh Sencilla(Mesh malla, Matrix4x4 aMetros, float angulo, bool suelo)
+        public static Mesh Sencilla(Mesh malla, Matrix4x4 aMetros, float angulo, bool suelo, bool cabeza = false, int tipo = 0, int piel = 0, int pelo = 0, int semilla = 0)
         {
             Mesh m = new Mesh { name = malla.name + "_lejos" };
-            Refinar(malla, m, aMetros, angulo, suelo, "", 0, 0, 0, false);
+            Refinar(malla, m, aMetros, angulo, suelo, cabeza ? "Cabeza" : "", tipo, piel, pelo, false, false, semilla);
             return m;
+        }
+
+        /// <summary>Forma de cuerpo y casco bien calado, antes de sacar la malla fina y la de lejos. Solo piezas que están en su sitio del cuerpo.</summary>
+        public static void Moldear(Mesh malla, string nombre, float escala)
+        {
+            Vector3[] v = malla.vertices;
+            if (v.Length == 0) return;
+            float arriba = float.MinValue;
+            foreach (Vector3 q in v) arriba = Mathf.Max(arriba, q.z * escala);
+            if (nombre.EndsWith("_Tocado") && malla.subMeshCount == 1 && arriba > 0.14f && arriba < 0.2f)
+                for (int i = 0; i < v.Length; i++) v[i] += new Vector3(0f, -0.005f, -0.017f) / escala;
+            else if (nombre.Contains("Cabeza") || nombre.EndsWith("_Tocado"))
+                for (int i = 0; i < v.Length; i++) v[i] += new Vector3(0f, -0.005f, -0.010f) / escala;
+            else if (arriba < 0.5f || nombre.Contains("Botas")) return;
+            else
+            {
+                bool correa = nombre.Contains("Tirante");
+                for (int i = 0; i < v.Length; i++)
+                {
+                    Vector3 q = v[i] * escala;
+                    // El tirante pasa junto al cuello: más afuera, al bajar los brazos se lo tragaba el hombro.
+                    float sube = correa ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1.34f, 1.44f, q.z)) : 0f;
+                    q = Escultor.Cuerpo(new Vector3(q.x - Mathf.Sign(q.x) * 0.032f * sube, q.y, q.z), nombre.EndsWith("_Prenda"));
+                    v[i] = new Vector3(q.x, q.y, q.z + 0.012f * sube) / escala;
+                }
+            }
+            malla.vertices = v;
         }
 
         /// <summary>Un arma que ya viene con todo su detalle: solo coge normales, textura y color, sin partir caras.</summary>
@@ -58,7 +85,7 @@ namespace Frente.Editor
             return m;
         }
 
-        private static void Refinar(Mesh malla, Mesh destino, Matrix4x4 aMetros, float angulo, bool suelo, string nombre, int tipo, int piel, int pelo, bool afinar, bool peso = false)
+        private static void Refinar(Mesh malla, Mesh destino, Matrix4x4 aMetros, float angulo, bool suelo, string nombre, int tipo, int piel, int pelo, bool afinar, bool peso = false, int semilla = 0)
         {
             Vector3[] origen = malla.vertices;
             if (origen.Length == 0) return;
@@ -97,7 +124,7 @@ namespace Frente.Editor
                     if (c.A != c.B && c.B != c.C && c.A != c.C) caras.Add(c);
                 }
             }
-            List<float> pintura = null;
+            List<float> pintura = null, vello = null;
             bool cabeza = nombre.Contains("Cabeza"), manos = nombre.EndsWith("_Piel"), botas = nombre.EndsWith("_Botas");
             // De la piel del modelo se conserva el cuello; las manos son nuevas.
             if (manos) caras.RemoveAll(c => Mathf.Abs(puntos[c.A].x) > 0.3f);
@@ -113,7 +140,7 @@ namespace Frente.Editor
                         int i = Esquina(c, k);
                         if (!hechos.Add(i)) continue;
                         float bajo = 1f - Mathf.Clamp01((puntos[i].z - abajo) / Mathf.Max(1e-6f, (arriba - abajo) * 0.8f));
-                        puntos[i] = new Vector3(puntos[i].x * (0.93f + 0.32f * bajo * bajo), puntos[i].y * (0.96f + 0.1f * bajo * bajo), puntos[i].z);
+                        puntos[i] = new Vector3(puntos[i].x * (0.87f + 0.2f * bajo * bajo), puntos[i].y * (0.93f + 0.13f * bajo * bajo) - 0.004f * (1f - bajo), puntos[i].z);
                     }
             }
             if (afinar && !cabeza && !botas) caras = Partir(puntos, pesos, conPesos, caras, corte, nombre.EndsWith("_Prenda") ? 0.55f : 1f, (nombre.Length > 0 ? 0.012f : 0.0016f) / escala);
@@ -125,7 +152,8 @@ namespace Frente.Editor
             }
             if (cabeza || manos || botas)
             {
-                Escultor.Pieza e = cabeza ? Escultor.Cabeza(tipo, piel, pelo) : new Escultor.Pieza();
+                Vector3 sitio = cabeza ? new Vector3(0f, -0.005f, -0.010f) : Vector3.zero;
+                Escultor.Pieza e = cabeza ? Escultor.Cabeza(tipo, piel, pelo, semilla, !afinar) : new Escultor.Pieza();
                 for (int lado = -1; lado <= 1; lado += 2)
                 {
                     if (manos) Escultor.Mano(e, lado, piel);
@@ -135,7 +163,8 @@ namespace Frente.Editor
                 int primero = puntos.Count;
                 BoneWeight[] pie = botas && conPesos ? HuesosDelPie(puntos, pesos) : null;
                 pintura = new List<float>();
-                for (int i = 0; i < primero; i++) pintura.Add(1f);
+                vello = new List<float>();
+                for (int i = 0; i < primero; i++) { pintura.Add(1f); vello.Add(0f); }
                 for (int i = 0; i < e.Puntos.Count; i++)
                 {
                     // Cada punto nuevo se mueve con los huesos del más cercano de los antiguos.
@@ -146,8 +175,9 @@ namespace Frente.Editor
                         float d = (puntos[k] - e.Puntos[i]).sqrMagnitude;
                         if (d < mejor) { mejor = d; cerca = k; }
                     }
-                    puntos.Add(e.Puntos[i]);
+                    puntos.Add(e.Puntos[i] + sitio);
                     pintura.Add(e.Pintura[i]);
+                    vello.Add(e.Vello[i]);
                     if (pie != null) pesos.Add(PesoDeBota(pie, e.Puntos[i]));
                     else if (conPesos) pesos.Add(pesos[cerca]);
                 }
@@ -167,7 +197,7 @@ namespace Frente.Editor
                     }
             }
             else if (nombre.Contains("Cinturon")) Hinchar(puntos, caras, 0.005f / escala);
-            Montar(destino, puntos, pesos, conPesos, atado, caras, subs, corte, aMetros, suelo && !cabeza, pintura, peso);
+            Montar(destino, puntos, pesos, conPesos, atado, caras, subs, corte, aMetros, suelo && !cabeza, pintura, cabeza ? vello : null, peso);
         }
 
         /// <summary>Hueso del pie y de los dedos de cada lado: los que mandan en el talón y en la puntera de la bota de antes.</summary>
@@ -407,7 +437,7 @@ namespace Frente.Editor
         }
 
         private static void Montar(Mesh malla, List<Vector3> puntos, List<BoneWeight> pesos, bool conPesos, Matrix4x4[] atado,
-            List<Cara> caras, int subs, float corte, Matrix4x4 aMetros, bool suelo, List<float> pintura, bool peso)
+            List<Cara> caras, int subs, float corte, Matrix4x4 aMetros, bool suelo, List<float> pintura, List<float> vello, bool peso)
         {
             Vector3[] normal = new Vector3[caras.Count];
             for (int f = 0; f < caras.Count; f++) normal[f] = NormalDe(puntos, caras[f]);
@@ -494,7 +524,7 @@ namespace Frente.Editor
                         float c = curva[p] / Mathf.Max(1, vecinos[p]) * 1.6f;
                         // Solo gasta un canto vivo, y menos si la cara que sale de él es larga: el color se estira por toda ella.
                         float gasta = canto[p] ? Mathf.Clamp01(c) * Mathf.Clamp01((peso ? 0.014f : 0.014f * Mathf.Max(1, vecinos[p])) / Mathf.Max(0.0001f, largo[p])) : 0f;
-                        color.Add(new Color(gasta, Mathf.Clamp01(-c), suelo ? Mathf.Clamp01(1f - metros[p].y / 0.7f) : 0f, pintura != null ? pintura[p] : 1f));
+                        color.Add(new Color(gasta, Mathf.Clamp01(-c), suelo ? Mathf.Clamp01(1f - metros[p].y / 0.7f) : vello != null ? vello[p] : 0f, pintura != null ? pintura[p] : 1f));
                         if (conPesos) w.Add(pesos[p]);
                     }
                     indices[caras[f].Sub].Add(id);

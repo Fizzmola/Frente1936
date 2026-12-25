@@ -125,14 +125,14 @@ namespace Frente.Game
                 case Materia.Piel:
                     // Piel curtida: menos naranja y más apagada que la del catálogo.
                     float tono = c.grayscale;
-                    c = Color.Lerp(c, new Color(tono * 1.04f, tono, tono * 0.95f), 0.22f) * 0.86f;
+                    c = Color.Lerp(c, new Color(tono * 1.04f, tono, tono * 0.95f), 0.32f) * (tono < 0.5f ? 1.08f : 0.88f);
                     c.a = 1f;
                     m.color = c;
                     Pon(m, 0.035f, 0.16f, 0.35f, 0.2f, 0.12f, 0.2f, 0.62f, 0f, 0f, c, 0.35f);
                     m.SetFloat("_Piel", 1f);
                     break;
                 case Materia.Pelo:
-                    Pon(m, 0.05f, 0.2f, 0.9f, 0.3f, 0.6f, 0.4f, 0.55f, 0f, 0f, c, 0f);
+                    Pon(m, 0.05f, 0.2f, 0.9f, 0.3f, 0.6f, 0.4f, 0.86f, 0f, 0f, c, 0f);
                     break;
                 case Materia.Pintura:
                     Pon(m, 0.12f, 0.4f, 0.12f, 0.08f, 0.15f, 0.4f, 0.55f, 0f, 0.9f, new Color(0.3f, 0.27f, 0.24f), 0.6f);

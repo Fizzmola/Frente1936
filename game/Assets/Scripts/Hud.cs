@@ -1365,7 +1365,7 @@ namespace Frente.Game
 
             // El soldado de la clase elegida, de cuerpo entero a la derecha.
             Rect hero = new Rect(heroX, 96f, heroW, bottom - 96f + 40f);
-            Texture2D heroImage = Look.Icon(Records.Portrait(kind < 0 ? 0 : kind));
+            Texture2D heroImage = Look.Icon(Records.Portrait(kind < 0 ? 0 : kind, side));
             Look.Glow(new Rect(heroX - 120f, 120f, heroW + 240f, bottom - 60f), new Color(1f, 0.72f, 0.42f, 0.2f));
             Look.Image(hero, heroImage, kind < 0 ? new Color(0.45f, 0.45f, 0.43f, 0.7f) : Color.white);
             Look.FadeUp(new Rect(heroX - 20f, bottom - 80f, heroW + 40f, 140f), 0.95f, true, true);

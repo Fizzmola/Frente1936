@@ -13,7 +13,7 @@ namespace Frente.Editor
         private const string Carpeta = "Assets/Resources/Galeria";
 
         /// <summary>Subir este número hace que Unity vuelva a importar los modelos con los ajustes nuevos.</summary>
-        public override uint GetVersion() { return 17; }
+        public override uint GetVersion() { return 18; }
 
         private void OnPreprocessModel()
         {
@@ -43,7 +43,16 @@ namespace Frente.Editor
             bool soldado = ruta.StartsWith(Carpeta + "/Soldados/");
             if (!soldado && !ruta.StartsWith(Carpeta + "/Armas/") && !ruta.StartsWith(Carpeta + "/Piezas/") && !ruta.StartsWith(Carpeta + "/EnMano/")) return;
             System.Collections.Generic.HashSet<Mesh> hechas = new System.Collections.Generic.HashSet<Mesh>();
-            foreach (SkinnedMeshRenderer s in modelo.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            SkinnedMeshRenderer[] piezas = modelo.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            if (soldado)
+            {
+                foreach (SkinnedMeshRenderer s in piezas)
+                {
+                    if (s.sharedMesh == null) continue;
+                    MallaFina.Moldear(s.sharedMesh, s.name, s.transform.localToWorldMatrix.MultiplyVector(Vector3.right).magnitude);
+                }
+            }
+            foreach (SkinnedMeshRenderer s in piezas)
             {
                 if (s.sharedMesh == null || !hechas.Add(s.sharedMesh)) continue;
                 int piel = 0, pelo = 0, tipo = 0;
@@ -56,12 +65,15 @@ namespace Frente.Editor
                     piel = k;
                     tipo = n.Contains("Morena") ? 1 : n.Contains("Clara") ? 2 : 0;
                 }
+                // Una cara por modelo, siempre la misma: sale de su nombre.
+                int semilla = 17;
+                foreach (char c in System.IO.Path.GetFileNameWithoutExtension(ruta)) semilla = (semilla * 31 + c) % 100003;
                 if (soldado)
                 {
-                    Mesh lejos = MallaFina.Sencilla(s.sharedMesh, s.transform.localToWorldMatrix, 62f, true);
+                    Mesh lejos = MallaFina.Sencilla(s.sharedMesh, s.transform.localToWorldMatrix, 62f, true, s.name.Contains("Cabeza"), tipo, piel, pelo, semilla);
                     context.AddObjectToAsset(lejos.name, lejos);
                 }
-                MallaFina.Refinar(s.sharedMesh, s.transform.localToWorldMatrix, s.name.EndsWith("_Prenda") ? 78f : 62f, soldado, s.name, tipo, piel, pelo);
+                MallaFina.Refinar(s.sharedMesh, s.transform.localToWorldMatrix, s.name.EndsWith("_Prenda") ? 78f : 62f, soldado, s.name, tipo, piel, pelo, semilla);
             }
             // Las armas y piezas se cuelgan sin la conversión de ejes del FBX: su malla ya está en metros.
             foreach (MeshFilter f in modelo.GetComponentsInChildren<MeshFilter>(true))
@@ -91,6 +103,16 @@ namespace Frente.Editor
         {
             AssetDatabase.ImportAsset(Carpeta, ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
             Debug.Log("Frente 1936: galería reimportada. Pulsa Play y entra en Campo de entrenamiento › Galería de modelos.");
+        }
+
+        /// <summary>
+        /// Para la línea de órdenes: tras tocar Escultor o MallaFina, los modelos no se vuelven a importar solos aunque suba la
+        /// versión (Unity los mira antes de compilar esto). Reimporta los soldados y construye, todo en un arranque.
+        /// </summary>
+        public static void SoldadosYConstruir()
+        {
+            AssetDatabase.ImportAsset(Carpeta + "/Soldados", ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
+            BuildTool.BuildWindows();
         }
 
         /// <summary>Si los FBX se importaron antes de que existiera este script, los vuelve a importar una vez.</summary>

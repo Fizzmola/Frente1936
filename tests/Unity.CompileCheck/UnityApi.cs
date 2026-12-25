@@ -49,6 +49,7 @@ namespace UnityEngine
     {
         public GameObject() { }
         public GameObject(string name) { }
+        public static GameObject Find(string name) { return null; }
         public Transform transform { get { return null; } }
         public string tag { get; set; }
         public int layer { get; set; }
@@ -328,6 +329,7 @@ namespace UnityEngine
         public void SetPixelData<T>(T[] data, int mipLevel) { }
         public void SetPixels(int x, int y, int blockWidth, int blockHeight, Color[] colors) { }
         public Color[] GetPixels() { return null; }
+        public Color32[] GetPixels32() { return null; }
         public void ReadPixels(Rect source, int destX, int destY) { }
         public byte[] EncodeToPNG() { return null; }
         public byte[] EncodeToJPG(int quality) { return null; }

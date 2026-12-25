@@ -6,20 +6,21 @@ namespace Frente.Editor
     /// <summary>
     /// Cabeza, manos y botas de los soldados, esculpidas por código al importar en lugar de las cajas del modelo de Blender.
     /// Coordenadas de la malla: x a la derecha, -y hacia delante, z arriba, en metros. Caras inventadas, de nadie real.
-    /// La «pintura» de cada punto va al alfa del color: 1 piel, 0,9 barba de dos días, 0,75 labio, 0,5 blanco del ojo, 0 iris.
+    /// El «vello» de cada punto (cejas, bigote, barba, pestañas) va al azul. La «pintura» va al alfa del color: 1 piel, 0,9 barba de dos días, 0,75 labio, 0,5 blanco del ojo, 0 iris.
     /// </summary>
     public static class Escultor
     {
         public sealed class Pieza
         {
             public readonly List<Vector3> Puntos = new List<Vector3>();
-            public readonly List<float> Pintura = new List<float>();
+            public readonly List<float> Pintura = new List<float>(), Vello = new List<float>();
             public readonly List<MallaFina.Cara> Caras = new List<MallaFina.Cara>();
 
-            public int Punto(Vector3 p, float pintura = 1f)
+            public int Punto(Vector3 p, float pintura = 1f, float vello = 0f)
             {
                 Puntos.Add(p);
                 Pintura.Add(pintura);
+                Vello.Add(vello);
                 return Puntos.Count - 1;
             }
 
@@ -59,34 +60,58 @@ namespace Frente.Editor
 
         // ---- cabeza -------------------------------------------------------------------
 
-        /// <param name="tipo">0, cara afeitada; 1, ancha y con bigote; 2, afilada y con perilla.</param>
-        public static Pieza Cabeza(int tipo, int piel, int pelo)
+        /// <summary>Lo que distingue una cara de otra. Todas inventadas.</summary>
+        public sealed class Rasgos
+        {
+            public float Quijada, Ancho, Nariz, Aletas, Caballete, Pomulo, Barbilla, Ceja, Labio, Edad, Hundido;
+            /// <summary>0, afeitado; 1, bigote; 2, perilla; 3, barba corrida de varios días.</summary>
+            public int Vello;
+
+            /// <param name="tipo">De la piel del modelo: 0, media; 1, morena y ancha; 2, clara y afilada.</param>
+            public static Rasgos De(int tipo, int semilla)
+            {
+                System.Random d = new System.Random(semilla * 7919 + tipo * 31 + 5);
+                System.Func<float, float, float> e = (x, y) => Mathf.Lerp(x, y, (float)d.NextDouble());
+                Rasgos r = new Rasgos
+                {
+                    Quijada = (tipo == 1 ? 0.86f : tipo == 2 ? 0.76f : 0.81f) + e(-0.035f, 0.035f), Ancho = e(0.965f, 1.03f), Nariz = e(0.88f, 1.16f),
+                    Aletas = (tipo == 1 ? 1.1f : 0.97f) * e(0.92f, 1.08f), Caballete = e(-0.4f, 1f), Pomulo = e(0.6f, 1.5f), Barbilla = e(0.75f, 1.35f),
+                    Ceja = e(0.8f, 1.25f), Labio = e(0.75f, 1.15f), Edad = e(0f, 1f), Hundido = e(0.4f, 1.3f),
+                };
+                double v = d.NextDouble();
+                r.Vello = v < 0.32 ? 0 : v < 0.62 ? 1 : v < 0.72 ? 2 : 3;
+                return r;
+            }
+        }
+
+        private const float Alto = 0.112f;
+
+        public static Pieza Cabeza(int tipo, int piel, int pelo, int semilla = 0, bool lejos = false)
         {
             Pieza p = new Pieza();
-            const int lon = 96, lat = 84;
+            Rasgos r = Rasgos.De(tipo, semilla);
+            int lon = lejos ? 28 : 104, arriba = lejos ? 3 : 12, centro = lejos ? 18 : 84, abajo = lejos ? 2 : 8, lat = arriba + centro + abajo;
             float[] angulo = new float[lon], altura = new float[lat + 1];
-            // Más puntos delante y entre la ceja y la barbilla, que es donde se mira.
+            // Más puntos delante, y entre la ceja y la barbilla: es donde se mira. Lo de arriba lo tapa el casco.
             for (int i = 0; i < lon; i++)
             {
                 float t = i * 2f / lon - 1f;
-                angulo[i] = Mathf.PI * Mathf.Sign(t) * (0.42f * Mathf.Abs(t) + 0.58f * Mathf.Pow(Mathf.Abs(t), 2.6f));
+                angulo[i] = Mathf.PI * Mathf.Sign(t) * (0.36f * Mathf.Abs(t) + 0.64f * Mathf.Pow(Mathf.Abs(t), 2.6f));
             }
+            float b0 = Mathf.Acos(0.036f / Alto), b1 = Mathf.Acos(-0.1f / Alto);
             for (int j = 0; j <= lat; j++)
-            {
-                float t = (float)j / lat;
-                altura[j] = Mathf.PI * (t + 0.075f * Mathf.Sin(t * Mathf.PI * 2f + 0.35f) - 0.075f * Mathf.Sin(0.35f) * (1f - t) - 0.075f * Mathf.Sin(0.35f) * t);
-            }
+                altura[j] = j <= arriba ? b0 * j / arriba : j <= arriba + centro ? Mathf.Acos(Mathf.Lerp(0.036f, -0.1f, (j - arriba) / (float)centro) / Alto) : Mathf.Lerp(b1, Mathf.PI, (j - arriba - centro) / (float)abajo);
             int[,] id = new int[lat + 1, lon];
             float[,] capa = new float[lat + 1, lon];
             for (int j = 0; j <= lat; j++)
                 for (int i = 0; i < lon; i++)
                 {
                     if ((j == 0 || j == lat) && i > 0) { id[j, i] = id[j, 0]; capa[j, i] = capa[j, 0]; continue; }
-                    Vector3 q = Cara(angulo[i], altura[j], tipo);
-                    float mechon = Pelo(q, tipo);
+                    Vector3 q = Cara(angulo[i], altura[j], r);
+                    float mechon = Pelo(q);
                     capa[j, i] = mechon;
                     Vector3 fuera = new Vector3(q.x, q.y, q.z * 0.6f).normalized;
-                    id[j, i] = p.Punto(q + fuera * 0.0065f * Suave(0.5f, 0.85f, mechon), Pintura(q, tipo));
+                    id[j, i] = p.Punto(q + fuera * 0.0055f * Suave(0.5f, 0.85f, mechon), Pintura(q, r), lejos ? Mathf.Max(Vello(q, r), -q.y > 0.03f ? 0.8f * G(Mathf.Abs(q.x), q.z, 0.031f, 0.001f, 0.012f, 0.006f) : 0f) : Vello(q, r));
                 }
             for (int j = 0; j < lat; j++)
                 for (int i = 0; i < lon; i++)
@@ -97,97 +122,186 @@ namespace Frente.Editor
                     p.Fijo(id[j, i], id[j + 1, k], id[j, k], sub);
                     p.Fijo(id[j, i], id[j + 1, i], id[j + 1, k], sub);
                 }
-            for (int lado = -1; lado <= 1; lado += 2)
+            for (int lado = -1; lado <= 1 && !lejos; lado += 2)
             {
-                Ojo(p, lado, piel);
+                Ojo(p, lado, piel, r);
                 Oreja(p, lado, piel);
-                Ceja(p, lado, tipo, pelo);
             }
-            if (tipo == 1) Bigote(p, pelo);
             return p;
         }
 
-        /// <summary>Punto de la cara: elipsoide con mandíbula, y encima frente, cuencas, pómulos, nariz, boca y barbilla.</summary>
-        private static Vector3 Cara(float a, float b, int tipo)
+        /// <summary>Punto de la cara: cráneo con sienes y mandíbula, y encima frente, cuencas, pómulos, nariz, boca y barbilla.</summary>
+        private static Vector3 Cara(float a, float b, Rasgos r)
         {
-            float z = 0.112f * Mathf.Cos(b), anillo = Mathf.Sin(b);
-            float x = Mathf.Sin(a) * anillo, f = Mathf.Cos(a) * anillo;
+            float z = Alto * Mathf.Cos(b), anillo = Mathf.Sin(b), sen = Mathf.Sin(a), cos = Mathf.Cos(a);
             // Por delante y por debajo el cráneo no se cierra como una bola: baja recto hasta la barbilla.
-            float bajo = Suave(0.01f, -0.07f, z), delante = Suave(-0.25f, 0.55f, Mathf.Cos(a));
-            float recto = Mathf.Pow(Mathf.Max(0f, 1f - Mathf.Pow(Mathf.Abs(z) / 0.112f, 4.2f)), 1f / 4.2f);
+            float bajo = Suave(0.01f, -0.07f, z), delante = Suave(-0.25f, 0.55f, cos);
+            float recto = Mathf.Pow(Mathf.Max(0f, 1f - Mathf.Pow(Mathf.Abs(z) / Alto, 4.2f)), 1f / 4.2f);
             float lleno = Mathf.Lerp(anillo, recto, bajo * delante);
-            x = Mathf.Sin(a) * lleno * 0.0765f;
-            f = Mathf.Cos(a) * lleno * (Mathf.Cos(a) > 0f ? 0.088f : 0.095f);
-            float quijada = tipo == 1 ? 0.8f : tipo == 2 ? 0.66f : 0.73f;
-            x *= Mathf.Lerp(1f, quijada, Suave(-0.03f, -0.105f, z));
+            // Visto desde arriba tampoco es un óvalo: la cara tiene un plano delante y otro a cada lado.
+            float n = 2f + 0.55f * Suave(-0.1f, 0.6f, cos) * Suave(0.06f, 0.02f, z), plano = Mathf.Pow(Mathf.Pow(Mathf.Abs(sen), n) + Mathf.Pow(Mathf.Abs(cos), n), -1f / n);
+            float x = sen * plano * lleno * 0.0745f * r.Ancho;
+            float f = cos * plano * lleno * (cos > 0f ? 0.0865f : 0.097f);
+            x *= Mathf.Lerp(1f, r.Quijada, Suave(-0.03f, -0.1f, z));
+            x *= Mathf.Lerp(1f, 0.74f, Suave(-0.078f, -0.112f, z));
+            float lado = Mathf.Sign(x), ax = Mathf.Abs(x);
+            // Sienes metidas, arco del pómulo y ángulo de la mandíbula.
+            ax -= 0.0048f * G(f, z, 0.05f, 0.022f, 0.024f, 0.022f) * Suave(0.02f, 0.05f, ax);
+            ax += 0.0032f * r.Pomulo * G(f, z, 0.036f, -0.014f, 0.024f, 0.012f) * Suave(0.02f, 0.05f, ax);
+            ax -= 0.0036f * r.Hundido * G(f, z, 0.036f, -0.046f, 0.02f, 0.015f) * Suave(0.02f, 0.05f, ax);
+            ax += 0.0042f * G(f, z, 0.004f, -0.068f, 0.02f, 0.016f) * Suave(0.02f, 0.045f, ax);
+            x = ax * lado;
             // Nuca: se mete hacia el cuello.
             if (f < 0f) f *= Mathf.Lerp(1f, 0.72f, Suave(-0.03f, -0.1f, z));
             // Barbilla redonda vista desde abajo.
-            f -= Mathf.Max(0f, f) * 0.16f * Suave(-0.092f, -0.112f, z);
+            f -= Mathf.Max(0f, f) * 0.2f * Suave(-0.09f, -0.112f, z);
             if (f > 0f)
             {
-                float ax = Mathf.Abs(x), ancha = tipo == 1 ? 1.25f : tipo == 2 ? 0.85f : 1f;
                 float d = 0f;
-                d += 0.0055f * G(ax, z, 0.026f, 0.024f, 0.02f, 0.008f);
-                d -= 0.0135f * G(ax, z, 0.031f, 0.003f, 0.0165f, 0.0095f);
-                // Párpados: el de arriba, más grueso y caído.
-                d += 0.0085f * G(ax, z, 0.031f, 0.0092f, 0.0145f, 0.0036f);
-                d += 0.0055f * G(ax, z, 0.031f, -0.0042f, 0.0135f, 0.0032f);
-                d += 0.0050f * G(ax, z, 0.046f, -0.020f, 0.015f, 0.013f);
-                d -= 0.0040f * G(ax, z, 0.044f, -0.052f, 0.014f, 0.018f);
-                // Nariz: caballete que sale poco a poco y punta con aletas.
-                float baja = Mathf.InverseLerp(0.016f, -0.027f, z);
-                float larga = z > 0.016f ? Suave(0.034f, 0.016f, z) * 0.004f : z < -0.027f ? 0.0245f * Suave(-0.041f, -0.029f, z) : Mathf.Lerp(0.004f, 0.0245f, Mathf.Pow(baja, 1.15f));
-                float gruesa = Mathf.Lerp(0.0075f, 0.0105f, baja) * ancha;
-                d += larga * Mathf.Exp(-Mathf.Pow(ax / gruesa, 2.4f));
-                d += 0.0075f * G(ax, z, 0.0125f * ancha, -0.031f, 0.0058f, 0.0062f);
-                // Boca.
-                d += 0.0048f * G(ax, z, 0f, -0.0505f, 0.021f, 0.0045f);
-                d -= 0.0058f * G(ax, z, 0f, -0.0562f, 0.024f, 0.0026f);
-                d += 0.0058f * G(ax, z, 0f, -0.0625f, 0.018f, 0.0048f);
-                d -= 0.0035f * G(ax, z, 0f, -0.0715f, 0.02f, 0.005f);
-                d += (tipo == 2 ? 0.0085f : 0.0065f) * G(ax, z, 0f, -0.088f, 0.019f, 0.012f);
-                // Surco de la nariz a la comisura.
-                d -= 0.0022f * G(ax - (-0.034f - z) * 0.5f, z, 0.021f, -0.044f, 0.0045f, 0.013f);
+                // Arco de la ceja, más marcado hacia fuera, y entrecejo.
+                d += 0.0062f * G(ax, z, 0.030f, 0.0215f, 0.021f, 0.0075f);
+                d += 0.0022f * G(ax, z, 0f, 0.019f, 0.011f, 0.008f);
+                // Cuenca, más honda junto a la nariz.
+                d -= 0.0125f * G(ax, z, 0.031f, 0.002f, 0.0175f, 0.0115f);
+                d -= 0.0042f * G(ax, z, 0.0165f, 0.004f, 0.0065f, 0.009f);
+                // Bolsa bajo el ojo y su surco, con los años.
+                d += 0.0016f * r.Edad * G(ax, z, 0.029f, -0.0135f, 0.012f, 0.0032f);
+                d -= 0.0013f * (0.4f + r.Edad) * G(ax, z + (ax - 0.028f) * 0.35f, 0.028f, -0.0185f, 0.014f, 0.0028f);
+                d += 0.0040f * r.Pomulo * G(ax, z, 0.045f, -0.021f, 0.015f, 0.012f);
+                d -= 0.0042f * r.Hundido * G(ax, z, 0.045f, -0.052f, 0.014f, 0.017f);
+                // Nariz: caballete que sale poco a poco, punta y aletas; por debajo vuelve en seco.
+                float baja = Mathf.InverseLerp(0.015f, -0.028f, z), sale = 0.0195f * r.Nariz;
+                float larga = z > 0.015f ? Suave(0.03f, 0.015f, z) * 0.0055f : z < -0.028f ? sale * Suave(-0.0405f, -0.0275f, z) : Mathf.Lerp(0.0055f, sale, Mathf.Pow(baja, 1.2f)) + 0.0022f * r.Caballete * Campana(baja, 0.42f, 0.2f);
+                float gruesa = Mathf.Lerp(0.0055f, 0.0092f, baja * baja) * r.Aletas;
+                d += larga * Mathf.Exp(-Mathf.Pow(ax / gruesa, 2.6f));
+                d += 0.0020f * G(ax, z, 0.011f, -0.008f, 0.0075f, 0.017f);
+                d += 0.0080f * G(ax, z, 0.0133f * r.Aletas, -0.0305f, 0.0048f, 0.0056f);
+                d -= 0.0032f * G(ax, z, 0.0195f * r.Aletas, -0.0295f, 0.0028f, 0.006f);
+                d -= 0.0058f * G(ax, z, 0.0068f * r.Aletas, -0.0365f, 0.0034f, 0.0022f);
+                // Surco del labio de arriba, boca y hoyo de la barbilla.
+                d -= 0.0016f * G(ax, z, 0f, -0.0435f, 0.003f, 0.005f);
+                d += 0.0030f * G(ax, z, 0f, -0.053f, 0.027f, 0.017f);
+                d += 0.0036f * r.Labio * G(ax, z, 0.005f, -0.0515f, 0.0145f, 0.0036f);
+                d -= 0.0052f * G(ax, z + 0.05f * Mathf.Max(0f, ax - 0.014f), 0f, -0.0562f, 0.0225f, 0.0017f);
+                d += 0.0048f * r.Labio * G(ax, z, 0f, -0.0612f, 0.0145f, 0.0040f);
+                d -= 0.0030f * G(ax, z, 0.0255f, -0.0568f, 0.0045f, 0.005f);
+                d -= 0.0042f * G(ax, z, 0f, -0.0715f, 0.02f, 0.0046f);
+                d += 0.0075f * r.Barbilla * G(ax, z, 0f, -0.0885f, 0.0185f, 0.0115f);
+                d += 0.0022f * G(ax, z, 0.03f, -0.084f, 0.014f, 0.012f);
+                // Surco de la nariz a la comisura y, con los años, frente arrugada.
+                d -= (0.0013f + 0.0018f * r.Edad) * G(ax - (-0.034f - z) * 0.55f, z, 0.0215f, -0.044f, 0.0036f, 0.013f);
+                // Lo de delante, hacia delante; en la mejilla, algo hacia fuera.
                 f += d * Suave(0f, 0.03f, f);
             }
+            // La quijada sube de la barbilla a la oreja.
+            z += 0.034f * Suave(0.062f, 0f, f) * Suave(-0.045f, -0.112f, z);
             return new Vector3(x, -f, z);
         }
 
+        /// <summary>
+        /// Da forma de cuerpo a los tubos del modelo: cuello que baja a los hombros, hombro caído, pecho, cintura, riñones,
+        /// nalgas, gemelo atrás y antebrazo que se estrecha en la muñeca. Solo mira el sitio, así que ropa, correas y piel van juntas.
+        /// </summary>
+        public static Vector3 Cuerpo(Vector3 q, bool prenda)
+        {
+            if (prenda && q.y < 0f && q.z > 1.07f && q.z < 1.5f && Mathf.Abs(q.x) < 0.17f)
+            {
+                // Bolsillos, tapeta, botones y solapas eran tablas separadas del pecho: se pegan a él.
+                float hondo = q.z < 1.19f ? Mathf.Lerp(0.108f, 0.118f, (q.z - 1.05f) / 0.14f) : q.z < 1.31f ? Mathf.Lerp(0.118f, 0.136f, (q.z - 1.19f) / 0.12f) : q.z < 1.4f ? Mathf.Lerp(0.136f, 0.124f, (q.z - 1.31f) / 0.09f) : Mathf.Lerp(0.124f, 0.095f, (q.z - 1.4f) / 0.075f);
+                hondo = hondo * Mathf.Sqrt(1f - Mathf.Pow(q.x / 0.19f, 2f)) + 0.002f;
+                if (-q.y > hondo) q.y = -hondo - (-q.y - hondo) * 0.3f;
+            }
+            float ax = Mathf.Abs(q.x), lado = q.x < 0f ? -1f : 1f, tronco = 1f - Suave(0.2f, 0.27f, ax), brazo = Suave(0.2f, 0.27f, ax) * Suave(1.2f, 1.3f, q.z), z = q.z;
+            if (z > 0.98f)
+            {
+                float alto = Suave(1.40f, 1.465f, z);
+                // Cuello de la guerrera: más bajo, abierto por delante y pegado a la nuca.
+                if (prenda && ax < 0.1f && z > 1.478f)
+                {
+                    float s = Mathf.InverseLerp(1.478f, 1.55f, z);
+                    q.z = 1.478f + (z - 1.478f) * 0.72f - s * 0.009f * Mathf.Clamp01(0.5f - q.y / 0.13f);
+                    q.x *= 1f + 0.03f * s;
+                    q.y = q.y * (1f + 0.07f * s) + 0.002f * s;
+                }
+                q.z += (0.030f * Campana(ax, 0.074f, 0.05f) * (z > 1.478f && ax < 0.1f ? 0.4f : 1f) - 0.013f * Suave(0.12f, 0.2f, ax) * (1f - Suave(0.26f, 0.36f, ax))) * alto;
+                q.x += q.x * tronco * (0.035f * Campana(z, 1.34f, 0.07f) - 0.065f * Campana(z, 1.135f, 0.06f));
+                if (q.y < 0f) q.y -= tronco * (0.011f * Campana(z, 1.32f, 0.06f) * Campana(ax, 0.07f, 0.07f) - 0.008f * Campana(z, 1.13f, 0.05f));
+                else q.y += tronco * (0.012f * Campana(z, 1.37f, 0.08f) * Campana(ax, 0.08f, 0.08f) - 0.012f * Campana(z, 1.12f, 0.05f));
+                float r = 1f + brazo * (0.07f * Campana(ax, 0.29f, 0.06f) - 0.07f * Campana(ax, 0.475f, 0.04f) + 0.06f * Campana(ax, 0.56f, 0.05f) - 0.17f * Campana(ax, 0.71f, 0.05f));
+                if (ax > 0.2f) { q.y *= r; q.z = 1.435f + (q.z - 1.435f) * r; }
+                return q;
+            }
+            if (q.y > 0f) q.y += 0.015f * Campana(z, 0.9f, 0.055f) * Suave(0.01f, 0.05f, ax) + 0.012f * Campana(z, 0.385f, 0.065f);
+            float pierna = Suave(0.85f, 0.75f, z), g = 1f + pierna * (0.05f * Campana(z, 0.70f, 0.08f) - 0.05f * Campana(z, 0.47f, 0.04f) + 0.05f * Campana(z, 0.37f, 0.06f) - 0.07f * Campana(z, 0.2f, 0.06f));
+            q.x = lado * 0.095f + (q.x - lado * 0.095f) * g;
+            q.y *= g;
+            return q;
+        }
+
+        private static float Campana(float x, float c, float ancho) { x = (x - c) / ancho; return Mathf.Exp(-x * x); }
+
         /// <summary>1, dentro del pelo; 0, piel. La raya del pelo sube en las sienes y baja en patillas y nuca.</summary>
-        private static float Pelo(Vector3 q, int tipo)
+        private static float Pelo(Vector3 q) { return Mathf.InverseLerp(-0.005f, 0.005f, Raya(q)); }
+
+        /// <summary>Metros por encima de la raya del pelo.</summary>
+        private static float Raya(Vector3 q)
         {
             float f = -q.y, linea;
             if (f > 0.055f) linea = 0.071f;
             else if (f > 0.02f) linea = Mathf.Lerp(0.03f, 0.071f, Mathf.InverseLerp(0.02f, 0.055f, f));
-            else if (f > 0.006f) linea = Mathf.Lerp(-0.022f, 0.03f, Mathf.InverseLerp(0.006f, 0.02f, f));
+            else if (f > 0.006f) linea = Mathf.Lerp(-0.012f, 0.03f, Mathf.InverseLerp(0.006f, 0.02f, f));
             else if (f > -0.026f) linea = 0.028f;
             else linea = Mathf.Lerp(0.028f, -0.058f, Mathf.InverseLerp(-0.026f, -0.045f, f));
-            float cabello = Mathf.InverseLerp(-0.005f, 0.005f, q.z - linea);
-            if (tipo == 2)
-            {
-                float perilla = G(Mathf.Abs(q.x), q.z, 0f, -0.093f, 0.026f, 0.022f) * (f > 0.02f ? 1f : 0f);
-                cabello = Mathf.Max(cabello, Suave(0.35f, 0.65f, perilla));
-            }
-            return cabello;
+            return q.z - linea;
         }
 
-        private static float Pintura(Vector3 q, int tipo)
+        private static float Pintura(Vector3 q, Rasgos r)
         {
             float ax = Mathf.Abs(q.x), f = -q.y;
             // Labio de arriba con su arco en el centro; el de abajo, más lleno y más corto.
-            float fino = 1f - Mathf.Clamp01(ax / 0.0225f), sube = -0.0565f + 0.0068f * Mathf.Pow(fino, 0.55f) - 0.0016f * G(ax, 0f, 0f, 0f, 0.0035f, 1f), baja = -0.0565f - 0.0092f * Mathf.Pow(Mathf.Clamp01(1f - ax / 0.019f), 0.6f);
+            float fino = 1f - Mathf.Clamp01(ax / 0.0235f), sube = -0.0562f + 0.0066f * r.Labio * Mathf.Pow(fino, 0.55f) - 0.0014f * G(ax, 0f, 0f, 0f, 0.0035f, 1f), baja = -0.0562f - 0.0088f * r.Labio * Mathf.Pow(Mathf.Clamp01(1f - ax / 0.02f), 0.6f);
             if (f > 0.05f && q.z < sube && q.z > baja) return 0.75f;
             // La barba empieza poco a poco en la mejilla y se corta alrededor de la boca.
             float raya = -0.03f - 0.42f * Mathf.Max(0f, 0.046f - ax) * Suave(0.012f, 0.03f, ax);
             return Mathf.Lerp(1f, 0.9f, Suave(0.004f, 0.022f, f) * Suave(raya, raya - 0.018f, q.z));
         }
 
-        private static void Ojo(Pieza p, int lado, int piel)
+        /// <summary>Densidad del pelo de la cara: cejas, bigote, perilla o barba. El sombreador la reparte en hebras.</summary>
+        private static float Vello(Vector3 q, Rasgos r)
         {
-            Vector3 c = new Vector3(lado * 0.031f, -0.0645f, 0.0025f);
-            float[] anillo = { 0f, 13f, 24f, 29f, 52f, 88f };
-            float[] pinta = { 0f, 0f, 0.12f, 0.5f, 0.5f, 0.5f };
+            float ax = Mathf.Abs(q.x), f = -q.y, h = 0f;
+            // El borde del pelo se deshace en hebras sobre la piel.
+            float raiz = Suave(-0.011f, 0f, Raya(q));
+            if (f < 0.01f) return raiz;
+            // Ceja: más tupida junto a la nariz, sube y acaba en punta.
+            float t = Mathf.InverseLerp(0.0105f, 0.0525f, ax), eje = 0.0185f + 0.0062f * Mathf.Sin(t * Mathf.PI * 0.72f) - 0.0025f * t * t;
+            float medio = 0.0036f * r.Ceja * Mathf.Lerp(1f, 0.42f, t * t);
+            h = 0.95f * Mathf.Exp(-Mathf.Pow(Mathf.Abs(q.z - eje) / medio, 2.4f)) * Suave(0.0075f, 0.0135f, ax) * Suave(0.054f, 0.046f, ax);
+            // Aletas de la nariz por dentro.
+            h = Mathf.Max(h, 0.85f * G(ax, q.z, 0.0068f * r.Aletas, -0.0366f, 0.0028f, 0.0016f));
+            // Bigote: nace bajo la nariz con una raya en medio, se afina y cae hacia las comisuras.
+            float punta = Mathf.Clamp01(ax / 0.036f), centro = -0.0452f - 5.5f * ax * ax, grueso = Mathf.Lerp(0.0050f, 0.0014f, punta * punta);
+            if (r.Vello == 1 || r.Vello >= 2)
+                h = Mathf.Max(h, (r.Vello == 3 ? 0.5f : 0.72f) * Mathf.Exp(-Mathf.Pow(Mathf.Abs(q.z - centro) / grueso, 2.6f)) * Suave(0.037f, 0.03f, ax) * (1f - 0.55f * G(ax, 0f, 0f, 0f, 0.0028f, 1f)) * Suave(0.03f, 0.05f, f));
+            if (r.Vello == 2)
+                h = Mathf.Max(h, 0.85f * Mathf.Exp(-Mathf.Pow(ax / 0.02f, 4f)) * Suave(-0.0695f, -0.0745f, q.z));
+            if (r.Vello == 3)
+            {
+                float raya = -0.034f - 0.5f * Mathf.Max(0f, 0.046f - ax) * Suave(0.012f, 0.03f, ax), boca = G(ax, q.z, 0f, -0.057f, 0.024f, 0.011f);
+                h = Mathf.Max(h, 0.62f * Suave(raya, raya - 0.02f, q.z) * Suave(0.008f, 0.02f, f) * (1f - Suave(0.3f, 0.6f, boca)));
+            }
+            return Mathf.Clamp01(Mathf.Max(h, raiz));
+        }
+
+        /// <summary>
+        /// Globo con iris y pupila, y encima dos párpados: cascos algo mayores que el globo que se abren en almendra y se
+        /// pierden bajo la ceja y la mejilla. El de arriba tapa el borde del iris; sin eso la mirada era de susto.
+        /// </summary>
+        private static void Ojo(Pieza p, int lado, int piel, Rasgos r)
+        {
+            Vector3 c = new Vector3(lado * 0.0312f, -0.0648f, 0.0012f);
+            const float globo = 0.0118f;
+            float[] anillo = { 0f, 8f, 11f, 25f, 29f, 50f, 88f }, pinta = { 0f, 0f, 0.2f, 0.24f, 0.5f, 0.5f, 0.5f };
             const int n = 24;
             int[] antes = null;
             for (int j = 0; j < anillo.Length; j++)
@@ -197,17 +311,40 @@ namespace Frente.Editor
                 {
                     if (j == 0 && i > 0) { fila[i] = fila[0]; continue; }
                     float a = anillo[j] * Mathf.Deg2Rad, b = i * Mathf.PI * 2f / n;
-                    fila[i] = p.Punto(c + new Vector3(Mathf.Sin(a) * Mathf.Cos(b) * 0.0148f, -Mathf.Cos(a) * 0.0125f, Mathf.Sin(a) * Mathf.Sin(b) * 0.0125f), pinta[j]);
+                    fila[i] = p.Punto(c + new Vector3(Mathf.Sin(a) * Mathf.Cos(b), -Mathf.Cos(a), Mathf.Sin(a) * Mathf.Sin(b)) * globo, pinta[j]);
                 }
                 if (antes != null) for (int i = 0; i < n; i++) p.Cuadro(antes[i], antes[(i + 1) % n], fila[(i + 1) % n], fila[i], piel, c);
                 antes = fila;
+            }
+            const int tramos = 26, filas = 9;
+            float caido = Mathf.Lerp(15f, 11f, r.Edad);
+            for (int arriba = 0; arriba < 2; arriba++)
+            {
+                antes = null;
+                for (int j = 0; j < filas; j++)
+                {
+                    int[] fila = new int[tramos + 1];
+                    for (int i = 0; i <= tramos; i++)
+                    {
+                        float yaw = Mathf.Lerp(-78f, 78f, i / (float)tramos), t = Mathf.Clamp01(1f - Mathf.Pow(Mathf.Abs(yaw) / 58f, 2f));
+                        // La comisura de fuera queda un poco más alta que el lagrimal.
+                        float linea = 0.045f * yaw - 2f + (arriba == 1 ? caido * Mathf.Pow(t, 0.62f) : -20f * Mathf.Pow(t, 0.75f));
+                        float s = Mathf.Max(0f, (j - 1) / (float)(filas - 2)), alza = Mathf.Lerp(linea, arriba == 1 ? 82f : -78f, s * s * 0.6f + s * 0.4f);
+                        // Canto con grueso, y pliegue del párpado de arriba.
+                        float radio = j == 0 ? globo * 0.985f : globo * 1.06f + (arriba == 1 ? 0.0007f * Campana(s, 0.45f, 0.18f) : 0.0004f);
+                        float ya = (yaw * lado) * Mathf.Deg2Rad, al = alza * Mathf.Deg2Rad;
+                        fila[i] = p.Punto(c + new Vector3(Mathf.Sin(ya) * Mathf.Cos(al), -Mathf.Cos(ya) * Mathf.Cos(al), Mathf.Sin(al)) * radio, 1f, j < 2 ? (arriba == 1 ? 0.8f : 0.3f) * (t > 0f ? 1f : 0f) : 0f);
+                    }
+                    if (antes != null) for (int i = 0; i < tramos; i++) p.Cuadro(antes[i], antes[i + 1], fila[i + 1], fila[i], piel, j == 1 ? c + (arriba == 1 ? Vector3.forward : Vector3.back) * 0.012f + Vector3.up * 0.002f : c);
+                    antes = fila;
+                }
             }
         }
 
         private static void Oreja(Pieza p, int lado, int piel)
         {
             // Hoja ovalada, abierta hacia atrás, con el borde vuelto y la concha hundida.
-            Vector3 c = new Vector3(lado * 0.079f, 0.006f, -0.006f);
+            Vector3 c = new Vector3(lado * 0.0725f, 0.008f, -0.007f);
             float[] radio = { 1f, 1.05f, 0.92f, 0.72f, 0.45f, 0f }, sale = { -0.006f, 0.005f, 0.0085f, 0.005f, 0.001f, 0f };
             const int n = 18;
             int[] antes = null;
@@ -222,51 +359,11 @@ namespace Frente.Editor
                     // Lóbulo más estrecho que la parte de arriba.
                     float ancho = Mathf.Lerp(0.0115f, 0.018f, Mathf.InverseLerp(-1f, 0.6f, sz));
                     float atras = sy * ancho * radio[j];
-                    fila[i] = p.Punto(c + new Vector3(lado * (sale[j] + Mathf.Max(0f, atras) * 0.45f), atras, sz * 0.031f * radio[j]));
+                    fila[i] = p.Punto(c + new Vector3(lado * (sale[j] + Mathf.Max(0f, atras) * 0.3f), atras + sz * 0.004f, sz * 0.029f * radio[j]));
                 }
                 if (antes != null) for (int i = 0; i < n; i++) p.Cuadro(antes[i], antes[(i + 1) % n], fila[(i + 1) % n], fila[i], piel, dentro);
                 antes = fila;
             }
-        }
-
-        private static void Ceja(Pieza p, int lado, int tipo, int pelo)
-        {
-            float grosor = tipo == 1 ? 0.0052f : 0.004f;
-            List<Vector3> eje = new List<Vector3>();
-            List<float> r = new List<float>();
-            for (int i = 0; i <= 8; i++)
-            {
-                float t = i / 8f, x = Mathf.Lerp(0.0105f, 0.05f, t);
-                float z = 0.0195f + 0.0055f * Mathf.Sin(t * Mathf.PI * 0.85f) - 0.003f * t;
-                eje.Add(EnLaCara(lado * x, z, tipo, 0.0002f));
-                r.Add(grosor * Mathf.Lerp(1f, 0.35f, t * t));
-            }
-            Tubo(p, eje, r, 6, 0.5f, pelo, Vector3.up);
-        }
-
-        private static void Bigote(Pieza p, int pelo)
-        {
-            List<Vector3> eje = new List<Vector3>();
-            List<float> r = new List<float>();
-            for (int i = 0; i <= 12; i++)
-            {
-                float t = i / 6f - 1f;
-                eje.Add(EnLaCara(t * 0.028f, -0.0445f - 0.0065f * t * t, 1, 0.001f));
-                r.Add(0.0058f * Mathf.Lerp(1f, 0.3f, Mathf.Abs(t) * Mathf.Abs(t)));
-            }
-            Tubo(p, eje, r, 7, 0.7f, pelo, Vector3.up);
-        }
-
-        /// <summary>El punto de la cara con esa x y esa z, buscado sobre la superficie.</summary>
-        private static Vector3 EnLaCara(float x, float z, int tipo, float fuera)
-        {
-            float b = Mathf.Acos(Mathf.Clamp(z / 0.112f, -1f, 1f)), a = 0f, d = 0.8f;
-            for (int k = 0; k < 24; k++)
-            {
-                a += Cara(a, b, tipo).x < x ? d : -d;
-                d *= 0.7f;
-            }
-            return Cara(a, b, tipo) + new Vector3(0f, -fuera, 0f);
         }
 
         // ---- manos y botas ----------------------------------------------------------------
@@ -275,17 +372,17 @@ namespace Frente.Editor
         public static void Mano(Pieza p, int lado, int piel)
         {
             Tubo(p, new List<Vector3> { V(lado, 0.67f, 0f, 1.435f), V(lado, 0.72f, 0f, 1.435f), V(lado, 0.755f, -0.001f, 1.434f) }, new List<float> { 0.027f, 0.0265f, 0.029f }, 12, 0.78f, piel, Vector3.forward);
-            Bola(p, V(lado, 0.79f, -0.002f, 1.432f), new Vector3(0.052f, 0.0415f, 0.0185f), 14, 10, 2.7f, piel);
+            Bola(p, V(lado, 0.79f, -0.002f, 1.432f), new Vector3(0.050f, 0.0395f, 0.0158f), 16, 12, 2.5f, piel);
             for (int d = 0; d < 4; d++)
             {
-                float y = -0.0305f + d * 0.0192f, largo = d == 0 ? 0.92f : d == 1 ? 1.03f : d == 2 ? 0.97f : 0.78f;
-                float grueso = d == 3 ? 0.0082f : 0.0095f;
+                float y = -0.0292f + d * 0.0184f, largo = d == 0 ? 0.92f : d == 1 ? 1.03f : d == 2 ? 0.97f : 0.78f;
+                float grueso = d == 3 ? 0.0076f : 0.0088f;
                 List<Vector3> eje = new List<Vector3>();
                 List<float> r = new List<float>();
                 Vector3 q = new Vector3(0.822f + (d == 3 ? -0.006f : 0f), y, 1.434f);
                 float giro = 14f;
                 float[] falange = { 0.018f, 0.018f, 0.0145f, 0.0145f, 0.011f, 0.009f };
-                float[] dobla = { 8f, 34f, 8f, 36f, 10f, 12f };
+                float[] dobla = { 9f, 36f, 9f, 37f, 10f, 12f };
                 eje.Add(V(lado, q.x - 0.014f, q.y, q.z));
                 r.Add(grueso);
                 eje.Add(V(lado, q.x, q.y, q.z));
@@ -295,12 +392,12 @@ namespace Frente.Editor
                     giro += dobla[k];
                     q += new Vector3(Mathf.Cos(giro * Mathf.Deg2Rad), 0f, -Mathf.Sin(giro * Mathf.Deg2Rad)) * falange[k] * largo;
                     eje.Add(V(lado, q.x, q.y, q.z));
-                    r.Add(grueso * (k % 2 == 1 && k < 4 ? 1.02f : 0.94f) * Mathf.Lerp(1f, 0.82f, k / 5f));
+                    r.Add(grueso * (k % 2 == 1 && k < 4 ? 1.02f : 0.94f) * Mathf.Lerp(1f, 0.76f, k / 5f));
                 }
-                Tubo(p, eje, r, 9, 1f, piel, Vector3.up);
+                Tubo(p, eje, r, 10, 0.92f, piel, Vector3.up);
             }
-            Tubo(p, new List<Vector3> { V(lado, 0.763f, -0.024f, 1.428f), V(lado, 0.785f, -0.046f, 1.42f), V(lado, 0.808f, -0.058f, 1.411f), V(lado, 0.828f, -0.061f, 1.401f), V(lado, 0.843f, -0.059f, 1.392f) },
-                new List<float> { 0.0145f, 0.0135f, 0.0108f, 0.0108f, 0.0085f }, 9, 1f, piel, Vector3.forward);
+            Tubo(p, new List<Vector3> { V(lado, 0.762f, -0.022f, 1.428f), V(lado, 0.777f, -0.042f, 1.415f), V(lado, 0.787f, -0.052f, 1.396f), V(lado, 0.793f, -0.055f, 1.377f), V(lado, 0.798f, -0.053f, 1.361f) },
+                new List<float> { 0.0135f, 0.0115f, 0.0090f, 0.0094f, 0.0068f }, 9, 1f, piel, Vector3.forward);
         }
 
         private static Vector3 V(int lado, float x, float y, float z) { return new Vector3(lado * x, y, z); }
@@ -361,6 +458,23 @@ namespace Frente.Editor
         /// <summary>Tubo por un eje, con los dos extremos redondeados.</summary>
         private static void Tubo(Pieza p, List<Vector3> eje, List<float> radio, int lados, float aplastado, int sub, Vector3 arriba)
         {
+            if (eje.Count > 4)
+            {
+                // Dedos: un paso intermedio en curva por cada tramo, para que el nudillo no haga pico.
+                List<Vector3> e2 = new List<Vector3>();
+                List<float> r2 = new List<float>();
+                for (int i = 0; i < eje.Count; i++)
+                {
+                    e2.Add(eje[i]);
+                    r2.Add(radio[i]);
+                    if (i == eje.Count - 1) break;
+                    Vector3 a = eje[Mathf.Max(0, i - 1)], b = eje[i], c = eje[i + 1], d = eje[Mathf.Min(eje.Count - 1, i + 2)];
+                    e2.Add((b + c) * 0.5625f - (a + d) * 0.0625f);
+                    r2.Add((radio[i] + radio[i + 1]) * 0.5f);
+                }
+                eje = e2;
+                radio = r2;
+            }
             int[] antes = null;
             int ultimo = eje.Count - 1;
             List<KeyValuePair<Vector3, float>> pasos = new List<KeyValuePair<Vector3, float>>();

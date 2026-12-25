@@ -81,9 +81,9 @@ namespace Frente.Game
         public static readonly string[] ClassNames = { "Fusilero", "Apoyo", "Asalto", "Sanitario", "Ingeniero", "Francotirador", "Oficial", "Armas pesadas" };
 
         /// <summary>Retrato de una clase; la de armas pesadas viste como el Apoyo y usa el suyo.</summary>
-        public static string Portrait(int kind)
+        public static string Portrait(int kind, int side = 0)
         {
-            return "Heroes/" + ClassNames[kind == Frente.Core.Arsenal.Heavy ? 1 : kind];
+            return "Heroes/" + ClassNames[kind == Frente.Core.Arsenal.Heavy ? 1 : kind] + (side == 1 ? "_nacional" : "");
         }
 
         public static readonly ClassTally Classes = new ClassTally();

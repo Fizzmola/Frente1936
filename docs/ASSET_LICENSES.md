@@ -353,3 +353,9 @@ Proceden de las dos fuentes CC0 ya registradas arriba: `free-firearm-sound-libra
 - **Hojas:** dibujadas por código dentro de la silueta de las ramas de `hojas.png` (island_tree_02, shrub_02 y shrub_03, CC0).
 - **Fachadas:** criterio tomado mirando una fotografía de la Plaza Mayor publicada en [DescubreHuesca](https://descubrehuesca.com). No se copió la imagen ni se usa en el juego.
 - **Revisión:** 25-12-2026.
+
+## `soldados-caras-propias` — caras, cuerpos y retratos de clase
+
+- **Archivos:** forma por código en `game/Assets/Editor/Escultor.cs` y `MallaFina.cs`; `game/Assets/Resources/UI/Heroes/*.png`, capturados en el propio juego.
+- **Autoría:** originales del proyecto. Caras inventadas; no representan a nadie real. Sin material de terceros nuevo.
+- **Revisión:** 25-12-2026.
