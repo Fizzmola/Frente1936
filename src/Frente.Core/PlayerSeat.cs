@@ -28,6 +28,10 @@
         public int WaitingUntil;
         /// <summary>P1 · reaparición: por debajo de esta salud, el despliegue automático no entra en el soldado si hay otro.</summary>
         public const double CriticalHealth = 30.0;
+        /// <summary>Mapas v2: paso en que cayó el soldado, mientras se pasa a otro de la escuadra sin abrir el despliegue; -1 si no.</summary>
+        public int HandOverTick = -1;
+        /// <summary>Lo que se ve la caída propia antes de seguir con un compañero.</summary>
+        public const int HandOverTicks = 30;
 
         public PlayerSeat(int controllerId, int side)
         {
@@ -48,6 +52,7 @@
             if (sim.Soldiers[soldierId].Side != Side || !sim.AssignController(soldierId, ControllerId)) return false;
             SoldierId = soldierId;
             WaitingUntil = 0;
+            HandOverTick = -1;
             lastId = soldierId;
             wantsSoldier = true;
             return true;
@@ -73,9 +78,51 @@
             {
                 SoldierId = -1;
                 WaitingUntil = sim.Tick + RespawnDelay;
+                HandOverTick = sim.Modern && Mate(sim) >= 0 ? sim.Tick : -1;
+            }
+            if (SoldierId < 0 && HandOverTick >= 0 && !sim.Finished)
+            {
+                if (sim.Tick - HandOverTick < HandOverTicks) return;
+                int mate = Mate(sim);
+                HandOverTick = -1;
+                if (mate >= 0 && Take(sim, mate)) return;
             }
             if (SoldierId < 0 && wantsSoldier && !sim.Finished && sim.Tick >= WaitingUntil)
                 TakeBest(sim, -1, WaitingUntil > 0);
+        }
+
+        /// <summary>Compañero vivo de la última escuadra al que pasar: el más cercano al que cayó que no esté malherido. -1 si no queda nadie.</summary>
+        public int Mate(Simulation sim)
+        {
+            if (lastId < 0) return -1;
+            Soldier last = sim.Soldiers[lastId];
+            int best = -1;
+            double nearest = double.MaxValue;
+            foreach (Soldier s in sim.Soldiers)
+            {
+                if (s.Side != last.Side || s.SquadIndex != last.SquadIndex || !s.Alive || s.Id == lastId || s.ControllerId != Soldier.AiController) continue;
+                double d = System.Math.Sqrt((s.X - last.X) * (s.X - last.X) + (s.Y - last.Y) * (s.Y - last.Y)) + (s.Health < CriticalHealth ? 100000.0 : 0.0);
+                if (d >= nearest) continue;
+                nearest = d;
+                best = s.Id;
+            }
+            return best;
+        }
+
+        /// <summary>El miembro número 'index' de la escuadra (0 el primero), si está vivo y libre. Vale también al caer.</summary>
+        public bool TakeMember(Simulation sim, int index)
+        {
+            int from = SoldierId >= 0 ? SoldierId : lastId;
+            if (from < 0) return false;
+            Soldier me = sim.Soldiers[from];
+            foreach (Squad q in sim.Squads)
+            {
+                if (q.Side != me.Side || q.Index != me.SquadIndex) continue;
+                if (index < 0 || index >= q.Members.Length) return false;
+                Soldier s = q.Members[index];
+                return s.Alive && s.Id != SoldierId && s.ControllerId == Soldier.AiController && Take(sim, s.Id);
+            }
+            return false;
         }
 
         private bool TakeBest(Simulation sim, int current, bool preferHealth = false)

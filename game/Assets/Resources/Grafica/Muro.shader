@@ -162,6 +162,8 @@ Shader "Frente1936/Muro"
             color = lerp(color, dot(color, half3(0.34, 0.33, 0.33)) * half3(0.92, 1.12, 0.62), pie * saturate(grande * 2.4 - 1.0) * 0.6);
             half alero = saturate(1.0 - i.muro.y / (0.25 + chorro * 1.5)) * pared * _Mojado;
             color *= 1.0 - alero * 0.4;
+            // Con lluvia, piedra y revoco se oscurecen; bajo el alero siguen secos.
+            color *= 1.0 - 0.30 * _Lluvioso * (1.0 - alero);
             half hueco = m.r * (1.0 - alero * 0.35) * (1.0 - pie * 0.25);
             hueco *= lerp(1.0, saturate(0.55 + m.b * 0.75), step(0.0001, _Fondo));
             // El alfa del vértice es el cielo que ve ese punto: fondo de soportal, techo, rincón.

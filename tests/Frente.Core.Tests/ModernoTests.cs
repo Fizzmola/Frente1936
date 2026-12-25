@@ -273,5 +273,48 @@ namespace Frente.Core.Tests
             Assert.False(sim.HouseBurning(house));
             Assert.True(sim.World.PlantaDamage[house] >= damage);
         }
+
+        [Fact]
+        public void AlCaerSeSigueConOtroDeLaEscuadraSinDespliegue()
+        {
+            Simulation sim = Small();
+            PlayerSeat seat = new PlayerSeat(1, 0) { RespawnDelay = 100 };
+            Assert.True(seat.Take(sim, 1));
+            sim.Soldiers[1].Alive = false;
+            sim.Soldiers[1].RespawnTick = 1000000;
+            seat.Update(sim);
+            Assert.Equal(-1, seat.SoldierId);
+            Assert.Equal(sim.Tick, seat.HandOverTick);
+            for (int i = 0; i < PlayerSeat.HandOverTicks + 1; i++) { sim.Step(); seat.Update(sim); }
+            Assert.True(seat.SoldierId >= 0 && seat.SoldierId != 1);
+            Assert.Equal(sim.Soldiers[1].SquadIndex, sim.Soldiers[seat.SoldierId].SquadIndex);
+            Assert.Equal(-1, seat.HandOverTick);
+        }
+
+        [Fact]
+        public void SinV2AlCaerSeEsperaComoSiempre()
+        {
+            Simulation sim = Small("");
+            PlayerSeat seat = new PlayerSeat(1, 0) { RespawnDelay = 100 };
+            Assert.True(seat.Take(sim, 1));
+            sim.Soldiers[1].Alive = false;
+            sim.Soldiers[1].RespawnTick = 1000000;
+            for (int i = 0; i < 60; i++) { seat.Update(sim); sim.Step(); }
+            Assert.Equal(-1, seat.HandOverTick);
+            Assert.Equal(-1, seat.SoldierId);
+        }
+
+        [Fact]
+        public void SeEligeCompaneroPorSuPuestoYCualquieraManda()
+        {
+            Simulation sim = Small();
+            PlayerSeat seat = new PlayerSeat(1, 0);
+            Assert.True(seat.Take(sim, 2));
+            Assert.True(seat.TakeMember(sim, 4));
+            Assert.Equal(4, sim.Soldiers[seat.SoldierId].Member);
+            Assert.False(seat.TakeMember(sim, 20));
+            Assert.Equal("", sim.OrderSquad(1, seat.SoldierId, Simulation.OrderFollow, -1));
+            foreach (Squad q in sim.Squads) if (q.Side == 0) Assert.Equal(seat.SoldierId, q.LeaderId);
+        }
     }
 }

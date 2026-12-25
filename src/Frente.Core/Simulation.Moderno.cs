@@ -180,7 +180,6 @@ namespace Frente.Core
         {
             Soldier s = Soldiers[soldierId];
             if (controllerId == Soldier.AiController || s.ControllerId != controllerId || !s.Alive) return "no controlas a ese soldado";
-            if (s.Role != Role.Leader && s.Kind != Arsenal.Engineer) return "solo el jefe o el ingeniero";
             string problem = RallyProblem(s);
             if (problem == "") MarkRally(s);
             return problem;

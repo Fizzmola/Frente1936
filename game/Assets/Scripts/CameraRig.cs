@@ -138,6 +138,12 @@ namespace Frente.Game
             Soldier me = session.Sim.Soldiers[e.A];
             Weapon gun = me.Weapon;
             float steady = me.Prone ? 0.5f : me.Crouched ? 0.8f : 1f;
+            if (session.Sim.Modern)
+            {
+                // Con el arma apoyada se va la mitad; con el pulso perdido, más. Y cada tiro golpea el hombro.
+                steady *= session.Sim.Rested(me) ? 0.6f : 1.1f + 0.35f * (float)me.Suppression;
+                shake = Mathf.Max(shake, Mathf.Clamp((float)gun.KickUp * 0.035f, 0.03f, 0.2f));
+            }
             // F03-036: cada arma con su patada. El cerrojo sube mucho y vuelve; la ráfaga sube poco y se acumula.
             float kick = (float)gun.KickUp * steady;
             recoil += kick;
@@ -418,6 +424,8 @@ namespace Frente.Game
             cam.transform.rotation = cam.transform.rotation * Quaternion.Euler(Mathf.Sin(t) * amount, Mathf.Sin(t * 1.3f + 1f) * amount, Mathf.Sin(t * 0.9f + 2f) * amount * 0.6f);
         }
 
+        private float tilt;
+
         /// <summary>Primera o tercera persona sobre un soldado. Devuelve el que hay que ocultar.</summary>
         private int Follow(int subject)
         {
@@ -430,9 +438,10 @@ namespace Frente.Game
             Quaternion aim = own
                 ? Quaternion.Euler(Pitch, Yaw, 0f)
                 : Quaternion.LookRotation(new Vector3((float)s.LookX, -0.08f, -(float)s.LookY));
-            float eyes = s.Prone ? 0.42f : s.Crouched ? 1.08f : 1.62f;
+            bool slides = session.Sim.Sliding(s);
+            float eyes = slides ? 0.72f : s.Prone ? 0.42f : s.Crouched ? 1.08f : 1.62f;
             // Agacharse y tumbarse bajan la vista con suavidad, sea cual sea la tasa de fotogramas.
-            eyeHeight = Mathf.Lerp(eyeHeight, eyes, 1f - Mathf.Exp(-8f * Time.deltaTime));
+            eyeHeight = Mathf.Lerp(eyeHeight, eyes, 1f - Mathf.Exp((slides ? -13f : -8f) * Time.deltaTime));
             // Balanceo leve al andar, mayor al correr, casi nulo al apuntar y ninguno tumbado.
             // Sin aliento, un jadeo lento y pequeño.
             bob += (float)s.Speed * Time.deltaTime * 2.2f;
@@ -443,6 +452,14 @@ namespace Frente.Game
             swaySmooth = Mathf.Lerp(swaySmooth, swayWanted, 1f - Mathf.Exp(-6f * Time.deltaTime));
             float pant = s.Winded ? Mathf.Sin(Time.time * 9f) * 0.008f : 0f;
             float lift = Mode == ViewMode.FirstPerson ? Mathf.Abs(Mathf.Sin(bob)) * swaySmooth * Prefs.HeadBob + pant : 0f;
+            if (session.Sim.Modern)
+            {
+                // Al deslizarse el cuerpo se ladea; bajo el fuego, el pulso tiembla; apoyado, no.
+                tilt = Mathf.Lerp(tilt, slides ? 5f : 0f, 1f - Mathf.Exp(-10f * Time.deltaTime));
+                float nerves = own && !session.Sim.Rested(s) ? Mathf.Clamp01((float)s.Suppression - 0.15f) * 0.55f * Prefs.CameraShake : 0f;
+                float beat = Time.time * 9f;
+                aim *= Quaternion.Euler((Mathf.PerlinNoise(beat, 0f) - 0.5f) * nerves, (Mathf.PerlinNoise(0f, beat) - 0.5f) * nerves, tilt);
+            }
             Vector3 head = session.PositionOf(subject) + Vector3.up * (eyeHeight + lift);
             Vector3 target = head;
             int hide = -1;

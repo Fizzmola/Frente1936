@@ -435,6 +435,8 @@ namespace Frente.Game
             else if (v.Model == VehicleModel.Motorcycle) Moto(t, b);
             else if (v.Model == VehicleModel.Tank) Tanque(t, b);
             else if (v.Model == VehicleModel.Plane) Avion(t, b);
+            else if (v.Model == VehicleModel.ArmouredCar) Blindado(t, b);
+            else if (v.Model == VehicleModel.AntiTank) CanonAntitanque(t);
             else if (v.Model.Fixed) CanonDePosicion(t);
             else Bici(t, b);
             // Muy lejos no se ve: que no se dibuje.

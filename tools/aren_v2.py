@@ -14,8 +14,8 @@ MAPAS = {
 }
 # Contenido propio de los v2: un coche blindado por bando (sitio de tools/medir/cochera) y cañones antitanque junto a banderas,
 # en llano y con la calle o el campo por delante. Los cañones son de quien tenga la bandera.
-GRANDE = ["canon 3437 1738 270 Colegio antitanque", "canon 3744 1843 45 Entrada antitanque", "canon 4047 1941 75 Báscula antitanque"]
-PEQUENO = ["canon 337 388 270 Colegio antitanque", "canon 760 485 15 Cementerio antitanque", "canon 894 594 30 Ribagorza antitanque"]
+GRANDE = ["canon 3434.6 1738 270 Colegio antitanque", "canon 3744 1843 45 Entrada antitanque", "canon 4047 1941 75 Báscula antitanque"]
+PEQUENO = ["canon 334.6 388 270 Colegio antitanque", "canon 760 485 15 Cementerio antitanque", "canon 894 594 30 Ribagorza antitanque"]
 PIEZAS = {
     "aren_grande": ["vehicle blindado 3112 1468 320 0", "vehicle blindado 4260 2200 231 1"] + GRANDE,
     "aren_grande_ofensiva": ["vehicle blindado 4003 1952 25 0", "vehicle blindado 4209 2126 284 1"] + GRANDE,

@@ -158,6 +158,7 @@ namespace Frente.Game
             }
 
             HumoDeVehiculos(eye, dt);
+            AnimaModerno(eye, dt);
             particles.Avanzar(dt);
             particles.Componer(eye, cam.transform.right, cam.transform.up, cam.transform.forward);
             smokeShown = Upload(smokeMesh, particles.Humo, smokeShown);

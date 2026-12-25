@@ -34,7 +34,7 @@ namespace Frente.Game
             Directory.CreateDirectory(dir);
             yield return new WaitForSecondsRealtime(4f);
             GameSession session = FindFirstObjectByType<GameSession>();
-            string file = Path.Combine(Application.streamingAssetsPath, "Scenarios", "aren_grande.scenario");
+            string file = Path.Combine(Application.streamingAssetsPath, "Scenarios", "aren_grande_v2.scenario");
             ScenarioResult read = Scenario.Read(File.ReadAllText(file), name => File.ReadAllText(Path.Combine(Path.GetDirectoryName(file), name)));
             session.StartBattle(read.Scenario, 0);
             yield return new WaitForSecondsRealtime(3f);
@@ -46,8 +46,11 @@ namespace Frente.Game
             cam.farClipPlane = 1500f;
             if (Array.IndexOf(args, "-heroes") < 0) Acabado.Poner(cam);
             var hechos = new HashSet<VehicleModel>();
+            // -solo clave,clave: solo esos vehículos.
+            int filtro = Array.IndexOf(args, "-solo");
             foreach (Vehicle v in session.Sim.World.Vehicles)
             {
+                if (filtro >= 0 && filtro + 1 < args.Length && Array.IndexOf(args[filtro + 1].Split(','), v.Model.Key) < 0) continue;
                 if (!hechos.Add(v.Model) || Array.IndexOf(args, "-soldados") >= 0) continue;
                 Vector3 en = session.ToWorld(v.X, v.Y), f = new Vector3((float)v.ForwardX, 0f, -(float)v.ForwardY), l = new Vector3(f.z, 0f, -f.x);
                 float r = v.Model.Flies ? 8f : v.Model.Small ? 2.1f : 5f;

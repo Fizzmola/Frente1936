@@ -12,6 +12,8 @@ namespace Frente.Game
 
         /// <summary>0, el acabado común; 1, el de cine de Arén: más contraste, menos color, sombra fría, luz cálida y más nitidez.</summary>
         public static float Cine;
+        /// <summary>Mapas v2: negros más hondos, halo en las luces, color según la luz y grano de película.</summary>
+        public static float V2;
 
         public static void Poner(Camera camera)
         {
@@ -54,6 +56,7 @@ namespace Frente.Game
             }
             material.SetFloat("_ConContacto", contact ? 1f : 0f);
             material.SetFloat("_Cine", Cine);
+            material.SetFloat("_V2", V2);
 
             const int steps = 4;
             RenderTexture glow = RenderTexture.GetTemporary(w / 2, h / 2, 0, RenderTextureFormat.DefaultHDR);

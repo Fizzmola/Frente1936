@@ -215,6 +215,23 @@ namespace Frente.Game
                 Look.Disc(x, y, size / 2f + 1.6f, squad ? Look.Paper : Look.Ink);
                 Look.Disc(x, y, size / 2f + 0.4f, self ? Look.Gold : Look.Side[s.Side]);
             }
+            // Puntos de reunión propios: tienda ámbar el de tu escuadra, del color del bando los demás; a medio montar, apagada.
+            foreach (Rally r in sim.Rallies)
+            {
+                if (!spectator && r.Side != v.Side) continue;
+                float x = v.X(r.X), y = v.Y(r.Y), size = v.Large ? 10f : 7f;
+                if (v.Outside(x, y, 6f)) continue;
+                Color c = subject != null && r.Squad == subject.SquadIndex ? Look.Gold : Look.Side[r.Side];
+                c.a = r.Built ? 1f : 0.45f;
+                Look.Arrow(x, y, size + 2f, 0f, Look.Ink);
+                Look.Arrow(x, y, size, 0f, c);
+            }
+            foreach (HouseFire f in sim.HouseFires)
+            {
+                Planta p = world.Plantas[f.House];
+                float x = v.X((p.X0 + p.X1) / 2.0), y = v.Y((p.Y0 + p.Y1) / 2.0);
+                if (!v.Outside(x, y, 6f)) Look.Disc(x, y, v.Large ? 6f : 4.5f, new Color(1f, 0.42f, 0.10f, 0.85f));
+            }
             // Vehículos: cuadrado, más pequeño cuanto menor es. Camiones: cuadrado grande del color del bando con borde oscuro.
             foreach (Vehicle truck in world.Vehicles)
             {
@@ -232,7 +249,7 @@ namespace Frente.Game
                 float size = (v.Large ? 12f : 8f) * (truck.Model.Armed ? 1.25f : truck.Model == VehicleModel.Truck ? 1f : truck.Model == VehicleModel.Car ? 0.8f : 0.5f);
                 Dot(v.X(truck.X), v.Y(truck.Y), size + 2f, Look.Ink);
                 Dot(v.X(truck.X), v.Y(truck.Y), size, Look.Side[truck.Side]);
-                if (truck.Model.Armed) Look.Text(new Rect(v.X(truck.X) - 12f, v.Y(truck.Y) - 9f, 24f, 18f), truck.Model.Flies ? "A" : "T", CenterTiny(), Color.white);
+                if (truck.Model.Armed) Look.Text(new Rect(v.X(truck.X) - 12f, v.Y(truck.Y) - 9f, 24f, 18f), truck.Model.Flies ? "A" : truck.Model.Turret ? "B" : "T", CenterTiny(), Color.white);
             }
             if (spectator || subject == null) return;
             // Del adversario, solo lo que tu soldado ha visto u oído, y cada vez con menos certeza.
@@ -366,7 +383,7 @@ namespace Frente.Game
             float x = panel.x + 16f;
             float w = panel.width - 32f;
             float y = panel.y + 12f;
-            bool leader = me != null && me.Alive && me.Role == Role.Leader;
+            bool leader = me != null && me.Alive && (me.Role == Role.Leader || sim.Modern);
             Squad squad = me != null ? SquadOf(me) : null;
             if (squad != null)
             {

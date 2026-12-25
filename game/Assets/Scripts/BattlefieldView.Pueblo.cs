@@ -435,6 +435,7 @@ namespace Frente.Game
             bool aren = CargaAren();
             LuzPueblo();
             TonoAren(aren);
+            PonClima();
             obra = new Obra((float)world.Height, PuebloChunk) { Tiles = aren ? ArenTiles : PuebloTiles };
             obra.Suelo = (x, y) => Cota(world, x, y);
             PreparaVista(world);

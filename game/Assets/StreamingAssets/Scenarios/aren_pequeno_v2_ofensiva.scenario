@@ -83,6 +83,6 @@ force 1 32 240
 # Piezas de los v2.
 vehicle blindado 974 689 210 0
 vehicle blindado 1092 793 241 1
-canon 337 388 270 Colegio antitanque
+canon 334.6 388 270 Colegio antitanque
 canon 617 426 15 Granjas antitanque
 canon 894 594 30 Ribagorza antitanque

@@ -8,7 +8,7 @@ namespace Frente.Game
     /// Disparos en 3D, pasos, impactos y viento de fondo. Todo estampido corresponde a algo que pasa en la batalla: en el menú y en el
     /// despliegue solo hay viento y pájaros.
     /// </summary>
-    public sealed class BattleAudio : MonoBehaviour
+    public sealed partial class BattleAudio : MonoBehaviour
     {
         private const int Voices = 32;
 
@@ -292,6 +292,15 @@ namespace Frente.Game
                 {
                     Vector3 at = session.ToWorld(f.X, f.Y);
                     float d = Vector3.Distance(at, ear);
+                    if (d >= best) continue;
+                    best = d;
+                    fireVoice.transform.position = at;
+                }
+                foreach (HouseFire f in session.Sim.HouseFires)
+                {
+                    Planta p = session.Sim.World.Plantas[f.House];
+                    Vector3 at = session.ToWorld((p.X0 + p.X1) / 2.0, (p.Y0 + p.Y1) / 2.0) + Vector3.up * 3f;
+                    float d = Vector3.Distance(at, ear) * 0.6f;
                     if (d >= best) continue;
                     best = d;
                     fireVoice.transform.position = at;
@@ -623,7 +632,7 @@ namespace Frente.Game
                 else At(door, truck, 0.7f * scale, Bus.Vehicles, 1);
                 return;
             }
-            if (OnVehicle(e, me)) return;
+            if (OnModern(e, me) || OnVehicle(e, me)) return;
             Soldier who = session.Sim.Soldiers[e.A];
             if (e.Type == GameEvent.FlameShot)
             {
@@ -777,6 +786,7 @@ namespace Frente.Game
                 {
                     Vector3 end = session.ToWorld(e.X, e.Y);
                     if (Vector3.Distance(end, session.PositionOf(me)) < 4f) Own(snap, 0.5f);
+                    else if (session.Sim.Modern) Whizz(at, end, session.PositionOf(me) + Vector3.up * 1.4f);
                 }
             }
             else if (e.Type == GameEvent.Reload)
@@ -931,7 +941,7 @@ namespace Frente.Game
                 a.transform.position = at + Vector3.up;
                 float speed = Mathf.Clamp01((float)(System.Math.Abs(v.Speed) / v.Model.MaxSpeed));
                 // El coche suena más fino que el camión, y la moto, petardeando.
-                float tono = v.Model.Tracked ? 0.62f : v.Model.Flies ? 1.15f : v.Model == VehicleModel.Truck ? 1f : v.Model == VehicleModel.Car ? 1.3f : 1.75f;
+                float tono = v.Model.Tracked ? 0.62f : v.Model.Turret ? 0.82f : v.Model.Flies ? 1.15f : v.Model == VehicleModel.Truck ? 1f : v.Model == VehicleModel.Car ? 1.3f : 1.75f;
                 // El avión suena por el gas que lleva, no solo por lo que corre.
                 if (v.Model.Flies) speed = Mathf.Clamp01(Mathf.Max(speed, 0.25f + 0.75f * (float)v.Throttle));
                 a.pitch = Mathf.Lerp(0.8f, 2.1f, speed) * tono;
@@ -985,6 +995,7 @@ namespace Frente.Game
             }
             UpdateEngines();
             UpdateFireSound();
+            UpdateRain();
             UpdateWater();
             NearSteps();
             NearWork();

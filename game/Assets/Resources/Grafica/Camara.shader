@@ -7,7 +7,16 @@ Shader "Frente1936/Camara"
     sampler2D _MainTex, _Resplandor, _Contacto, _Exposicion;
     sampler2D_float _CameraDepthTexture;
     float4 _MainTex_TexelSize, _Lente, _CameraDepthTexture_TexelSize;
-    float _ConContacto, _Cine;
+    float _ConContacto, _Cine, _V2, _ExposicionTope, _LluviaVista;
+    // Una capa de rayas de lluvia: columnas estrechas, cada una con su paso y su altura.
+    half rayas(float2 uv, float ancho, float corre, float semilla)
+    {
+        uv.x = uv.x * ancho + uv.y * ancho * 0.045;
+        float col = floor(uv.x), azar = frac(sin(col * 12.9898 + semilla) * 43758.5453);
+        float y = frac(uv.y * (0.7 + azar * 0.5) + _Time.y * corre * (0.85 + 0.3 * azar) + azar * 17.0);
+        half en = 1 - abs(frac(uv.x) - 0.5) * 2;
+        return smoothstep(0.55, 1, en) * smoothstep(0.90, 0.96, y) * smoothstep(1, 0.97, y) * step(0.45, azar);
+    }
     float4 _Sol, _SolColor;
     struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float2 uv2 : TEXCOORD1; };
     v2f vert(appdata_img v)
@@ -155,6 +164,25 @@ Shader "Frente1936/Camara"
                 c = lerp(c, c * c * (3.0 - 2.0 * c), 0.16 * _Cine);
                 c *= lerp(half3(0.95, 1.0, 1.07), half3(1.015, 1.0, 0.975), smoothstep(0.05, 0.6, g));
                 half2 q = i.uv - 0.5;                c *= 1 - dot(q, q) * (0.32 + 0.06 * _Cine);
+                if (_LluviaVista > 0.0)
+                {
+                    float2 r = i.uv * float2(_ScreenParams.x / _ScreenParams.y, 1);
+                    half agua = rayas(r, 95, 1.9, 1.7) * 0.8 + rayas(r * 1.0 + 0.31, 170, 1.5, 8.3) * 0.5 + rayas(r + 0.73, 260, 1.2, 4.1) * 0.35;
+                    c = lerp(c, half3(0.74, 0.79, 0.85), agua * 0.26 * _LluviaVista);
+                }
+                if (_V2 > 0.0)
+                {
+                    // Reparto de película: sombras densas y frías, medios con cuerpo y luces que no se queman; el verde, menos vivo.
+                    half l = dot(c, half3(0.3, 0.59, 0.11));
+                    half verde = saturate((c.g - max(c.r, c.b)) * 4.0);
+                    half3 d = lerp(c, half3(l, l, l), 0.17 + 0.20 * verde);
+                    d = lerp(d, d * d * (3.0 - 2.0 * d), 0.14);
+                    d += (half3(0.94, 1.0, 1.10) - 1.0) * (1.0 - smoothstep(0.0, 0.35, l)) * 0.22;
+                    d *= lerp(half3(1, 1, 1), half3(1.025, 1.0, 0.955), smoothstep(0.35, 0.9, l));
+                    c = lerp(c, d, _V2);
+                    half grano = frac(sin(dot(i.pos.xy + frac(_Time.y * 7.0) * 61.0, half2(12.9898, 78.233))) * 43758.5) - 0.5;
+                    c += grano * 0.022 * (1.0 - l) * _V2;
+                }
                 // Grano mínimo: evita bandas en el cielo.
                 c += (frac(sin(dot(i.pos.xy, half2(12.9898, 78.233))) * 43758.5) - 0.5) / 255;
                 return half4(c, 1);
@@ -206,7 +234,7 @@ Shader "Frente1936/Camara"
                         peso += k;
                     }
                 float media = exp2(suma / peso);
-                return float4(clamp(pow(0.2 / media, 0.55), 0.78, 1.9), 0, 0, _Rapidez);
+                return float4(clamp(pow(0.2 / media, 0.55), min(0.78, _ExposicionTope), max(_ExposicionTope, 0.8)), 0, 0, _Rapidez);
             }
             ENDCG
         }

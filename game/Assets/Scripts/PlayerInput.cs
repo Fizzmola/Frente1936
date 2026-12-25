@@ -22,6 +22,11 @@ namespace Frente.Game
         private bool switchLatched;
         private bool jumpLatched;
         private bool placeLatched;
+        // Mapas v2: agacharse a la carrera es tirarse al suelo deslizando.
+        private bool slideLatched;
+        /// <summary>N mantenida: elegir soldado de la escuadra con un número. Si se usa, soltarla ya no pasa al siguiente.</summary>
+        public bool Choosing { get; private set; }
+        private bool chosen;
         // Q: pulsar marca (orden al sector que se mira); mantener abre el mapa de órdenes.
         private float markSince = -1f;
         private bool wasControlling;
@@ -283,7 +288,8 @@ namespace Frente.Game
                 if (gunner == null || !gunner.Alive || !Simulation.CarriesHeavy(gunner) || !session.Sim.GunReady(gunner)) OpenFireMap(false);
                 else if (Keys.Down(Act.Mount)) mountLatched = true;
             }
-            if (Busy) return;
+            if (Busy) { Choosing = false; return; }
+            if (session.Sim.Modern && session.Seat != null) Choose();
             bool captured = Cursor.lockState == CursorLockMode.Locked;
             Soldier me = Controlling() ? session.Sim.Soldiers[session.Seat.SoldierId] : null;
             bool riding = me != null && me.Riding >= 0;
@@ -300,7 +306,7 @@ namespace Frente.Game
             if (Keys.Down(Act.Reload)) reloadLatched = true;
             if (Keys.Down(Act.Grenade)) throwLatched = true;
             if (Keys.Down(Act.Use)) useLatched = true;
-            if (me != null) Slots(me, captured);
+            if (me != null && !Choosing) Slots(me, captured);
             if (me != null && !riding) Heavy(me, captured);
             if (me != null && Simulation.Planted(me))
             {
@@ -311,7 +317,12 @@ namespace Frente.Game
             if (!riding)
             {
                 // C alterna; Ctrl izq. agacha mientras se mantiene (se suma en SubmitIntent).
-                if (Keys.Down(Act.Crouch))
+                if (session.Sim.Modern && me != null && me.Running && !prone && (Keys.Down(Act.Crouch) || Keys.Down(Act.CrouchHold)))
+                {
+                    slideLatched = true;
+                    crouched = Keys.Down(Act.Crouch);
+                }
+                else if (Keys.Down(Act.Crouch))
                 {
                     crouched = prone || !crouched;
                     prone = false;
@@ -349,7 +360,34 @@ namespace Frente.Game
                 else session.Say("Esta arma solo dispara tiro a tiro");
             }
             if (Controlling()) GiveOrders();
-            if (Controlling() && Keys.Down(Act.NextSoldier)) session.Seat.Next(session.Sim);
+            if (Controlling() && Keys.Down(Act.Rally)) BuildRally();
+            if (Controlling() && !session.Sim.Modern && Keys.Down(Act.NextSoldier)) session.Seat.Next(session.Sim);
+        }
+
+        /// <summary>Pulsar N pasa al siguiente; mantenerla y pulsar un número, al de ese puesto en la escuadra. Vale recién caído.</summary>
+        private void Choose()
+        {
+            bool canChoose = Controlling() || session.Seat.HandOverTick >= 0;
+            if (Keys.Down(Act.NextSoldier)) { Choosing = canChoose; chosen = false; }
+            if (!Choosing) return;
+            for (int i = 0; i < 9; i++)
+            {
+                if (!Input.GetKeyDown(KeyCode.Alpha1 + i)) continue;
+                chosen = true;
+                if (!session.Seat.TakeMember(session.Sim, i)) session.Say("Ese puesto no está libre");
+            }
+            if (Keys.Held(Act.NextSoldier)) return;
+            Choosing = false;
+            if (chosen) return;
+            int mate = session.Seat.SoldierId < 0 ? session.Seat.Mate(session.Sim) : -1;
+            if (mate >= 0) session.Seat.Take(session.Sim, mate);
+            else if (Controlling()) session.Seat.Next(session.Sim);
+        }
+
+        private void BuildRally()
+        {
+            string problem = session.Sim.OrderRally(GameSession.PlayerId, session.Seat.SoldierId);
+            session.Say(problem == "" ? "Escuadra, montad aquí el punto de reunión" : "No puede ser: " + problem);
         }
 
         /// <summary>
@@ -404,7 +442,7 @@ namespace Frente.Game
             if (down && !Busy) markSince = Time.unscaledTime;
             if (markSince < 0f) return;
             Soldier me = session.Sim.Soldiers[session.Seat.SoldierId];
-            bool leader = me.Role == Role.Leader;
+            bool leader = me.Role == Role.Leader || session.Sim.Modern;
             if (held && Time.unscaledTime - markSince > 0.35f)
             {
                 markSince = -1f;
@@ -563,6 +601,8 @@ namespace Frente.Game
             jumpLatched = false;
             bool placeNow = placeLatched;
             placeLatched = false;
+            bool slideNow = slideLatched;
+            slideLatched = false;
             bool mountNow = mountLatched;
             mountLatched = false;
             if (!Controlling())
@@ -614,13 +654,16 @@ namespace Frente.Game
             intent.Aim = rig.Aiming && !Busy;
             intent.Run = Keys.Held(Act.Run) && !intent.Aim && !rig.BinocularsActive;
             // Sin aliento, o de lado y de espaldas, la tecla de correr no hace nada: tampoco levanta.
-            if (intent.Run && !mine.Winded && move.sqrMagnitude > 0.1f && Simulation.RunsForward(mine, intent.MoveX, intent.MoveY))
+            if (session.Sim.Sliding(mine)) { }
+            else if (intent.Run && !slideNow && !mine.Winded && move.sqrMagnitude > 0.1f && Simulation.RunsForward(mine, intent.MoveX, intent.MoveY))
             {
                 // Echar a correr levanta al soldado.
                 crouched = false;
                 prone = false;
             }
             intent.Crouch = crouched || (!riding && !prone && Keys.Held(Act.CrouchHold));
+            intent.Slide = slideNow && !Busy && !riding;
+            intent.Drag = session.Sim.Modern && !Busy && !riding && Keys.Held(Act.Drag);
             intent.Jump = jumpNow && !Busy && !riding;
             intent.Prone = prone;
             intent.Reload = reload;
@@ -635,6 +678,12 @@ namespace Frente.Game
             intent.Bandage = legacy || (using_ && Gadget == 1);
             // El Sanitario reanima con la jeringuilla (ranura 4) junto al caído, sin moverse.
             intent.Revive = using_ && Gadget == 2 && mine.IsMedic;
+            if (session.Sim.Modern && !riding && !Busy && session.Sim.RevivalPatient(mine) != null)
+            {
+                // Mapas v2: junto a un compañero caído, la tecla de usar mantenida lo levanta, sea cual sea la clase.
+                intent.Revive |= Keys.Held(Act.Use);
+                useNow = false;
+            }
             // F03-021: la tecla antigua de vendar también rehace; con las ranuras, la herramienta es la 4.
             intent.Rebuild = legacy || (using_ && Gadget == 2 && !mine.IsMedic);
             // Revisión 5: el Apoyo deja su caja de munición con la ranura 4 y un clic.

@@ -169,6 +169,15 @@ Shader "Frente1936/Terreno"
                 aspereza = lerp(aspereza, 0.5, mojada);
             }
             color *= (0.5 + i.color.a * 0.85) * (0.8 + medio * 0.28 + chico * 0.14) * (0.8 + 0.4 * tex2D(_Ruido, p.yx / 310.0).g);
+            if (_Lluvioso > 0.0)
+            {
+                // Tierra empapada, más oscura; en lo llano, charcos donde el ruido hace hondonada.
+                half charco = smoothstep(0.50, 0.66, medio * 0.6 + grande * 0.5) * saturate(cara.y * 8.0 - 7.0) * saturate(1.4 - lejos / 120.0);
+                color *= 0.66 - 0.22 * charco;
+                n = normalize(lerp(n, half3(0.0, 0.0, 1.0), 0.85 * charco));
+                mojada = max(mojada, 0.25 + 0.75 * charco);
+                aspereza = lerp(aspereza * 0.8, 0.14, charco);
+            }
             half gris = dot(color, half3(0.3, 0.59, 0.11));
             half3 sobrio = lerp(color, half3(gris, gris, gris) * half3(1.04, 1.0, 0.9), 0.03) * lerp(half3(1.04, 1.0, 0.94), half3(0.88, 0.9, 0.9), grande);
             color = lerp(color, sobrio, _Aren);
@@ -181,7 +190,7 @@ Shader "Frente1936/Terreno"
             if (mojada > 0.01)
             {
                 half3 mira = normalize(_WorldSpaceCameraPos - i.worldPos);
-                o.Emission += aLineal(unity_AmbientSky.rgb) * 1.6 * (0.03 + 0.6 * pow(1.0 - saturate(dot(mira, vuelta)), 5.0)) * mojada;
+                o.Emission += aLineal(unity_AmbientSky.rgb) * 1.6 * (0.03 + (0.6 - 0.32 * _Lluvioso) * pow(1.0 - saturate(dot(mira, vuelta)), 5.0)) * mojada;
             }
             o.Alpha = i.sombraNube;
         }

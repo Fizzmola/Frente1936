@@ -403,8 +403,10 @@ namespace Frente.Core
         {
             Soldier s = Soldiers[soldierId];
             if (controllerId == Soldier.AiController || s.ControllerId != controllerId || !s.Alive) return "no controlas a ese soldado";
-            if (s.Role != Role.Leader) return "solo el jefe puede dar órdenes";
+            if (s.Role != Role.Leader && !Modern) return "solo el jefe puede dar órdenes";
             Squad q = Squads[ViewIndex(s)];
+            // En los mapas v2 manda quien juega, sea cual sea su clase: la escuadra le sigue a él.
+            if (Modern) q.LeaderId = s.Id;
             if (q.AliveCount < 2) return "no queda nadie más en la escuadra";
             if (order == OrderFollow)
             {

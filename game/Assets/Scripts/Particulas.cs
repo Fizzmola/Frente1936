@@ -277,6 +277,59 @@ namespace Frente.Game
                 Add(new P { At = at, Speed = back * R(3f, 7f) + Ball() * 2.5f, Life = R(0.1f, 0.25f), Size0 = 0.035f, Size1 = 0.02f, Rise = -9f, Drag = 1f, Alpha = 0.9f, Stretch = 0.02f, Cell = Chispa, Tone = 1f, Color = Color.white });
         }
 
+        public const int EnTierra = 0, EnPiedra = 1, EnMuro = 2, EnMadera = 3, EnChapa = 4;
+
+        /// <summary>Impacto según de qué sea lo que toca la bala: terrones, esquirlas de piedra, astillas o chispas. Mojado no hay polvo, salpica.</summary>
+        public void Impacto(Vector3 at, Vector3 back, int materia, bool mojado)
+        {
+            if (count > Tope * 3 / 4) return;
+            if (materia == EnMuro) Impacto(at, back, true);
+            else if (materia == EnTierra)
+            {
+                Impacto(at, back, false);
+                for (int i = 0; i < 4; i++)
+                    Smoke(at, Vector3.up * R(2f, 5f) + back * R(0.2f, 1.2f) + Ball() * 0.7f, R(0.4f, 0.8f), 0.09f, 0.05f, -9.8f, 0.2f, 1f, Dirt);
+            }
+            else if (materia == EnChapa)
+            {
+                Chispas(at + Vector3.up * 0.8f);
+                Smoke(at + Vector3.up * 0.8f, back * 0.6f, 0.5f, 0.08f, 0.35f, 0.3f, 1.5f, 0.35f, Soot);
+                return;
+            }
+            else if (materia == EnMadera)
+            {
+                Color astilla = new Color(0.72f, 0.55f, 0.36f);
+                for (int i = 0; i < 8; i++)
+                    Smoke(at + Vector3.up, back * R(1.5f, 4f) + Vector3.up * R(0f, 2.5f) + Ball() * 1.2f, R(0.4f, 0.8f), 0.06f, 0.03f, -9.8f, 0.3f, 1f, astilla);
+                Smoke(at + Vector3.up, back * 0.8f, 0.7f, 0.08f, 0.4f, -0.2f, 2f, 0.35f, astilla);
+            }
+            else
+            {
+                // Empedrado: poco polvo, rebote bajo y chispas.
+                for (int i = 0; i < 3; i++) Smoke(at, Vector3.up * R(0.5f, 1.6f) + back * 0.6f + Ball() * 0.4f, R(0.4f, 0.9f), 0.08f, R(0.3f, 0.6f), -0.4f, 2.2f, 0.42f, Pale);
+                for (int i = 0; i < 4; i++)
+                    Add(new P { At = at, Speed = Vector3.up * R(1.5f, 5f) - back * R(1f, 6f) + Ball() * 2f, Life = R(0.1f, 0.3f), Size0 = 0.03f, Size1 = 0.015f, Rise = -9f, Drag = 1f, Alpha = 0.9f, Stretch = 0.02f, Cell = Chispa, Tone = 1f, Color = Color.white });
+            }
+            if (!mojado) return;
+            for (int i = 0; i < 4; i++) Smoke(at, Vector3.up * R(1.5f, 3.2f) + Ball() * 0.8f, R(0.25f, 0.45f), 0.05f, 0.10f, -9.8f, 0.3f, 0.5f, Agua);
+        }
+
+        private static readonly Color Agua = new Color(0.72f, 0.77f, 0.82f);
+
+        /// <summary>Gotas alrededor de quien mira, y las que revientan en el suelo cerca. Bajo techo no se ven caer encima.</summary>
+        public void Lluvia(Vector3 eye, float dt, bool techo)
+        {
+            for (int i = Rate((techo ? 400f : 1700f) * share(), dt); i > 0 && count < Tope * 3 / 4; i--)
+            {
+                float a = R(0f, 6.2832f), r = techo ? R(7f, 20f) : Mathf.Lerp(1.5f, 15f, Mathf.Sqrt(R(0f, 1f)));
+                Vector3 en = eye + new Vector3(Mathf.Cos(a) * r, R(0f, 7f), Mathf.Sin(a) * r);
+                Smoke(en, new Vector3(1.4f, -17f, 0.6f), 0.42f, 0.028f, 0.028f, 0f, 0f, 0.6f, Agua);
+                all[count - 1].Stretch = 0.028f;
+            }
+        }
+
+        private static float share() { return Prefs.ParticleShare; }
+
         /// <summary>Polvo que levantan los pies al correr o las ruedas de un camión sobre tierra.</summary>
         public void Polvareda(Vector3 at, Vector3 speed, float perSecond, float size, float dt)
         {

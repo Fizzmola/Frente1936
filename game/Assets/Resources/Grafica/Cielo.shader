@@ -8,6 +8,9 @@ Shader "Frente1936/Cielo"
         _Alto ("Cenit", Color) = (0.31, 0.49, 0.74, 1)
         _Nubes ("Nubes", Float) = 0.48
         _Aren ("Tono sobrio de Arén", Float) = 0
+        _Tono ("Tono del clima", Color) = (1, 1, 1, 1)
+        _Estrellas ("Estrellas", Float) = 0
+        _Cubierto ("Cielo cerrado", Float) = 0
     }
     SubShader
     {
@@ -23,7 +26,8 @@ Shader "Frente1936/Cielo"
             sampler2D _Ruido;
             half4 _Nublado;
             half4 _GroundColor, _Alto;
-            half _Nubes, _Aren;
+            half4 _Tono;
+            half _Nubes, _Aren, _Estrellas, _Cubierto;
             struct v2f { float4 pos : SV_POSITION; float3 dir : TEXCOORD0; };
             v2f vert(appdata_base v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.dir = v.vertex.xyz; return o; }
             half capa(float2 p) { return tex2Dlod(_Ruido, float4(p * 0.11, 0, 1)).r * 0.62 + tex2Dlod(_Ruido, float4(p * 0.43 + 0.3, 0, 1)).r * 0.26 + tex2Dlod(_Ruido, float4(p * 1.7, 0, 0)).g * 0.12; }
@@ -50,6 +54,24 @@ Shader "Frente1936/Cielo"
                     }
                 }
                 c += half3(1, 0.93, 0.8) * smoothstep(0.99955, 0.9998, s) * 2.5;
+                // El horizonte ya trae el color de la bruma: solo se tiñe lo que está por encima.
+                c = lerp(c, c * _Tono.rgb, saturate(up * 6));
+                if (_Cubierto > 0)
+                {
+                    // Techo de nubes sin huecos: panzas anchas que apenas se distinguen y se funden con la bruma abajo.
+                    float2 q = d.xz / (max(d.y, 0) + 0.32) * 0.75 + _Time.y * float2(0.004, 0.002);
+                    half panza = capa(q) * 0.65 + tex2Dlod(_Ruido, float4(q * 0.9 + 0.37, 0, 1)).r * 0.35;
+                    half3 techo = _Tono.rgb * lerp(0.74, 1.12, smoothstep(0.25, 0.75, panza));
+                    c = lerp(c, lerp(c, techo, saturate(up * 3.5)), _Cubierto);
+                    c = lerp(c, unity_FogColor.rgb, saturate(1 - up * 5) * _Cubierto);
+                }
+                if (_Estrellas > 0 && d.y > 0.02)
+                {
+                    float2 q = d.xz / (d.y + 0.35) * 90;
+                    float2 id = floor(q), en = frac(q) - 0.5;
+                    float azar = frac(sin(dot(id, float2(12.9898, 78.233))) * 43758.5453);
+                    c += step(0.985, azar) * saturate(1 - length(en) * 5) * saturate(d.y * 5) * 0.75 * _Estrellas * saturate(1 - dot(c, half3(1, 1, 1)) * 0.9);
+                }
                 half gris = dot(c, half3(0.3, 0.59, 0.11));
                 c = lerp(c, half3(gris, gris, gris) * half3(1.02, 1.0, 0.97), 0.1 * _Aren);
                 return half4(c, 1);

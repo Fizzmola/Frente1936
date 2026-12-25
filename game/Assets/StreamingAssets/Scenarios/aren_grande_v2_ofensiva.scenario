@@ -105,6 +105,6 @@ force 1 32 320
 # Piezas de los v2.
 vehicle blindado 4003 1952 25 0
 vehicle blindado 4209 2126 284 1
-canon 3437 1738 270 Colegio antitanque
+canon 3434.6 1738 270 Colegio antitanque
 canon 3744 1843 45 Entrada antitanque
 canon 4047 1941 75 Báscula antitanque

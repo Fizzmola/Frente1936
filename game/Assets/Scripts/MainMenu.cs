@@ -420,6 +420,9 @@ namespace Frente.Game
             size = which == 0 ? 10 : which == 2 ? 50 : 0;
         }
 
+        /// <summary>Tiempo elegido para los mapas v2; -1, el del mapa.</summary>
+        private int climate = -1;
+
         private void Custom(Rect area)
         {
             LoadScenarios();
@@ -508,6 +511,13 @@ namespace Frente.Game
             step = Look.Stepper(new Rect(x2, y, col, h), config.Offensive ? "Tiempo por fase" : "Duración máxima", duration);
             if (step != 0) minutes = durations[Wrap(durationIndex + step, durations.Length)];
             y += h + gap;
+            if (config.Modern)
+            {
+                int now = climate < 0 ? config.Climate : climate;
+                step = Look.Stepper(new Rect(x2, y, col, h), "Tiempo", Weather.Names[now]);
+                if (step != 0) climate = Wrap(now + step, Weather.Names.Length);
+                y += h + gap;
+            }
             step = Look.Stepper(new Rect(x2, y, col, h), "Refuerzos", Supplies[supply] + " %");
             if (step != 0) supply = Mathf.Clamp(supply + step, 0, Supplies.Length - 1);
             y += h + gap;
@@ -598,6 +608,7 @@ namespace Frente.Game
             if (minutes > 0) c.MaxMinutes = minutes;
             c.Seed = value;
             c.Difficulty = difficulty;
+            if (c.Modern && climate >= 0) c.Climate = climate;
             c.HumanSide = spectator ? -1 : side;
             session.WantedKind = kind - 1;
             session.WantedSquad = -1;

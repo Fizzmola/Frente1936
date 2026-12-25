@@ -309,7 +309,7 @@ namespace Frente.Game
             }
             else if (e.Type == GameEvent.Revived && e.A == me)
             {
-                Tell("Un sanitario te ha reanimado", Look.Good);
+                Tell(session.Sim.Modern ? "Un compañero te ha levantado" : "Un sanitario te ha reanimado", Look.Good);
             }
             else if (e.Type == GameEvent.Revived && e.B == me)
             {
@@ -329,6 +329,7 @@ namespace Frente.Game
                 Vehicle gun = session.Sim.World.Vehicles[e.A];
                 Tell(SideName[e.B] + " tienen el cañón" + (gun.Flag >= 0 ? " · " + session.Sim.World.Sectors[gun.Flag].Name : ""), Look.Side[e.B]);
             }
+            else if (OnModern(e, me)) { }
             else if (e.Type == GameEvent.PhaseChange)
             {
                 Tell("El frente avanza. Fase " + (e.A + 1), Look.Gold);
@@ -346,13 +347,13 @@ namespace Frente.Game
             if (session.Sim == null || session.InMenu) return;
             Look.Styles();
             // El tamaño elegido vale para el combate; los mapas y paneles a pantalla completa van siempre al suyo.
-            bool panels = session.AwaitingDeploy || input.Busy || session.Paused || session.Sim.Finished || (session.Seat != null && session.Seat.SoldierId < 0);
+            bool panels = session.AwaitingDeploy || input.Busy || session.Paused || session.Sim.Finished || (session.Seat != null && session.Seat.SoldierId < 0 && session.Seat.HandOverTick < 0);
             float zoom = panels ? 1f : Prefs.HudScale;
             scale = Screen.height / 900f * zoom;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             width = Screen.width / scale;
             height = 900f / zoom;
-            bool waiting = session.Seat != null && session.Seat.SoldierId < 0 && rig.Mode != ViewMode.Free && !session.Sim.Finished;
+            bool waiting = session.Seat != null && session.Seat.SoldierId < 0 && rig.Mode != ViewMode.Free && !session.Sim.Finished && session.Seat.HandOverTick < 0;
             contextHint = null;
             contextHintGeneric = false;
             if (session.AwaitingDeploy)
@@ -370,6 +371,7 @@ namespace Frente.Game
                 if (Prefs.Hud < 2 && !rig.ScopeActive && !rig.BinocularsActive) Markers();
                 if (diagnosis) Thoughts();
                 if (!waiting) Fighter();
+                HandOver();
                 if (Keys.Held(Act.Scoreboard) && !input.Busy && session.Seat != null) Scoreboard();
                 if (!waiting) ControlsHelp();
                 if (full && !input.MapOpen && !input.FireMapOpen) Map();
@@ -757,10 +759,10 @@ namespace Frente.Game
                 bool other = patient != me;
                 bool bandaging = me.BandageProgress > 0;
                 bool reviving = !patient.Alive;
-                int duration = reviving ? Simulation.ReviveDuration : me.IsMedic ? Soldier.MedicDuration : Soldier.BandageDuration;
+                int duration = reviving ? sim.ReviveTicks(me) : me.IsMedic ? Soldier.MedicDuration : Soldier.BandageDuration;
                 Rect bandage = new Rect(24f, height - LeftStack - 40f, 300f, 34f);
                 Look.Fill(bandage, Look.InkSoft);
-                string text = reviving ? (bandaging ? "REANIMANDO…" : "[" + ToolKey(2) + "] Jeringuilla: reanimar (quieto · quedan " + me.Syringes + ")") : other
+                string text = reviving ? bandaging ? "REANIMANDO…" : sim.Modern ? "[" + Keys.Name(Act.Use) + "] mantén: levantar · [" + Keys.Name(Act.Drag) + "] arrastrar" : ("[" + ToolKey(2) + "] Jeringuilla: reanimar (quieto · quedan " + me.Syringes + ")") : other
                     ? (bandaging ? "VENDANDO A " + ClassName[patient.Kind].ToUpper() + "…" : "[" + ToolKey(1) + "] Vendar a " + ClassName[patient.Kind].ToLower() + " (quieto)")
                     : (bandaging ? "VENDANDO…" : "HERIDO · " + ToolKey(1) + " (mantén) sin moverte");
                 Look.Text(new Rect(bandage.x + 12f, bandage.y + 4f, 275f, 22f), text, Look.Small, bandaging ? Look.Gold : Look.Paper);
@@ -830,7 +832,8 @@ namespace Frente.Game
             }
             if (onFoot && (me.Kind == Arsenal.Assault || (me.Kind == Arsenal.Engineer && sim.FieldKits))
                 && (me.Grenades > 0 || !immersive)) Grenades(me, mine, immersive);
-            if (Prefs.Hud == 0) SquadPanel(me);
+            if (Prefs.Hud == 0 || input.Choosing) SquadPanel(me);
+            if (sim.Modern && mine && onFoot) ModernPrompts(sim, me);
 
             if (mine && onFoot && !rig.BinocularsActive && Prefs.Crosshair < 2 && !(rig.Aiming && rig.Mode == ViewMode.FirstPerson))
             {
@@ -854,7 +857,8 @@ namespace Frente.Game
             }
             if (Time.time < hurtUntil) Hurt(subject, x, y);
             float pain = Mathf.Clamp01((0.45f - health) / 0.45f);
-            if (me.Suppression > 0.15 || pain > 0f)
+            if (sim.Modern) Pressure((float)me.Suppression, pain);
+            else if (me.Suppression > 0.15 || pain > 0f)
             {
                 // Bajo fuego o malherido, los bordes se oscurecen y enrojecen.
                 Color dark = new Color(0.25f * pain, 0f, 0f, Mathf.Max((float)me.Suppression * 0.45f, pain * 0.4f));
@@ -876,7 +880,7 @@ namespace Frente.Game
                 hint = Keys.Name(Act.Forward) + Keys.Name(Act.Left) + Keys.Name(Act.Back) + Keys.Name(Act.Right) + " moverse · botón derecho: apuntar · " + Keys.Name(Act.Run) + ": correr · "
                      + Keys.Name(Act.Crouch) + ": agacharse · " + Keys.Name(Act.Prone) + ": cuerpo a tierra · " + Keys.Name(Act.Jump) + ": saltar · " + Keys.Name(Act.Reload) + ": recargar · " + Keys.Name(Act.TacticalMap) + ": mapa · Esc: pausa";
             }
-            else if (me.Role == Role.Leader)
+            else if (me.Role == Role.Leader || sim.Modern)
             {
                 hint = "Mandas la escuadra · " + Keys.Name(Act.OrderSector) + ": al sector que miras · " + Keys.Name(Act.OrderFollow) + ": conmigo · " + Keys.Name(Act.OrderHold) + ": cubríos aquí · " + Keys.Name(Act.OrderPlan) + ": plan general";
             }
@@ -1007,6 +1011,7 @@ namespace Frente.Game
                 Texture2D icon = Look.Icon("Iconos/" + ClassName[s.Kind]);
                 Look.Image(new Rect(x, y + 1f, 20f, 20f), icon, !s.Alive ? new Color(1f, 1f, 1f, 0.3f) : self ? Look.Gold : Color.white);
                 string label = ClassName[s.Kind] + (s.Role == Role.Leader ? " ★" : "") + (self ? "  (tú)" : "");
+                if (session.Sim.Modern) label = (i + 1) + "  " + label;
                 Look.Text(new Rect(x + 26f, y, 150f, rowH), label, Look.Mid(Look.Small), c);
                 if (s.Alive) Look.Bar(new Rect(x + 180f, y + rowH / 2f - 2f, 56f, 4f), (float)s.Health / 100f, s.Health > 35 ? Look.Paper : Look.Bad);
                 else Look.Text(new Rect(x + 180f, y, 56f, rowH), "CAÍDO", Look.Mid(Look.Tiny), Look.Bad);
@@ -1185,7 +1190,13 @@ namespace Frente.Game
                 right.Add(new[] { Keys.Name(Act.TacticalMap), "Mapa" });
                 right.Add(new[] { Keys.Name(Act.Scoreboard), "Marcador" });
                 right.Add(new[] { Keys.Name(Act.View), "Primera o tercera persona" });
-                right.Add(new[] { Keys.Name(Act.NextSoldier), "Otro soldado" });
+                right.Add(new[] { Keys.Name(Act.NextSoldier), session.Sim.Modern ? "Otro soldado · con 1-9, ese" : "Otro soldado" });
+                if (session.Sim.Modern)
+                {
+                    left.Add(new[] { Keys.Name(Act.Run) + " " + Keys.Name(Act.Crouch), "Deslizarse" });
+                    right.Add(new[] { Keys.Name(Act.Drag), "Arrastrar a un caído" });
+                    right.Add(new[] { Keys.Name(Act.Rally), "Construir punto de reunión" });
+                }
             }
             const float rowH = 26f, colW = 300f, pad = 22f;
             int rows = Mathf.Max(left.Count, right.Count);

@@ -893,6 +893,46 @@ namespace Frente.Game
             return Clip(label, Seamless(raw, n, seam));
         }
 
+        /// <summary>Bala que pasa: siseo corto que cae de tono, con el chasquido delante.</summary>
+        public static AudioClip Whizz(string label)
+        {
+            int n = (int)(0.26f * Rate);
+            float[] data = new float[n];
+            System.Random random = new System.Random(137);
+            float phase = 0f, low = 0f, band = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)n, noise = (float)random.NextDouble() * 2f - 1f;
+                float pitch = Mathf.Lerp(3100f, 1150f, Mathf.SmoothStep(0f, 1f, t)), f = 2f * Mathf.Sin(Mathf.PI * pitch / Rate);
+                // Filtro de banda que baja con el tono: el aire que arrastra la bala.
+                low += f * band;
+                band += f * (noise - low - 0.22f * band);
+                phase += pitch / Rate * Mathf.PI * 2f;
+                float shape = Mathf.Clamp01(t * 14f) * Mathf.Pow(1f - t, 1.7f), crack = noise * Mathf.Exp(-t * 90f) * 0.7f;
+                data[i] = Mathf.Clamp((band * 0.34f + Mathf.Sin(phase) * 0.05f) * shape + crack, -1f, 1f);
+            }
+            return Clip(label, data);
+        }
+
+        /// <summary>Lluvia sobre campo y tejados: siseo continuo con gotas sueltas, en bucle sin cortes.</summary>
+        public static AudioClip Rain(string label, float seconds)
+        {
+            int n = (int)(seconds * Rate), seam = Rate / 2;
+            float[] raw = new float[n + seam];
+            System.Random random = new System.Random(1937);
+            float low = 0f, high = 0f, drop = 0f;
+            for (int i = 0; i < raw.Length; i++)
+            {
+                float noise = (float)random.NextDouble() * 2f - 1f;
+                low += (noise - low) * 0.32f;
+                high += (low - high) * 0.03f;
+                if (random.NextDouble() < 90.0 / Rate) drop = 0.12f + 0.25f * (float)random.NextDouble();
+                drop *= 0.991f;
+                raw[i] = (low - high) * 0.30f + noise * drop * 0.35f;
+            }
+            return Clip(label, Seamless(raw, n, seam));
+        }
+
         /// <summary>Viento: ruido muy grave que sube y baja, en bucle sin cortes.</summary>
         public static AudioClip Wind(string label, float seconds)
         {

@@ -718,6 +718,7 @@ namespace Frente.Game
         {
             CierraZonas();
             OlvidaAcorazados();
+            OlvidaModerno();
             if (root != null) Destroy(root);
             root = null;
             figures = null;
@@ -793,6 +794,11 @@ namespace Frente.Game
         {
             RenderSettings.fogStartDistance = ViewDistance * 0.22f;
             RenderSettings.fogEndDistance = Horizon;
+            if (brumaFin > 0f && brumaFin < Horizon)
+            {
+                RenderSettings.fogStartDistance = brumaFin * 0.04f;
+                RenderSettings.fogEndDistance = brumaFin;
+            }
             if (skybox != null)
             {
                 // El horizonte del cielo se iguala con la bruma, para que montes y campos se fundan.
@@ -2787,7 +2793,10 @@ namespace Frente.Game
             double bx = e.X + flat.x * 0.7, by = e.Y - flat.z * 0.7;
             bool wall = bx > 0.0 && by > 0.0 && bx < field.Width && by < field.Height && e.X > 0.0 && e.Y > 0.0 && e.X < field.Width && e.Y < field.Height
                 && field.Covered(bx, by) != field.Covered(e.X, e.Y);
-            particles.Impacto(hit + (wall ? Vector3.up * 1.15f - flat * 0.1f : Vector3.up * 0.1f), -flat, wall);
+            Vector3 donde = hit + (wall ? Vector3.up * 1.15f - flat * 0.1f : Vector3.up * 0.1f);
+            if (!moderno) { particles.Impacto(donde, -flat, wall); return; }
+            particles.Impacto(donde, -flat, MateriaEn(e.X, e.Y, wall), clima == Weather.Rain);
+            if (wall && (hit - Camera.main.transform.position).sqrMagnitude < 3600f) Agujero(e.X, e.Y, Rand(0.75f, 1.7f));
         }
         private void Flash(Vector3 position, Vector3 size, Quaternion rotation, Color color, float seconds)
         {

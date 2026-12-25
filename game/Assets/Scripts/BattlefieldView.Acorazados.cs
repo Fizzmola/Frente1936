@@ -162,7 +162,7 @@ namespace Frente.Game
                 Vector3 local = t.Torre.InverseTransformDirection(hacia);
                 t.Retroceso = Mathf.MoveTowards(t.Retroceso, 0f, dt * 0.7f);
                 t.Canon.localRotation = Quaternion.Euler(-Mathf.Asin(Mathf.Clamp(local.y, -1f, 1f)) * Mathf.Rad2Deg, 0f, 0f);
-                t.Canon.localPosition = (t.Clase.Fixed ? CunaEn : CanonEn) - t.Canon.localRotation * Vector3.forward * t.Retroceso * (t.Clase.Fixed ? 2.6f : 1f);
+                t.Canon.localPosition = CunaDe(t.Clase) - t.Canon.localRotation * Vector3.forward * t.Retroceso * (t.Clase.Fixed ? 2.6f : 1f);
             }
             if (t.Distintivos != null)
             {
@@ -232,17 +232,18 @@ namespace Frente.Game
             if (roto && t.Torre != null)
             {
                 // La explosión desencaja la torre.
-                t.Torre.localPosition = t.Clase.Fixed ? P(0f, -0.12f, 0f) : TorreEn + P(0.12f, 0.06f, -0.1f);
+                t.Torre.localPosition = t.Clase.Fixed ? P(0f, -0.12f, 0f) : TorreDe(t.Clase) + P(0.12f, 0.06f, -0.1f);
                 t.Torre.localRotation *= t.Clase.Fixed ? Quaternion.Euler(4f, 0f, -11f) : Quaternion.Euler(9f, 0f, 12f);
                 t.Canon.localRotation = Quaternion.Euler(13f, 0f, 0f);
             }
-            else if (t.Torre != null) t.Torre.localPosition = t.Clase.Fixed ? Vector3.zero : TorreEn;
+            else if (t.Torre != null) t.Torre.localPosition = TorreDe(t.Clase);
         }
 
         /// <summary>Cuerpo del avión para poner al piloto y la cámara; la torre, para el del tanque.</summary>
         private static Vector3 PuestoAcorazado(TruckFigure t, int seat)
         {
             if (t.Posado != null) return t.Posado.TransformPoint(P(0f, -0.25f, -0.88f));
+            if (t.Clase == VehicleModel.AntiTank) return t.Torre.TransformPoint(seat == 0 ? P(0.42f, 0f, -0.75f) : P(-0.48f, 0f, -0.95f));
             if (t.Clase.Fixed) return t.Torre.TransformPoint(seat == 0 ? P(0.55f, 0f, -0.75f) : P(-0.6f, 0f, -0.95f));
             return seat == 0 ? t.Torre.TransformPoint(P(0f, -0.6f, -0.12f)) : t.Root.TransformPoint(P(0.40f, 0.5f, 0.5f));
         }
@@ -250,6 +251,7 @@ namespace Frente.Game
         private static Vector3 OjoAcorazado(TruckFigure t, int seat)
         {
             if (t.Posado != null) return t.Posado.TransformPoint(P(0f, 0.90f, -0.82f));
+            if (t.Clase == VehicleModel.AntiTank) return t.Torre.TransformPoint(seat == 0 ? P(0.16f, 1.16f, -0.62f) : P(-0.5f, 1.4f, -0.95f));
             if (t.Clase.Fixed) return t.Torre.TransformPoint(seat == 0 ? P(0.42f, 1.78f, -0.7f) : P(-0.6f, 1.7f, -0.95f));
             // El jefe asoma por la escotilla; el del casco mira por encima de su ametralladora.
             return seat == 0 ? t.Torre.TransformPoint(P(0f, 1.02f, -0.15f)) : t.Root.TransformPoint(P(0.42f, 1.72f, 1.3f));
