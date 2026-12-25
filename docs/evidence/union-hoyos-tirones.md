@@ -1,6 +1,6 @@
 # Unión con los aviones de la IA, hoyos que se hunden y menos tirones (25-12-2026)
 
-Rama `task/pista-avion-tanque`. Une `origin/task/aren-salidas-pequenas` (`7aaea26`).
+Rama `task/pista-avion-tanque`. Une `origin/task/aren-salidas-pequenas` (`7aaea26` y después `d15a54c`, solo imagen; las medidas de abajo son anteriores a este último).
 
 ## Qué cambia
 

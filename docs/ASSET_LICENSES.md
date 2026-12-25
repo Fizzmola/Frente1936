@@ -344,3 +344,12 @@ Proceden de las dos fuentes CC0 ya registradas arriba: `free-firearm-sound-libra
 - **Contornos del cementerio y del polideportivo:** © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL. Lo de dentro (nichos, tumbas, cipreses, pista, piscina) es inventado: no se encontraron fotos.
 - **Fuente vieja:** diseño propio por código, a ojo, tras mirar fotografías publicadas. No se descargó ni copió ninguna. Se consultaron [el Ayuntamiento de Arén](https://www.xn--arn-cma.es/font-vella), [una crónica de la ruta de los dinosaurios](https://www.santiagonoguero.es/aren-ruta-de-los-dinosaurios/) y la ficha del [SIPCA](https://www.sipca.es). Medidas aproximadas.
 - **Revisión:** 25-12-2026.
+
+## `aren-texturas-propias` — revocos, asfalto, hojas y chapa
+
+- **Archivos:** `game/Assets/Resources/Foto/{,n_,m_}revoco_liso_aren.jpg`, `revoco_tosco_aren`, `revoco_viejo_aren`, `asfalto_aren`; `hojas_aren.png`; `n_chapa.jpg` y `m_chapa.jpg`. Los genera `tools/texturas/nuevas_aren.ps1`.
+- **Revocos y chapa:** originales del proyecto, hechos por código (ruido). Sin fuente externa.
+- **Asfalto:** trozos sin grietas recolocados de [asphalt_02](https://polyhaven.com/a/asphalt_02) (Rob Tuytel, CC0), que ya estaba en el proyecto.
+- **Hojas:** dibujadas por código dentro de la silueta de las ramas de `hojas.png` (island_tree_02, shrub_02 y shrub_03, CC0).
+- **Fachadas:** criterio tomado mirando una fotografía de la Plaza Mayor publicada en [DescubreHuesca](https://descubrehuesca.com). No se copió la imagen ni se usa en el juego.
+- **Revisión:** 25-12-2026.
