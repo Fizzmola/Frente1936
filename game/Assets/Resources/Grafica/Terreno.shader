@@ -156,6 +156,7 @@ Shader "Frente1936/Terreno"
                 color *= lerp(half3(1.0, 1.0, 1.0), fina / max(comun, half3(0.05, 0.05, 0.05)), 0.85 * palmo);
                 n.xy += (tex2Dgrad(_TierraN, menudo, mx, my).rg * 2.0 - 1.0) * 1.15 * palmo;
             }
+            n.xy *= 1.0 + 0.3 * _Guerra;
             n = normalize(n);
             // Hueco entre terrones más oscuro, y rodales de tierra apisonada y húmeda que devuelven algo de cielo.
             half aspereza = 0.93;

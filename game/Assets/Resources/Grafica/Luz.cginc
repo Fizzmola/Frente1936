@@ -37,6 +37,8 @@ sampler2D _NubeRuido;
 half4 _Nublado;
 // 1 cuando llueve: suelos y muros empapados.
 half _Lluvioso;
+// 1 en los mapas v2: impactos, suciedad y más relieve. En los demás, 0 y todo queda como estaba.
+half _Guerra;
 float2 rumboNubes() { return _Time.y * float2(0.0022, 0.0012) * _Nublado.z; }
 half nube(float3 w)
 {

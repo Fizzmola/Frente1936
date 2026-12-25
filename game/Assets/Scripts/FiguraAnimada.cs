@@ -259,6 +259,7 @@ namespace Frente.Game
         {
             cat = Catalogo;
             M = new GaleriaMuneco(cat, ModeloPara(s.Side, s.Kind), padre, ClipsBatalla());
+            Tocados.Poner(M, s.Side, s.Id);
             M.Raiz.transform.localEulerAngles = new Vector3(0f, Giro, 0f);
             // Fuera de cámara no se anima (rendimiento); Recolocar no actúa entonces para no acumular.
             M.Anim.cullingType = AnimationCullingType.BasedOnRenderers;

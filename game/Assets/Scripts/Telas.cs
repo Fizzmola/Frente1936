@@ -54,6 +54,10 @@ namespace Frente.Game
         public static Material Piel(Color color) { return Hay() ? Hacer("mano", color, Materia.Piel) : null; }
         public static Material Manga(Color color) { return Hay() ? Hacer("manga", color, Materia.Tela) : null; }
 
+        /// <summary>Chapa pintada y cuero de los tocados propios.</summary>
+        public static Material Casco(Color color) { return Hay() ? Hacer("casco v2", color, Materia.Pintura) : null; }
+        public static Material Correa(Color color) { return Hay() ? Hacer("correa v2", color, Materia.Cuero) : null; }
+
         private static bool Hay()
         {
             if (!buscado)

@@ -135,6 +135,7 @@ namespace UnityEngine
         public bool isVisible { get { return false; } }
         public Bounds bounds { get { return default(Bounds); } }
         public void SetPropertyBlock(MaterialPropertyBlock properties) { }
+        public void GetPropertyBlock(MaterialPropertyBlock properties) { }
     }
     public sealed class MeshRenderer : Renderer { }
     public sealed class MeshFilter : Component { public Mesh sharedMesh { get; set; } }
@@ -479,6 +480,7 @@ namespace UnityEngine
         public static Matrix4x4 operator *(Matrix4x4 left, Matrix4x4 right) { return default(Matrix4x4); }
         public Matrix4x4 inverse { get { return default(Matrix4x4); } }
         public Quaternion rotation { get { return default(Quaternion); } }
+        public Vector3 GetColumn(int index) { return default(Vector3); }
         public Vector3 MultiplyPoint3x4(Vector3 point) { return point; }
         public Vector3 MultiplyVector(Vector3 vector) { return vector; }
     }

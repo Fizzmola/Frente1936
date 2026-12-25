@@ -115,7 +115,7 @@ Shader "Frente1936/Muro"
                 n.xy += (tex2Dgrad(_Normales, menudo, dx * 4.7, dy * 4.7).rg * 2.0 - 1.0) * 0.6 * palmo;
                 t *= 1.0 + (tex2Dgrad(_Mapas, menudo, dx * 4.7, dy * 4.7).b - 0.5) * 0.55 * palmo;
             }
-            n.xy *= _Relieve;
+            n.xy *= _Relieve * (1.0 + 0.35 * _Guerra);
             n = normalize(lerp(n, half3(0.0, 0.0, 1.0), _Liso));
             half3 cara = WorldNormalVector(i, half3(0.0, 0.0, 1.0));
             half pared = saturate(1.6 - abs(cara.y) * 2.2);
@@ -150,6 +150,36 @@ Shader "Frente1936/Muro"
                 n = normalize(lerp(n, nb, cae));
             }
             half3 color = t * tinte * mancha;
+            if (_Guerra > 0.0)
+            {
+                if (pared > 0.5 && lejos < 70.0)
+                {
+                    // Metralla y balas: picotazos a corros, con el fondo claro de la piedra rota, sombra arriba y canto con luz abajo.
+                    half racimo = smoothstep(0.50, 0.64, tex2D(_Ruido, p / 11.0 + 0.23).r) * saturate(2.6 - i.muro.x * 0.45);
+                    for (int k = 0; k < 2; k++)
+                    {
+                        float celda = k == 0 ? 0.46 : 0.21;
+                        float2 q = p / celda + k * 7.3, id = floor(q), en = frac(q) - 0.5;
+                        float3 azar = frac(sin(float3(dot(id, float2(12.9898, 78.233)), dot(id, float2(39.346, 11.135)), dot(id, float2(73.156, 52.235)))) * 43758.5453);
+                        float radio = lerp(0.07, 0.21, azar.z * azar.z) + 0.10 * step(0.955, azar.y);
+                        float2 d = (en - (azar.xy - 0.5) * 0.55) / radio;
+                        float borde = length(d) + (tex2Dlod(_Ruido, float4(p / 0.31, 0.0, 0.0)).r - 0.5) * 1.1;
+                        half hay = step(1.0 - 0.75 * racimo, frac(azar.x * 7.7 + azar.y * 3.1));
+                        half dentro = hay * smoothstep(1.0, 0.72, borde), halo = hay * smoothstep(1.9, 1.0, borde) * (1.0 - dentro);
+                        half3 roto = lerp(color, half3(0.40, 0.355, 0.29), 0.62) * lerp(1.22, 0.42, saturate(0.5 + d.y * 0.6)) * lerp(0.62, 1.0, saturate(borde));
+                        color = lerp(color, roto, dentro * saturate(2.0 - lejos / 35.0));
+                        color *= 1.0 + 0.16 * halo;
+                    }
+                    // Humo y mugre que baja por la fachada.
+                    color *= 1.0 - 0.30 * smoothstep(0.52, 0.80, chorro * 0.6 + grande * 0.5);
+                }
+                else if (cara.y > 0.96)
+                {
+                    // Tierra arrastrada sobre el empedrado: se queda en las juntas y a rodales.
+                    half barro = smoothstep(0.42, 0.72, medio * 0.55 + grande * 0.55 - (m.b - 0.5) * 0.45);
+                    color = lerp(color, half3(0.175, 0.135, 0.092) * (0.7 + 0.6 * m.b), barro * 0.62);
+                }
+            }
             // Arén: la piedra oscura se aclara sin tocar la clara, los colores vivos se apagan y cada paño vira un poco.
             half gris = dot(color, half3(0.3, 0.59, 0.11));
             half3 sobrio = lerp(color, half3(gris, gris, gris) * half3(1.05, 1.0, 0.92), 0.24);

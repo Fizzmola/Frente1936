@@ -56,7 +56,7 @@ Shader "Frente1936/Figura"
             half3 n = s.Normal, h = normalize(l + v);
             half nl = dot(n, l), nh = saturate(dot(n, h)), nv = saturate(dot(n, v)), lh = saturate(dot(l, h));
             // La piel deja pasar algo de luz, rojiza, al otro lado de la sombra.
-            half3 difusa = lerp(saturate(nl).xxx, saturate((nl + half3(0.32, 0.14, 0.08)) / half3(1.32, 1.14, 1.08)), _Piel);
+            half3 difusa = lerp(saturate(nl).xxx, saturate((nl + half3(0.32, 0.14, 0.08)) / half3(1.32, 1.14, 1.08)), _Piel * (1 - 0.65 * _Guerra));
             half a = max(0.03, s.Specular * s.Specular);
             half d = nh * nh * (a * a - 1) + 1;
             half brillo = a * a / (4 * max(0.0001, d * d) * max(0.1, lh * lh) * (s.Specular + 0.5));
@@ -80,8 +80,9 @@ Shader "Frente1936/Figura"
         void surf(Input i, inout SalidaFigura o)
         {
             float2 uv = i.uv_Fino + _Variante.w;
-            half4 f = tex2D(_Fino, uv / _Talla.x), g = tex2D(_Grande, uv / _Talla.y);
+            half4 f = tex2D(_Fino, uv / (_Talla.x * (1 - 0.4 * _Guerra * step(0.5, _Pelusa)))), g = tex2D(_Grande, uv / _Talla.y);
             half3 n = half3((f.rg * 2 - 1) * _Fuerza.x + (g.rg * 2 - 1) * _Fuerza.y, 1);
+            n.xy *= 1 + 0.45 * _Guerra * (1 - _Piel);
             half3 color = aLineal(_Color.rgb) * _Variante.rgb * 0.82;
             color *= (1 + (f.b - 0.5) * 2 * _Fuerza.z) * (1 + (g.b - 0.5) * 2 * _Fuerza.w);
             // Al fondo de la arruga llega menos luz.
@@ -116,10 +117,15 @@ Shader "Frente1936/Figura"
             // Polvo en los rincones; barro de rodilla para abajo.
             half polvo = saturate(i.color.g * 1.2 + g.b * 0.3 - 0.15) * 0.5 + saturate(i.color.b * 1.25 + (g.b - 0.5) * 0.8 - 0.5) * 0.7;
             // En la cara el azul no es suelo, es pelo.
+            // Tras días de frente el polvo no se queda en las botas.
+            polvo = saturate(polvo * (1 + 0.5 * _Guerra) + 0.14 * _Guerra * smoothstep(0.45, 0.7, corro));
             polvo *= _Polvo * (1 - 0.8 * step(0.5, _Piel));
             color = lerp(color, half3(0.15, 0.112, 0.07) * (0.7 + 0.6 * f.b), saturate(polvo));
             aspereza = lerp(aspereza, 0.95, saturate(polvo));
             metal *= 1 - saturate(polvo);
+            // Con lluvia, la tela se oscurece y cuero, casco y cara brillan.
+            color *= 1 - _Lluvioso * (1 - metal) * (0.34 - 0.24 * _Piel);
+            aspereza = lerp(aspereza, aspereza * lerp(0.45, 0.82, _Pelusa), _Lluvioso);
             o.Normal = normalize(n);
             half3 w = WorldNormalVector(i, o.Normal), ojo = normalize(_WorldSpaceCameraPos - i.worldPos);
             // En la piel, menos: la oreja y el rabillo del ojo quedaban negros.

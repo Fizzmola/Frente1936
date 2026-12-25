@@ -49,7 +49,9 @@ namespace Frente.Game
             Shader.SetGlobalFloat("_ExposicionTope", 1.9f);
             Shader.SetGlobalFloat("_Lluvioso", 0f);
             Shader.SetGlobalFloat("_LluviaVista", 0f);
+            Shader.SetGlobalFloat("_Guerra", moderno ? 1f : 0f);
             Acabado.V2 = 0f;
+            Tocados.Activos = moderno;
             if (skybox != null)
             {
                 skybox.SetColor("_Alto", new Color(0.31f, 0.49f, 0.74f));
@@ -277,6 +279,8 @@ namespace Frente.Game
 
         private void OlvidaModerno()
         {
+            moderno = Tocados.Activos = false;
+            Shader.SetGlobalFloat("_Guerra", 0f);
             puntos.Clear();
             System.Array.Clear(agujeros, 0, agujeros.Length);
             System.Array.Clear(fuegosCasa, 0, fuegosCasa.Length);

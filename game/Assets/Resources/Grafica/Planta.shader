@@ -116,7 +116,7 @@ Shader "Frente1936/Planta"
             color *= lerp(0.84, 1.05, i.color.g);
             o.Albedo = color;
             o.Gloss = 0.5;
-            o.Emission = color * i.color.g * ambiente(half3(0.0, 0.55, 0.0), unity_AmbientSky.rgb, unity_AmbientEquator.rgb, unity_AmbientGround.rgb) * (1.35 + 0.35 * _Aren);
+            o.Emission = color * i.color.g * ambiente(half3(0.0, 0.55, 0.0), unity_AmbientSky.rgb, unity_AmbientEquator.rgb, unity_AmbientGround.rgb) * (1.35 + 0.35 * _Aren + 1.1 * _Guerra);
             o.Specular = i.sombraNube;
             o.Alpha = a;
         }

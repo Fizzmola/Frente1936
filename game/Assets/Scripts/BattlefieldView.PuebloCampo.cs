@@ -859,7 +859,10 @@ namespace Frente.Game
                 return;
             }
             UnityEngine.Rendering.ShadowCastingMode shadow = level < 2 ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
-            Graphics.DrawMeshInstanced(hojasMallas[kind, level], 0, hojasInstancia, t.M, t.N, null, shadow, true, 0, null);
+            // En los v2 la sombra de la copa la da la malla más sencilla, con menos hojas unas sobre otras: era lo más caro de la imagen.
+            bool sencilla = moderno && level < 2 && !SombraFina;
+            Graphics.DrawMeshInstanced(hojasMallas[kind, level], 0, hojasInstancia, t.M, t.N, null, sencilla ? UnityEngine.Rendering.ShadowCastingMode.Off : shadow, true, 0, null);
+            if (sencilla) Graphics.DrawMeshInstanced(hojasMallas[kind, 2], 0, hojasInstancia, t.M, t.N, null, UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly, false, 0, null);
             int count = t.N;
             t.N = 0;
             if (troncoMallas[kind, level] == null) return;
