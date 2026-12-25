@@ -2,8 +2,8 @@
 
     python tools/plano_aren.py <escenario> <salida.svg> [x0 y0 x1 y1] [--titulo TEXTO] [--px PÍXELES_POR_METRO]
 
-Norte arriba. Todo sale del .scenario y sus 'include'; aquí no se inventa ni se corrige nada. Las alturas son metros
-sobre el punto más bajo del mapa. Para pasarlo a PNG: msedge --headless --screenshot=... --window-size=ancho,alto salida.svg
+Norte arriba. Todo sale del .scenario y sus 'include'; aquí no se inventa ni se corrige nada. Curvas de nivel
+cada 10 m. Para pasarlo a PNG: msedge --headless --screenshot=... --window-size=ancho,alto salida.svg
 """
 import argparse
 import base64
@@ -14,10 +14,10 @@ from pathlib import Path
 
 
 def leer(ruta):
-    """Órdenes ya corridas al sur: como Scenario.cs, 'desplaza' solo mueve la y de lo que tiene coordenadas."""
+    """Órdenes ya corridas al sur y al este: como Scenario.cs, 'desplaza sur [este]' solo mueve lo que tiene coordenadas."""
     primera = {"tapia": 3, "cerca": 3, "parcela": 3, "ruina": 4, "solar": 4, "pasadizo": 4, "casa": 5, "soportal": 5, "cortado": 2}
     unica = {"arbol": 2, "landmark": 2, "mueble": 3, "sector": 3}
-    sur = 0.0
+    sur = este = 0.0
 
     def lineas(p):
         for t in open(p, encoding="utf-8-sig"):
@@ -29,13 +29,14 @@ def leer(ruta):
 
     for w in lineas(Path(ruta)):
         if w[0] == "desplaza":
-            sur = float(w[1])
+            sur, este = float(w[1]), float(w[2]) if len(w) > 2 else 0.0
             continue
-        if sur and w[0] in primera:
+        if (sur or este) and w[0] in primera:
             for i in range(primera[w[0]], len(w), 2):
-                w[i] = str(float(w[i]) + sur)
-        elif sur and w[0] in unica:
-            w[unica[w[0]]] = str(float(w[unica[w[0]]]) + sur)
+                w[i - 1], w[i] = str(float(w[i - 1]) + este), str(float(w[i]) + sur)
+        elif (sur or este) and w[0] in unica:
+            i = unica[w[0]]
+            w[i - 1], w[i] = str(float(w[i - 1]) + este), str(float(w[i]) + sur)
         yield w
 
 
@@ -92,10 +93,22 @@ def curvas(cotas, nivel):
     return "".join(d)
 
 
+# Silueta mirando al norte, en píxeles, color y rótulo.
+SIMBOLO = {
+    "avion": ("M0-13l2.5 6h12v4.5h-12l-1.2 9h4.5v3h-11.6v-3h4.5l-1.2-9h-12v-4.5h12z", "#14532d", "Avión aparcado"),
+    "tanque": ("M-1-13h2v5h5.5v17h-13v-17h5.5z", "#4a5320", "Tanque aparcado"),
+    "camion": ("M-4.5-9h9v18h-9z", "#0f766e", "Camión"),
+    "coche": ("M-3.5-6h7v12h-7z", "#0ea5a0", "Coche"),
+    "moto": ("M0-5l4 5-4 5-4-5z", "#d9480f", "Moto"),
+    "bici": ("M0-4l3 4-3 4-3-4z", "#f59f00", "Bicicleta"),
+}
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("escenario"); p.add_argument("salida"); p.add_argument("ventana", nargs="*", type=float)
     p.add_argument("--titulo", default="Arén"); p.add_argument("--sub", default=""); p.add_argument("--px", type=float, default=1.6)
+    p.add_argument("--letra", type=float, default=1, help="aumento de rótulos y leyenda, para mapas grandes")
     o = p.parse_args()
     ordenes = {}
     for w in leer(o.escenario):
@@ -103,7 +116,7 @@ def main():
     de = lambda k: ordenes.get(k, [])
     W, H = map(float, de("size")[0][1:3])
     x0, y0, x1, y1 = o.ventana or (0, 0, W, H)
-    k, vw, vh = o.px, x1 - x0, y1 - y0
+    k, vw, vh = o.px / o.letra, x1 - x0, y1 - y0
     detalle = k > 2.5
     cotas = [list(map(int, w[1:])) for w in de("cotas")]
     fondo, bajo, alto = relieve(cotas)
@@ -157,16 +170,31 @@ def main():
 
     # Rótulos en píxeles de pantalla.
     r = []
+    # Lo aparcado va a tamaño de símbolo, no a escala: un coche mide menos que el trazo de una calle.
+    aparcado = [(w[1], float(w[2]), float(w[3]), float(w[4])) for w in de("vehicle")]
+    aparcado += [(w[1], float(w[2]), float(w[3]), float(w[6])) for w in de("mueble") if w[1] in SIMBOLO]
+    aparcado = [v for v in aparcado if v[0] in SIMBOLO and x0 <= v[1] <= x1 and y0 <= v[2] <= y1]
+    for w in de("mueble"):
+        if w[1] == "hangar":
+            x, y, a, l, giro = map(float, w[2:7])
+            s.append(f'<rect x="{-a / 2}" y="{-l / 2}" width="{a}" height="{l}" transform="translate({x} {y}) rotate({giro})" fill="#7d8790" stroke="#222"/>')
+    for clase, x, y, giro in aparcado:
+        r.append(f'<path d="{SIMBOLO[clase][0]}" transform="translate({(x - x0) * k:.1f} {(y - y0) * k:.1f}) rotate({giro:.0f})" fill="{SIMBOLO[clase][1]}" stroke="#fff" stroke-width="1.2"/>')
     def rotulo(x, y, texto, clase, ancla="start"):
         r.append(f'<text x="{x:.1f}" y="{y:.1f}" class="{clase}" text-anchor="{ancla}">{texto}</text>')
     X, Y = (lambda x: (x - x0) * k), (lambda y: (y - y0) * k)
     sectores = [(chr(65 + n), w[1], float(w[2]), float(w[3]), float(w[4])) for n, w in enumerate(de("sector"))]
+    lugares = [(n + 1, " ".join(w[3:]), float(w[1]), float(w[2])) for n, w in enumerate(de("landmark"))]
     for letra, nombre, x, y, radio in sectores:
+        # La letra va al lado de la bandera que quede más lejos de los números de los lugares; si da igual, arriba.
+        alza = max(radio * k, 30)
+        lado = lambda d: min([math.hypot(X(a) - X(x) - d[0] * alza, Y(b) - Y(y) - d[1] * alza) for _, _, a, b in lugares] + [30])
+        lx, ly = max(((0, -1), (1, 0), (-1, 0), (0, 1)), key=lado)
+        lx, ly = X(x) + lx * alza, Y(y) + ly * alza
         if dentro(x, y, 0):
             r.append(f'<circle cx="{X(x):.1f}" cy="{Y(y):.1f}" r="{radio * k:.1f}" fill="#1c4fa0" fill-opacity=".16" stroke="#1c4fa0" stroke-width="3"/>')
-            r.append(f'<circle cx="{X(x):.1f}" cy="{Y(y) - radio * k:.1f}" r="15" fill="#1c4fa0" stroke="#fff" stroke-width="2"/>')
-            rotulo(X(x), Y(y) - radio * k + 7, letra, "letra", "middle")
-    lugares = [(n + 1, " ".join(w[3:]), float(w[1]), float(w[2])) for n, w in enumerate(de("landmark"))]
+            r.append(f'<circle cx="{lx:.1f}" cy="{ly:.1f}" r="15" fill="#1c4fa0" stroke="#fff" stroke-width="2"/>')
+            rotulo(lx, ly + 7, letra, "letra", "middle")
     for n, nombre, x, y in lugares:
         if dentro(x, y, 0):
             r.append(f'<circle cx="{X(x):.1f}" cy="{Y(y):.1f}" r="11" fill="#fff" stroke="#222" stroke-width="2"/>')
@@ -177,7 +205,8 @@ def main():
     for nombre, color, x, ya, yb in bandos:
         if dentro(x, (ya + yb) / 2, 0):
             r.append(f'<path d="M{X(x):.1f} {Y(ya):.1f}V{Y(yb):.1f}" stroke="{color}" stroke-width="7" stroke-linecap="round"/>')
-            rotulo(X(x) + 12, Y((ya + yb) / 2) + 6, "Salida " + nombre, "bando")
+            cabe = X(x) + 210 < vw * k
+            rotulo(X(x) + (12 if cabe else -12), Y((ya + yb) / 2) + 6, "Salida " + nombre, "bando", "start" if cabe else "end")
 
     mx, my, panel = 36, 112, 400
     ancho, altura = int(mx * 2 + vw * k + panel), int(my + max(vh * k, 900) + 36)
@@ -212,9 +241,13 @@ def main():
         elif forma == "o": L.append(f'<circle cx="{q + 12}" cy="{py - 6}" r="8" fill="{color}" fill-opacity=".7"/>')
         else: L.append(f'<path d="M{q} {py - 6}h26" stroke="{color}" stroke-width="3.5" {"stroke-dasharray=" + chr(34) + "7 4" + chr(34) if forma == "d" else ""}/>')
         linea(texto, dx=36); py += 28
+    for clase in SIMBOLO:
+        if any(v[0] == clase for v in aparcado):
+            L.append(f'<path d="{SIMBOLO[clase][0]}" transform="translate({q + 12} {py - 6})" fill="{SIMBOLO[clase][1]}"/>')
+            linea(SIMBOLO[clase][2], dx=36); py += 28
     py += 18
     linea(f"Desnivel del mapa: {(alto - bajo) / 10:.0f} m"); py += 40
-    for t in ("Relieve: IGN, CC BY 4.0 ign.es", "Plantas: Dirección General del Catastro", "Calles: © colaboradores de", "OpenStreetMap, ODbL", "Batalla, cultivos y parte de los", "edificios y tapias: inventados"):
+    for t in ("Relieve: IGN, CC BY 4.0 ign.es", "Casas de Arén: D. G. del Catastro", "Calles y el resto de casas:", "© colaboradores de OpenStreetMap, ODbL", "Batalla, cultivos y parte de los", "edificios y tapias: inventados"):
         linea(t, "f"); py += 21
     altura = max(altura, int(py + 20))
 
@@ -222,12 +255,12 @@ def main():
               ".t{font-size:18px}.f{font-size:15px;fill:#555}.letra{font-size:20px;font-weight:700;fill:#fff}.letra2{font-size:16px;font-weight:700;fill:#fff}.num{font-size:15px;font-weight:700}"
               ".bando{font-size:20px;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}")
     Path(o.salida).write_text(
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{ancho}" height="{altura}" viewBox="0 0 {ancho} {altura}"><style>{estilo}</style><rect width="100%" height="100%" fill="#faf7f0"/>'
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{int(ancho * o.letra)}" height="{int(altura * o.letra)}" viewBox="0 0 {ancho} {altura}"><style>{estilo}</style><rect width="100%" height="100%" fill="#faf7f0"/>'
         f'<text x="{mx}" y="58" class="titulo">{o.titulo}</text><text x="{mx}" y="90" class="sub">{o.sub}</text>'
         f'<svg x="{mx}" y="{my}" width="{vw * k}" height="{vh * k}" viewBox="{x0} {y0} {vw} {vh}">{"".join(s)}</svg>'
         f'<svg x="{mx}" y="{my}" width="{vw * k}" height="{vh * k}">{"".join(r)}</svg>'
         f'<rect x="{mx}" y="{my}" width="{vw * k}" height="{vh * k}" fill="none" stroke="#222" stroke-width="2"/>{"".join(L)}</svg>', encoding="utf-8")
-    print(ancho, altura)
+    print(int(ancho * o.letra), int(altura * o.letra))
 
 
 if __name__ == "__main__":
