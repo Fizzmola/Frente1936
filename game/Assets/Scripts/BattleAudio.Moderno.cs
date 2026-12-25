@@ -52,6 +52,51 @@ namespace Frente.Game
             At(whizz, near, 0.9f - gap * 0.12f, Bus.Weapons, 2, Random.Range(0.85f, 1.2f));
         }
 
+        private AudioReverbFilter echoes;
+        private float closed, nextLook;
+
+        /// <summary>
+        /// Eco del sitio: entre casas el tiro rebota y dura; a campo abierto casi no vuelve; dentro, corto y cercano. Se mira en ocho
+        /// direcciones cuánta pared hay a menos de 14 m.
+        /// </summary>
+        private void UpdateEchoes()
+        {
+            bool on = session.Sim != null && session.Sim.Modern && !session.InMenu && !session.Paused;
+            if (echoes == null)
+            {
+                AudioListener ear = on ? FindFirstObjectByType<AudioListener>() : null;
+                if (ear == null) return;
+                echoes = ear.gameObject.AddComponent<AudioReverbFilter>();
+                echoes.reverbPreset = AudioReverbPreset.User;
+                echoes.dryLevel = 0f;
+                echoes.roomHF = -900f;
+                echoes.decayHFRatio = 0.55f;
+                echoes.diffusion = 70f;
+                echoes.density = 80f;
+                echoes.room = -10000f;
+            }
+            echoes.enabled = on;
+            if (!on || Time.time < nextLook) return;
+            nextLook = Time.time + 0.3f;
+            int me = rig.Subject(), walls = 0;
+            if (me >= 0)
+            {
+                Soldier s = session.Sim.Soldiers[me];
+                for (int i = 0; i < 8; i++)
+                {
+                    double a = i * System.Math.PI / 4.0, x = s.X + System.Math.Cos(a) * 14.0, y = s.Y + System.Math.Sin(a) * 14.0;
+                    if (!session.Sim.World.LineOfSight(s.X, s.Y, x, y)) walls++;
+                }
+            }
+            closed = Mathf.Lerp(closed, walls / 8f, 0.35f);
+            echoes.room = indoors ? -700f : Mathf.Lerp(-3200f, -850f, closed);
+            echoes.decayTime = indoors ? 0.55f : Mathf.Lerp(1.9f, 1.35f, closed);
+            echoes.reflectionsLevel = indoors ? 200f : Mathf.Lerp(-3000f, -100f, closed);
+            echoes.reflectionsDelay = indoors ? 0.006f : Mathf.Lerp(0.09f, 0.035f, closed);
+            echoes.reverbLevel = indoors ? -200f : Mathf.Lerp(-900f, 0f, closed);
+            echoes.reverbDelay = indoors ? 0.01f : 0.05f;
+        }
+
         private void UpdateRain()
         {
             bool wet = session.Sim != null && session.Sim.Climate == Weather.Rain && !session.InMenu;

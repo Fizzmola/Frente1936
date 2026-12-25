@@ -9,6 +9,10 @@
 - Última sincronización conocida: develop subido a GitHub en esta sesión
 <!-- /AUTO -->
 
+## Arén v2 · candidata
+
+En `task/aren-v2`, sin integrar: [aren-v2.md](evidence/aren-v2.md).
+
 ## Gráficos · candidata
 
 En `task/pista-avion-tanque`, sin integrar: [graficos-modernos.md](evidence/graficos-modernos.md).

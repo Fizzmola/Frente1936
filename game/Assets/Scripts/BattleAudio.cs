@@ -959,6 +959,7 @@ namespace Frente.Game
             }
             wind.volume = Mathf.MoveTowards(wind.volume, Prefs.Music * (session.InMenu ? 0.45f : indoors ? 0.1f : 0.32f), Time.unscaledDeltaTime * 0.6f);
             WriteTrace();
+            UpdateEchoes();
             float now = session.Sim == null ? 0f : session.Sim.Tick + session.Blend;
             for (int i = later.Count - 1; i >= 0; i--)
             {

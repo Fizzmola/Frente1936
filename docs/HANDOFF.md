@@ -2,6 +2,8 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
+- **Arén v2, grande y pequeño (25-12-2026). CANDIDATA para jugar** en `task/aren-v2`: **seguir desde aquí**. Dos mapas nuevos con su Ofensiva; los de siempre no cambian. Combate, escuadra, tiempo, blindado y antitanque, incendios, tocados y materiales. Guardado en versión 28. Plaza, fuente y valle siguen por debajo de 60 FPS a 1440p. Falta jugarlo a mano y oírlo. Recursos gratuitos por elegir en [RECURSOS_GRATUITOS.md](RECURSOS_GRATUITOS.md), sin descargar. No integrar en `develop` ni `main`. [Detalle](evidence/aren-v2.md).
+
 - **Arreglos tras la revisión de soldados y vehículos (25-12-2026). CANDIDATA para jugar** en `task/pista-avion-tanque`: **seguir desde aquí**. Manos que agarran cada arma, lanzacohetes al hombro, tirantes y manta rehechos, casco sin costura, mirada, portada que alterna bandos y seis vehículos en llano. 476/476. Tras traerla, reimportar los soldados con `Frente.Editor.GaleriaImportador.SoldadosYConstruir`. Falta jugarlo a mano. No integrar en `develop` ni `main`. Detalle: [arreglos-revision-soldados.md](evidence/arreglos-revision-soldados.md).
 
 - **Soldados y caras rehechos (25-12-2026). CANDIDATA para jugar** en `task/pista-avion-tanque` (une `31667fc` de `task/aren-salidas-pequenas`). Tras traerla, reimportar los soldados con `Frente.Editor.GaleriaImportador.SoldadosYConstruir`. Cabezas, cuerpo y manos nuevos en todos los mapas, y retratos de clase nuevos, uno por bando, en menú y despliegue. 476/476 pruebas. Falta jugarlo a mano, ver las recargas en movimiento y compilar con 6000.3.23f1. No integrar en `develop` ni `main`. [Detalle y límites](evidence/soldados-caras/README.md).

@@ -250,6 +250,7 @@ namespace Frente.Game
 
         private void OnEvent(GameEvent e)
         {
+            if (session.Sim.Modern) Calls(e);
             if (session.InMenu) return;
             int me = rig.Subject();
             bool enemyHit = (e.Type == GameEvent.Hit || e.Type == GameEvent.Death || e.Type == GameEvent.Headshot)

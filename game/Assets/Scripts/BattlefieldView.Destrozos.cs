@@ -198,6 +198,11 @@ namespace Frente.Game
             obra.Sencilla = false;
             bool aren = arenTono > 0f;
             Color cal = Shade(aren ? TonoCasa(p, Color.white) : new Color(1f, 0.96f, 0.88f), 0.72f), piedra = Shade(new Color(1f, 0.93f, 0.82f), 0.8f);
+            // En los v2, donde hubo casa quedan esquinas en pie, ennegrecidas por el humo.
+            bool negra = moderno && dice.Next(100) < 55;
+            if (negra) { cal = Shade(cal, 0.62f); piedra = Shade(piedra, 0.72f); }
+            float alero = 0f;
+            if (moderno) alero = Mathf.Clamp((float)p.Eaves > 100f ? 4f : (float)p.Eaves, 2.4f, 6.5f);
             const float grueso = 0.5f;
             for (int i = 0; i < p.Sides; i++)
             {
@@ -214,6 +219,7 @@ namespace Frente.Game
                     if (i == p.DoorEdge && p.Hollow && Mathf.Abs(d - (float)p.DoorOffset) < (float)Planta.DoorWidth / 2f + 0.2f) continue;
                     previo = Mathf.Clamp(previo + Next(dice, -0.35f, 0.35f), 0.55f, 1.35f);
                     float alto = previo + Mathf.Max(0f, 1.6f - esquina) * Next(dice, 0.2f, 1.1f);
+                    if (moderno && esquina < 1.15f && i % 2 == 0) alto = Mathf.Max(alto, alero * Mathf.Lerp(0.78f, 0.45f, esquina / 1.15f) * Next(dice, 0.8f, 1.05f));
                     // Dentro de la línea del muro: el grueso queda hacia el interior.
                     Vector2 m = a + dir * d;
                     float g = Cota(world, m.x, m.y), run = largo / trozos + 0.02f;

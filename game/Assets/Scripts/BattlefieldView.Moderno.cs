@@ -124,10 +124,22 @@ namespace Frente.Game
                 float detalle = Prefs.ParticleShare * Mathf.Clamp(45f / Mathf.Max(1f, lejos), 0.12f, 1f);
                 for (int i = 0; i < 3; i++)
                 {
-                    // Los focos se quedan en su sitio: el mismo tejado arde por las mismas tres partes.
+                    // Los focos se quedan en su sitio: arde siempre por las mismas partes. En pie, las llamas salen por
+                    // la fachada y lamen el alero (dentro las taparía el tejado); caída, arden los escombros.
                     float g = (f.House * 1.7f + i * 2.1f) % 6.2832f;
                     Vector3 en = centro + new Vector3(Mathf.Cos(g) * ancho, alto - 0.2f, Mathf.Sin(g) * hondo);
-                    if (lejos < 260f) particles.Hoguera(en, 1.7f, fuerza, detalle * 0.6f, dt);
+                    if (!caida)
+                    {
+                        int lado = LadoQueArde(p, i);
+                        int a = lado * 2, b = (a + 2) % p.Points.Length;
+                        double dx = p.Points[b] - p.Points[a], dy = p.Points[b + 1] - p.Points[a + 1], largo = System.Math.Sqrt(dx * dx + dy * dy);
+                        double t = 0.3 + 0.4 * ((f.House * 7 + i * 5) % 10) / 9.0, x = p.Points[a] + dx * t, y = p.Points[a + 1] + dy * t, nx = dy / largo, ny = -dx / largo;
+                        if (p.Contains(x + nx * 0.3, y + ny * 0.3)) { nx = -nx; ny = -ny; }
+                        en = session.ToWorld(x + nx * 0.45, y + ny * 0.45);
+                        en.y = Mathf.Max(en.y + 1.6f, centro.y + alto - 1.5f);
+                        if (lejos < 260f) particles.Hoguera(en + new Vector3((float)nx * 0.4f, 1.7f, (float)-ny * 0.4f), 1.0f, fuerza, detalle * 0.6f, dt);
+                    }
+                    if (lejos < 260f) particles.Hoguera(en, caida ? 1.7f : 0.9f, fuerza, detalle * 0.7f, dt);
                     if (i == 0) particles.Humareda(en + Vector3.up * 1.2f, 9f * Mathf.Max(0.35f, detalle) * fuerza, 1f, 2.4f, dt);
                 }
                 if (lejos > 90f || luces >= fuegosCasa.Length) continue;
@@ -148,6 +160,25 @@ namespace Frente.Game
                 l.intensity = 2.6f * fuerza * (0.78f + 0.22f * Mathf.Sin(Time.time * 23f + f.House) * Mathf.Sin(Time.time * 15f));
             }
             for (int i = luces; i < fuegosCasa.Length; i++) if (fuegosCasa[i] != null) fuegosCasa[i].enabled = false;
+        }
+
+        /// <summary>El lado número <paramref name="puesto"/> de más largo a más corto: ahí están las ventanas.</summary>
+        private static int LadoQueArde(Planta p, int puesto)
+        {
+            int n = p.Points.Length / 2, elegido = 0;
+            double tope = double.MaxValue;
+            for (int k = 0; k <= System.Math.Min(puesto, n - 1); k++)
+            {
+                double mejor = -1.0;
+                for (int e = 0; e < n; e++)
+                {
+                    int a = e * 2, b = (a + 2) % p.Points.Length;
+                    double dx = p.Points[b] - p.Points[a], dy = p.Points[b + 1] - p.Points[a + 1], d = dx * dx + dy * dy + e * 1e-6;
+                    if (d < tope && d > mejor) { mejor = d; elegido = e; }
+                }
+                tope = mejor;
+            }
+            return elegido;
         }
 
         private readonly Light[] fuegosCasa = new Light[3];

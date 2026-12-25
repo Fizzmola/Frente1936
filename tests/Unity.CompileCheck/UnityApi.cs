@@ -304,6 +304,14 @@ namespace UnityEngine
         public void PlayOneShot(AudioClip clip) { }
         public void PlayOneShot(AudioClip clip, float volumeScale) { }
     }
+    public enum AudioReverbPreset { Off, User = 27 }
+    public sealed class AudioReverbFilter : Behaviour
+    {
+        public AudioReverbPreset reverbPreset { get; set; }
+        public float dryLevel { get; set; } public float room { get; set; } public float roomHF { get; set; } public float decayTime { get; set; } public float decayHFRatio { get; set; }
+        public float reflectionsLevel { get; set; } public float reflectionsDelay { get; set; } public float reverbLevel { get; set; } public float reverbDelay { get; set; }
+        public float diffusion { get; set; } public float density { get; set; }
+    }
     public sealed class AudioLowPassFilter : Behaviour { public float cutoffFrequency { get; set; } }
     public enum TextureWrapMode { Repeat, Clamp }
     public enum FilterMode { Point, Bilinear, Trilinear }

@@ -17,10 +17,34 @@ namespace Frente.Game
             if (e.Type != GameEvent.RallyBuilt && e.Type != GameEvent.RallyLost && e.Type != GameEvent.RallyPlaced) return false;
             if (e.Type == GameEvent.RallyPlaced || me < 0) return true;
             Soldier s = session.Sim.Soldiers[me];
-            if (e.A != s.Side || e.B != s.SquadIndex) return true;
+            // El que lo levanta viene por su número; el perdido, por bando y escuadra.
+            Soldier by = e.Type == GameEvent.RallyBuilt ? session.Sim.Soldiers[e.A] : null;
+            if ((by != null ? by.Side : e.A) != s.Side || (by != null ? by.SquadIndex : e.B) != s.SquadIndex) return true;
             if (e.Type == GameEvent.RallyBuilt) Tell("Punto de reunión listo: tu escuadra vuelve por ahí", Look.Good);
             else Tell("Tu escuadra ha perdido el punto de reunión", new Color(1f, 0.75f, 0.5f));
             return true;
+        }
+
+        private float nextCall;
+
+        /// <summary>Lo que grita tu escuadra, escrito: todavía no hay voces grabadas con licencia.</summary>
+        private void Calls(GameEvent e)
+        {
+            Soldier[] all = session.Sim.Soldiers;
+            int me = rig.Subject();
+            if (Time.time < nextCall || Prefs.Hud == 2 || me < 0 || session.InMenu) return;
+            bool spotted = e.Type == GameEvent.Spotted;
+            if (!spotted && e.Type != GameEvent.Reload && e.Type != GameEvent.GrenadeThrown && e.Type != GameEvent.Death && e.Type != GameEvent.Revived) return;
+            int id = spotted ? e.B : e.A;
+            if (id < 0 || id >= all.Length || id == me) return;
+            Soldier s = all[id], mine = all[me];
+            if (s.Side != mine.Side || s.SquadIndex != mine.SquadIndex) return;
+            double away = System.Math.Sqrt((s.X - mine.X) * (s.X - mine.X) + (s.Y - mine.Y) * (s.Y - mine.Y));
+            // De recargar solo se avisa al que está al lado.
+            if (away > (e.Type == GameEvent.Reload ? 12.0 : 45.0)) return;
+            string what = spotted ? "¡Enemigo a la vista!" : e.Type == GameEvent.Reload ? "¡Recargo, cúbreme!" : e.Type == GameEvent.GrenadeThrown ? "¡Va granada!" : e.Type == GameEvent.Revived ? "¡Arriba, estoy bien!" : "¡Me han dado!";
+            nextCall = Time.time + (e.Type == GameEvent.Death ? 3f : 5f);
+            Tell(ClassName[s.Kind] + ": " + what, e.Type == GameEvent.Death ? new Color(1f, 0.6f, 0.5f) : Look.Paper);
         }
 
         /// <summary>Lo que está pasando con las manos: arma apoyada, arrastrando, y dónde queda el punto de reunión.</summary>
@@ -78,10 +102,10 @@ namespace Frente.Game
             if (session.Seat == null || session.Seat.HandOverTick < 0 || session.Seat.SoldierId >= 0) return;
             int mate = session.Seat.Mate(session.Sim);
             string who = mate < 0 ? "tu escuadra" : ClassName[session.Sim.Soldiers[mate].Kind].ToLower();
-            Rect r = new Rect(width / 2f - 230f, height * 0.62f, 460f, 58f);
+            Rect r = new Rect(width / 2f - 230f, height * 0.62f, 460f, 72f);
             Look.Glass(r, 14f, 0.7f);
-            Look.Text(new Rect(r.x, r.y + 8f, r.width, 24f), "HAS CAÍDO · sigues con " + who, CenterHeading(), Look.Paper);
-            Look.Text(new Rect(r.x, r.y + 34f, r.width, 18f), Keys.Name(Act.NextSoldier) + ": ya · " + Keys.Name(Act.NextSoldier) + " + número: elegir compañero", CenterTiny(), Look.PaperDim);
+            Look.Text(new Rect(r.x, r.y + 6f, r.width, 38f), "HAS CAÍDO · sigues con " + who, CenterHeading(), Look.Paper);
+            Look.Text(new Rect(r.x, r.y + 46f, r.width, 20f), Keys.Name(Act.NextSoldier) + ": ya · " + Keys.Name(Act.NextSoldier) + " + número: elegir compañero", CenterTiny(), Look.PaperDim);
         }
     }
 }

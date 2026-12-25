@@ -10,7 +10,7 @@ namespace Frente.Game
     /// -combate CARPETA: juega sola una secuencia en Arén grande y guarda capturas del tanque, el avión, las bombas, las casas que
     /// caen, los árboles, el paracaídas, el lanzacohetes y las minas. Solo para revisar; sin el argumento no hace nada.
     /// </summary>
-    public sealed class RevisionCombate : MonoBehaviour
+    public sealed partial class RevisionCombate : MonoBehaviour
     {
         private GameSession session;
         private CameraRig rig;
@@ -197,6 +197,12 @@ namespace Frente.Game
             if (otro >= 0)
             {
                 yield return Arboleda(Environment.GetCommandLineArgs()[otro + 1]);
+                yield break;
+            }
+            int nuevo = Array.IndexOf(Environment.GetCommandLineArgs(), "-v2");
+            if (nuevo >= 0)
+            {
+                yield return Moderno(Environment.GetCommandLineArgs()[nuevo + 1]);
                 yield break;
             }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-canon") >= 0)
