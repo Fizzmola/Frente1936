@@ -1,6 +1,10 @@
-# Recursos gratuitos candidatos (nada descargado)
+# Recursos gratuitos de Poly Haven
 
-Lista para que el usuario elija. **Ninguno está en el repositorio.** Datos leídos el 2026-12-25 del catálogo público de Poly Haven
+**El usuario aprobó los 16 y se descargaron el 25-12-2026** con `tools/recursos/descargar_polyhaven.py` (huellas comprobadas). En el repositorio
+solo están las versiones convertidas de los que se usan; los originales, no. Sin usar: `clay_roof_tiles_02` (es casi la misma teja que ya hay) y
+`shrub_04` (al simplificarlo pierde las hojas). Qué se hizo con cada uno: [ASSET_LICENSES.md](ASSET_LICENSES.md).
+
+Datos leídos el 2026-12-25 del catálogo público de Poly Haven
 (https://polyhaven.com, licencia CC0 en todo su catálogo: https://polyhaven.com/license), que ya es el origen de varias texturas del juego.
 Los tamaños son los que declara el catálogo: texturas, suma de color, relieve, oclusión, aspereza y altura a 2K en JPG; modelos, FBX con
 texturas a 2K; cielos, HDR a 4K. Al importar algo hay que anotarlo en `ASSET_LICENSES.md`.

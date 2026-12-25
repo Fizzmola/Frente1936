@@ -37,7 +37,9 @@ namespace Frente.Game
                 case "camino": Camino(world, m); return true;
                 case "tienda": Tienda(c, u, v, w, d, g); return true;
                 case "sacos": Sacos(world, c, u, v, w, d); return true;
-                case "cajas": Cajas(m, c, u, v, w, d, g); return true;
+                case "cajas":
+                    if (!moderno || !CajasReales(m, c, u, v, w, d, g)) Cajas(m, c, u, v, w, d, g);
+                    return true;
                 case "hoguera": Hoguera(c, u, v, g); return true;
                 case "pozo": Pozo(c, u, v, w, g); return true;
                 case "escombros": Escombros(world, m, c, u, v, w, d); return true;
@@ -389,6 +391,7 @@ namespace Frente.Game
         private void Escombros(World world, Mueble m, Vector3 c, Vector3 u, Vector3 v, float w, float d)
         {
             System.Random dice = new System.Random((int)(m.X * 100.0) * 17 + (int)(m.Y * 100.0));
+            if (moderno) MontonReal(world, c, u, v, w, d, dice.Next(1000));
             int count = Mathf.RoundToInt(w * 26f);
             for (int k = 0; k < count; k++)
             {

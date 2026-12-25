@@ -119,6 +119,8 @@ namespace Frente.Game
             {
                 Shader s = Resources.Load<Shader>("Grafica/Hoyo");
                 hoyoMaterial = s != null ? new Material(s) : Paint(new Color(0.12f, 0.1f, 0.08f));
+                hoyoMaterial.SetTexture("_Quemado", Resources.Load<Texture2D>("Foto/quemado_v2"));
+                hoyoMaterial.SetTexture("_QuemadoN", Resources.Load<Texture2D>("Foto/n_quemado_v2"));
             }
             const int vueltas = 40;
             float[] aros = { 0f, 0.22f, 0.44f, 0.64f, 0.82f, 0.94f, 1.0f, 1.08f, 1.22f, 1.5f, 2.1f };
@@ -243,7 +245,7 @@ namespace Frente.Game
                 {
                     float x1 = x + celda, y1 = y + celda;
                     if (!p.Contains(x, y) || !p.Contains(x1, y) || !p.Contains(x, y1) || !p.Contains(x1, y1)) continue;
-                    obra.Quad(1, obra.P(x, y, monton(x, y)), obra.P(x1, y, monton(x1, y)), obra.P(x1, y1, monton(x1, y1)), obra.P(x, y1, monton(x, y1)), Vector3.up, Shade(piedra, 0.72f + 0.3f * Mathf.PerlinNoise(x, y)));
+                    obra.Quad(moderno ? Cascote : 1, obra.P(x, y, monton(x, y)), obra.P(x1, y, monton(x1, y)), obra.P(x1, y1, monton(x1, y1)), obra.P(x, y1, monton(x, y1)), Vector3.up, Shade(piedra, 0.72f + 0.3f * Mathf.PerlinNoise(x, y)));
                 }
             int sueltas = Mathf.Min(120, (int)((p.X1 - p.X0) * (p.Y1 - p.Y0) * 0.7));
             for (int k = 0; k < sueltas; k++)

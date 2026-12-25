@@ -13,7 +13,11 @@ namespace Frente.Game
 
         private Material CampoMaterial()
         {
-            if (campoMaterial != null) return campoMaterial;
+            if (campoMaterial != null)
+            {
+                VisteCampo();
+                return campoMaterial;
+            }
             Shader shader = Resources.Load<Shader>("Grafica/Terreno");
             if (shader == null) return PuebloMaterial(10);
             // Después de casas y árboles: así no se calcula la luz del suelo que tapan. Antes de las manchas y del agua, que lo oscurecen.
@@ -24,15 +28,25 @@ namespace Frente.Game
             foreach (string[] t in new[] { new[] { "_PastoN", "n_pasto" }, new[] { "_Tierra", "tierra" }, new[] { "_TierraN", "n_tierra" }, new[] { "_TierraM", "m_tierra" }, new[] { "_Roca", "roca" }, new[] { "_RocaN", "n_roca" }, new[] { "_Lejos", "lejos" } })
                 campoMaterial.SetTexture(t[0], Resources.Load<Texture2D>("Foto/" + t[1]));
             campoMaterial.SetTexture("_Ruido", Resources.Load<Texture2D>("Acabados/ruido"));
+            VisteCampo();
             // En Alta 2 y no 8: 41 frente a 30 FPS en el bosque de Sobrecastell. En Ultra, entero.
             FiltroCampo = Prefs.Quality >= 3 ? 8 : 2;
             return campoMaterial;
         }
 
+        /// <summary>La tierra desnuda de los v2 es barro pisado; en los demás mapas, la de siempre.</summary>
+        private void VisteCampo()
+        {
+            string tierra = moderno ? "barro_v2" : "tierra";
+            campoMaterial.SetTexture("_Tierra", Resources.Load<Texture2D>("Foto/" + tierra));
+            campoMaterial.SetTexture("_TierraN", Resources.Load<Texture2D>("Foto/n_" + tierra));
+            campoMaterial.SetTexture("_TierraM", Resources.Load<Texture2D>("Foto/m_" + tierra));
+        }
+
         /// <summary>Filtro oblicuo de las fotos del campo: con una docena de lecturas por punto, el doble de muestras se paga caro.</summary>
         internal static int FiltroCampo
         {
-            set { foreach (string t in new[] { "pasto", "n_pasto", "tierra", "n_tierra", "m_tierra", "roca", "n_roca", "lejos" }) { Texture2D foto = Resources.Load<Texture2D>("Foto/" + t); if (foto != null) foto.anisoLevel = value; } }
+            set { foreach (string t in new[] { "pasto", "n_pasto", "tierra", "n_tierra", "m_tierra", "barro_v2", "n_barro_v2", "m_barro_v2", "roca", "n_roca", "lejos" }) { Texture2D foto = Resources.Load<Texture2D>("Foto/" + t); if (foto != null) foto.anisoLevel = value; } }
         }
 
         // Pasto, tierra, roca y claridad: 0 pasto, 1 roca, 2 cultivo, 3 matorral o bosque, 4 tierra rojiza.

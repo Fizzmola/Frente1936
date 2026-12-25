@@ -8,6 +8,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../game/Assets/**/*.cs" LinkBase="game" />
+    <!-- Solo se ejecuta en el editor de Unity, que ya lo compila. -->
+    <Compile Remove="../../game/Assets/Editor/PolyHavenImportador.cs" />
     <ProjectReference Include="../../src/Frente.Core/Frente.Core.csproj" />
   </ItemGroup>
 </Project>

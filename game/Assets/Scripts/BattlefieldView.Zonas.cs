@@ -100,7 +100,7 @@ namespace Frente.Game
 
         private Obra ObraDeZona(World world, bool aren)
         {
-            Obra o = new Obra((float)world.Height, 100000f) { Tiles = aren ? ArenTiles : PuebloTiles };
+            Obra o = new Obra((float)world.Height, 100000f) { Tiles = Medidas(aren) };
             o.Suelo = (x, y) => Cota(world, x, y);
             return o;
         }

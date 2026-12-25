@@ -1,7 +1,12 @@
 // Hoyo de una explosión: tierra removida sobre el cuenco de verdad, con la salpicadura de alrededor.
 Shader "Frente1936/Hoyo"
 {
-    Properties { _Hondo ("Hondo", Float) = 0.3 }
+    Properties
+    {
+        _Hondo ("Hondo", Float) = 0.3
+        _Quemado ("Tierra quemada", 2D) = "gray" {}
+        _QuemadoN ("Su relieve", 2D) = "bump" {}
+    }
     SubShader
     {
         Tags { "Queue"="AlphaTest+12" "RenderType"="Transparent" "IgnoreProjector"="True" }
@@ -18,7 +23,8 @@ Shader "Frente1936/Hoyo"
             #pragma multi_compile_fog
             #include "UnityCG.cginc"
             #include "Lighting.cginc"
-            float _Hondo;
+            float _Hondo, _Guerra;
+            sampler2D _Quemado, _QuemadoN;
             struct v2f { float4 pos : SV_POSITION; float2 p : TEXCOORD0; float3 ojo : TEXCOORD1; float3 sol : TEXCOORD2; float3 n : TEXCOORD3; float4 sitio : TEXCOORD4; UNITY_FOG_COORDS(5) };
             v2f vert(appdata_base v)
             {
@@ -57,6 +63,14 @@ Shader "Frente1936/Hoyo"
                 float g = grano(m * 2.6 + base) * 0.6 + grano(m * 9 + base) * 0.4;
                 n = normalize(n + float3(grano(m * 5 + base) - 0.5, 0, grano(m * 5 - base + 40) - 0.5) * 1.1);
                 float3 tierra = lerp(float3(0.23, 0.165, 0.105), float3(0.42, 0.33, 0.22), g);
+                if (_Guerra > 0)
+                {
+                    // En los v2, tierra quemada de foto: oscura dentro y mezclada con la removida hacia fuera.
+                    float2 f = (m + base * 3) / 1.9;
+                    float3 foto = tex2D(_Quemado, f).rgb, relieve = tex2D(_QuemadoN, f).rgb * 2 - 1;
+                    tierra = lerp(foto * 1.5, tierra * (0.55 + foto * 1.7), saturate(r * 0.75 - 0.35 + (g - 0.5) * 0.9));
+                    n = normalize(n + float3(relieve.x, 0, relieve.y) * 0.9);
+                }
                 // El fondo, tiznado; los terrones del borde, más claros.
                 tierra *= dentro > 0.5 ? lerp(0.42, 1, saturate(dot(q.xz, q.xz) * 1.1)) : lerp(1, 0.8, saturate(r - 1));
                 float3 c = tierra * (_LightColor0.rgb * saturate(dot(n, sol)) * luz + max(0, ShadeSH9(half4(UnityObjectToWorldNormal(n), 1))) * lerp(1, 0.5 + 0.5 * saturate(1 + q.y * 1.6), dentro));

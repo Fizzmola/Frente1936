@@ -60,6 +60,7 @@ namespace Frente.Game
                 skybox.SetFloat("_Estrellas", 0f);
                 skybox.SetFloat("_Cubierto", 0f);
             }
+            PonCielo();
             if (!moderno) return;
             Ambiente a = Climas[clima];
             sun.transform.rotation = Quaternion.Euler(a.Alto, a.Rumbo, 0f);
@@ -82,6 +83,29 @@ namespace Frente.Game
             skybox.SetColor("_Tono", a.Tono);
             skybox.SetFloat("_Cubierto", clima == Weather.Rain || clima == Weather.Fog ? 1f : 0f);
             skybox.SetFloat("_Estrellas", clima == Weather.Night ? 1f : 0f);
+        }
+
+        /// <summary>
+        /// Los v2 llevan cielos fotografiados. Con sol, las nubes de la foto se abren sobre el azul; con lluvia o niebla la foto es el
+        /// techo entero; de noche, la luna de la foto se gira hasta el sitio de donde viene la luz.
+        /// </summary>
+        private void PonCielo()
+        {
+            if (skybox == null) return;
+            skybox.SetFloat("_FotoModo", 0f);
+            if (!moderno) return;
+            bool cerrado = clima == Weather.Rain || clima == Weather.Fog, noche = clima == Weather.Night, tarde = clima == Weather.Dusk;
+            Texture2D nubes = Resources.Load<Texture2D>("Cielo/" + (noche ? "noche" : cerrado ? "cubierto" : "despejado"));
+            if (nubes == null) return;
+            skybox.SetTexture("_Foto", nubes);
+            Texture2D fondo = tarde ? Resources.Load<Texture2D>("Cielo/atardecer") : null;
+            skybox.SetTexture("_Fondo", fondo);
+            Vector3 sol = -(Quaternion.Euler(Climas[clima].Alto, Climas[clima].Rumbo, 0f) * Vector3.forward);
+            float rumbo = Mathf.Atan2(sol.x, sol.z) / (2f * Mathf.PI);
+            // Dónde está la luz de cada foto y qué parte de abajo se salta para que no asomen sus montes: lo dice PolyHavenImportador.
+            skybox.SetVector("_FotoSitio", noche ? new Vector4(0.601f - rumbo, 0f, (Climas[clima].Alto - 30.2f) * Mathf.Deg2Rad, 0f) : cerrado ? new Vector4(0.467f - rumbo, 0.02f, 0f, 0f) : new Vector4(0.605f - rumbo, 0.11f, 0f, 0f));
+            skybox.SetVector("_FondoSitio", new Vector4(0.602f - rumbo, 0.13f, fondo != null ? 1f : 0f, 0f));
+            skybox.SetFloat("_FotoModo", noche ? 3f : cerrado ? 2f : 1f);
         }
 
         // ---- por fotograma ---------------------------------------------------

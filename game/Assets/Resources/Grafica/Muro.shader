@@ -18,6 +18,7 @@ Shader "Frente1936/Muro"
         _Pelado ("Revoco caído al pie", Float) = 0
         _Bajo ("Piedra bajo el revoco", 2D) = "white" {}
         _BajoN ("Relieve de esa piedra", 2D) = "bump" {}
+        _BajoMetros ("Metros por repetición de esa piedra", Float) = 5
         _Metros ("Metros por repetición del revoco", Float) = 4
         _Minimo ("Aspereza mínima", Float) = 0.78
         _Tope ("Tope del reflejo del sol", Float) = 0.3
@@ -35,7 +36,7 @@ Shader "Frente1936/Muro"
         #include "Luz.cginc"
         #include "Hoyos.cginc"
         sampler2D _MainTex, _Normales, _Mapas, _Ruido, _Bajo, _BajoN;
-        half _Relieve, _Fondo, _Manchas, _Aspereza, _Liso, _Mojado, _Aren, _Detalle, _Pelado, _Metros, _Minimo, _Tope, _Reflejo;
+        half _Relieve, _Fondo, _Manchas, _Aspereza, _Liso, _Mojado, _Aren, _Detalle, _Pelado, _Metros, _BajoMetros, _Minimo, _Tope, _Reflejo;
         struct Input
         {
             float2 uv_MainTex;
@@ -140,7 +141,7 @@ Shader "Frente1936/Muro"
                 float2 salto = float2(sitio.r * 2.3, sitio.g * 1.7);
                 half falta = tex2Dgrad(_Ruido, q / 21.0 + salto, qx / 21.0, qy / 21.0).r * (1.9 + suerte) - 0.62 - i.muro.x * (0.65 + 0.7 * saturate(sitio.g * 1.6 - 0.3)) + (tex2Dgrad(_Ruido, q / 5.3 + salto.yx, qx / 5.3, qy / 5.3).g - 0.5) * 2.6 + (roto - 0.5) * 1.5;
                 half cae = saturate(falta / 0.05) * pared;
-                float kb = _Metros / 5.0;
+                float kb = _Metros / _BajoMetros;
                 float2 ub = uv * kb;
                 half3 nb = tex2Dgrad(_BajoN, ub, dx * kb, dy * kb).rgb * 2.0 - 1.0;
                 // Canto roto del revoco: claro por fuera y con sombra hacia dentro.

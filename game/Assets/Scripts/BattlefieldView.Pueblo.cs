@@ -16,15 +16,29 @@ namespace Frente.Game
         private const float PuebloCeiling = 2.9f;
         /// <summary>Lado de cada trozo de pueblo: la cámara descarta los que no ve.</summary>
         private const float PuebloChunk = 42f, PuebloFino = 35f;
-        private static readonly string[] PuebloSurfaces = { "liso", "mamposteria", "sillarejo", "caliza", "cal_blanca", "cal_ocre", "cal_tierra", "teja", "madera", "empedrado", "tierra", "tierra", "asfalto", "cristal", "hojas", "hierba", "paja", "roca", "corteza", "ladrillo_aren", "losa_aren", "adoquin_aren", "tabla_aren", "sillar_aren", "hierro", "mancha", "cal_plaza_aren", "losa_aren" };
-        private static readonly float[] PuebloTiles = { 1f, 3f, 2.6f, 2.5f, 4f, 4f, 4f, 4.6f, 1.6f, 2.1f, 3f, 3f, 7f, 1f, 1f, 1f, 1.7f, 3.2f, 1f, 2.32f, 2f, 3.1f, 1.8f, 2.5f, 1f, 1f, 2f, 2f };
-        private static readonly float[] PuebloRelieve = { 0f, 1.15f, 1.1f, 1.1f, 1f, 1f, 1f, 1.1f, 1.1f, 1.1f, 1.1f, 1.1f, 0.8f, 0f, 0f, 0f, 1f, 1.5f, 1.2f, 1f, 1.15f, 1f, 1.1f, 0.75f, 0f, 0f, 1.5f, 1.15f };
+        private static readonly string[] PuebloSurfaces = { "liso", "mamposteria", "sillarejo", "caliza", "cal_blanca", "cal_ocre", "cal_tierra", "teja", "madera", "empedrado", "tierra", "tierra", "asfalto", "cristal", "hojas", "hierba", "paja", "roca", "corteza", "ladrillo_aren", "losa_aren", "adoquin_aren", "tabla_aren", "sillar_aren", "hierro", "mancha", "cal_plaza_aren", "losa_aren", "cascotes_v2", "caja_guerra", "caja_madera", "tonel", "tronco", "penasco" };
+        private static readonly float[] PuebloTiles = { 1f, 3f, 2.6f, 2.5f, 4f, 4f, 4f, 4.6f, 1.6f, 2.1f, 3f, 3f, 7f, 1f, 1f, 1f, 1.7f, 3.2f, 1f, 2.32f, 2f, 3.1f, 1.8f, 2.5f, 1f, 1f, 2f, 2f, 2.4f, 1f, 1f, 1f, 1f, 1f };
+        private static readonly float[] PuebloRelieve = { 0f, 1.15f, 1.1f, 1.1f, 1f, 1f, 1f, 1.1f, 1.1f, 1.1f, 1.1f, 1.1f, 0.8f, 0f, 0f, 0f, 1f, 1.5f, 1.2f, 1f, 1.15f, 1f, 1.1f, 0.75f, 0f, 0f, 1.5f, 1.15f, 1.3f, 1f, 1f, 1f, 1f, 1.1f };
         /// <summary>En Arén la mampostería y el revoco son otros, hechos por tools/texturas_aren.ps1, y el adoquín es más menudo.</summary>
-        private static readonly float[] ArenTiles = { 1f, 5f, 2.6f, 2.5f, 4f, 4f, 4f, 4.6f, 1.6f, 1.5f, 3f, 3f, 7f, 1f, 1f, 1f, 1.7f, 3.2f, 1f, 2.32f, 2f, 2.5f, 1.8f, 2.5f, 1f, 1f, 2f, 2f };
+        private static readonly float[] ArenTiles = { 1f, 5f, 2.6f, 2.5f, 4f, 4f, 4f, 4.6f, 1.6f, 1.5f, 3f, 3f, 7f, 1f, 1f, 1f, 1.7f, 3.2f, 1f, 2.32f, 2f, 2.5f, 1.8f, 2.5f, 1f, 1f, 2f, 2f, 2.4f, 1f, 1f, 1f, 1f, 1f };
+        /// <summary>En los mapas v2, la mampostería y el empedrado son fotos de Poly Haven, con otra medida.</summary>
+        private static readonly float[] ModernoTiles = Modernas();
+
+        private static float[] Modernas()
+        {
+            float[] t = (float[])ArenTiles.Clone();
+            t[1] = PiedraMetros;
+            t[9] = t[20] = t[21] = t[27] = 2.3f;
+            return t;
+        }
+
+        private const float PiedraMetros = 2.7f;
         /// <summary>Materiales de la Plaza Mayor (tools/texturas/plaza_aren.ps1), hierro y manchas.</summary>
         private const int Losa = 20, Adoquin = 21, Tabla = 22, Sillar = 23, Forja = 24, Mancha = 25, CalPlaza = 26, LosaBorde = 27;
+        /// <summary>Solo en los v2: cascotes y modelos con su propia foto (tools/recursos/descargar_polyhaven.py).</summary>
+        private const int Cascote = 28, CajaGuerra = 29, CajaMadera = 30, Tonel = 31, Tronco = 32, Penasco = 33;
         /// <summary>Hondura de las juntas, en repeticiones de la textura.</summary>
-        private static readonly float[] PuebloFondo = { 0f, 0.016f, 0.02f, 0f, 0f, 0f, 0f, 0.012f, 0f, 0.022f, 0.012f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.009f, 0.0032f, 0.004f, 0f, 0f, 0f, 0f, 0.009f };
+        private static readonly float[] PuebloFondo = { 0f, 0.016f, 0.02f, 0f, 0f, 0f, 0f, 0.012f, 0f, 0.022f, 0.012f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.009f, 0.0032f, 0.004f, 0f, 0f, 0f, 0f, 0.009f, 0.014f, 0f, 0f, 0f, 0f, 0f };
         /// <summary>Capa de lo menudo (tejas sueltas, canes, barrotes): la cámara la deja de dibujar a Prefs.DetailDistance metros.</summary>
         public const int CapaDetalle = 21;
         /// <summary>Superficie de ladrillo rojo de la iglesia de Arén.</summary>
@@ -188,6 +202,33 @@ namespace Frente.Game
                 t.T.Add(n);
                 t.T.Add(n + 1);
                 t.T.Add(n + 2);
+            }
+
+            /// <summary>Cose un modelo entero: 'u' es su largo, 'v' su fondo y lo alto sale de los dos.</summary>
+            public bool Poli(int m, Molde q, Vector3 pie, Vector3 u, Vector3 v, Vector3 e, Color color)
+            {
+                if (q == null) return false;
+                if (Sencilla) return true;
+                Vector3 up = Vector3.Cross(v, u).normalized;
+                if (up.y < 0f) { v = -v; up = -up; }
+                long key = Key(m, pie);
+                Trozo t;
+                if (!Trozos.TryGetValue(key, out t)) Trozos[key] = t = new Trozo();
+                int n = t.V.Count;
+                color.a = Luz;
+                for (int i = 0; i < q.P.Length; i++)
+                {
+                    Vector3 p = q.P[i], k = q.N[i], g = q.G[i];
+                    t.V.Add(pie + u * (p.x * e.x) + up * (p.y * e.y) + v * (p.z * e.z));
+                    t.N.Add((u * (k.x / e.x) + up * (k.y / e.y) + v * (k.z / e.z)).normalized);
+                    Vector3 largo = (u * (g.x * e.x) + up * (g.y * e.y) + v * (g.z * e.z)).normalized;
+                    t.G.Add(new Vector4(largo.x, largo.y, largo.z, q.Lado[i]));
+                    t.Uv.Add(q.Uv[i]);
+                    t.M.Add(new Vector2(9f, 9f));
+                    t.C.Add(color);
+                }
+                foreach (int i in q.T) t.T.Add(n + i);
+                return true;
             }
 
             private Trozo ultimo;
@@ -373,13 +414,13 @@ namespace Frente.Game
             {
                 VisteMuro(m, index);
                 HondoMuro(m, index);
-                m.SetFloat("_Manchas", index == 0 ? 0.25f : index == 7 || index == 9 ? 0.8f : index == 18 || index == Tabla || index == Forja ? 0.4f : 0.7f);
+                m.SetFloat("_Manchas", index == 0 ? 0.25f : index == 7 || index == 9 ? 0.8f : index == 18 || index == Tabla || index == Forja || index > Cascote ? 0.4f : 0.7f);
                 m.SetFloat("_Liso", index == 0 || index == Forja ? 1f : 0f);
                 m.SetFloat("_Mojado", index >= 1 && index <= 6 || index == Ladrillo || index == Sillar || index == CalPlaza ? 1f : 0f);
                 // Cada materia con su brillo: antes todas compartían la misma aspereza mínima y ninguna se distinguía.
                 m.SetFloat("_Aspereza", index == Forja ? 0.62f : index == Adoquin ? 0.8f : index == Tabla ? 0.86f : 1f);
-                m.SetFloat("_Minimo", index == Forja ? 0.4f : index == Adoquin ? 0.5f : index == Losa || index == LosaBorde ? 0.58f : index == Tabla ? 0.55f : 0.78f);
-                m.SetFloat("_Tope", index == Forja ? 2.2f : index == Adoquin || index == Losa || index == LosaBorde ? 0.7f : index == Tabla ? 0.6f : 0.3f);
+                m.SetFloat("_Minimo", index == Forja ? 0.4f : index == Adoquin ? 0.5f : index == Losa || index == LosaBorde ? 0.58f : index == Tabla || index >= CajaGuerra && index <= Tonel ? 0.55f : 0.78f);
+                m.SetFloat("_Tope", index == Forja ? 2.2f : index == Adoquin || index == Losa || index == LosaBorde ? 0.7f : index == Tabla || index >= CajaGuerra && index <= Tonel ? 0.6f : 0.3f);
                 m.SetFloat("_Reflejo", index == Forja ? 0.55f : index == Adoquin ? 0.6f : index == Losa || index == LosaBorde ? 0.6f : index == Tabla ? 0.8f : 0f);
             }
             puebloMaterials[index] = m;
@@ -394,7 +435,7 @@ namespace Frente.Game
         {
             if (index <= 0 || index >= 13 && index <= 15 || index == Forja || index == Mancha) return;
             bool aren = arenTono > 0f, cal = index >= 4 && index <= 6 || index == CalPlaza;
-            string name = aren && index == 1 ? "mamposteria_aren" : aren && cal && index != CalPlaza ? RevocosAren[index - 4] : aren && index == 12 ? "asfalto_aren" : PuebloSurfaces[index];
+            string name = moderno && aren && index == 1 ? "piedra_v2" : moderno && aren && Empedrado(index) ? "canto_v2" : aren && index == 1 ? "mamposteria_aren" : aren && cal && index != CalPlaza ? RevocosAren[index - 4] : aren && index == 12 ? "asfalto_aren" : PuebloSurfaces[index];
             m.mainTexture = Resources.Load<Texture2D>("Foto/" + name) ?? Resources.Load<Texture2D>("Acabados/" + name);
             m.SetTexture("_Normales", Resources.Load<Texture2D>("Foto/n_" + name) ?? Resources.Load<Texture2D>("Acabados/n_" + name));
             m.SetTexture("_Mapas", Resources.Load<Texture2D>("Foto/m_" + name));
@@ -406,8 +447,9 @@ namespace Frente.Game
             // Al pie, el revoco se cae y asoma la piedra de debajo.
             m.SetFloat("_Pelado", aren && cal ? 1f : 0f);
             if (!aren || !cal) return;
-            m.SetTexture("_Bajo", Resources.Load<Texture2D>("Foto/mamposteria_aren"));
-            m.SetTexture("_BajoN", Resources.Load<Texture2D>("Foto/n_mamposteria_aren"));
+            m.SetTexture("_Bajo", Resources.Load<Texture2D>(moderno ? "Foto/piedra_v2" : "Foto/mamposteria_aren"));
+            m.SetTexture("_BajoN", Resources.Load<Texture2D>(moderno ? "Foto/n_piedra_v2" : "Foto/n_mamposteria_aren"));
+            m.SetFloat("_BajoMetros", moderno ? PiedraMetros : 5f);
         }
 
         /// <summary>Muestras de más al mirar de refilón: se notan en el color, apenas en el relieve y nada en la oclusión.</summary>
@@ -422,21 +464,26 @@ namespace Frente.Game
         {
             if (index == Forja || index == Mancha) return;
             bool aren = arenTono > 0f;
-            m.SetFloat("_Fondo", Prefs.Quality < 2 ? 0f : aren && index == 1 ? 0.0065f : PuebloFondo[index]);
-            m.SetFloat("_Detalle", Prefs.Quality < 2 || index <= 0 ? 0f : aren && index == 1 ? 0.35f : index >= Losa ? 0.5f : 1f);
+            m.SetFloat("_Fondo", Prefs.Quality < 2 ? 0f : aren && moderno && index == 1 ? 0.013f : aren && moderno && Empedrado(index) ? 0.012f : aren && index == 1 ? 0.0065f : PuebloFondo[index]);
+            m.SetFloat("_Detalle", Prefs.Quality < 2 || index <= 0 ? 0f : index >= CajaGuerra ? 0.25f : aren && index == 1 ? 0.35f : index >= Losa ? 0.5f : 1f);
         }
+
+        private static bool Empedrado(int index) { return index == 9 || index == Losa || index == Adoquin || index == LosaBorde; }
 
         private static bool EsSuelo(int index) { return index >= 9 && index <= 12 || index == Losa || index == Adoquin || index == LosaBorde; }
 
         private static Color Shade(Color c, float k) { return new Color(c.r * k, c.g * k, c.b * k); }
 
+        private float[] Medidas(bool aren) { return !aren ? PuebloTiles : moderno ? ModernoTiles : ArenTiles; }
+
         private void PuebloReal(World world)
         {
             bool aren = CargaAren();
+            moderno = session.Sim.Modern;
             LuzPueblo();
             TonoAren(aren);
             PonClima();
-            obra = new Obra((float)world.Height, PuebloChunk) { Tiles = aren ? ArenTiles : PuebloTiles };
+            obra = new Obra((float)world.Height, PuebloChunk) { Tiles = Medidas(aren) };
             obra.Suelo = (x, y) => Cota(world, x, y);
             PreparaVista(world);
             PreparaPlantas(world);
@@ -459,13 +506,14 @@ namespace Frente.Game
             int n = 0;
             foreach (double[] t in session.Scenario.Trees)
             {
+                if (moderno && n % 150 == 60 && t[2] > 1.4) TroncoCaido(world, t, n);
                 Planta1(world, t, 77 + n++);
                 arbolDe.Add(new Arbol { En = ultimaParcela, Cual = ultimaParcela.Tipo.Count - 1 });
             }
             Levanta(true);
             PreparaSueltos(world);
             // Los alrededores, en trozos mayores: se ven de lejos y así son pocas piezas que dibujar.
-            obra = new Obra((float)world.Height, 280f) { Tiles = aren ? ArenTiles : PuebloTiles };
+            obra = new Obra((float)world.Height, 280f) { Tiles = Medidas(aren) };
             CampoLejos(world);
             if (aren) PuebloAfueras(world);
             // Fuera del mapa nadie distingue sus sombras: no se calculan.
@@ -2995,6 +3043,7 @@ namespace Frente.Game
                         obra.Quad(3, c + p0 * r + rim, c + p1 * r + rim, c + p1 * (r - 0.18f) + rim, c + p0 * (r - 0.18f) + rim, Vector3.up, plain);
                         obra.Tri(0, c + wet, c + p0 * (r - 0.1f) + wet, c + p1 * (r - 0.1f) + wet, Vector3.up, new Color(0.24f, 0.36f, 0.38f));
                     }
+                    if (moderno && obra.Poli(Tonel, Molde.De("tonel"), c + Vector3.up * (g - 0.04f), u, v, Vector3.one * 1.08f, Color.white)) break;
                     obra.Drum(3, c, 8, 0.28f, 0.22f, g, g + 1.6f, plain, false);
                     obra.Drum(3, c, 8, 0.36f, 0.12f, g + 1.6f, g + 1.95f, plain, true);
                     break;
@@ -3002,7 +3051,7 @@ namespace Frente.Game
                     Boveda(world, c, u, v, w);
                     break;
                 case "roca":
-                    Pena(m, c, u, v, w, d, g);
+                    if (!moderno || !PenascoReal(m, c, u, v, w, d, g)) Pena(m, c, u, v, w, d, g);
                     break;
                 case "malecon":
                     // Guardarruedas encalado, con la cabeza redondeada y una franja negra.

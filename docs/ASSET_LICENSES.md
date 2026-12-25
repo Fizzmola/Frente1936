@@ -359,3 +359,29 @@ Proceden de las dos fuentes CC0 ya registradas arriba: `free-firearm-sound-libra
 - **Archivos:** forma por código en `game/Assets/Editor/Escultor.cs` y `MallaFina.cs`; `game/Assets/Resources/UI/Heroes/*.png`, capturados en el propio juego.
 - **Autoría:** originales del proyecto. Caras inventadas; no representan a nadie real. Sin material de terceros nuevo.
 - **Revisión:** 25-12-2026.
+
+## `polyhaven-v2` — superficies, modelos y cielos de los mapas v2
+
+- **Fuente y licencia:** [Poly Haven](https://polyhaven.com), CC0 en todo su catálogo ([licencia](https://polyhaven.com/license)). No exige atribución. Consultados y descargados el 25-12-2026 con `tools/recursos/descargar_polyhaven.py`, huellas MD5 comprobadas.
+- **Modificaciones:** las hace `game/Assets/Editor/PolyHavenImportador.cs`. Superficies: luz media y viveza ajustadas; oclusión, aspereza y altura juntas en `m_*`. Modelos: malla reducida, foto a 1K. Cielos: solo la mitad de arriba, de HDR a JPG.
+
+| Archivo del juego | Recurso | Autor |
+|---|---|---|
+| `Foto/{,n_,m_}piedra_v2.jpg` | [rustic_stone_wall](https://polyhaven.com/a/rustic_stone_wall) | Dimitrios Savva |
+| `Foto/{,n_,m_}canto_v2.jpg` | [cobblestone_floor_08](https://polyhaven.com/a/cobblestone_floor_08) | Rob Tuytel |
+| `Foto/{,n_,m_}barro_v2.jpg` | [brown_mud_leaves_01](https://polyhaven.com/a/brown_mud_leaves_01) | Rob Tuytel |
+| `Foto/{,n_,m_}quemado_v2.jpg` | [burned_ground_01](https://polyhaven.com/a/burned_ground_01) | Rob Tuytel |
+| `Foto/{,n_,m_}cascotes_v2.jpg` | [rubble](https://polyhaven.com/a/rubble) | Amal Kumar |
+| `Poli/caja_guerra.bytes`, `caja_abierta.bytes`, `Foto/*caja_guerra.jpg` | [old_military_crate](https://polyhaven.com/a/old_military_crate) | Jack Mavar |
+| `Poli/caja_madera.bytes`, `Foto/*caja_madera.jpg` | [wooden_crate_01](https://polyhaven.com/a/wooden_crate_01) | James Ray Cock |
+| `Poli/tonel.bytes`, `Foto/*tonel.jpg` | [wine_barrel_01](https://polyhaven.com/a/wine_barrel_01) | James Ray Cock |
+| `Poli/tronco.bytes`, `Foto/*tronco.jpg` | [dead_tree_trunk](https://polyhaven.com/a/dead_tree_trunk) | Rob Tuytel |
+| `Poli/penasco.bytes`, `Foto/*penasco.jpg` | [rock_face_01](https://polyhaven.com/a/rock_face_01) | Dario Barresi |
+| `Cielo/despejado.jpg` | [fouriesburg_mountain_cloudy](https://polyhaven.com/a/fouriesburg_mountain_cloudy) | Dimitrios Savva, Jarod Guest |
+| `Cielo/cubierto.jpg` | [overcast_soil_puresky](https://polyhaven.com/a/overcast_soil_puresky) | Jarod Guest, Sergej Majboroda |
+| `Cielo/noche.jpg` | [rogland_moonlit_night](https://polyhaven.com/a/rogland_moonlit_night) | Greg Zaal |
+| `Cielo/atardecer.jpg` | [farm_sunset](https://polyhaven.com/a/farm_sunset) | Dimitrios Savva, Jarod Guest |
+
+- **Descargados y sin usar** (no están en el repositorio): clay_roof_tiles_02 (Amal Kumar) y shrub_04 (Rico Cilliers).
+- **Certeza histórica:** ninguna. La caja militar lleva marcas genéricas, no de la guerra de 1936. El empedrado sustituye en los v2 a la losa que imitaba la Plaza Mayor de hoy.
+- **Revisión:** 25-12-2026.

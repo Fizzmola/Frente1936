@@ -65,3 +65,24 @@ Petición: «al usar el mortero se ha cerrado el juego. la clase pesada que se m
 la primera explosión. **Sigue sin llegar a 60 FPS en la plaza a esa resolución.**
 
 **Pruebas de esta tanda:** 499 de 499, y `ModernoTests` con dos pruebas nuevas de daños iniciales, 18 de 18.
+
+# Tercera tanda: fotos, modelos y cielos de Poly Haven (25 y 26-12-2026)
+
+El usuario aprobó descargar los 16 recursos de [RECURSOS_GRATUITOS.md](../RECURSOS_GRATUITOS.md). Se usan 14, **solo en los v2**. Licencias y
+cambios en [ASSET_LICENSES.md](../ASSET_LICENSES.md).
+
+- **Superficies:** mampostería (también la que asoma bajo el revoco), empedrado de calles y Plaza Mayor, barro, tierra quemada de los hoyos y cascotes.
+  El empedrado sustituye a la losa que imitaba la plaza de hoy: gana en aspecto y pierde parecido con el lugar actual.
+- **Modelos** (`BattlefieldView.Modelos.cs`): cajas militares y de madera, toneles, peñas y troncos caídos. Ocupan lo mismo que el mueble del núcleo;
+  los troncos son solo imagen.
+- **Cielos** (`Cielo.shader`, `PonCielo`): nubes con claros de día y al atardecer, techo de tormenta con lluvia y niebla, luna y Vía Láctea de noche.
+- **Descartados:** `clay_roof_tiles_02`, casi idéntica a la teja actual, y `shrub_04`, que al simplificarlo pierde las hojas.
+
+![Antes y después](../img/aren_v2_polyhaven.jpg)
+![Noche y lluvia](../img/aren_v2_cielos.jpg)
+
+**Rendimiento** (`aren_grande_v2`, 2880 × 1800, tres cámaras fijas, 15 s, dos vueltas alternas en este PC): versión anterior 39,8 y 40,2 ms; nueva
+39,2 y 39,4. Van igual. 100 MB más de memoria. No es comparable con los 21 ms de la plaza de la tanda anterior: otras cámaras y otra carga.
+Con batería la gráfica rinde menos de la mitad.
+
+**Pruebas:** 501 de 501. `aren_grande`, comparado en dos capturas con la versión anterior, se ve igual. Sin jugar a mano.
