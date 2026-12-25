@@ -17,7 +17,7 @@ Sin recursos nuevos de terceros: texturas que ya estaban y ruido propio.
 
 ## Rendimiento
 
-`aren_grande`, 2560 × 1440, Radeon 860M integrada, seis cámaras fijas, 15 s, alternando la versión anterior y la nueva. El portátil estaba a batería, se calienta y tenía otros programas abiertos: las cifras absolutas bailan mucho y solo vale comparar parejas.
+`aren_grande`, 2560 × 1440, Radeon 860M integrada, seis cámaras fijas, 15 s, alternando la versión anterior y la nueva. El portátil estaba a batería y **había otra partida abierta a la vez** desde la 1:15, además de otros programas: las cifras absolutas salen bajas y bailan mucho, y solo vale comparar parejas. Conviene repetirlas con el equipo libre.
 
 | Calidad | Anterior | Nueva |
 |---|---|---|
@@ -32,6 +32,7 @@ No se aprecia coste dentro de ese ruido. **No llega a 60 FPS** en esta gráfica 
 
 - Compila con Unity 6000.7.1f1 y contra las firmas de `tests/Unity.CompileCheck`.
 - Serie completa del núcleo, 446/446.
+- Unido con `7eb7e83` (pistola, mortero y zoom de los mapas): compila y las capturas de mortero y mapas salen bien, sin excepciones.
 - Capturas del ejecutable en `aren_grande`, Vega, Mediterráneo, Belchite, `conquest_32` y la galería, sin excepciones en los registros mirados. Los mapas que no son Arén mejoran poco: usan materiales más simples.
 
 ## Sin comprobar
