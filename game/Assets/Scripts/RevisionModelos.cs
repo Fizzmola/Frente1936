@@ -9,7 +9,7 @@ namespace Frente.Game
 {
     /// <summary>
     /// -modelos CARPETA: retrata de cerca, en Arén grande y con su luz, un vehículo de cada clase y una fila de soldados de los
-    /// dos bandos. Solo para comparar antes y después; sin el argumento no hace nada.
+    /// dos bandos; con -soldados, solo los soldados, de frente, de medio lado y las manos. Solo para comparar antes y después; sin el argumento no hace nada.
     /// </summary>
     public sealed class RevisionModelos : MonoBehaviour
     {
@@ -48,7 +48,7 @@ namespace Frente.Game
             var hechos = new HashSet<VehicleModel>();
             foreach (Vehicle v in session.Sim.World.Vehicles)
             {
-                if (!hechos.Add(v.Model)) continue;
+                if (!hechos.Add(v.Model) || Array.IndexOf(args, "-soldados") >= 0) continue;
                 Vector3 en = session.ToWorld(v.X, v.Y), f = new Vector3((float)v.ForwardX, 0f, -(float)v.ForwardY), l = new Vector3(f.z, 0f, -f.x);
                 float r = v.Model.Flies ? 8f : v.Model.Small ? 2.1f : 5f;
                 Vector3 centro = en + Vector3.up * (v.Model.Small ? 0.6f : 1.05f);
@@ -89,11 +89,60 @@ namespace Frente.Game
             yield return Foto(dir, "soldados_0");
             for (int i = 0; i < 6; i++)
             {
-                Vector3 p = suelo + lado * ((i - 2.5f) * 0.95f);
-                cam.transform.position = p + mira * 1.35f + lado * 0.35f + Vector3.up * 1.65f;
-                cam.transform.LookAt(p + Vector3.up * 1.38f);
-                yield return new WaitForSecondsRealtime(0.3f);
-                yield return Foto(dir, "soldados_cerca_" + i);
+                Transform cabeza = null, mano = null;
+                foreach (Transform t in quienes[i] != null ? GameObject.Find("Retrato " + i).GetComponentsInChildren<Transform>() : new Transform[0])
+                {
+                    if (t.name == "Head") cabeza = t;
+                    if (t.name == "LeftHand") mano = t;
+                }
+                if (cabeza == null) continue;
+                Vector3 cara = cabeza.position + Vector3.up * 0.06f;
+                for (int k = 0; k < 4; k++)
+                {
+                    Vector3 donde = k == 3 ? mano.position : k == 2 ? cara - Vector3.up * 0.28f : cara;
+                    Vector3 d = k == 0 ? mira : k == 1 ? mira * 0.62f + lado * 0.78f : k == 2 ? mira * 0.9f - lado * 0.45f : mira * 0.8f + Vector3.up * 0.5f;
+                    cam.transform.position = donde + d * (k == 2 ? 1.5f : k == 3 ? 0.55f : 0.62f);
+                    cam.transform.LookAt(donde);
+                    yield return new WaitForSecondsRealtime(0.12f);
+                    yield return Foto(dir, "soldados_cerca_" + i + "_" + k);
+                }
+            }
+            // Las demás clases, agachadas y tumbadas, y la misma fila a 60 m con la malla sencilla.
+            for (int i = 0; i < 6; i++) Destroy(GameObject.Find("Retrato " + i));
+            figuras.Clear();
+            quienes.Clear();
+            int[] clases = { Arsenal.Officer, Arsenal.Medic, Arsenal.Sniper, Arsenal.Officer, Arsenal.Medic, 0 };
+            for (int vuelta = 0; vuelta < 3; vuelta++)
+            {
+                for (int i = 0; i < 6; i++)
+                {
+                    if (vuelta == 0)
+                    {
+                        Soldier s = new Soldier(960 + i * 5, i / 3, 0, 0, 0, 2) { Kind = clases[i], LookX = camion.ForwardX, LookY = camion.ForwardY };
+                        s.Primary = arsenal.Long(i / 3, clases[i], 0);
+                        s.Secondary = arsenal.GetSidearm(i / 3, 0);
+                        s.Rounds = 5;
+                        Transform cuerpo = new GameObject("Segundo " + i).transform;
+                        Vector3 p = suelo + lado * ((i - 2.5f) * 1.1f);
+                        p.y = (float)session.Sim.World.Ground(p.x, session.Sim.World.Height - p.z);
+                        cuerpo.position = p;
+                        quienes.Add(s);
+                        figuras.Add(new FiguraAnimada(cuerpo, s));
+                    }
+                    quienes[i].Crouched = vuelta == 1;
+                    quienes[i].Prone = vuelta == 2;
+                }
+                cam.fieldOfView = 40f;
+                cam.transform.position = suelo + mira * 5.2f + Vector3.up * 1.9f;
+                cam.transform.LookAt(suelo + Vector3.up * (vuelta == 0 ? 1f : 0.5f));
+                yield return new WaitForSecondsRealtime(2f);
+                yield return Foto(dir, "soldados_pose_" + vuelta);
+                if (vuelta != 0) continue;
+                cam.fieldOfView = 4f;
+                cam.transform.position = suelo + mira * 42f + Vector3.up * 34f;
+                cam.transform.LookAt(suelo + Vector3.up);
+                yield return new WaitForSecondsRealtime(1f);
+                yield return Foto(dir, "soldados_pose_lejos");
             }
             Application.Quit(0);
         }

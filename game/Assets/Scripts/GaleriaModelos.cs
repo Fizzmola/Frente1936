@@ -274,6 +274,10 @@ namespace Frente.Game
             if (der == null || izq == null || !Nodos.TryGetValue("Fusil", out fusil) || fusil.localScale.x < 0.01f) return;
             PalmaDer = der.InverseTransformPoint(DelArma(fusil, new Vector3(0.026f, -0.063f, -0.044f)));
             PalmaIzq = izq.InverseTransformPoint(DelArma(fusil, new Vector3(0.002f, -0.049f, 0.202f)));
+            // Esas poses se hicieron con una mano de caja, con el centro a medio camino de los dedos. En la esculpida la palma
+            // está más cerca de la muñeca: sin esto el arma iba cogida con la punta de los dedos.
+            PalmaDer *= 0.65f;
+            PalmaIzq *= 0.62f;
             HayPalmas = true;
         }
 
