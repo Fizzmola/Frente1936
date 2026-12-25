@@ -1,4 +1,49 @@
-# Pista de aterrizaje, avión y tanque; unión de Arén y armas (25-12-2026)
+# Pistas, tanques, aviones, antitanque y destrozos (25-12-2026)
+
+Rama `task/pista-avion-tanque`. Lo de este apartado sustituye a lo que diga la primera versión, más abajo.
+
+![Despliegue en vehículo, tanque, avión, paracaídas, lanzacohetes y mina](../img/combate_vehiculos.jpg)
+
+## Qué hay
+
+- **Dos pistas** en `aren_grande`, una junto a cada salida, con dos aviones y un tanque cada una. Inventadas. Las hace `tools/pista_aterrizaje.py`.
+- **Zonas de salida exclusivas**: el otro bando no entra ni hace daño a quien está dentro. Dos por bando, de 42 a 50 m de radio.
+- **Vehículo al desplegar**: fila de tarjetas en el menú; se sale ya montado. Dice por qué no se puede («ocupado», «vuelve en 40 s»).
+- **Tanque**: cañón, ametralladora y ayudante; más blando por detrás. **Avión**: despega, ametralla, suelta dos bombas y se salta en paracaídas.
+- **Ingeniero**: lanzacohetes y tres minas antitanque. El fusil antitanque sigue en el francotirador.
+- **Explosiones**: casas que se derrumban, árboles que se parten y caen, hoyos que cubren.
+- **IA**: conduce tanques, los repone en su explanada, sale en ellos como refuerzo y ataca los del enemigo.
+
+## Fallos encontrados al revisarlo
+
+| Fallo | Arreglo |
+|---|---|
+| Los aviones aparcaban mirando a una tienda | Miran al tramo largo de la pista |
+| Una explosión a ras de suelo mataba al que bajaba en paracaídas | Cuenta la altura |
+| El tanque de la IA se quedaba sin proyectiles y fuera de juego | Vuelve a su explanada a reponerse |
+| Los refuerzos entran por el frente y nadie cogía el tanque repuesto | Hasta dos por oleada salen dentro |
+| Con la mina en la mano se veían las balas de la carabina | Se ven las minas que quedan |
+
+## Equilibrio
+
+32 batallas completas sin jugador (semillas 1–32), 32 contra 32, 30 minutos: **19 republicanas y 13 nacionales** con 330 y 270 refuerzos. Con los 270 y 320 de antes y los tanques en marcha, 3 y 13 en 16. Los refuerzos se ajustaron con las semillas 1–16 (9–7); las 17–32 dieron 10–6. Todas acaban por tiempo.
+
+## Comprobado
+
+- Serie completa del núcleo, 458/458, con `CombateVehiculosTests` nueva.
+- Compila con Unity 6000.7.1f1. Revisión guiada en el ejecutable (`Frente1936.exe -combate CARPETA`), en varias tandas.
+- 2560 × 1440, Alta, Radeon 860M integrada, ocho cámaras fijas, una medida: **40 FPS** de media (24 en la fuente vieja, 61 en la pista nacional), 15 en el 1 % peor. No llega a 60. No hay comparación en igualdad de condiciones con la versión anterior. Simulación, 1 ms por paso.
+
+## Límites
+
+- **Sin jugarlo a mano**, y sin compilar con 6000.3.23f1.
+- La IA no pilota aviones y sus coches no tienen en cuenta los árboles al elegir camino.
+- Los hoyos se ven y cubren, pero la malla del terreno no se hunde. Los árboles que caen son los de los mapas de Arén.
+- El lanzacohetes es un anacronismo: no existía en 1936–1939. Ver [ASSET_LICENSES.md](../ASSET_LICENSES.md).
+
+---
+
+# Primera versión: pista de aterrizaje, avión y tanque; unión de Arén y armas (25-12-2026)
 
 Rama `task/pista-avion-tanque`: une `219a6e4` (armas y escuadra pesada) y `440a040` (mapa grande de Arén) y añade lo de abajo.
 

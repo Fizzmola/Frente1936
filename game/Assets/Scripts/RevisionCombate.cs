@@ -247,6 +247,8 @@ namespace Frente.Game
             maneja = null;
             Foto("40_lanzacohetes");
             yield return Pausa(0.4f);
+            // Alto: un cohete a los pies mata al que lo tira.
+            rig.Pitch = -4f;
             maneja = (s, i) => i.Aim = true;
             yield return Pausa(1.5f);
             maneja = (s, i) => { i.Aim = true; i.Fire = s.Rounds > 0; };

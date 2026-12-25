@@ -13,7 +13,7 @@
 
 En `task/pista-avion-tanque`, sin integrar: [graficos-modernos.md](evidence/graficos-modernos.md).
 
-## Pista, avión y tanque · candidata
+## Pistas, tanques, aviones, antitanque y destrozos · candidata
 
 En `task/pista-avion-tanque`, sin integrar: [pista-avion-tanque.md](evidence/pista-avion-tanque.md).
 
