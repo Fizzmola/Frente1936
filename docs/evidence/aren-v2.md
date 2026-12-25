@@ -82,7 +82,8 @@ cambios en [ASSET_LICENSES.md](../ASSET_LICENSES.md).
 ![Noche y lluvia](../img/aren_v2_cielos.jpg)
 
 **Rendimiento** (`aren_grande_v2`, 2880 × 1800, tres cámaras fijas, 15 s, dos vueltas alternas en este PC): versión anterior 39,8 y 40,2 ms; nueva
-39,2 y 39,4. Van igual. 100 MB más de memoria. No es comparable con los 21 ms de la plaza de la tanda anterior: otras cámaras y otra carga.
-Con batería la gráfica rinde menos de la mitad.
+39,2 y 39,4. Van igual. 100 MB más de memoria. Estas medidas se hicieron con otra copia del juego abierta, que
+ocupaba la gráfica: valen para comparar las dos versiones, no como FPS reales. Con la gráfica libre, la plaza dio 20,5 ms en una compilación intermedia,
+frente a 21,6 de la tanda anterior; la definitiva está sin medir así.
 
 **Pruebas:** 501 de 501. `aren_grande`, comparado en dos capturas con la versión anterior, se ve igual. Sin jugar a mano.
