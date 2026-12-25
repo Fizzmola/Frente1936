@@ -111,6 +111,8 @@ namespace Frente.Core
 
         /// <summary>Macizo aunque su clase sea otra: un lienzo de ruina no se atraviesa.</summary>
         private bool solid;
+        /// <summary>Derruido en la partida: ya no hay techo ni dentro.</summary>
+        public bool Ruined;
 
         public bool Contains(double x, double y)
         {
@@ -121,6 +123,7 @@ namespace Frente.Core
         public Recinto At(double x, double y)
         {
             if (!Contains(x, y)) return Recinto.Exterior;
+            if (Ruined) return Recinto.Ruina;
             if (solid || Kind == Recinto.Macizo) return Recinto.Macizo;
             if (core != null && Polygon.Contains(core, x, y)) return Recinto.Macizo;
             if (Roofs == null || Kind == Recinto.Exterior) return Kind;

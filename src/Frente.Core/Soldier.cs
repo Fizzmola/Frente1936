@@ -212,6 +212,16 @@ namespace Frente.Core
         public bool Looted;
         /// <summary>Revisión 5: material del Ingeniero para rehacer muros y vallas.</summary>
         public int Supplies;
+        /// <summary>Cohetes de reserva y minas del Ingeniero.</summary>
+        public int Rockets;
+        public int MaxRockets;
+        public int Mines;
+        /// <summary>Metros sobre el suelo si baja en paracaídas; 0, en tierra.</summary>
+        public double ChuteZ;
+        /// <summary>Vehículo enemigo al que apunta un bot, o -1.</summary>
+        public int AimVehicle = -1;
+        /// <summary>Va dentro de un tanque o un avión: ni se le ve ni se le da. Sale de Riding, no se guarda.</summary>
+        public bool Enclosed;
         public double AmmoX;
         public double AmmoY;
         /// <summary>Arma larga vacía y sin reserva.</summary>
@@ -425,6 +435,14 @@ namespace Frente.Core
                 ThrowReach = c.Real(ThrowReach);
                 RanTick = c.Whole(RanTick);
                 CadenceCarry = c.Real(CadenceCarry);
+            }
+            if (c.FormatVersion >= 25)
+            {
+                Rockets = c.Whole(Rockets);
+                MaxRockets = c.Whole(MaxRockets);
+                Mines = c.Whole(Mines);
+                ChuteZ = c.Real(ChuteZ);
+                AimVehicle = c.Whole(AimVehicle);
             }
             if (c.FormatVersion >= 19)
             {

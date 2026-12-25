@@ -34,7 +34,7 @@ namespace Frente.Core.Tests
             Assert.Equal(VehicleModel.All, v.Select(q => q.Model));
             Assert.Equal(new[] { 0, 0, 0, 1 }, v.Select(q => q.Side));
             Assert.All(v, q => Assert.Equal(0.0, q.Heading, 9));
-            Assert.Contains("se esperaba: vehicle", Scenario.Read(Field + "vehicle tanque 40 40 90 0\n").Error);
+            Assert.Contains("se esperaba: vehicle", Scenario.Read(Field + "vehicle patinete 40 40 90 0\n").Error);
             Assert.Contains("encima de otro", Scenario.Read(Field + "vehicle moto 40 40 90 0\nvehicle bici 40.2 40 90 0\n").Error);
         }
 

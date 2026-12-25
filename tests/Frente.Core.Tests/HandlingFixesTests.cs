@@ -123,7 +123,7 @@ namespace Frente.Core.Tests
         }
 
         [Theory]
-        [InlineData(Arsenal.Sniper, "Fusil pesado", 16)]
+        [InlineData(Arsenal.Sniper, "Fusil antitanque", 16)]
         [InlineData(Arsenal.Assault, "Escopeta recortada", 26)]
         [InlineData(Arsenal.Engineer, "Escopeta de dos cañones", 26)]
         public void OneAndTwoShotWeaponsCarryEnough(int kind, string weapon, int total)

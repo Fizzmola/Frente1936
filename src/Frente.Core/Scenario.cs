@@ -319,6 +319,8 @@ namespace Frente.Core
         /// <summary>Coches, motos, bicicletas y camiones puestos con 'vehicle': posición, rumbo, bando y clase.</summary>
         public readonly List<double[]> Fleet = new List<double[]>();
         public const int MaxFleet = 48;
+        /// <summary>Zonas de salida exclusivas: x, y, radio y bando.</summary>
+        public readonly List<double[]> Zones = new List<double[]>();
         /// <summary>Puntos de desembarco sin reflejar: x, y y bando.</summary>
         public readonly List<double[]> Dropoffs = new List<double[]>();
         public const int MaxCameras = 8;
@@ -648,6 +650,7 @@ namespace Frente.Core
                 case "casa": case "soportal": first = 5; step = 2; break;
                 case "arbol": case "landmark": first = 2; break;
                 case "mueble": case "sector": case "camera": first = 3; break;
+                case "zona": first = 2; break;
                 case "phasespawn": first = 4; break;
                 case "base": first = 3; step = 1; break;
                 case "arroyo": case "water": case "wall": case "cover": case "dress": case "sandbags": case "dropoff": case "truck": case "vehicle": case "breakable": case "mesa": case "house": return null;
@@ -951,7 +954,7 @@ namespace Frente.Core
             {
                 for (int side = 0; side < 2; side++)
                     for (int kind = 0; kind < Arsenal.Classes.Length; kind++)
-                        Config.Arsenal.SetSidearm(side, kind, Weapon.Pistol());
+                        if (kind != Arsenal.Engineer) Config.Arsenal.SetSidearm(side, kind, Weapon.Pistol());
                 return "";
             }
             if (order.Equals("sidearm")) return ReadWeapon(w);
@@ -974,9 +977,17 @@ namespace Frente.Core
             if (order.Equals("vehicle"))
             {
                 int kind = w.Length > 1 ? VehicleModel.Find(w[1]) : -1;
-                if (kind < 0 || !Numbers(w, 2, 4) || (At(w, 5) != 0 && At(w, 5) != 1)) return "se esperaba: vehicle camion|coche|moto|bici x y rumbo bando";
+                if (kind < 0 || !Numbers(w, 2, 4) || (At(w, 5) != 0 && At(w, 5) != 1)) return "se esperaba: vehicle camion|coche|moto|bici|tanque|avion x y rumbo bando";
                 if (Fleet.Count >= MaxFleet) return "como mucho " + MaxFleet + " vehículos";
                 Fleet.Add(new double[] { At(w, 2), At(w, 3), At(w, 4), At(w, 5), kind });
+                return "";
+            }
+            if (order.Equals("zona"))
+            {
+                // Zona de salida: los del otro bando no entran y los de dentro están a salvo.
+                if (!Numbers(w, 1, 4) || At(w, 3) < 15 || At(w, 3) > 150 || (At(w, 4) != 0 && At(w, 4) != 1)) return "se esperaba: zona x y radio(15-150) bando";
+                if (Zones.Count >= 8) return "como mucho 8 zonas de salida";
+                Zones.Add(new double[] { At(w, 1), At(w, 2), At(w, 3), At(w, 4) });
                 return "";
             }
             if (order.Equals("dropoff"))
@@ -1215,7 +1226,11 @@ namespace Frente.Core
             {
                 if (!both && !w[1].Equals(side == 0 ? "0" : "1")) continue;
                 Weapon made = new Weapon(Spaced(w, 10), (int)At(w, 3), reload, interval, At(w, 6), At(w, 7), At(w, 8), At(w, 9));
-                if (sidearm) Config.Arsenal.SetSidearm(side, kind, made);
+                if (sidearm)
+                {
+                    made.KeepNature(Config.Arsenal.GetSidearm(side, kind));
+                    Config.Arsenal.SetSidearm(side, kind, made);
+                }
                 else
                 {
                     // Retocar el arma de la clase, o leer un guardado, no le quita lo que esta orden no dice.
@@ -1542,7 +1557,13 @@ namespace Frente.Core
             }
             // Casas y estructuras usan exactamente la misma instancia que el resto de la simulación.
             geometry.AddRange(walls);
-            foreach (Planta p in Plantas) geometry.AddRange(p.Bodies());
+            Obstacle[][] bodies = new Obstacle[Plantas.Count][];
+            for (int p = 0; p < bodies.Length; p++)
+            {
+                bodies[p] = Plantas[p].Bodies();
+                foreach (Obstacle o in bodies[p]) o.Top = Plantas[p].Eaves;
+                geometry.AddRange(bodies[p]);
+            }
             foreach (Tapia t in Tapias) geometry.AddRange(t.Bodies());
             foreach (Mueble m in Muebles) if (m.Solid) geometry.AddRange(m.Bodies());
             foreach (Barricade b in barricades) geometry.Add(b.Body);
@@ -1569,6 +1590,7 @@ namespace Frente.Core
             if (Terreno.Levels.Count > 0) world.SetLevels(Terreno.Levels);
             if (Terreno.Paving.Count > 0) world.Paving = Terreno.PavingGrid((int)Width, (int)Height);
             world.Plantas = Plantas.ToArray();
+            world.SetPlantaBodies(bodies);
             world.Arroyos = Arroyos.ToArray();
             world.Tapias = Tapias.ToArray();
             world.Muebles = Muebles.ToArray();
@@ -1591,7 +1613,7 @@ namespace Frente.Core
             for (int t = 0; t < fleet.Count; t++)
             {
                 double[] k = fleet[t];
-                VehicleModel model = VehicleModel.All[k.Length > 4 ? (int)k[4] : 0];
+                VehicleModel model = VehicleModel.Every[k.Length > 4 ? (int)k[4] : 0];
                 trucks[t] = new Vehicle(t, (int)k[3], k[0], k[1], TruckHeading(k[2]), model);
                 if (Mirror) trucks[fleet.Count + t] = new Vehicle(fleet.Count + t, 1 - (int)k[3], Width - k[0], Height - k[1], TruckHeading(k[2] + 180.0), model);
             }
@@ -1604,6 +1626,10 @@ namespace Frente.Core
                 if (Mirror) drops[Dropoffs.Count + d] = new double[] { Width - k[0], Height - k[1], 1 - k[2] };
             }
             world.Dropoffs = drops;
+            List<double[]> safe = new List<double[]>(Zones);
+            if (Mirror) foreach (double[] z in Zones) safe.Add(new double[] { Width - z[0], Height - z[1], z[2], 1 - z[3] });
+            world.SafeZones = safe.ToArray();
+            world.SetTrees(Trees);
             world.BaseX[0] = Base0;
             world.BaseX[1] = Base1;
             world.BaseTop = BaseTop;
@@ -1898,8 +1924,10 @@ namespace Frente.Core
             }
             foreach (double[] k in s.Fleet)
             {
-                o.Append("vehicle ").Append(VehicleModel.All[(int)k[4]].Key).Append(" ").Append(Plain(k[0])).Append(" ").Append(Plain(k[1])).Append(" ").Append(Plain(k[2])).Append(" ").Append(Plain(k[3])).Append("\n");
+                o.Append("vehicle ").Append(VehicleModel.Every[(int)k[4]].Key).Append(" ").Append(Plain(k[0])).Append(" ").Append(Plain(k[1])).Append(" ").Append(Plain(k[2])).Append(" ").Append(Plain(k[3])).Append("\n");
             }
+            foreach (double[] k in s.Zones)
+                o.Append("zona ").Append(Plain(k[0])).Append(" ").Append(Plain(k[1])).Append(" ").Append(Plain(k[2])).Append(" ").Append(Plain(k[3])).Append("\n");
             foreach (double[] k in s.Dropoffs)
             {
                 o.Append("dropoff ").Append(Plain(k[0])).Append(" ").Append(Plain(k[1])).Append(" ").Append(Plain(k[2])).Append("\n");

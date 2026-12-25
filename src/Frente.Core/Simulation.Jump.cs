@@ -44,6 +44,7 @@ namespace Frente.Core
         /// <summary>Altura del cuerpo sobre el suelo (m), con la mezcla entre pasos para que el arco sea suave.</summary>
         public double JumpHeight(Soldier s, double blend)
         {
+            if (s.ChuteZ > 0.0) return Math.Max(0.0, s.ChuteZ - blend * 5.5 / TicksPerSecond);
             double t = (Tick - s.JumpTick + blend) / JumpTicks;
             if (t <= 0.0 || t >= 1.0) return 0.0;
             return (s.Vaulting ? 1.1 : 0.5) * Math.Sin(Math.PI * t);

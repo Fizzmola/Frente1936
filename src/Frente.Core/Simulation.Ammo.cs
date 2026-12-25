@@ -53,12 +53,15 @@ namespace Frente.Core
             s.AmmoReadyTick = 0;
             s.Looted = false;
             s.Supplies = s.Kind == Arsenal.Engineer ? EngineerSupplies : 0;
+            s.MaxRockets = s.HasSidearm && s.Secondary.Rocket ? s.Secondary.Spares : 0;
+            s.Rockets = s.MaxRockets;
+            s.Mines = s.Kind == Arsenal.Engineer ? MinesPerLife : 0;
         }
 
         /// <summary>Se puede recargar el arma en la mano: la pistola siempre; el arma larga, si queda reserva.</summary>
         public bool CanReload(Soldier s)
         {
-            return s.Slot == 1 || s.Reserve > 0;
+            return s.Slot == 1 ? !s.Secondary.Rocket || s.Rockets > 0 : s.Reserve > 0;
         }
 
         private void FinishReload(Soldier s)
@@ -66,6 +69,7 @@ namespace Frente.Core
             int need = s.MagazineSize() - s.Rounds;
             if (s.Slot == 1)
             {
+                if (s.Secondary.Rocket) s.Rockets = Math.Max(0, s.Rockets - need);
                 s.Rounds = s.MagazineSize();
                 return;
             }
@@ -101,7 +105,7 @@ namespace Frente.Core
         {
             return s.Reserve < s.MaxReserve || (s.Kind == Arsenal.Assault && s.Grenades < Grenade.PerLife)
                 || (s.Kind == 0 && s.Grenades < 1)
-                || (s.Kind == Arsenal.Engineer && s.Supplies < EngineerSupplies) || s.Bandages < s.MaxBandages;
+                || (s.Kind == Arsenal.Engineer && (s.Supplies < EngineerSupplies || s.Rockets < s.MaxRockets || s.Mines < MinesPerLife)) || s.Bandages < s.MaxBandages;
         }
 
         /// <summary>Una vez por segundo: cada caja da un cargador a cada compañero que está a su lado y lo necesita.</summary>
@@ -118,6 +122,8 @@ namespace Frente.Core
                         || !World.LineOfSight(s.X, s.Y, owner.AmmoX, owner.AmmoY)) continue;
                     if (s.Reserve < s.MaxReserve) s.Reserve = Math.Min(s.MaxReserve, s.Reserve + RefillOf(s.Primary));
                     else if (s.Kind == Arsenal.Engineer && s.Supplies < EngineerSupplies) s.Supplies++;
+                    else if (s.Rockets < s.MaxRockets) s.Rockets++;
+                    else if (s.Kind == Arsenal.Engineer && s.Mines < MinesPerLife) s.Mines++;
                     else if (s.Bandages < s.MaxBandages) s.Bandages++;
                     else s.Grenades++;
                     owner.AmmoCharges--;

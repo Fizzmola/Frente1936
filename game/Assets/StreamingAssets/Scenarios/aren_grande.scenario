@@ -11,7 +11,8 @@ feature La República sale de lo alto de Arén, junto a la fuente vieja; los Nac
 feature A Berganuy, por la pista de verdad: cuatro kilómetros
 feature A Sobrecastell, por la ladera, por el castillo o por la nacional y la A-2614
 feature Hay camiones, coches, motos y bicicletas en las dos salidas
-feature Pista de aterrizaje inventada junto a la A-2614, con hangar, dos aviones y un tanque aparcados
+feature Dos pistas de aterrizaje inventadas, una junto a cada salida, con dos aviones y un tanque cada una: se conducen
+feature La salida de cada bando es solo suya: el otro no entra
 feature F6 Plaza · F7 Sobrecastell · F8 Berganuy
 size 4660 2340
 side 0 Republicanos
@@ -47,7 +48,6 @@ landmark 3517 1462 San Martín (ruinas)
 landmark 3470 1746 Colegio
 landmark 3121 1546 Fuente vieja y lavadero
 landmark 4306 2133 Gasolinera
-landmark 4466 1258 Pista de aterrizaje
 landmark 4173 2222 Carretera nacional N-230
 camera Plaza 3423 1632 1.7 250 -8
 camera Sobrecastell 3362 710 14 320 12

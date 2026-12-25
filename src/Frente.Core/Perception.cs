@@ -59,7 +59,7 @@ namespace Frente.Core
 
         private bool CanSee(Soldier observer, Soldier enemy, int tick)
         {
-            if (!Looks(observer, enemy.X, enemy.Y, ViewRange)) return false;
+            if (enemy.Enclosed || !Looks(observer, enemy.X, enemy.Y, ViewRange)) return false;
             if (!world.LineOfSight(observer.X, observer.Y, enemy.X, enemy.Y)) return false;
             bool gaveAway = tick - enemy.LastShotTick < 40;
             if (enemy.Crouched && !gaveAway)

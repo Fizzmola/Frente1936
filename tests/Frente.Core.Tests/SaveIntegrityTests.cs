@@ -36,11 +36,11 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
-        public void TheFormatIs24AndANewSaveLoads()
+        public void TheFormatIs25AndANewSaveLoads()
         {
             string saved = NewSave();
-            Assert.Equal(24, StateCodec.Version);
-            Assert.StartsWith("FRENTE-1936-BATALLA 24\n", saved);
+            Assert.Equal(25, StateCodec.Version);
+            Assert.StartsWith("FRENTE-1936-BATALLA 25\n", saved);
             Assert.Equal("", SaveGame.Load(saved).Error);
         }
 
@@ -114,13 +114,13 @@ namespace Frente.Core.Tests
 
         [Theory]
         [InlineData("2", "la batalla se guardó con una versión del juego demasiado antigua")]
-        [InlineData("25", "la batalla se guardó con una versión más nueva del juego")]
+        [InlineData("26", "la batalla se guardó con una versión más nueva del juego")]
         [InlineData("99", "la batalla se guardó con una versión más nueva del juego")]
-        [InlineData("24 ", "la batalla se guardó con otra versión del juego")]
+        [InlineData("25 ", "la batalla se guardó con otra versión del juego")]
         [InlineData("x", "la batalla se guardó con otra versión del juego")]
         public void AnotherVersionIsRejectedWithItsReason(string version, string why)
         {
-            string saved = NewSave().Replace("FRENTE-1936-BATALLA 24\n", "FRENTE-1936-BATALLA " + version + "\n");
+            string saved = NewSave().Replace("FRENTE-1936-BATALLA 25\n", "FRENTE-1936-BATALLA " + version + "\n");
             LoadResult loaded = SaveGame.Load(saved);
             Assert.Null(loaded.Sim);
             Assert.Equal(why, loaded.Error);

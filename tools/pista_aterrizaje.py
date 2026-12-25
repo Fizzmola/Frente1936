@@ -1,7 +1,7 @@
-"""Pista de aterrizaje del mapa grande de Arén: allana el llano que hay junto a la A-2614, camino de Sobrecastell, pinta la
-franja de tierra, la explanada y el acceso, quita los árboles y rocas que caen dentro y escribe aren_grande_pista.inc.
+"""Las dos pistas de aterrizaje del mapa grande de Arén, una por bando y lo más cerca de su salida que deja el terreno:
+allana la franja y la explanada, las pinta de tierra, quita los árboles y rocas que caen dentro y escribe aren_grande_pista.inc.
 
-La pista, el hangar, los aviones y el tanque son inventados: ahí no consta ningún aeródromo. Va después de aren_norte.py y
+Las pistas, los hangares, los aviones y los tanques son inventados: ahí no consta ningún aeródromo. Va después de aren_norte.py y
 aren_berganuy.py, que rehacen el relieve y el arbolado. Repetirlo no cambia nada:  python tools/pista_aterrizaje.py
 """
 import math
@@ -9,31 +9,59 @@ import pathlib
 
 DESTINO = pathlib.Path(__file__).resolve().parent.parent / "game/Assets/StreamingAssets/Scenarios"
 PASO = 2
-# Cabecera, rumbo (grados, 0 al este y 90 al sur), largo y semiancho. Cotas de los dos extremos, en decímetros.
-X0, Y0, RUMBO, LARGO, SEMI = 4420, 1100, 70, 340, 15
-COTAS = 352, 294
-# Explanada: de qué metro a qué metro de la pista y hasta dónde hacia la carretera (el lado negativo). El acceso sale de ella.
-EXPLANADA, ACCESO = (128, 222, -56), (172, 3)
-SUAVE = 14
-U = math.cos(math.radians(RUMBO)), math.sin(math.radians(RUMBO))
+SUAVE = 20
 
 
-def sitio(i, j):
-    """De metros a lo largo y a lo ancho de la pista a coordenadas del mapa."""
-    return X0 + U[0] * i - U[1] * j, Y0 + U[1] * i + U[0] * j
+class Pista:
+    """Cabecera, rumbo (grados, 0 al este y 90 al sur), largo y semiancho. La explanada cae del lado negativo, el de la salida."""
+
+    def __init__(self, bando, x0, y0, rumbo, largo, explanada, salida, cotas):
+        self.bando, self.x0, self.y0, self.rumbo, self.largo, self.semi = bando, x0, y0, rumbo, largo, 13
+        self.explanada, self.salida, self.cotas = explanada, salida, cotas
+        self.u = math.cos(math.radians(rumbo)), math.sin(math.radians(rumbo))
+
+    def sitio(self, i, j):
+        """De metros a lo largo y a lo ancho de la pista a coordenadas del mapa."""
+        return self.x0 + self.u[0] * i - self.u[1] * j, self.y0 + self.u[1] * i + self.u[0] * j
+
+    def dentro(self, x, y):
+        dx, dy = x - self.x0, y - self.y0
+        return dx * self.u[0] + dy * self.u[1], -dx * self.u[1] + dy * self.u[0]
+
+    def fuera(self, i, j, largo=0.0, ancho=0.0):
+        """Metros hasta lo allanado: 0 dentro."""
+        a, b, hondo = self.explanada
+        de_pista = math.hypot(max(-largo - i, 0, i - self.largo - largo), max(abs(j) - self.semi - ancho, 0))
+        de_plaza = math.hypot(max(a - ancho - i, 0, i - b - ancho), max(hondo - ancho - j, 0, j))
+        return min(de_pista, de_plaza)
+
+    def caja(self, mas):
+        a, b, hondo = self.explanada
+        p = [self.sitio(i, j) for i in (-mas, self.largo + mas) for j in (hondo - mas, self.semi + mas)]
+        return (max(0, int(min(q[0] for q in p))), min(4660, int(max(q[0] for q in p))),
+                max(0, int(min(q[1] for q in p))), min(2339, int(max(q[1] for q in p))))
+
+    def cota(self, i):
+        return self.cotas[0] + (self.cotas[1] - self.cotas[0]) * min(1.02, max(-0.02, i / self.largo))
 
 
-def pista(x, y):
-    dx, dy = x - X0, y - Y0
-    return dx * U[0] + dy * U[1], -dx * U[1] + dy * U[0]
+# Cotas de los dos extremos, en decímetros: la recta que menos tierra mueve.
+# Centro de la salida de cada bando (orden base de aren_grande.scenario).
+SALIDAS = ((3118, 1467), (4262, 2183))
+
+PISTAS = [
+    Pista(0, 2741, 1502, 30, 270, (160, 252, -46), (3092, 1480), (1420, 1293)),
+    Pista(1, 4451, 2310, 300, 300, (50, 142, -46), (4286, 2200), (82, 96)),
+]
 
 
-def fuera(i, j, largo=0.0, ancho=0.0):
-    """Metros hasta lo allanado: 0 dentro."""
-    a, b, hondo = EXPLANADA
-    de_pista = math.hypot(max(-largo - i, 0, i - LARGO - largo), max(abs(j) - SEMI - ancho, 0))
-    de_plaza = math.hypot(max(a - ancho - i, 0, i - b - ancho), max(hondo - ancho - j, 0, j))
-    return min(de_pista, de_plaza)
+def al_camino(p, x, y):
+    """Metros del punto al camino que va de la explanada a la salida."""
+    a, b, hondo = p.explanada
+    ax, ay = p.sitio((a + b) / 2, hondo + 4)
+    dx, dy = p.salida[0] - ax, p.salida[1] - ay
+    t = min(1, max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
+    return math.hypot(ax + dx * t - x, ay + dy * t - y)
 
 
 def main():
@@ -41,89 +69,109 @@ def main():
     lineas = ruta.read_text(encoding="utf-8").split("\n")
     cotas = [n for n, l in enumerate(lineas) if l.startswith("cotas ")]
     firmes = [n for n, l in enumerate(lineas) if l.startswith("firme ")]
-    esquinas = [sitio(i, j) for i in (-40, LARGO + 40) for j in (-120, 60)]
-    x0, x1 = int(min(p[0] for p in esquinas)), int(max(p[0] for p in esquinas))
-    y0, y1 = int(min(p[1] for p in esquinas)), int(max(p[1] for p in esquinas))
-    filas = {r: list(map(int, lineas[cotas[r]].split()[1:])) for r in range(y0 // PASO, y1 // PASO + 1)}
-    alto = lambda x, y: filas[round(y / PASO)][round(x / PASO)]
-    print("cotas de los extremos:", [round(sum(alto(*sitio(i, j)) for j in range(-14, 15, 2)) / 15) for i in (0, LARGO)])
-    movido = 0
-    for r, f in filas.items():
-        for c in range(x0 // PASO, x1 // PASO + 1):
-            i, j = pista(c * PASO, r * PASO)
-            d = fuera(i, j, 6, 3)
-            if d >= SUAVE: continue
-            quiere = COTAS[0] + (COTAS[1] - COTAS[0]) * min(1.02, max(-0.02, i / LARGO))
-            t = 1 - d / SUAVE
-            t = t * t * (3 - 2 * t)
-            nuevo = round(quiere) if d == 0 else round(f[c] + (quiere - f[c]) * t)
-            # Lo ya allanado no se vuelve a suavizar: así repetirlo no cambia nada.
-            if d > 0 and HECHO in lineas: nuevo = f[c]
-            movido = max(movido, abs(nuevo - f[c]))
-            f[c] = nuevo
-    for r, f in filas.items(): lineas[cotas[r]] = "cotas " + " ".join(map(str, f))
-    # Firme de tierra, sin pisar la carretera. El acceso llega hasta el asfalto.
-    borde = -999
-    for y in range(y0, y1 + 1):
-        v = list(map(int, lineas[firmes[y]].split()[1:]))
-        g = [k for n, k in zip(v[::2], v[1::2]) for _ in range(n)]
-        for x in range(x0, min(x1, len(g))):
-            i, j = pista(x + 0.5, y + 0.5)
-            acceso = abs(i - ACCESO[0]) < ACCESO[1] and -115 < j < 0
-            if acceso and g[x] == 3: borde = max(borde, j)
-            if g[x] == 0 and (fuera(i, j) == 0 or acceso and j > -106): g[x] = 2
-        tramos, antes = [], 0
-        for x in range(1, len(g) + 1):
-            if x == len(g) or g[x] != g[antes]:
-                tramos.append(f"{x - antes} {g[antes]}")
-                antes = x
-        lineas[firmes[y]] = "firme " + " ".join(tramos)
-    if HECHO not in lineas: lineas.insert(1, HECHO)
+    hecho = HECHO in lineas
+    for p in PISTAS:
+        x0, x1, y0, y1 = p.caja(40)
+        filas = {r: list(map(int, lineas[cotas[r]].split()[1:])) for r in range(y0 // PASO, y1 // PASO + 1)}
+        if not hecho:
+            # Ajuste por mínimos cuadrados, para fijar las cotas de arriba.
+            m = [(i, filas[r][c]) for r in filas for c in range(x0 // PASO, x1 // PASO + 1)
+                 for i, j in [p.dentro(c * PASO, r * PASO)] if p.fuera(i, j) == 0]
+            mi, mh = sum(q[0] for q in m) / len(m), sum(q[1] for q in m) / len(m)
+            k = sum((q[0] - mi) * (q[1] - mh) for q in m) / sum((q[0] - mi) ** 2 for q in m)
+            print("bando", p.bando, "recta mejor:", round(mh - mi * k), round(mh + (p.largo - mi) * k))
+        movido = 0
+        for r, f in filas.items():
+            for c in range(x0 // PASO, min(len(f) - 1, x1 // PASO) + 1):
+                i, j = p.dentro(c * PASO, r * PASO)
+                d = p.fuera(i, j, 6, 3)
+                # Lo ya allanado no se vuelve a suavizar: así repetirlo no cambia nada.
+                if d >= SUAVE or hecho: continue
+                t = 1 - d / SUAVE
+                t = t * t * (3 - 2 * t)
+                nuevo = round(f[c] + (p.cota(i) - f[c]) * t)
+                movido = max(movido, abs(nuevo - f[c]))
+                f[c] = nuevo
+        for r, f in filas.items(): lineas[cotas[r]] = "cotas " + " ".join(map(str, f))
+        # Firme de tierra, sin pisar carreteras, y el camino hasta la salida.
+        xs, ys = p.salida
+        for y in range(min(y0, ys - 5), max(y1, ys + 5) + 1):
+            if y >= len(firmes): continue
+            v = list(map(int, lineas[firmes[y]].split()[1:]))
+            g = [k for n, k in zip(v[::2], v[1::2]) for _ in range(n)]
+            for x in range(min(x0, xs - 5), min(max(x1, xs + 5) + 1, len(g))):
+                if g[x] == 0 and (p.fuera(*p.dentro(x + 0.5, y + 0.5)) == 0 or al_camino(p, x + 0.5, y + 0.5) < 2.2): g[x] = 2
+            tramos, antes = [], 0
+            for x in range(1, len(g) + 1):
+                if x == len(g) or g[x] != g[antes]:
+                    tramos.append(f"{x - antes} {g[antes]}")
+                    antes = x
+            lineas[firmes[y]] = "firme " + " ".join(tramos)
+        print("bando", p.bando, ": el terreno se mueve como mucho", movido / 10, "m")
+    if not hecho: lineas.insert(1, HECHO)
     ruta.write_text("\n".join(lineas), encoding="utf-8", newline="\n")
-    print("el terreno se mueve como mucho", movido / 10, "m; asfalto a", round(borde, 1), "m del eje")
 
-    # Árboles y rocas que estorban. Los dos ficheros van corridos en el escenario.
-    for nombre, dx, dy in (("aren_norte.inc", 3100, 0), ("aren_oeste.inc", 0, 0)):
-        p = DESTINO / nombre
+    # Árboles, rocas y tapias que estorban. Los ficheros van corridos en el escenario.
+    for nombre, dx, dy in (("aren_norte.inc", 3100, 0), ("aren_oeste.inc", 0, 0), ("aren_real_casco.inc", 3100, 1350), ("aren_real_nuevo.inc", 3100, 1350), ("aren_bajo.inc", 3100, 1350), ("aren_fuente.inc", 3100, 1350)):
+        f = DESTINO / nombre
         quedan, quita = [], 0
-        for l in p.read_text(encoding="utf-8").split("\n"):
+        for l in f.read_text(encoding="utf-8").split("\n"):
             w = l.split()
-            k = 1 if w[:1] == ["arbol"] else 2 if w[:2] == ["mueble", "roca"] else 0
+            k = {"arbol": 1, "mueble": 2, "tapia": 2, "ruina": 3, "solar": 3, "casa": 4}.get(w[0] if w else "", 0)
+            cae = False
             if k:
-                i, j = pista(float(w[k]) + dx, float(w[k + 1]) + dy)
-                if fuera(i, j, 25, 6) == 0 or abs(i - ACCESO[0]) < 7 and -115 < j < 0:
-                    quita += 1
-                    continue
-            quedan.append(l)
-        p.write_text("\n".join(quedan), encoding="utf-8", newline="\n")
-        print(nombre, "pierde", quita, "árboles y rocas")
+                v = list(map(float, w[k:] if w[0] not in ("arbol", "mueble") else w[k:k + 2]))
+                puntos = [(v[n] + dx, v[n + 1] + dy) for n in range(0, len(v) - 1, 2)]
+                largo, ancho = (45, 9) if w[0] == "arbol" else (8, 3)
+                cae = any(p.fuera(*p.dentro(x, y), largo, ancho) == 0 or k == 1 and al_camino(p, x, y) < 3.5 for p in PISTAS for x, y in puntos)
+                if cae and w[0] in ("solar", "casa"): raise SystemExit("hay una casa en medio: " + l)
+            if cae and nombre.startswith("aren_real"):
+                # El casco lo comparte el mapa pequeño: de ahí no se quita nada.
+                print("OJO, estorba en", nombre, ":", l[:90])
+                cae = False
+            if cae: quita += 1
+            else: quedan.append(l)
+        if quita: f.write_text("\n".join(quedan), encoding="utf-8", newline="\n")
+        print(nombre, "pierde", quita, "árboles, rocas y tapias")
 
-    o = ["# Generado por tools/pista_aterrizaje.py: no editar a mano. Pista de aterrizaje inventada: ahí no consta ningún aeródromo.",
-         "# Aviones y tanque aparcados, genéricos de los años treinta: dan cobertura, no se conducen."]
+    o = ["# Generado por tools/pista_aterrizaje.py: no editar a mano. Pistas de aterrizaje inventadas: ahí no consta ningún aeródromo.",
+         "# Aviones y tanques genéricos de los años treinta. Se conducen."]
+    for p in PISTAS:
+        a, b, hondo = p.explanada
 
-    def pon(que, i, j, ancho, fondo, giro=0):
-        # Con giro 0 mira hacia la pista.
-        x, y = sitio(i, j)
-        o.append(f"mueble {que} {x:.1f} {y:.1f} {ancho:g} {fondo:g} {(RUMBO + giro) % 360:g}")
+        def pon(que, i, j, ancho, fondo, giro=0):
+            # Con giro 0 mira hacia la pista.
+            x, y = p.sitio(i, j)
+            o.append(f"mueble {que} {x:.1f} {y:.1f} {ancho:g} {fondo:g} {(p.rumbo + giro) % 360:g}")
 
-    pon("hangar", 150, -46, 13, 11)
-    pon("avion", 150, -46.3, 9, 6)
-    pon("avion", 176, -29, 9, 6, 24)
-    pon("tanque", 203, -36, 2.5, 4.6, -32)
-    pon("manga", 122, -23, 0.3, 0.3)
-    for i in range(0, LARGO + 1, 34):
-        for j in (-SEMI - 1.2, SEMI + 1.2):
-            if not (j < 0 and EXPLANADA[0] < i < EXPLANADA[1]): pon("baliza", i, j, 0.6, 1.5, 90)
-    # Campamento de mecánicos: tiendas, bidones, cajas y parapetos.
-    pon("tienda", 213, -51, 4, 5, 90)
-    pon("tienda", 213, -44, 4, 5, 90)
-    for i, j in ((158.5, -52), (159.4, -51.2), (158.4, -50.6), (159.6, -49.8), (184, -43), (184.9, -43.4)): pon("tonel", i, j, 0.6, 0.6)
-    for i, j, g in ((140.8, -50, 8), (140.9, -47.6, -5), (188, -49, 15), (190.2, -49.4, 80)): pon("cajas", i, j, 1.4, 1.0, g)
-    pon("mesa", 206, -47.5, 1.8, 0.8, 90)
-    for i, j, g in ((131, -20, 20), (218, -20, -20), (196, -53, 0)): pon("sacos", i, j, 3.2, 0.8, g)
+        def aparca(que, i, j, giro):
+            x, y = p.sitio(i, j)
+            o.append(f"vehicle {que} {x:.1f} {y:.1f} {(p.rumbo + giro) % 360:g} {p.bando}")
+
+        # Los aviones miran a la pista; el tanque, a la salida del campo.
+        # Zonas de salida: la del bando y la de su explanada, donde aguardan sus vehículos. El otro bando no entra.
+        x, y = p.sitio(a + 50, -20)
+        o.append(f"zona {SALIDAS[p.bando][0]} {SALIDAS[p.bando][1]} 50 {p.bando}")
+        o.append(f"zona {x:.1f} {y:.1f} 42 {p.bando}")
+        o.append(f"landmark {x:.1f} {y:.1f} Pista {'republicana' if p.bando == 0 else 'nacional'}")
+        aparca("avion", a + 38, -24, 90)
+        aparca("avion", a + 54, -24, 90)
+        aparca("tanque", a + 76, -30, 60)
+        pon("hangar", a + 20, -36, 13, 11)
+        pon("manga", a - 6, -20, 0.3, 0.3)
+        for i in range(0, p.largo + 1, 30):
+            for j in (-p.semi - 1.2, p.semi + 1.2):
+                if not (j < 0 and a < i < b): pon("baliza", i, j, 0.6, 1.5, 90)
+        # Campamento de mecánicos: tiendas, bidones, cajas y parapetos.
+        pon("tienda", a + 38, -41, 4, 5)
+        pon("tienda", a + 46, -41, 4, 5)
+        for i, j in ((29.5, -42), (30.4, -41.2), (29.4, -40.6), (60, -38), (60.9, -38.4)): pon("tonel", a + i, j, 0.6, 0.6)
+        for i, j, g in ((11, -40, 8), (11.1, -37.6, -5), (64, -41, 15)): pon("cajas", a + i, j, 1.4, 1.0, g)
+        pon("mesa", a + 52, -40, 1.8, 0.8, 90)
+        for i, j, g in ((3, -20, 20), (88, -20, -20)): pon("sacos", a + i, j, 3.2, 0.8, g)
     (DESTINO / "aren_grande_pista.inc").write_text("\n".join(o) + "\n", encoding="utf-8", newline="\n")
 
 
-HECHO = "# Con la pista de aterrizaje de tools/pista_aterrizaje.py."
+HECHO = "# Con las dos pistas de aterrizaje de tools/pista_aterrizaje.py."
 if __name__ == "__main__":
     main()

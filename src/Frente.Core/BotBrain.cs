@@ -811,7 +811,8 @@ namespace Frente.Core
         /// </summary>
         private static bool WantsSwitch(Soldier me, int seen, int threat, double threatDistance, int tick)
         {
-            if (!me.HasSidearm || me.Riding >= 0 || tick - me.SwitchTick < SwitchGapTicks) return false;
+            // El lanzacohetes no es una pistola: cuándo se saca lo decide Simulation.FightVehicles.
+            if (!me.HasSidearm || me.Secondary.Rocket || me.Riding >= 0 || tick - me.SwitchTick < SwitchGapTicks) return false;
             bool heavy = me.Kind == Arsenal.Heavy;
             bool close = seen >= 0 && threatDistance <= (heavy ? HeavySidearmRange : SidearmRange);
             if (me.Slot == 0)

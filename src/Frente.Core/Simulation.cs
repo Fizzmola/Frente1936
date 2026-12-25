@@ -55,6 +55,20 @@ namespace Frente.Core
         public const int Surrendered = 29;
         /// <summary>Empieza el gesto de lanzar una granada; sale unas décimas después (GrenadeThrown).</summary>
         public const int GrenadeReady = 30;
+        /// <summary>Cohete del ingeniero, cañonazo (B es el tanque) y bomba soltada (B es el avión).</summary>
+        public const int RocketFired = 31;
+        public const int CannonFired = 32;
+        public const int BombDropped = 33;
+        /// <summary>Ráfaga de una ametralladora de a bordo: A es quien dispara, B el vehículo y X, Y donde da.</summary>
+        public const int VehicleGun = 34;
+        /// <summary>A es el vehículo y B quien le dio o lo destruyó (-1, él solo).</summary>
+        public const int VehicleHit = 35;
+        public const int VehicleDestroyed = 36;
+        /// <summary>A es el edificio, en el orden de World.Plantas.</summary>
+        public const int HouseCollapsed = 37;
+        /// <summary>A es el árbol, en el orden de World.Trees, y B el rumbo de la caída en milésimas de radián.</summary>
+        public const int TreeFallen = 38;
+        public const int MinePlaced = 39;
 
         public readonly int Tick;
         public readonly int Type;
@@ -157,6 +171,8 @@ namespace Frente.Core
         /// <summary>Revisión 5: cambios de estado de muros y vallas y piezas rehechas por el Ingeniero.</summary>
         public int StructureChanges;
         public int StructureRepairs;
+        public int VehiclesDestroyed;
+        public int TreesFelled;
     }
 
     /// <summary>
@@ -554,6 +570,12 @@ namespace Frente.Core
             }
             if (c.FormatVersion >= 15) SyncBreakables(c);
             if (c.FormatVersion >= 20) SyncFires(c);
+            if (c.FormatVersion >= 25)
+            {
+                SyncProjectiles(c);
+                World.SyncDamage(c);
+            }
+            if (!c.Writing()) foreach (Soldier s in Soldiers) s.Enclosed = s.Riding >= 0 && s.Riding < World.Vehicles.Length && World.Vehicles[s.Riding].Model.Enclosed;
         }
 
         // ---- avance --------------------------------------------------------
@@ -580,9 +602,14 @@ namespace Frente.Core
                 foreach (Squad q in Squads) q.ReinforcementsLeft = Reinforcements[q.Side] > 0;
                 foreach (Commander c in commanders) c.Plan(Tick);
             }
+            bool armed = Armed();
             foreach (Soldier s in Soldiers)
             {
-                if (s.Alive && s.ControllerId == Soldier.AiController && (Tick + s.Phase) % DecisionTicks == 0 && !InTransport(s)) Think(s);
+                if (s.Alive && s.ControllerId == Soldier.AiController && (Tick + s.Phase) % DecisionTicks == 0 && !InTransport(s))
+                {
+                    Think(s);
+                    if (armed) FightVehicles(s);
+                }
             }
             if (World.Vehicles.Length > 0)
             {
@@ -590,6 +617,7 @@ namespace Frente.Core
                 UpdateTransports();
                 if (Tick % 20 == 10) PlanRides();
                 UpdateRides();
+                UpdateTanks();
             }
             // El orden se alterna para que nadie actúe siempre primero.
             for (int i = 0; i < Soldiers.Length; i++)
@@ -598,6 +626,9 @@ namespace Frente.Core
                 if (s.Alive) Apply(s);
             }
             foreach (Vehicle v in World.Vehicles) Drive(v);
+            MoveProjectiles();
+            CheckMines();
+            MaintainVehicles();
             UpdateSurrenders();
             Detonate();
             UpdateFire();
@@ -777,6 +808,7 @@ namespace Frente.Core
             {
                 intent.Supply = false;
                 if (s.Riding < 0) PlaceAmmo(s);
+                PlaceMine(s);
             }
             if (intent.Jump)
             {
@@ -793,8 +825,10 @@ namespace Frente.Core
                 s.Crouched = false;
                 s.Prone = false;
                 s.Running = false;
+                if (s.Enclosed) Man(s, World.Vehicles[s.Riding]);
                 return;
             }
+            if (Drift(s)) return;
 
             bool planted = Planted(s);
             double length = planted ? 0.0 : Math.Sqrt(intent.MoveX * intent.MoveX + intent.MoveY * intent.MoveY);
@@ -847,6 +881,7 @@ namespace Frente.Core
                 }
                 if (s.ControllerId == Soldier.AiController) SqueezePast(s, startX, startY, intent.MoveX / length * step, intent.MoveY / length * step);
             }
+            if (World.SafeZones.Length > 0) KeepOut(s, startX, startY);
             double mx = s.X - startX;
             double my = s.Y - startY;
             s.Speed = Math.Sqrt(mx * mx + my * my) * TicksPerSecond;
@@ -979,6 +1014,7 @@ namespace Frente.Core
             }
             if (!s.Intent.Fire) return;
             if (s.Weapon.Mortar) FireMortar(s);
+            else if (s.Weapon.Rocket) FireRocket(s);
             else if (s.Weapon.Flame) FireFlame(s);
             else Shoot(s);
         }
@@ -1062,29 +1098,7 @@ namespace Frente.Core
                 if (Tick < g.ExplodeTick) continue;
                 Grenades.RemoveAt(i);
                 i--;
-                Events.Add(new GameEvent(Tick, GameEvent.Explosion, g.Owner, g.Shell ? 1 : -1, g.X, g.Y));
-                // Un proyectil que cae sobre una casa estalla en el tejado: dentro llega mucho menos.
-                bool roof = g.Shell && World.Covered(g.X, g.Y);
-                foreach (Soldier t in Soldiers)
-                {
-                    if (!t.Alive) continue;
-                    double dx = t.X - g.X;
-                    double dy = t.Y - g.Y;
-                    double d = Math.Sqrt(dx * dx + dy * dy);
-                    if (d > g.ScareRadius || !World.LineOfSight(g.X, g.Y, t.X, t.Y)) continue;
-                    t.Suppression = Math.Min(1.0, t.Suppression + 0.6);
-                    double damage = g.Damage(d);
-                    if (roof) damage *= 0.3;
-                    if (damage <= 0.0) continue;
-                    // Pegado al suelo tras un parapeto, la metralla pasa por encima.
-                    if ((t.Crouched || t.Prone) && d > g.FullRadius && World.CoverAgainst(t.X, t.Y, g.X, g.Y) > 0) damage *= 0.35;
-                    t.PendingDamage += damage;
-                    t.PendingFrom = g.Owner;
-                    Metrics.GrenadeHits++;
-                    if (t.Side == g.Side) Metrics.GrenadeFriendlyHits++;
-                    Events.Add(new GameEvent(Tick, GameEvent.Hit, t.Id, g.Owner, t.X, t.Y));
-                }
-                Blast(g);
+                Burst(g);
             }
         }
 
@@ -1254,7 +1268,7 @@ namespace Frente.Core
             double nearest = Vehicle.EnterReach;
             foreach (Vehicle v in World.Vehicles)
             {
-                if (v.Side != s.Side || Math.Abs(v.Speed) > 1.5 || v.FreeSeats() == 0) continue;
+                if (v.Side != s.Side || Math.Abs(v.Speed) > 1.5 || v.Flying || v.FreeSeats() == 0) continue;
                 double d = v.DistanceTo(s.X, s.Y);
                 if (d <= nearest)
                 {
@@ -1282,6 +1296,8 @@ namespace Frente.Core
             v.Seats[seat] = s.Id;
             s.Riding = v.Id;
             s.Seat = seat;
+            s.Enclosed = v.Model.Enclosed;
+            s.AimVehicle = -1;
             s.Intent.Drive = 0.0;
             s.Intent.Turn = 0.0;
             v.SeatPosition(seat, out s.X, out s.Y);
@@ -1330,6 +1346,7 @@ namespace Frente.Core
         private void Dismount(Soldier s)
         {
             Vehicle v = World.Vehicles[s.Riding];
+            if (Bail(s, v)) return;
             if (Math.Abs(v.Speed) > 1.5) return;
             double[] p = ExitPoint(s);
             if (p == null) return;
@@ -1348,6 +1365,7 @@ namespace Frente.Core
             if (s.Seat >= 0 && v.Seats[s.Seat] == s.Id) v.Seats[s.Seat] = -1;
             s.Riding = -1;
             s.Seat = -1;
+            s.Enclosed = false;
         }
 
         /// <summary>
@@ -1355,6 +1373,36 @@ namespace Frente.Core
         /// queda donde estaba y se para: ni atraviesa ni atropella.
         /// </summary>
         private void Drive(Vehicle v)
+        {
+            if (v.Wrecked) return;
+            if (v.Model.Flies) Fly(v);
+            else
+            {
+                Roll(v);
+                if (v.Model.Tracked) Train(v);
+            }
+            for (int i = 0; i < v.Seats.Length; i++)
+            {
+                if (v.Seats[i] < 0) continue;
+                Soldier r = Soldiers[v.Seats[i]];
+                v.SeatPosition(i, out r.X, out r.Y);
+                r.Speed = Math.Abs(v.Speed);
+            }
+        }
+
+        /// <summary>La torre sigue la mirada del conductor, a su paso, y las cadenas arrollan.</summary>
+        private void Train(Vehicle v)
+        {
+            Crush(v);
+            if (v.Driver < 0) return;
+            Soldier s = Soldiers[v.Driver];
+            double step = TurretRate / TicksPerSecond, turn = Wrap(Math.Atan2(s.LookY, s.LookX) - v.Turret);
+            v.Turret = Wrap(v.Turret + Math.Max(-step, Math.Min(step, turn)));
+            double slope = Math.Max(GunLow, Math.Min(GunHigh, s.Intent.HasAimSlope ? s.Intent.AimSlope : 0.0)), rise = 0.5 / TicksPerSecond;
+            v.GunSlope += Math.Max(-rise, Math.Min(rise, slope - v.GunSlope));
+        }
+
+        private void Roll(Vehicle v)
         {
             double throttle = 0.0;
             double turn = 0.0;
@@ -1366,7 +1414,8 @@ namespace Frente.Core
             }
             VehicleModel m = v.Model;
             double dt = 1.0 / TicksPerSecond;
-            double steer = turn * m.MaxSteer;
+            // Las cadenas giran sobre el sitio: el volante es la velocidad de giro.
+            double steer = turn * (m.Tracked ? 0.95 - 0.35 * Math.Abs(v.Speed) / m.MaxSpeed : m.MaxSteer);
             double change = m.SteerRate * dt;
             v.Steer += Math.Max(-change, Math.Min(change, steer - v.Steer));
             double speed = v.Speed;
@@ -1385,40 +1434,41 @@ namespace Frente.Core
             }
             speed = Math.Max(-m.MaxReverse, Math.Min(top, speed));
             v.Speed = speed;
-            if (Math.Abs(speed) > 1e-6)
+            if (Math.Abs(speed) > 1e-6 || m.Tracked && Math.Abs(v.Steer) > 1e-3)
             {
-                double heading = v.Heading + speed / m.Wheelbase * Math.Tan(v.Steer) * dt;
+                double heading = m.Tracked ? Wrap(v.Heading + v.Steer * dt) : v.Heading + speed / m.Wheelbase * Math.Tan(v.Steer) * dt;
+                double from = v.Heading;
+                if (m.Tracked)
+                {
+                    double lean = Wrap(heading - from);
+                    v.Turret = Wrap(v.Turret + lean);
+                }
                 double x = v.X + Math.Cos(heading) * speed * dt;
                 double y = v.Y + Math.Sin(heading) * speed * dt;
-                if (Vehicle.Blocked(World, x, y, heading, m) || HitsSomeoneOnFoot(v, x, y, heading))
+                if (Vehicle.Blocked(World, x, y, heading, m) || HitsSomeoneOnFoot(v, x, y, heading) || !EntersZone(v, x, y) || TreeStops(v, x, y, heading))
                 {
                     v.Speed = 0.0;
+                    if (m.Tracked) v.Turret = Wrap(v.Turret - Wrap(heading - from));
                 }
                 else
                 {
                     Metrics.VehicleMeters += Math.Abs(speed) * dt;
-                    Metrics.RideMeters[Array.IndexOf(VehicleModel.All, m)] += Math.Abs(speed) * dt;
+                    int kind = Array.IndexOf(VehicleModel.All, m);
+                    if (kind >= 0) Metrics.RideMeters[kind] += Math.Abs(speed) * dt;
                     v.X = x;
                     v.Y = y;
                     v.Heading = heading;
                 }
             }
-            for (int i = 0; i < v.Seats.Length; i++)
-            {
-                if (v.Seats[i] < 0) continue;
-                Soldier r = Soldiers[v.Seats[i]];
-                v.SeatPosition(i, out r.X, out r.Y);
-                r.Speed = Math.Abs(v.Speed);
-            }
         }
 
         private bool HitsSomeoneOnFoot(Vehicle v, double x, double y, double heading)
         {
-            bool light = v.Model != VehicleModel.Truck;
+            bool light = v.Model != VehicleModel.Truck && !v.Model.Armed;
             double far = v.Model.Length / 2.0 + v.Model.Width / 2.0 + 1.0;
             foreach (Soldier s in Soldiers)
             {
-                if (!s.Alive || s.Riding >= 0) continue;
+                if (!s.Alive || s.Riding >= 0 || s.ChuteZ > 2.0 || v.Model.Tracked && s.Side != v.Side && Math.Abs(v.Speed) > 1.5) continue;
                 if ((s.X - x) * (s.X - x) + (s.Y - y) * (s.Y - y) > far * far) continue;
                 double d = v.DistanceTo(x, y, heading, s.X, s.Y);
                 // Quien ya estaba tocando una bicicleta no la deja clavada: basta con no acercarse más.
@@ -1426,7 +1476,7 @@ namespace Frente.Core
             }
             foreach (Vehicle o in World.Vehicles)
             {
-                if (o == v) continue;
+                if (o == v || o.Flying) continue;
                 if ((o.X - x) * (o.X - x) + (o.Y - y) * (o.Y - y) > 64.0) continue;
                 if (o.Model.Small && o.FreeSeats() == o.Seats.Length && o.Trip == NoTrip)
                 {
@@ -1489,6 +1539,13 @@ namespace Frente.Core
             s.LookY = ny / n;
         }
 
+        /// <summary>Hay algún vehículo de guerra en el mapa.</summary>
+        private bool Armed()
+        {
+            foreach (Vehicle v in World.Vehicles) if (v.Model.Armed) return true;
+            return false;
+        }
+
         private void Shoot(Soldier shooter)
         {
             Weapon weapon = shooter.Weapon;
@@ -1535,6 +1592,7 @@ namespace Frente.Core
             // F03-040: la escopeta lanza varios perdigones alrededor del primero. Con un solo proyectil, el orden
             // de los números aleatorios es el de antes. Solo el primero suprime, se oye y deja la estela del disparo.
             int pellets = Math.Max(1, weapon.Pellets);
+            bool armed = World.Vehicles.Length > 0 && Armed(), mounted = World.Vehicles.Length > 0;
             for (int pellet = 0; pellet < pellets; pellet++)
             {
                 double e = pellet == 0 ? aim : aim + rng.NextCentered() * weapon.PelletSpread;
@@ -1545,9 +1603,15 @@ namespace Frente.Core
                 uy /= n;
                 Soldier victim = null;
                 double nearest = maxRange;
+                Vehicle struck = armed || mounted ? InTheWay(shooter, ux, uy, maxRange, out nearest) : null;
+                if (struck != null && !struck.Model.Armed)
+                {
+                    // Un coche no es un parapeto: la bala que da a quien va encima también cuenta.
+                    nearest = maxRange;
+                }
                 foreach (Soldier t in Soldiers)
                 {
-                    if (t.Side == shooter.Side || !t.Alive) continue;
+                    if (t.Side == shooter.Side || !t.Alive || t.Enclosed) continue;
                     double dx = t.X - shooter.X;
                     double dy = t.Y - shooter.Y;
                     double along = dx * ux + dy * uy;
@@ -1567,9 +1631,10 @@ namespace Frente.Core
                 if (pellet == 0)
                 {
                     perception.Hear(shooter, Soldiers, Tick);
-                    double reach = victim != null ? nearest : GroundReach(shooter, World.Reach(shooter.X, shooter.Y, ux, uy, scoped ? maxRange : 90.0), ux, uy);
+                    double reach = victim != null || struck != null && nearest < maxRange ? nearest : GroundReach(shooter, World.Reach(shooter.X, shooter.Y, ux, uy, scoped ? maxRange : 90.0), ux, uy);
                     Events.Add(new GameEvent(Tick, GameEvent.Shot, shooter.Id, -1, shooter.X + ux * reach, shooter.Y + uy * reach));
                 }
+                if (victim == null && struck != null) HitVehicle(shooter, weapon, struck, weapon.DamageMin + 0.5 * (weapon.DamageMax - weapon.DamageMin));
                 if (victim == null) continue;
                 if (World.CoverAgainst(victim.X, victim.Y, shooter.X, shooter.Y) > 0)
                 {
@@ -1641,6 +1706,7 @@ namespace Frente.Core
             s.BandageTarget = -1;
             // Tanto el jugador como la IA necesitan volver a solicitar el vendaje.
             s.Intent.Bandage = false;
+            if (Soldiers[s.PendingFrom].Side != s.Side && Sheltered(s)) s.PendingDamage = 0.0;
             s.Health -= s.PendingDamage;
             s.PendingDamage = 0.0;
             if (s.Health <= 0.0) Kill(s, Soldiers[s.PendingFrom]);
@@ -1650,6 +1716,8 @@ namespace Frente.Core
         private void Kill(Soldier victim, Soldier shooter)
         {
             Vacate(victim);
+            victim.ChuteZ = 0.0;
+            victim.AimVehicle = -1;
             victim.Alive = false;
             victim.Deaths++;
             // Un tiro en la cabeza no deja reanimar: queda fuera de combate hasta reaparecer.
@@ -1812,6 +1880,8 @@ namespace Frente.Core
             s.Rounds = s.MagazineSize();
             s.OtherRounds = s.HasSidearm ? s.Secondary.Rounds : 0;
             FillReserve(s);
+            s.ChuteZ = 0.0;
+            s.AimVehicle = -1;
             s.SwitchTick = -1000;
             s.Grenades = s.Kind == Arsenal.Assault ? Grenade.PerLife : s.Kind == 0 || (FieldKits && s.Kind == Arsenal.Engineer) ? 1 : 0;
             s.Bandages = s.MaxBandages;

@@ -7,7 +7,7 @@ namespace Frente.Core
     /// La física es de juego: un modelo de bicicleta con aceleración, frenada y rozamiento, sin terceros.
     /// El rumbo se mide como los soldados: (cos, sin) apunta hacia delante.
     /// </summary>
-    public sealed class Vehicle
+    public sealed partial class Vehicle
     {
         /// <summary>Caja del camión: 6 m de largo y 2,2 m de ancho.</summary>
         public const double Length = 6.0;
@@ -73,6 +73,7 @@ namespace Frente.Core
             HomeY = Y = y;
             HomeHeading = Heading = heading;
             for (int i = 0; i < Seats.Length; i++) Seats[i] = Booked[i] = -1;
+            Restore();
         }
 
         public double ForwardX { get { return Math.Cos(Heading); } }
@@ -82,6 +83,8 @@ namespace Frente.Core
 
         public int FreeSeats()
         {
+            // Destruido no tiene plazas: ni se sube nadie ni la IA cuenta con él.
+            if (Wrecked) return 0;
             int n = 0;
             foreach (int s in Seats)
             {
@@ -142,7 +145,7 @@ namespace Frente.Core
         public bool Overlaps(double x, double y, double radius)
         {
             double dx = x - X, dy = y - Y, far = Model.Length + radius;
-            return dx * dx + dy * dy < far * far && DistanceTo(x, y) < radius;
+            return !Flying && dx * dx + dy * dy < far * far && DistanceTo(x, y) < radius;
         }
 
         public void Sync(StateCodec c)
@@ -161,6 +164,8 @@ namespace Frente.Core
             TripReverseUntil = c.Whole(TripReverseUntil);
             UsedTick = c.Whole(UsedTick);
             c.Wholes(Booked);
+            if (c.FormatVersion >= 25) SyncArmour(c);
+            else if (!c.Writing()) Restore();
         }
     }
 }

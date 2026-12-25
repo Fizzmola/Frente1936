@@ -59,6 +59,10 @@ namespace Frente.Core
         public bool Flame;
         /// <summary>Ametralladora con trípode: solo dispara montada y dentro de su arco.</summary>
         public bool Emplaced;
+        /// <summary>Lanza un cohete que estalla: contra vehículos y muros.</summary>
+        public bool Rocket;
+        /// <summary>Fusil pesado que atraviesa un blindaje ligero.</summary>
+        public bool AntiTank;
         /// <summary>Cargadores de reserva propios; -1: los de la clase.</summary>
         public int Spares = -1;
 
@@ -87,6 +91,8 @@ namespace Frente.Core
             Mortar = before.Mortar;
             Flame = before.Flame;
             Emplaced = before.Emplaced;
+            Rocket = before.Rocket;
+            AntiTank = before.AntiTank;
             Pellets = before.Pellets;
             PelletSpread = before.PelletSpread;
             Spares = before.Spares;
@@ -161,6 +167,15 @@ namespace Frente.Core
             return this;
         }
 
+        /// <summary>
+        /// Lanzacohetes de hombro del Ingeniero: un tiro y a recargar. Licencia de juego: en 1936-1939 no existía nada así.
+        /// </summary>
+        public static Weapon Launcher()
+        {
+            return new Weapon("Lanzacohetes", 1, 76, 20, 0.012, 380.0, 380.0, 120.0) { Sidearm = true, Rocket = true, Spares = 4 }
+                .Handling(4.0, 0.6, 0.5, 0.1, 0.07).Shown("lanzacohetes").Semi();
+        }
+
         /// <summary>Pistola provisional (F03-032): 8 cartuchos, 2 s de recarga, tiro a tiro, útil a corta distancia.</summary>
         public static Weapon Pistol()
         {
@@ -200,6 +215,11 @@ namespace Frente.Core
         public int LandTick;
         /// <summary>Proyectil de mortero: cae de muy alto, estalla al tocar el suelo y alcanza más lejos.</summary>
         public bool Shell;
+        /// <summary>BlastKind de lo que no es granada ni mortero; 0 si lo es. Lo demás solo sirve durante el estallido.</summary>
+        public int Kind;
+        public double High, FlyX, FlyY;
+        public Vehicle Struck;
+        public int Class { get { return Kind != 0 ? Kind : Shell ? BlastKind.Mortar : BlastKind.Hand; } }
 
         public int ExplodeTick { get { return Shell ? LandTick : ThrowTick + FuseTicks; } }
 
@@ -215,14 +235,14 @@ namespace Frente.Core
         public const double ShellMaxDamage = 170.0;
         public const double ShellSuppressRadius = 24.0;
 
-        public double FullRadius { get { return Shell ? ShellLethalRadius : LethalRadius; } }
-        public double BlastRadius { get { return Shell ? ShellRadius : Radius; } }
-        public double ScareRadius { get { return Shell ? ShellSuppressRadius : SuppressRadius; } }
+        public double FullRadius { get { return BlastKind.Full(Class); } }
+        public double BlastRadius { get { return BlastKind.Edge(Class); } }
+        public double ScareRadius { get { return BlastKind.Scare(Class); } }
 
         /// <summary>Daño de esta granada o proyectil a esa distancia, sin protección.</summary>
         public double Damage(double distance)
         {
-            return Shell ? Falling(distance, ShellLethalRadius, ShellRadius, ShellMaxDamage) : DamageAt(distance);
+            return Falling(distance, FullRadius, BlastRadius, BlastKind.Most(Class));
         }
 
         private static double Falling(double distance, double full, double edge, double most)
@@ -288,6 +308,7 @@ namespace Frente.Core
                 Set(side, Sniper, new Weapon("Fusil con visor", 5, 76, 35, 0.006, 70.0, 100.0, 150.0).Handling(3.0, 0.3, 0.5, 0.3, 0.06).Semi().ForPlayer(25));
                 Set(side, Officer, new Weapon("Carabina de mando", 5, 60, 30, 0.016, 40.0, 90.0, 110.0).Handling(3.4, 0.6, 0.6, 0.4, 0.08).Shown("fusil_cerrojo_corto").Semi().ForPlayer(18));
                 foreach (int kind in SidearmKinds) SetSidearm(side, kind, Weapon.Pistol());
+                SetSidearm(side, Engineer, Weapon.Launcher());
                 // F03-040: dos maneras distintas de jugar. Valores de juego; aproximaciones, no armas documentadas en 1936.
                 // Carabina de palanca: menos daño por impacto que el cerrojo, pero el doble de cadencia y siete balas.
                 SetAlternative(side, 0, new Weapon("Carabina de palanca", 7, 70, 15, 0.016, 35.0, 62.0, 110.0)
@@ -356,7 +377,7 @@ namespace Frente.Core
             // Francotirador: otro con visor, algo más rápido y menos preciso, o el pesado de un solo tiro.
             AddAlternative(side, Sniper, new Weapon("Fusil de tirador", 5, 66, 30, 0.008, 55.0, 95.0, 150.0)
                 .Handling(3.0, 0.35, 0.55, 0.35, 0.07).Shown("fusil_cerrojo_tirador").Semi().ForPlayer(21));
-            AddAlternative(side, Sniper, new Weapon("Fusil pesado", 1, 70, 40, 0.005, 95.0, 120.0, 180.0) { Spares = 15 }
+            AddAlternative(side, Sniper, new Weapon("Fusil antitanque", 1, 70, 40, 0.005, 95.0, 120.0, 180.0) { Spares = 15, AntiTank = true }
                 .Handling(6.0, 0.6, 0.4, 0.2, 0.05).Shown("fusil_antitanque").Semi());
 
             // Oficial: palanca o subfusil plegable.

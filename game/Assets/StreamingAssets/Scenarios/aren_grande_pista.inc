@@ -1,42 +1,80 @@
-# Generado por tools/pista_aterrizaje.py: no editar a mano. Pista de aterrizaje inventada: ahí no consta ningún aeródromo.
-# Aviones y tanque aparcados, genéricos de los años treinta: dan cobertura, no se conducen.
-mueble hangar 4514.5 1225.2 13 11 70
-mueble avion 4514.8 1225.1 9 6 70
-mueble avion 4507.4 1255.5 9 6 94
-mueble tanque 4523.3 1278.4 2.5 4.6 38
-mueble manga 4483.3 1206.8 0.3 0.3 70
-mueble baliza 4435.2 1094.5 0.6 1.5 160
-mueble baliza 4404.8 1105.5 0.6 1.5 160
-mueble baliza 4446.9 1126.4 0.6 1.5 160
-mueble baliza 4416.4 1137.5 0.6 1.5 160
-mueble baliza 4458.5 1158.4 0.6 1.5 160
-mueble baliza 4428.0 1169.4 0.6 1.5 160
-mueble baliza 4470.1 1190.3 0.6 1.5 160
-mueble baliza 4439.7 1201.4 0.6 1.5 160
-mueble baliza 4451.3 1233.3 0.6 1.5 160
-mueble baliza 4462.9 1265.3 0.6 1.5 160
-mueble baliza 4474.5 1297.2 0.6 1.5 160
-mueble baliza 4516.6 1318.1 0.6 1.5 160
-mueble baliza 4486.2 1329.2 0.6 1.5 160
-mueble baliza 4528.3 1350.1 0.6 1.5 160
-mueble baliza 4497.8 1361.1 0.6 1.5 160
-mueble baliza 4539.9 1382.0 0.6 1.5 160
-mueble baliza 4509.4 1393.1 0.6 1.5 160
-mueble baliza 4551.5 1414.0 0.6 1.5 160
-mueble baliza 4521.1 1425.0 0.6 1.5 160
-mueble tienda 4540.8 1282.7 4 5 160
-mueble tienda 4534.2 1285.1 4 5 160
-mueble tonel 4523.1 1231.2 0.6 0.6 70
-mueble tonel 4522.6 1232.3 0.6 0.6 70
-mueble tonel 4521.7 1231.5 0.6 0.6 70
-mueble tonel 4521.4 1232.9 0.6 0.6 70
-mueble tonel 4523.3 1258.2 0.6 0.6 70
-mueble tonel 4524.0 1258.9 0.6 0.6 70
-mueble cajas 4515.1 1215.2 1.4 1 78
-mueble cajas 4512.9 1216.1 1.4 1 65
-mueble cajas 4530.3 1259.9 1.4 1 85
-mueble cajas 4531.5 1261.8 1.4 1 150
-mueble mesa 4535.1 1277.3 1.8 0.8 160
-mueble sacos 4483.6 1216.3 3.2 0.8 90
-mueble sacos 4513.4 1298.0 3.2 0.8 50
-mueble sacos 4536.8 1266.1 3.2 0.8 70
+# Generado por tools/pista_aterrizaje.py: no editar a mano. Pistas de aterrizaje inventadas: ahí no consta ningún aeródromo.
+# Aviones y tanques genéricos de los años treinta. Se conducen.
+zona 3118 1467 50 0
+zona 2932.9 1589.7 42 0
+landmark 2932.9 1589.7 Pista republicana
+vehicle avion 2924.5 1580.2 120 0
+vehicle avion 2938.3 1588.2 120 0
+vehicle tanque 2960.4 1594.0 90 0
+mueble hangar 2914.9 1560.8 13 11 30
+mueble manga 2884.4 1561.7 0.3 0.3 30
+mueble baliza 2748.1 1489.7 0.6 1.5 120
+mueble baliza 2733.9 1514.3 0.6 1.5 120
+mueble baliza 2774.1 1504.7 0.6 1.5 120
+mueble baliza 2759.9 1529.3 0.6 1.5 120
+mueble baliza 2800.1 1519.7 0.6 1.5 120
+mueble baliza 2785.9 1544.3 0.6 1.5 120
+mueble baliza 2826.0 1534.7 0.6 1.5 120
+mueble baliza 2811.8 1559.3 0.6 1.5 120
+mueble baliza 2852.0 1549.7 0.6 1.5 120
+mueble baliza 2837.8 1574.3 0.6 1.5 120
+mueble baliza 2878.0 1564.7 0.6 1.5 120
+mueble baliza 2863.8 1589.3 0.6 1.5 120
+mueble baliza 2889.8 1604.3 0.6 1.5 120
+mueble baliza 2915.8 1619.3 0.6 1.5 120
+mueble baliza 2941.7 1634.3 0.6 1.5 120
+mueble baliza 2981.9 1624.7 0.6 1.5 120
+mueble baliza 2967.7 1649.3 0.6 1.5 120
+mueble tienda 2933.0 1565.5 4 5 30
+mueble tienda 2939.9 1569.5 4 5 30
+mueble tonel 2926.1 1560.4 0.6 0.6 30
+mueble tonel 2926.5 1561.5 0.6 0.6 30
+mueble tonel 2925.3 1561.5 0.6 0.6 30
+mueble tonel 2950.5 1579.1 0.6 0.6 30
+mueble tonel 2951.5 1579.2 0.6 0.6 30
+mueble cajas 2909.1 1552.9 1.4 1 38
+mueble cajas 2908.0 1555.0 1.4 1 25
+mueble cajas 2955.5 1578.5 1.4 1 45
+mueble mesa 2944.6 1573.4 1.8 0.8 120
+mueble sacos 2892.2 1566.2 3.2 0.8 50
+mueble sacos 2965.8 1608.7 3.2 0.8 10
+zona 4262 2183 50 1
+zona 4483.7 2213.4 42 1
+landmark 4483.7 2213.4 Pista nacional
+vehicle avion 4474.2 2221.8 30 1
+vehicle avion 4482.2 2207.9 30 1
+vehicle tanque 4488.0 2185.9 0 1
+mueble hangar 4454.8 2231.4 13 11 300
+mueble manga 4455.7 2261.9 0.3 0.3 300
+mueble baliza 4438.7 2302.9 0.6 1.5 30
+mueble baliza 4463.3 2317.1 0.6 1.5 30
+mueble baliza 4453.7 2276.9 0.6 1.5 30
+mueble baliza 4478.3 2291.1 0.6 1.5 30
+mueble baliza 4493.3 2265.1 0.6 1.5 30
+mueble baliza 4508.3 2239.2 0.6 1.5 30
+mueble baliza 4523.3 2213.2 0.6 1.5 30
+mueble baliza 4513.7 2173.0 0.6 1.5 30
+mueble baliza 4538.3 2187.2 0.6 1.5 30
+mueble baliza 4528.7 2147.0 0.6 1.5 30
+mueble baliza 4553.3 2161.2 0.6 1.5 30
+mueble baliza 4543.7 2121.0 0.6 1.5 30
+mueble baliza 4568.3 2135.2 0.6 1.5 30
+mueble baliza 4558.7 2095.1 0.6 1.5 30
+mueble baliza 4583.3 2109.3 0.6 1.5 30
+mueble baliza 4573.7 2069.1 0.6 1.5 30
+mueble baliza 4598.3 2083.3 0.6 1.5 30
+mueble baliza 4588.7 2043.1 0.6 1.5 30
+mueble baliza 4613.3 2057.3 0.6 1.5 30
+mueble tienda 4459.5 2213.3 4 5 300
+mueble tienda 4463.5 2206.4 4 5 300
+mueble tonel 4454.4 2220.2 0.6 0.6 300
+mueble tonel 4455.5 2219.8 0.6 0.6 300
+mueble tonel 4455.5 2220.9 0.6 0.6 300
+mueble tonel 4473.1 2195.7 0.6 0.6 300
+mueble tonel 4473.2 2194.8 0.6 0.6 300
+mueble cajas 4446.9 2237.2 1.4 1 308
+mueble cajas 4449.0 2238.3 1.4 1 295
+mueble cajas 4472.5 2190.8 1.4 1 315
+mueble mesa 4467.4 2201.7 1.8 0.8 30
+mueble sacos 4460.2 2254.1 3.2 0.8 320
+mueble sacos 4502.7 2180.5 3.2 0.8 280

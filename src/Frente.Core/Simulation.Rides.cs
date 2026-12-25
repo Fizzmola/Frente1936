@@ -36,8 +36,8 @@ namespace Frente.Core
         public RoadField RoadsFor(VehicleModel model)
         {
             // La moto y la bicicleta comparten el suyo: caben por los mismos callejones.
-            int k = model == VehicleModel.Truck ? 0 : model == VehicleModel.Car ? 1 : 2;
-            return roadFields[k] ?? (roadFields[k] = new RoadField(World, k == 2 ? VehicleModel.Motorcycle : model));
+            int k = model == VehicleModel.Truck || model.Armed ? 0 : model == VehicleModel.Car ? 1 : 2;
+            return roadFields[k] ?? (roadFields[k] = new RoadField(World, k == 2 ? VehicleModel.Motorcycle : k == 0 ? VehicleModel.Truck : model));
         }
 
         /// <summary>
@@ -52,7 +52,7 @@ namespace Frente.Core
             {
                 VehicleModel model = classes[i];
                 bool used = false;
-                foreach (Vehicle v in World.Vehicles) used |= FreeTrips(v) && (v.Model == model || i == 2 && v.Model == VehicleModel.Bicycle);
+                foreach (Vehicle v in World.Vehicles) used |= v.Model.Tracked && i == 0 || FreeTrips(v) && (v.Model == model || i == 2 && v.Model == VehicleModel.Bicycle);
                 if (!used) continue;
                 work[i] = new Thread(() => { foreach (Sector s in World.Sectors) RoadsFor(model).To(s.X, s.Y); RoadsFor(model).Tidy(); });
                 work[i].Start();
@@ -62,6 +62,7 @@ namespace Frente.Core
 
         private bool FreeTrips(Vehicle v)
         {
+            if (v.Model.Armed || v.Wrecked) return false;
             return v.Model != VehicleModel.Truck || World.Dropoffs.Length == 0;
         }
 
@@ -263,6 +264,7 @@ namespace Frente.Core
         {
             foreach (Vehicle v in World.Vehicles)
             {
+                if (v.Model.Armed) continue;
                 if (v.Trip == TripBoarding) BoardTrip(v);
                 else if (v.Trip == TripEscort) Escort(v);
                 if (v.Trip == TripDriving) DriveTrip(v);

@@ -46,6 +46,12 @@ namespace Frente.Core
                 if (!World.LineOfSight(shooter.X, shooter.Y, t.X, t.Y)) continue;
                 reach = along;
             }
+            foreach (Vehicle v in World.Vehicles)
+            {
+                if (v.Side == shooter.Side || v.Wrecked || v.Flying) continue;
+                double hit = v.Enter(cameraX, cameraY, lookX, lookY, reach, 0.0);
+                if (hit > behind + 0.5) reach = hit;
+            }
             cameraReach = reach;
             double ax = cameraX + lookX * reach - shooter.X;
             double ay = cameraY + lookY * reach - shooter.Y;

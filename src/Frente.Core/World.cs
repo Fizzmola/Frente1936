@@ -25,6 +25,8 @@ namespace Frente.Core
         public bool PedestrianOnly;
         /// <summary>Pared real de un edificio hueco de la galería: la dibuja su modelo, no la vista de obstáculos.</summary>
         public bool Unseen;
+        /// <summary>Altura del alero si es de una casa; 0 si no se sabe.</summary>
+        public double Top;
 
         public Obstacle(double x0, double y0, double x1, double y1, bool tall)
         {
@@ -429,7 +431,7 @@ namespace Frente.Core
     }
 
     /// <summary>Escenario plano: geometría, sectores y consultas. No conoce a los soldados.</summary>
-    public sealed class World
+    public sealed partial class World
     {
         public const double CellSize = 2.0;
         public const double BodyRadius = 0.4;
