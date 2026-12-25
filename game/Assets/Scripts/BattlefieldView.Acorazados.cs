@@ -52,7 +52,7 @@ namespace Frente.Game
         private static void TanqueCanon(Chapista k)
         {
             float y = -CanonEn.y, z = -CanonEn.z;
-            k.De = TanqueVerde;
+            k.De = TorreVerde;
             Prisma(k, -0.36f, 0.36f, 0.56f + z, 0.06f + y, 0.78f + z, 0.08f + y, 0.80f + z, 0.44f + y, 0.56f + z, 0.48f + y);
             k.Tubo(P(0f, 0.27f + y, 0.76f + z), P(0f, 0.27f + y, 1.02f + z), 0.105f, 0.085f, 18, true);
             k.De = AceroLigero;

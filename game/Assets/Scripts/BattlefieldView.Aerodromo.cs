@@ -248,6 +248,23 @@ namespace Frente.Game
                 k.Curva(0.006f, 4, P(s * 0.040f, 0.20f, -3.78f), P(s * 0.034f, 0.65f, -3.78f), P(s * 0.016f, 1.10f, -3.78f));
                 foreach (int e in new[] { -1, 1 }) k.Curva(0.006f, 4, P(s * 0.16f, 0.14f + e * 0.045f, -3.64f), P(s * 0.80f, 0.14f + e * 0.036f, -3.64f), P(s * 1.36f, 0.14f + e * 0.014f, -3.64f));
             }
+            // Juntas de las planchas, con sus remaches.
+            foreach (float z in new[] { 0.72f, -0.30f, -1.70f, -2.30f })
+            {
+                Vector3[] junta = new Vector3[41];
+                float tramo = 0f;
+                int en = 0;
+                while (en + 2 < AvionSecciones.Length / 4 && AvionSecciones[(en + 1) * 4] < z) en++;
+                tramo = Mathf.InverseLerp(AvionSecciones[en * 4], AvionSecciones[(en + 1) * 4], z);
+                float w = Mathf.Lerp(AvionSecciones[en * 4 + 1], AvionSecciones[(en + 1) * 4 + 1], tramo), y0 = Mathf.Lerp(AvionSecciones[en * 4 + 2], AvionSecciones[(en + 1) * 4 + 2], tramo), y1 = Mathf.Lerp(AvionSecciones[en * 4 + 3], AvionSecciones[(en + 1) * 4 + 3], tramo);
+                for (int i = 0; i < 41; i++)
+                {
+                    float g = i % 40 * Mathf.PI / 20f;
+                    junta[i] = P(Mathf.Cos(g) * (w + 0.004f), (y0 + y1) / 2f + Mathf.Sin(g) * ((y1 - y0) / 2f + 0.004f), z);
+                }
+                k.De = Negro;
+                k.Curva(0.0045f, 4, junta);
+            }
             // Registros del fuselaje, estribo, antena y sus cables.
             foreach (int s in new[] { -1, 1 })
             {
@@ -479,6 +496,30 @@ namespace Frente.Game
             // Cable de remolque sobre el morro.
             k.De = AceroLigero;
             k.Curva(0.013f, 6, P(-0.45f, 0.77f, 2.27f), P(-0.58f, 0.92f, 1.75f), P(-0.30f, 0.99f, 1.42f), P(-0.12f, 0.93f, 1.70f), P(0.20f, 0.88f, 1.95f), P(0.45f, 0.78f, 2.27f));
+            // Eslabones de repuesto en el morro, sujetos con una pletina.
+            for (int i = 0; i < 5; i++)
+            {
+                k.De = Cadena;
+                k.Caja(P(0f, 0.895f - i * 0.0189f, 1.86f + i * 0.086f), P(0.27f, 0.026f, 0.078f), 12.4f);
+                k.Caja(P(0f, 0.915f - i * 0.0189f, 1.865f + i * 0.086f), P(0.27f, 0.020f, 0.022f), 12.4f);
+            }
+            k.De = AceroLigero;
+            foreach (int s in new[] { -1, 1 }) k.Caja(P(s * 0.155f, 0.862f, 2.03f), P(0.03f, 0.02f, 0.48f), 12.4f);
+            // Lona enrollada con sus correas, detrás de la torre, y un cubo colgado.
+            k.De = Capota;
+            Vector3[] rollo = new Vector3[9];
+            for (int i = 0; i < 9; i++) rollo[i] = P(-0.72f + i * 0.18f, 1.475f - 0.012f * Mathf.Abs(Mathf.Sin(i * 2.1f)), -1.38f + 0.012f * Mathf.Sin(i * 1.7f));
+            k.Curva(0.095f, 14, rollo);
+            k.De = Cuero;
+            foreach (float x in new[] { -0.46f, 0f, 0.46f }) k.Tubo(P(x - 0.016f, 1.468f, -1.38f), P(x + 0.016f, 1.468f, -1.38f), 0.102f, 0.102f, 16, true);
+            k.De = AceroLigero;
+            k.Tubo(P(-0.80f, 0.70f, -2.36f), P(-0.80f, 0.94f, -2.36f), 0.09f, 0.12f, 16, true);
+            k.Curva(0.006f, 5, P(-0.92f, 0.93f, -2.36f), P(-0.90f, 1.02f, -2.32f), P(-0.80f, 1.06f, -2.29f), P(-0.70f, 1.02f, -2.32f), P(-0.68f, 0.93f, -2.36f));
+            // Reja de los faros.
+            k.De = Negro;
+            foreach (int s in new[] { -1, 1 })
+                for (int i = -1; i <= 1; i++)
+                    k.Curva(0.0055f, 5, P(s * 0.50f + i * 0.045f, 1.205f - Mathf.Abs(i) * 0.02f, 1.60f), P(s * 0.50f + i * 0.045f, 1.19f - Mathf.Abs(i) * 0.02f, 1.665f), P(s * 0.50f + i * 0.045f, 1.12f, 1.685f), P(s * 0.50f + i * 0.045f, 1.05f + Mathf.Abs(i) * 0.02f, 1.665f), P(s * 0.50f + i * 0.045f, 1.035f + Mathf.Abs(i) * 0.02f, 1.60f));
         }
 
         private static void Roblon(Chapista k, Vector3 en, Vector3 hacia)
@@ -616,7 +657,7 @@ namespace Frente.Game
             }
             k.De = Negro;
             k.Tubo(P(0f, -0.005f, 0f), P(0f, 0.030f, 0f), 0.745f, 0.745f, lados, true);
-            k.De = TanqueVerde;
+            k.De = TorreVerde;
             k.Tela(f, false);
             k.Tapa(f[1], P(0f, 0.555f, 0f), Vector3.up);
             Prisma(k, -0.44f, 0.44f, -0.50f, 0.10f, -0.50f, 0.56f, -1.08f, 0.56f, -1.08f, 0.16f);
@@ -630,7 +671,7 @@ namespace Frente.Game
             // Dos escotillas con bisagras, periscopio, mirillas y asas.
             foreach (int s in new[] { -1, 1 })
             {
-                k.De = TanqueVerde;
+                k.De = TorreVerde;
                 k.Caja(P(s * 0.235f, 0.572f, -0.16f), P(0.40f, 0.03f, 0.50f));
                 k.De = Negro;
                 foreach (float z in new[] { -0.02f, -0.32f }) k.Tubo(P(s * 0.44f, 0.585f, z - 0.03f), P(s * 0.44f, 0.585f, z + 0.03f), 0.018f, 0.018f, 8, true);
@@ -638,7 +679,7 @@ namespace Frente.Game
                 k.Caja(P(s * 0.697f, 0.36f, 0.12f), P(0.02f, 0.03f, 0.14f), 0f, s * -10f);
                 k.Curva(0.012f, 6, P(s * 0.62f, 0.24f, -0.34f), P(s * 0.72f, 0.25f, -0.40f), P(s * 0.62f, 0.25f, -0.55f), P(s * 0.50f, 0.24f, -0.52f));
             }
-            k.De = TanqueVerde;
+            k.De = TorreVerde;
             k.Tubo(P(0.36f, 0.53f, 0.30f), P(0.36f, 0.68f, 0.30f), 0.055f, 0.055f, 14, true);
             k.De = Negro;
             k.Caja(P(0.36f, 0.645f, 0.35f), P(0.06f, 0.035f, 0.02f));

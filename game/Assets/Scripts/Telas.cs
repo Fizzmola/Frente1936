@@ -103,10 +103,10 @@ namespace Frente.Game
                 case Materia.Tela:
                     // Lana y algodón de campaña: el tinte nuevo se apaga con el sol y los lavados.
                     float gris = c.grayscale;
-                    c = Color.Lerp(c, new Color(gris * 1.05f, gris, gris * 0.88f), 0.2f) * 0.95f;
+                    c = Color.Lerp(c, new Color(gris * 1.05f, gris, gris * 0.88f), c.b > c.g ? 0.42f : 0.26f) * 0.98f;
                     c.a = 1f;
                     m.color = c;
-                    Pon(m, 0.05f, 0.5f, 0.5f, 0.95f, 0.3f, 0.2f, 0.9f, 0f, 0.2f, Color.Lerp(c, new Color(0.75f, 0.7f, 0.6f), 0.25f), 1f);
+                    Pon(m, 0.05f, 0.46f, 0.6f, 1.3f, 0.34f, 0.1f, 0.92f, 0f, 0.45f, Color.Lerp(c, new Color(0.75f, 0.7f, 0.6f), 0.32f), 1f);
                     m.SetFloat("_Pelusa", 0.7f);
                     break;
                 case Materia.Cuero:
@@ -179,9 +179,9 @@ namespace Frente.Game
                 case Materia.Pintura:
                     // Rayas finas a lo largo y picado.
                     return finos[i] = finos[i == (int)Materia.Metal ? (int)Materia.Pintura : (int)Materia.Metal]
-                        ?? Textura("Metal", 256, 1.2f, (x, y) => Vetas(x, y, 3, 96) * 0.6f + Ruido(x, y, 48, 2) * 0.4f);
+                        ?? Textura("Metal", 512, 1.4f, (x, y) => Vetas(x, y, 3, 130) * 0.42f + Ruido(x, y, 64, 3) * 0.33f + (Celdas(x, y, 26) < 0.045f ? 0.25f : 0f));
                 case Materia.Madera:
-                    return finos[i] = Textura("Fibra", 256, 1.6f, (x, y) => Vetas(x, y, 5, 64) * 0.7f + Vetas(x, y, 9, 120) * 0.3f);
+                    return finos[i] = Textura("Fibra", 512, 2.2f, (x, y) => Vetas(x, y, 5, 64) * 0.5f + Vetas(x, y, 9, 160) * 0.28f + Mathf.Pow(Vetas(x, y, 14, 210), 3f) * 0.32f);
                 case Materia.Pelo:
                     return finos[i] = Textura("Pelo", 128, 2f, (x, y) => Vetas(x, y, 4, 40));
                 default:
@@ -194,13 +194,13 @@ namespace Frente.Game
             int i = (int)t;
             if (grandes[i] != null) return grandes[i];
             if (t == Materia.Tela)
-                // Arrugas a través de la manga y de la pernera: lomos redondos que nacen y mueren.
-                return grandes[i] = Textura("Pliegues", 512, 15f, (x, y) =>
+                // Arrugas de tela gruesa: lomo afilado y valle ancho, en tres direcciones que se cruzan, y zonas casi lisas entre medias.
+                return grandes[i] = Textura("Pliegues", 1024, 17f, (x, y) =>
                 {
-                    float tuerce = (Ruido(x, y, 2, 3) - 0.5f) * 0.42f, u = x + tuerce, v = y + (Ruido(y, x, 3, 2) - 0.5f) * 0.16f;
-                    float a = Mathf.SmoothStep(0f, 1f, Malla(u * 7f, v * 2f, 7, 2)), b = Mathf.SmoothStep(0f, 1f, Malla(u * 13f + 0.37f, v * 3f, 13, 3));
-                    float donde = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Ruido(x, y, 3, 2) * 2.4f - 0.7f));
-                    return Mathf.Pow(a, 1.5f) * 0.5f + Mathf.Pow(b, 1.7f) * 0.32f * donde + Ruido(x, y, 6, 4) * 0.18f;
+                    float u = x + (Ruido(x, y, 3, 3) - 0.5f) * 0.3f, v = y + (Ruido(y, x, 3, 3) - 0.5f) * 0.3f;
+                    float a = Lomo(Malla((u + v) * 5f, v * 3f, 5, 3)), b = Lomo(Malla(u * 6f + 0.37f, (v - u) * 2f, 6, 2)), c = Lomo(Malla((u - v) * 9f, (u + v) * 4f, 9, 4));
+                    float donde = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Ruido(x, y, 4, 2) * 2.4f - 0.7f));
+                    return a * Mathf.Lerp(0.2f, 0.42f, donde) + b * Mathf.Lerp(0.36f, 0.12f, donde) + c * 0.16f * donde + Ruido(x, y, 7, 5) * 0.2f;
                 });
             if (t == Materia.Madera)
                 // Aguas de la madera: anillos estirados a lo largo de la culata.
@@ -242,6 +242,9 @@ namespace Frente.Game
             t.Apply(true, true);
             return t;
         }
+
+        /// <summary>De un ruido suave, una cresta: alto y estrecho donde pasa por la mitad.</summary>
+        private static float Lomo(float r) { float a = 1f - Mathf.Abs(2f * r - 1f); return a * a * Mathf.Sqrt(a); }
 
         private static float Azar(int x, int y)
         {

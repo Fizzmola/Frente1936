@@ -16,6 +16,8 @@ namespace Frente.Game
         {
             private readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>();
             private readonly List<Vector2> uv = new List<Vector2>();
+            /// <summary>Rojo, canto que roza; verde, rincón al que no llega luz.</summary>
+            private readonly List<Color32> c = new List<Color32>();
             private readonly SortedDictionary<int, List<int>> t = new SortedDictionary<int, List<int>>();
             /// <summary>Material de lo que se añada a partir de ahora.</summary>
             public int De;
@@ -51,6 +53,7 @@ namespace Frente.Game
                             v.Add(f[i][j]);
                             n.Add(del ? -normal[i * col + j] : normal[i * col + j]);
                             uv.Add(new Vector2(j, i) * 0.1f);
+                            c.Add(new Color32(0, 0, 0, 255));
                         }
                     for (int i = 0; i + 1 < filas; i++)
                         for (int j = 0; j + 1 < col; j++)
@@ -99,17 +102,55 @@ namespace Frente.Game
 
             public void Tapa(Vector3[] borde, Vector3 centro, Vector3 hacia)
             {
+                Vector3 cara = hacia.normalized;
+                int m = borde.Length - 1;
+                // El canto de una chapa nunca es vivo: una orla estrecha lo redondea con la luz y dice al material dónde roza.
+                float orla = 0.013f;
+                if (m < 3 || (borde[0] - borde[m]).sqrMagnitude > 1e-8f) orla = 0f;
+                for (int i = 0; i < m && orla > 0f; i++)
+                {
+                    Vector3 lado = borde[i + 1] - borde[i];
+                    if (lado.sqrMagnitude < 1e-10f) { orla = 0f; break; }
+                    orla = Mathf.Min(orla, Vector3.Cross(lado.normalized, centro - borde[i]).magnitude * 0.3f);
+                }
+                Vector3[] dentro = borde;
+                int fuera = -1;
+                if (orla > 0.0035f)
+                {
+                    dentro = new Vector3[borde.Length];
+                    fuera = v.Count;
+                    for (int i = 0; i <= m; i++)
+                    {
+                        Vector3 a = (borde[i % m] - borde[(i + m - 1) % m]).normalized, b = (borde[(i + 1) % m] - borde[i % m]).normalized;
+                        Vector3 na = Vector3.Cross(cara, a), nb = Vector3.Cross(cara, b);
+                        if (Vector3.Dot(na, centro - borde[i % m]) < 0f) { na = -na; nb = -nb; }
+                        Vector3 mitad = (na + nb).normalized;
+                        dentro[i] = borde[i] + mitad * (orla / Mathf.Max(0.35f, Vector3.Dot(mitad, na)));
+                        v.Add(borde[i]);
+                        n.Add((cara - mitad * 0.85f).normalized);
+                        uv.Add(Vector2.zero);
+                        c.Add(new Color32(255, 0, 0, 255));
+                    }
+                }
                 int k = v.Count;
                 v.Add(centro);
-                n.Add(hacia.normalized);
+                n.Add(cara);
                 uv.Add(Vector2.zero);
-                foreach (Vector3 p in borde)
+                c.Add(new Color32(0, 0, 0, 255));
+                foreach (Vector3 p in dentro)
                 {
                     v.Add(p);
-                    n.Add(hacia.normalized);
+                    n.Add(cara);
                     uv.Add(Vector2.zero);
+                    c.Add(new Color32(0, 0, 0, 255));
                 }
-                for (int i = 0; i + 1 < borde.Length; i++) Tri(k, k + 1 + i, k + 2 + i);
+                for (int i = 0; i < m; i++)
+                {
+                    Tri(k, k + 1 + i, k + 2 + i);
+                    if (fuera < 0) continue;
+                    Tri(fuera + i, fuera + i + 1, k + 1 + i);
+                    Tri(fuera + i + 1, k + 2 + i, k + 1 + i);
+                }
             }
 
             /// <summary>Tubo que sigue una curva suave por los puntos dados.</summary>
@@ -243,12 +284,73 @@ namespace Frente.Game
                 Curva(canto, 6, System.Array.ConvertAll(p, q => q + (q - medio).normalized * (abombado * Mathf.Sin(Mathf.PI * 0.85f)) + Vector3.up * y1));
             }
 
+            private static readonly Vector3[] Rayos = Reparte(22);
+
+            private static Vector3[] Reparte(int cuantos)
+            {
+                Vector3[] r = new Vector3[cuantos];
+                for (int i = 0; i < cuantos; i++)
+                {
+                    float y = 1f - 2f * (i + 0.5f) / cuantos, a = i * 2.39996f, s = Mathf.Sqrt(1f - y * y);
+                    r[i] = new Vector3(Mathf.Cos(a) * s, y, Mathf.Sin(a) * s);
+                }
+                return r;
+            }
+
+            /// <summary>Cuánto tapa la propia pieza el cielo de cada punto, con una rejilla de cubos: bajos, ejes y rincones salen oscuros.</summary>
+            private void Rincones()
+            {
+                Vector3 min = v[0], max = v[0];
+                foreach (Vector3 p in v) { min = Vector3.Min(min, p); max = Vector3.Max(max, p); }
+                Vector3 mide = max - min;
+                float lado = Mathf.Max(0.02f, Mathf.Max(mide.x, Mathf.Max(mide.y, mide.z)) / 52f);
+                int nx = (int)(mide.x / lado) + 2, ny = (int)(mide.y / lado) + 2, nz = (int)(mide.z / lado) + 2;
+                bool[] lleno = new bool[nx * ny * nz];
+                foreach (List<int> l in t.Values)
+                    for (int i = 0; i < l.Count; i += 3)
+                    {
+                        Vector3 a = v[l[i]] - min, b = v[l[i + 1]] - v[l[i]], e = v[l[i + 2]] - v[l[i]];
+                        int pasos = Mathf.Clamp((int)(Mathf.Max(b.magnitude, e.magnitude) / lado * 1.6f) + 1, 1, 110);
+                        for (int q = 0; q <= pasos; q++)
+                            for (int w = 0; w + q <= pasos; w++)
+                            {
+                                Vector3 p = (a + b * (q / (float)pasos) + e * (w / (float)pasos)) / lado;
+                                lleno[((int)p.x * ny + (int)p.y) * nz + (int)p.z] = true;
+                            }
+                    }
+                for (int i = 0; i < v.Count; i++)
+                {
+                    Vector3 o = (v[i] - min) / lado + n[i] * 1.8f;
+                    float total = 0f, tapa = 0f;
+                    foreach (Vector3 r in Rayos)
+                    {
+                        float peso = Vector3.Dot(r, n[i]);
+                        if (peso < 0.2f) continue;
+                        total += peso;
+                        for (int k = 1; k <= 9; k++)
+                        {
+                            Vector3 p = o + r * k;
+                            if (p.x < 0f || p.y < 0f || p.z < 0f || p.x >= nx || p.y >= ny || p.z >= nz) break;
+                            if (!lleno[((int)p.x * ny + (int)p.y) * nz + (int)p.z]) continue;
+                            tapa += peso * (1f - k * 0.07f);
+                            break;
+                        }
+                    }
+                    Color32 s = c[i];
+                    s.g = (byte)(255f * Mathf.Clamp01(tapa / Mathf.Max(0.01f, total)));
+                    c[i] = s;
+                }
+            }
+
             public Mesh Malla(string nombre, out int[] materiales)
             {
+                if (v.Count > 0) Rincones();
                 Mesh m = new Mesh { name = nombre };
                 m.SetVertices(v);
                 m.SetNormals(n);
                 m.SetUVs(0, uv);
+                m.SetColors(c);
+                if (v.Count > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
                 m.subMeshCount = t.Count;
                 materiales = new int[t.Count];
                 int k = 0;
@@ -264,26 +366,29 @@ namespace Frente.Game
         }
 
         private const int Pintura = 0, Negro = 1, Goma = 2, Cromo = 3, Cuero = 4, Capota = 5, AceroLigero = 6, Faro = 7, Tablero = 8, Madera = 9,
-            AvionVerde = 10, AvionVientre = 11, TanqueVerde = 12, Vidrio = 13, Encalado = 14, Bermellon = 15, Cadena = 16, Oxido = 17;
+            AvionVerde = 10, AvionVientre = 11, TanqueVerde = 12, Vidrio = 13, Encalado = 14, Bermellon = 15, Cadena = 16, Oxido = 17, TorreVerde = 18;
         private Material[,] ligeroMateriales;
 
         private Material MaterialLigero(int cual, int bando)
         {
-            if (ligeroMateriales == null) ligeroMateriales = new Material[18, 2];
+            if (ligeroMateriales == null) ligeroMateriales = new Material[19, 2];
             if (ligeroMateriales[cual, bando] != null) return ligeroMateriales[cual, bando];
             Color[] c =
             {
                 bando == 0 ? new Color(0.21f, 0.25f, 0.18f) : new Color(0.33f, 0.31f, 0.25f), new Color(0.05f, 0.05f, 0.055f), new Color(0.075f, 0.072f, 0.07f), new Color(0.62f, 0.61f, 0.58f),
-                new Color(0.26f, 0.15f, 0.085f), new Color(0.36f, 0.33f, 0.25f), new Color(0.2f, 0.19f, 0.18f), new Color(0.9f, 0.88f, 0.76f), new Color(0.3f, 0.19f, 0.1f),
-                new Color(0.36f, 0.27f, 0.17f), new Color(0.15f, 0.185f, 0.11f), new Color(0.47f, 0.57f, 0.62f), new Color(0.22f, 0.25f, 0.14f), new Color(0.12f, 0.15f, 0.17f),
-                new Color(0.82f, 0.8f, 0.74f), new Color(0.6f, 0.13f, 0.08f), new Color(0.15f, 0.13f, 0.115f), new Color(0.24f, 0.13f, 0.08f)
+                new Color(0.26f, 0.15f, 0.085f), new Color(0.36f, 0.33f, 0.25f), new Color(0.2f, 0.19f, 0.18f), new Color(0.5f, 0.5f, 0.46f), new Color(0.3f, 0.19f, 0.1f),
+                new Color(0.36f, 0.27f, 0.17f), new Color(0.15f, 0.185f, 0.11f), new Color(0.47f, 0.57f, 0.62f), new Color(0.2f, 0.225f, 0.135f), new Color(0.12f, 0.15f, 0.17f),
+                new Color(0.82f, 0.8f, 0.74f), new Color(0.33f, 0.085f, 0.065f), new Color(0.15f, 0.13f, 0.115f), new Color(0.24f, 0.13f, 0.08f), new Color(0.2f, 0.225f, 0.135f)
             };
-            float[] brillo = { 0.5f, 0.55f, 0.12f, 0.72f, 0.38f, 0.05f, 0.35f, 0.85f, 0.4f, 0.08f, 0.38f, 0.38f, 0.28f, 0.92f, 0.08f, 0.1f, 0.4f, 0.1f }, metal = { 0.05f, 0.1f, 0f, 0.75f, 0f, 0f, 0.5f, 0f, 0f, 0f, 0f, 0f, 0.05f, 0.2f, 0f, 0f, 0.55f, 0.1f };
+            float[] brillo = { 0.5f, 0.55f, 0.12f, 0.72f, 0.38f, 0.05f, 0.35f, 0.85f, 0.4f, 0.08f, 0.38f, 0.38f, 0.28f, 0.92f, 0.08f, 0.25f, 0.4f, 0.1f, 0.3f }, metal = { 0.05f, 0.1f, 0f, 0.75f, 0f, 0f, 0.5f, 0.8f, 0f, 0f, 0f, 0f, 0.05f, 0.2f, 0f, 0f, 0.55f, 0.1f, 0.05f };
             Shader chapa = Resources.Load<Shader>("Grafica/Chapa");
             Material m = new Material(chapa != null && chapa.isSupported ? chapa : Base().shader) { color = c[cual], enableInstancing = true };
             m.SetTexture("_Ruido", Resources.Load<Texture2D>("Acabados/ruido"));
             // Solo se desconcha lo pintado, y lo que vuela no lleva barro.
-            m.SetFloat("_Desgaste", cual == Pintura || cual == AvionVerde || cual == AvionVientre || cual == TanqueVerde ? 1f : 0f);
+            m.SetFloat("_Desgaste", cual == Pintura || cual == AvionVerde || cual == AvionVientre || cual == TanqueVerde || cual == TorreVerde || cual == Bermellon || cual == Encalado ? 1f : 0f);
+            m.SetTexture("_Chapa", Resources.Load<Texture2D>("Foto/n_chapa"));
+            m.SetTexture("_Marcas", Resources.Load<Texture2D>("Foto/m_chapa"));
+            m.SetFloat("_Bollos", cual == Vidrio || cual == Faro || cual == Cromo ? 0f : cual == TanqueVerde || cual == TorreVerde ? 0.45f : cual == Cuero || cual == Capota ? 0.9f : 0.6f);
             m.SetFloat("_Polvo", cual == Vidrio || cual == Faro || cual == Cromo ? 0.25f : 1f);
             m.SetFloat("_Barro", cual == TanqueVerde || cual == Cadena || cual == Pintura || cual == Goma ? 0.5f : 0f);
             m.SetFloat("_Glossiness", brillo[cual]);

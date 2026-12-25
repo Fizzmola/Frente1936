@@ -85,7 +85,10 @@ Shader "Frente1936/Figura"
             half3 color = aLineal(_Color.rgb) * _Variante.rgb * 0.82;
             color *= (1 + (f.b - 0.5) * 2 * _Fuerza.z) * (1 + (g.b - 0.5) * 2 * _Fuerza.w);
             // Al fondo de la arruga llega menos luz.
-            half fondo = lerp(1, 0.74 + 0.36 * saturate(g.b * 2), saturate(_Pelusa));
+            half fondo = lerp(1, 0.80 + 0.26 * saturate(g.b * 1.9), saturate(_Pelusa));
+            // Lomo de la arruga: roza y se aclara. Y corros descoloridos por el sol y el sudor, distintos en cada soldado.
+            half corro = tex2D(_Grande, uv / (_Talla.y * 4.3) + 0.37).b;
+            color *= lerp(1, (0.84 + 0.34 * corro), saturate(_Pelusa));
             color *= fondo;
             half aspereza = saturate(_Aspereza + (f.a - 0.5) * 0.5 + (g.b - 0.5) * 0.25);
             half metal = _Metal;

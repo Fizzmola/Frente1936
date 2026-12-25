@@ -407,7 +407,7 @@ namespace Frente.Game
         private Material Planta3D(string picture, float wind, float reach)
         {
             Material m = new Material(Resources.Load<Shader>("Grafica/Planta") ?? Resources.Load<Shader>("Grafica/Follaje")) { name = "Pueblo " + picture };
-            m.mainTexture = Resources.Load<Texture2D>("Foto/" + picture);
+            m.mainTexture = Resources.Load<Texture2D>("Foto/" + (picture == "hojas" ? "hojas_aren" : picture));
             // Leer cada hoja ocho veces de lado no se nota y era lo que más costaba de todo el monte: 26 frente a 41 FPS en el bosque.
             if (m.mainTexture != null) m.mainTexture.anisoLevel = 1;
             m.SetTexture("_Ruido", Resources.Load<Texture2D>("Acabados/ruido"));
