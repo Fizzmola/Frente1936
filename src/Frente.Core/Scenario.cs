@@ -216,7 +216,7 @@ namespace Frente.Core
     /// Escenario leído de un texto sencillo, una orden por línea. Se valida entero antes de jugar:
     /// un escenario imposible se rechaza con el motivo.
     /// </summary>
-    public sealed class Scenario
+    public sealed partial class Scenario
     {
         internal sealed class ExpandedOrder
         {
@@ -461,6 +461,8 @@ namespace Frente.Core
                     s.AddRow(order.Row, order.Paving);
                     continue;
                 }
+                // Lo que retoca el relieve se comprueba en el escenario raíz: una planta suelta puede no llevarlo.
+                if (source != null && s.Terreno.Levels.Count < 2 && (order.Words[0].Equals("camino") || order.Words[0].Equals("explanada"))) continue;
                 string problem = s.Apply(order.Words, order.Line);
                 if (problem.Equals("")) continue;
                 result.Error = (order.Source == null ? "" : order.Source + ", ") + "línea " + order.Number + ": " + problem;
@@ -650,6 +652,8 @@ namespace Frente.Core
                 case "tapia": case "cerca": case "parcela": first = 3; step = 2; break;
                 case "ruina": case "solar": case "pasadizo": first = 4; step = 2; break;
                 case "casa": case "soportal": first = 5; step = 2; break;
+                case "camino": first = 4; step = 2; break;
+                case "explanada": first = 5; step = 2; break;
                 case "arbol": case "landmark": first = 2; break;
                 case "mueble": case "sector": case "camera": first = 3; break;
                 case "zona": case "canon": first = 2; break;
@@ -761,11 +765,13 @@ namespace Frente.Core
             if (order.Equals("mueble"))
             {
                 if (w.Length != 7 || !Numbers(w, 2, 5) || Array.IndexOf(Mueble.Kinds, w[1]) < 0) return "se esperaba: mueble " + string.Join("|", Mueble.Kinds) + " x y ancho fondo giro";
-                double most = Array.IndexOf(Mueble.Crops, w[1]) >= 0 ? 90 : w[1].Equals("marquesina") ? 24 : w[1].Equals("hangar") ? 16 : w[1].Equals("avion") ? 12 : 8;
+                double most = Array.IndexOf(Mueble.Crops, w[1]) >= 0 ? 90 : w[1].Equals("pista") ? 45 : w[1].Equals("piscina") ? 26 : w[1].Equals("fuente_vieja") ? 12 : w[1].Equals("marquesina") ? 24 : w[1].Equals("hangar") ? 16 : w[1].Equals("avion") ? 12 : 8;
                 if (At(w, 4) < 0.2 || At(w, 5) < 0.2 || At(w, 4) > most || At(w, 5) > most) return "medidas de mueble imposibles";
                 Muebles.Add(new Mueble(w[1], At(w, 2), At(w, 3), At(w, 4), At(w, 5), At(w, 6)));
                 return "";
             }
+            if (order.Equals("camino")) return ReadCamino(w);
+            if (order.Equals("explanada")) return ReadExplanada(w);
             if (order.Equals("arroyo"))
             {
                 // Agua somera que se vadea: se dibuja, no estorba el paso. La que no se cruza es 'water'.
@@ -1576,8 +1582,9 @@ namespace Frente.Core
                 foreach (Obstacle o in bodies[p]) o.Top = Plantas[p].Eaves;
                 geometry.AddRange(bodies[p]);
             }
-            foreach (Tapia t in Tapias) geometry.AddRange(t.Bodies());
-            foreach (Mueble m in Muebles) if (m.Solid) geometry.AddRange(m.Bodies());
+            Obstacle[][] fences = new Obstacle[Tapias.Count][], things = new Obstacle[Muebles.Count][];
+            for (int t = 0; t < fences.Length; t++) geometry.AddRange(fences[t] = Tapias[t].Bodies());
+            for (int m = 0; m < things.Length; m++) geometry.AddRange(things[m] = Muebles[m].Solid ? Muebles[m].Bodies() : new Obstacle[0]);
             foreach (Barricade b in barricades) geometry.Add(b.Body);
             foreach (Sandbags b in sandbags) geometry.Add(b.Body);
             foreach (Breakable b in breakables) geometry.Add(b.Body);
@@ -1606,6 +1613,7 @@ namespace Frente.Core
             world.Arroyos = Arroyos.ToArray();
             world.Tapias = Tapias.ToArray();
             world.Muebles = Muebles.ToArray();
+            world.SetLooseBodies(fences, things);
             world.Streets = Streets.ToArray();
             JoinStreets(world.Streets);
             // Los edificios de la galería asientan en una terraza plana, con 0,3 m de vuelo del modelo sobre la huella.

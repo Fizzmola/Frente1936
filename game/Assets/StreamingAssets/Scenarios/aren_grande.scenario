@@ -28,7 +28,18 @@ include aren_real_casco.inc
 include aren_real_nuevo.inc
 include aren_bajo.inc
 include aren_fuente.inc
+include aren_cementerio.inc
+include aren_polideportivo.inc
 desplaza 0
+# Caminos inventados para vehículos, por donde los dibujó el usuario: semiancho, cuesta máxima y trazado.
+# del hangar republicano al camino de Sobrecastell
+camino 2.6 0.16 2903 1550 2891 1526.5 2918 1499 2945 1466 2965.5 1445.5 2986 1429.5 3001 1428.5
+# de la explanada a la salida republicana y al asfalto
+camino 2.6 0.2 2953.4 1559 2982.6 1547.7 3005 1528.8 3028 1518 3053 1497.5 3077 1491 3094 1484.8 3110.6 1470.8
+# de la explanada a la calle ancha, por encima del barranco
+camino 2.6 0.26 2977 1600 3001.5 1607.6 3033.7 1613.6 3077 1613 3088.6 1611 3198.5 1611 3232 1609 3244 1615 3253 1617
+# de la explanada, por el sur, a la entrada del pueblo
+camino 2.6 0.2 2981 1601.5 2999 1632.7 3021.8 1676 3029 1734 3045 1765.5 3092 1812 3157.5 1854 3230 1886.8 3302.7 1906 3353.5 1911.4 3430 1910.7 3473 1901 3491.5 1870.7
 include aren_grande_vehiculos.inc
 include aren_grande_pista.inc
 sector Berganuy 216 1862 14
@@ -38,6 +49,8 @@ sector Colegio 3446 1759 14
 sector Entrada 3745 1850 14
 sector Báscula 4040 1942 14
 sector Castillo 3391 1403 13
+# allanado bajo el cañón: en la cuesta quedaba torcido
+explanada -0.2 1.5 0 3388.5 1413.5 3393.5 1413.5 3393.5 1418.5 3388.5 1418.5
 canon 3391 1416 352 Castillo
 landmark 188 1880 Berganuy
 landmark 208 1830 Iglesia de Berganuy
@@ -68,5 +81,5 @@ relevos
 pesadas
 mode conquest
 minutes 30
-force 0 32 315
-force 1 32 285
+force 0 32 225
+force 1 32 400

@@ -337,3 +337,10 @@ Proceden de las dos fuentes CC0 ya registradas arriba: `free-firearm-sound-libra
 
 - **Identificador:** `BattlefieldView.Canon.cs` (afuste, rueda, tubo y distintivos). **Autor:** proyecto Frente 1936, modelado por código. **Licencia:** la del proyecto. **Fuente:** ninguna externa; reutiliza los materiales y sonidos del tanque ya registrados.
 - **Certeza histórica:** modelo genérico de los años treinta, no representa una pieza concreta. Que hubiera un cañón en el castillo de Arén es **inventado por jugabilidad**.
+
+## `aren-recintos` — fuente vieja, cementerio y polideportivo de Arén
+
+- **Archivos:** `Scenarios/aren_fuente.inc`, `aren_cementerio.inc`, `aren_polideportivo.inc` (generados por `tools/aren_recintos.py`) y `BattlefieldView.Recintos.cs`.
+- **Contornos del cementerio y del polideportivo:** © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL. Lo de dentro (nichos, tumbas, cipreses, pista, piscina) es inventado: no se encontraron fotos.
+- **Fuente vieja:** diseño propio por código, a ojo, tras mirar fotografías publicadas. No se descargó ni copió ninguna. Se consultaron [el Ayuntamiento de Arén](https://www.xn--arn-cma.es/font-vella), [una crónica de la ruta de los dinosaurios](https://www.santiagonoguero.es/aren-ruta-de-los-dinosaurios/) y la ficha del [SIPCA](https://www.sipca.es). Medidas aproximadas.
+- **Revisión:** 25-12-2026.

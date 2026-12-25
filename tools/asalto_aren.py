@@ -17,7 +17,7 @@ FASES = [
     (["Sobrecastell"], (3280, 420), (3400, 830)),
 ]
 MAYOR = "sector Mayor 3305 1555 11"
-MINUTOS, SOSTENER, DEFENSA, ATAQUE = 10, 20, 215, 310
+MINUTOS, SOSTENER, DEFENSA, ATAQUE = 10, 20, 205, 320
 
 
 def main():

@@ -113,7 +113,7 @@ namespace Frente.Core
                     }
                     double x = X(cell), y = Y(cell);
                     bool paved = Paved(world, x, y);
-                    double sx = world.Ground(x + 2.0, y) - world.Ground(x - 2.0, y), sy = world.Ground(x, y + 2.0) - world.Ground(x, y - 2.0);
+                    double sx = world.Soil(x + 2.0, y) - world.Soil(x - 2.0, y), sy = world.Soil(x, y + 2.0) - world.Soil(x, y - 2.0);
                     double slope = Math.Sqrt(sx * sx + sy * sy) / 4.0;
                     if (!paved && (water[cell] || slope > MaxSlope)) continue;
                     step[cell] = (byte)Math.Min(90, (paved ? Road : Field) + (int)(slope * (paved ? 12.0 : 110.0)));

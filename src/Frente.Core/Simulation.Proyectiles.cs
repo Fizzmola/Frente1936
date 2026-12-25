@@ -10,14 +10,18 @@ namespace Frente.Core
 
         // Por clase, de granada (0) a mina (6): radio de daño pleno, alcance, daño, susto.
         private static readonly double[] full = { Grenade.LethalRadius, Grenade.ShellLethalRadius, 1.8, 2.4, 6.0, 2.5, 2.0 };
-        private static readonly double[] edge = { Grenade.Radius, Grenade.ShellRadius, 5.5, 8.0, 18.0, 7.0, 6.0 };
+        private static readonly double[] edge = { Grenade.Radius, Grenade.ShellRadius, 5.5, 8.0, 20.0, 7.0, 6.0 };
         private static readonly double[] most = { Grenade.MaxDamage, Grenade.ShellMaxDamage, 120.0, 150.0, 260.0, 90.0, 140.0 };
         private static readonly double[] scare = { Grenade.SuppressRadius, Grenade.ShellSuppressRadius, 14.0, 18.0, 40.0, 18.0, 16.0 };
         // Contra blindado, contra lo demás, contra una casa, y radio del hoyo.
         private static readonly double[] armour = { 60.0, 250.0, 380.0, 360.0, 900.0, 120.0, 700.0 };
         private static readonly double[] soft = { 110.0, 300.0, 600.0, 600.0, 1200.0, 160.0, 900.0 };
-        private static readonly double[] house = { 0.0, 170.0, 300.0, 340.0, 1100.0, 90.0, 120.0 };
-        private static readonly double[] hole = { 0.0, 1.5, 0.9, 1.2, 3.2, 1.6, 1.7 };
+        private static readonly double[] house = { 30.0, 300.0, 520.0, 620.0, 2600.0, 260.0, 260.0 };
+        private static readonly double[] hole = { 0.0, 1.7, 1.1, 1.5, 4.2, 2.0, 2.0 };
+
+        // Contra tapias y trastos: daño, y hasta dónde llega.
+        private static readonly double[] loose = { 120.0, 330.0, 480.0, 560.0, 2400.0, 320.0, 360.0 };
+        private static readonly double[] sweep = { 2.2, 4.5, 3.5, 4.2, 12.0, 4.5, 4.0 };
 
         private static int At(int kind) { return Math.Max(0, kind); }
         public static double Full(int kind) { return full[At(kind)]; }
@@ -26,6 +30,8 @@ namespace Frente.Core
         public static double Scare(int kind) { return scare[At(kind)]; }
         public static double Against(int kind, bool armoured) { return armoured ? armour[At(kind)] : soft[At(kind)]; }
         public static double House(int kind) { return house[At(kind)]; }
+        public static double Loose(int kind) { return loose[At(kind)]; }
+        public static double Sweep(int kind) { return sweep[At(kind)]; }
         public static double Hole(int kind) { return hole[At(kind)]; }
     }
 
@@ -199,9 +205,10 @@ namespace Frente.Core
             }
             Blast(g);
             BlastVehicles(g, kind);
-            if (kind == BlastKind.Hand) return;
             BlastHouses(g, kind);
-            BlastTrees(g.X, g.Y, BlastKind.Edge(kind) * 0.45, g.High);
+            if (g.High < 4.0) SmashLoose(g.X, g.Y, BlastKind.Sweep(kind), BlastKind.Loose(kind), g.Owner);
+            if (kind == BlastKind.Hand) return;
+            BlastTrees(g.X, g.Y, BlastKind.Edge(kind) * 0.6, g.High);
             if (g.High < 1.2 && g.Struck == null && !World.InsideHouse(g.X, g.Y)) Dig(g.X, g.Y, BlastKind.Hole(kind));
             for (int i = Mines.Count - 1; i >= 0; i--)
                 if (DistanceSquared(Mines[i].X, Mines[i].Y, g.X, g.Y) < 4.0) Mines.RemoveAt(i);
@@ -232,7 +239,7 @@ namespace Frente.Core
 
         private void BlastHouses(Grenade g, int kind)
         {
-            double power = BlastKind.House(kind), reach = BlastKind.Edge(kind) * 0.4;
+            double power = BlastKind.House(kind), reach = BlastKind.Edge(kind) * 0.55;
             for (int i = 0; i < World.Plantas.Length && i < World.PlantaRuined.Length; i++)
             {
                 Planta p = World.Plantas[i];
@@ -240,7 +247,15 @@ namespace Frente.Core
                 double d = p.Contains(g.X, g.Y) ? 0.0 : Polygon.Distance(p.Points, g.X, g.Y);
                 if (d > reach || g.High > p.Eaves + 5.0) continue;
                 World.PlantaDamage[i] += power * (d < 1.5 ? 1.0 : 1.0 - (d - 1.5) / Math.Max(0.1, reach - 1.5));
-                if (World.PlantaDamage[i] < World.PlantaHealth(i)) continue;
+                if (World.PlantaDamage[i] < World.PlantaHealth(i))
+                {
+                    if (World.PlantaDamage[i] >= World.PlantaHealth(i) * 0.4 && !World.PlantaHurt[i])
+                    {
+                        World.PlantaHurt[i] = true;
+                        Events.Add(new GameEvent(Tick, GameEvent.HouseHurt, i, g.Owner, g.X, g.Y));
+                    }
+                    continue;
+                }
                 World.RuinPlanta(i);
                 Metrics.StructureChanges++;
                 Events.Add(new GameEvent(Tick, GameEvent.HouseCollapsed, i, g.Owner, (p.X0 + p.X1) / 2.0, (p.Y0 + p.Y1) / 2.0));
@@ -253,6 +268,20 @@ namespace Frente.Core
                 }
                 MapChanged();
             }
+        }
+
+        private readonly List<int> smashed = new List<int>();
+
+        /// <summary>Tapias y trastos hechos pedazos. Devuelve si algo ha cedido. Solo se abren pasos: nadie tiene que buscar otro camino.</summary>
+        private bool SmashLoose(double x, double y, double reach, double power, int by)
+        {
+            World.HurtLoose(x, y, reach, power, smashed);
+            foreach (int i in smashed)
+            {
+                Metrics.StructureChanges++;
+                Events.Add(new GameEvent(Tick, GameEvent.LooseBroken, i, by, x, y));
+            }
+            return smashed.Count > 0;
         }
 
         private void BlastTrees(double x, double y, double reach, double high)
@@ -277,11 +306,13 @@ namespace Frente.Core
             {
                 // Dos en el mismo sitio hacen uno algo mayor.
                 if (DistanceSquared(k.X, k.Y, x, y) > k.Radius * k.Radius * 0.5) continue;
-                k.Radius = Math.Min(4.5, Math.Max(k.Radius, radius) + 0.25);
+                k.Radius = Math.Min(5.5, Math.Max(k.Radius, radius) + 0.3);
+                World.SinkCraters();
                 return;
             }
             if (World.Craters.Count >= Crater.Most) World.Craters.RemoveAt(0);
             World.Craters.Add(new Crater { X = x, Y = y, Radius = radius });
+            World.SinkCraters();
         }
 
         // ---- minas ----

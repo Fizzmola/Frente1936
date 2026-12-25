@@ -20,27 +20,99 @@ namespace Frente.Game
         /// <summary>Iguala los hoyos dibujados con los del núcleo: vale también al cargar una partida.</summary>
         private void PonHoyos()
         {
-            List<Crater> hay = session.Sim.World.Craters;
+            World world = session.Sim.World;
+            List<Crater> hay = world.Craters;
+            List<Vector3> cambian = null;
             for (int i = hoyos.Count - 1; i >= 0; i--)
             {
                 if (hay.Contains(hoyos[i].De) && Mathf.Abs(hoyos[i].Radio - (float)hoyos[i].De.Radius) < 0.01f) continue;
-                Destroy(hoyos[i].Cosa.GetComponent<MeshFilter>().sharedMesh);
-                Destroy(hoyos[i].Cosa);
-                hoyos.RemoveAt(i);
+                (cambian = cambian ?? new List<Vector3>()).Add(new Vector3((float)hoyos[i].De.X, (float)hoyos[i].De.Y, hoyos[i].Radio));
+                QuitaHoyo(i);
             }
-            if (hoyos.Count == hay.Count) return;
-            foreach (Crater c in hay)
+            if (hoyos.Count != hay.Count)
+                foreach (Crater c in hay)
+                {
+                    bool puesto = false;
+                    foreach (Hoyo h in hoyos) puesto |= h.De == c;
+                    if (!puesto) (cambian = cambian ?? new List<Vector3>()).Add(new Vector3((float)c.X, (float)c.Y, (float)c.Radius));
+                }
+            if (cambian != null)
             {
-                bool puesto = false;
-                foreach (Hoyo h in hoyos) puesto |= h.De == c;
-                if (!puesto) hoyos.Add(new Hoyo { De = c, Radio = (float)c.Radius, Cosa = MallaHoyo(session.Sim.World, c) });
+                // La salpicadura de los vecinos baja por el hueco nuevo: se rehacen también.
+                for (int i = hoyos.Count - 1; i >= 0; i--)
+                    foreach (Vector3 k in cambian)
+                        if ((new Vector2((float)hoyos[i].De.X, (float)hoyos[i].De.Y) - new Vector2(k.x, k.y)).magnitude < hoyos[i].Radio * 2.1f + k.z) { QuitaHoyo(i); break; }
+                foreach (Crater c in hay)
+                {
+                    bool puesto = false;
+                    foreach (Hoyo h in hoyos) puesto |= h.De == c;
+                    if (!puesto) ArrancaMatas(session.ToWorld(c.X, c.Y), (float)c.Radius * 0.95f);
+                    if (!puesto) hoyos.Add(new Hoyo { De = c, Radio = (float)c.Radius, Cosa = MallaHoyo(world, c) });
+                }
             }
+            AbreSuelo(world, cambian != null);
         }
 
+        private void QuitaHoyo(int i)
+        {
+            Destroy(hoyos[i].Cosa.GetComponent<MeshFilter>().sharedMesh);
+            Destroy(hoyos[i].Cosa);
+            hoyos.RemoveAt(i);
+        }
+
+        // ---- el suelo se abre ----
+
+        private const int MapaLado = 512;
+        private Texture2D mapaHoyos;
+        private Vector2[] mapaPuntos;
+        private Vector2 mapaCentro;
+
         /// <summary>
-        /// Disco pegado al terreno con el borde levantado. El hueco lo calcula el sombreador punto a punto, así que parece hondo
-        /// desde cualquier lado sin tocar la malla del suelo.
+        /// Plano de los hoyos a menos de 250 m de la cámara, un punto por metro: cuánto falta para el borde y a qué altura estaba el
+        /// suelo. Con él, el sombreador del terreno y el de las calles dejan de pintar encima del cuenco.
         /// </summary>
+        private void AbreSuelo(World world, bool cambian)
+        {
+            Vector3 ojo = Camera.main != null ? Camera.main.transform.position : Vector3.zero;
+            Vector2 en = new Vector2(Mathf.Round(ojo.x), Mathf.Round(ojo.z));
+            if (hoyos.Count == 0)
+            {
+                if (cambian || mapaHoyos == null) Shader.DisableKeyword("HOYOS");
+                return;
+            }
+            if (!cambian && mapaHoyos != null && (en - mapaCentro).sqrMagnitude < 60f * 60f) return;
+            if (mapaHoyos == null)
+            {
+                mapaHoyos = new Texture2D(MapaLado, MapaLado, TextureFormat.RGFloat, false, true) { name = "Hoyos", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+                mapaPuntos = new Vector2[MapaLado * MapaLado];
+            }
+            mapaCentro = en;
+            float x0 = en.x - MapaLado / 2, z0 = en.y - MapaLado / 2;
+            for (int i = 0; i < mapaPuntos.Length; i++) mapaPuntos[i] = new Vector2(-9f, 0f);
+            bool alguno = false;
+            foreach (Hoyo h in hoyos)
+            {
+                float hx = (float)h.De.X, hz = (float)(world.Height - h.De.Y), r = h.Radio * 0.98f;
+                int c0 = Mathf.Max(0, Mathf.FloorToInt(hx - r - 3f - x0)), c1 = Mathf.Min(MapaLado - 1, Mathf.CeilToInt(hx + r + 3f - x0));
+                int f0 = Mathf.Max(0, Mathf.FloorToInt(hz - r - 3f - z0)), f1 = Mathf.Min(MapaLado - 1, Mathf.CeilToInt(hz + r + 3f - z0));
+                for (int f = f0; f <= f1; f++)
+                    for (int c = c0; c <= c1; c++)
+                    {
+                        float x = x0 + c + 0.5f, z = z0 + f + 0.5f, falta = r - Mathf.Sqrt((x - hx) * (x - hx) + (z - hz) * (z - hz));
+                        int k = f * MapaLado + c;
+                        double y = world.Height - z;
+                        mapaPuntos[k] = new Vector2(Mathf.Max(mapaPuntos[k].x, falta), (float)(world.Ground(x, y) + world.PitAt(x, y)));
+                        alguno = true;
+                    }
+            }
+            mapaHoyos.SetPixelData(mapaPuntos, 0);
+            mapaHoyos.Apply(false);
+            Shader.SetGlobalTexture("_HoyosMapa", mapaHoyos);
+            Shader.SetGlobalVector("_HoyosMarco", new Vector4(x0, z0, 1f / MapaLado, 0f));
+            if (alguno) Shader.EnableKeyword("HOYOS"); else Shader.DisableKeyword("HOYOS");
+        }
+
+        /// <summary>Cuenco hundido en el terreno, con el borde levantado y la tierra saltada alrededor.</summary>
         private GameObject MallaHoyo(World world, Crater c)
         {
             if (hoyoMaterial == null)
@@ -49,8 +121,8 @@ namespace Frente.Game
                 hoyoMaterial = s != null ? new Material(s) : Paint(new Color(0.12f, 0.1f, 0.08f));
             }
             const int vueltas = 40;
-            float[] aros = { 0f, 0.35f, 0.7f, 0.92f, 1.05f, 1.22f, 1.5f, 2.1f };
-            float[] borde = { 0.10f, 0.10f, 0.10f, 0.13f, 0.17f, 0.11f, 0.03f, 0.0f };
+            float[] aros = { 0f, 0.22f, 0.44f, 0.64f, 0.82f, 0.94f, 1.0f, 1.08f, 1.22f, 1.5f, 2.1f };
+            float[] borde = { 0f, 0f, 0f, 0f, 0.01f, 0.04f, 0.07f, 0.10f, 0.07f, 0.02f, 0f };
             float r = (float)c.Radius, semilla = (float)(c.X * 1.7 + c.Y * 2.3);
             float sx = (float)(Cota(world, c.X + r, c.Y) - Cota(world, c.X - r, c.Y)) / (2f * r), sy = (float)(Cota(world, c.X, c.Y + r) - Cota(world, c.X, c.Y - r)) / (2f * r);
             Vector3 en = session.ToWorld(c.X, c.Y);
@@ -64,7 +136,8 @@ namespace Frente.Game
                     float a = j * Mathf.PI * 2f / vueltas, bulto = 0.8f + 0.5f * Mathf.PerlinNoise(semilla + Mathf.Cos(a) * 1.8f, semilla + Mathf.Sin(a) * 1.8f + i * 0.2f);
                     float x = Mathf.Cos(a) * aros[i], z = Mathf.Sin(a) * aros[i];
                     double px = c.X + x * r, py = c.Y - z * r;
-                    float g = Cota(world, px, py) + 0.035f + borde[i] * r * (i < 3 ? 1f : bulto);
+                    // Cota ya viene hundida: por este hoyo y por los que lo pisan.
+                    float g = Cota(world, px, py) + (aros[i] < 0.95f ? 0f : 0.035f) + (aros[i] > 1f && world.PitAt(px, py) > 0.0 ? 0f : borde[i] * r * bulto);
                     v.Add(atras * (new Vector3((float)px, g, (float)(world.Height - py)) - en));
                     uv.Add(new Vector2(x, z));
                 }
@@ -103,14 +176,19 @@ namespace Frente.Game
         // ---- casas ---------------------------------------------------------------
 
         private readonly List<int> porCaer = new List<int>();
-        private bool arenDeZonas;
+        private bool arenDeZonas, tocada;
 
         /// <summary>La casa entera o, si el núcleo la da por caída, lo que queda de ella.</summary>
         private void Casa(World world, int i)
         {
             System.Random dice = new System.Random(1936 + 7919 * i);
             if (i < world.PlantaRuined.Length && world.PlantaRuined[i]) Ruina(world, world.Plantas[i], dice);
-            else PuebloEdificio(world, world.Plantas[i], dice);
+            else
+            {
+                tocada = i < world.PlantaHurt.Length && world.PlantaHurt[i];
+                PuebloEdificio(world, world.Plantas[i], dice);
+                tocada = false;
+            }
         }
 
         /// <summary>Arranque de los muros con las esquinas algo más altas, vigas partidas y un montón de cascotes dentro.</summary>
@@ -273,6 +351,9 @@ namespace Frente.Game
                 }
             QuitaCopa(pie);
             World world = session.Sim.World;
+            // Una mata no tiene tronco: ni deja tocón ni queda colgada sobre el hoyo que la arrancó.
+            bool mata = troncoMallas[tipo, 0] == null, hundida = world.PitAt(pie.x, world.Height - pie.z) > 0.25;
+            if (mata && hundida) return;
             float tronco = (float)World.Trunk(world.Trees[i][2]);
             Transform tocon = PiezaLigera("Tocón", root.transform, Vector3.zero, 0, k =>
             {
@@ -282,6 +363,8 @@ namespace Frente.Game
                 k.Tubo(P(0f, 0.34f, 0f), P(0.05f, 0.42f, 0f), 1f, 0.55f, 12, true);
             });
             tocon.position = pie;
+            // Dentro del hoyo no queda ni el tocón.
+            if (mata || hundida) tocon.gameObject.SetActive(false);
             tocon.localScale = new Vector3(tronco, 1f, tronco);
             Transform eje = Pivot("Árbol caído", root.transform, pie + Vector3.up * 0.4f);
             foreach (Mesh malla in new[] { hojasMallas[tipo, 0], troncoMallas[tipo, 0] })
@@ -291,6 +374,15 @@ namespace Frente.Game
                 t.localRotation = giro;
             }
             Vector3 hacia = new Vector3(Mathf.Cos(rumbo), 0f, -Mathf.Sin(rumbo));
+            TiraArbol(eje, hacia, ya);
+            if (!ya && particles != null) particles.Impacto(pie + Vector3.up * 0.5f, -hacia, true);
+        }
+
+        /// <summary>Pone a caer hacia ese lado un árbol ya suelto, con el eje en el corte.</summary>
+        private void TiraArbol(Transform eje, Vector3 hacia, bool ya)
+        {
+            World world = session.Sim.World;
+            Vector3 pie = eje.position - Vector3.up * 0.4f;
             float cuesta = (session.ToWorld(pie.x + hacia.x * 4.0, world.Height - (pie.z + hacia.z * 4f)).y - pie.y) / 4f;
             Caida c = new Caida { Eje = eje, Alrededor = Vector3.Cross(Vector3.up, hacia), Hasta = Mathf.Clamp(82f - Mathf.Atan(cuesta) * Mathf.Rad2Deg, 45f, 118f), Rapidez = 14f };
             if (ya) { c.Angulo = c.Hasta; c.Quieto = true; eje.rotation = Quaternion.AngleAxis(c.Angulo, c.Alrededor); }
@@ -300,7 +392,6 @@ namespace Frente.Game
                 Destroy(caidos[0].Eje.gameObject);
                 caidos.RemoveAt(0);
             }
-            if (!ya && particles != null) particles.Impacto(pie + Vector3.up * 0.5f, -hacia, true);
         }
 
         private void CaenArboles(float dt)
@@ -327,6 +418,24 @@ namespace Frente.Game
             }
         }
 
+        /// <summary>Las matas que crecían donde ahora hay un hoyo.</summary>
+        private void ArrancaMatas(Vector3 en, float alcance)
+        {
+            if (bloques == null) return;
+            foreach (Bloque b in bloques)
+                for (int tipo = 0; tipo < b.Pie.Length; tipo++)
+                    for (int k = 0; k < b.Pie[tipo].Length; k++)
+                    {
+                        Vector3 pie = b.Pie[tipo][k];
+                        if ((pie.x - en.x) * (pie.x - en.x) + (pie.z - en.z) * (pie.z - en.z) > alcance * alcance) continue;
+                        Matrix4x4 nada = Matrix4x4.TRS(pie, Quaternion.identity, Vector3.zero);
+                        b.Sitio[tipo][k] = nada;
+                        foreach (var celda in b.Celdas)
+                            for (int n = 0; n < celda.Pie.Count; n++) if (celda.Pie[n] == pie) celda.Sitio[n] = nada;
+                        QuitaCopa(pie);
+                    }
+        }
+
         private void QuitaCopa(Vector3 pie)
         {
             for (int i = -1; i <= 1; i++)
@@ -343,6 +452,7 @@ namespace Frente.Game
         {
             CercaZonas(world);
             foreach (KeyValuePair<int, double> f in world.Fallen) TalaArbol(f.Key, (float)f.Value, true);
+            foreach (Crater k in world.Craters) TumbaSueltos(session.ToWorld(k.X, k.Y), (float)k.Radius * 1.5f, true);
             PonHoyos();
         }
     }

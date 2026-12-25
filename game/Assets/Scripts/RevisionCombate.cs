@@ -63,6 +63,38 @@ namespace Frente.Game
             session.Sim.Projectiles.Add(new Projectile { Kind = kind, Owner = session.Seat.SoldierId, Side = 0, Born = session.Sim.Tick, X = x, Y = y, Z = session.Sim.World.Ground(x, y) + alto, VZ = -10.0 });
         }
 
+        /// <summary>Con -mapa NOMBRE: una bomba en la arboleda de cualquier otro mapa.</summary>
+        private IEnumerator Arboleda(string mapa)
+        {
+            string file = Path.Combine(Application.streamingAssetsPath, "Scenarios", mapa + ".scenario");
+            ScenarioResult read = Scenario.Read(File.ReadAllText(file), name => File.ReadAllText(Path.Combine(Path.GetDirectoryName(file), name)));
+            session.StartBattle(read.Scenario, 0);
+            yield return Pausa(4f);
+            session.Deploy(-1);
+            yield return Pausa(3f);
+            World world = session.Sim.World;
+            BattlefieldView vista = session.GetComponent<BattlefieldView>();
+            Vector3 b = vista.MasArboles();
+            int antes = vista.ArbolesSueltos;
+            double x = b.x + 1.2, y = world.Height - b.z + 1.2;
+            // El suelo se abre alrededor del jugador: que esté cerca.
+            Soldier yo = session.Sim.Soldiers[session.Seat.SoldierId];
+            yo.X = x + 22.0;
+            yo.Y = y + 22.0;
+            Mira(b + new Vector3(15f, 7f, -15f), b + Vector3.up * 1.5f);
+            yield return Pausa(3f);
+            Foto("20_antes");
+            yield return Pausa(0.4f);
+            Suelta(x, y, BlastKind.Bomb, 20.0);
+            yield return Pausa(2.6f);
+            Foto("21_cayendo");
+            yield return Pausa(5f);
+            Foto("22_caidos");
+            Debug.Log("[COMBATE] árboles sueltos " + antes + ", quedan " + vista.ArbolesSueltos + ", hoyos " + world.Craters.Count);
+            yield return Pausa(1f);
+            Application.Quit(0);
+        }
+
         /// <summary>Con -canon: el Asalto por sectores y el cañón del castillo, por fuera, por dentro y disparando.</summary>
         private IEnumerator Castillo()
         {
@@ -161,6 +193,12 @@ namespace Frente.Game
         private IEnumerator Secuencia()
         {
             yield return Pausa(5f);
+            int otro = Array.IndexOf(Environment.GetCommandLineArgs(), "-mapa");
+            if (otro >= 0)
+            {
+                yield return Arboleda(Environment.GetCommandLineArgs()[otro + 1]);
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-canon") >= 0)
             {
                 yield return Castillo();
@@ -215,6 +253,27 @@ namespace Frente.Game
             Vehicle plane = world.Vehicles[Busca(VehicleModel.Plane)];
             Vector3 pf = new Vector3((float)plane.ForwardX, 0f, -(float)plane.ForwardY);
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-corta") >= 0) goto Avion;
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-sueltos") >= 0)
+            {
+                // Tapias, trastos y una casa tocada: antes y después de unas bombas.
+                double[][] sitios = { new[] { 3946.0, 1842.0, -16.0, 7.0, 3.0 }, new[] { 3968.0, 1850.0, -14.0, 8.0, -9.0 }, new[] { 3340.0, 1562.0, -13.0, 9.0, 12.0 } };
+                for (int i = 0; i < sitios.Length; i++)
+                {
+                    Vector3 blanco = session.ToWorld(sitios[i][0], sitios[i][1]);
+                    Mira(blanco + new Vector3((float)sitios[i][2], (float)sitios[i][3], (float)sitios[i][4]), blanco + Vector3.up);
+                    yield return Pausa(5f);
+                    Foto("s" + i + "_antes");
+                    yield return Pausa(0.4f);
+                    Suelta(sitios[i][0], sitios[i][1], BlastKind.Bomb, 25.0);
+                    yield return Pausa(3f);
+                    Suelta(sitios[i][0] + 3.0, sitios[i][1] + 4.0, BlastKind.Bomb, 20.0);
+                    yield return Pausa(9f);
+                    Foto("s" + i + "_despues");
+                    yield return Pausa(0.4f);
+                }
+                Application.Quit();
+                yield break;
+            }
 
 
             // Una casa de Sobrecastell: tres bombas, y lo que queda.
@@ -280,6 +339,9 @@ namespace Frente.Game
             Mira(b + new Vector3(8f, 3f, -8f), session.ToWorld(tx + 1.5, ty + 1.5));
             yield return Pausa(2f);
             Foto("25_hoyo");
+            Vector3 centro = session.ToWorld(tx + 1.5, ty + 1.5);
+            foreach (MeshRenderer r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+                if ((r.bounds.center - centro).magnitude < 6f && r.bounds.size.magnitude < 12f) Debug.Log("[COMBATE] en el hoyo: " + r.transform.parent.name + "/" + r.name + " " + r.bounds.center + " " + r.bounds.size);
             yield return Pausa(0.4f);
 
             // Los cuatro tamaños de explosión, en la pista.

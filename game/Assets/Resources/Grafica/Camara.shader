@@ -70,7 +70,7 @@ Shader "Frente1936/Camara"
                     float dist = length(q);
                     sum += saturate(dot(n, q / max(dist, 0.001)) - 0.12) * saturate(1 - dist / (radius * 1.6));
                 }
-                return float4(saturate(1 - sum / 9 * 2.5), p.z, 0, 1);
+                return float4(saturate(1 - sum / 9 * 2.6), p.z, 0, 1);
             }
             ENDCG
         }
@@ -150,7 +150,9 @@ Shader "Frente1936/Camara"
                 c = gamma(pelicula(c * 1.75 * tex2Dlod(_Exposicion, float4(0.5, 0.5, 0, 0)).r));
                 // Etalonaje: sombras hacia el azul, luces apenas cálidas.
                 half g = dot(c, half3(0.3, 0.59, 0.11));
-                c = lerp(half3(g, g, g), c, 1.08);
+                c = lerp(half3(g, g, g), c, 1.08 + 0.09 * _Cine);
+                // Contraste suave en los medios: da volumen sin cerrar las sombras.
+                c = lerp(c, c * c * (3.0 - 2.0 * c), 0.16 * _Cine);
                 c *= lerp(half3(0.95, 1.0, 1.07), half3(1.015, 1.0, 0.975), smoothstep(0.05, 0.6, g));
                 half2 q = i.uv - 0.5;                c *= 1 - dot(q, q) * (0.32 + 0.06 * _Cine);
                 // Grano mínimo: evita bandas en el cielo.

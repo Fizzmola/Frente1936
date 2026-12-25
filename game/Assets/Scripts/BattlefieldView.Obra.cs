@@ -12,7 +12,7 @@ namespace Frente.Game
     {
         private const float TrozoLado = 64f, FollajeLado = 40f;
 
-        private struct Copete { public Vector3 Centro, Medida; public Quaternion Giro; public Color Tono; public bool Fuera; }
+        private struct Copete { public Vector3 Centro, Medida; public Quaternion Giro; public Color Tono; public bool Fuera; public int Semilla; }
 
         private readonly Dictionary<Material, Material> obrados = new Dictionary<Material, Material>();
         private readonly Dictionary<long, List<Copete>> copetes = new Dictionary<long, List<Copete>>();
@@ -186,7 +186,7 @@ namespace Frente.Game
             if (c.g < c.r * 0.98f || c.g < c.b * 1.2f || c.g < 0.1f) return false;
             World world = session.Sim.World;
             bool fuera = centro.x < -25f || centro.z < -25f || centro.x > world.Width + 25.0 || centro.z > world.Height + 25.0;
-            long key = (long)Mathf.FloorToInt(centro.x / FollajeLado + 500f) * 10000L + Mathf.FloorToInt(centro.z / FollajeLado + 500f);
+            long key = ClaveMata(centro);
             List<Copete> l;
             if (!copetes.TryGetValue(key, out l)) copetes[key] = l = new List<Copete>();
             l.Add(new Copete { Centro = centro, Medida = medida, Giro = giro, Tono = c, Fuera = fuera });
@@ -207,30 +207,44 @@ namespace Frente.Game
             System.Random dice = new System.Random(1936);
             foreach (KeyValuePair<long, List<Copete>> trozo in copetes)
             {
-                Lienzo cerca = new Lienzo(), lejos = new Lienzo();
-                bool alguna = false;
+                Mata m = new Mata();
                 foreach (Copete c in trozo.Value)
                 {
-                    int semilla = dice.Next();
-                    if (!c.Fuera) { Copa3D(cerca, c, new System.Random(semilla), 0); alguna = true; }
-                    Copa3D(lejos, c, new System.Random(semilla), c.Fuera ? 2 : 1);
-                    if (c.Fuera) Copa3D(cerca, c, new System.Random(semilla), 2);
+                    Copete con = c;
+                    con.Semilla = dice.Next();
+                    m.Copas.Add(con);
                 }
-                GameObject g = new GameObject("Hojas");
-                g.transform.SetParent(root.transform, false);
-                Renderer a = Hojas(g.transform, cerca);
-                if (!alguna) continue;
-                Renderer b = Hojas(g.transform, lejos);
-                // La sombra de cerca la da la copa ligera: en el suelo no se distingue y cuesta la mitad.
-                a.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                Renderer sombra = Hojas(g.transform, lejos);
-                sombra.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
-                LODGroup lod = g.AddComponent<LODGroup>();
-                // A más de unos 40 m, la mitad de las hojas y más grandes.
-                lod.SetLODs(new[] { new LOD(Mathf.Min(0.98f, 0.85f * QualitySettings.lodBias), new[] { a, sombra }), new LOD(0f, new[] { b }) });
-                lod.RecalculateBounds();
+                matas[trozo.Key] = m;
+                LevantaMata(m);
             }
             copetes.Clear();
+        }
+
+        private void LevantaMata(Mata m)
+        {
+            Lienzo cerca = new Lienzo(), lejos = new Lienzo();
+            bool alguna = false;
+            foreach (Copete c in m.Copas)
+            {
+                if (!c.Fuera) { Copa3D(cerca, c, new System.Random(c.Semilla), 0); alguna = true; }
+                Copa3D(lejos, c, new System.Random(c.Semilla), c.Fuera ? 2 : 1);
+                if (c.Fuera) Copa3D(cerca, c, new System.Random(c.Semilla), 2);
+            }
+            m.Cosa = new GameObject("Hojas");
+            GameObject g = m.Cosa;
+            g.transform.SetParent(root.transform, false);
+            if (cerca.V.Count == 0) return;
+            Renderer a = Hojas(g.transform, cerca);
+            if (!alguna) return;
+            Renderer b = Hojas(g.transform, lejos);
+            // La sombra de cerca la da la copa ligera: en el suelo no se distingue y cuesta la mitad.
+            a.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Renderer sombra = Hojas(g.transform, lejos);
+            sombra.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
+            LODGroup lod = g.AddComponent<LODGroup>();
+            // A más de unos 40 m, la mitad de las hojas y más grandes.
+            lod.SetLODs(new[] { new LOD(Mathf.Min(0.98f, 0.85f * QualitySettings.lodBias), new[] { a, sombra }), new LOD(0f, new[] { b }) });
+            lod.RecalculateBounds();
         }
 
         private Renderer Hojas(Transform padre, Lienzo l)

@@ -28,9 +28,16 @@ include aren_real_casco.inc
 include aren_real_nuevo.inc
 include aren_bajo.inc
 include aren_fuente.inc
+include aren_cementerio.inc
+include aren_polideportivo.inc
 desplaza 0
+camino 2.6 0.16 2903 1550 2891 1526.5 2918 1499 2945 1466 2965.5 1445.5 2986 1429.5 3001 1428.5
+camino 2.6 0.2 2953.4 1559 2982.6 1547.7 3005 1528.8 3028 1518 3053 1497.5 3077 1491 3094 1484.8 3110.6 1470.8
+camino 2.6 0.26 2977 1600 3001.5 1607.6 3033.7 1613.6 3077 1613 3088.6 1611 3198.5 1611 3232 1609 3244 1615 3253 1617
+camino 2.6 0.2 2981 1601.5 2999 1632.7 3021.8 1676 3029 1734 3045 1765.5 3092 1812 3157.5 1854 3230 1886.8 3302.7 1906 3353.5 1911.4 3430 1910.7 3473 1901 3491.5 1870.7
 include aren_grande_vehiculos.inc
 include aren_grande_pista.inc
+explanada -0.2 1.5 0 3388.5 1413.5 3393.5 1413.5 3393.5 1418.5 3388.5 1418.5
 sector Báscula 4040 1942 14
 sector Entrada 3745 1850 14
 sector Colegio 3446 1759 14
@@ -90,5 +97,5 @@ phasespawn 6 0 3285 1425
 phasespawn 6 1 3330 1565
 phasespawn 7 0 3280 420
 phasespawn 7 1 3400 830
-force 0 32 215
-force 1 32 310
+force 0 32 205
+force 1 32 320

@@ -12,6 +12,8 @@ namespace Frente.Core
         public const int GunAloneTicks = 7 * TicksPerSecond, GunCrewTicks = 9 * TicksPerSecond / 2;
         /// <summary>Boca del cañón de posición sobre el suelo, y lo que asoma por delante del eje.</summary>
         public const double GunMouth = 1.25, GunBarrel = 1.9;
+        /// <summary>Lo que la IA se toma de más entre disparo y disparo para corregir. Sin esto, el castillo decidía la batalla solo.</summary>
+        private const int GunThinkTicks = 8 * TicksPerSecond;
         private const int GunIdleTicks = 45 * TicksPerSecond;
         private const double GunNear = 25.0, GunFar = 900.0, GunSafety = 16.0, GunCrewReach = 90.0;
 
@@ -122,7 +124,7 @@ namespace Frente.Core
             gunner.Intent.HasAimSlope = true;
             gunner.Intent.AimSlope = Ballistic(d, World.Ground(v.AimX, v.AimY) + 0.4 - World.Ground(v.X, v.Y) - GunMouth, v.Model.ShellSpeed, 9.81);
             gunner.Mind.Reason = "dispara " + v.Model.Name;
-            gunner.Intent.Fire = Math.Abs(Wrap(Math.Atan2(dy, dx) - v.Turret)) < 0.004 && Math.Abs(v.GunSlope - gunner.Intent.AimSlope) < 0.004 && !OursNear(v.Side, v.AimX, v.AimY);
+            gunner.Intent.Fire = Tick >= v.NextShellTick + GunThinkTicks && Math.Abs(Wrap(Math.Atan2(dy, dx) - v.Turret)) < 0.004 && Math.Abs(v.GunSlope - gunner.Intent.AimSlope) < 0.004 && !OursNear(v.Side, v.AimX, v.AimY);
         }
 
         private static bool Overrun(Soldier s, Vehicle v)

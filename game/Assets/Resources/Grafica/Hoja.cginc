@@ -23,7 +23,7 @@ half recorte(half a, float2 uv, float3 mundo)
     if (_Alcance <= 0)
     {
         half3 plano = normalize(cross(ddx(mundo), ddy(mundo)));
-        a *= saturate(abs(dot(plano, normalize(mundo - _WorldSpaceCameraPos))) * 5.0 - 0.6);
+        a *= saturate(abs(dot(plano, normalize(mundo - _WorldSpaceCameraPos))) * 4.0 - 0.9);
     }
     return a;
 }

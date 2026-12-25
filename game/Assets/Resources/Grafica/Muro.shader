@@ -31,7 +31,9 @@ Shader "Frente1936/Muro"
         #pragma surface surf Muro vertex:vert finalcolor:sale noambient nolightmap exclude_path:deferred exclude_path:prepass nofog
         #pragma target 3.0
         #pragma multi_compile_local _ BORDE
+        #pragma multi_compile _ HOYOS
         #include "Luz.cginc"
+        #include "Hoyos.cginc"
         sampler2D _MainTex, _Normales, _Mapas, _Ruido, _Bajo, _BajoN;
         half _Relieve, _Fondo, _Manchas, _Aspereza, _Liso, _Mojado, _Aren, _Detalle, _Pelado, _Metros, _Minimo, _Tope, _Reflejo;
         struct Input
@@ -68,6 +70,9 @@ Shader "Frente1936/Muro"
         // <superficie>
         void surf(Input i, inout SurfaceOutput o)
         {
+            #ifdef HOYOS
+            abreHoyo(i.worldPos, WorldNormalVector(i, half3(0.0, 0.0, 1.0)).y);
+            #endif
             float3 w = i.worldPos;
             float lejos = distance(w, _WorldSpaceCameraPos);
             float2 uv = i.uv_MainTex;

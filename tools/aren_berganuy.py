@@ -486,12 +486,13 @@ def main():
            f"size {GRANDE} {NORTE + SUR}", "side 0 Republicanos", "side 1 Nacionales", f"base {OESTE + 18} {OESTE + 1162} {NORTE + 92} {NORTE + 142} {NORTE + 806} {NORTE + 860}",
            "include aren_grande_relieve.inc", "include aren_oeste.inc", f"desplaza 0 {OESTE}", "include aren_norte.inc", f"desplaza {NORTE} {OESTE}", "include aren_real_casco.inc", "include aren_real_nuevo.inc", "include aren_bajo.inc", "include aren_fuente.inc", "desplaza 0", "include aren_grande_vehiculos.inc", "include aren_grande_pista.inc"]
     esc += [f"sector {n} {x + OESTE} {y + NORTE} {r}" for n, x, y, r in SECTORES]
+    esc += ["# allanado bajo el cañón: en la cuesta quedaba torcido", f"explanada -0.2 1.5 0 " + " ".join(f"{x + OESTE} {y + NORTE}" for x, y in ((288.5, 63.5), (293.5, 63.5), (293.5, 68.5), (288.5, 68.5)))]
     esc += [f"canon {291 + OESTE} {66 + NORTE} 352 Castillo"]
     esc += [lugar(*v) for v in ((-2912, 530, "Berganuy"), (-2892, 480, "Iglesia de Berganuy"), (205, -770, "Sobrecastell"), (-98, -682, "Ermita de San Pedro (ruinas)"), (309, 277, "Plaza de la Iglesia"), (205, 203, "Plaza Mayor"), (281, 262, "Iglesia de San Martín"), (285, 60, "Castillo"), (417, 112, "San Martín (ruinas)"), (370, 396, "Colegio"), (21, 196, "Fuente vieja y lavadero"), (1206, 783, "Gasolinera"), (1073, 872, "Carretera nacional N-230"))]
     esc += [mira("Plaza", 323, 282, 1.7, 250, -8), mira("Sobrecastell", 262, -640, 14, 320, 12), mira("Berganuy", -2836, 560, 14, 310, 12), mira("Nacional", 1105, 880, 12, 60, 8), mira("Fuente", 4, 214, 5, 40, 6), mira("General", 700, 940, 160, 320, 20)]
     esc += ["squadsize 8", "squad officer support rifle rifle rifle rifle medic assault", "squadvariant officer support rifle rifle rifle rifle engineer rifle",
             "squadvariant officer support rifle rifle rifle rifle medic assault", "squadvariant officer support rifle rifle rifle rifle sniper rifle",
-            "fieldkits", "relevos", "pesadas", "mode conquest", "minutes 30", "force 0 32 315", "force 1 32 285"]
+            "fieldkits", "relevos", "pesadas", "mode conquest", "minutes 30", "force 0 32 225", "force 1 32 400"]
     (DESTINO / "aren_grande.scenario").write_text("\n".join(esc) + "\n", encoding="utf-8", newline="\n")
     print(len(casas), "casas,", len(abre), "abiertas,", campos, "campos,", muros, "muros de camino,", corrales, "corrales,", rocas, "rocas,", sum(map(len, copas.values())), "árboles")
 

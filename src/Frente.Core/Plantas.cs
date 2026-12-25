@@ -168,11 +168,28 @@ namespace Frente.Core
             List<Obstacle> bodies = new List<Obstacle>();
             for (int i = 0; i + 3 < Points.Length; i += 2)
             {
-                double[] q = Polygon.Strip(Points[i], Points[i + 1], Points[i + 2], Points[i + 3], Width);
-                bodies.Add(new Obstacle(q, Height >= TallFrom) { Water = Kind.Equals("cortado") });
+                // A trozos de unos cuatro metros: una explosión abre un hueco, no tira la tapia entera.
+                int n = Pieces(i);
+                double dx = (Points[i + 2] - Points[i]) / n, dy = (Points[i + 3] - Points[i + 1]) / n;
+                for (int k = 0; k < n; k++)
+                {
+                    double[] q = Polygon.Strip(Points[i] + dx * k, Points[i + 1] + dy * k, Points[i] + dx * (k + 1), Points[i + 1] + dy * (k + 1), Width);
+                    bodies.Add(new Obstacle(q, Height >= TallFrom) { Water = Kind.Equals("cortado") });
+                }
             }
             return bodies.ToArray();
         }
+
+        /// <summary>En cuántos trozos se rompe el tramo que empieza en ese punto (índice de su x).</summary>
+        public int Pieces(int i)
+        {
+            if (Kind.Equals("cortado")) return 1;
+            double dx = Points[i + 2] - Points[i], dy = Points[i + 3] - Points[i + 1];
+            return Math.Max(1, (int)Math.Ceiling(Math.Sqrt(dx * dx + dy * dy) / 4.2));
+        }
+
+        /// <summary>Lo que aguanta un trozo.</summary>
+        public double Health { get { return (70.0 + Height * 80.0) * Math.Max(1.0, Width / Thickness); } }
     }
 
     /// <summary>Mueble u objeto urbano: caja girada, siempre baja.</summary>
@@ -181,12 +198,17 @@ namespace Frente.Core
         public static readonly string[] Kinds = { "mesa", "banco", "cama", "arcon", "tonel", "hogar", "altar", "fuente", "carro", "lena", "roca", "almiar", "verja", "surcos", "arco", "farol", "maceta", "portal", "malecon",
             "trigo", "huerta", "vinedo", "barbecho", "tienda", "sacos", "cajas", "hoguera", "pozo", "gavilla", "espantajo", "escombros", "camino", "boveda",
             "lavadero", "canos", "silo", "marquesina", "surtidor", "precios", "pilar", "porton", "parada", "rotulo_bar", "rotulo_hostal", "rotulo_pizzeria", "rotulo_tienda", "rotulo_apartamentos",
-            "avion", "tanque", "hangar", "manga", "baliza" };
+            "avion", "tanque", "hangar", "manga", "baliza",
+            "fuente_vieja", "balsa", "nichos", "tumba", "panteon", "cancela", "cipres", "piscina", "pista", "porteria", "grada", "foco" };
         /// <summary>Cultivos: ocupan una parcela entera y se pisan.</summary>
         public static readonly string[] Crops = { "trigo", "huerta", "vinedo", "barbecho", "camino" };
         /// <summary>Los surcos se pisan, por debajo de un arco volado se pasa y lo colgado de una fachada no estorba.</summary>
-        public static readonly string[] Passable = { "surcos", "arco", "farol", "maceta", "portal", "escombros", "boveda", "marquesina", "porton", "parada", "rotulo_bar", "rotulo_hostal", "rotulo_pizzeria", "rotulo_tienda", "rotulo_apartamentos", "baliza" };
+        public static readonly string[] Passable = { "surcos", "arco", "farol", "maceta", "portal", "escombros", "boveda", "marquesina", "porton", "parada", "rotulo_bar", "rotulo_hostal", "rotulo_pizzeria", "rotulo_tienda", "rotulo_apartamentos", "baliza", "cancela", "pista", "foco" };
         public bool Crop { get { return Array.IndexOf(Crops, Kind) >= 0; } }
+        /// <summary>Lo que una explosión o un tanque hacen astillas.</summary>
+        public static readonly string[] Fragile = { "mesa", "banco", "arcon", "tonel", "carro", "lena", "almiar", "verja", "tienda", "sacos", "cajas", "hoguera", "gavilla", "espantajo", "maceta", "surtidor", "hangar", "tumba", "porteria" };
+        public bool Breaks { get { return Array.IndexOf(Fragile, Kind) >= 0; } }
+        public double Health { get { return Kind.Equals("hangar") ? 900.0 : Kind.Equals("sacos") ? 220.0 : Kind.Equals("almiar") || Kind.Equals("carro") ? 130.0 : 70.0; } }
         public bool Solid { get { return Array.IndexOf(Passable, Kind) < 0 && !Crop; } }
         public readonly string Kind;
         public readonly double X, Y, Width, Depth;
@@ -240,6 +262,13 @@ namespace Frente.Core
         {
             if (Kind.Equals("avion")) return new[] { Part(0.0, 0.0, 1.2, Depth, true), Part(0.0, 1.0, Width, 1.9, false) };
             if (Kind.Equals("hangar")) return new[] { Part(0.0, 0.15 - Depth / 2.0, Width, 0.3, true), Part(0.15 - Width / 2.0, 0.0, 0.3, Depth, true), Part(Width / 2.0 - 0.15, 0.0, 0.3, Depth, true) };
+            // Se entra bajo el arco hasta la pila: solo cierran el fondo, los costados y la pila.
+            if (Kind.Equals("fuente_vieja"))
+            {
+                double side = (Width - 4.4) / 2.0;
+                return new[] { Part(0.0, -0.9, Width, Depth - 1.8, true), Part(-2.2 - side / 2.0, 0.0, side, Depth, true), Part(2.2 + side / 2.0, 0.0, side, Depth, true), Part(0.0, Depth / 2.0 - 1.35, 3.3, 0.9, false) };
+            }
+            if (Kind.Equals("piscina")) return new[] { new Obstacle(Body().Points, false) { Water = true } };
             return new[] { Body() };
         }
 
@@ -254,7 +283,7 @@ namespace Frente.Core
         public Obstacle Body()
         {
             double a = Turn * Math.PI / 180.0, c = Math.Cos(a) * Width / 2.0, s = Math.Sin(a) * Width / 2.0;
-            return new Obstacle(Polygon.Strip(X - c, Y - s, X + c, Y + s, Depth), Kind.Equals("almiar") || Kind.Equals("tienda") || Kind.Equals("silo") || Kind.Equals("tanque"));
+            return new Obstacle(Polygon.Strip(X - c, Y - s, X + c, Y + s, Depth), Kind.Equals("almiar") || Kind.Equals("tienda") || Kind.Equals("silo") || Kind.Equals("tanque") || Kind.Equals("nichos") || Kind.Equals("panteon") || Kind.Equals("cipres"));
         }
     }
 

@@ -183,7 +183,7 @@ namespace Frente.Core.Tests
                 {
                     for (int i = 0; i < v.Seats.Length; i++)
                         if (v.Seats[i] >= 0) Assert.True(sim.Soldiers[v.Seats[i]].Riding == v.Id && sim.Soldiers[v.Seats[i]].Alive);
-                    if (v.Trip != Simulation.TripDriving) continue;
+                    if (v.Trip != Simulation.TripDriving || v.Model.Armed) continue;
                     used[v.Side, Array.IndexOf(VehicleModel.All, v.Model)] = true;
                     driving++;
                     if (Math.Abs(v.Speed) < 0.5) still++;

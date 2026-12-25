@@ -84,7 +84,7 @@ namespace Frente.Core
             Pitch = c.Real(Pitch);
             Roll = c.Real(Roll);
             Throttle = c.Real(Throttle);
-            if (c.FormatVersion < 26) return;
+            if (c.FormatVersion < 27) return;
             Side = c.Whole(Side);
             AimX = c.Real(AimX);
             AimY = c.Real(AimY);

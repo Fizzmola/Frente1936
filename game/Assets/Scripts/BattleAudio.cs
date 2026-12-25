@@ -864,6 +864,12 @@ namespace Frente.Game
                     At(bombBlast, at, 0.7f, Bus.Weapons, 4, 0.55f);
                     for (int i = 1; i < 5; i++) later.Add(new Later { Clip = woodCollapse, At = at, When = Time.time + 0.28f * i, Volume = 0.7f / i });
                     return true;
+                case GameEvent.LooseBroken:
+                    At(woodCollapse, at, e.A >= 0 ? 0.75f : 0.55f, Bus.Weapons, 3, e.A >= 0 ? 0.8f : 1.15f);
+                    return true;
+                case GameEvent.HouseHurt:
+                    At(woodCollapse, at, 0.9f, Bus.Weapons, 3, 0.75f);
+                    return true;
                 case GameEvent.TreeFallen:
                     At(treeCrack, at, 0.9f, Bus.Weapons, 3);
                     later.Add(new Later { Clip = woodCollapse, At = at, When = Time.time + 1.7f, Volume = 0.6f });

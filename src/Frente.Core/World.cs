@@ -611,19 +611,25 @@ namespace Frente.Core
         /// <summary>Rehace paso, cobertura y calle en un rectángulo de celdas (incluido).</summary>
         /// <summary>Sube cada vez que cambia qué casillas están libres (puertas, barricadas, derribos).</summary>
         public int Version;
+        /// <summary>Lo mismo, solo para el paso de vehículos: casi ningún derribo lo cambia.</summary>
+        public int TruckVersion;
 
         private void Recompute(int c0, int r0, int c1, int r1)
         {
             Version++;
             if (fine)
             {
+                if (zone != null)
+                    for (int row = Math.Max(0, r0 - 1); row <= Math.Min(Rows - 1, r1 + 1); row++)
+                        for (int column = Math.Max(0, c0 - 1); column <= Math.Min(Columns - 1, c1 + 1); column++)
+                            if (!linksBefore.ContainsKey(row * Columns + column)) linksBefore[row * Columns + column] = links[row * Columns + column];
                 RecomputeFine(c0, r0, c1, r1);
-                if (!SealsAlike(c0 - 1, r0 - 1, c1 + 1, r1 + 1))
+                if (held > 0)
                 {
-                    SealPockets();
-                    narrowDirty = null;
+                    heldRects.Add(new[] { c0, r0, c1, r1 });
+                    return;
                 }
-                else if (narrowDirty != null) narrowDirty.Add(new[] { c0 - 2, r0 - 2, c1 + 2, r1 + 2 });
+                Reseal(c0, r0, c1, r1);
                 if (settled) OpenDoors(c0, r0, c1, r1);
                 return;
             }
@@ -742,7 +748,11 @@ namespace Frente.Core
                         if (o.Near(x, y, TruckClearance)) roomy = false;
                     }
                     nearObstacle[cell] = close;
-                    truckFree[cell] = roomy;
+                    if (truckFree[cell] != roomy)
+                    {
+                        truckFree[cell] = roomy;
+                        System.Threading.Interlocked.Increment(ref TruckVersion);
+                    }
                     street[cell] = false;
                     if (blocked[cell] || close) continue;
                     street[cell] = TallWithin(bestX, bestY, StreetReach);
@@ -768,53 +778,126 @@ namespace Frente.Core
         }
 
         /// <summary>
-        /// Cambio pequeño (un coche que aparca, una puerta) que no parte ni une nada: si todas las casillas libres del
-        /// rectángulo siguen comunicadas entre sí dentro de él y ya eran del pueblo, fuera no cambia nada y no hace
-        /// falta volver a recorrer el mapa entero. False si hay que recorrerlo.
+        /// Rehace qué está cerrado mirando solo alrededor del cambio; el rectángulo se agranda dos veces antes de rendirse. Lo de
+        /// fuera no ha cambiado, así que basta con saber cómo se comunican dentro las casillas del borde. Da lo mismo que
+        /// SealPockets. False si no se puede saber sin recorrer el mapa entero.
         /// </summary>
         private bool SealsAlike(int c0, int r0, int c1, int r1)
         {
             if (zone == null || main == 0) return false;
-            c0 = Math.Max(0, c0);
-            r0 = Math.Max(0, r0);
-            c1 = Math.Min(Columns - 1, c1);
-            r1 = Math.Min(Rows - 1, r1);
-            int w = c1 - c0 + 1, h = r1 - r0 + 1, free = 0, seed = -1;
-            if (w * h > 4096) return false;
-            for (int j = r0; j <= r1; j++)
-                for (int i = c0; i <= c1; i++)
-                {
-                    int cell = j * Columns + i;
-                    if (blocked[cell]) continue;
-                    if (zone[cell] != 0 && zone[cell] != main) return false;
-                    if (seed < 0 && zone[cell] == main) seed = cell;
-                    free++;
-                }
-            if (seed < 0) return false;
-            bool[] seen = new bool[w * h];
-            int head = 0, tail = 0;
-            queue[tail++] = seed;
-            seen[(seed / Columns - r0) * w + seed % Columns - c0] = true;
-            while (head < tail)
+            for (int more = 0; more <= 80; more += 40)
+                if (SealsWithin(Math.Max(0, c0 - more), Math.Max(0, r0 - more), Math.Min(Columns - 1, c1 + more), Math.Min(Rows - 1, r1 + more))) return true;
+            return false;
+        }
+
+        /// <summary>Enlaces de antes del cambio, de las casillas que se han rehecho.</summary>
+        private readonly Dictionary<int, byte> linksBefore = new Dictionary<int, byte>();
+
+        private int lastPocket;
+
+        private bool SealsWithin(int c0, int r0, int c1, int r1)
+        {
+            int w = c1 - c0 + 1, h = r1 - r0 + 1;
+            if (w * h > 90000) return false;
+            int groups, old;
+            int[] group = Groups(c0, r0, w, h, false, out groups), before = Groups(c0, r0, w, h, true, out old);
+            // Lo del borde que se comunicaba aquí dentro sigue haciéndolo: entonces el pueblo sigue de una pieza.
+            int[] became = new int[old + 1];
+            int[] name = new int[groups + 1];
+            bool any = false;
+            for (int n = 0; n < group.Length; n++)
             {
-                int c = queue[head++], cx = c % Columns, cy = c / Columns;
-                for (int k = 0; k < 9; k++)
+                int x = n % w, y = n / w, cell = (r0 + y) * Columns + c0 + x;
+                if (x > 0 && y > 0 && x < w - 1 && y < h - 1 || blocked[cell]) continue;
+                if (zone[cell] == 0) return false;
+                // Dos zonas distintas de fuera se han juntado aquí.
+                if (name[group[n]] != 0 && name[group[n]] != zone[cell]) return false;
+                name[group[n]] = zone[cell];
+                any |= zone[cell] == main;
+                if (became[before[n]] == 0) became[before[n]] = group[n];
+                else if (became[before[n]] != group[n]) return false;
+            }
+            if (!any) return false;
+            // Lo que no sale del rectángulo es un rincón cerrado, cada uno con su número: al abrirle una puerta se abre solo él.
+            for (int i = 1; i <= groups; i++) if (name[i] == 0) name[i] = --lastPocket;
+            for (int n = 0; n < group.Length; n++)
+            {
+                int cell = (r0 + n / w) * Columns + c0 + n % w;
+                zone[cell] = name[group[n]];
+                bool shut = zone[cell] != main;
+                if (sealedOff[cell] == shut) continue;
+                sealedOff[cell] = shut;
+                Unsettle(cell);
+            }
+            return true;
+        }
+
+        /// <summary>Qué casillas del rectángulo se comunican entre sí sin salir de él, ahora o antes del cambio. 0, bloqueada.</summary>
+        private int[] Groups(int c0, int r0, int w, int h, bool earlier, out int count)
+        {
+            int[] group = new int[w * h];
+            count = 0;
+            for (int first = 0; first < group.Length; first++)
+            {
+                int seed = (r0 + first / w) * Columns + c0 + first % w;
+                if (group[first] != 0 || (earlier ? zone[seed] == 0 : blocked[seed])) continue;
+                int head = 0, tail = 0;
+                queue[tail++] = first;
+                group[first] = ++count;
+                while (head < tail)
                 {
-                    int i = cx + k % 3 - 1, j = cy + k / 3 - 1;
-                    if (k == 4 || i < c0 || j < r0 || i > c1 || j > r1 || seen[(j - r0) * w + i - c0] || !Linked(c, k % 3 - 1, k / 3 - 1)) continue;
-                    seen[(j - r0) * w + i - c0] = true;
-                    queue[tail++] = j * Columns + i;
+                    int n = queue[head++], x = n % w, y = n / w, cell = (r0 + y) * Columns + c0 + x;
+                    byte open;
+                    if (!earlier || !linksBefore.TryGetValue(cell, out open)) open = links[cell];
+                    for (int k = 0; k < 9; k++)
+                    {
+                        int i = x + k % 3 - 1, j = y + k / 3 - 1;
+                        if (k == 4 || i < 0 || j < 0 || i >= w || j >= h || group[j * w + i] != 0 || (open & (1 << (k > 4 ? k - 1 : k))) == 0) continue;
+                        group[j * w + i] = count;
+                        queue[tail++] = j * w + i;
+                    }
                 }
             }
-            if (tail != free) return false;
-            for (int j = r0; j <= r1; j++)
-                for (int i = c0; i <= c1; i++)
-                {
-                    int cell = j * Columns + i;
-                    zone[cell] = blocked[cell] ? 0 : main;
-                    sealedOff[cell] = blocked[cell];
-                }
-            return true;
+            return group;
+        }
+
+        /// <summary>Se abre o se cierra una casilla quizá lejos del cambio: sus vecinas pueden pasar a ser estrechas.</summary>
+        private void Unsettle(int cell)
+        {
+            if (narrowDirty == null) return;
+            int x = cell % Columns, y = cell / Columns;
+            if (narrowDirty.Count > 0)
+            {
+                int[] d = narrowDirty[narrowDirty.Count - 1];
+                if (x - 1 >= d[0] && y - 1 >= d[1] && x + 1 <= d[2] && y + 1 <= d[3]) return;
+            }
+            if (narrowDirty.Count > 20000) narrowDirty = null;
+            else narrowDirty.Add(new[] { x - 1, y - 1, x + 1, y + 1 });
+        }
+
+        private int held;
+        private readonly List<int[]> heldRects = new List<int[]>();
+
+        /// <summary>Varios cambios seguidos (los muros de una casa que cae): lo caro se cuenta una vez, al soltar.</summary>
+        private void Hold() { held++; }
+
+        private void Release()
+        {
+            if (--held > 0 || heldRects.Count == 0) return;
+            int[] all = { Columns, Rows, 0, 0 };
+            foreach (int[] r in heldRects)
+                all = new[] { Math.Min(all[0], r[0]), Math.Min(all[1], r[1]), Math.Max(all[2], r[2]), Math.Max(all[3], r[3]) };
+            Reseal(all[0], all[1], all[2], all[3]);
+            if (settled) foreach (int[] r in heldRects) OpenDoors(r[0], r[1], r[2], r[3]);
+            LastRecomputed = all;
+            heldRects.Clear();
+        }
+
+        private void Reseal(int c0, int r0, int c1, int r1)
+        {
+            if (narrowDirty != null) narrowDirty.Add(new[] { c0 - 2, r0 - 2, c1 + 2, r1 + 2 });
+            if (!SealsAlike(c0 - 1, r0 - 1, c1 + 1, r1 + 1)) SealPockets();
+            linksBefore.Clear();
         }
 
         /// <summary>
@@ -860,7 +943,13 @@ namespace Frente.Core
                 largest = tail;
                 main = next;
             }
-            for (int i = 0; i < n; i++) sealedOff[i] = zone[i] != main;
+            for (int i = 0; i < n; i++)
+            {
+                bool shut = zone[i] != main;
+                if (sealedOff[i] == shut) continue;
+                sealedOff[i] = shut;
+                Unsettle(i);
+            }
         }
 
         /// <summary>
@@ -919,7 +1008,9 @@ namespace Frente.Core
                         if (zone[c] != room) continue;
                         zone[c] = main;
                         sealedOff[c] = false;
+                        Unsettle(c);
                     }
+                    if (narrowDirty != null) narrowDirty.Add(new[] { inside % Columns - 3, inside / Columns - 3, inside % Columns + 3, inside / Columns + 3 });
                     return true;
                 }
             }
@@ -1604,6 +1695,15 @@ namespace Frente.Core
 
         /// <summary>Altura del suelo: interpolación de la rejilla de 2 m. La misma para el núcleo y para Unity.</summary>
         public double Ground(double x, double y)
+        {
+            return pits == null ? Soil(x, y) : Soil(x, y) - PitAt(x, y);
+        }
+
+        /// <summary>
+        /// El suelo sin los hoyos de la batalla. Lo que se calcula una vez y se guarda (caminos, cuestas) parte de este: si no, una
+        /// partida cargada saldría distinta de la que siguió.
+        /// </summary>
+        public double Soil(double x, double y)
         {
             if (heights == null) return 0.0;
             double fx = Math.Max(0.0, Math.Min(Columns - 0.0001, x / CellSize));

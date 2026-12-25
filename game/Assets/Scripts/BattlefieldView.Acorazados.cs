@@ -45,7 +45,7 @@ namespace Frente.Game
                 Cascara(k, 0f, 360f, 32, new[] { -2.95f, 0.243f, -0.272f, 0.415f, -2.70f, 0.29f, -0.325f, 0.455f, -2.45f, 0.325f, -0.37f, 0.482f });
             });
             t.Bombas = new Transform[VehicleModel.Plane.MaxShells];
-            for (int i = 0; i < t.Bombas.Length; i++) t.Bombas[i] = PiezaLigera("Bomba", c, P(i % 2 == 0 ? 1.15f : -1.15f, -0.62f, 0.15f), 0, BombaDe);
+            for (int i = 0; i < t.Bombas.Length; i++) t.Bombas[i] = PiezaLigera("Bomba", c, P((i % 2 == 0 ? 1f : -1f) * (1.05f + 0.42f * (i / 2)), -0.62f, 0.15f), 0, BombaDe);
         }
 
         /// <summary>Escudo, manguito, cañón y ametralladora al lado: lo que sube y baja con la puntería. Eje de giro, en el origen.</summary>
@@ -355,6 +355,9 @@ namespace Frente.Game
             hoyos.Clear();
             caidos.Clear();
             arbolDe.Clear();
+            matas.Clear();
+            sueltosDePie.Clear();
+            palos.Clear();
             porCaer.Clear();
         }
 
@@ -411,6 +414,8 @@ namespace Frente.Game
                 return true;
             }
             if (e.Type == GameEvent.HouseCollapsed) { Derrumbe(e.A); return true; }
+            if (e.Type == GameEvent.LooseBroken) { SeRompe(e); return true; }
+            if (e.Type == GameEvent.HouseHurt) { CasaTocada(e); return true; }
             if (e.Type == GameEvent.TreeFallen) { TalaArbol(e.A, e.B / 1000f, false); return true; }
             return e.Type == GameEvent.VehicleDestroyed || e.Type == GameEvent.BombDropped || e.Type == GameEvent.MinePlaced;
         }

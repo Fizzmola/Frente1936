@@ -51,6 +51,7 @@ namespace Frente.Core
                 {
                     v.Pitch = 0.12;
                     v.Lift = Math.Max(0.35, drop + 0.35);
+                    Metrics.TakeOffs++;
                 }
                 return;
             }
@@ -102,6 +103,7 @@ namespace Frente.Core
             else
             {
                 if (sink < -0.17) Hurt(v, 70.0, guilty);
+                Metrics.Landings++;
                 v.Pitch = v.Roll = 0.0;
             }
         }
