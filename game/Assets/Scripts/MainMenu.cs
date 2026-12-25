@@ -225,7 +225,7 @@ namespace Frente.Game
                 Look.FadeUp(new Rect(figure.x - 120f, height - 330f, width - figure.x + 120f, 330f), 1f, true, false);
                 float nx = figure.x - 140f;
                 Look.Text(new Rect(nx, height - 214f, width - nx - 60f, 20f), "CLASE", Look.Label, Look.Gold);
-                Look.Text(new Rect(nx, height - 200f, width - nx - 60f, 70f), Records.ClassNames[shown].ToUpperInvariant(), Look.Mid(Look.Huge), Look.Paper);
+                Look.Text(new Rect(nx, height - 200f, width - nx - 60f, 70f), Records.ClassNames[shown].ToUpperInvariant(), Look.Mid(Look.Fit(Look.Huge, Records.ClassNames[shown].ToUpperInvariant(), width - nx - 60f)), Look.Paper);
                 Look.Text(new Rect(nx, height - 134f, width - nx - 60f, 22f), ClassLine[shown], Look.Small, Look.PaperDim);
                 int over = -1;
                 for (int i = 0; i < Records.ClassNames.Length; i++)
