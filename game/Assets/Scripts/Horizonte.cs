@@ -35,6 +35,9 @@ namespace Frente.Game
 
         public void Limpia() { muros.Clear(); hecho = false; suelo = null; mirado = false; }
 
+        /// <summary>Olvida las casas y conserva los montes, que cuesta medirlos.</summary>
+        public void QuitaMuros() { muros.Clear(); hecho = false; }
+
         /// <summary>Paño macizo, sin puertas, desde el suelo hasta 'alto'.</summary>
         public void Pon(Vector3 a, Vector3 b, float alto) { muros.Add(new Muro { Ax = a.x, Az = a.z, Bx = b.x, Bz = b.z, Alto = alto }); }
 

@@ -479,7 +479,7 @@ namespace Frente.Core
                 if (!v.Model.Tracked || v.Wrecked) continue;
                 if (v.Trip == TripBoarding) BoardTank(v);
                 else if (v.Trip == TripDriving) FightTank(v);
-                else if (v.Trip == NoTrip && (Tick + v.Id) % (2 * TicksPerSecond) == 0 && v.FreeSeats() == v.Seats.Length) CrewTank(v);
+                else if (v.Trip == NoTrip && (Tick < 3 * TicksPerSecond || (Tick + v.Id) % (2 * TicksPerSecond) == 0) && v.FreeSeats() == v.Seats.Length) CrewTank(v);
             }
         }
 
@@ -492,7 +492,7 @@ namespace Frente.Core
 
         private void CrewTank(Vehicle v)
         {
-            if (v.Health < v.Model.MaxHealth * 0.5 || Tick < 3 * TicksPerSecond || HumanOn(v.Side) && Tick - v.UsedTick < CrewPatience) return;
+            if (v.Health < v.Model.MaxHealth * 0.5 || HumanOn(v.Side) && Tick - v.UsedTick < CrewPatience) return;
             for (int seat = 0; seat < 2; seat++)
             {
                 Soldier best = null;
@@ -514,6 +514,32 @@ namespace Frente.Core
             v.Trip = TripBoarding;
             v.TripTick = Tick;
             v.TripStuck = v.TripRetries = v.TripReverseUntil = 0;
+        }
+
+        /// <summary>
+        /// Los refuerzos entran por el frente y nadie vuelve a pasar por la explanada: el bot que reaparece con el tanque
+        /// de su bando libre sale ya dentro, como puede hacer el jugador. Hasta dos por oleada.
+        /// </summary>
+        public bool DeployInTank(Soldier s)
+        {
+            if (s.ControllerId != Soldier.AiController || s.Role == Role.Leader || s.Kind == Arsenal.Engineer || s.Kind == Arsenal.Medic || s.Kind == Arsenal.Heavy) return false;
+            foreach (Vehicle v in World.Vehicles)
+            {
+                if (!v.Model.Tracked || v.Side != s.Side || v.Wrecked || !AtDepot(v)) continue;
+                bool mate = v.Trip == TripDriving && v.TripTick == Tick && v.Booked[1] < 0 && v.FreeSeats() > 0;
+                if (!mate && (v.Trip != NoTrip || v.Health < v.Model.MaxHealth * 0.9 || HumanOn(v.Side) && Tick - v.UsedTick < CrewPatience || VehicleFor(s.Side, v.Id).Length > 0)) continue;
+                Mount(s, v);
+                s.LookX = v.ForwardX;
+                s.LookY = v.ForwardY;
+                v.Booked[mate ? 1 : 0] = s.Id;
+                if (mate) return true;
+                v.Trip = TripDriving;
+                v.TripTick = v.UsedTick = Tick;
+                v.TripStuck = v.TripRetries = v.TripReverseUntil = 0;
+                Metrics.RidesStarted++;
+                return true;
+            }
+            return false;
         }
 
         private void BoardTank(Vehicle v)
@@ -571,7 +597,7 @@ namespace Frente.Core
             }
             driver.Intent.Stop();
             driver.Mind.Reason = "conduce " + v.Model.Name;
-            if (!aims || Math.Abs(v.Speed) > 0.4 && !aims || v.Health < v.Model.MaxHealth * 0.3) TankRoute(v, driver);
+            if (!aims || Math.Abs(v.Speed) > 0.4 && !aims || v.Health < v.Model.MaxHealth * 0.3 || v.Shells == 0) TankRoute(v, driver);
             else
             {
                 // Se para a tirar: el cañón no acierta en marcha.
@@ -636,21 +662,29 @@ namespace Frente.Core
             Squad q = SquadOf(driver);
             Sector best = null;
             double nearest = 1e18;
-            // Al objetivo más cercano que no es suyo; herido, a casa a repararse.
-            bool hurt = v.Health < v.Model.MaxHealth * 0.3;
+            // Tocado o sin proyectiles, a su explanada, y no vuelve a salir hasta estar repuesto.
+            bool home = AtDepot(v), spent = v.Health < v.Model.MaxHealth * 0.3 || v.Shells == 0;
+            if (home && (v.Health < v.Model.MaxHealth * 0.9 || v.Shells < v.Model.MaxShells * 2 / 3))
+            {
+                driver.Intent.Drive = v.Speed > 0.4 ? -1.0 : 0.0;
+                driver.Mind.Reason = "repone " + v.Model.Name;
+                return;
+            }
+            // Si no, al objetivo más cercano que no es suyo.
             foreach (Sector s in World.Sectors)
             {
-                if (!s.Active || s.Owner == v.Side && !hurt) continue;
-                double d = hurt ? Distance(s.X, s.Y, v.HomeX, v.HomeY) : Distance(s.X, s.Y, v.X, v.Y) + (q.SectorIndex >= 0 && World.Sectors[q.SectorIndex] == s ? -150.0 : 0.0);
+                if (!s.Active || s.Owner == v.Side) continue;
+                double d = Distance(s.X, s.Y, v.X, v.Y) + (q.SectorIndex >= 0 && World.Sectors[q.SectorIndex] == s ? -150.0 : 0.0);
                 if (d >= nearest) continue;
                 nearest = d;
                 best = s;
             }
-            if (best == null) return;
+            if (best == null && !spent) return;
+            double goalX = spent ? v.HomeX : best.X, goalY = spent ? v.HomeY : best.Y;
             RoadField roads = RoadsFor(v.Model);
-            RoadRoute cost = roads.To(best.X, best.Y);
+            RoadRoute cost = roads.To(goalX, goalY);
             int cell = roads.Near(World.CellAt(v.X, v.Y), cost);
-            double left = Distance(v.X, v.Y, best.X, best.Y), shy = Math.Max(14.0, best.Radius * 0.8);
+            double left = Distance(v.X, v.Y, goalX, goalY), shy = spent ? 4.0 : Math.Max(14.0, best.Radius * 0.8);
             if (cell < 0 || cost[cell] == 0 || left < shy)
             {
                 driver.Intent.Drive = v.Speed > 0.4 ? -1.0 : 0.0;

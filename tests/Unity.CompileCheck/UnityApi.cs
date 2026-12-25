@@ -468,7 +468,7 @@ namespace UnityEngine
         public static Quaternion operator *(Quaternion a, Quaternion b) { return a; }
     }
     public struct Matrix4x4
-    {
+    { public Vector3 lossyScale { get { return default(Vector3); } } 
         public static Matrix4x4 Translate(Vector3 v) { return default(Matrix4x4); }
         public static Matrix4x4 identity { get { return default(Matrix4x4); } }
         public static Matrix4x4 Scale(Vector3 v) { return default(Matrix4x4); }

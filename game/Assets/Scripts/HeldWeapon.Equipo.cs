@@ -70,9 +70,27 @@ namespace Frente.Game
                     if (me.Kind == Barricade.BuilderKind) return "CajaMunicion";
                     if (me.Kind == Arsenal.Officer || me.Kind == Arsenal.Sniper) return "Prismaticos";
                     return "Martillo";
-                case 3: return me.IsMedic ? "CajaCuras" : null;
+                case 3: return me.IsMedic ? "CajaCuras" : me.Kind == Arsenal.Engineer && me.Mines > 0 ? "Mina" : null;
                 default: return null;
             }
+        }
+
+        /// <summary>La misma mina que queda en el suelo, cogida por los lados.</summary>
+        private Util MinaEnMano()
+        {
+            if (utilMount == null)
+            {
+                utilMount = new GameObject("Equipo en la mano").transform;
+                utilMount.SetParent(holder, false);
+            }
+            Util u = new Util { Right = new Vector3(0.165f, 0.03f, 0f), Left = new Vector3(-0.165f, 0.03f, 0f), Rest = new Vector3(0f, -0.3f, 0.55f) };
+            u.Root = new GameObject("Mina").transform;
+            u.Root.SetParent(utilMount, false);
+            Transform m = view.MinaSuelta(u.Root);
+            m.localRotation = Quaternion.Euler(-35f, 0f, 0f);
+            foreach (Renderer r in u.Root.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            u.Root.gameObject.SetActive(false);
+            return u;
         }
 
         private Util UtilModel(string clave)
@@ -80,6 +98,7 @@ namespace Frente.Game
             Util u;
             if (utiles.TryGetValue(clave, out u)) return u;
             if (clave == "Mortero") return utiles[clave] = MorteroEnBrazos();
+            if (clave == "Mina") return utiles[clave] = MinaEnMano();
             u = null;
             Util p;
             GameObject prefab = Resources.Load<GameObject>("Galeria/EnMano/" + clave);

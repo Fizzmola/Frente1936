@@ -694,6 +694,7 @@ namespace Frente.Game
                 bosque[key] = cell = new Parcela();
                 cell.Caja = new Bounds(foot, Vector3.zero);
             }
+            ultimaParcela = cell;
             cell.Caja.Encapsulate(foot - new Vector3(r, 0.5f, r));
             cell.Caja.Encapsulate(foot + new Vector3(r, r * 5f, r));
             cell.Tipo.Add(kind * Variantes + dice.Next(Variantes));
@@ -985,7 +986,7 @@ namespace Frente.Game
                     if (luck > (EnMediana(x, y) ? 0.3f : 0.03f) || world.Paving[(int)y * w + (int)x] > 2) continue;
                     size *= 0.4f;
                 }
-                if (EnEscalinata(x, z) || world.Collides(x, y) || EnCasa(casasCerca, x, y) || EnSurcos(surcosCerca, x, y)) continue;
+                if (EnEscalinata(x, z) || world.InCrater(x, y) || world.Collides(x, y) || EnCasa(casasCerca, x, y) || EnSurcos(surcosCerca, x, y)) continue;
                 bool dry = luck * 1.4f + patch * 0.5f + (kind == 2 ? 0.4f : 0f) > 0.72f;
                 Vector3 foot = new Vector3(x, (float)world.Ground(x, y), z);
                 float sx = (float)(world.Ground(x + 0.5, y) - world.Ground(x - 0.5, y)), sy = (float)(world.Ground(x, y + 0.5) - world.Ground(x, y - 0.5));

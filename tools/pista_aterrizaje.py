@@ -145,18 +145,20 @@ def main():
             o.append(f"mueble {que} {x:.1f} {y:.1f} {ancho:g} {fondo:g} {(p.rumbo + giro) % 360:g}")
 
         def aparca(que, i, j, giro):
+            # Los vehículos cuentan el rumbo al revés que el mobiliario: 0 al sur y 90 al este.
             x, y = p.sitio(i, j)
-            o.append(f"vehicle {que} {x:.1f} {y:.1f} {(p.rumbo + giro) % 360:g} {p.bando}")
+            o.append(f"vehicle {que} {x:.1f} {y:.1f} {round(90 - p.rumbo - giro) % 360:g} {p.bando}")
 
-        # Los aviones miran a la pista; el tanque, a la salida del campo.
+        # Los aviones, en la pista uno al lado del otro y con el tramo largo por delante; el tanque, a la salida del campo.
         # Zonas de salida: la del bando y la de su explanada, donde aguardan sus vehículos. El otro bando no entra.
         x, y = p.sitio(a + 50, -20)
         o.append(f"zona {SALIDAS[p.bando][0]} {SALIDAS[p.bando][1]} 50 {p.bando}")
         o.append(f"zona {x:.1f} {y:.1f} 42 {p.bando}")
         o.append(f"landmark {x:.1f} {y:.1f} Pista {'republicana' if p.bando == 0 else 'nacional'}")
-        aparca("avion", a + 38, -24, 90)
-        aparca("avion", a + 54, -24, 90)
-        aparca("tanque", a + 76, -30, 60)
+        i, giro = (a + 40, 180) if a > p.largo / 2 else (a + 30, 0)
+        for j in (-6.5, 6.5): aparca("avion", i, j, giro)
+        x, y = p.sitio(a + 76, -30)
+        aparca("tanque", a + 76, -30, math.degrees(math.atan2(p.salida[1] - y, p.salida[0] - x)) - p.rumbo)
         pon("hangar", a + 20, -36, 13, 11)
         pon("manga", a - 6, -20, 0.3, 0.3)
         for i in range(0, p.largo + 1, 30):

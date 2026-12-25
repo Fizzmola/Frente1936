@@ -7,7 +7,7 @@ namespace Frente.Game
     /// <summary>
     /// Lo que hay en la pista de aterrizaje: un caza monoplano, un carro ligero, el hangar de lona, la manga de viento y las balizas.
     /// Hechos aquí por código con el banco de chapista de los vehículos. Genéricos de los años treinta, sin marca, escudos ni
-    /// matrículas. Están aparcados: no se conducen. Ejes de los modelos: z hacia delante, x a la derecha, y arriba.
+    /// matrículas. Los que se llevan están en BattlefieldView.Acorazados; aquí, sus piezas y los que solo adornan. Ejes de los modelos: z hacia delante, x a la derecha, y arriba.
     /// </summary>
     public sealed partial class BattlefieldView
     {
@@ -48,7 +48,9 @@ namespace Frente.Game
                 case "tanque":
                     PiezaLigera("Tanque casco", t, Vector3.zero, 0, TanqueCasco);
                     PiezaLigera("Tanque cadenas", t, Vector3.zero, 0, TanqueCadenas);
-                    PiezaLigera("Tanque torre", t, P(-0.22f, 1.50f, 0.32f), 0, TanqueTorre).localRotation = Quaternion.Euler(0f, 14f, 0f);
+                    Transform torre = PiezaLigera("Tanque torre", t, TorreEn, 0, TanqueTorre);
+                    torre.localRotation = Quaternion.Euler(0f, 14f, 0f);
+                    PiezaLigera("Tanque cañón", torre, CanonEn, 0, TanqueCanon);
                     break;
                 case "hangar":
                     float ancho = (float)m.Width, hondo = (float)m.Depth;
@@ -230,8 +232,7 @@ namespace Frente.Game
             }
             k.Curva(0.012f, 5, marco);
             foreach (int i in new[] { 2, 6 }) k.Tubo(luna[0][i], luna[1][i], 0.009f, 0.009f, 5);
-            k.De = Vidrio;
-            k.Tela(luna, true);
+            // Sin luna: el vidrio es opaco en este material y tapaba la vista del piloto.
             // Cola: estabilizador y deriva con su timón.
             foreach (int s in new[] { -1, 1 })
                 Plano(k, Vector3.up, AvionVerde, AvionVientre,
@@ -626,16 +627,6 @@ namespace Frente.Game
                 if (o.z > 0.72f || o.z < -0.74f) continue;
                 foreach (float y in new[] { 0.09f, 0.45f }) Roblon(k, o * 0.70f + Vector3.up * y, o);
             }
-            // Escudo del cañón, manguito, cañón y ametralladora al lado.
-            Prisma(k, -0.36f, 0.36f, 0.56f, 0.06f, 0.78f, 0.08f, 0.80f, 0.44f, 0.56f, 0.48f);
-            k.Tubo(P(0f, 0.27f, 0.76f), P(0f, 0.27f, 1.02f), 0.105f, 0.085f, 18, true);
-            k.De = AceroLigero;
-            k.Tubo(P(0f, 0.27f, 1.0f), P(0f, 0.27f, 1.95f), 0.050f, 0.036f, 16);
-            k.Tubo(P(0f, 0.27f, 1.90f), P(0f, 0.27f, 1.97f), 0.043f, 0.043f, 16, true);
-            k.De = Negro;
-            k.Tubo(P(0f, 0.27f, 1.965f), P(0f, 0.27f, 1.973f), 0.024f, 0.024f, 12, true);
-            k.Tubo(P(0.22f, 0.27f, 0.78f), P(0.22f, 0.27f, 1.08f), 0.026f, 0.020f, 10, true);
-            k.Caja(P(-0.22f, 0.32f, 0.80f), P(0.05f, 0.04f, 0.012f));
             // Dos escotillas con bisagras, periscopio, mirillas y asas.
             foreach (int s in new[] { -1, 1 })
             {

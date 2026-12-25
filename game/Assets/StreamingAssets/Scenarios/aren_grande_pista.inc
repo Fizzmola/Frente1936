@@ -3,9 +3,9 @@
 zona 3118 1467 50 0
 zona 2932.9 1589.7 42 0
 landmark 2932.9 1589.7 Pista republicana
-vehicle avion 2924.5 1580.2 120 0
-vehicle avion 2938.3 1588.2 120 0
-vehicle tanque 2960.4 1594.0 90 0
+vehicle avion 2917.5 1596.4 240 0
+vehicle avion 2911.0 1607.6 240 0
+vehicle tanque 2960.4 1594.0 131 0
 mueble hangar 2914.9 1560.8 13 11 30
 mueble manga 2884.4 1561.7 0.3 0.3 30
 mueble baliza 2748.1 1489.7 0.6 1.5 120
@@ -41,9 +41,9 @@ mueble sacos 2965.8 1608.7 3.2 0.8 10
 zona 4262 2183 50 1
 zona 4483.7 2213.4 42 1
 landmark 4483.7 2213.4 Pista nacional
-vehicle avion 4474.2 2221.8 30 1
-vehicle avion 4482.2 2207.9 30 1
-vehicle tanque 4488.0 2185.9 0 1
+vehicle avion 4485.4 2237.5 150 1
+vehicle avion 4496.6 2244.0 150 1
+vehicle tanque 4488.0 2185.9 274 1
 mueble hangar 4454.8 2231.4 13 11 300
 mueble manga 4455.7 2261.9 0.3 0.3 300
 mueble baliza 4438.7 2302.9 0.6 1.5 30

@@ -24,7 +24,7 @@ namespace Frente.Game
         {
             public readonly List<int> Casas = new List<int>();
             public Bounds Caja;
-            public readonly List<Pieza> Lejos = new List<Pieza>(), Cerca = new List<Pieza>();
+            public readonly List<Pieza> Lejos = new List<Pieza>(), Cerca = new List<Pieza>(), Siluetas = new List<Pieza>();
             /// <summary>0 sencilla, 1 pedida o montándose, 2 con todo el detalle.</summary>
             public int Estado;
             public Queue<Lista> Entrega;
@@ -119,32 +119,36 @@ namespace Frente.Game
                 z.Casas.Add(i);
             }
             Obra general = obra;
-            foreach (Zona z in zonas)
-            {
-                obra = ObraDeZona(world, aren);
-                siluetas = ObraDeZona(world, aren);
-                sencillo = obra.Sencilla = true;
-                foreach (int i in z.Casas) PuebloEdificio(world, world.Plantas[i], new System.Random(1936 + 7919 * i));
-                sencillo = false;
-                foreach (Lista l in Termina(obra, true)) z.Lejos.Add(Sube(l, "Pueblo: sencillo"));
-                foreach (Lista l in Termina(siluetas, false))
-                {
-                    Pieza sombra = Sube(l, "Pueblo: silueta");
-                    sombra.Dibujo.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
-                    // La silueta no se ve nunca: que la tape una casa no le quita la sombra.
-                    piezas.Remove(sombra);
-                }
-                bool any = false;
-                foreach (Pieza p in z.Lejos)
-                {
-                    if (!any) z.Caja = p.Caja;
-                    any = true;
-                    z.Caja.Encapsulate(p.Caja);
-                }
-                z.Caja.Expand(1.2f);
-            }
+            arenDeZonas = aren;
+            foreach (Zona z in zonas) LevantaLejos(z, world, aren);
             siluetas = null;
             obra = general;
+        }
+
+        private void LevantaLejos(Zona z, World world, bool aren)
+        {
+            obra = ObraDeZona(world, aren);
+            siluetas = ObraDeZona(world, aren);
+            sencillo = obra.Sencilla = true;
+            foreach (int i in z.Casas) Casa(world, i);
+            sencillo = false;
+            foreach (Lista l in Termina(obra, true)) z.Lejos.Add(Sube(l, "Pueblo: sencillo"));
+            foreach (Lista l in Termina(siluetas, false))
+            {
+                Pieza sombra = Sube(l, "Pueblo: silueta");
+                sombra.Dibujo.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                // La silueta no se ve nunca: que la tape una casa no le quita la sombra.
+                piezas.Remove(sombra);
+                z.Siluetas.Add(sombra);
+            }
+            bool any = false;
+            foreach (Pieza p in z.Lejos)
+            {
+                if (!any) z.Caja = p.Caja;
+                any = true;
+                z.Caja.Encapsulate(p.Caja);
+            }
+            z.Caja.Expand(1.2f);
         }
 
         /// <summary>Suelda y empaqueta: puro cálculo, vale en cualquier hilo.</summary>
@@ -232,6 +236,7 @@ namespace Frente.Game
                 enTaller = null;
             }
             if (enTaller != null && enTaller.Estado == 3) enTaller = null;
+            RehazCaidas();
             mirarZonas -= Time.unscaledDeltaTime;
             if (mirarZonas > 0f) return;
             mirarZonas = 0.05f;
@@ -264,7 +269,7 @@ namespace Frente.Game
             {
                 long began = System.Diagnostics.Stopwatch.GetTimestamp();
                 obra = ObraDeZona(world, aren);
-                foreach (int i in wanted.Casas) PuebloEdificio(world, world.Plantas[i], new System.Random(1936 + 7919 * i));
+                foreach (int i in wanted.Casas) Casa(world, i);
                 Queue<Lista> done = Termina(obra, false);
                 ZonaMs += (System.Diagnostics.Stopwatch.GetTimestamp() - began) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                 ZonasHechas++;

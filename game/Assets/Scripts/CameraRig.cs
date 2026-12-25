@@ -8,11 +8,11 @@ namespace Frente.Game
     /// <summary>Cámara libre, primera y tercera persona sobre el mismo estado, y plano general del menú.</summary>
     public sealed class CameraRig : MonoBehaviour
     {
-        public ViewMode Mode { get; private set; }
+        public ViewMode Mode { get; internal set; }
         /// <summary>Soldado observado cuando no se controla a ninguno; -1 si la cámara es libre.</summary>
-        public int Watched { get; private set; }
-        public float Yaw { get; private set; }
-        public float Pitch { get; private set; }
+        public int Watched { get; internal set; }
+        public float Yaw { get; internal set; }
+        public float Pitch { get; internal set; }
 
         private GameSession session;
         private BattlefieldView view;
@@ -114,9 +114,18 @@ namespace Frente.Game
             {
                 // Proporcional a la cercanía y al cuadrado, para que sea suave: a 45 m no se nota.
                 float distance = Vector3.Distance(cam.transform.position, session.ToWorld(e.X, e.Y));
-                float closeness = Mathf.Clamp01(1f - distance / (e.B == 1 ? ShakeRange * 1.7f : ShakeRange));
-                shake = Mathf.Max(shake, closeness * closeness * (e.B == 1 ? 1.5f : 1f));
+                float fuerza = e.B == BlastKind.Bomb ? 2.6f : e.B == BlastKind.Wreck || e.B == BlastKind.Mortar || e.B == BlastKind.Mine ? 1.5f : e.B > 0 ? 1.25f : 1f;
+                float closeness = Mathf.Clamp01(1f - distance / (ShakeRange * (e.B > 0 ? 0.6f + 0.75f * fuerza : 1f)));
+                shake = Mathf.Max(shake, closeness * closeness * fuerza);
             }
+            if (e.Type == GameEvent.HouseCollapsed && session.Sim != null && !session.InMenu)
+            {
+                float closeness = Mathf.Clamp01(1f - Vector3.Distance(cam.transform.position, session.ToWorld(e.X, e.Y)) / (ShakeRange * 1.8f));
+                shake = Mathf.Max(shake, closeness * 1.6f);
+            }
+            // El cañonazo y el cohete propios también se notan en la vista.
+            if ((e.Type == GameEvent.CannonFired || e.Type == GameEvent.RocketFired) && session.Seat != null && e.A == session.Seat.SoldierId) shake = Mathf.Max(shake, 0.45f);
+            if (e.Type == GameEvent.VehicleHit && session.Seat != null && session.Seat.SoldierId >= 0 && session.Sim.Soldiers[session.Seat.SoldierId].Riding == e.A) shake = Mathf.Max(shake, 0.6f);
             if (e.Type == GameEvent.BarricadeBroken && session.Sim != null && !session.InMenu)
             {
                 // Como la explosión pero más corta: se nota a unos 25 m.
@@ -506,6 +515,7 @@ namespace Frente.Game
                     Pitch = s.Seat == 0 ? 6f : 0f;
                 }
             }
+            if (view.VehicleModelOf(s.Riding).Armed) return FollowArmed(subject, s, own, truckYaw);
             float turned = Mathf.DeltaAngle(lastTruckYaw, truckYaw);
             lastTruckYaw = truckYaw;
             if (Mode == ViewMode.ThirdPerson)
@@ -540,6 +550,37 @@ namespace Frente.Game
             cam.transform.position = eye;
             cam.transform.rotation = aim;
             return subject;
+        }
+
+        /// <summary>
+        /// Tanque o avión: la vista gira libre con el ratón y el aparato la persigue. Desde fuera, la cámara va detrás de la
+        /// mirada; desde dentro, asomado a la escotilla o en la cabina, que se ladea con el avión.
+        /// </summary>
+        private int FollowArmed(int subject, Soldier s, bool own, float vehicleYaw)
+        {
+            Vector3 at;
+            float yaw;
+            if (!view.TruckAt(s.Riding, out at, out yaw)) return -1;
+            bool plane = view.VehicleModelOf(s.Riding).Flies;
+            Vector3 front = view.RumboDe(s.Riding);
+            Quaternion aim = own ? Quaternion.Euler(Pitch, Yaw, 0f) : Quaternion.LookRotation(new Vector3(front.x, front.y - 0.08f, front.z));
+            if (Mode == ViewMode.FirstPerson)
+            {
+                Vector3 eye;
+                view.RiderEye(subject, out eye);
+                cam.transform.position = eye;
+                cam.transform.rotation = aim * Quaternion.Euler(0f, 0f, plane ? view.LadeoDe(s.Riding) * 0.8f : 0f);
+                return subject;
+            }
+            Vector3 pivot = at + Vector3.up * (plane ? 1.8f : 2.4f);
+            Vector3 target = pivot + aim * (plane ? new Vector3(0f, 2.2f, -11.5f) : new Vector3(0f, 1.2f, -8.5f));
+            // En el aire no hay muros ni copas que esquivar.
+            if (at.y - GroundUnder(at) < 6f) target = view.FueraDeCopas(pivot, KeepOutOfWalls(pivot, target));
+            target.y = Mathf.Max(target.y, GroundUnder(target) + 0.6f);
+            bool near = Vector3.Distance(cam.transform.position, target) < 40f;
+            cam.transform.position = own || !near ? target : Vector3.Lerp(cam.transform.position, target, 1f - Mathf.Exp(-6f * Time.deltaTime));
+            cam.transform.rotation = aim;
+            return -1;
         }
 
         /// <summary>Plano lento que rodea la batalla: fondo del menú y de la pantalla de despliegue.</summary>

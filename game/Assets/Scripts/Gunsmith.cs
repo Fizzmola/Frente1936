@@ -83,13 +83,16 @@ namespace Frente.Game
         public const int ScopedRifle = 8;
         /// <summary>F03-040: armas alternativas elegibles al desplegar.</summary>
         public const int LeverCarbine = 9, Shotgun = 10;
+        /// <summary>Lanzacohetes del Ingeniero: ocupa la ranura de la pistola. Licencia de juego, no es de la época.</summary>
+        public const int Launcher = 11;
 
         public static readonly string[] Names =
         {
             "Fusil Mauser modelo 1893", "Fusil Mosin-Nagant 1891", "Fusil ametrallador Degtiariov DP",
             "Fusil ametrallador ZB vz. 26", "Subfusil «Naranjero» (copia del MP 28)", "Subfusil Bergmann MP 28", "Mosquetón del sanitario (fusil corto)", "Pistola",
             "Fusil de cerrojo con visor (provisional)",
-            "Carabina de palanca (aproximación)", "Escopeta de corredera (aproximación)"
+            "Carabina de palanca (aproximación)", "Escopeta de corredera (aproximación)",
+            "Lanzacohetes"
         };
 
         private const int Wood = 0, Steel = 1, Dark = 2, Brass = 3;
@@ -113,7 +116,7 @@ namespace Frente.Game
         /// </summary>
         public static int ModelOf(Soldier s)
         {
-            return s.Slot == 1 && s.HasSidearm ? Pistol : ModelFor(s);
+            return s.Slot == 1 && s.HasSidearm ? (s.Secondary.Rocket ? Launcher : Pistol) : ModelFor(s);
         }
 
         /// <summary>F03-040: arma larga del soldado, teniendo en cuenta la alternativa elegida.</summary>
@@ -130,6 +133,7 @@ namespace Frente.Game
         public static int Closest(string mesh)
         {
             if (mesh == "escopeta_palanca" || mesh == "carabina_tigre") return LeverCarbine;
+            if (mesh == "lanzacohetes") return Launcher;
             if (mesh.StartsWith("escopeta")) return Shotgun;
             if (mesh == "fusil_largo_visor") return ScopedRifle;
             if (mesh.StartsWith("subfusil_madera") || mesh == "subfusil_tambor") return Mp28;
@@ -360,6 +364,7 @@ namespace Frente.Game
                 case Degtyarev: Dp(plan); break;
                 case Zb26: Zb(plan); break;
                 case Pistol: Handgun(plan); break;
+                case Launcher: Bazooka(plan); break;
                 case LeverCarbine: Lever(plan); break;
                 case Shotgun: PumpGun(plan); break;
                 case ScopedRifle:
@@ -667,6 +672,54 @@ namespace Frente.Game
             g.MagHand = magAt;
         }
 
+        /// <summary>
+        /// Lanzacohetes de tubo, abierto por los dos lados, de metro y medio: va sobre el hombro, con el gatillo delante.
+        /// Diseño propio, sin marca ni modelo real.
+        /// </summary>
+        private static void Bazooka(Blueprint p)
+        {
+            Forge f = p.Body;
+            const float y = 0.13f;
+            Tube(f, Dark, new Vector3(0f, y, -0.72f), new Vector3(0f, y, 0.62f), 0.041f, 0.041f, 16);
+            Tube(f, Steel, new Vector3(0f, y, 0.60f), new Vector3(0f, y, 0.66f), 0.043f, 0.054f, 16);
+            Tube(f, Steel, new Vector3(0f, y, -0.80f), new Vector3(0f, y, -0.70f), 0.062f, 0.043f, 16);
+            foreach (float z in new[] { -0.46f, -0.12f, 0.24f, 0.5f }) Tube(f, Steel, new Vector3(0f, y, z), new Vector3(0f, y, z + 0.022f), 0.046f, 0.046f, 16);
+            // Hombrera y empuñaduras de madera; el gatillo, con su guardamonte.
+            Extrude(f, Wood, -0.02f, 0.02f, -0.42f, 0.10f, -0.20f, 0.10f, -0.23f, 0.035f, -0.27f, 0.01f, -0.36f, 0.01f, -0.40f, 0.035f);
+            Extrude(f, Wood, -0.015f, 0.015f, -0.035f, 0.09f, 0.005f, 0.09f, -0.02f, -0.07f, -0.065f, -0.07f);
+            Extrude(f, Wood, -0.015f, 0.015f, 0.21f, 0.09f, 0.25f, 0.09f, 0.245f, -0.06f, 0.205f, -0.06f);
+            Box(f, Steel, new Vector3(0f, 0.075f, 0.05f), new Vector3(0.012f, 0.012f, 0.10f));
+            Box(f, Steel, new Vector3(0f, 0.045f, 0.095f), new Vector3(0.008f, 0.06f, 0.006f));
+            Box(f, Steel, new Vector3(0f, 0.035f, 0.045f), new Vector3(0.006f, 0.005f, 0.10f));
+            Box(f, Steel, new Vector3(0f, 0.058f, 0.025f), new Vector3(0.006f, 0.026f, 0.008f), Quaternion.Euler(-12f, 0f, 0f));
+            // Mira a la izquierda del tubo: marco delante y ranura detrás.
+            foreach (float z in new[] { -0.02f, 0.34f })
+            {
+                Box(f, Steel, new Vector3(-0.05f, y + 0.02f, z), new Vector3(0.03f, 0.006f, 0.008f));
+                foreach (float x in new[] { -0.078f, -0.050f }) Box(f, Dark, new Vector3(x, y + 0.045f, z), new Vector3(0.004f, 0.05f, 0.004f));
+                Box(f, Dark, new Vector3(-0.064f, y + 0.021f, z), new Vector3(0.030f, 0.003f, 0.004f));
+            }
+            Box(f, Dark, new Vector3(-0.064f, y + 0.032f, 0.34f), new Vector3(0.003f, 0.024f, 0.003f));
+            // Cohete: asoma por detrás y entra al recargar.
+            Vector3 cohete = new Vector3(0f, y, -0.62f);
+            p.Mag = new Forge(cohete);
+            Tube(p.Mag, Steel, cohete + new Vector3(0f, 0f, -0.16f), cohete + new Vector3(0f, 0f, 0.1f), 0.02f, 0.02f, 10);
+            foreach (int s in new[] { -1, 1 })
+            {
+                Box(p.Mag, Dark, cohete + new Vector3(s * 0.022f, 0f, -0.12f), new Vector3(0.03f, 0.003f, 0.07f));
+                Box(p.Mag, Dark, cohete + new Vector3(0f, s * 0.022f, -0.12f), new Vector3(0.003f, 0.03f, 0.07f));
+            }
+            GunModel g = p.Points;
+            g.Muzzle = new Vector3(0f, y, 0.67f);
+            g.Sight = new Vector3(-0.064f, y + 0.045f, -0.02f);
+            g.RightHand = new Vector3(0.004f, 0.01f, -0.035f);
+            g.LeftHand = new Vector3(-0.004f, 0.01f, 0.226f);
+            g.BoltHand = g.RightHand;
+            g.MagHand = cohete;
+            g.MagExit = new Vector3(0f, -0.02f, -0.3f);
+            g.KeepsCase = true;
+        }
+
         /// <summary>Bípode plegado hacia delante bajo el cañón; se despliega al tumbarse.</summary>
         private static Forge Bipod(Vector3 hinge, float length)
         {
@@ -700,6 +753,7 @@ namespace Frente.Game
             g.FixedMagazine = p.FixedMagazine;
             g.Lever = p.Lever;
             g.Pump = p.Pump;
+            if (p.KeepsCase) { g.MagExit = p.MagExit; g.KeepsCase = true; }
             g.Root = new GameObject(Names[model]);
             g.Root.transform.SetParent(parent, false);
             if (model == Pistol && MountCommunityPistol(g, view, shadows)) return g;

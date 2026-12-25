@@ -28,6 +28,16 @@ namespace Frente.Game
             public Transform[] Pedales;
             public Quaternion VolanteReposo;
             public float Vuelco, Volantazo, Pedaleo;
+            /// <summary>Tanque y avión: torre, cañón que sube y baja, cuerpo del avión sobre sus ruedas, hélice y bombas colgadas.</summary>
+            public Transform Torre, Canon, Posado, Helice;
+            public Transform[] Bombas;
+            public float PrevTorre, CurTorre, PrevAlza, CurAlza, PrevAlto, CurAlto, PrevMorro, CurMorro, PrevLadeo, CurLadeo;
+            public float Retroceso, Cola, Giro, Vuelta, Caida, CaeA;
+            public bool Roto;
+            /// <summary>Dónde se dibujó en el fotograma anterior: si lo derriban, cae desde ahí.</summary>
+            public Vector3 Vista;
+            public Renderer[] Vestido;
+            public Material[][] Pintado;
         }
 
         private TruckFigure[] trucks;
@@ -54,6 +64,7 @@ namespace Frente.Game
         /// <summary>Ojos a la altura del asiento y algo por delante del respaldo.</summary>
         private Vector3 RiderEye(TruckFigure truck, int seat, Vector3 seatAt, float yaw)
         {
+            if (truck.Clase.Armed) return OjoAcorazado(truck, seat);
             float cadera;
             if (truck.Clase == VehicleModel.Truck) PlazaCamion(seat, out cadera);
             else PlazaLigera(truck.Clase, seat, out cadera);
@@ -78,6 +89,7 @@ namespace Frente.Game
                     t.PrevYaw = jump ? yaw : t.CurYaw;
                     t.Cur = now;
                     t.CurYaw = yaw;
+                    Recuerda(t, v, jump);
                     t.Tick = tick;
                 }
                 t.Pos = Vector3.Lerp(t.Prev, t.Cur, session.Blend);
@@ -92,6 +104,8 @@ namespace Frente.Game
                 // Un giro positivo del núcleo corresponde a una guiñada positiva en Unity.
                 Quaternion turn = MueveLigero(t, v, dt);
                 foreach (Transform w in t.Steered) w.localRotation = turn;
+                MueveAcorazado(t, v, dt);
+                t.Vista = t.Root.position;
             }
         }
 
@@ -144,7 +158,7 @@ namespace Frente.Game
         public Quaternion RiderTurn(Soldier s, out Vector3[] puntos)
         {
             TruckFigure t = trucks[s.Riding];
-            puntos = Apoyos(t, s.Seat, apoyos) ? apoyos : null;
+            puntos = !t.Clase.Armed && Apoyos(t, s.Seat, apoyos) ? apoyos : null;
             return t.Cuerpo != null ? t.Cuerpo.rotation : t.Root.rotation;
         }
 
@@ -157,7 +171,7 @@ namespace Frente.Game
             Soldier s = session.Sim.Soldiers[soldierId];
             if (s.Riding < 0 || s.Riding >= trucks.Length || s.Seat < 0) return false;
             TruckFigure t = trucks[s.Riding];
-            seat = (t.Cuerpo != null ? t.Cuerpo : t.Root).TransformPoint(SeatLocal(t, s.Seat));
+            seat = t.Clase.Armed ? PuestoAcorazado(t, s.Seat) : (t.Cuerpo != null ? t.Cuerpo : t.Root).TransformPoint(SeatLocal(t, s.Seat));
             yaw = t.Yaw;
             return true;
         }

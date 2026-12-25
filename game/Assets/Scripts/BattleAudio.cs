@@ -240,6 +240,13 @@ namespace Frente.Game
             fireLoop = Synth.Fire("Fuego", 3f, 0.05f, 1f);
             mortarShot = Synth.Noise("Disparo de mortero", 0.5f, 9f, 0.12f, 72f, 51);
             whistle = Synth.Tone("Silbido", 1.5f, 1500f, 480f, 0.3f);
+            bombBlast = Synth.Noise("Bomba", 3.6f, 1.25f, 0.11f, 26f, 61);
+            wreckBlast = Synth.Noise("Vehículo que estalla", 3f, 1.7f, 0.17f, 32f, 62);
+            cannonShot = Synth.Noise("Cañonazo", 1.5f, 4.2f, 0.3f, 48f, 63);
+            rocketShot = Synth.Noise("Cohete", 1.3f, 3.4f, 0.42f, 60f, 64);
+            gunBurst = Synth.Noise("Ametralladora de a bordo", 0.2f, 22f, 0.34f, 92f, 65);
+            clang = Synth.Tone("Bala en la chapa", 0.32f, 1150f, 620f, 0.35f);
+            treeCrack = Synth.Noise("Tronco que se parte", 0.9f, 6f, 0.6f, 85f, 66);
             shellBlast = Synth.Noise("Explosión de mortero", 2.6f, 2.0f, 0.14f, 36f, 52);
             jetVoice = LoopVoice("Lanzallamas", flameLoop);
             fireVoice = LoopVoice("Fuego", fireLoop);
@@ -585,12 +592,15 @@ namespace Frente.Game
                 // Atenuación por distancia igual que los disparos (fuente 3D en el punto de la explosión); a la
                 // vez, un trueno propio amortiguado si está cerca de quien escucha.
                 Vector3 burst = session.ToWorld(e.X, e.Y) + Vector3.up * 0.5f;
-                bool shell = e.B == 1;
-                At(shell ? shellBlast : blast, burst, 1f, Bus.Weapons, 4);
+                bool shell = e.B > 0;
+                AudioClip boom = e.B == BlastKind.Bomb ? bombBlast : e.B == BlastKind.Wreck ? wreckBlast : shell ? shellBlast : blast;
+                // El cohete y el cañón estallan más secos que el mortero.
+                At(boom, burst, 1f, Bus.Weapons, 4, e.B == BlastKind.Rocket ? 1.25f : e.B == BlastKind.Cannon ? 1.12f : 1f);
+                if (e.B == BlastKind.Mine || e.B == BlastKind.Wreck) At(iron, burst, 0.8f, Bus.Weapons, 2, 0.6f);
                 lastShotHeard = Time.time;
                 float away = me >= 0 ? Vector3.Distance(burst, session.PositionOf(me)) : 60f;
-                float near = shell ? 80f : 40f;
-                if (away < near) Own(shell ? shellBlast : blast, (shell ? 0.8f : 0.5f) * (1f - away / near));
+                float near = e.B == BlastKind.Bomb ? 170f : shell ? 80f : 40f;
+                if (away < near) Own(boom, (shell ? 0.8f : 0.5f) * (1f - away / near));
                 if (away > 60f) Echo(away / 340f, Mathf.Clamp01(away / 300f) * 0.4f);
                 return;
             }
@@ -613,6 +623,7 @@ namespace Frente.Game
                 else At(door, truck, 0.7f * scale, Bus.Vehicles, 1);
                 return;
             }
+            if (OnVehicle(e, me)) return;
             Soldier who = session.Sim.Soldiers[e.A];
             if (e.Type == GameEvent.FlameShot)
             {
@@ -813,6 +824,60 @@ namespace Frente.Game
             }
         }
 
+        private AudioClip bombBlast, wreckBlast, cannonShot, rocketShot, gunBurst, clang, treeCrack;
+
+        /// <summary>Tanques, aviones, cohetes, casas que caen y árboles que se parten. Sonidos generados aquí, sin archivos.</summary>
+        private bool OnVehicle(GameEvent e, int me)
+        {
+            Vector3 at = session.ToWorld(e.X, e.Y) + Vector3.up;
+            Vector3 where;
+            float yaw;
+            if (view == null) view = GetComponent<BattlefieldView>();
+            bool mine = me >= 0 && e.A == me;
+            switch (e.Type)
+            {
+                case GameEvent.RocketFired:
+                    if (mine) Own(rocketShot, 1f);
+                    else At(rocketShot, at, 1f, Bus.Weapons, 3);
+                    lastShotHeard = Time.time;
+                    return true;
+                case GameEvent.CannonFired:
+                    if (mine) Own(cannonShot, 1f);
+                    else At(cannonShot, at, 1f, Bus.Weapons, 4);
+                    float away = me >= 0 ? Vector3.Distance(at, session.PositionOf(me)) : 60f;
+                    if (away > 60f) Echo(away / 340f, Mathf.Clamp01(away / 300f) * 0.4f);
+                    lastShotHeard = Time.time;
+                    return true;
+                case GameEvent.VehicleGun:
+                    if (view != null && view.TruckAt(e.B, out where, out yaw)) at = where + Vector3.up * 1.5f;
+                    if (mine) Own(gunBurst, 0.75f);
+                    else At(gunBurst, at, 0.8f, Bus.Weapons, 2);
+                    lastShotHeard = Time.time;
+                    return true;
+                case GameEvent.VehicleHit:
+                    if (view != null && view.TruckAt(e.A, out where, out yaw)) at = where + Vector3.up;
+                    if (me >= 0 && session.Sim.Soldiers[me].Riding == e.A) Own(clang, 0.9f);
+                    else At(clang, at, 0.8f, Bus.Weapons, 2, 0.9f + e.Tick % 5 * 0.06f);
+                    return true;
+                case GameEvent.HouseCollapsed:
+                    At(woodCollapse, at, 1f, Bus.Weapons, 4, 0.7f);
+                    At(bombBlast, at, 0.7f, Bus.Weapons, 4, 0.55f);
+                    for (int i = 1; i < 5; i++) later.Add(new Later { Clip = woodCollapse, At = at, When = Time.time + 0.28f * i, Volume = 0.7f / i });
+                    return true;
+                case GameEvent.TreeFallen:
+                    At(treeCrack, at, 0.9f, Bus.Weapons, 3);
+                    later.Add(new Later { Clip = woodCollapse, At = at, When = Time.time + 1.7f, Volume = 0.6f });
+                    return true;
+                case GameEvent.MinePlaced:
+                    Soon(iron, e, me, 0f, 0.4f);
+                    return true;
+                case GameEvent.VehicleDestroyed:
+                case GameEvent.BombDropped:
+                    return true;
+            }
+            return false;
+        }
+
         /// <summary>
         /// Motor de cada camión con conductor: zumbido grave cuyo tono sube con la velocidad (de 0,8 a 2,1 veces),
         /// en 3D sobre el camión con la misma caída con la distancia que los demás sonidos.
@@ -860,9 +925,11 @@ namespace Frente.Game
                 a.transform.position = at + Vector3.up;
                 float speed = Mathf.Clamp01((float)(System.Math.Abs(v.Speed) / v.Model.MaxSpeed));
                 // El coche suena más fino que el camión, y la moto, petardeando.
-                float tono = v.Model == VehicleModel.Truck ? 1f : v.Model == VehicleModel.Car ? 1.3f : 1.75f;
+                float tono = v.Model.Tracked ? 0.62f : v.Model.Flies ? 1.15f : v.Model == VehicleModel.Truck ? 1f : v.Model == VehicleModel.Car ? 1.3f : 1.75f;
+                // El avión suena por el gas que lleva, no solo por lo que corre.
+                if (v.Model.Flies) speed = Mathf.Clamp01(Mathf.Max(speed, 0.25f + 0.75f * (float)v.Throttle));
                 a.pitch = Mathf.Lerp(0.8f, 2.1f, speed) * tono;
-                a.volume = Mathf.Lerp(0.3f, 0.55f, speed) * (v.Model.Small ? 0.8f : 1f) * Level(Bus.Vehicles);
+                a.volume = (v.Model.Armed ? 1.5f : 1f) * Mathf.Lerp(0.3f, 0.55f, speed) * (v.Model.Small ? 0.8f : 1f) * Level(Bus.Vehicles);
                 if (!a.isPlaying) a.Play();
             }
         }

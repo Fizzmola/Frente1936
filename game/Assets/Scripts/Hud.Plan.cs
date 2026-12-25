@@ -142,6 +142,23 @@ namespace Frente.Game
                 if (st == Breakable.Destroyed) Look.Frame(new Rect(r.x - 1f, r.y - 1f, r.width + 2f, r.height + 2f), PlanOpen, 1f);
                 else Look.Fill(r, st == Breakable.Partial || !brk.Wall ? new Color(0.55f, 0.5f, 0.42f, 0.7f) : new Color(0.35f, 0.32f, 0.28f, 0.95f));
             }
+            // Zonas exclusivas de cada bando.
+            foreach (double[] z in world.SafeZones)
+            {
+                Color c = Look.Side[(int)z[3]];
+                c.a = 0.14f;
+                float r = (float)z[2] * v.K;
+                if (v.Outside(v.X(z[0]), v.Y(z[1]), r)) continue;
+                Look.Disc(v.X(z[0]), v.Y(z[1]), r, c);
+                c.a = 0.8f;
+                Look.Ring(v.X(z[0]), v.Y(z[1]), r, c);
+            }
+            foreach (Mine m in session.Sim.Mines)
+            {
+                if (v.Side >= 0 && m.Side != v.Side || v.Outside(v.X(m.X), v.Y(m.Y), 4f)) continue;
+                Look.Disc(v.X(m.X), v.Y(m.Y), v.Large ? 4f : 3f, Look.Ink);
+                Look.Disc(v.X(m.X), v.Y(m.Y), v.Large ? 2.5f : 1.8f, Look.Bad);
+            }
             float blink = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f);
             for (int i = 0; i < world.Sectors.Length; i++)
             {
@@ -201,10 +218,11 @@ namespace Frente.Game
             // Vehículos: cuadrado, más pequeño cuanto menor es. Camiones: cuadrado grande del color del bando con borde oscuro.
             foreach (Vehicle truck in world.Vehicles)
             {
-                if (!spectator && truck.Side != v.Side) continue;
-                float size = (v.Large ? 12f : 8f) * (truck.Model == VehicleModel.Truck ? 1f : truck.Model == VehicleModel.Car ? 0.8f : 0.5f);
+                if (truck.Wrecked || !spectator && truck.Side != v.Side) continue;
+                float size = (v.Large ? 12f : 8f) * (truck.Model.Armed ? 1.25f : truck.Model == VehicleModel.Truck ? 1f : truck.Model == VehicleModel.Car ? 0.8f : 0.5f);
                 Dot(v.X(truck.X), v.Y(truck.Y), size + 2f, Look.Ink);
                 Dot(v.X(truck.X), v.Y(truck.Y), size, Look.Side[truck.Side]);
+                if (truck.Model.Armed) Look.Text(new Rect(v.X(truck.X) - 12f, v.Y(truck.Y) - 9f, 24f, 18f), truck.Model.Flies ? "A" : "T", CenterTiny(), Color.white);
             }
             if (spectator || subject == null) return;
             // Del adversario, solo lo que tu soldado ha visto u oído, y cada vez con menos certeza.
@@ -277,6 +295,11 @@ namespace Frente.Game
             if (spectator) entry(otherName, r => Look.Fill(new Rect(r.x + 2f, r.y + 2f, 6f, 6f), Look.Side[other]));
             else entry(otherName, r => Look.Frame(r, Look.Side[other], 2f));
             entry("Camión", r => { Look.Fill(r, Look.Ink); Look.Fill(new Rect(r.x + 1f, r.y + 1f, 8f, 8f), Look.Side[own]); });
+            if (session.Sim.World.SafeZones.Length > 0)
+            {
+                entry("Tanque (T) o avión (A)", r => { Look.Fill(r, Look.Ink); Look.Fill(new Rect(r.x + 1f, r.y + 1f, 8f, 8f), Look.Side[own]); });
+                entry("Zona exclusiva", r => Look.Ring(r.center.x, r.center.y, 5f, Look.Side[own]));
+            }
             entry("Sector neutral", r => Look.Fill(r, new Color(Look.Neutral.r, Look.Neutral.g, Look.Neutral.b, 0.5f)));
             entry(spectator ? "Sector de " + SideName[0] : "Sector propio", r => Look.Fill(r, new Color(Look.Side[own].r, Look.Side[own].g, Look.Side[own].b, 0.5f)));
             entry(spectator ? "Sector de " + SideName[1] : "Sector enemigo", r => Look.Fill(r, new Color(Look.Side[other].r, Look.Side[other].g, Look.Side[other].b, 0.5f)));

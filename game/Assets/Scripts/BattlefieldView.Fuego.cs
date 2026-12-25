@@ -10,8 +10,6 @@ namespace Frente.Game
     /// </summary>
     public sealed partial class BattlefieldView
     {
-        private const float GrenadeBlast = 1.2f;
-        private const float ShellBlast = 2.2f;
         /// <summary>Lo que sigue saliendo el chorro tras el último aviso del núcleo, para que no parpadee.</summary>
         private const float JetHold = 0.16f;
 
@@ -159,6 +157,7 @@ namespace Frente.Game
                 l.intensity = 2f * strength * flicker;
             }
 
+            HumoDeVehiculos(eye, dt);
             particles.Avanzar(dt);
             particles.Componer(eye, cam.transform.right, cam.transform.up, cam.transform.forward);
             smokeShown = Upload(smokeMesh, particles.Humo, smokeShown);
@@ -181,9 +180,9 @@ namespace Frente.Game
                 Vehicle v = world.Vehicles[i];
                 Vector3 at;
                 float yaw;
-                if (v.Driver < 0 || System.Math.Abs(v.Speed) < 2.0 || !TruckAt(i, out at, out yaw) || (at - eye).sqrMagnitude > 22500f) continue;
+                if (v.Driver < 0 || v.Flying || System.Math.Abs(v.Speed) < 2.0 || !TruckAt(i, out at, out yaw) || (at - eye).sqrMagnitude > 22500f) continue;
                 Vector3 ahead = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
-                float bulto = v.Model == VehicleModel.Truck ? 1f : v.Model == VehicleModel.Car ? 0.7f : v.Model.Engine ? 0.35f : 0.12f;
+                float bulto = v.Model.Tracked ? 1.5f : v.Model == VehicleModel.Truck ? 1f : v.Model == VehicleModel.Car ? 0.7f : v.Model.Engine ? 0.35f : 0.12f;
                 particles.Polvareda(at - ahead * (float)v.Model.Length * 0.33f, ahead * (float)v.Speed, (5f + 2f * (float)System.Math.Abs(v.Speed)) * bulto * Prefs.ParticleShare, 0.8f + 1.4f * bulto, dt);
             }
         }
@@ -199,38 +198,53 @@ namespace Frente.Game
             return lote.Quads;
         }
 
-        /// <summary>Explosión de granada o de proyectil de mortero, a la altura real del terreno. Solo es imagen.</summary>
-        private void Blast(Vector3 ground, bool shell)
+        /// <summary>Tamaño del dibujo de cada explosión, en el orden de BlastKind desde la granada.</summary>
+        private static readonly float[] Tamano = { 1.2f, 2.2f, 1.5f, 1.9f, 4.2f, 2.4f, 2.1f };
+
+        /// <summary>Explosión de la clase que diga el núcleo, a la altura real del terreno. Solo es imagen.</summary>
+        private void Blast(Vector3 ground, int kind)
         {
             if (root == null || particles == null) return;
-            float scale = shell ? ShellBlast : GrenadeBlast;
+            kind = Mathf.Clamp(kind, 0, Tamano.Length - 1);
+            float scale = Tamano[kind];
+            bool grande = kind != 0, aire = false;
+            if (kind == BlastKind.Wreck && trucks != null)
+                foreach (TruckFigure t in trucks)
+                    // Derribado en vuelo: estalla donde iba, no en el suelo.
+                    if (t.Posado != null && t.Vista.y > ground.y + 3f && new Vector2(t.Vista.x - ground.x, t.Vista.z - ground.z).sqrMagnitude < 100f) { ground = t.Vista; aire = true; }
             particles.Explosion(ground, scale);
-            GameObject flash = new GameObject("Destello");
-            flash.transform.SetParent(root.transform, false);
-            flash.transform.position = ground + Vector3.up * 1.2f;
-            Light light = flash.AddComponent<Light>();
-            light.type = LightType.Point;
-            light.color = new Color(1f, 0.7f, 0.35f);
-            light.range = 17f * scale;
-            light.intensity = 6f;
-            effects.Add(new Effect { Item = flash, Born = Time.time, Until = Time.time + 0.16f });
+            if (kind == BlastKind.Wreck) particles.Combustible(ground + Vector3.up, 1.7f);
+            if (kind == BlastKind.Bomb) particles.Combustible(ground + Vector3.up * 1.5f, 2.6f);
+            Destello(ground + Vector3.up * (1.2f + scale), 12f * scale, 2.6f / Mathf.Sqrt(scale), kind == BlastKind.Bomb ? 0.22f : 0.14f);
+            if (grande && !aire)
+            {
+                // Onda que levanta el polvo del suelo alrededor.
+                for (int i = 0; i < 18; i++)
+                {
+                    float a = i * 6.2832f / 18f;
+                    Vector3 d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                    particles.Nube(ground + d * scale + Vector3.up * 0.25f, d * 9f * Mathf.Sqrt(scale), 1.1f, 0.6f * scale, 1.8f * scale, new Color(0.6f, 0.53f, 0.42f), 0.35f);
+                }
+            }
             // Terrones y piedras que salen en abanico, caen y se quedan un rato.
-            int pieces = shell ? 20 : 12;
+            int pieces = kind == BlastKind.Bomb ? 34 : grande ? 20 : 12;
             for (int i = 0; i < pieces && effects.Count < 280; i++)
             {
                 float a = i * 6.2832f / pieces + Rand(0f, 0.4f);
                 float speed = Rand(3f, 8f) * Mathf.Sqrt(scale);
-                float size = Rand(0.07f, 0.17f) * (shell ? 1.3f : 1f);
-                Transform piece = Part(Shapes.Cube, root.transform, ground + Vector3.up * 0.3f, new Vector3(size, size * 0.8f, size * 1.2f), Paint(i % 3 == 0 ? new Color(0.55f, 0.52f, 0.47f) : new Color(0.38f, 0.3f, 0.22f)));
+                float size = Rand(0.07f, 0.17f) * (kind == BlastKind.Bomb ? 2.2f : grande ? 1.3f : 1f);
+                Color tierra = kind == BlastKind.Wreck ? new Color(0.09f, 0.08f, 0.07f) : i % 3 == 0 ? new Color(0.55f, 0.52f, 0.47f) : new Color(0.38f, 0.3f, 0.22f);
+                Transform piece = Part(Shapes.Cube, root.transform, ground + Vector3.up * 0.3f, new Vector3(size, size * 0.8f, size * 1.2f), Paint(tierra));
                 piece.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 effects.Add(new Effect
                 {
-                    Item = piece.gameObject, Born = Time.time, Until = Time.time + 6f, Fall = 14f, Floor = ground.y,
+                    Item = piece.gameObject, Born = Time.time, Until = Time.time + (aire ? 3f : 6f), Fall = 14f, Floor = aire ? ground.y - 500f : ground.y,
                     Drift = new Vector3(Mathf.Cos(a) * speed, Rand(5f, 10f) * Mathf.Sqrt(scale), Mathf.Sin(a) * speed),
                     Spin = new Vector3(Rand(-500f, 500f), Rand(-500f, 500f), Rand(-500f, 500f))
                 });
             }
-            // Tierra quemada: dos manchas planas que se retiran cuando hay muchas.
+            // La granada solo chamusca; lo demás cava su hoyo, que dibuja PonHoyos.
+            if (grande) return;
             Scorch(ground + Vector3.up * 0.02f, 1.5f * scale, new Color(0.3f, 0.25f, 0.2f));
             Scorch(ground + Vector3.up * 0.035f, 0.8f * scale, new Color(0.17f, 0.15f, 0.13f));
         }

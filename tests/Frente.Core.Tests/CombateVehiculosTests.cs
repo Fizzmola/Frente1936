@@ -278,6 +278,24 @@ namespace Frente.Core.Tests
         }
 
         [Fact]
+        public void ReinforcementsDeployInsideTheirIdleTank()
+        {
+            Simulation sim = Start("vehicle tanque 200 150 90 0\n");
+            Vehicle tank = sim.World.Vehicles[0];
+            Soldier[] own = sim.Soldiers.Where(s => s.Side == 0 && s.Role != Role.Leader && s.Kind != Arsenal.Engineer && s.Kind != Arsenal.Medic).ToArray();
+            Assert.False(sim.DeployInTank(sim.Soldiers.First(s => s.Side == 1 && s.Kind == own[0].Kind)));
+            Assert.False(sim.DeployInTank(sim.Soldiers.First(s => s.Side == 0 && s.Kind == Arsenal.Engineer)));
+            Assert.True(sim.DeployInTank(own[0]));
+            Assert.True(sim.DeployInTank(own[1]));
+            Assert.False(sim.DeployInTank(own[2]));
+            Assert.Equal(own[0].Id, tank.Driver);
+            Assert.Equal(own[1].Id, tank.Seats[1]);
+            double from = tank.X;
+            for (int t = 0; t < 400; t++) sim.Step();
+            Assert.True(Math.Abs(tank.X - from) > 10.0, "sigue en " + tank.X);
+        }
+
+        [Fact]
         public void EverythingNewSurvivesSaving()
         {
             string field = Field.Replace("force 0 6 50\nforce 1 6 50", "force 0 24 200\nforce 1 24 200");

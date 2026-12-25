@@ -1,0 +1,349 @@
+using System.Collections.Generic;
+using Frente.Core;
+using UnityEngine;
+
+namespace Frente.Game
+{
+    /// <summary>
+    /// Lo que las explosiones dejan en el sitio: hoyos en el suelo, casas venidas abajo y árboles partidos. El núcleo decide
+    /// qué se rompe; aquí se levanta la ruina, se tumba el árbol y se pinta el hoyo.
+    /// </summary>
+    public sealed partial class BattlefieldView
+    {
+        // ---- hoyos ---------------------------------------------------------------
+
+        private sealed class Hoyo { public Crater De; public float Radio; public GameObject Cosa; }
+
+        private readonly List<Hoyo> hoyos = new List<Hoyo>();
+        private Material hoyoMaterial;
+
+        /// <summary>Iguala los hoyos dibujados con los del núcleo: vale también al cargar una partida.</summary>
+        private void PonHoyos()
+        {
+            List<Crater> hay = session.Sim.World.Craters;
+            for (int i = hoyos.Count - 1; i >= 0; i--)
+            {
+                if (hay.Contains(hoyos[i].De) && Mathf.Abs(hoyos[i].Radio - (float)hoyos[i].De.Radius) < 0.01f) continue;
+                Destroy(hoyos[i].Cosa.GetComponent<MeshFilter>().sharedMesh);
+                Destroy(hoyos[i].Cosa);
+                hoyos.RemoveAt(i);
+            }
+            if (hoyos.Count == hay.Count) return;
+            foreach (Crater c in hay)
+            {
+                bool puesto = false;
+                foreach (Hoyo h in hoyos) puesto |= h.De == c;
+                if (!puesto) hoyos.Add(new Hoyo { De = c, Radio = (float)c.Radius, Cosa = MallaHoyo(session.Sim.World, c) });
+            }
+        }
+
+        /// <summary>
+        /// Disco pegado al terreno con el borde levantado. El hueco lo calcula el sombreador punto a punto, así que parece hondo
+        /// desde cualquier lado sin tocar la malla del suelo.
+        /// </summary>
+        private GameObject MallaHoyo(World world, Crater c)
+        {
+            if (hoyoMaterial == null)
+            {
+                Shader s = Resources.Load<Shader>("Grafica/Hoyo");
+                hoyoMaterial = s != null ? new Material(s) : Paint(new Color(0.12f, 0.1f, 0.08f));
+            }
+            const int vueltas = 40;
+            float[] aros = { 0f, 0.35f, 0.7f, 0.92f, 1.05f, 1.22f, 1.5f, 2.1f };
+            float[] borde = { 0.10f, 0.10f, 0.10f, 0.13f, 0.17f, 0.11f, 0.03f, 0.0f };
+            float r = (float)c.Radius, semilla = (float)(c.X * 1.7 + c.Y * 2.3);
+            float sx = (float)(Cota(world, c.X + r, c.Y) - Cota(world, c.X - r, c.Y)) / (2f * r), sy = (float)(Cota(world, c.X, c.Y + r) - Cota(world, c.X, c.Y - r)) / (2f * r);
+            Vector3 en = session.ToWorld(c.X, c.Y);
+            Quaternion giro = Quaternion.FromToRotation(Vector3.up, new Vector3(-sx, 1f, sy).normalized), atras = Quaternion.Inverse(giro);
+            List<Vector3> v = new List<Vector3>();
+            List<Vector2> uv = new List<Vector2>();
+            List<int> t = new List<int>();
+            for (int i = 0; i < aros.Length; i++)
+                for (int j = 0; j < vueltas; j++)
+                {
+                    float a = j * Mathf.PI * 2f / vueltas, bulto = 0.8f + 0.5f * Mathf.PerlinNoise(semilla + Mathf.Cos(a) * 1.8f, semilla + Mathf.Sin(a) * 1.8f + i * 0.2f);
+                    float x = Mathf.Cos(a) * aros[i], z = Mathf.Sin(a) * aros[i];
+                    double px = c.X + x * r, py = c.Y - z * r;
+                    float g = Cota(world, px, py) + 0.035f + borde[i] * r * (i < 3 ? 1f : bulto);
+                    v.Add(atras * (new Vector3((float)px, g, (float)(world.Height - py)) - en));
+                    uv.Add(new Vector2(x, z));
+                }
+            for (int i = 0; i + 1 < aros.Length; i++)
+                for (int j = 0; j < vueltas; j++)
+                {
+                    int a = i * vueltas + j, b = i * vueltas + (j + 1) % vueltas;
+                    t.Add(a); t.Add(b + vueltas); t.Add(a + vueltas);
+                    t.Add(a); t.Add(b); t.Add(b + vueltas);
+                }
+            Mesh m = new Mesh { name = "Hoyo" };
+            m.SetVertices(v);
+            m.SetUVs(0, uv);
+            m.SetTriangles(t, 0);
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            GameObject go = new GameObject("Hoyo");
+            go.transform.SetParent(root.transform, false);
+            go.transform.position = en;
+            go.transform.rotation = giro;
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            MeshRenderer d = go.AddComponent<MeshRenderer>();
+            d.sharedMaterial = hoyoMaterial;
+            d.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            // La hierba de ahí vuelve a sembrarse, ya sin las matas del hueco.
+            if (pradera != null)
+                for (int i = -1; i <= 1; i++)
+                    for (int j = -1; j <= 1; j++)
+                    {
+                        long key = (Mathf.FloorToInt((en.x + i * r * 1.3f) / PraderaCelda) + 4000L) * 10000L + Mathf.FloorToInt((en.z + j * r * 1.3f) / PraderaCelda) + 4000L;
+                        if (pradera.Remove(key)) praderaOrden.Remove(key);
+                    }
+            return go;
+        }
+
+        // ---- casas ---------------------------------------------------------------
+
+        private readonly List<int> porCaer = new List<int>();
+        private bool arenDeZonas;
+
+        /// <summary>La casa entera o, si el núcleo la da por caída, lo que queda de ella.</summary>
+        private void Casa(World world, int i)
+        {
+            System.Random dice = new System.Random(1936 + 7919 * i);
+            if (i < world.PlantaRuined.Length && world.PlantaRuined[i]) Ruina(world, world.Plantas[i], dice);
+            else PuebloEdificio(world, world.Plantas[i], dice);
+        }
+
+        /// <summary>Arranque de los muros con las esquinas algo más altas, vigas partidas y un montón de cascotes dentro.</summary>
+        private void Ruina(World world, Planta p, System.Random dice)
+        {
+            bool antes = obra.Sencilla;
+            obra.Sencilla = false;
+            bool aren = arenTono > 0f;
+            Color cal = Shade(aren ? TonoCasa(p, Color.white) : new Color(1f, 0.96f, 0.88f), 0.72f), piedra = Shade(new Color(1f, 0.93f, 0.82f), 0.8f);
+            const float grueso = 0.5f;
+            for (int i = 0; i < p.Sides; i++)
+            {
+                double[] s = p.Side(i);
+                Vector2 a = new Vector2((float)s[0], (float)s[1]), dir = new Vector2((float)s[2], (float)s[3]);
+                float largo = (float)s[4];
+                if (largo < 0.3f) continue;
+                Vector3 u = new Vector3(dir.x, 0f, -dir.y), v = new Vector3(-dir.y, 0f, -dir.x);
+                int trozos = Mathf.Max(1, Mathf.RoundToInt(largo / 0.75f));
+                float previo = Next(dice, 0.8f, 1.3f);
+                for (int k = 0; k < trozos; k++)
+                {
+                    float d = (k + 0.5f) / trozos * largo, esquina = Mathf.Min(d, largo - d);
+                    if (i == p.DoorEdge && p.Hollow && Mathf.Abs(d - (float)p.DoorOffset) < (float)Planta.DoorWidth / 2f + 0.2f) continue;
+                    previo = Mathf.Clamp(previo + Next(dice, -0.35f, 0.35f), 0.55f, 1.35f);
+                    float alto = previo + Mathf.Max(0f, 1.6f - esquina) * Next(dice, 0.2f, 1.1f);
+                    // Dentro de la línea del muro: el grueso queda hacia el interior.
+                    Vector2 m = a + dir * d;
+                    float g = Cota(world, m.x, m.y), run = largo / trozos + 0.02f;
+                    Vector3 en = obra.P(m.x, m.y, 0f);
+                    Vector3 dentro = p.Contains(m.x + dir.y * -0.2f, m.y + dir.x * 0.2f) ? v : -v;
+                    obra.Box(4, en + dentro * grueso * 0.5f, u, v, run, grueso, g - 1.2f, g + alto * 0.82f, Shade(cal, Next(dice, 0.85f, 1.05f)));
+                    obra.Box(1, en + dentro * grueso * 0.5f, u, v, run * Next(dice, 0.6f, 0.95f), grueso * 0.85f, g + alto * 0.82f, g + alto, Shade(piedra, Next(dice, 0.85f, 1.05f)));
+                    if (siluetas != null && sencillo) siluetas.Box(0, en + dentro * grueso * 0.5f, u, v, run, grueso * 0.8f, g - 0.5f, g + alto * 0.9f, Color.white);
+                }
+            }
+            // Montón de cascotes: una alfombra irregular y, encima, piedras, tejas y vigas sueltas.
+            const float celda = 1.1f;
+            float cx = (float)(p.X0 + p.X1) / 2f, cy = (float)(p.Y0 + p.Y1) / 2f, semi = Mathf.Max(1f, (float)System.Math.Min(p.X1 - p.X0, p.Y1 - p.Y0) / 2f), sem = Next(dice, 0f, 90f);
+            System.Func<float, float, float> monton = (x, y) =>
+            {
+                float centro = 1f - Mathf.Clamp01(new Vector2(x - cx, y - cy).magnitude / (semi * 1.5f));
+                return Cota(world, x, y) + 0.05f + (0.15f + centro * 0.85f) * (0.35f + 1.2f * Mathf.PerlinNoise(x * 0.55f + sem, y * 0.55f + sem));
+            };
+            for (float x = (float)p.X0; x < p.X1; x += celda)
+                for (float y = (float)p.Y0; y < p.Y1; y += celda)
+                {
+                    float x1 = x + celda, y1 = y + celda;
+                    if (!p.Contains(x, y) || !p.Contains(x1, y) || !p.Contains(x, y1) || !p.Contains(x1, y1)) continue;
+                    obra.Quad(1, obra.P(x, y, monton(x, y)), obra.P(x1, y, monton(x1, y)), obra.P(x1, y1, monton(x1, y1)), obra.P(x, y1, monton(x, y1)), Vector3.up, Shade(piedra, 0.72f + 0.3f * Mathf.PerlinNoise(x, y)));
+                }
+            int sueltas = Mathf.Min(120, (int)((p.X1 - p.X0) * (p.Y1 - p.Y0) * 0.7));
+            for (int k = 0; k < sueltas; k++)
+            {
+                float x = Next(dice, (float)p.X0 - 0.9f, (float)p.X1 + 0.9f), y = Next(dice, (float)p.Y0 - 0.9f, (float)p.Y1 + 0.9f);
+                bool dentro = p.Contains(x, y);
+                if (!dentro && dice.Next(3) != 0) continue;
+                float g = dentro ? monton(x, y) : Cota(world, x, y), giro = Next(dice, 0f, 3.1f), t = Next(dice, 0.14f, 0.46f);
+                Vector3 u = new Vector3(Mathf.Cos(giro), Next(dice, -0.35f, 0.35f), Mathf.Sin(giro)), w = new Vector3(-Mathf.Sin(giro), 0f, Mathf.Cos(giro));
+                if (dentro && k % 9 == 0) obra.Box(Tabla, obra.P(x, y, 0f), new Vector3(u.x, u.y * 1.6f, u.z), w, Next(dice, 1.4f, 3.2f), 0.17f, g + 0.1f, g + 0.28f, Shade(new Color(0.62f, 0.5f, 0.4f), Next(dice, 0.5f, 0.9f)));
+                else if (k % 4 == 0) obra.Box(3, obra.P(x, y, 0f), u, w, 0.42f, 0.2f, g - 0.02f, g + 0.06f, new Color(0.95f, 0.55f, 0.4f) * Next(dice, 0.7f, 1f));
+                else obra.Box(3, obra.P(x, y, 0f), u, w, t * 1.4f, t, g - 0.15f, g + t * 0.6f, Shade(piedra, Next(dice, 0.75f, 1.05f)));
+            }
+            obra.Sencilla = antes;
+        }
+
+        /// <summary>Polvareda y cascotes, y la zona pendiente de rehacerse con la ruina.</summary>
+        private void Derrumbe(int casa)
+        {
+            World world = session.Sim.World;
+            if (casa < 0 || casa >= world.Plantas.Length) return;
+            porCaer.Add(casa);
+            Planta p = world.Plantas[casa];
+            float ancho = (float)(p.X1 - p.X0), hondo = (float)(p.Y1 - p.Y0);
+            Vector3 centro = session.ToWorld((p.X0 + p.X1) / 2.0, (p.Y0 + p.Y1) / 2.0);
+            if (particles != null) particles.Derrumbe(centro, ancho * 0.5f, hondo * 0.5f, (float)p.Eaves);
+            Color tono = Shade(new Color(0.72f, 0.66f, 0.56f), 1f);
+            for (int i = 0; i < 26 && effects.Count < 300; i++)
+            {
+                float size = Rand(0.15f, 0.5f), a = Rand(0f, 6.28f);
+                Vector3 en = centro + new Vector3(Rand(-0.5f, 0.5f) * ancho, Rand(1f, (float)p.Eaves), Rand(-0.5f, 0.5f) * hondo);
+                Transform t = Part(Shapes.Cube, root.transform, en, new Vector3(size, size * 0.7f, size * 1.3f), Paint(i % 4 == 0 ? new Color(0.62f, 0.36f, 0.26f) : tono));
+                effects.Add(new Effect
+                {
+                    Item = t.gameObject, Born = Time.time, Until = Time.time + 7f, Fall = 12f, Floor = centro.y,
+                    Drift = new Vector3(Mathf.Cos(a) * Rand(0.5f, 5f), Rand(-1f, 4f), Mathf.Sin(a) * Rand(0.5f, 5f)),
+                    Spin = new Vector3(Rand(-200f, 200f), Rand(-200f, 200f), Rand(-200f, 200f))
+                });
+            }
+        }
+
+        /// <summary>Con el taller parado (usa la misma obra), rehace la versión sencilla de la zona; el detalle vuelve a pedirse solo.</summary>
+        private void RehazCaidas()
+        {
+            if (porCaer.Count == 0 || taller != null || enTaller != null) return;
+            int casa = porCaer[0];
+            porCaer.RemoveAt(0);
+            World world = session.Sim.World;
+            foreach (Zona z in zonas)
+            {
+                if (!z.Casas.Contains(casa)) continue;
+                foreach (int i in z.Casas) porCaer.Remove(i);
+                SueltaZona(z);
+                foreach (List<Pieza> l in new[] { z.Lejos, z.Siluetas })
+                {
+                    foreach (Pieza p in l)
+                    {
+                        piezas.Remove(p);
+                        Destroy(p.Dibujo.GetComponent<MeshFilter>().sharedMesh);
+                        Destroy(p.Dibujo.gameObject);
+                    }
+                    l.Clear();
+                }
+                Obra general = obra;
+                LevantaLejos(z, world, arenDeZonas);
+                siluetas = null;
+                obra = general;
+                break;
+            }
+            // Una casa caída ya no tapa lo de detrás.
+            horizonte.QuitaMuros();
+            PonMuros(world);
+            mirarZonas = 0f;
+        }
+
+        // ---- árboles ---------------------------------------------------------------
+
+        private struct Arbol { public Parcela En; public int Cual; }
+
+        private sealed class Caida
+        {
+            public Transform Eje;
+            public Vector3 Alrededor;
+            public float Angulo, Rapidez, Hasta;
+            public bool Quieto;
+        }
+
+        /// <summary>En el orden de los árboles del escenario.</summary>
+        private readonly List<Arbol> arbolDe = new List<Arbol>();
+        private readonly List<Caida> caidos = new List<Caida>();
+        private Parcela ultimaParcela;
+
+        /// <summary>Quita el árbol del bosque y pone en su sitio un tocón y el árbol suelto, que cae hacia ese rumbo.</summary>
+        private void TalaArbol(int i, float rumbo, bool ya)
+        {
+            if (i < 0 || i >= arbolDe.Count) return;
+            Arbol a = arbolDe[i];
+            Matrix4x4 m = a.En.Sitio[a.Cual];
+            Vector3 pie = a.En.Pie[a.Cual];
+            int tipo = a.En.Tipo[a.Cual];
+            Matrix4x4 nada = Matrix4x4.TRS(pie, Quaternion.identity, Vector3.zero);
+            if (m.lossyScale.y < 0.01f) return;
+            Quaternion giro = m.rotation;
+            Vector3 talla = m.lossyScale;
+            a.En.Sitio[a.Cual] = nada;
+            if (bloques != null)
+                foreach (Bloque b in bloques)
+                {
+                    if (!b.Celdas.Contains(a.En)) continue;
+                    for (int k = 0; k < b.Pie[tipo].Length; k++) if (b.Pie[tipo][k] == pie) b.Sitio[tipo][k] = nada;
+                }
+            QuitaCopa(pie);
+            World world = session.Sim.World;
+            float tronco = (float)World.Trunk(world.Trees[i][2]);
+            Transform tocon = PiezaLigera("Tocón", root.transform, Vector3.zero, 0, k =>
+            {
+                k.De = Cuero;
+                k.Tubo(P(0f, -0.4f, 0f), P(0f, 0.34f, 0f), 1.25f, 1f, 12);
+                k.De = Madera;
+                k.Tubo(P(0f, 0.34f, 0f), P(0.05f, 0.42f, 0f), 1f, 0.55f, 12, true);
+            });
+            tocon.position = pie;
+            tocon.localScale = new Vector3(tronco, 1f, tronco);
+            Transform eje = Pivot("Árbol caído", root.transform, pie + Vector3.up * 0.4f);
+            foreach (Mesh malla in new[] { hojasMallas[tipo, 0], troncoMallas[tipo, 0] })
+            {
+                if (malla == null) continue;
+                Transform t = Part(malla, eje, Vector3.up * -0.4f, talla, malla == hojasMallas[tipo, 0] ? hojasInstancia : troncoInstancia);
+                t.localRotation = giro;
+            }
+            Vector3 hacia = new Vector3(Mathf.Cos(rumbo), 0f, -Mathf.Sin(rumbo));
+            float cuesta = (session.ToWorld(pie.x + hacia.x * 4.0, world.Height - (pie.z + hacia.z * 4f)).y - pie.y) / 4f;
+            Caida c = new Caida { Eje = eje, Alrededor = Vector3.Cross(Vector3.up, hacia), Hasta = Mathf.Clamp(82f - Mathf.Atan(cuesta) * Mathf.Rad2Deg, 45f, 118f), Rapidez = 14f };
+            if (ya) { c.Angulo = c.Hasta; c.Quieto = true; eje.rotation = Quaternion.AngleAxis(c.Angulo, c.Alrededor); }
+            caidos.Add(c);
+            if (caidos.Count > 60)
+            {
+                Destroy(caidos[0].Eje.gameObject);
+                caidos.RemoveAt(0);
+            }
+            if (!ya && particles != null) particles.Impacto(pie + Vector3.up * 0.5f, -hacia, true);
+        }
+
+        private void CaenArboles(float dt)
+        {
+            foreach (Caida c in caidos)
+            {
+                if (c.Quieto || c.Eje == null) continue;
+                // Péndulo invertido: empieza despacio y golpea deprisa; al dar en el suelo rebota un poco.
+                c.Rapidez += 95f * Mathf.Sin(Mathf.Max(6f, c.Angulo) * Mathf.Deg2Rad) * dt;
+                c.Angulo += c.Rapidez * dt;
+                if (c.Angulo >= c.Hasta)
+                {
+                    c.Angulo = c.Hasta;
+                    bool fuerte = c.Rapidez > 40f;
+                    c.Rapidez *= -0.16f;
+                    if (!fuerte) c.Quieto = true;
+                    else if (particles != null)
+                    {
+                        Vector3 hacia = Vector3.Cross(c.Alrededor, Vector3.up);
+                        for (int i = 1; i < 6; i++) particles.Polvareda(c.Eje.position + hacia * i, hacia, 60f, 1.8f, 0.05f);
+                    }
+                }
+                c.Eje.rotation = Quaternion.AngleAxis(c.Angulo, c.Alrededor);
+            }
+        }
+
+        private void QuitaCopa(Vector3 pie)
+        {
+            for (int i = -1; i <= 1; i++)
+                for (int j = -1; j <= 1; j++)
+                {
+                    List<Copa> l;
+                    if (copas.TryGetValue(CopaClave(pie.x + i * CopaCelda, pie.z + j * CopaCelda), out l))
+                        l.RemoveAll(c => Mathf.Abs(c.Centro.x - pie.x) < 0.05f && Mathf.Abs(c.Centro.z - pie.z) < 0.05f);
+                }
+        }
+
+        /// <summary>Lo que ya estaba roto al empezar o al cargar la partida.</summary>
+        private void PonLoRoto(World world)
+        {
+            CercaZonas(world);
+            foreach (KeyValuePair<int, double> f in world.Fallen) TalaArbol(f.Key, (float)f.Value, true);
+            PonHoyos();
+        }
+    }
+}

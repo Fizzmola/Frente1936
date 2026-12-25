@@ -128,6 +128,70 @@ namespace Frente.Game
             }
         }
 
+        /// <summary>Llama corta de la cola de un cohete.</summary>
+        public void Cola(Vector3 at, Vector3 back)
+        {
+            for (int i = 0; i < 3; i++) Flame(at + back * R(0f, 0.3f), back * R(2f, 8f), R(0.05f, 0.11f), 0.34f, 0.1f, 0f, 1f, 1f);
+        }
+
+        /// <summary>Rebufo de un lanzacohetes: cono de humo claro y polvo hacia atrás.</summary>
+        public void Rebufo(Vector3 at, Vector3 back)
+        {
+            for (int i = 0; i < 4; i++) Flame(at, back * R(5f, 12f) + Ball(), R(0.07f, 0.14f), 0.35f, 1.1f, 0f, 2f, 0.9f);
+            for (int i = 0; i < 26; i++) Smoke(at + back * R(0f, 1f), back * R(3f, 16f) + Ball() * R(0.5f, 2.2f), R(1f, 2.6f), 0.4f, R(1.4f, 2.8f), 0.3f, 2.6f, 0.45f, i % 3 == 0 ? Dust : Pale);
+        }
+
+        /// <summary>Bala o metralla contra la chapa.</summary>
+        public void Chispas(Vector3 at)
+        {
+            for (int i = 0; i < 9; i++)
+            {
+                Vector3 d = Ball();
+                d.y = Mathf.Abs(d.y) + 0.1f;
+                Add(new P { At = at, Speed = d * R(4f, 12f), Life = R(0.12f, 0.4f), Size0 = 0.05f, Size1 = 0.02f, Rise = -14f, Drag = 0.6f, Alpha = 1f, Stretch = 0.035f, Cell = Chispa, Tone = 1f, Color = Color.white });
+            }
+        }
+
+        /// <summary>Columna de humo de un vehículo tocado o ardiendo: sube y se la lleva el viento.</summary>
+        public void Humareda(Vector3 at, float perSecond, float negro, float size, float dt)
+        {
+            for (int i = Rate(perSecond, dt); i > 0 && count < Tope * 3 / 4; i--)
+                Smoke(at + new Vector3(R(-0.6f, 0.6f), 0f, R(-0.6f, 0.6f)) * size, new Vector3(R(0.5f, 1.4f), R(2.2f, 3.8f), R(-0.3f, 0.5f)), R(4f, 8f), 0.7f * size, R(3f, 5f) * size, 0.15f, 0.12f, 0.3f + 0.35f * negro, Color.Lerp(Pale, Soot, 0.35f + 0.65f * negro));
+        }
+
+        /// <summary>Casa que se viene abajo: polvo que rueda hacia fuera por los cuatro lados y nube que tarda en irse.</summary>
+        public void Derrumbe(Vector3 at, float half, float deep, float tall)
+        {
+            for (int i = 0; i < 90; i++)
+            {
+                Vector3 en = at + new Vector3(R(-half, half), R(0.2f, tall), R(-deep, deep)), fuera = new Vector3(en.x - at.x, 0f, en.z - at.z).normalized;
+                Smoke(en, fuera * R(1f, 6f) + Vector3.up * R(-1f, 1.6f), R(2.5f, 6f), R(1f, 2f), R(3.5f, 6.5f), 0.12f, 1.1f, 0.6f, Color.Lerp(Dust, Pale, R(0f, 1f)));
+            }
+            for (int i = 0; i < 40; i++)
+            {
+                float a = i / 40f * 6.2832f;
+                Vector3 d = new Vector3(Mathf.Cos(a), 0.05f, Mathf.Sin(a));
+                Smoke(at + new Vector3(d.x * half, 0.5f, d.z * deep), d * R(5f, 11f), R(2.5f, 5f), 1.2f, R(3f, 5f), 0.2f, 1.7f, 0.6f, Dust);
+            }
+        }
+
+        /// <summary>Bola de fuego de combustible: sube, se enrolla y deja humo negro.</summary>
+        public void Combustible(Vector3 at, float scale)
+        {
+            for (int i = 0; i < 34; i++)
+            {
+                Vector3 d = Ball();
+                d.y = Mathf.Abs(d.y) + 0.3f;
+                Flame(at + d * 0.6f * scale, d * R(2f, 6f) * scale, R(0.5f, 1.3f), 1f * scale, R(2.2f, 3.6f) * scale, 5f, 2.6f, 0.95f);
+            }
+            for (int i = 0; i < 30; i++)
+            {
+                Vector3 d = Ball() * scale;
+                d.y = Mathf.Abs(d.y) + scale;
+                Smoke(at + d, new Vector3(R(0.3f, 1.6f), R(3f, 7f), R(-0.6f, 0.7f)), R(4f, 9f), 1.3f * scale, R(3.4f, 5.6f) * scale, 0.2f, 0.5f, 0.6f, Soot);
+            }
+        }
+
         /// <summary>Chorro del lanzallamas de la boca al final de su alcance: fino y claro al salir, ancho y rojo al llegar.</summary>
         public void Chorro(Vector3 from, Vector3 to, float dt)
         {

@@ -519,7 +519,7 @@ namespace Frente.Game
         {
             GaleriaCatalogo.Arma arma = MallaEnMano(s);
             if (arma == null) return null;
-            GameObject g = GaleriaMuneco.Colgar(Resources.Load<GameObject>("Galeria/Armas/" + arma.Clave), padre);
+            GameObject g = MallaDe(arma, padre);
             if (g == null) return null;
             // En los ejes del modelo el cañón va hacia -y y el dorso hacia +z: de costado, los dos quedan a ras de suelo.
             Vector3 canon = Quaternion.Euler(0f, rumbo, 0f) * Vector3.forward;

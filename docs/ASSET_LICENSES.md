@@ -327,3 +327,8 @@ Proceden de las dos fuentes CC0 ya registradas arriba: `free-firearm-sound-libra
 
 - **Autoría:** originales del proyecto, por código (`game/Assets/Scripts/BattlefieldView.Aerodromo.cs`). Sin modelos, texturas ni marcas de terceros.
 - **Certeza histórica:** genéricos de los años treinta, no reproducen un modelo concreto. La pista es inventada.
+
+## Vehículos de combate, lanzacohetes, minas y destrozos (25-12-2026)
+
+- **Autoría:** originales del proyecto. Lanzacohetes, mina, cohete, paracaídas, ruinas, hoyos y tocones, por código (`Gunsmith`, `HeldWeapon.Equipo`, `BattlefieldView.Acorazados.cs`, `BattlefieldView.Destrozos.cs`); `Resources/Grafica/Hoyo.shader`; iconos `Resources/UI/Armas/lanzacohetes.png` y `Resources/UI/ArmasColor/lanzacohetes.png`, dibujados con un programa propio. Sin material de terceros.
+- **Certeza histórica:** el lanzacohetes es un **anacronismo aceptado por jugabilidad**: no hubo armas así en la guerra de 1936 a 1939 (el bazuca es de 1942). Las minas antitanque de serie, los paracaidistas de emergencia y el reparto de tanques y aviones por bando son también licencias de juego. Las franjas de color de tanques y aviones solo sirven para distinguir los bandos.

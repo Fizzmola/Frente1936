@@ -1,0 +1,293 @@
+using System;
+using System.Collections;
+using System.IO;
+using Frente.Core;
+using UnityEngine;
+
+namespace Frente.Game
+{
+    /// <summary>
+    /// -combate CARPETA: juega sola una secuencia en Arén grande y guarda capturas del tanque, el avión, las bombas, las casas que
+    /// caen, los árboles, el paracaídas, el lanzacohetes y las minas. Solo para revisar; sin el argumento no hace nada.
+    /// </summary>
+    public sealed class RevisionCombate : MonoBehaviour
+    {
+        private GameSession session;
+        private CameraRig rig;
+        private string dir;
+        private Camera fuera;
+        private Action<Soldier, Intent> maneja;
+
+        public void Setup(GameSession owner)
+        {
+            session = owner;
+            rig = owner.Rig;
+            string[] args = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(args, "-combate");
+            if (i < 0 || i + 1 >= args.Length) { enabled = false; return; }
+            dir = args[i + 1];
+            Directory.CreateDirectory(dir);
+            StartCoroutine(Secuencia());
+        }
+
+        private void Foto(string name)
+        {
+            ScreenCapture.CaptureScreenshot(Path.Combine(dir, name + ".png"));
+            Debug.Log("[COMBATE] " + name);
+        }
+
+        private static WaitForSecondsRealtime Pausa(float s) { return new WaitForSecondsRealtime(s); }
+
+        private void Mira(Vector3 desde, Vector3 a)
+        {
+            if (fuera == null)
+            {
+                fuera = new GameObject("Cámara de revisión").AddComponent<Camera>();
+                fuera.depth = 60f;
+                Acabado.Poner(fuera);
+                fuera.farClipPlane = 2000f;
+            }
+            fuera.enabled = true;
+            fuera.transform.position = desde;
+            fuera.transform.LookAt(a);
+        }
+
+        private int Busca(VehicleModel m)
+        {
+            foreach (Vehicle v in session.Sim.World.Vehicles) if (v.Side == 0 && v.Model == m) return v.Id;
+            return -1;
+        }
+
+        private void Suelta(double x, double y, int kind, double alto)
+        {
+            session.Sim.Projectiles.Add(new Projectile { Kind = kind, Owner = session.Seat.SoldierId, Side = 0, Born = session.Sim.Tick, X = x, Y = y, Z = session.Sim.World.Ground(x, y) + alto, VZ = -10.0 });
+        }
+
+        private IEnumerator Secuencia()
+        {
+            yield return Pausa(5f);
+            string file = Path.Combine(Application.streamingAssetsPath, "Scenarios", "aren_grande.scenario");
+            ScenarioResult read = Scenario.Read(File.ReadAllText(file), name => File.ReadAllText(Path.Combine(Path.GetDirectoryName(file), name)));
+            session.StartBattle(read.Scenario, 0);
+            yield return Pausa(4f);
+            Simulation sim = session.Sim;
+            World world = sim.World;
+            PlayerInput input = session.GetComponent<PlayerInput>();
+            session.WantedKind = Arsenal.Engineer;
+            session.WantedVehicle = Busca(VehicleModel.Tank);
+            yield return Pausa(1f);
+            Foto("01_despliegue");
+            yield return Pausa(0.5f);
+            PlayerInput.Prueba = (s, i) => { if (maneja != null) maneja(s, i); };
+            session.Deploy(-1);
+            yield return Pausa(2.5f);
+            Soldier me = sim.Soldiers[session.Seat.SoldierId];
+            Debug.Log("[COMBATE] montado en " + me.Riding + " clase " + me.Kind);
+            if (me.Riding < 0) Debug.Log("[COMBATE] motivo: " + sim.VehicleFor(0, Busca(VehicleModel.Tank)) + " / " + sim.TakeVehicle(GameSession.PlayerId, me.Id, Busca(VehicleModel.Tank)));
+            Vehicle tank = world.Vehicles[Busca(VehicleModel.Tank)];
+            rig.Mode = ViewMode.ThirdPerson;
+            yield return Pausa(2f);
+            Foto("02_tanque_fuera");
+            maneja = (s, i) => { i.Drive = 1.0; i.Turn = 0.25; };
+            yield return Pausa(3f);
+            Foto("03_tanque_marcha");
+            maneja = null;
+            rig.Yaw += 50f;
+            yield return Pausa(3f);
+            Vector3 en = session.ToWorld(tank.X, tank.Y);
+            maneja = (s, i) => i.Fire = true;
+            yield return Pausa(0.12f);
+            Foto("04_tanque_dispara");
+            yield return Pausa(0.5f);
+            Foto("05_tanque_impacto");
+            maneja = null;
+            rig.Mode = ViewMode.FirstPerson;
+            yield return Pausa(1f);
+            Foto("06_tanque_dentro");
+            yield return Pausa(0.4f);
+            Vector3 f = new Vector3((float)tank.ForwardX, 0f, -(float)tank.ForwardY), lado = new Vector3(f.z, 0f, -f.x);
+            en = session.ToWorld(tank.X, tank.Y);
+            Mira(en + f * 5f + lado * 4f + Vector3.up * 2f, en + Vector3.up);
+            yield return Pausa(1f);
+            Foto("07_tanque_cerca");
+            yield return Pausa(0.4f);
+
+            Vehicle plane = world.Vehicles[Busca(VehicleModel.Plane)];
+            Vector3 pf = new Vector3((float)plane.ForwardX, 0f, -(float)plane.ForwardY);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-corta") >= 0) goto Avion;
+
+
+            // Una casa de Sobrecastell: tres bombas, y lo que queda.
+            int casa = -1;
+            double mejor = 1e9;
+            for (int i = 0; i < world.Plantas.Length; i++)
+            {
+                Planta p = world.Plantas[i];
+                double d = Math.Abs((p.X0 + p.X1) / 2 - 3362) + Math.Abs((p.Y0 + p.Y1) / 2 - 690);
+                if (d < mejor && p.X1 - p.X0 < 16 && p.X1 - p.X0 > 7) { mejor = d; casa = i; }
+            }
+            Planta q = world.Plantas[casa];
+            double cx = (q.X0 + q.X1) / 2, cy = (q.Y0 + q.Y1) / 2;
+            Vector3 c = session.ToWorld(cx, cy), ojo = c + new Vector3(17f, 13f, -19f);
+            Mira(ojo, c + Vector3.up * 2f);
+            yield return Pausa(6f);
+            Foto("10_casa_antes");
+            yield return Pausa(0.5f);
+            for (int i = 0; i < 4 && !world.PlantaRuined[casa]; i++)
+            {
+                Suelta(cx + i * 0.5, cy, BlastKind.Bomb, 30.0);
+                yield return Pausa(1.9f);
+                if (i == 0) Foto("11_casa_bomba");
+                yield return Pausa(1f);
+            }
+            Debug.Log("[COMBATE] casa " + casa + " caída: " + world.PlantaRuined[casa] + " salud " + world.PlantaHealth(casa));
+            Foto("12_casa_cae");
+            yield return Pausa(3f);
+            Foto("13_casa_polvo");
+            yield return Pausa(6f);
+            Foto("14_casa_ruina");
+            Mira(c + new Vector3(9f, 2.2f, -10f), c + Vector3.up * 0.5f);
+            yield return Pausa(3f);
+            Foto("15_ruina_a_pie");
+            yield return Pausa(0.4f);
+
+            // Bosque: donde haya más árboles juntos cerca de la pista.
+            double tx = 0, ty = 0;
+            int most = 0;
+            for (int i = 0; i < world.Trees.Length; i += 3)
+            {
+                double[] t = world.Trees[i];
+                if (Math.Abs(t[0] - tank.X) > 500 || Math.Abs(t[1] - tank.Y) > 500) continue;
+                int n = 0;
+                foreach (double[] o in world.Trees) if (Math.Abs(o[0] - t[0]) < 9 && Math.Abs(o[1] - t[1]) < 9) n++;
+                if (n > most) { most = n; tx = t[0]; ty = t[1]; }
+            }
+            Vector3 b = session.ToWorld(tx, ty);
+            Mira(b + new Vector3(20f, 9f, -20f), b + Vector3.up * 2f);
+            yield return Pausa(5f);
+            Foto("20_arboles_antes");
+            yield return Pausa(0.4f);
+            Suelta(tx + 1.5, ty + 1.5, BlastKind.Bomb, 20.0);
+            yield return Pausa(1.45f);
+            Foto("21_bomba");
+            yield return Pausa(0.5f);
+            Foto("22_bomba_medio");
+            yield return Pausa(1.1f);
+            Foto("23_arboles_cayendo");
+            yield return Pausa(5f);
+            Debug.Log("[COMBATE] árboles caídos " + world.Fallen.Count + " hoyos " + world.Craters.Count);
+            Foto("24_arboles_caidos");
+            Mira(b + new Vector3(8f, 3f, -8f), session.ToWorld(tx + 1.5, ty + 1.5));
+            yield return Pausa(2f);
+            Foto("25_hoyo");
+            yield return Pausa(0.4f);
+
+            // Los cuatro tamaños de explosión, en la pista.
+            int[] kinds = { BlastKind.Rocket, BlastKind.Cannon, BlastKind.Mortar, BlastKind.Mine };
+            Vector3 pp = session.ToWorld(plane.X, plane.Y), lp = new Vector3(pf.z, 0f, -pf.x);
+            Mira(pp + pf * 9f + lp * 7f + Vector3.up * 3f, pp + Vector3.up);
+            yield return Pausa(3f);
+            Foto("30_avion_cerca");
+            yield return Pausa(0.4f);
+            Vector3 campo = pp + pf * 70f;
+            Mira(campo - pf * 22f + Vector3.up * 5f, campo);
+            yield return Pausa(2f);
+            for (int i = 0; i < 4; i++) Suelta(campo.x + lp.x * (i - 1.5f) * 9f, world.Height - (campo.z + lp.z * (i - 1.5f) * 9f), kinds[i], 6.0);
+            yield return Pausa(0.6f);
+            Foto("31_cuatro_explosiones");
+            yield return Pausa(6f);
+            Foto("32_cuatro_hoyos");
+            yield return Pausa(0.4f);
+            Avion:
+            fuera.enabled = false;
+
+            // Avión: despegar, volar, soltar una bomba y saltar.
+            Debug.Log("[COMBATE] avión: '" + sim.TakeVehicle(GameSession.PlayerId, me.Id, plane.Id) + "'");
+            rig.Mode = ViewMode.ThirdPerson;
+            rig.Yaw = Quaternion.LookRotation(pf).eulerAngles.y;
+            rig.Pitch = 0f;
+            maneja = (s, i) => i.Drive = 1.0;
+            yield return Pausa(3f);
+            Foto("33_avion_carrera");
+            for (int i = 0; i < 40 && plane.Speed < 24.0; i++) yield return Pausa(0.25f);
+            rig.Pitch = -14f;
+            yield return Pausa(3f);
+            Debug.Log("[COMBATE] vuela " + plane.Flying + " alto " + plane.Lift + " vel " + plane.Speed + " salud " + plane.Health);
+            Foto("34_avion_despega");
+            yield return Pausa(5f);
+            rig.Yaw += 40f;
+            rig.Pitch = -8f;
+            yield return Pausa(1.6f);
+            Debug.Log("[COMBATE] vuela " + plane.Flying + " alto " + plane.Lift + " vel " + plane.Speed + " ladeo " + plane.Roll);
+            Foto("35_avion_vira");
+            rig.Mode = ViewMode.FirstPerson;
+            yield return Pausa(1f);
+            maneja = (s, i) => { i.Drive = 1.0; i.Fire = true; };
+            yield return Pausa(0.3f);
+            Foto("36_avion_cabina");
+            rig.Mode = ViewMode.ThirdPerson;
+            maneja = (s, i) => { i.Drive = 1.0; i.Aim = true; };
+            yield return Pausa(0.6f);
+            Foto("37_avion_bomba");
+            maneja = (s, i) => i.Drive = 1.0;
+            yield return Pausa(2f);
+            bool pulsa = true;
+            maneja = (s, i) => { i.Use = pulsa; pulsa = false; };
+            yield return Pausa(1.2f);
+            Debug.Log("[COMBATE] saltó: montado " + me.Riding + " paracaídas " + me.ChuteZ + " vivo " + me.Alive);
+            Foto("38_paracaidas");
+            for (int i = 0; i < 160 && me.ChuteZ > 0.0; i++) yield return Pausa(0.25f);
+            maneja = null;
+            yield return Pausa(2f);
+            Debug.Log("[COMBATE] en el suelo, vivo " + me.Alive + " cohetes " + me.Rockets + " minas " + me.Mines + " avión salud " + plane.Health + " destruido " + plane.Wrecked);
+            Foto("39_en_el_suelo");
+            rig.Mode = ViewMode.FirstPerson;
+            maneja = (s, i) => i.SwitchWeapon = s.Slot == 0;
+            yield return Pausa(4f);
+            maneja = null;
+            Foto("40_lanzacohetes");
+            yield return Pausa(0.4f);
+            maneja = (s, i) => i.Aim = true;
+            yield return Pausa(1.5f);
+            maneja = (s, i) => { i.Aim = true; i.Fire = s.Rounds > 0; };
+            yield return Pausa(0.2f);
+            Foto("41_cohete_sale");
+            yield return Pausa(0.5f);
+            maneja = (s, i) => i.Reload = true;
+            yield return Pausa(1.6f);
+            Foto("42_recarga");
+            maneja = null;
+            rig.Mode = ViewMode.ThirdPerson;
+            yield return Pausa(5f);
+            Foto("43_lanzacohetes_fuera");
+            en = session.PositionOf(me.Id);
+            f = Quaternion.Euler(0f, rig.Yaw, 0f) * Vector3.forward;
+            Mira(en + f * 2f + new Vector3(f.z, 0f, -f.x) * 1.6f + Vector3.up * 1.6f, en + Vector3.up * 1.2f);
+            yield return Pausa(1.5f);
+            Foto("44_lanzacohetes_cerca");
+            yield return Pausa(0.4f);
+            fuera.enabled = false;
+            rig.Mode = ViewMode.FirstPerson;
+            maneja = (s, i) => i.SwitchWeapon = s.Slot == 1;
+            yield return Pausa(2f);
+            maneja = null;
+            input.ForzarEquipo(3);
+            yield return Pausa(2f);
+            Foto("45_mina_en_mano");
+            pulsa = true;
+            maneja = (s, i) => { i.Supply = pulsa; pulsa = false; };
+            yield return Pausa(1f);
+            maneja = null;
+            input.ForzarEquipo(0);
+            maneja = (s, i) => { i.MoveX = -s.LookX; i.MoveY = -s.LookY; };
+            yield return Pausa(0.8f);
+            maneja = null;
+            rig.Pitch = 30f;
+            yield return Pausa(1.5f);
+            Debug.Log("[COMBATE] minas puestas " + sim.Mines.Count);
+            Foto("46_mina_puesta");
+            yield return Pausa(1f);
+            Application.Quit(0);
+        }
+    }
+}

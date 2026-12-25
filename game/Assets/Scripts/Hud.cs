@@ -97,27 +97,34 @@ namespace Frente.Game
             if (me.Riding >= 0)
             {
                 Vehicle v = sim.World.Vehicles[me.Riding];
-                if (Mathf.Abs((float)v.Speed) > 1.5f) text = "Frena para bajar";
+                if (v.Flying) text = "[" + Keys.Name(Act.Use) + "] Saltar en paracaídas";
+                else if (Mathf.Abs((float)v.Speed) > 1.5f) text = "Frena para bajar";
                 else if (sim.ExitPoint(me) == null) text = "No hay sitio para bajar";
                 else text = "[" + Keys.Name(Act.Use) + "] Bajar";
                 text += "  ·  [" + Keys.Name(Act.VehicleCamera) + "] cámara";
-                if (me.Seat == 0) text += v.Model.Engine ? "  ·  conduces" : "  ·  pedaleas";
-                // Velocímetro: m/s del núcleo a km/h.
+                if (me.Seat == 0) text += v.Model.Flies ? "  ·  pilotas" : v.Model.Engine ? "  ·  conduces" : "  ·  pedaleas";
+                if (v.Model.Armed) ArmedPanel(sim, me, v);
+                // Velocímetro: m/s del núcleo a km/h. En el tanque y el avión va con lo demás, sin tapar la mira.
+                if (!v.Model.Armed)
+                {
                 int kmh = Mathf.RoundToInt(Mathf.Abs((float)v.Speed) * 3.6f);
                 Rect meter = new Rect(width / 2f - 70f, height - 150f, 140f, 54f);
                 Look.Fill(meter, Look.InkSoft);
                 Look.Text(new Rect(meter.x, meter.y + 2f, meter.width, 34f), kmh + " km/h" + (v.Speed < -0.1 ? " R" : ""), CenterTiny(), Look.Paper);
                 Look.Bar(new Rect(meter.x + 10f, meter.y + 40f, meter.width - 20f, 6f), Mathf.Clamp01(Mathf.Abs((float)v.Speed) / (float)v.Model.MaxSpeed), Look.Gold);
+                }
             }
             else
             {
+                foreach (double[] z in sim.World.SafeZones)
+                    if ((int)z[3] != me.Side && (me.X - z[0]) * (me.X - z[0]) + (me.Y - z[1]) * (me.Y - z[1]) < (z[2] + 8.0) * (z[2] + 8.0)) text = "Salida del enemigo: no se puede pasar";
                 Vehicle near = sim.MountableBy(me);
                 if (near != null) text = "[" + Keys.Name(Act.Use) + "] Subir " + near.Model.To;
             }
             if (text == null) return;
-            Rect box = new Rect(24f, height - 168f, 300f, 30f);
+            Rect box = new Rect(24f, height - 168f, me.Riding >= 0 && sim.World.Vehicles[me.Riding].Flying ? 420f : 320f, 30f);
             Look.Fill(box, Look.InkSoft);
-            Look.Text(new Rect(box.x + 12f, box.y + 4f, 280f, 22f), text, Look.Small, Look.Paper);
+            Look.Text(new Rect(box.x + 12f, box.y + 4f, box.width - 20f, 22f), text, Look.Small, Look.Paper);
         }
 
         private static readonly string[] StanceName = { "De pie", "Agachado", "Cuerpo a tierra" };
@@ -763,13 +770,15 @@ namespace Frente.Game
                 Look.Fill(none, Look.InkSoft);
                 Look.Text(new Rect(none.x + 12f, none.y + 4f, 275f, 22f), "SIN VENDAS · busca un sanitario o una caja del Apoyo", Look.Small, Look.Bad);
             }
+            if (mine && onFoot && me.Kind == Arsenal.Engineer && input.Gadget == 3)
+                Look.Text(new Rect(30f, height - LeftStack - 66f, 360f, 22f), me.Mines <= 0 ? "Sin minas: las repones al reaparecer" : sim.CanMine(me) ? "Clic: enterrar una mina antitanque aquí" : "Para poner la mina, quieto y en la calle", Look.Small, Look.Paper);
             if (mine && sim.CanPlaceAid(me) && input.Gadget == 3)
                 Look.Text(new Rect(30f, height - LeftStack - 66f, 290f, 22f), "Clic: dejar la caja de curas aquí (quieto)", Look.Small, Look.Paper);
             // F03-021: Apoyo junto a una barricada rota. El núcleo decide; aquí solo se explica por qué sí o no.
             if (mine && onFoot && patient == null && me.Kind == Barricade.BuilderKind) RebuildPrompt(sim, me, height - LeftStack + 110f);
             if (mine && onFoot && me.PrimaryDry)
                 Look.Text(new Rect(width / 2f - 300f, height / 2f + 60f, 600f, 22f),
-                    "SIN MUNICIÓN · " + (me.HasSidearm ? Keys.Name(Act.Sidearm) + ": pistola · " : "") + "busca una caja del Apoyo o recoge de un caído",
+                    "SIN MUNICIÓN · " + (me.HasSidearm ? Keys.Name(Act.Sidearm) + (me.Secondary.Rocket ? ": lanzacohetes · " : ": pistola · ") : "") + "busca una caja del Apoyo o recoge de un caído",
                     CenterTiny(), Look.Bad);
             else if (mine && onFoot && me.Kind == Barricade.BuilderKind && input.Gadget == 2)
                 Look.Text(new Rect(30f, height - LeftStack - 66f, 360f, 22f), sim.CanPlaceAmmo(me)
@@ -787,22 +796,32 @@ namespace Frente.Game
                 Look.FadeUp(new Rect(width - 640f, height - 300f, 640f, 300f), 0.5f, true, false);
                 float right = width - 32f;
                 float ay = height - 180f;
-                Look.Image(new Rect(right - 250f, ay - 6f, 250f, 40f), Look.WeaponIcon(PictureName(me.Weapon, Gunsmith.ModelOf(me))), new Color(1f, 1f, 1f, 0.6f));
+                if (input.Gadget == 0) Look.Image(new Rect(right - 250f, ay - 6f, 250f, 40f), Look.WeaponIcon(PictureName(me.Weapon, Gunsmith.ModelOf(me))), new Color(1f, 1f, 1f, 0.6f));
                 string weaponLabel = me.Weapon.Name.ToUpper();
                 string fire = me.Weapon.Automatic() ? (input.SemiAuto ? "TIRO A TIRO" : "RÁFAGA") : me.Weapon.Pellets > 1 ? "POSTAS" : "TIRO A TIRO";
                 fire = SupportMode(me.Weapon) ?? fire;
                 if (input.Gadget != 0) { weaponLabel = PlayerInput.GadgetName(session.Sim, me, input.Gadget).ToUpper(); fire = "EN LA MANO"; }
                 Look.Text(new Rect(right - 360f, ay + 36f, 360f, 20f), weaponLabel + "   <color=#FFFFFF80>" + fire + "</color>", Look.RightMid(Look.Label), Look.Paper);
-                // Revisión 5: la reserva del arma larga. La pistola no gasta reserva.
-                string reserve = me.Slot == 1 ? "∞" : me.Reserve.ToString();
-                Look.Text(new Rect(right - 70f, ay + 64f, 70f, 34f), reserve, Look.Mid(Look.Heading), me.Slot == 0 && me.Reserve == 0 ? Look.Bad : Look.PaperDim);
-                Look.Fill(new Rect(right - 78f, ay + 70f, 2f, 26f), Look.LineStrong);
-                Look.Text(new Rect(right - 300f, ay + 50f, 214f, 60f), reloading ? "··" : me.Rounds.ToString(), Look.Big, low ? Look.Bad : Look.Paper);
-                // Cargador en tramos, como en BattleBit: se ve de un vistazo cuánto queda sin leer el número.
-                int size = Mathf.Max(1, me.MagazineSize());
-                if (size <= 40) Look.Pips(new Rect(right - 300f, ay + 108f, 214f, 4f), me.Rounds, size, low ? Look.Bad : Look.Paper);
-                if (reloading) Look.Text(new Rect(right - 360f, ay + 112f, 360f, 18f), "RECARGANDO…", Look.RightMid(Look.Label), Look.Accent);
-                Slots(sim, me, right, height - 30f);
+                if (input.Gadget != 0)
+                {
+                    // Con una herramienta en la mano, lo que queda de ella y no las balas del arma guardada.
+                    int quedan = PlayerInput.GadgetCount(me, input.Gadget);
+                    if (quedan >= 0) Look.Text(new Rect(right - 214f, ay + 50f, 214f, 60f), quedan.ToString(), Look.Big, quedan == 0 ? Look.Bad : Look.Paper);
+                    Slots(sim, me, right, height - 30f);
+                }
+                else
+                {
+                    // Revisión 5: la reserva del arma larga. La pistola no gasta reserva.
+                    string reserve = me.Slot == 1 ? (me.Secondary.Rocket ? me.Rockets.ToString() : "∞") : me.Reserve.ToString();
+                    Look.Text(new Rect(right - 70f, ay + 64f, 70f, 34f), reserve, Look.Mid(Look.Heading), me.Slot == 0 && me.Reserve == 0 ? Look.Bad : Look.PaperDim);
+                    Look.Fill(new Rect(right - 78f, ay + 70f, 2f, 26f), Look.LineStrong);
+                    Look.Text(new Rect(right - 300f, ay + 50f, 214f, 60f), reloading ? "··" : me.Rounds.ToString(), Look.Big, low ? Look.Bad : Look.Paper);
+                    // Cargador en tramos, como en BattleBit: se ve de un vistazo cuánto queda sin leer el número.
+                    int size = Mathf.Max(1, me.MagazineSize());
+                    if (size <= 40) Look.Pips(new Rect(right - 300f, ay + 108f, 214f, 4f), me.Rounds, size, low ? Look.Bad : Look.Paper);
+                    if (reloading) Look.Text(new Rect(right - 360f, ay + 112f, 360f, 18f), "RECARGANDO…", Look.RightMid(Look.Label), Look.Accent);
+                    Slots(sim, me, right, height - 30f);
+                }
             }
             if (onFoot && (me.Kind == Arsenal.Assault || (me.Kind == Arsenal.Engineer && sim.FieldKits))
                 && (me.Grenades > 0 || !immersive)) Grenades(me, mine, immersive);
@@ -882,7 +901,7 @@ namespace Frente.Game
                 string g = PlayerInput.GadgetName(sim, me, t);
                 if (string.IsNullOrEmpty(g)) continue;
                 int n = PlayerInput.GadgetCount(me, t);
-                slots.Add(new[] { Keys.Name(PlayerInput.GadgetKey(t)), n >= 0 && t != 3 ? g + " × " + n : g });
+                slots.Add(new[] { Keys.Name(PlayerInput.GadgetKey(t)), n >= 0 && (t != 3 || me.Kind == Arsenal.Engineer) ? g + " × " + n : g });
                 active.Add(input.Gadget == t);
             }
             if (me.Grenades > 0 || me.Kind == Arsenal.Assault) { slots.Add(new[] { Keys.Name(Act.Grenade), "Granada × " + me.Grenades }); active.Add(false); }
@@ -901,6 +920,63 @@ namespace Frente.Game
                 Look.Text(new Rect(r.x + kw + 10f, r.y, w - kw - 14f, 22f), slots[i][1].ToUpperInvariant(), Look.Mid(Look.Tiny), active[i] ? Color.white : Look.PaperDim);
                 x -= 4f;
             }
+        }
+
+        /// <summary>
+        /// Tanque y avión: blindaje, munición y, en el aire, altura y gas. La cruz es a dónde se quiere apuntar; el aro, a dónde
+        /// daría el arma ahora mismo, que tarda en llegar.
+        /// </summary>
+        private void ArmedPanel(Simulation sim, Soldier me, Vehicle v)
+        {
+            float right = width - 32f, y = height - 200f;
+            Look.FadeUp(new Rect(width - 640f, height - 300f, 640f, 300f), 0.5f, true, false);
+            Look.Text(new Rect(right - 360f, y, 360f, 26f), VehicleLabel(v.Model).ToUpper(), Look.RightMid(Look.Heading), Look.Paper);
+            float health = Mathf.Clamp01((float)(v.Health / v.Model.MaxHealth));
+            Look.Text(new Rect(right - 360f, y + 28f, 360f, 18f), (v.Model.Armoured ? "BLINDAJE " : "FUSELAJE ") + Mathf.CeilToInt(health * 100f) + " %", Look.RightMid(Look.Label), health > 0.35f ? Look.PaperDim : Look.Bad);
+            Look.Bar(new Rect(right - 260f, y + 48f, 260f, 6f), health, health > 0.35f ? Look.Paper : Look.Bad);
+            List<string> rows = new List<string>();
+            bool plane = v.Model.Flies;
+            if (plane)
+            {
+                rows.Add("Clic izq.  ametralladoras  " + v.Belt);
+                rows.Add("Clic der.  bombas  " + v.Shells + (v.Shells > 0 && v.Lift < 8.0 ? "  (sube más)" : ""));
+                rows.Add("Altura  " + Mathf.RoundToInt((float)v.Lift) + " m     Gas  " + Mathf.RoundToInt((float)v.Throttle * 100f) + " %");
+            }
+            else if (me.Seat == 0)
+            {
+                int wait = v.NextShellTick - sim.Tick;
+                rows.Add("Clic izq.  cañón  " + v.Shells + (wait > 0 && v.Shells > 0 ? "  · cargando" : ""));
+                rows.Add("Clic der.  ametralladora");
+                if (wait > 0 && v.Shells > 0) Look.Bar(new Rect(right - 260f, y + 58f, 260f, 3f), 1f - Mathf.Clamp01(wait / (4f * Simulation.TicksPerSecond)), Look.Gold);
+            }
+            else rows.Add("Clic izq.  ametralladora");
+            rows.Add("Velocidad  " + Mathf.RoundToInt(Mathf.Abs((float)v.Speed) * 3.6f) + " km/h" + (v.Speed < -0.1 ? " atrás" : ""));
+            for (int i = 0; i < rows.Count; i++) Look.Text(new Rect(right - 400f, y + 66f + i * 22f, 400f, 20f), rows[i], Look.RightMid(Look.Small), Look.Paper);
+            if (plane)
+            {
+                string aviso = !v.Flying && v.Throttle < 0.9 ? "Mantén " + Keys.Name(Act.Forward) + " para dar gas; al coger velocidad, mira hacia arriba"
+                    : !v.Flying && v.Speed < Simulation.TakeOffSpeed ? "Cogiendo velocidad…"
+                    : v.Flying && v.Speed < Simulation.StallSpeed + 3.0 ? "¡PÉRDIDA! Baja el morro y da gas" : null;
+                if (aviso != null) Look.Text(new Rect(width / 2f - 300f, height / 2f + 90f, 600f, 22f), aviso, CenterTiny(), v.Flying ? Look.Bad : Look.Paper);
+            }
+            float x = width / 2f, cy = height / 2f;
+            Color c = new Color(1f, 1f, 1f, 0.85f);
+            Look.Fill(new Rect(x - 14f, cy - 1f, 9f, 2f), c);
+            Look.Fill(new Rect(x + 5f, cy - 1f, 9f, 2f), c);
+            Look.Fill(new Rect(x - 1f, cy + 5f, 2f, 9f), c);
+            Vector3 boca, hacia;
+            if (FiguraAnimada.Vista == null || !FiguraAnimada.Vista.BocaVehiculo(v.Id, me.Seat, out boca, out hacia)) return;
+            float lejos = Mathf.Max(15f, input.VehicleReach);
+            Vector3 punto = boca + hacia * lejos;
+            if (!plane && me.Seat == 0 && !Input.GetMouseButton(1))
+            {
+                float t = lejos / (float)Simulation.ShellSpeed;
+                punto.y -= 4.905f * t * t;
+            }
+            Vector3 p = rig.OnScreen(punto);
+            if (p.z <= 0f) return;
+            p /= scale;
+            Look.Ring(p.x, p.y, 13f, Vector2.Distance(new Vector2(p.x, p.y), new Vector2(x, cy)) < 12f ? Look.Good : Look.Gold);
         }
 
         /// <summary>Escuadra a la derecha del minimapa: clase, salud y quién manda, de abajo arriba.</summary>
@@ -1067,7 +1143,14 @@ namespace Frente.Game
             {
                 left.Add(new[] { Keys.Name(Act.Forward) + " " + Keys.Name(Act.Back), "Acelerar · frenar" });
                 left.Add(new[] { Keys.Name(Act.Left) + " " + Keys.Name(Act.Right), "Girar" });
-                left.Add(new[] { Keys.Name(Act.Use), "Bajar (casi parado)" });
+                VehicleModel model = session.Sim.World.Vehicles[me.Riding].Model;
+                left.Add(new[] { Keys.Name(Act.Use), model.Flies ? "Bajar · en el aire, paracaídas" : "Bajar (casi parado)" });
+                if (model.Armed)
+                {
+                    left.Add(new[] { "RATÓN", model.Flies ? "El avión va a donde miras" : "Apuntar la torre" });
+                    left.Add(new[] { "CLIC IZQ.", model.Flies || me.Seat == 1 ? "Ametralladora" : "Cañón" });
+                    if (me.Seat == 0) left.Add(new[] { "CLIC DER.", model.Flies ? "Soltar bomba" : "Ametralladora" });
+                }
                 right.Add(new[] { Keys.Name(Act.VehicleCamera), "Cámara de cabina o de fuera" });
                 right.Add(new[] { Keys.Name(Act.NextSoldier), "Otro soldado" });
             }
@@ -1083,7 +1166,7 @@ namespace Frente.Game
                 left.Add(new[] { Keys.Name(Act.Reload), "Recargar" });
                 left.Add(new[] { Keys.Name(Act.FireMode), "Modo de disparo" });
                 if (Simulation.CarriesHeavy(me)) left.Add(new[] { Keys.Name(Act.Mount), "Montar o desmontar el arma" });
-                right.Add(new[] { Keys.Name(Act.Primary) + (me.HasSidearm ? " " + Keys.Name(Act.Sidearm) : ""), me.HasSidearm ? "Arma principal · pistola" : "Arma principal" });
+                right.Add(new[] { Keys.Name(Act.Primary) + (me.HasSidearm ? " " + Keys.Name(Act.Sidearm) : ""), me.HasSidearm ? (me.Secondary.Rocket ? "Arma principal · lanzacohetes" : "Arma principal · pistola") : "Arma principal" });
                 for (int t = 1; t <= 3; t++)
                 {
                     string g = PlayerInput.GadgetName(session.Sim, me, t);
@@ -1229,6 +1312,12 @@ namespace Frente.Game
             // Mapa táctico en el centro.
             World world = sim.World;
             Rect mapArea = new Rect(squads.xMax + 24f, 108f, heroX - squads.xMax - 48f, bottom - 108f - 14f);
+            // Vehículos del bando, bajo el mapa: se elige uno y se sale ya dentro.
+            if (world.Vehicles.Length > 0 && !config.Training)
+            {
+                mapArea.height -= 92f;
+                VehicleTiles(sim, side, new Rect(mapArea.x - 8f, mapArea.yMax + 16f, mapArea.width + 16f, 78f));
+            }
             float k;
             // Se abre sobre las escuadras propias, que es donde se puede salir; «Todo» enseña el mapa entero.
             double midX = 0.0, midY = 0.0;
@@ -1305,7 +1394,7 @@ namespace Frente.Game
             Loadout(sim, side, kind, new Rect(48f, bottom + 112f, heroX - 48f - 24f, height - bottom - 112f - 22f));
 
             // Desplegar.
-            string label2 = session.WantedSquad >= 0 ? "Desplegar · " + (session.WantedSquad + 1) : "Desplegar";
+            string label2 = session.WantedVehicle >= 0 ? "Desplegar · " + VehicleLabel(world.Vehicles[session.WantedVehicle].Model) : session.WantedSquad >= 0 ? "Desplegar · " + (session.WantedSquad + 1) : "Desplegar";
             if (!first && session.Seat.SoldierId >= 0 && !config.Training) label2 = "Guardar";
             if (Look.Primary(new Rect(heroX, height - 92f, heroW, 66f), label2, Keys.Name(Act.Jump))) Join(first, -1);
             // Como en Battlefield: Espacio despliega desde esta pantalla (también tras caer).
@@ -1317,6 +1406,62 @@ namespace Frente.Game
             }
             if (first && Look.Button(new Rect(heroX, height - 140f, heroW, 38f), "‹  Volver al menú", false, false, Look.Small)) session.EndBattle();
             if (!first && session.Seat.SoldierId >= 0 && Look.Button(new Rect(heroX, height - 140f, heroW, 38f), "‹  Cerrar (Esc)", false, false, Look.Small)) input.OpenDeployment(false);
+        }
+
+        /// <summary>Una ficha por clase de vehículo, con los que hay libres. Pulsar la elegida vuelve a salir a pie.</summary>
+        private void VehicleTiles(Simulation sim, int side, Rect r)
+        {
+            List<VehicleModel> models = new List<VehicleModel>();
+            foreach (Vehicle v in sim.World.Vehicles) if (v.Side == side && !models.Contains(v.Model)) models.Add(v.Model);
+            // Los de combate, primero.
+            models.Sort((a, b) => (b.Armed ? 1 : 0) - (a.Armed ? 1 : 0));
+            VehicleModel wanted = session.WantedVehicle >= 0 ? sim.World.Vehicles[session.WantedVehicle].Model : null;
+            if (wanted != null && (sim.World.Vehicles[session.WantedVehicle].Side != side || sim.VehicleFor(side, session.WantedVehicle).Length > 0))
+            {
+                // El suyo ya no está: otro igual si lo hay; si no, a pie.
+                session.WantedVehicle = FreeVehicle(sim, side, wanted);
+                if (session.WantedVehicle < 0) wanted = null;
+            }
+            float w = Mathf.Min(168f, (r.width - (models.Count) * 8f) / (models.Count + 1)), x = r.x;
+            for (int i = -1; i < models.Count; i++)
+            {
+                VehicleModel m = i < 0 ? null : models[i];
+                int free = 0, total = 0;
+                string why = "";
+                foreach (Vehicle v in sim.World.Vehicles)
+                {
+                    if (m == null || v.Side != side || v.Model != m) continue;
+                    total++;
+                    string no = sim.VehicleFor(side, v.Id);
+                    if (no.Length == 0) free++;
+                    else if (why.Length == 0 || no.StartsWith("vuelve")) why = no;
+                }
+                bool can = m == null || free > 0, selected = m == wanted;
+                Rect t = new Rect(x, r.y, w, r.height);
+                bool over = can && t.Contains(Event.current.mousePosition);
+                Look.Round(t, selected ? Look.Paper : over ? new Color(1f, 1f, 1f, 0.16f) : new Color(0.05f, 0.05f, 0.048f, 0.82f), 12f);
+                if (!selected) Look.Outline(t, over ? new Color(1f, 1f, 1f, 0.28f) : new Color(1f, 1f, 1f, 0.1f), 12f);
+                Color ink = selected ? new Color(0.06f, 0.06f, 0.058f) : can ? Look.Paper : Look.Pending;
+                string name = m == null ? "A PIE" : VehicleLabel(m).ToUpperInvariant();
+                Look.Text(new Rect(t.x, t.y + 12f, t.width, 28f), name, Look.Fit(CenterBold(), name, t.width - 14f), ink);
+                string note = m == null ? "con tu escuadra" : free > 0 ? free + " de " + total + (total == 1 ? " libre" : " libres") : why;
+                Look.Text(new Rect(t.x, t.y + 42f, t.width, 20f), note, Look.Fit(CenterTiny(), note, t.width - 10f), selected ? ink : free > 0 || m == null ? Look.PaperDim : Look.Bad);
+                if (can && GUI.Button(t, "", GUIStyle.none))
+                {
+                    session.WantedVehicle = m == null || selected ? -1 : FreeVehicle(sim, side, m);
+                    Look.PlayClick();
+                }
+                x += w + 8f;
+            }
+        }
+
+        /// <summary>«el tanque» → «tanque».</summary>
+        private static string VehicleLabel(VehicleModel m) { return m.Name.Substring(m.Name.IndexOf(' ') + 1); }
+
+        private static int FreeVehicle(Simulation sim, int side, VehicleModel m)
+        {
+            foreach (Vehicle v in sim.World.Vehicles) if (v.Side == side && v.Model == m && sim.VehicleFor(side, v.Id).Length == 0) return v.Id;
+            return -1;
         }
 
         /// <summary>Ficha de clase: icono, nombre y plazas libres. Elegida, en blanco hueso con raya ámbar.</summary>
@@ -1429,7 +1574,7 @@ namespace Frente.Game
             "Fuego de cobertura con ametralladora y munición para la escuadra",
             "Combate cercano: entra en patios y casas",
             "Cura, reanima y mantiene en pie a la escuadra",
-            "Fortifica: levanta sacos terreros en los anclajes",
+            "Contra vehículos: lanzacohetes, minas y sacos terreros",
             "Precisión a distancia y aviso de amenazas",
             "Manda la escuadra: órdenes y objetivos",
             "Plaza única: arma pesada escoltada por dos fusileros",
@@ -1441,8 +1586,8 @@ namespace Frente.Game
             "Caja de munición (4) y barricadas",
             "Dos granadas; el subfusil manda a menos de 40 m",
             "Cura a otros; la jeringuilla reanima salvo tiro en la cabeza",
-            "Sacos terreros, rehace muros y una granada",
-            "Visor, prismáticos (4) y pistola; un tiro a la cabeza no deja reanimar",
+            "Lanzacohetes, minas antitanque, sacos terreros y una granada",
+            "Visor, prismáticos (4) y pistola. Con el fusil antitanque (cambia de arma con ›) perfora blindajes",
             "Órdenes con Q mantenida o el mapa (M); prismáticos (4) y pistola",
             "Con ‹ › eliges ametralladora con trípode, mortero o lanzallamas. Si caes, la plaza tarda 3 min en volver",
         };
@@ -1500,11 +1645,11 @@ namespace Frente.Game
 
             // Pistola.
             Rect c2 = new Rect(c1.xMax + gap, r.y, w2, r.height);
-            Card(c2, "Pistola · " + Keys.Name(Act.Sidearm));
+            Card(c2, (sample.HasSidearm && sample.Secondary.Rocket ? "Antitanque · " : "Pistola · ") + Keys.Name(Act.Sidearm));
             if (sample.HasSidearm)
             {
                 Look.Image(new Rect(c2.x + 14f, c2.y + 34f, c2.width - 28f, c2.height - 76f), Look.Icon("ArmasColor/" + IconKey(sample.Secondary.Name)) ?? Look.WeaponIcon(sample.Secondary.Name), Color.white);
-                Look.Text(new Rect(c2.x + 14f, c2.yMax - 36f, c2.width - 28f, 30f), sample.Secondary.Name.ToUpperInvariant(), Look.Mid(ClassStyle()), Look.Paper);
+                Look.Text(new Rect(c2.x + 14f, c2.yMax - 36f, c2.width - 28f, 30f), sample.Secondary.Name.ToUpperInvariant(), Look.Fit(Look.Mid(ClassStyle()), sample.Secondary.Name.ToUpperInvariant(), c2.width - 28f), Look.Paper);
             }
             else Look.Text(new Rect(c2.x + 14f, c2.y + 40f, c2.width - 28f, 30f), "—", Look.Mid(ClassStyle()), Look.PaperDim);
 
@@ -1516,7 +1661,7 @@ namespace Frente.Game
             {
                 string tool = PlayerInput.GadgetName(sim, sample, t);
                 if (string.IsNullOrEmpty(tool)) continue;
-                int n = t == 1 ? sample.MaxBandages : t == 2 && sample.IsMedic ? Soldier.SyringesPerLife : -1;
+                int n = t == 3 && kind == Arsenal.Engineer ? Simulation.MinesPerLife : t == 1 ? sample.MaxBandages : t == 2 && sample.IsMedic ? Soldier.SyringesPerLife : -1;
                 y3 = GearSlot(c3.x + 10f, y3, c3.width - 20f, Keys.Name(PlayerInput.GadgetKey(t)), n > 0 ? tool + " × " + n : tool);
             }
             if (sample.Grenades > 0) y3 = GearSlot(c3.x + 10f, y3, c3.width - 20f, Keys.Name(Act.Grenade), "Granadas × " + sample.Grenades);

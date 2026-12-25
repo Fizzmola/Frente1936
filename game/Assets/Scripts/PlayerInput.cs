@@ -111,6 +111,8 @@ namespace Frente.Game
         public int Gadget { get; private set; }
 
         /// <summary>Solo para las capturas (-equipo N): pone ese útil en la mano.</summary>
+        /// <summary>Revisión de combate (-combate): maneja en lugar de las teclas.</summary>
+        internal static System.Action<Soldier, Intent> Prueba;
         public void ForzarEquipo(int slot) { Gadget = slot; }
         /// <summary>Modo de disparo de las armas automáticas: tiro a tiro (B lo alterna).</summary>
         public bool SemiAuto { get; private set; }
@@ -123,7 +125,7 @@ namespace Frente.Game
         public static string GadgetName(Simulation sim, Soldier s, int slot)
         {
             if (slot == 1) return "Vendas";
-            if (slot == 3) return s.IsMedic && sim.FieldKits ? "Caja de curas" : "";
+            if (slot == 3) return s.Kind == Arsenal.Engineer ? "Mina antitanque" : s.IsMedic && sim.FieldKits ? "Caja de curas" : "";
             if (slot != 2) return "";
             if (s.IsMedic) return sim.FieldKits ? "Jeringuilla" : "";
             if (s.Kind == Barricade.BuilderKind) return "Caja de munición";
@@ -138,6 +140,7 @@ namespace Frente.Game
             if (slot == 1) return s.Bandages;
             if (slot == 2 && s.IsMedic) return s.Syringes;
             if (slot == 2 && s.Kind == Arsenal.Engineer) return s.Supplies;
+            if (slot == 3 && s.Kind == Arsenal.Engineer) return s.Mines;
             if (slot == 3 && s.IsMedic) return s.AidUntil == 0 ? 1 : 0;
             return -1;
         }
@@ -504,6 +507,39 @@ namespace Frente.Game
         }
 
         /// <summary>Se llama antes de cada paso de la simulación.</summary>
+        /// <summary>Metros hasta lo que hay bajo la cruz al llevar un tanque o un avión: la usa la interfaz para pintar la mira del arma.</summary>
+        public float VehicleReach { get; private set; }
+
+        /// <summary>
+        /// Las armas de a bordo van a lo que se ve en el centro de la pantalla, no a donde mira la cámara: el cañón cuenta además
+        /// la caída del proyectil. El avión vuela hacia donde se mira.
+        /// </summary>
+        private void AimVehicle(Soldier mine, Vehicle v, bool live, Vector3 look)
+        {
+            World world = session.Sim.World;
+            intent.HasAimSlope = true;
+            intent.Fire = live && Input.GetMouseButton(0);
+            intent.Aim = live && Input.GetMouseButton(1);
+            double slope = -System.Math.Tan(rig.Pitch * System.Math.PI / 180.0);
+            intent.LookX = look.x;
+            intent.LookY = -look.z;
+            intent.AimSlope = slope;
+            VehicleReach = 300f;
+            if (v.Model.Flies) return;
+            Vector3 eye = rig.CameraPosition;
+            double x = eye.x, y = world.Height - eye.z, reach = session.Sim.SightReach(v.Side, x, y, eye.y, look.x, -look.z, slope, 500.0);
+            bool hull = mine.Seat == 1;
+            double fromX = hull ? v.X + v.ForwardX * 1.6 : v.X, fromY = hull ? v.Y + v.ForwardY * 1.6 : v.Y, up = world.Ground(v.X, v.Y) + (hull ? 1.2 : 1.75);
+            double dx = x + look.x * reach - fromX, dy = y - look.z * reach - fromY, flat = System.Math.Sqrt(dx * dx + dy * dy);
+            // Con algo pegado a la cámara no hay a dónde apuntar: se sigue la mirada.
+            if (flat < 4.0 || dx * look.x - dy * look.z < 0.0) return;
+            VehicleReach = (float)flat;
+            intent.LookX = dx / flat;
+            intent.LookY = dy / flat;
+            double rise = eye.y + slope * reach - up;
+            intent.AimSlope = hull || intent.Aim && !intent.Fire ? rise / flat : Simulation.Ballistic(flat, rise, Simulation.ShellSpeed, 9.81);
+        }
+
         public void SubmitIntent()
         {
             bool fire = fireLatched;
@@ -601,7 +637,8 @@ namespace Frente.Game
             // F03-021: la tecla antigua de vendar también rehace; con las ranuras, la herramienta es la 4.
             intent.Rebuild = legacy || (using_ && Gadget == 2 && !mine.IsMedic);
             // Revisión 5: el Apoyo deja su caja de munición con la ranura 4 y un clic.
-            intent.Supply = placeNow && Gadget == 2 && mine.Kind == Barricade.BuilderKind && !Busy && session.Sim.CanPlaceAmmo(mine);
+            intent.Supply = placeNow && !Busy && (Gadget == 2 && mine.Kind == Barricade.BuilderKind && session.Sim.CanPlaceAmmo(mine)
+                || Gadget == 3 && session.Sim.CanMine(mine));
             // F03-023: subir o bajar del camión es una pulsación; conducir, un acelerador y un giro continuos.
             // Con y invertida al pasar a Unity, un giro positivo del núcleo lleva el morro hacia la derecha.
             intent.Use = useNow && !Busy;
@@ -628,6 +665,7 @@ namespace Frente.Game
             }
             intent.Fire = !Busy && !riding && !rig.BinocularsActive && Gadget == 0
                 && (fire || (captured && mine.Weapon.Automatic() && !SemiAuto && Input.GetMouseButton(0)));
+            if (riding && session.Sim.World.Vehicles[mine.Riding].Model.Armed) AimVehicle(mine, session.Sim.World.Vehicles[mine.Riding], captured && !Busy, look);
             intent.Deploy = mountNow && !riding;
             intent.HasTarget = false;
             if (Simulation.CarriesHeavy(mine) && mine.Slot == 0)
@@ -644,6 +682,12 @@ namespace Frente.Game
                 }
             }
             else shellQueued = false;
+            if (Prueba != null)
+            {
+                intent.Drive = intent.Turn = intent.MoveX = intent.MoveY = 0.0;
+                intent.Use = intent.Fire = intent.Throw = intent.Supply = intent.Reload = intent.SwitchWeapon = intent.Aim = false;
+                Prueba(mine, intent);
+            }
             session.Sim.Submit(GameSession.PlayerId, session.Seat.SoldierId, intent);
         }
     }

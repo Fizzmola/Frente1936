@@ -91,6 +91,8 @@ namespace Frente.Game
         /// <summary>F03-040: 0 el arma larga de la clase; 1 la alternativa (carabina de palanca o escopeta).</summary>
         /// <summary>Arma larga elegida para cada clase al desplegar (0 la de la clase).</summary>
         public readonly int[] WantedVariants = new int[Arsenal.Classes.Length];
+        /// <summary>Vehículo de su bando en el que quiere salir esta vez, o -1 a pie. Se gasta al desplegar.</summary>
+        public int WantedVehicle = -1;
         private int armedSoldier = -1;
         private int armedDeaths = -1;
         private const int RespawnDelay = 5 * Simulation.TicksPerSecond;
@@ -129,6 +131,7 @@ namespace Frente.Game
             root.AddComponent<MainMenu>().Setup(session, session.rig);
             root.AddComponent<MapPhotos>().Setup(session);
             root.AddComponent<Pantallazos>().Setup(session);
+            root.AddComponent<RevisionCombate>().Setup(session);
             if (!benchmark.Requested) session.StartBackground();
         }
 
@@ -304,6 +307,8 @@ namespace Frente.Game
             System.GC.Collect();
             view.Build(this);
             System.GC.Collect();
+            WantedVehicle = -1;
+            armedSoldier = -1;
             Seat = side < 0 ? null : new PlayerSeat(PlayerId, side);
             AwaitingDeploy = Seat != null;
             if (Seat != null)
@@ -354,6 +359,11 @@ namespace Frente.Game
             int variant = WantedVariants[s.Kind];
             if (variant >= Sim.Arsenal.LongCount(s.Side, s.Kind)) variant = 0;
             Sim.ChooseWeapon(PlayerId, s.Id, variant);
+            if (WantedVehicle < 0 || AwaitingDeploy) return;
+            int wanted = WantedVehicle;
+            WantedVehicle = -1;
+            string why = Sim.TakeVehicle(PlayerId, s.Id, wanted);
+            if (why.Length > 0) Say("Sales a pie: " + Sim.World.Vehicles[wanted].Model.Name + " " + (why == "ocupado" || why == "en marcha" ? "está " + why : why.StartsWith("vuelve") ? why : "tiene " + why));
         }
 
         public void ApplyDeploymentPreferences()
@@ -480,6 +490,7 @@ namespace Frente.Game
             Vector3 at = Vector3.Distance(Previous[soldierId], now) > 3f ? now : Vector3.Lerp(Previous[soldierId], now, Blend);
             // Salto o franqueo: el cuerpo (y la cámara que lo sigue) suben con el arco del núcleo.
             at.y += (float)Sim.JumpHeight(s, Blend);
+            if (s.ChuteZ > 0.0) at.y += (float)s.ChuteZ + (1f - Blend) * 5.5f / Simulation.TicksPerSecond;
             return at;
         }
 

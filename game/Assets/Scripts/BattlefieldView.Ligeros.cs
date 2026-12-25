@@ -328,10 +328,12 @@ namespace Frente.Game
             if (v.Model == VehicleModel.Truck) Camion(t, b, v.Id % 2 == 0);
             else if (v.Model == VehicleModel.Car) Coche(t, b);
             else if (v.Model == VehicleModel.Motorcycle) Moto(t, b);
+            else if (v.Model == VehicleModel.Tank) Tanque(t, b);
+            else if (v.Model == VehicleModel.Plane) Avion(t, b);
             else Bici(t, b);
             // Muy lejos no se ve: que no se dibuje.
             LODGroup lod = go.AddComponent<LODGroup>();
-            lod.SetLODs(new[] { new LOD(v.Model.Small ? 0.012f : 0.008f, go.GetComponentsInChildren<Renderer>()) });
+            lod.SetLODs(new[] { new LOD(v.Model.Flies ? 0.003f : v.Model.Small ? 0.012f : 0.008f, go.GetComponentsInChildren<Renderer>()) });
             lod.RecalculateBounds();
             return t;
         }

@@ -61,12 +61,8 @@ namespace Frente.Core.Tests
             Assert.True(sim.AssignController(me.Id, 1));
             Assert.Equal("", sim.TakeVehicle(1, me.Id, v.Id));
             Assert.Equal(0, me.Seat);
-            // En la cabecera de la pista, mirando a lo largo.
-            double[] strip = side == 0 ? new double[] { 2741, 1502, 30 } : new double[] { 4451, 2310, 300 };
-            double a = strip[2] * Math.PI / 180;
-            v.X = strip[0] + Math.Cos(a) * 8;
-            v.Y = strip[1] + Math.Sin(a) * 8;
-            v.Heading = a;
+            // Desde donde aguarda, con la pista por delante: ni gira ni esquiva nada.
+            double a = v.Heading;
             int air = -1;
             for (int t = 0; t < 700 && air < 0; t++)
             {

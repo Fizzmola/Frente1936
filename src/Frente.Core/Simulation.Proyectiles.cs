@@ -182,6 +182,8 @@ namespace Frente.Core
                 double dy = t.Y - g.Y;
                 double d = Math.Sqrt(dx * dx + dy * dy);
                 if (g.High > 2.0) d += (g.High - 2.0) * 0.7;
+                // El que baja en paracaídas está tan lejos como alto va.
+                if (t.ChuteZ > 0.0) d = Math.Sqrt(dx * dx + dy * dy + (t.ChuteZ - g.High) * (t.ChuteZ - g.High));
                 if (d > g.ScareRadius || !World.LineOfSight(g.X, g.Y, t.X, t.Y)) continue;
                 t.Suppression = Math.Min(1.0, t.Suppression + 0.6);
                 double damage = g.Damage(d);

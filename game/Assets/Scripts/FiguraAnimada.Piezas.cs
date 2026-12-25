@@ -33,7 +33,8 @@ namespace Frente.Game
             cargador = GaleriaMuneco.Buscar(raiz, "Cargador");
             if (a.Puntos != null && a.Puntos.Modo == "palanca") palanca = GaleriaMuneco.Buscar(raiz, "Cerrojo");
             if (f.Id == "escopeta2") canones = HeldWeapon.SeparaCanones(raiz, p => GaleriaMuneco.EnElArma(raiz, p), AlNodo(HeldWeapon.Charnela));
-            culata = Culata(raiz);
+            // El tubo pasa por encima del hombro: lo que asoma por detrás no lo empuja hacia delante.
+            culata = a == Lanzacohetes ? -0.42f : Culata(raiz);
         }
 
         private static float Culata(Transform raiz)
@@ -121,7 +122,7 @@ namespace Frente.Game
                 espaldaClave = a.Clave;
                 espalda = pesada
                     ? Fardo(M.Raiz.transform, s.Primary.Mortar)
-                    : GaleriaMuneco.Colgar(Resources.Load<GameObject>("Galeria/Armas/" + a.Clave), M.Raiz.transform);
+                    : MallaDe(a, M.Raiz.transform);
                 if (espalda == null) return;
                 espaldaPesada = pesada;
                 Renderer cuerpoVisto = M.Modelo.GetComponentInChildren<Renderer>(true);
@@ -457,7 +458,7 @@ namespace Frente.Game
                 return;
             }
             GaleriaCatalogo.Arma arma = ArmaLarga(s);
-            GameObject g = arma == null ? null : GaleriaMuneco.Colgar(Resources.Load<GameObject>("Galeria/Armas/" + arma.Clave), raiz);
+            GameObject g = arma == null ? null : MallaDe(arma, raiz);
             if (g == null) return;
             g.transform.localPosition = new Vector3(0f, 0f, s.Primary.Mortar ? 0.22f : 0.84f);
             g.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);

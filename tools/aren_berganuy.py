@@ -490,7 +490,7 @@ def main():
     esc += [mira("Plaza", 323, 282, 1.7, 250, -8), mira("Sobrecastell", 262, -640, 14, 320, 12), mira("Berganuy", -2836, 560, 14, 310, 12), mira("Nacional", 1105, 880, 12, 60, 8), mira("Fuente", 4, 214, 5, 40, 6), mira("General", 700, 940, 160, 320, 20)]
     esc += ["squadsize 8", "squad officer support rifle rifle rifle rifle medic assault", "squadvariant officer support rifle rifle rifle rifle engineer rifle",
             "squadvariant officer support rifle rifle rifle rifle medic assault", "squadvariant officer support rifle rifle rifle rifle sniper rifle",
-            "fieldkits", "relevos", "pesadas", "mode conquest", "minutes 30", "force 0 32 270", "force 1 32 320"]
+            "fieldkits", "relevos", "pesadas", "mode conquest", "minutes 30", "force 0 32 330", "force 1 32 270"]
     (DESTINO / "aren_grande.scenario").write_text("\n".join(esc) + "\n", encoding="utf-8", newline="\n")
     print(len(casas), "casas,", len(abre), "abiertas,", campos, "campos,", muros, "muros de camino,", corrales, "corrales,", rocas, "rocas,", sum(map(len, copas.values())), "árboles")
 

@@ -453,7 +453,11 @@ namespace Frente.Game
                 obra.Fino = false;
             }
             int n = 0;
-            foreach (double[] t in session.Scenario.Trees) Planta1(world, t, 77 + n++);
+            foreach (double[] t in session.Scenario.Trees)
+            {
+                Planta1(world, t, 77 + n++);
+                arbolDe.Add(new Arbol { En = ultimaParcela, Cual = ultimaParcela.Tipo.Count - 1 });
+            }
             Levanta(true);
             // Los alrededores, en trozos mayores: se ven de lejos y así son pocas piezas que dibujar.
             obra = new Obra((float)world.Height, 280f) { Tiles = aren ? ArenTiles : PuebloTiles };

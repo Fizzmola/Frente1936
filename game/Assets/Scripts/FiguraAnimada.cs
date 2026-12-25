@@ -164,9 +164,29 @@ namespace Frente.Game
         {
             GaleriaCatalogo.Arma arma = null;
             if (HeldWeapon.PruebaMalla != null) return ArmaPorClave(HeldWeapon.PruebaMalla);
+            if (Gunsmith.ModelOf(s) == Gunsmith.Launcher) return Lanzacohetes;
             bool larga = !(s.Slot == 1 && s.HasSidearm);
             if (larga && s.Primary != null && !string.IsNullOrEmpty(s.Primary.Model)) arma = ArmaPorClave(s.Primary.Model);
             return arma ?? ArmaPara(Gunsmith.ModelOf(s));
+        }
+
+        /// <summary>El lanzacohetes no está en la galería de Blender: se monta con las piezas de Gunsmith y se coge como un subfusil.</summary>
+        public static readonly GaleriaCatalogo.Arma Lanzacohetes = new GaleriaCatalogo.Arma { Clave = "lanzacohetes", Familia = "subfusil", Nombre = "Lanzacohetes", Largo = 1.46f };
+        internal static BattlefieldView Vista;
+
+        /// <summary>Malla de un arma colgada de un nodo animado; null si no la hay.</summary>
+        private static GameObject MallaDe(GaleriaCatalogo.Arma a, Transform padre)
+        {
+            if (a != Lanzacohetes) return GaleriaMuneco.Colgar(Resources.Load<GameObject>("Galeria/Armas/" + a.Clave), padre);
+            if (Vista == null) return null;
+            GameObject g = new GameObject(a.Clave);
+            g.transform.SetParent(padre, false);
+            // En los nodos el cañón va hacia -y y el dorso hacia +z.
+            Transform eje = new GameObject("Ejes").transform;
+            eje.SetParent(g.transform, false);
+            eje.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            Gunsmith.Build(Gunsmith.Launcher, eje, Vista, true);
+            return g;
         }
 
         public static GaleriaCatalogo.Arma ArmaPorClave(string clave)
@@ -425,7 +445,7 @@ namespace Frente.Game
                 }
                 else if (s.SwitchTick != ultimoCambio && fam.Sacar != null)
                 {
-                    string cambio = s.Slot == 1 ? "Cambio_Fusil_A_Pistola" : "Cambio_Pistola_A_Fusil";
+                    string cambio = s.Secondary.Rocket ? "" : s.Slot == 1 ? "Cambio_Fusil_A_Pistola" : "Cambio_Pistola_A_Fusil";
                     bool entero = armaAntes != null && s.Primary != null && !s.Primary.NeedsDeploy && s.HasSidearm && M.Tiene(cambio);
                     TorsoUnico(entero ? cambio : fam.Sacar, Simulation.DrawTicks / (float)Simulation.TicksPerSecond, null);
                 }
@@ -853,8 +873,9 @@ namespace Frente.Game
                 if (armaMalla != null) Object.Destroy(armaMalla);
                 armaMalla = null;
                 armaClave = a.Clave;
-                GameObject prefab = Resources.Load<GameObject>("Galeria/Armas/" + a.Clave);
-                if (prefab != null)
+                GameObject prefab = a == Lanzacohetes ? null : Resources.Load<GameObject>("Galeria/Armas/" + a.Clave);
+                if (a == Lanzacohetes) armaMalla = MallaDe(a, M.Raiz.transform);
+                else if (prefab != null)
                 {
                     GaleriaMuneco.CargaLejanas("Galeria/Armas/" + a.Clave);
                     armaMalla = GaleriaMuneco.Colgar(prefab, M.Raiz.transform);
@@ -929,7 +950,7 @@ namespace Frente.Game
             if (arma != null && arma.Familia == "fija") PesadaEnElSuelo(raiz.transform, s, montada);
             else if (arma != null && m.Nodos.TryGetValue("Fusil", out mano))
             {
-                GaleriaMuneco.Colgar(Resources.Load<GameObject>("Galeria/Armas/" + arma.Clave), mano);
+                MallaDe(arma, mano);
             }
             if (m.Tiene(clip))
             {

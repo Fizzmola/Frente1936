@@ -354,7 +354,7 @@ namespace Frente.Game
                 Color c = sueloDibujo != null ? sueloDibujo.GetPixelBilinear(x * sueloPaso.x + sueloPaso.y, z * sueloPaso.z + sueloPaso.w) : sueloLiso;
                 float patch = Mathf.PerlinNoise(x * 0.11f + 7f, y * 0.11f + 3f), verde = Mathf.InverseLerp(0.84f, 1.02f, c.g / Mathf.Max(0.02f, c.r));
                 if (luck > Mathf.Lerp(0.02f + Mathf.Max(0f, patch - 0.45f) * 0.55f, 0.3f + patch * 0.8f, verde)) continue;
-                if (world.Collides(x, y) || world.InsideHouse(x, y) || world.RecintoAt(x, y) != Recinto.Exterior) continue;
+                if (world.InCrater(x, y) || world.Collides(x, y) || world.InsideHouse(x, y) || world.RecintoAt(x, y) != Recinto.Exterior) continue;
                 if (pavimento.Contains(Baldosa(x, z))) continue;
                 bool calle = false;
                 for (int i = 0; i + 1 < calleCerca.Count && !calle; i += 2) calle = AlTramo(calleCerca[i], calleCerca[i + 1], x, z) < 3.4f;

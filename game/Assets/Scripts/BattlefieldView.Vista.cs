@@ -55,8 +55,10 @@ namespace Frente.Game
         /// <summary>Los paños de casa que no dejan ver lo que hay detrás.</summary>
         private void PonMuros(World world)
         {
-            foreach (Planta p in world.Plantas)
+            for (int n = 0; n < world.Plantas.Length; n++)
             {
+                Planta p = world.Plantas[n];
+                if (n < world.PlantaRuined.Length && world.PlantaRuined[n]) continue;
                 // Bajo un pasadizo se ve el otro lado.
                 if (p.Kind == "pasadizo" || p.Style == "campanario" || p.Style == "corral") continue;
                 float low = float.MaxValue;
@@ -66,7 +68,7 @@ namespace Frente.Game
                 for (int i = 0; i < ring.Length / 2; i++)
                 {
                     int j = (i + 1) % (ring.Length / 2);
-                    Vector3 a = obra.P(ring[i * 2], ring[i * 2 + 1], 0f), b = obra.P(ring[j * 2], ring[j * 2 + 1], 0f);
+                    Vector3 a = new Vector3((float)ring[i * 2], 0f, (float)(world.Height - ring[i * 2 + 1])), b = new Vector3((float)ring[j * 2], 0f, (float)(world.Height - ring[j * 2 + 1]));
                     if (!TapaCasas && p.DoorEdge >= 0) continue;
                     if (!p.Hollow || i != p.DoorEdge) { horizonte.Pon(a, b, low + (float)p.Eaves); continue; }
                     // Una casa en la que se entra tapa como las demás salvo por el hueco de la puerta: sus ventanas no dejan ver.

@@ -697,6 +697,7 @@ namespace Frente.Game
                 VisteObra();
             }
             BuildTrucks(world);
+            FiguraAnimada.Vista = this;
 
             figures = new Figure[session.Sim.Soldiers.Length];
             aidCrates = session.Sim.FieldKits ? new Transform[figures.Length] : null;
@@ -707,12 +708,14 @@ namespace Frente.Game
             }
             BuildGrenadePool();
             BuildParticles();
+            PonLoRoto(world);
             ApplyDistance();
         }
 
         public void Clear()
         {
             CierraZonas();
+            OlvidaAcorazados();
             if (root != null) Destroy(root);
             root = null;
             figures = null;
@@ -2399,7 +2402,8 @@ namespace Frente.Game
             foreach (Soldier s in session.Sim.Soldiers)
             {
                 Figure f = figures[s.Id];
-                bool shown = s.Alive && !sinSoldados;
+                // Dentro del tanque o del avión no se ve a nadie.
+                bool shown = s.Alive && !sinSoldados && !(s.Riding >= 0 && VehicleModelOf(s.Riding).Enclosed);
                 if (f.Root.activeSelf != shown) f.Root.SetActive(shown);
                 if (!shown) continue;
                 // F03-023: montado, el soldado va sentado en su asiento y mira como el camión.
@@ -2467,6 +2471,9 @@ namespace Frente.Game
             ShowAidCrates();
             ShowAmmoCrates();
             DrawGrenades(now);
+            DibujaProyectiles();
+            PonHoyos();
+            CaenArboles(dt);
             for (int i = effects.Count - 1; i >= 0; i--)
             {
                 Effect e = effects[i];
@@ -2560,7 +2567,7 @@ namespace Frente.Game
             bool wantSide = s.Slot == 1 && s.HasSidearm;
             if (wantSide && f.Side == null)
             {
-                f.Side = Gunsmith.Build(Gunsmith.Pistol, f.Weapon, this, true);
+                f.Side = Gunsmith.Build(s.Secondary.Rocket ? Gunsmith.Launcher : Gunsmith.Pistol, f.Weapon, this, true);
                 f.Side.Root.SetActive(false);
                 // Si es el soldado que el jugador ve en primera persona, sus renderizadores están ocultos: la pistola también.
                 Renderer shown = f.Gun.Root.GetComponentInChildren<Renderer>(true);
@@ -2694,7 +2701,8 @@ namespace Frente.Game
             {
                 if (figures != null) figures[e.A].ThrowAt = Time.time;
             }
-            else if (e.Type == GameEvent.Explosion) Blast(session.ToWorld(e.X, e.Y), e.B == 1);
+            else if (e.Type == GameEvent.Explosion) Blast(session.ToWorld(e.X, e.Y), e.B);
+            else if (SucesoAcorazado(e)) return;
             else if (e.Type == GameEvent.FlameShot) ShowFlameShot(e);
             else if (e.Type == GameEvent.MortarFired) ShowMortarShot(e);
             else if (e.Type == GameEvent.BarricadeHit || e.Type == GameEvent.BarricadeBroken || e.Type == GameEvent.BarricadeRebuilt) BarricadeEvent(e);
