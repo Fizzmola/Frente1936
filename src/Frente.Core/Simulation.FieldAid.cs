@@ -12,7 +12,7 @@ namespace Frente.Core
 
         private bool CanRevive(Soldier medic, Soldier patient)
         {
-            return FieldKits && medic.IsMedic && medic.Alive && medic.Riding < 0 && medic.Syringes > 0
+            return FieldKits && (medic.IsMedic && medic.Syringes > 0 || Modern && medic.SquadIndex == patient.SquadIndex) && medic.Alive && medic.Riding < 0
                 && medic.ControllerId != Soldier.AiController && patient.Side == medic.Side
                 && !patient.Alive && !patient.HasBeenRevived && patient.DownedAt >= 0 && Tick < patient.RespawnTick
                 && DistanceSquared(medic.X, medic.Y, patient.X, patient.Y) <= 1.8 * 1.8
@@ -21,7 +21,7 @@ namespace Frente.Core
 
         public Soldier RevivalPatient(Soldier medic)
         {
-            if (!FieldKits || !medic.IsMedic || medic.Syringes <= 0 || medic.ControllerId == Soldier.AiController) return null;
+            if (!FieldKits || !Modern && (!medic.IsMedic || medic.Syringes <= 0) || medic.ControllerId == Soldier.AiController) return null;
             foreach (Soldier candidate in Soldiers)
                 if (CanRevive(medic, candidate)) return candidate;
             return null;
@@ -32,12 +32,13 @@ namespace Frente.Core
             medic.BandageProgress = 0;
             medic.BandageTarget = -1;
             if (!CanRevive(medic, patient)) return;
-            medic.Syringes--;
+            bool kit = medic.IsMedic && medic.Syringes > 0;
+            if (kit) medic.Syringes--;
             medic.UsedRevival = true;
             patient.HasBeenRevived = true;
             patient.DownedAt = -1;
             patient.Alive = true;
-            patient.Health = 45.0;
+            patient.Health = kit ? 45.0 : 25.0;
             patient.ReloadUntil = 0;
             patient.Suppression = 0.3;
             patient.Intent.Stop();

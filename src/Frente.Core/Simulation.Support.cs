@@ -286,6 +286,7 @@ namespace Frente.Core
             }
             double ex = s.X + ux * reach;
             double ey = s.Y + uy * reach;
+            if (Tick % 4 < weapon.IntervalTicks) HeatHouse(ex, ey, s.Id);
             if (Tick % 4 < weapon.IntervalTicks) Ignite(s.X + ux * Math.Max(1.0, reach - 0.8), s.Y + uy * Math.Max(1.0, reach - 0.8), s.Id);
             if (Tick % 20 < weapon.IntervalTicks) perception.Hear(s, Soldiers, Tick);
             Events.Add(new GameEvent(Tick, GameEvent.FlameShot, s.Id, -1, ex, ey));

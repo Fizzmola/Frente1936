@@ -207,6 +207,7 @@ namespace Frente.Core
             BlastVehicles(g, kind);
             BlastHouses(g, kind);
             if (g.High < 4.0) SmashLoose(g.X, g.Y, BlastKind.Sweep(kind), BlastKind.Loose(kind), g.Owner);
+            if (Modern) BlastRallies(g.X, g.Y, BlastKind.Full(kind) + 1.0);
             if (kind == BlastKind.Hand) return;
             BlastTrees(g.X, g.Y, BlastKind.Edge(kind) * 0.6, g.High);
             if (g.High < 1.2 && g.Struck == null && !World.InsideHouse(g.X, g.Y)) Dig(g.X, g.Y, BlastKind.Hole(kind));
@@ -246,28 +247,38 @@ namespace Frente.Core
                 if (World.PlantaRuined[i] || g.X < p.X0 - reach || g.X > p.X1 + reach || g.Y < p.Y0 - reach || g.Y > p.Y1 + reach) continue;
                 double d = p.Contains(g.X, g.Y) ? 0.0 : Polygon.Distance(p.Points, g.X, g.Y);
                 if (d > reach || g.High > p.Eaves + 5.0) continue;
-                World.PlantaDamage[i] += power * (d < 1.5 ? 1.0 : 1.0 - (d - 1.5) / Math.Max(0.1, reach - 1.5));
-                if (World.PlantaDamage[i] < World.PlantaHealth(i))
-                {
-                    if (World.PlantaDamage[i] >= World.PlantaHealth(i) * 0.4 && !World.PlantaHurt[i])
-                    {
-                        World.PlantaHurt[i] = true;
-                        Events.Add(new GameEvent(Tick, GameEvent.HouseHurt, i, g.Owner, g.X, g.Y));
-                    }
-                    continue;
-                }
-                World.RuinPlanta(i);
-                Metrics.StructureChanges++;
-                Events.Add(new GameEvent(Tick, GameEvent.HouseCollapsed, i, g.Owner, (p.X0 + p.X1) / 2.0, (p.Y0 + p.Y1) / 2.0));
-                // Al que estaba dentro se le cae encima.
-                foreach (Soldier t in Soldiers)
-                {
-                    if (!t.Alive || t.Riding >= 0 || !p.Contains(t.X, t.Y)) continue;
-                    t.PendingDamage += 85.0;
-                    t.PendingFrom = g.Owner >= 0 ? g.Owner : t.Id;
-                }
-                MapChanged();
+                HurtHouse(i, power * (d < 1.5 ? 1.0 : 1.0 - (d - 1.5) / Math.Max(0.1, reach - 1.5)), g.Owner, true, g.X, g.Y);
+                // En los mapas v2, lo que abre el tejado deja a veces la casa ardiendo.
+                if (Modern && kind != BlastKind.Hand && kind != BlastKind.Mine && World.PlantaHurt[i] && !World.PlantaRuined[i] && rng.NextDouble() < (kind == BlastKind.Bomb || kind == BlastKind.Wreck ? 0.6 : 0.3)) Kindle(i, g.Owner);
             }
+        }
+
+        /// <summary>Daño a una casa: a los dos quintos pierde el tejado y al llegar al total se viene abajo.</summary>
+        private void HurtHouse(int i, double damage, int owner, bool blast, double x = 0.0, double y = 0.0)
+        {
+            Planta p = World.Plantas[i];
+            if (!blast) { x = (p.X0 + p.X1) / 2.0; y = (p.Y0 + p.Y1) / 2.0; }
+            World.PlantaDamage[i] += damage;
+            if (World.PlantaDamage[i] < World.PlantaHealth(i))
+            {
+                if (World.PlantaDamage[i] >= World.PlantaHealth(i) * 0.4 && !World.PlantaHurt[i])
+                {
+                    World.PlantaHurt[i] = true;
+                    Events.Add(new GameEvent(Tick, GameEvent.HouseHurt, i, owner, x, y));
+                }
+                return;
+            }
+            World.RuinPlanta(i);
+            Metrics.StructureChanges++;
+            Events.Add(new GameEvent(Tick, GameEvent.HouseCollapsed, i, owner, (p.X0 + p.X1) / 2.0, (p.Y0 + p.Y1) / 2.0));
+            // Al que estaba dentro se le cae encima.
+            foreach (Soldier t in Soldiers)
+            {
+                if (!t.Alive || t.Riding >= 0 || !p.Contains(t.X, t.Y)) continue;
+                t.PendingDamage += 85.0;
+                t.PendingFrom = owner >= 0 ? owner : t.Id;
+            }
+            MapChanged();
         }
 
         private readonly List<int> smashed = new List<int>();

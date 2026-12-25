@@ -12,6 +12,9 @@ namespace Frente.Core
         public const double ViewCosine = 0.35;
         private const int ForgetTicks = 500;
 
+        /// <summary>Parte del alcance que deja el tiempo que hace (1, despejado).</summary>
+        public double Sight = 1.0, Hearing = 1.0;
+
         private readonly World world;
         private readonly Rng rng;
 
@@ -59,7 +62,7 @@ namespace Frente.Core
 
         private bool CanSee(Soldier observer, Soldier enemy, int tick)
         {
-            if (enemy.Enclosed || !Looks(observer, enemy.X, enemy.Y, ViewRange)) return false;
+            if (enemy.Enclosed || !Looks(observer, enemy.X, enemy.Y, ViewRange * Sight)) return false;
             if (!world.LineOfSight(observer.X, observer.Y, enemy.X, enemy.Y)) return false;
             bool gaveAway = tick - enemy.LastShotTick < 40;
             if (enemy.Crouched && !gaveAway)
@@ -76,7 +79,7 @@ namespace Frente.Core
         {
             double dx = enemy.X - observer.X;
             double dy = enemy.Y - observer.Y;
-            double chance = Math.Max(0.06, 1.1 - Math.Sqrt(dx * dx + dy * dy) / ViewRange);
+            double chance = Math.Max(0.06, 1.1 - Math.Sqrt(dx * dx + dy * dy) / (ViewRange * Sight));
             if (enemy.Crouched) chance *= 0.5;
             if (enemy.Prone) chance *= 0.5;
             if (enemy.Speed > 2.0) chance *= 1.3;
@@ -93,7 +96,7 @@ namespace Frente.Core
                 double dx = shooter.X - s.X;
                 double dy = shooter.Y - s.Y;
                 double d = Math.Sqrt(dx * dx + dy * dy);
-                if (d > 120.0) continue;
+                if (d > 120.0 * Hearing) continue;
                 Knowledge k = s.Knowledge;
                 if (k.Tick[shooter.Id] >= 0 && k.Confidence[shooter.Id] > 0.4) continue;
                 double error = 3.0 + d * 0.12;

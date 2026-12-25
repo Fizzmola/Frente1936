@@ -956,6 +956,14 @@ namespace Frente.Core
             if (order.Equals("weapon")) return ReadWeapon(w);
             if (order.Equals("firemode")) return ReadFireMode(w);
             if (order.Equals("relevos") && w.Length == 1) { Config.ForwardSpawn = true; return ""; }
+            if (order.Equals("v2") && w.Length == 1) { Config.Modern = true; return ""; }
+            if (order.Equals("clima"))
+            {
+                int climate = w.Length == 2 ? Array.IndexOf(Weather.Keys, w[1]) : -1;
+                if (climate < 0) return "clima: " + string.Join(", ", Weather.Keys);
+                Config.Climate = climate;
+                return "";
+            }
             if (order.Equals("pesadas") && w.Length == 1) { Config.HeavySquad = true; return ""; }
             if (order.Equals("fieldkits") && w.Length == 1) { Config.FieldKits = true; return ""; }
             if (order.Equals("pistols") && w.Length == 1)
@@ -1896,6 +1904,7 @@ namespace Frente.Core
             if (c.FieldKits) o.Append("fieldkits\n");
             if (c.ForwardSpawn) o.Append("relevos\n");
             if (c.HeavySquad) o.Append("pesadas\n");
+            if (c.Modern) o.Append("v2\nclima ").Append(Weather.Keys[c.Climate]).Append("\n");
             foreach (int[] variant in c.SquadVariants)
             {
                 o.Append("squadvariant");

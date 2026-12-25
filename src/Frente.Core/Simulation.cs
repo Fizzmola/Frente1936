@@ -75,6 +75,12 @@ namespace Frente.Core
         public const int HouseHurt = 41;
         /// <summary>El cañón de posición A pasa a ser del bando B, que ha tomado su bandera.</summary>
         public const int GunTaken = 42;
+        /// <summary>Mapas v2. A marca, B -1: sitio elegido para un punto de reunión; A lo termina; se pierde el del bando A, escuadra B.</summary>
+        public const int RallyPlaced = 43;
+        public const int RallyBuilt = 44;
+        public const int RallyLost = 45;
+        /// <summary>Mapas v2. A: casa que empieza a arder. B: quién.</summary>
+        public const int HouseOnFire = 46;
 
         public readonly int Tick;
         public readonly int Type;
@@ -181,6 +187,8 @@ namespace Frente.Core
         /// <summary>Despegues y tomas de tierra, de la IA y del jugador.</summary>
         public int TakeOffs, Landings;
         public int TreesFelled;
+        /// <summary>Mapas v2: puntos de reunión levantados, refuerzos que han entrado por ellos y casas incendiadas.</summary>
+        public int RalliesBuilt, RallySpawns, HousesBurned;
     }
 
     /// <summary>
@@ -260,12 +268,14 @@ namespace Frente.Core
             humanSide = config.HumanSide;
             FieldKits = config.FieldKits;
             ForwardSpawn = config.ForwardSpawn;
+            Modern = config.Modern;
+            Climate = config.Modern ? config.Climate : Weather.Clear;
             if (config.Training) dummySide = 1;
             rng = new Rng(config.Seed);
             startSeed = config.Seed;
             heavySquads = config.HeavySquad;
             arsenal = config.Arsenal;
-            perception = new Perception(world, rng);
+            perception = new Perception(world, rng) { Sight = Weather.Sight(Climate), Hearing = Weather.Hearing(Climate) };
             brain = new BotBrain(world);
             Reinforcements = new int[] { config.Reinforcements0, config.Reinforcements1 };
             int population = config.Size0 + config.Size1;
@@ -442,6 +452,8 @@ namespace Frente.Core
             s.Intent.Use = s.Intent.Use || wanted.Use;
             s.Intent.SwitchWeapon = s.Intent.SwitchWeapon || wanted.SwitchWeapon;
             s.Intent.Jump = s.Intent.Jump || wanted.Jump;
+            s.Intent.Slide = s.Intent.Slide || wanted.Slide;
+            s.Intent.Drag = wanted.Drag;
             s.Intent.Supply = s.Intent.Supply || wanted.Supply;
             s.Intent.Deploy = s.Intent.Deploy || wanted.Deploy;
             s.Intent.HasTarget = wanted.HasTarget;
@@ -583,6 +595,7 @@ namespace Frente.Core
                 SyncProjectiles(c);
                 World.SyncDamage(c);
             }
+            if (Modern && c.FormatVersion >= 28) SyncModern(c);
             if (!c.Writing()) foreach (Soldier s in Soldiers) s.Enclosed = s.Riding >= 0 && s.Riding < World.Vehicles.Length && World.Vehicles[s.Riding].Model.Enclosed;
         }
 
@@ -617,6 +630,7 @@ namespace Frente.Core
                 {
                     Think(s);
                     if (armed) FightVehicles(s);
+                    if (Modern && !FleeFire(s)) WorkOnRally(s);
                 }
             }
             if (World.Vehicles.Length > 0)
@@ -641,6 +655,11 @@ namespace Frente.Core
             UpdateSurrenders();
             Detonate();
             UpdateFire();
+            if (Modern)
+            {
+                UpdateHouseFires();
+                UpdateRallies();
+            }
             foreach (Soldier s in Soldiers)
             {
                 if (s.PendingDamage > 0.0) Wound(s);
@@ -649,7 +668,7 @@ namespace Frente.Core
                 bool other = patient != s;
                 if (other && !patient.Alive && s.BandageTarget >= 0)
                 {
-                    if (s.BandageProgress >= ReviveDuration) FinishRevival(s, patient);
+                    if (s.BandageProgress >= ReviveTicks(s)) FinishRevival(s, patient);
                     continue;
                 }
                 if (s.BandageProgress < (s.IsMedic ? Soldier.MedicDuration : Soldier.BandageDuration)) continue;
@@ -784,7 +803,7 @@ namespace Frente.Core
         private void Apply(Soldier s)
         {
             Intent intent = s.Intent;
-            s.Suppression = Math.Max(0.0, s.Suppression - 0.01);
+            s.Suppression = Math.Max(0.0, s.Suppression - (Modern ? 0.0075 : 0.01));
             double look = Math.Sqrt(intent.LookX * intent.LookX + intent.LookY * intent.LookY);
             if (s.DeployUntil > 0) UpdateDeploy(s);
             if (look > 0.001)
@@ -824,6 +843,11 @@ namespace Frente.Core
                 intent.Jump = false;
                 if (s.ControllerId != Soldier.AiController && !CarriesHeavy(s)) TryJump(s, intent.MoveX, intent.MoveY, intent.Crouch || s.Crouched);
             }
+            if (intent.Slide)
+            {
+                intent.Slide = false;
+                if (s.ControllerId != Soldier.AiController) TrySlide(s);
+            }
             if (s.Riding >= 0)
             {
                 // Montado: viaja. Ni anda, ni dispara, ni venda; el camión le lleva en Drive.
@@ -839,6 +863,17 @@ namespace Frente.Core
             }
             if (Drift(s)) return;
 
+            Soldier hauled = intent.Drag && s.ControllerId != Soldier.AiController ? DragTarget(s) : null;
+            if (hauled == null) s.Dragging = -1;
+            else intent.Fire = intent.Run = intent.Aim = intent.Prone = false;
+            bool sliding = Modern && Sliding(s);
+            if (sliding)
+            {
+                intent.MoveX = s.SlideX;
+                intent.MoveY = s.SlideY;
+                intent.Crouch = true;
+                intent.Prone = intent.Run = false;
+            }
             bool planted = Planted(s);
             double length = planted ? 0.0 : Math.Sqrt(intent.MoveX * intent.MoveX + intent.MoveY * intent.MoveY);
             // Solo un jugador se tumba por ahora; la IA aún no sabe decidir cuándo conviene.
@@ -865,6 +900,8 @@ namespace Frente.Core
             }
             bool aiming = intent.Aim && !running && s.ReloadUntil == 0 && Tick - s.SwitchTick >= DrawTicks;
             if (aiming) limit = Math.Min(limit, 1.4);
+            if (sliding) limit = SlideSpeed(s);
+            if (hauled != null) limit = Math.Min(limit, DragSpeed);
             double startX = s.X;
             double startY = s.Y;
             if (CarryVault(s))
@@ -891,6 +928,7 @@ namespace Frente.Core
                 if (s.ControllerId == Soldier.AiController) SqueezePast(s, startX, startY, intent.MoveX / length * step, intent.MoveY / length * step);
             }
             if (World.SafeZones.Length > 0) KeepOut(s, startX, startY);
+            if (hauled != null) Haul(s, hauled);
             double mx = s.X - startX;
             double my = s.Y - startY;
             s.Speed = Math.Sqrt(mx * mx + my * my) * TicksPerSecond;
@@ -931,6 +969,7 @@ namespace Frente.Core
                 if (s.BandageTarget != patient.Id) s.BandageProgress = 0;
                 s.BandageTarget = patient.Id;
                 s.BandageProgress++;
+                if (!patient.Alive) Hold(patient);
                 s.Steady = 0.0;
             }
             else
@@ -1590,11 +1629,16 @@ namespace Frente.Core
             shooter.Rounds--;
             // El arma dispersa igual para todos. El pulso de la IA es un error añadido;
             // el del jugador ya lo pone su propia mano.
-            double spread = weapon.Spread + 0.05 * (1.0 - shooter.Steady) + 0.08 * shooter.Suppression + 0.02 * shooter.Fatigue;
+            double spread = weapon.Spread + 0.05 * (1.0 - shooter.Steady) + (Modern ? 0.12 : 0.08) * shooter.Suppression + 0.02 * shooter.Fatigue;
             if (shooter.ControllerId == Soldier.AiController) spread += AiError(shooter) * (0.043 + 0.03 * (1.0 - shooter.Experience));
             if (shooter.Speed > 0.5) spread += 0.03;
             if (shooter.Crouched) spread *= 0.8;
             if (shooter.Prone) spread *= 0.8;
+            if (Modern)
+            {
+                if (Sliding(shooter)) spread += 0.05;
+                else if (Rested(shooter)) spread *= 0.65;
+            }
             bool scoped = shooter.ControllerId != Soldier.AiController && shooter.Kind == Arsenal.Sniper
                 && !weapon.Sidearm && shooter.Intent.Aim && shooter.Speed < 0.5;
             if (scoped) spread *= 0.4;
@@ -1743,6 +1787,7 @@ namespace Frente.Core
             victim.BurnUntil = 0;
             victim.ThrowAt = 0;
             victim.Running = false;
+            victim.Dragging = -1;
             victim.Speed = 0.0;
             // Una baja propia (granada) no cuenta como baja enemiga.
             bool enemy = shooter.Side != victim.Side;
@@ -1909,6 +1954,8 @@ namespace Frente.Core
             s.LastThrowTick = -1000;
             s.ThrowAt = 0;
             s.RanTick = -1000;
+            s.SlideTick = -1000;
+            s.Dragging = -1;
             s.Running = false;
             s.CadenceCarry = 0.0;
             s.ReloadUntil = 0;

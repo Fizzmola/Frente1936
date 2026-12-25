@@ -62,7 +62,7 @@ namespace Frente.Core
                 if (s.Alive || sim.Tick < s.RespawnTick || sim.Reinforcements[s.Side] <= 0) continue;
                 sim.Reinforcements[s.Side]--;
                 sim.Spawn(s);
-                if (!sim.DeployInTank(s) && sim.ForwardSpawn) sim.Advance(s);
+                if (!sim.DeployInTank(s) && !sim.JoinRally(s) && sim.ForwardSpawn) sim.Advance(s);
             }
         }
     }
@@ -264,6 +264,9 @@ namespace Frente.Core
         public bool FieldKits;
         /// <summary>Los refuerzos entran por el sector propio más cercano al frente que esté tranquilo, no por la base.</summary>
         public bool ForwardSpawn;
+        /// <summary>Mapa v2 (orden 'v2'): las mecánicas de Simulation.Moderno. Climate, uno de Weather (orden 'clima').</summary>
+        public bool Modern;
+        public int Climate;
         public readonly List<int[]> SquadVariants = new List<int[]>();
 
         /// <summary>Cada bando cuenta con una escuadra de armas pesadas (orden 'pesadas'), desde 32 soldados.</summary>

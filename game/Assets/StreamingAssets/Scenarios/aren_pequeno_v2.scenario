@@ -1,0 +1,66 @@
+# Generado por tools/aren_v2.py a partir de aren_real.scenario: no editar a mano.
+# Plantas, pisos, año y vía pública: Dirección General del Catastro. Relieve: MDT, CC BY 4.0 ign.es.
+# Calles y caminos: © colaboradores de OpenStreetMap, ODbL.
+version 1
+name Arén pequeño v2 32 contra 32
+clase jugable
+map Arén pequeño v2
+about Arén entero, del castillo a la carretera nacional N-230, con sus calles, plantas y cuestas verdaderas: 1130 x 890 m.
+about Están todos los edificios del Catastro de hoy, también los posteriores a 1936. Fachadas, puertas e interiores, inventados;
+about los cultivos, los campamentos y la batalla también: no representa un combate documentado.
+feature Puntos de reunión: tu escuadra los levanta y los refuerzos entran por ellos
+feature Deslizarse, apoyar el arma, arrastrar heridos y levantar a los de tu escuadra
+feature Casas que arden y se vienen abajo
+feature Despejado, lluvia, niebla, atardecer o noche: se elige en Personalizada
+feature Callejones de 2 y 3 m, travesías y plazas en su sitio
+feature Arco de Simó, pasadizos bajo las casas y soportales de la Plaza Mayor
+feature 42 edificios en los que se entra, con la iglesia
+feature Ruinas del castillo y de San Martín en lo alto · 175 m de desnivel
+feature Colegio de la Calle Ribagorza, granjas y carretera nacional
+feature F6 Plaza de la Iglesia · F7 Vista aérea · F8 Castillo
+size 1130 890
+side 0 Republicanos
+side 1 Nacionales
+base 34 1112 100 150 806 860
+include aren_real_vehiculos.inc
+include aren_real_relieve.inc
+include aren_real_casco.inc
+include aren_real_nuevo.inc
+include aren_bajo.inc
+include aren_fuente.inc
+include aren_cementerio.inc
+include aren_polideportivo.inc
+sector Mayor 205 205 11
+sector Iglesia 309 281 13
+sector Colegio 346 409 14
+sector Granjas 606 425 15
+sector Cementerio 761 492 16
+sector Ribagorza 895 601 16
+sector Nacional 1073 872 18
+sector Castillo 291 53 13
+landmark 309 277 Plaza de la Iglesia
+landmark 205 203 Plaza Mayor
+landmark 281 262 Iglesia de San Martín
+camera Plaza 323 282 1.7 250 -8
+camera General 265 884 95 180 32
+camera Colegio 325 422 3 60 -4
+camera Nacional 1035 855 8 120 6
+landmark 370 396 Colegio
+landmark 1073 872 Carretera nacional N-230
+camera Castillo 309 88 6 320 0
+landmark 285 60 Castillo
+landmark 417 112 San Martín (ruinas)
+squadsize 8
+squad officer support rifle rifle rifle rifle medic assault
+squadvariant officer support rifle rifle rifle rifle engineer rifle
+squadvariant officer support rifle rifle rifle rifle medic assault
+squadvariant officer support rifle rifle rifle rifle sniper rifle
+fieldkits
+v2
+clima despejado
+relevos
+pesadas
+mode conquest
+minutes 25
+force 0 32 260
+force 1 32 180

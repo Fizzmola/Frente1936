@@ -921,8 +921,8 @@ namespace Frente.Game
         private bool CargaAren()
         {
             string map = GameSession.MapName(session.Scenario);
-            bool grande = map == "Arén, Berganuy y Sobrecastell";
-            arenHoy = grande || map == "Arén real actual";
+            bool grande = map == "Arén, Berganuy y Sobrecastell" || map == "Arén grande v2";
+            arenHoy = grande || map == "Arén real actual" || map == "Arén pequeño v2";
             bool aren = arenHoy || map == "Arén 1936";
             // Los datos de Arén tienen su cero en la esquina noroeste del mapa del pueblo; el grande empieza más al norte y más al oeste, y 20 m más abajo.
             arenNorte = grande ? 1350f : 0f;

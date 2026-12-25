@@ -17,8 +17,9 @@ namespace Frente.Core
         /// 24: gesto de la granada, fin de la carrera, fracción de cadencia y última vez útil del arma pesada.
         /// 21: rendición y pausas de la IA entre coberturas y entre comprobaciones.
         /// 27: cañón de posición (de quién es y a dónde tira) y tapias, trastos y casas rotos. La 26 no se carga: dos ramas la usaron para cosas distintas.
+        /// 28: mapas v2 (puntos de reunión y casas ardiendo).
         /// </summary>
-        public const int Version = 27;
+        public const int Version = 28;
         /// <summary>La más antigua que se sigue cargando.</summary>
         public const int OldestVersion = 3;
         public readonly int FormatVersion;

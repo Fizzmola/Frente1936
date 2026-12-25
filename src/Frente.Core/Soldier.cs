@@ -67,6 +67,9 @@ namespace Frente.Core
         public bool SwitchWeapon;
         /// <summary>Saltar, o franquear el obstáculo bajo que hay delante. Es una pulsación y no se guarda.</summary>
         public bool Jump;
+        /// <summary>Mapas v2: tirarse al suelo a la carrera (pulsación) y arrastrar al compañero caído (mantener). No se guardan.</summary>
+        public bool Slide;
+        public bool Drag;
         /// <summary>Revisión 5: el Apoyo deja su caja de munición aquí. Es una pulsación.</summary>
         public bool Supply;
         /// <summary>
@@ -143,6 +146,8 @@ namespace Frente.Core
             SwitchWeapon = false;
             Deploy = false;
             HasTarget = false;
+            Slide = false;
+            Drag = false;
         }
     }
 
@@ -175,6 +180,11 @@ namespace Frente.Core
         public double Speed;
         /// <summary>Salto del jugador: paso en que despegó (sin saltar, muy negativo). No se guarda: dura 0,6 s.</summary>
         public int JumpTick = -1000;
+        /// <summary>Mapas v2: paso en que se tiró a la carrera y hacia dónde. Como JumpTick, no se guarda.</summary>
+        public int SlideTick = -1000;
+        public double SlideX, SlideY;
+        /// <summary>Mapas v2: compañero al que arrastra, o -1. No se guarda: lo decide la tecla en cada paso.</summary>
+        public int Dragging = -1;
         /// <summary>P2-07: despegó agachado (Ctrl izq. mantenido). Como JumpTick, no se guarda.</summary>
         public bool JumpCrouched;
         /// <summary>P2-07: paso en que dejó de estar tumbado. Como JumpTick, no se guarda: dura 0,45 s.</summary>
