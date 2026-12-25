@@ -38,6 +38,7 @@ Shader "Frente1936/Muro"
         {
             float2 uv_MainTex;
             float2 muro;
+            half sombraNube;
             float4 color : COLOR;
             float3 worldPos;
             float3 viewDir;
@@ -48,10 +49,11 @@ Shader "Frente1936/Muro"
         {
             UNITY_INITIALIZE_OUTPUT(Input, o);
             o.muro = v.texcoord1.xy;
+            o.sombraNube = nube(mul(unity_ObjectToWorld, v.vertex).xyz);
         }
         half4 LightingMuro(SurfaceOutput s, half3 lightDir, half3 viewDir, half atten)
         {
-            return half4(brdfTope(s.Albedo, s.Normal, lightDir, viewDir, s.Specular, aLineal(_LightColor0.rgb) * 2.1 * atten, s.Gloss), 1.0);
+            return half4(brdfTope(s.Albedo, s.Normal, lightDir, viewDir, s.Specular, aLineal(_LightColor0.rgb) * 2.1 * atten * s.Alpha, s.Gloss), 1.0);
         }
         void sale(Input i, SurfaceOutput o, inout fixed4 c)
         {
@@ -176,7 +178,7 @@ Shader "Frente1936/Muro"
                 half brilla = (0.05 + 0.95 * pow(1.0 - saturate(dot(mira, vuelta)), 5.0)) * (1.0 - o.Specular) * _Reflejo;
                 o.Emission += lerp(aLineal(unity_AmbientEquator.rgb), aLineal(unity_AmbientSky.rgb) * 1.5, saturate(rebota.y * 1.5 + 0.2)) * brilla * hueco * 1.9;
             }
-            o.Alpha = 1.0;
+            o.Alpha = i.sombraNube;
         }
         // </superficie>
         ENDCG

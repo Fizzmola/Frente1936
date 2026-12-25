@@ -57,6 +57,8 @@ namespace Frente.Game
             return null;
         }
 
+        private Vector4 nublado;
+
         private void Construir()
         {
             Activa = true;
@@ -65,6 +67,8 @@ namespace Frente.Game
             session.Paused = true;
             niebla = RenderSettings.fog;
             RenderSettings.fog = false;
+            nublado = Shader.GetGlobalVector("_Nublado");
+            Shader.SetGlobalVector("_Nublado", Vector4.zero);
             camaraJuego = Camera.main;
             if (camaraJuego != null)
             {
@@ -122,6 +126,7 @@ namespace Frente.Game
             if (camaraJuego != null) camaraJuego.enabled = true;
             if (oidoJuego != null) oidoJuego.enabled = true;
             RenderSettings.fog = niebla;
+            Shader.SetGlobalVector("_Nublado", nublado);
             session.Paused = pausaAntes;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;

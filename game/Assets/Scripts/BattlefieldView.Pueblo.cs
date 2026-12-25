@@ -527,10 +527,10 @@ namespace Frente.Game
             // Sol más bajo y dorado contra una sombra fría: es lo que da volumen a las calles.
             sun.transform.rotation = Quaternion.Euler(29f, -42f, 0f);
             sun.color = new Color(1f, 0.905f, 0.77f);
-            sun.intensity = 1.2f;
-            RenderSettings.ambientSkyColor = new Color(0.61f, 0.66f, 0.75f);
+            sun.intensity = 1.42f;
+            RenderSettings.ambientSkyColor = new Color(0.54f, 0.61f, 0.74f);
             Shader.SetGlobalFloat("_LuzFigura", 1f);
-            RenderSettings.ambientEquatorColor = new Color(0.68f, 0.67f, 0.655f);
+            RenderSettings.ambientEquatorColor = new Color(0.60f, 0.60f, 0.61f);
             RenderSettings.ambientGroundColor = new Color(0.37f, 0.33f, 0.28f);
             RenderSettings.fogColor = new Color(0.66f, 0.72f, 0.785f);
         }

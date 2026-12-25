@@ -61,7 +61,7 @@ Shader "Frente1936/Figura"
             half d = nh * nh * (a * a - 1) + 1;
             half brillo = a * a / (4 * max(0.0001, d * d) * max(0.1, lh * lh) * (s.Specular + 0.5));
             half3 f = s.Reflejo + (1 - s.Reflejo) * pow(1 - lh, 5);
-            half3 sol = aLineal(_LightColor0.rgb) * 1.85 * atten * _LuzFigura;
+            half3 sol = aLineal(_LightColor0.rgb) * 1.85 * atten * _LuzFigura * s.Alpha;
             half3 c = s.Albedo * difusa + min(brillo, 6) * f * saturate(nl);
             c += s.Albedo * _Pelusa * pow(1 - nv, 4) * saturate(nl + 0.3);
             return half4(c * sol, 1);
@@ -128,7 +128,7 @@ Shader "Frente1936/Figura"
             o.Gloss = 0;
             o.Reflejo = f0;
             o.Emission = (o.Albedo * amb + espejo * (f0 + (1 - f0) * fr) * (1 - aspereza * 0.6)) * hueco;
-            o.Alpha = 1;
+            o.Alpha = nube(i.worldPos);
         }
         ENDCG
     }

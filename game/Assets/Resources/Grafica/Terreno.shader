@@ -7,6 +7,7 @@ Shader "Frente1936/Terreno"
         _PastoN ("Relieve del pasto", 2D) = "bump" {}
         _Tierra ("Tierra", 2D) = "white" {}
         _TierraN ("Relieve de la tierra", 2D) = "bump" {}
+        _TierraM ("Oclusión, aspereza y altura de la tierra", 2D) = "gray" {}
         _Roca ("Roca", 2D) = "white" {}
         _RocaN ("Relieve de la roca", 2D) = "bump" {}
         _Lejos ("Pasto visto de lejos", 2D) = "white" {}
@@ -19,21 +20,27 @@ Shader "Frente1936/Terreno"
         Tags { "RenderType"="Opaque" }
         LOD 200
         CGPROGRAM
-        #pragma surface surf Suelo finalcolor:sale noambient nolightmap exclude_path:deferred exclude_path:prepass nofog
+        #pragma surface surf Suelo vertex:vert finalcolor:sale noambient nolightmap exclude_path:deferred exclude_path:prepass nofog
         #pragma target 3.0
         #include "Luz.cginc"
-        sampler2D _MainTex, _PastoN, _Tierra, _TierraN, _Roca, _RocaN, _Lejos, _Ruido;
+        sampler2D _MainTex, _PastoN, _Tierra, _TierraN, _Roca, _RocaN, _Lejos, _Ruido, _TierraM;
         half _Aren, _Detalle;
         struct Input
         {
             float4 color : COLOR;
             float3 worldPos;
+            half sombraNube;
             float3 worldNormal;
             INTERNAL_DATA
         };
+        void vert(inout appdata_full v, out Input o)
+        {
+            UNITY_INITIALIZE_OUTPUT(Input, o);
+            o.sombraNube = nube(mul(unity_ObjectToWorld, v.vertex).xyz);
+        }
         half4 LightingSuelo(SurfaceOutput s, half3 lightDir, half3 viewDir, half atten)
         {
-            return half4(brdf(s.Albedo, s.Normal, lightDir, viewDir, s.Specular, aLineal(_LightColor0.rgb) * 2.1 * atten), 1.0);
+            return half4(brdf(s.Albedo, s.Normal, lightDir, viewDir, s.Specular, aLineal(_LightColor0.rgb) * 2.1 * atten * s.Alpha), 1.0);
         }
         void sale(Input i, SurfaceOutput o, inout fixed4 c)
         {
@@ -51,6 +58,16 @@ Shader "Frente1936/Terreno"
             float2 p = i.worldPos.xz;
             float lejos = distance(i.worldPos, _WorldSpaceCameraPos);
             half cerca = saturate(1.3 - lejos / 90.0);
+            // Terrones y guijarros con bulto: la foto se corre según su altura y desde dónde se mira.
+            half bulto = saturate(1.25 - lejos / 14.0) * _Detalle;
+            if (bulto > 0.01)
+            {
+                float3 desde = _WorldSpaceCameraPos - i.worldPos;
+                float2 corre = desde.xz / max(desde.y, 0.35 * lejos) * bulto * 0.05;
+                float2 q = p, qx = ddx(p) / 2.9, qy = ddy(p) / 2.9;
+                q += corre * 1.6 * (tex2Dgrad(_TierraM, q / 2.9, qx, qy).b - 0.6);
+                p = q;
+            }
             half grande = tex2D(_Ruido, p / 67.0).r;
             half medio = tex2D(_Ruido, p / 13.0).g;
             half chico = tex2D(_Ruido, p / 3.7).r;
@@ -60,8 +77,8 @@ Shader "Frente1936/Terreno"
             float2 ladera = p + i.worldPos.y * float2(0.7, 0.45);
             float2 lx = ddx(ladera);
             float2 ly = ddy(ladera);
-            float2 px = ddx(p);
-            float2 py = ddy(p);
+            float2 px = ddx(i.worldPos.xz);
+            float2 py = ddy(i.worldPos.xz);
             half3 roca = half3(0.0, 0.0, 0.0);
             // Donde no hay roca no se lee su foto.
             half hayRoca = i.color.b + (chico - 0.5) * 0.4;
@@ -92,7 +109,7 @@ Shader "Frente1936/Terreno"
             half seco = saturate(grande * 1.5 + medio * 0.6 - 0.62 + i.color.g * 0.35 + isla * 0.9);
             pasto *= lerp(half3(0.62, 0.72, 0.5), half3(1.02, 0.84, 0.55), seco);
             // El límite entre suelos lo decide también el grano de cada textura, no solo el vértice.
-            half3 peso = max(i.color.rgb + half3(isla * 2.6 + (chico - 0.5) * 0.3, (medio - 0.5) * 0.5 + (chico - 0.5) * 0.3, (chico - 0.5) * 0.4), half3(0.0, 0.0, 0.0));
+            half3 peso = max(i.color.rgb + half3(isla * 2.6 + (chico - 0.5) * 0.9, (medio - 0.5) * 0.8 - (chico - 0.5) * 0.5, (chico - 0.5) * 0.4), half3(0.0, 0.0, 0.0));
             peso *= half3(0.6 + dot(pasto, half3(2.0, 2.0, 2.0)), 0.6 + dot(tierra, half3(1.0, 1.0, 1.0)), 0.6 + dot(roca, half3(1.2, 1.2, 1.2)));
             peso = pow(max(peso, half3(0.0001, 0.0001, 0.0001)), half3(2.6, 2.6, 2.6));
             peso /= peso.x + peso.y + peso.z;
@@ -122,17 +139,33 @@ Shader "Frente1936/Terreno"
                 n.xy += (tex2Dgrad(_TierraN, menudo, mx, my).rg * 2.0 - 1.0) * 0.9 * palmo;
             }
             n = normalize(n);
+            // Hueco entre terrones más oscuro, y rodales de tierra apisonada y húmeda que devuelven algo de cielo.
+            half aspereza = 0.93;
+            half mojada = 0.0;
+            if (cerca * peso.y > 0.04)
+            {
+                half3 mapa = tex2Dgrad(_TierraM, p / 2.9, px / 2.9, py / 2.9).rgb;
+                color *= lerp(1.0, saturate(0.42 + mapa.b * 0.9) * lerp(1.0, mapa.r, 0.7), peso.y * cerca);
+                mojada = smoothstep(0.56, 0.74, medio * 0.6 + grande * 0.5) * smoothstep(0.6, 0.35, mapa.b) * peso.y * cerca * (1.0 - talud);
+                color *= 1.0 - 0.42 * mojada;
+                aspereza = lerp(aspereza, 0.5, mojada);
+            }
             color *= (0.5 + i.color.a * 0.85) * (0.8 + medio * 0.28 + chico * 0.14) * (0.8 + 0.4 * tex2D(_Ruido, p.yx / 310.0).g);
             half gris = dot(color, half3(0.3, 0.59, 0.11));
             half3 sobrio = lerp(color, half3(gris, gris, gris) * half3(1.04, 1.0, 0.9), 0.08) * lerp(half3(1.04, 1.0, 0.94), half3(0.88, 0.9, 0.9), grande);
             color = lerp(color, sobrio, _Aren);
             o.Albedo = color;
             o.Normal = n;
-            o.Specular = 0.93;
+            o.Specular = aspereza;
             o.Gloss = 1.0;
             half3 vuelta = WorldNormalVector(i, n);
             o.Emission = color * ambiente(vuelta, unity_AmbientSky.rgb, unity_AmbientEquator.rgb, unity_AmbientGround.rgb);
-            o.Alpha = 1.0;
+            if (mojada > 0.01)
+            {
+                half3 mira = normalize(_WorldSpaceCameraPos - i.worldPos);
+                o.Emission += aLineal(unity_AmbientSky.rgb) * 1.6 * (0.03 + 0.6 * pow(1.0 - saturate(dot(mira, vuelta)), 5.0)) * mojada;
+            }
+            o.Alpha = i.sombraNube;
         }
         // </superficie>
         ENDCG

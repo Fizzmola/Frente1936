@@ -21,7 +21,7 @@ namespace Frente.Game
             campoMaterial.SetFloat("_Aren", arenTono);
             campoMaterial.SetFloat("_Detalle", Prefs.Quality >= 2 ? 1f : 0f);
             campoMaterial.mainTexture = Resources.Load<Texture2D>("Foto/pasto");
-            foreach (string[] t in new[] { new[] { "_PastoN", "n_pasto" }, new[] { "_Tierra", "tierra" }, new[] { "_TierraN", "n_tierra" }, new[] { "_Roca", "roca" }, new[] { "_RocaN", "n_roca" }, new[] { "_Lejos", "lejos" } })
+            foreach (string[] t in new[] { new[] { "_PastoN", "n_pasto" }, new[] { "_Tierra", "tierra" }, new[] { "_TierraN", "n_tierra" }, new[] { "_TierraM", "m_tierra" }, new[] { "_Roca", "roca" }, new[] { "_RocaN", "n_roca" }, new[] { "_Lejos", "lejos" } })
                 campoMaterial.SetTexture(t[0], Resources.Load<Texture2D>("Foto/" + t[1]));
             campoMaterial.SetTexture("_Ruido", Resources.Load<Texture2D>("Acabados/ruido"));
             // En Alta 2 y no 8: 41 frente a 30 FPS en el bosque de Sobrecastell. En Ultra, entero.
@@ -32,7 +32,7 @@ namespace Frente.Game
         /// <summary>Filtro oblicuo de las fotos del campo: con una docena de lecturas por punto, el doble de muestras se paga caro.</summary>
         internal static int FiltroCampo
         {
-            set { foreach (string t in new[] { "pasto", "n_pasto", "tierra", "n_tierra", "roca", "n_roca", "lejos" }) { Texture2D foto = Resources.Load<Texture2D>("Foto/" + t); if (foto != null) foto.anisoLevel = value; } }
+            set { foreach (string t in new[] { "pasto", "n_pasto", "tierra", "n_tierra", "m_tierra", "roca", "n_roca", "lejos" }) { Texture2D foto = Resources.Load<Texture2D>("Foto/" + t); if (foto != null) foto.anisoLevel = value; } }
         }
 
         // Pasto, tierra, roca y claridad: 0 pasto, 1 roca, 2 cultivo, 3 matorral o bosque, 4 tierra rojiza.
@@ -969,7 +969,15 @@ namespace Frente.Game
                 int kind = Cubierta(x, y).Cell(x, y);
                 if (kind == 1 && Ejido(x, y) > 0.55f) kind = 0;
                 float patch = Mathf.PerlinNoise(x * 0.11f + 7f, y * 0.11f + 3f);
-                if (luck > (kind == 0 ? 0.35f + patch : kind == 3 ? 0.55f + patch * 0.6f : kind == 2 ? 0.3f : 0.12f)) continue;
+                // El borde entre la hierba y la tierra no se corta a cuchillo: ralea hacia fuera, con matas cada vez más bajas.
+                int orilla = 0;
+                for (int e = 0; e < 8; e++)
+                {
+                    float lejos = e < 4 ? 1.3f : 3f, ex = x + (e % 4 == 0 ? lejos : e % 4 == 1 ? -lejos : 0f), ey = y + (e % 4 == 2 ? lejos : e % 4 == 3 ? -lejos : 0f);
+                    if (ex > 1f && ey > 1f && ex < w - 1f && ey < h - 1f && (Cubierta(ex, ey).Cell(ex, ey) == 1) != (kind == 1)) orilla++;
+                }
+                if (luck > (kind == 0 ? 0.35f + patch : kind == 3 ? 0.55f + patch * 0.6f : kind == 2 ? 0.3f : 0.12f + patch * 0.08f + orilla * 0.11f)) continue;
+                size *= kind == 1 ? 0.5f + orilla * 0.06f : 1f - orilla * 0.05f;
                 if (world.Paving != null && world.Paving[(int)y * w + (int)x] > 0)
                 {
                     // Solo algún hierbajo entre las piedras; en el asfalto, nada.

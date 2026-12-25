@@ -41,7 +41,7 @@ namespace UnityEngine
     }
     public class Behaviour : Component { public bool enabled { get; set; } }
     public class MonoBehaviour : Behaviour { public Coroutine StartCoroutine(System.Collections.IEnumerator routine) { return null; } }
-    public struct Vector4 { public float x, y, z, w; public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; } public static Vector4 operator *(Vector4 a, float d) { return a; } }
+    public struct Vector4 { public float x, y, z, w; public static Vector4 zero { get { return default(Vector4); } } public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; } public static Vector4 operator *(Vector4 a, float d) { return a; } }
     public struct Vector3Int { public int x, y, z; public Vector3Int(int x, int y, int z) { this.x = x; this.y = y; this.z = z; } public static Vector3Int RoundToInt(Vector3 v) { return default(Vector3Int); } }
     public struct BoneWeight { public int boneIndex0, boneIndex1, boneIndex2, boneIndex3; public float weight0, weight1, weight2, weight3; }
     public enum SkinWeights { OneBone = 1, TwoBones = 2, FourBones = 4, Unlimited = 255 }
@@ -101,7 +101,7 @@ namespace UnityEngine
         public Transform GetChild(int index) { return null; }
     }
     public class Collider : Component { public bool enabled { get; set; } }
-    public class Shader : Object { public bool isSupported { get { return true; } } public static Shader Find(string name) { return null; } public static void SetGlobalFloat(string name, float value) { } }
+    public class Shader : Object { public bool isSupported { get { return true; } } public static Shader Find(string name) { return null; } public static void SetGlobalFloat(string name, float value) { } public static void SetGlobalTexture(string name, Texture value) { } public static void SetGlobalVector(string name, Vector4 value) { } public static Vector4 GetGlobalVector(string name) { return default(Vector4); } }
     public class Material : Object
     {
         public Shader shader { get; set; }
@@ -186,6 +186,13 @@ namespace UnityEngine
         public float range { get; set; }
     }
     public enum FogMode { Linear = 1, Exponential, ExponentialSquared }
+    public sealed class ReflectionProbe : Behaviour
+    {
+        public Rendering.ReflectionProbeMode mode { get; set; } public Rendering.ReflectionProbeRefreshMode refreshMode { get; set; }
+        public Rendering.ReflectionProbeTimeSlicingMode timeSlicingMode { get; set; } public Rendering.ReflectionProbeClearFlags clearFlags { get; set; }
+        public int cullingMask { get; set; } public int resolution { get; set; } public bool hdr { get; set; } public Vector3 size { get; set; }
+        public int RenderProbe() { return 0; }
+    }
     public sealed class RenderSettings : Object
     {
         public static Color ambientLight { get; set; }
@@ -231,7 +238,7 @@ namespace UnityEngine
     }
     public sealed class RenderTexture : Texture
     {
-        public RenderTexture(int width, int height, int depth) { }
+        public bool Create() { return true; } public RenderTexture(int width, int height, int depth) { }
         public RenderTexture(int width, int height, int depth, RenderTextureFormat format) { }
         public bool useMipMap { get; set; }
         public bool autoGenerateMips { get; set; }
@@ -249,7 +256,7 @@ namespace UnityEngine
     public struct RenderBuffer { }
     public struct LOD { public LOD(float screenRelativeTransitionHeight, Renderer[] renderers) { } }
     public sealed class LODGroup : Component { public void SetLODs(LOD[] lods) { } public void RecalculateBounds() { } }
-    public enum RenderTextureFormat { ARGB32 = 0, DefaultHDR = 9, RGHalf = 13 }
+    public enum RenderTextureFormat { ARGB32 = 0, ARGBHalf = 2, DefaultHDR = 9, RGHalf = 13 }
     public class MaterialPropertyBlock { public void SetFloat(string name, float value) { } public void SetVector(string name, Vector4 value) { } }
     public struct Plane { }
     public static class GeometryUtility
@@ -838,6 +845,10 @@ namespace UnityEngine
 
 namespace UnityEngine.Rendering
 {
+    public enum ReflectionProbeMode { Baked = 0, Realtime = 1, Custom = 2 }
+    public enum ReflectionProbeRefreshMode { OnAwake, EveryFrame, ViaScripting }
+    public enum ReflectionProbeTimeSlicingMode { AllFacesAtOnce, IndividualFaces, NoTimeSlicing }
+    public enum ReflectionProbeClearFlags { Skybox = 1, SolidColor = 2 }
     public struct RenderTargetIdentifier { public static implicit operator RenderTargetIdentifier(RenderBuffer b) { return default(RenderTargetIdentifier); } }
     public sealed class CommandBuffer
     {

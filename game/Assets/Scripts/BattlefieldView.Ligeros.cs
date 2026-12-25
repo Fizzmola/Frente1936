@@ -279,7 +279,13 @@ namespace Frente.Game
                 new Color(0.82f, 0.8f, 0.74f), new Color(0.6f, 0.13f, 0.08f), new Color(0.15f, 0.13f, 0.115f), new Color(0.24f, 0.13f, 0.08f)
             };
             float[] brillo = { 0.5f, 0.55f, 0.12f, 0.72f, 0.38f, 0.05f, 0.35f, 0.85f, 0.4f, 0.08f, 0.38f, 0.38f, 0.28f, 0.92f, 0.08f, 0.1f, 0.4f, 0.1f }, metal = { 0.05f, 0.1f, 0f, 0.75f, 0f, 0f, 0.5f, 0f, 0f, 0f, 0f, 0f, 0.05f, 0.2f, 0f, 0f, 0.55f, 0.1f };
-            Material m = new Material(Base()) { color = c[cual], enableInstancing = true };
+            Shader chapa = Resources.Load<Shader>("Grafica/Chapa");
+            Material m = new Material(chapa != null && chapa.isSupported ? chapa : Base().shader) { color = c[cual], enableInstancing = true };
+            m.SetTexture("_Ruido", Resources.Load<Texture2D>("Acabados/ruido"));
+            // Solo se desconcha lo pintado, y lo que vuela no lleva barro.
+            m.SetFloat("_Desgaste", cual == Pintura || cual == AvionVerde || cual == AvionVientre || cual == TanqueVerde ? 1f : 0f);
+            m.SetFloat("_Polvo", cual == Vidrio || cual == Faro || cual == Cromo ? 0.25f : 1f);
+            m.SetFloat("_Barro", cual == TanqueVerde || cual == Cadena || cual == Pintura || cual == Goma ? 0.5f : 0f);
             m.SetFloat("_Glossiness", brillo[cual]);
             m.SetFloat("_Metallic", metal[cual]);
             return ligeroMateriales[cual, bando] = m;

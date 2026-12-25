@@ -17,6 +17,8 @@ half recorte(half a, float2 uv, float3 mundo)
     float nivel = max(0.0, 0.5 * log2(max(dot(ddx(px), ddx(px)), dot(ddy(px), ddy(px)))));
     a *= 1.0 + nivel * 0.25;
     a = saturate((a - _Corte) / max(fwidth(a), 0.001) + 0.5);
+    // La hoja pegada al ojo se aparta: dentro de una mata tapaba toda la pantalla.
+    a *= smoothstep(0.45, 1.0, distance(mundo, _WorldSpaceCameraPos));
     // La tarjeta que se ve de canto delata el truco: se desvanece. La hierba no, que se mira desde arriba.
     if (_Alcance <= 0)
     {
@@ -34,7 +36,7 @@ half4 tintaDe(float3 pie, half hierba)
     half agostado = saturate(tex2Dlod(_Ruido, float4(pie.xz / 67.0, 0.0, 0.0)).r * 1.5 + tex2Dlod(_Ruido, float4(pie.xz / 13.0, 0.0, 0.0)).g * 0.6 - 0.62);
     q = lerp(q, agostado * 0.75 + 0.1, hierba);
     half r = frac(sin(dot(pie.xz, float2(12.99, 78.23))) * 437.5);
-    half3 tono = lerp(half3(0.78, 0.9, 0.74), half3(1.42, 1.22, 0.82), saturate(q * 1.1 + r * 0.6 - 0.35));
+    half3 tono = lerp(half3(0.74, 0.9, 0.72), half3(1.24, 1.16, 0.84), saturate(q * 1.1 + r * 0.6 - 0.35));
     return half4(lerp(half3(1.0, 1.0, 1.0), tono, _Vario) * 1.25, _Granate.w * step(distance(pie.xz, _Granate.xy), _Granate.z));
 }
 #endif

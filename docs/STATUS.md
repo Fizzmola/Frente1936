@@ -9,6 +9,10 @@
 - Última sincronización conocida: develop subido a GitHub en esta sesión
 <!-- /AUTO -->
 
+## Gráficos · candidata
+
+En `task/pista-avion-tanque`, sin integrar: [graficos-modernos.md](evidence/graficos-modernos.md).
+
 ## Pista, avión y tanque · candidata
 
 En `task/pista-avion-tanque`, sin integrar: [pista-avion-tanque.md](evidence/pista-avion-tanque.md).

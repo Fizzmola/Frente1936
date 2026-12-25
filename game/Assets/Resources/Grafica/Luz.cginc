@@ -30,13 +30,30 @@ half3 brdfTope(half3 color, half3 n, half3 l, half3 v, half aspereza, half3 sol,
 }
 half3 brdf(half3 color, half3 n, half3 l, half3 v, half aspereza, half3 sol) { return brdfTope(color, n, l, v, aspereza, sol, 4.0); }
 
+// Sombra de las nubes en el suelo: las mismas que dibuja Cielo.shader, proyectadas desde 380 m por donde viene el sol.
+// Cambian en decenas de metros: basta calcularlas en cada vértice.
+// _Nublado: cuánto oscurecen (0, nada), cuánta nube hay y cuánto corren.
+sampler2D _NubeRuido;
+half4 _Nublado;
+float2 rumboNubes() { return _Time.y * float2(0.0022, 0.0012) * _Nublado.z; }
+half nube(float3 w)
+{
+    if (_Nublado.x <= 0.0) return 1.0;
+    float3 sol = _WorldSpaceLightPos0.xyz;
+    float2 p = sol.xz / (max(sol.y, 0.05) + 0.13) + w.xz / 380.0 + rumboNubes();
+    half a = tex2Dlod(_NubeRuido, float4(p * 0.11, 0.0, 1.0)).r * 0.68 + tex2Dlod(_NubeRuido, float4(p * 0.43 + 0.3, 0.0, 2.0)).r * 0.32;
+    return 1.0 - _Nublado.x * smoothstep(1.0 - _Nublado.y, 1.09 - _Nublado.y, a);
+}
+
 // Bruma lineal a mano: con un final propio, no se confía en la automática. Hacia el sol tira a dorada.
 half3 brumaHacia(half3 c, float3 punto, float3 ojo, half3 bruma, float3 sol, float desde, float hasta)
 {
     float3 d = punto - ojo;
     float lejos = length(d);
     half k = saturate((lejos - desde) / max(1.0, hasta - desde));
-    half3 tono = bruma + half3(0.2, 0.13, 0.02) * pow(saturate(dot(d / max(lejos, 0.001), sol)), 6.0);
+    // Primero azulea y solo muy lejos blanquea; por encima del ojo el aire es más limpio.
+    k *= 1.0 - 0.35 * saturate((punto.y - ojo.y) / 260.0);
+    half3 tono = bruma * lerp(half3(0.70, 0.86, 1.08), half3(1.0, 1.0, 1.0), k * k) + half3(0.2, 0.13, 0.04) * pow(saturate(dot(d / max(lejos, 0.001), sol)), 6.0);
     return lerp(c, tono, k * (1.6 - 0.6 * k) * 0.97);
 }
 #endif

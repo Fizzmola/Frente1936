@@ -702,6 +702,8 @@ namespace Frente.Game
             frontHouses.Clear();
         }
 
+        private ReflectionProbe reflejoCielo;
+
         /// <summary>Luz de tarde neutra en la Vega; los otros mapas conservan su ambiente.</summary>
         private void Sky()
         {
@@ -727,6 +729,20 @@ namespace Frente.Game
             }
             if (skybox != null) skybox.SetFloat("_Aren", 0f);
             Acabado.Cine = 0f;
+            // Las nubes del cielo dan sombra en el campo, y lo que brilla refleja ese mismo cielo.
+            Shader.SetGlobalTexture("_NubeRuido", Resources.Load<Texture2D>("Acabados/ruido"));
+            Shader.SetGlobalVector("_Nublado", new Vector4(0.6f, 0.48f, 2f, 0f));
+            GameObject espejo = new GameObject("Reflejo del cielo");
+            espejo.transform.SetParent(root.transform);
+            reflejoCielo = espejo.AddComponent<ReflectionProbe>();
+            reflejoCielo.mode = UnityEngine.Rendering.ReflectionProbeMode.Realtime;
+            reflejoCielo.refreshMode = UnityEngine.Rendering.ReflectionProbeRefreshMode.ViaScripting;
+            reflejoCielo.timeSlicingMode = UnityEngine.Rendering.ReflectionProbeTimeSlicingMode.NoTimeSlicing;
+            reflejoCielo.cullingMask = 0;
+            reflejoCielo.clearFlags = UnityEngine.Rendering.ReflectionProbeClearFlags.Skybox;
+            reflejoCielo.resolution = 128;
+            reflejoCielo.hdr = true;
+            reflejoCielo.size = Vector3.one * 20000f;
             RenderSettings.skybox = skybox;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.55f, 0.6f, 0.7f);
@@ -748,6 +764,7 @@ namespace Frente.Game
                 // El horizonte del cielo se iguala con la bruma, para que montes y campos se fundan.
                 skybox.SetColor("_GroundColor", RenderSettings.fogColor);
             }
+            if (reflejoCielo != null) reflejoCielo.RenderProbe();
             // La resolución por defecto depende de la pantalla y se queda corta en Alta y Ultra.
             if (sun != null) sun.shadowCustomResolution = Prefs.Quality >= 3 ? 8192 : Prefs.Quality == 2 ? 4096 : -1;
             if (sun != null) sun.shadows = Prefs.Shadows == 0 ? LightShadows.None : Prefs.Shadows == 1 ? LightShadows.Hard : LightShadows.Soft;

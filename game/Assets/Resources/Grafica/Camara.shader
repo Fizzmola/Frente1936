@@ -4,7 +4,7 @@ Shader "Frente1936/Camara"
     Properties { _MainTex ("Imagen", 2D) = "white" {} }
     CGINCLUDE
     #include "UnityCG.cginc"
-    sampler2D _MainTex, _Resplandor, _Contacto;
+    sampler2D _MainTex, _Resplandor, _Contacto, _Exposicion;
     sampler2D_float _CameraDepthTexture;
     float4 _MainTex_TexelSize, _Lente, _CameraDepthTexture_TexelSize;
     float _ConContacto, _Cine;
@@ -29,6 +29,15 @@ Shader "Frente1936/Camara"
         float z = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE_LOD(_CameraDepthTexture, float4(uv, 0, 0)));
         return float3((uv * 2 - 1) * _Lente.xy * z, z);
     }
+    half3 lineal(half3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
+    half3 gamma(half3 c) { return max(1.055 * pow(max(c, 0), 0.416666667) - 0.055, 0); }
+    // Revelado de película (curva RRT+ODT de ACES ajustada por Stephen Hill, dominio público): las luces se funden, no se cortan.
+    half3 pelicula(half3 c)
+    {
+        c = mul(float3x3(0.59719, 0.35458, 0.04823, 0.07600, 0.90834, 0.01566, 0.02840, 0.13383, 0.83777), c);
+        c = (c * (c + 0.0245786) - 0.000090537) / (c * (0.983729 * c + 0.4329510) + 0.238081);
+        return saturate(mul(float3x3(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602), c));
+    }
     ENDCG
     SubShader
     {
@@ -50,16 +59,18 @@ Shader "Frente1936/Camara"
                 float3 u = punto(c + float2(0, e.y)) - p, d = p - punto(c - float2(0, e.y));
                 float3 n = normalize(cross(abs(u.z) < abs(d.z) ? u : d, abs(r.z) < abs(l.z) ? r : l));
                 if (dot(n, p) > 0) n = -n;
-                float radius = 0.75, spin = frac(52.9829189 * frac(dot(i.pos.xy, float2(0.06711056, 0.00583715)))) * 6.2832, sum = 0;
-                float2 size = min(radius / (_Lente.xy * p.z) * 0.5, 0.12);
+                float spin = frac(52.9829189 * frac(dot(i.pos.xy, float2(0.06711056, 0.00583715)))) * 6.2832, sum = 0;
+                // Dos alcances a la vez: el rincón de un palmo y el hueco de una calle o un soportal.
                 for (int k = 0; k < 9; k++)
                 {
+                    float radius = k % 2 == 0 ? 0.6 : 2.4;
+                    float2 size = min(radius / (_Lente.xy * p.z) * 0.5, 0.07);
                     float a = spin + k * 2.39996, t = (k + 0.5) / 9;
                     float3 q = punto(c + float2(cos(a), sin(a)) * size * t) - p;
                     float dist = length(q);
                     sum += saturate(dot(n, q / max(dist, 0.001)) - 0.12) * saturate(1 - dist / (radius * 1.6));
                 }
-                return float4(saturate(1 - sum / 9 * 2.4), p.z, 0, 1);
+                return float4(saturate(1 - sum / 9 * 2.5), p.z, 0, 1);
             }
             ENDCG
         }
@@ -135,20 +146,12 @@ Shader "Frente1936/Camara"
                     // Lo sombreado por contacto tira a cálido, no a gris; con la bruma se pierde.
                     c *= lerp(half3(1, 1, 1), lerp(half3(0.2, 0.17, 0.16), half3(1, 1, 1), ao.r), 0.85);
                 }
-                c += tex2D(_Resplandor, i.uv2).rgb * 0.35;
-                // Curva: levanta medios, comprime altas luces y mantiene negros limpios.
-                c = max(c - 0.01, half3(0, 0, 0)) * 1.06;
-                c = min(c, half3(0.6, 0.6, 0.6)) + 0.4 * (1 - exp(-max(c - 0.6, half3(0, 0, 0)) / 0.4));
-                c = lerp(c, c * c * (3 - 2 * c), 0.14);
-                half l = dot(c, half3(0.3, 0.59, 0.11));
-                c = lerp(half3(l, l, l), c, 0.96);
-                c *= lerp(half3(0.97, 1, 1.06), half3(1.015, 1.005, 0.985), saturate(l * 1.6));
-                // Etalonaje de Arén.
-                half3 cine = lerp(c, c * c * (3 - 2 * c), 0.22);
-                half g = dot(cine, half3(0.3, 0.59, 0.11));
-                cine = lerp(half3(g, g, g), cine, 1.02);
-                cine *= lerp(half3(0.95, 1.0, 1.06), half3(1.02, 1.0, 0.965), smoothstep(0.08, 0.62, g));
-                c = lerp(c, cine + half3(0.004, 0.005, 0.007), _Cine);
+                c = lineal(c) + lineal(tex2D(_Resplandor, i.uv2).rgb) * 0.22;
+                c = gamma(pelicula(c * 1.75 * tex2Dlod(_Exposicion, float4(0.5, 0.5, 0, 0)).r));
+                // Etalonaje: sombras hacia el azul, luces apenas cálidas.
+                half g = dot(c, half3(0.3, 0.59, 0.11));
+                c = lerp(half3(g, g, g), c, 1.08);
+                c *= lerp(half3(0.95, 1.0, 1.07), half3(1.015, 1.0, 0.975), smoothstep(0.05, 0.6, g));
                 half2 q = i.uv - 0.5;                c *= 1 - dot(q, q) * (0.32 + 0.06 * _Cine);
                 // Grano mínimo: evita bandas en el cielo.
                 c += (frac(sin(dot(i.pos.xy, half2(12.9898, 78.233))) * 43758.5) - 0.5) / 255;
@@ -180,7 +183,32 @@ Shader "Frente1936/Camara"
             }
             ENDCG
         }
-        Pass // 6: suma una imagen sobre otra
+        Pass // 6: cuánta luz hay, para que el ojo se acostumbre
+        {
+            Blend SrcAlpha OneMinusSrcAlpha
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 3.0
+            float _Rapidez;
+            float4 frag(v2f i) : SV_Target
+            {
+                float suma = 0, peso = 0;
+                for (int y = 0; y < 12; y++)
+                    for (int x = 0; x < 16; x++)
+                    {
+                        float2 uv = (float2(x, y) + 0.5) / float2(16, 12), q = uv - 0.5;
+                        half3 c = min(tex2Dlod(_MainTex, float4(uv, 0, 0)).rgb, 1.5);
+                        float k = 1 - dot(q, q);
+                        suma += log2(dot(lineal(c), half3(0.21, 0.72, 0.07)) + 0.004) * k;
+                        peso += k;
+                    }
+                float media = exp2(suma / peso);
+                return float4(clamp(pow(0.2 / media, 0.55), 0.78, 1.9), 0, 0, _Rapidez);
+            }
+            ENDCG
+        }
+        Pass // 7: suma una imagen sobre otra
         {
             Blend One One
             CGPROGRAM

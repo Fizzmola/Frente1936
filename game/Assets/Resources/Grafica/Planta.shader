@@ -72,10 +72,11 @@ Shader "Frente1936/Planta"
             float4 color : COLOR;
             float3 worldPos;
             half4 tinta;
+            half sombraNube;
         };
         half4 LightingHoja(SurfaceOutput s, half3 lightDir, half3 viewDir, half atten)
         {
-            half3 sol = aLineal(_LightColor0.rgb) * 2.1 * atten;
+            half3 sol = aLineal(_LightColor0.rgb) * 2.1 * atten * s.Specular;
             half d = saturate(dot(s.Normal, lightDir) * 0.75 + 0.25);
             half tras = pow(saturate(dot(-viewDir, lightDir)), 4.0) * 0.8 + 0.12;
             return half4(s.Albedo * sol * d + s.Albedo * half3(1.1, 1.25, 0.5) * sol * tras * s.Gloss, s.Alpha);
@@ -96,6 +97,10 @@ Shader "Frente1936/Planta"
             float3 pie;
             v.vertex.xyz = mecida(v.vertex, v.color.a, pie);
             o.tinta = tintaDe(pie, step(0.001, _Alcance));
+            // Cada rama con su luz: sin esto la copa es una bola de un solo verde.
+            float3 w = mul(unity_ObjectToWorld, v.vertex).xyz;
+            o.tinta.rgb *= lerp(1.0, lerp(0.55, 1.45, smoothstep(0.25, 0.75, tex2Dlod(_Ruido, float4(w.xz / 5.3 + w.y / 4.1, 0.0, 1.0)).r)), step(_Alcance, 0.0));
+            o.sombraNube = nube(pie);
         }
         // <superficie>
         void surf(Input i, inout SurfaceOutput o)
@@ -107,9 +112,12 @@ Shader "Frente1936/Planta"
             half gris = dot(color, half3(0.3, 0.59, 0.11));
             color = lerp(color, half3(gris, gris, gris) * half3(1.08, 1.0, 0.8), 0.16 * _Aren);
             color = lerp(color, dot(color, half3(0.3, 0.59, 0.11)) * half3(0.8, 0.27, 0.29), i.tinta.a);
+            // Lo de dentro de la copa recibe menos sol que la punta.
+            color *= lerp(0.84, 1.05, i.color.g);
             o.Albedo = color;
             o.Gloss = 0.55 - 0.17 * _Aren;
             o.Emission = color * i.color.g * ambiente(half3(0.0, 0.55, 0.0), unity_AmbientSky.rgb, unity_AmbientEquator.rgb, unity_AmbientGround.rgb) * (1.35 + 0.35 * _Aren);
+            o.Specular = i.sombraNube;
             o.Alpha = a;
         }
         // </superficie>
