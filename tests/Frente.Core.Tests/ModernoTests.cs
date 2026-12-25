@@ -43,6 +43,35 @@ namespace Frente.Core.Tests
         }
 
         [Theory]
+        [InlineData("aren_grande_v2")]
+        [InlineData("aren_pequeno_v2")]
+        public void ElPuebloEmpiezaCastigadoYSigueAsiAlCargar(string file)
+        {
+            Scenario s = Read(file);
+            Simulation sim = s.Start();
+            World w = sim.World;
+            int down = 0, holes = 0;
+            foreach (double[] k in s.War)
+            {
+                if (k[0] == 2.0) { holes++; continue; }
+                int i = Array.FindIndex(w.Plantas, p => p.Contains(k[1], k[2]));
+                Assert.True(i >= 0, "no hay casa en " + k[1] + " " + k[2]);
+                Assert.True(w.PlantaHurt[i]);
+                Assert.Equal(k[0] == 0.0, w.PlantaRuined[i]);
+                if (k[0] == 0.0) down++;
+            }
+            Assert.True(down >= 20, "casas caídas: " + down);
+            Assert.Equal(holes, w.Craters.Count);
+            foreach (Soldier q in sim.Soldiers) Assert.False(w.Collides(q.X, q.Y));
+            Assert.Equal(s.War.Count, Scenario.Read(Scenario.Write(s)).Scenario.War.Count);
+            LoadResult back = SaveGame.Load(SaveGame.Save(s, sim));
+            Assert.Equal("", back.Error);
+            Assert.Equal(sim.Checksum(), back.Sim.Checksum());
+            Assert.Equal(w.PlantaRuined, back.Sim.World.PlantaRuined);
+            Assert.Equal(holes, back.Sim.World.Craters.Count);
+        }
+
+        [Theory]
         [InlineData("aren_grande", "aren_grande_v2")]
         [InlineData("aren_grande_ofensiva", "aren_grande_v2_ofensiva")]
         [InlineData("aren_real", "aren_pequeno_v2")]

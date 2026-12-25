@@ -13,6 +13,7 @@ Shader "Frente1936/Reescala"
             #pragma target 3.0
             #include "UnityCG.cginc"
             sampler2D _MainTex;
+            half _SinRealce;
             float4 _MainTex_TexelSize;
             half3 lee(float2 c) { return tex2Dlod(_MainTex, float4(c * _MainTex_TexelSize.xy, 0, 0)).rgb; }
             half claro(half3 c) { return dot(c, half3(0.3, 0.59, 0.11)); }
@@ -61,9 +62,15 @@ Shader "Frente1936/Reescala"
                     total += c[k] * w;
                     peso += w;
                 }
-                // Sin halos: no se sale de lo que hay en los cuatro de alrededor.
+                // Realza el detalle que se pierde al ampliar: más donde hay poco contraste, menos en los bordes fuertes.
+                half3 medio = (c[1] + c[2] + c[4] + c[7] + c[8] + c[11] + c[13] + c[14]) * 0.125;
+                half3 limpio = total / max(peso, 0.1);
+                half salto = abs(claro(limpio) - claro(medio));
+                total = (limpio + (limpio - medio) * 0.55 * (1 - _SinRealce) / (1 + salto * 9)) * max(peso, 0.1);
+                // Sin halos: apenas se sale de lo que hay en los cuatro de alrededor.
                 half3 poco = min(min(c[5], c[6]), min(c[9], c[10])), mucho = max(max(c[5], c[6]), max(c[9], c[10]));
-                return half4(clamp(total / max(peso, 0.1), poco, mucho), 1);
+                half3 aire = (mucho - poco) * 0.22 + 0.006;
+                return half4(clamp(total / max(peso, 0.1), max(poco - aire, 0), mucho + aire), 1);
             }
             ENDCG
         }

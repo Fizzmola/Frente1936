@@ -42,3 +42,26 @@ derrumbe y relevo), guarda capturas y anota en el registro si cada cosa ha ocurr
 - **Visto en capturas:** `aren_pequeno_v2` despejado, con niebla y al atardecer; el grande también con lluvia y de noche.
 
 **Sin comprobar:** el sonido (eco, silbidos), levantar con E, elegir compañero con N y número, el selector de tiempo del menú y jugarlo a mano.
+
+# Segunda tanda: el pueblo en guerra (25-12-2026)
+
+Petición: «al usar el mortero se ha cerrado el juego. la clase pesada que se mueva un poco más rápido. y no he notado ningún avance gráfico».
+
+- **Cierre con el mortero: causa no demostrada.** El registro se corta sin error y Windows no guardó ningún fallo; la aplicación de Claude,
+  desde la que se había lanzado el juego, se reinició al actualizarse 33 s después de la última línea. 23 disparos seguidos a 2880 × 1800 con
+  el mapa de tiro abierto y cerrado (`-combate CARPETA -v2 aren_grande_v2 -mortero`): sin cierre y con la memoria estable.
+- **Clase pesada:** andando de 2,1 a 2,7 m/s; el lanzallamas corriendo de 4,2 a 4,7. En todos los mapas.
+- **Humo, fuego y explosiones que desaparecían:** sus mallas declaraban una caja de ±2.500 m y el pueblo del mapa grande está hacia
+  x = 3.400: mirando al este quedaban fuera del encuadre. Ahora ±10.000 m.
+- **Pueblo castigado al empezar** (solo v2): 46 casas caídas, 60 tocadas, 64 parapetos, escombros, 56 hoyos y ocho columnas de humo altas. Orden
+  nueva `guerra casa|tocada x y` y `guerra hoyo x y radio`; `tools/medir/guerra` elige los sitios y escribe `aren_guerra.inc`. Son daños
+  inventados por jugabilidad, no documentados.
+- **Imagen reescalada con más detalle:** realce en `Reescala.shader`; cuesta 0,6 ms.
+- **IA:** en los v2 la infantería se cuela junto a un vehículo parado con tripulación. Un blindado cerraba la calle y dejaba atrás a la
+  escuadra. Atascos en `aren_pequeno_v2`, media de seis semillas: 29 antes del arreglo y 11,5 después.
+
+**Rendimiento** en este PC (Radeon 860M integrada, 2880 × 1800, plaza, tiempo de gráfica): 18,9 ms sin la guerra y 21,8 con ella, con la imagen al
+60 %; al 70 % serían 25,1. El humo no cuesta nada medible; de esos 3 ms, 1,3 son del suelo que se abre en los hoyos, que antes empezaban a pagarse con
+la primera explosión. **Sigue sin llegar a 60 FPS en la plaza a esa resolución.**
+
+**Pruebas de esta tanda:** 499 de 499, y `ModernoTests` con dos pruebas nuevas de daños iniciales, 18 de 18.

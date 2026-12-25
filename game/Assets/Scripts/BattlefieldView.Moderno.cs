@@ -90,6 +90,7 @@ namespace Frente.Game
         {
             if (!moderno) return;
             CasasArdiendo(eye, dt);
+            Rescoldos(eye, dt);
             if (clima == Weather.Rain)
             {
                 bool techo = BajoTecho(eye);
@@ -98,6 +99,28 @@ namespace Frente.Game
                 Shader.SetGlobalFloat("_LluviaVista", techo ? 0f : Mathf.Clamp01(1.25f - 1.4f * Mathf.Abs(Camera.main.transform.forward.y)));
             }
             MuestraPuntos();
+        }
+
+        /// <summary>Solo para medir lo que cuestan.</summary>
+        public static bool SinRescoldos;
+        private Particulas humeando;
+
+        /// <summary>Humo que sigue saliendo de casas caídas antes de empezar: columnas que se ven desde todo el valle.</summary>
+        private void Rescoldos(Vector3 eye, float dt)
+        {
+            World world = session.Sim.World;
+            int columna = 0;
+            bool formada = humeando != particles;
+            humeando = particles;
+            foreach (double[] k in session.Scenario.War)
+            {
+                if (k[0] != 0.0 || columna++ % 6 != 0 || SinRescoldos) continue;
+                Vector3 en = session.ToWorld(k[1], k[2]) + Vector3.up;
+                float lejos = Vector3.Distance(en, eye);
+                if (lejos > 1600f) continue;
+                particles.Columna(en, 3f, formada, dt);
+                if (lejos < 80f) particles.Hoguera(en - Vector3.up * 0.4f, 0.8f, 0.45f, 0.35f, dt);
+            }
         }
 
         private bool BajoTecho(Vector3 at)

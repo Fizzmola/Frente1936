@@ -86,3 +86,4 @@ vehicle blindado 1092 793 241 1
 canon 334.6 388 270 Colegio antitanque
 canon 617 426 15 Granjas antitanque
 canon 894 594 30 Ribagorza antitanque
+include aren_guerra.inc

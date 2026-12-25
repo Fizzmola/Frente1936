@@ -52,6 +52,7 @@ Para edificios girados o de contorno irregular. Los puntos van en metros, `x y x
 | `pasadizo estilo alero x y…` | Paso cubierto: se dibuja encima de la calle y no estorba |
 | `tapia alto x y…` | Muro por tramos. Desde 1,5 m tapa la vista |
 | `mueble clase x y ancho fondo giro` | `mesa`, `banco`, `cama`, `arcon`, `tonel`, `hogar`, `altar`, `fuente`, `carro`, `lena` o `malecon` (guardacantón de carretera). Da cobertura baja |
+| `guerra casa\|tocada x y`, `guerra hoyo x y radio` | Daños de antes de empezar: la casa que contiene ese punto, caída o tocada, o un hoyo de 0,5 a 5,5 m |
 | `arbol x y radio` | Solo se dibuja |
 | `cotas d d d…` | Una fila del relieve cada 2 m, en decímetros |
 | `firme metros clase…` | Una fila del suelo cada metro: 0 campo, 1 empedrado, 2 camino de tierra, 3 asfalto |

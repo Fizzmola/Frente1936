@@ -657,6 +657,7 @@ namespace Frente.Core
                 case "arbol": case "landmark": first = 2; break;
                 case "mueble": case "sector": case "camera": first = 3; break;
                 case "zona": case "canon": first = 2; break;
+                case "guerra": first = 3; break;
                 case "phasespawn": first = 4; break;
                 case "base": first = 3; step = 1; break;
                 case "arroyo": case "water": case "wall": case "cover": case "dress": case "sandbags": case "dropoff": case "truck": case "vehicle": case "breakable": case "mesa": case "house": return null;
@@ -679,6 +680,10 @@ namespace Frente.Core
             }
             return moved;
         }
+
+        private static readonly string[] WarKinds = { "casa", "tocada", "hoyo" };
+        /// <summary>Daños de antes de empezar: qué (casa caída, tocada u hoyo), x, y y radio.</summary>
+        public readonly List<double[]> War = new List<double[]>();
 
         private string Apply(string[] w, string line)
         {
@@ -957,6 +962,15 @@ namespace Frente.Core
             if (order.Equals("firemode")) return ReadFireMode(w);
             if (order.Equals("relevos") && w.Length == 1) { Config.ForwardSpawn = true; return ""; }
             if (order.Equals("v2") && w.Length == 1) { Config.Modern = true; return ""; }
+            if (order.Equals("guerra"))
+            {
+                int what = w.Length < 4 ? -1 : Array.IndexOf(WarKinds, w[1]);
+                if (what < 0 || !Numbers(w, 2, what == 2 ? 3 : 2) || w.Length != (what == 2 ? 5 : 4)) return "se esperaba: guerra casa|tocada x y, o guerra hoyo x y radio";
+                double wide = what == 2 ? At(w, 4) : 0.0;
+                if (what == 2 && (wide < 0.5 || wide > 5.5)) return "un hoyo mide entre 0,5 y 5,5 m de radio";
+                War.Add(new[] { what, At(w, 2), At(w, 3), wide });
+                return "";
+            }
             if (order.Equals("clima"))
             {
                 int climate = w.Length == 2 ? Array.IndexOf(Weather.Keys, w[1]) : -1;
@@ -1672,7 +1686,30 @@ namespace Frente.Core
             world.RivalTop = RivalTop;
             world.RivalBottom = RivalBottom;
             world.AlignDoors();
+            Punish(world);
             return world;
+        }
+
+        /// <summary>El pueblo ya castigado al empezar: casas caídas o tocadas y hoyos (orden 'guerra').</summary>
+        private void Punish(World world)
+        {
+            foreach (double[] k in War)
+            {
+                if (k[0] == 2.0)
+                {
+                    if (world.Craters.Count < Crater.Most) world.Craters.Add(new Crater { X = k[1], Y = k[2], Radius = k[3] });
+                    continue;
+                }
+                for (int i = 0; i < world.Plantas.Length; i++)
+                {
+                    if (!world.Plantas[i].Contains(k[1], k[2]) || i >= world.PlantaDamage.Length) continue;
+                    world.PlantaDamage[i] = world.PlantaHealth(i) * (k[0] == 0.0 ? 1.0 : 0.45);
+                    world.PlantaHurt[i] = true;
+                    if (k[0] == 0.0) world.RuinPlanta(i);
+                    break;
+                }
+            }
+            if (War.Count > 0) world.SinkCraters();
         }
 
         /// <summary>Edificios de la galería con los techos que caen en su huella, reflejados incluidos.</summary>
@@ -2013,6 +2050,7 @@ namespace Frente.Core
                 if (t.Kind.Equals("ruina")) o.Append(" ").Append(Plain(t.Width));
                 WritePoints(o, t.Points);
             }
+            foreach (double[] k in s.War) o.Append("guerra ").Append(WarKinds[(int)k[0]]).Append(" ").Append(Plain(k[1])).Append(" ").Append(Plain(k[2])).Append(k[0] == 2.0 ? " " + Plain(k[3]) : "").Append("\n");
             foreach (Mueble m in s.Muebles)
             {
                 if (m.Corners != null)

@@ -159,6 +159,19 @@ namespace Frente.Game
                 Smoke(at + new Vector3(R(-0.6f, 0.6f), 0f, R(-0.6f, 0.6f)) * size, new Vector3(R(0.5f, 1.4f), R(2.2f, 3.8f), R(-0.3f, 0.5f)), R(4f, 8f), 0.7f * size, R(3f, 5f) * size, 0.15f, 0.12f, 0.3f + 0.35f * negro, Color.Lerp(Pale, Soot, 0.35f + 0.65f * negro));
         }
 
+        /// <summary>Columna de incendio que lleva horas: alta, inclinada por el viento y cada vez más ancha y clara. Con 'formada' nace ya entera.</summary>
+        public void Columna(Vector3 at, float perSecond, bool formada, float dt)
+        {
+            const float Dura = 26f;
+            for (int i = formada ? (int)(perSecond * Dura) : Rate(perSecond, dt); i > 0 && count < Tope / 2; i--)
+            {
+                float edad = formada ? R(0f, Dura * 0.95f) : 0f;
+                Vector3 sube = new Vector3(R(1.1f, 1.9f), R(3.6f, 4.8f), R(-0.2f, 0.5f));
+                Smoke(at + new Vector3(R(-1.5f, 1.5f), 0f, R(-1.5f, 1.5f)) + sube * edad, sube, R(Dura * 0.85f, Dura * 1.15f), 3f, R(19f, 27f), 0f, 0f, 0.8f, Color.Lerp(Soot, Pale, R(0.02f, 0.2f)));
+                all[count - 1].Age = edad;
+            }
+        }
+
         /// <summary>Casa que se viene abajo: polvo que rueda hacia fuera por los cuatro lados y nube que tarda en irse.</summary>
         public void Derrumbe(Vector3 at, float half, float deep, float tall)
         {

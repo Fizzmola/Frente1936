@@ -9,6 +9,101 @@ namespace Frente.Game
     /// <summary>Con -v2 [ESCENARIO]: ejercita lo propio de los mapas v2 (reunión, deslizarse, supresión, arrastrar, relevo, incendio y derrumbe).</summary>
     public sealed partial class RevisionCombate
     {
+        /// <summary>Con -costes: lo que tarda la gráfica jugando de verdad, y qué parte son la interfaz, el arma y el ampliado.</summary>
+        private IEnumerator Costes(Simulation sim, Soldier me)
+        {
+            Prefs.Escala = 5;
+            bool corto = Array.IndexOf(Environment.GetCommandLineArgs(), "-corto") >= 0;
+            double[][] sitios = { new[] { 3440.0, 1900, 350, -4 }, new[] { 3391.0, 1425, 180, 10 }, new[] { 3330.0, 1605, 90, -6 }, new[] { 3409.0, 1650, 20, -3 }, new[] { 3446.0, 1735, 110, -2 } };
+            for (int k = 0; k < sitios.Length && !corto; k++)
+            {
+                Lleva(sim, me, sitios[k][0], sitios[k][1]);
+                rig.Mode = ViewMode.FirstPerson;
+                rig.Yaw = (float)sitios[k][2];
+                rig.Pitch = (float)sitios[k][3];
+                yield return Pausa(k == 0 ? 9f : 4f);
+                Foto("sitio" + k);
+                yield return Pausa(0.3f);
+            }
+            Lleva(sim, me, 3423.0, 1632.0);
+            rig.Mode = ViewMode.FirstPerson;
+            rig.Yaw = 250f;
+            rig.Pitch = 0f;
+            yield return Pausa(4f);
+            HeldWeapon arma = rig.gameObject.GetComponentInChildren<HeldWeapon>(true);
+            Hud hud = session.gameObject.GetComponentInChildren<Hud>(true);
+            Debug.Log("[COMBATE] arma " + (arma != null) + " interfaz " + (hud != null));
+            FrameTiming[] ft = new FrameTiming[1];
+            string[] casos = { "todo", "sin humo", "todo" };
+            for (int c = 0; c < casos.Length; c++)
+            {
+                if (hud != null) hud.enabled = casos[c] != "sin interfaz";
+                Renderer[] piezas = Camera.main.gameObject.GetComponentsInChildren<Renderer>(false);
+                if (casos[c] == "sin arma") foreach (Renderer r in piezas) r.forceRenderingOff = true;
+                Acabado fin = Camera.main.GetComponent<Acabado>();
+                if (fin != null) fin.enabled = casos[c] != "sin acabado";
+                Shader.SetGlobalFloat("_SinRealce", casos[c] == "sin realce" ? 1f : 0f);
+                BattlefieldView.SinRescoldos = casos[c] == "sin humo";
+                QualitySettings.shadows = casos[c] == "sin sombras" ? ShadowQuality.Disable : ShadowQuality.All;
+                QualitySettings.antiAliasing = casos[c].EndsWith("bordes") ? 2 : 4;
+                Prefs.Escala = casos[c].StartsWith("al 70") ? 4 : 5;
+                yield return Pausa(casos[c] == "sin humo" ? 6f : 1f);
+                double suma = 0.0;
+                int n = 0;
+                float fin2 = Time.unscaledTime + 4f;
+                while (Time.unscaledTime < fin2)
+                {
+                    FrameTimingManager.CaptureFrameTimings();
+                    if (FrameTimingManager.GetLatestTimings(1, ft) > 0 && ft[0].gpuFrameTime > 0.0) { suma += ft[0].gpuFrameTime; n++; }
+                    yield return null;
+                }
+                Debug.Log("[COMBATE] " + casos[c] + ": " + (suma / Math.Max(1, n)).ToString("0.0") + " ms, piezas " + piezas.Length);
+                foreach (Renderer r in piezas) if (r != null) r.forceRenderingOff = false;
+                me.Health = 100.0;
+            }
+            Foto("costes");
+            yield return Pausa(1f);
+            Application.Quit();
+        }
+
+        /// <summary>Con -mortero: dos minutos montado, con el mapa de tiro abierto y cerrado, disparando sin parar.</summary>
+        private IEnumerator Mortero(Simulation sim, Soldier me)
+        {
+            PlayerInput input = session.gameObject.GetComponentInChildren<PlayerInput>();
+            Lleva(sim, me, 3423.0, 1632.0);
+            me.Kind = Arsenal.Heavy;
+            me.Variant = 1;
+            me.Primary = sim.Arsenal.Long(me.Side, me.Kind, me.Variant);
+            me.Slot = 0;
+            me.Rounds = me.Primary.Rounds;
+            rig.Mode = ViewMode.FirstPerson;
+            yield return Pausa(1.5f);
+            Debug.Log("[COMBATE] arma " + me.Primary.Name + " problema '" + sim.DeployProblem(me) + "'");
+            input.ToggleMount();
+            yield return Pausa(4f);
+            Foto("m0_montado");
+            int antes = sim.Metrics.MortarShots;
+            PlayerInput.Prueba = null;
+            FrameTiming[] ft = new FrameTiming[1];
+            for (int i = 0; i < 24; i++)
+            {
+                me.Health = 100.0;
+                me.Reserve = 20;
+                if (i == 8) { QualitySettings.vSyncCount = 0; Debug.Log("[COMBATE] sin vsync"); }
+                if (i == 14) { Prefs.Escala = 1; Debug.Log("[COMBATE] sin vsync al 100"); }
+                if (i == 19) { QualitySettings.vSyncCount = 1; Debug.Log("[COMBATE] vsync al 100"); }
+                bool mapa = i % 4 != 3;
+                if (sim.GunReady(me)) input.OpenFireMap(mapa);
+                double a = i * 2.399, d = 45.0 + i * 37 % 160;
+                input.FireMortarAt(me.X + Math.Cos(a) * d, me.Y + Math.Sin(a) * d);
+                yield return Pausa(4.6f);
+                if (i % 6 == 0) Foto("m1_" + i);
+                Debug.Log("[COMBATE] vuelta " + i + " vivo " + me.Alive + " listo " + sim.GunReady(me) + " tiros " + (sim.Metrics.MortarShots - antes) + " memoria " + (System.GC.GetTotalMemory(false) >> 20) + " MB escala " + Reescalado.Actual + " ms " + (Time.deltaTime * 1000f).ToString("0.0") + " gráfica " + (FrameTimingManager.GetLatestTimings(1, ft) > 0 ? ft[0].gpuFrameTime.ToString("0.0") + " hilo " + ft[0].cpuFrameTime.ToString("0.0") : "?"));
+            }
+            Debug.Log("[COMBATE] mortero terminado");
+            Application.Quit();
+        }
+
         private IEnumerator Moderno(string mapa)
         {
             string file = Path.Combine(Application.streamingAssetsPath, "Scenarios", mapa + ".scenario");
@@ -22,6 +117,16 @@ namespace Frente.Game
             session.Deploy(-1);
             yield return Pausa(2f);
             Soldier me = sim.Soldiers[session.Seat.SoldierId];
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-costes") >= 0)
+            {
+                yield return Costes(sim, me);
+                yield break;
+            }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-mortero") >= 0)
+            {
+                yield return Mortero(sim, me);
+                yield break;
+            }
             // A una calle del pueblo, con un compañero al lado.
             Lleva(sim, me, 3330.0, 1570.0);
             rig.Mode = ViewMode.FirstPerson;

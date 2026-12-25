@@ -63,7 +63,9 @@ namespace Frente.Core
             bool inside = false, touching = false;
             foreach (Vehicle v in World.Vehicles)
             {
-                if (v.Model.Small || v.Driver >= 0 || Math.Abs(v.Speed) > 0.01) continue;
+                // En los mapas modernos también se cuela junto al que está parado con su tripulación dentro: un blindado llenaba la calle.
+                bool crewed = v.Driver >= 0 && !(Modern && Soldiers[v.Driver].ControllerId == Soldier.AiController);
+                if (v.Model.Small || crewed || Math.Abs(v.Speed) > 0.01) continue;
                 inside |= v.Overlaps(startX, startY, World.BodyRadius);
                 touching |= v.Overlaps(startX + mx, startY + my, World.BodyRadius + 0.15);
             }

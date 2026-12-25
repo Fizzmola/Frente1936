@@ -166,7 +166,7 @@ namespace Frente.Game
             float x = panel.x + 16f, w = panel.width - 32f, y = panel.y + 12f;
             bool dry = me.Rounds == 0 && me.Reserve == 0;
             bool loading = me.ReloadUntil > 0;
-            Look.Text(new Rect(x, y, w, 28f), dry ? "SIN PROYECTILES" : loading ? "CARGANDO…" : me.Rounds > 0 ? "LISTO PARA DISPARAR" : "CARGANDO…", Look.Heading, dry ? Look.Bad : loading || me.Rounds == 0 ? Look.PaperDim : Look.Gold);
+            Look.Text(new Rect(x, y, w, 28f), dry ? "SIN PROYECTILES" : loading ? "CARGANDO…" : me.Rounds > 0 ? "LISTO" : "CARGANDO…", Look.Heading, dry ? Look.Bad : loading || me.Rounds == 0 ? Look.PaperDim : Look.Gold);
             y += 32f;
             Look.Bar(new Rect(x, y, w, 6f), dry ? 0f : loading ? 1f - (me.ReloadUntil - tick) / me.Primary.ReloadTicks : me.Rounds > 0 ? 1f : 0f, Look.Gold);
             y += 14f;

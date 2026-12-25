@@ -92,3 +92,6 @@ vehicle blindado 4260 2200 231 1
 canon 3434.6 1738 270 Colegio antitanque
 canon 3744 1843 45 Entrada antitanque
 canon 4047 1941 75 Báscula antitanque
+desplaza 1350 3100
+include aren_guerra.inc
+desplaza 0

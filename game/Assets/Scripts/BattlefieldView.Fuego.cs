@@ -71,7 +71,7 @@ namespace Frente.Game
             m.vertices = new Vector3[n * 4];
             m.triangles = triangles;
             // Siempre se dibuja: las partículas se mueven por todo el mapa y recalcular la caja no compensa.
-            m.bounds = new Bounds(Vector3.zero, Vector3.one * 5000f);
+            m.bounds = new Bounds(Vector3.zero, Vector3.one * 20000f);
             return m;
         }
 
@@ -195,7 +195,7 @@ namespace Frente.Game
             mesh.colors = lote.Colors;
             mesh.uv = lote.Uv;
             // Asignar vértices no toca la caja que se fijó al crearla, salvo en la primera carga.
-            mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 5000f);
+            mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 20000f);
             return lote.Quads;
         }
 

@@ -49,7 +49,9 @@ def main():
             sal.append(l)
             if l == "fieldkits": sal += ["v2", f"clima {clima}"]
         assert "v2" in sal, origen
-        sal += ["# Piezas de los v2."] + PIEZAS[origen]
+        # El pueblo ya castigado: lo propone tools/medir/guerra en coordenadas de Arén pequeño.
+        grande = origen.startswith("aren_grande")
+        sal += ["# Piezas de los v2."] + PIEZAS[origen] + (["desplaza 1350 3100"] if grande else []) + ["include aren_guerra.inc"] + (["desplaza 0"] if grande else [])
         (ESCENARIOS / f"{destino}.scenario").write_text("\n".join(sal) + "\n", encoding="utf-8", newline="\n")
 
 

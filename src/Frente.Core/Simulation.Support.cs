@@ -39,9 +39,9 @@ namespace Frente.Core
         public const double GunArcDegrees = 35.0;
         public const double GunTurnDegreesPerTick = 3.0;
         /// <summary>Velocidad máxima con el arma pesada a cuestas; no se corre ni se salta.</summary>
-        public const double HeavyWalk = 2.1;
+        public const double HeavyWalk = 2.7;
         /// <summary>Con los depósitos del lanzallamas se corre menos.</summary>
-        public const double FlameRun = 4.2;
+        public const double FlameRun = 4.7;
 
         public const double MortarMinRange = 35.0;
         public const double MortarMaxRange = 220.0;
