@@ -115,6 +115,27 @@ namespace Frente.Game
             Vehicle plane = world.Vehicles[Busca(VehicleModel.Plane)];
             Vector3 pf = new Vector3((float)plane.ForwardX, 0f, -(float)plane.ForwardY);
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-corta") >= 0) goto Avion;
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-sueltos") >= 0)
+            {
+                // Tapias, trastos y una casa tocada: antes y después de unas bombas.
+                double[][] sitios = { new[] { 3946.0, 1842.0, -16.0, 7.0, 3.0 }, new[] { 3968.0, 1850.0, -14.0, 8.0, -9.0 }, new[] { 3340.0, 1562.0, -13.0, 9.0, 12.0 } };
+                for (int i = 0; i < sitios.Length; i++)
+                {
+                    Vector3 blanco = session.ToWorld(sitios[i][0], sitios[i][1]);
+                    Mira(blanco + new Vector3((float)sitios[i][2], (float)sitios[i][3], (float)sitios[i][4]), blanco + Vector3.up);
+                    yield return Pausa(5f);
+                    Foto("s" + i + "_antes");
+                    yield return Pausa(0.4f);
+                    Suelta(sitios[i][0], sitios[i][1], BlastKind.Bomb, 25.0);
+                    yield return Pausa(3f);
+                    Suelta(sitios[i][0] + 3.0, sitios[i][1] + 4.0, BlastKind.Bomb, 20.0);
+                    yield return Pausa(9f);
+                    Foto("s" + i + "_despues");
+                    yield return Pausa(0.4f);
+                }
+                Application.Quit();
+                yield break;
+            }
 
 
             // Una casa de Sobrecastell: tres bombas, y lo que queda.

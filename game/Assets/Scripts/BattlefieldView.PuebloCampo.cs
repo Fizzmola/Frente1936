@@ -493,7 +493,7 @@ namespace Frente.Game
             float size = (kind == 1 ? 0.6f : 0.58f) * new[] { 0.76f, 1.22f, 2.15f }[level];
             for (int k = 0; k < count; k++)
             {
-                int cards = level == 0 ? 22 : level == 1 ? 8 : k % 3 == 0 ? 1 : 2;
+                int cards = level == 0 ? 19 : level == 1 ? 7 : k % 3 == 0 ? 1 : 2;
                 float spin = Next(dice, 0f, 6.28f);
                 for (int e = 0; e < cards; e++)
                 {
@@ -962,7 +962,7 @@ namespace Frente.Game
             }
             Cuadro result = new Cuadro();
             bool any = false;
-            for (int n = 0; n < 560; n++)
+            for (int n = 0; n < 480; n++)
             {
                 float x = (cellX + (float)dice.NextDouble()) * PraderaCelda, z = (cellZ + (float)dice.NextDouble()) * PraderaCelda, y = h - z;
                 float size = Next(dice, 0.34f, 0.78f), turn = Next(dice, 0f, 360f), luck = (float)dice.NextDouble();

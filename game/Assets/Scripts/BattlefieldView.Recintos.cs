@@ -161,14 +161,7 @@ namespace Frente.Game
                 obra.Tubo(0, punta, punta + v * 0.09f - Vector3.up * 0.22f, 0.02f, 0.024f, 6, chorro, false, Vector3.zero);
                 obra.Tubo(0, punta + v * 0.09f - Vector3.up * 0.22f, punta + v * 0.13f - Vector3.up * 0.62f, 0.024f, 0.034f, 6, chorro, false, Vector3.zero);
             }
-            obra.Box(0, c + v * (fondo + 0.04f), u, v, 0.42f, 0.06f, g + 1.5f, g + 2.05f, new Color(0.13f, 0.11f, 0.09f));
-            // Verdín y humedad al pie.
-            foreach (float e in new[] { -1f, 1f })
-            {
-                Color verdin = new Color(0.32f, 0.38f, 0.2f, 0.55f);
-                Vector3 p0 = P3(e * vano, frente + 0.012f, -0.05f), p1 = P3(e * w / 2f, frente + 0.012f, -0.05f);
-                obra.Parche(Mancha, p0, p1, p1 + Vector3.up * 0.8f, p0 + Vector3.up * 0.8f, v, verdin);
-            }
+            obra.Box(0, c + v * (fondo + 0.04f), u, v, 0.42f, 0.06f, g + 1.5f, g + 2.05f, new Color(0.34f, 0.23f, 0.16f));
         }
 
         /// <summary>Balsa del lavadero: rectángulo a cielo abierto, borde ancho de sillares gastados y agua verdosa.</summary>
@@ -327,19 +320,19 @@ namespace Frente.Game
             obra.Drum(8, c, 7, 0.16f, 0.12f, g - 0.4f, g + 0.8f, new Color(0.5f, 0.42f, 0.36f), false);
             System.Func<float, float> perfil = t => r * Mathf.Pow(Mathf.Sin(Mathf.PI * Mathf.Pow(Mathf.Clamp01(t * 0.96f + 0.03f), 0.62f)), 0.75f);
             Color verde = new Color(0.1f, 0.15f, 0.075f);
-            for (int k = 0; k < 9; k++) obra.Drum(0, c, 10, perfil(k / 9f) * 0.86f, perfil((k + 1) / 9f) * 0.86f, g + 0.4f + alto * k / 9f, g + 0.4f + alto * (k + 1) / 9f, Shade(verde, 0.7f), k == 8);
-            // Manojos hacia arriba: rompen la silueta y dan luces y sombras.
-            const int ramas = 190;
+            // Por dentro, un huso oscuro que cierra los huecos; por fuera, ramillas de hoja menuda, todas hacia arriba.
+            for (int k = 0; k < 9; k++) obra.Drum(0, c, 9, perfil(k / 9f) * 0.72f, perfil((k + 1) / 9f) * 0.72f, g + 0.4f + alto * k / 9f, g + 0.4f + alto * (k + 1) / 9f, Shade(verde, sencillo ? 1f : 0.45f), k == 8);
+            if (sencillo) return;
+            obra.Cuadro = 2;
+            const int ramas = 150;
             for (int k = 0; k < ramas; k++)
             {
-                float t = (k + 0.5f) / ramas, a = k * 2.39996f, s = Propio(k * 1.3, suerte * 77.0), rr = perfil(t);
-                Vector3 fuera = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)), lado = new Vector3(-fuera.z, 0f, fuera.x);
-                Vector3 pie = c + fuera * (rr * 0.7f) + Vector3.up * (g + 0.35f + alto * t), punta = pie + fuera * (rr * (0.32f + 0.3f * s)) + Vector3.up * (0.62f + 0.4f * s);
-                float ancho = 0.13f + 0.1f * s;
-                Color tono = Shade(verde, 0.95f + 0.75f * s);
-                Vector3 lomo = pie + fuera * (0.16f + 0.1f * s) + Vector3.up * 0.2f;
-                obra.Tri(0, pie - lado * ancho, lomo, punta, fuera - lado * 0.6f, tono);
-                obra.Tri(0, lomo, pie + lado * ancho, punta, fuera + lado * 0.6f, Shade(tono, 0.86f));
+                float t = (k + 0.5f) / ramas, a = k * 2.39996f, s = Propio(k * 1.3, suerte * 77.0), rr = perfil(t), talla = Mathf.Lerp(0.5f, 0.3f, t) * (0.85f + 0.3f * s);
+                Vector3 fuera = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)), lado = new Vector3(-fuera.z, 0f, fuera.x), eje = c + Vector3.up * (g + 0.5f + alto * t);
+                Vector3 sube = (Vector3.up + fuera * 0.16f + lado * (0.3f * (s - 0.5f))).normalized, ancho = Vector3.Cross(sube, fuera + lado * (0.9f * (Propio(k * 2.7, suerte) - 0.5f))).normalized;
+                float luz = 0.34f + 0.3f * s;
+                obra.Tarjeta(14, eje + fuera * (rr * 0.82f), ancho * (talla * 0.72f), sube * (talla * 1.25f), eje, 0.15f,
+                    new Color(luz * 0.55f, luz * 0.72f, luz * 0.42f), new Color(luz, luz * 1.22f, luz * 0.7f), 0.02f, 0.12f);
             }
         }
 

@@ -802,7 +802,7 @@ namespace Frente.Game
         /// <summary>Las calles de hoy llevan por el centro una franja de losa gris entre dos orillas de piedra menuda. Va un centímetro sobre el empedrado.</summary>
         private void FranjaDeLosa(World world, float[] levels, float[] centro, List<int[]> tramos, int w, int h)
         {
-            const float ancho = 1.2f;
+            const float ancho = 1.65f;
             float[] far = new float[(w + 1) * (h + 1)];
             foreach (int[] t in tramos)
                 for (int y = t[0], x = t[1]; x <= t[2]; x++)
@@ -839,7 +839,7 @@ namespace Frente.Game
                     for (int k = 1; k < 3; k++)
                     {
                         obra.Tri(Losa, v[0], v[k], v[k + 1], Vector3.up, Color.white);
-                        obra.Retinta((at, c) => new Color(1.12f * worn, 1.1f * worn, 1.06f * worn, LuzSuelo(at.x, h - at.z)));
+                        obra.Retinta((at, c) => new Color(1.42f * worn, 1.34f * worn, 1.22f * worn, LuzSuelo(at.x, h - at.z)));
                         obra.Orilla(dentro);
                     }
                 }
@@ -1448,12 +1448,18 @@ namespace Frente.Game
             {
                 double[] s = p.Side(mouths[k]);
                 Vector3 u = new Vector3((float)s[2], 0f, -(float)s[3]), outward = new Vector3((float)s[3], 0f, (float)s[2]);
-                float length = (float)s[4], half = length / 2f - 0.2f, ground = grounds[k];
+                // Dos bocas seguidas comparten pilar en la esquina: sin sitio para él, las dovelas de un arco se metían en las del otro.
+                bool esquina = mouths.Contains((mouths[k] + 1) % p.Sides) || mouths.Contains((mouths[k] + p.Sides - 1) % p.Sides);
+                float length = (float)s[4], jamba = esquina && length > 2.6f ? 0.62f : 0.2f, half = length / 2f - jamba, ground = grounds[k];
                 bool pointed = away > 10f && (k == first || k == second) && ground <= Mathf.Min(grounds[first], grounds[second]);
                 float crown = Mathf.Min(under - 0.12f, ground + 3.05f), rise = pointed ? Mathf.Min(half * 1.25f, 2f) : Mathf.Min(half, 1.35f), spring = crown - rise;
                 Arco(centers[k], u, outward, half, spring, rise, under + 0.01f, 0.55f, surface, tone, pointed);
                 foreach (float e in new[] { -1f, 1f })
-                    obra.Box(3, centers[k] + u * (e * (length / 2f - 0.1f)) - outward * 0.255f, u, outward, 0.22f, 0.59f, ground - 1.2f, spring, new Color(0.9f, 0.8f, 0.69f));
+                {
+                    Vector3 pilar = centers[k] + u * (e * (length / 2f - jamba / 2f)) - outward * 0.255f;
+                    obra.Box(3, pilar, u, outward, jamba + 0.02f, 0.59f, ground - 1.2f, spring, new Color(0.9f, 0.8f, 0.69f));
+                    if (jamba > 0.3f) obra.Box(surface, pilar, u, outward, jamba, 0.55f, spring, under + 0.01f, tone);
+                }
             }
             if (away < 1f) return;
             // Vigas del forjado, de pared a pared.

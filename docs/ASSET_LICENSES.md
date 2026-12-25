@@ -332,3 +332,10 @@ Proceden de las dos fuentes CC0 ya registradas arriba: `free-firearm-sound-libra
 
 - **Autoría:** originales del proyecto. Lanzacohetes, mina, cohete, paracaídas, ruinas, hoyos y tocones, por código (`Gunsmith`, `HeldWeapon.Equipo`, `BattlefieldView.Acorazados.cs`, `BattlefieldView.Destrozos.cs`); `Resources/Grafica/Hoyo.shader`; iconos `Resources/UI/Armas/lanzacohetes.png` y `Resources/UI/ArmasColor/lanzacohetes.png`, dibujados con un programa propio. Sin material de terceros.
 - **Certeza histórica:** el lanzacohetes es un **anacronismo aceptado por jugabilidad**: no hubo armas así en la guerra de 1936 a 1939 (el bazuca es de 1942). Las minas antitanque de serie, los paracaidistas de emergencia y el reparto de tanques y aviones por bando son también licencias de juego. Las franjas de color de tanques y aviones solo sirven para distinguir los bandos.
+
+## `aren-recintos` — fuente vieja, cementerio y polideportivo de Arén
+
+- **Archivos:** `Scenarios/aren_fuente.inc`, `aren_cementerio.inc`, `aren_polideportivo.inc` (generados por `tools/aren_recintos.py`) y `BattlefieldView.Recintos.cs`.
+- **Contornos del cementerio y del polideportivo:** © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL. Lo de dentro (nichos, tumbas, cipreses, pista, piscina) es inventado: no se encontraron fotos.
+- **Fuente vieja:** diseño propio por código, a ojo, tras mirar fotografías publicadas. No se descargó ni copió ninguna. Se consultaron [el Ayuntamiento de Arén](https://www.xn--arn-cma.es/font-vella), [una crónica de la ruta de los dinosaurios](https://www.santiagonoguero.es/aren-ruta-de-los-dinosaurios/) y la ficha del [SIPCA](https://www.sipca.es). Medidas aproximadas.
+- **Revisión:** 25-12-2026.

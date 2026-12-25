@@ -23,6 +23,29 @@ namespace Frente.Core.Tests
             return read.Scenario;
         }
 
+        /// <summary>Una bomba abre el trozo de tapia que alcanza, no el del otro extremo, y así sigue al guardar y cargar.</summary>
+        [Fact]
+        public void BombsBreakWallsAndThingsAndTheSaveKeepsThem()
+        {
+            Scenario s = Read("aren_grande.scenario");
+            Simulation sim = s.Start();
+            World w = sim.World;
+            int wall = Enumerable.Range(0, w.Tapias.Length).First(i => w.Tapias[i].Kind != "cortado" && w.TapiaDamage[i].Length > 7);
+            double x = w.Tapias[wall].Points[0], y = w.Tapias[wall].Points[1];
+            int thing = Enumerable.Range(0, w.Muebles.Length).First(i => w.Muebles[i].Breaks && Math.Abs(w.Muebles[i].X - x) + Math.Abs(w.Muebles[i].Y - y) > 60);
+            sim.Projectiles.Add(new Projectile { Kind = BlastKind.Bomb, Owner = 0, Side = 0, Born = sim.Tick, X = x, Y = y, Z = w.Ground(x, y) + 5, VZ = -10 });
+            sim.Projectiles.Add(new Projectile { Kind = BlastKind.Bomb, Owner = 0, Side = 0, Born = sim.Tick, X = w.Muebles[thing].X, Y = w.Muebles[thing].Y, Z = w.Ground(w.Muebles[thing].X, w.Muebles[thing].Y) + 5, VZ = -10 });
+            for (int t = 0; t < 60; t++) sim.Step();
+            Assert.NotEqual(0, w.TapiaState(wall, 0));
+            Assert.Equal(0, w.TapiaState(wall, w.TapiaDamage[wall].Length - 1));
+            Assert.True(w.MuebleBroken(thing));
+            LoadResult loaded = SaveGame.Load(SaveGame.Save(s, sim));
+            Assert.Equal("", loaded.Error);
+            Assert.Equal(w.TapiaState(wall, 0), loaded.Sim.World.TapiaState(wall, 0));
+            Assert.True(loaded.Sim.World.MuebleBroken(thing));
+            Assert.Equal(SaveGame.Save(s, sim), SaveGame.Save(loaded.Scenario, loaded.Sim));
+        }
+
         [Fact]
         public void BotsFlyBombLandAndRarelyCrash()
         {

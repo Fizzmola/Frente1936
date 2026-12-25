@@ -55,5 +55,5 @@ relevos
 pesadas
 mode conquest
 minutes 25
-force 0 32 200
-force 1 32 200
+force 0 32 250
+force 1 32 185

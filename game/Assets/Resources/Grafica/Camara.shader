@@ -61,16 +61,16 @@ Shader "Frente1936/Camara"
                 if (dot(n, p) > 0) n = -n;
                 float spin = frac(52.9829189 * frac(dot(i.pos.xy, float2(0.06711056, 0.00583715)))) * 6.2832, sum = 0;
                 // Dos alcances a la vez: el rincón de un palmo y el hueco de una calle o un soportal.
-                for (int k = 0; k < 12; k++)
+                for (int k = 0; k < 9; k++)
                 {
                     float radius = k % 2 == 0 ? 0.6 : 2.4;
                     float2 size = min(radius / (_Lente.xy * p.z) * 0.5, 0.07);
-                    float a = spin + k * 2.39996, t = (k + 0.5) / 12;
+                    float a = spin + k * 2.39996, t = (k + 0.5) / 9;
                     float3 q = punto(c + float2(cos(a), sin(a)) * size * t) - p;
                     float dist = length(q);
                     sum += saturate(dot(n, q / max(dist, 0.001)) - 0.12) * saturate(1 - dist / (radius * 1.6));
                 }
-                return float4(saturate(1 - sum / 12 * 2.7), p.z, 0, 1);
+                return float4(saturate(1 - sum / 9 * 2.6), p.z, 0, 1);
             }
             ENDCG
         }

@@ -79,7 +79,7 @@ Shader "Frente1936/Planta"
             half3 sol = aLineal(_LightColor0.rgb) * 2.1 * atten * s.Specular;
             half d = saturate(dot(s.Normal, lightDir) * 0.75 + 0.25);
             half tras = pow(saturate(dot(-viewDir, lightDir)), 4.0) * 0.8 + 0.12;
-            return half4(s.Albedo * sol * d + s.Albedo * half3(1.1, 1.25, 0.5) * sol * tras * s.Gloss, s.Alpha);
+            return half4(s.Albedo * sol * d + s.Albedo * half3(1.0, 1.08, 0.5) * sol * tras * s.Gloss, s.Alpha);
         }
         void sale(Input i, SurfaceOutput o, inout fixed4 c)
         {
@@ -110,12 +110,12 @@ Shader "Frente1936/Planta"
             clip(a - 0.3);
             half3 color = aLineal(t.rgb) * aLineal(saturate(i.color.rgb)) * i.tinta.rgb;
             half gris = dot(color, half3(0.3, 0.59, 0.11));
-            color = lerp(color, half3(gris, gris, gris) * half3(1.08, 1.0, 0.8), 0.06 * _Aren);
+            color = lerp(color, half3(gris, gris, gris) * half3(1.08, 1.0, 0.8), 0.17 * _Aren);
             color = lerp(color, dot(color, half3(0.3, 0.59, 0.11)) * half3(1.35, 0.5, 0.5), i.tinta.a);
             // Lo de dentro de la copa recibe menos sol que la punta.
             color *= lerp(0.84, 1.05, i.color.g);
             o.Albedo = color;
-            o.Gloss = 0.6;
+            o.Gloss = 0.5;
             o.Emission = color * i.color.g * ambiente(half3(0.0, 0.55, 0.0), unity_AmbientSky.rgb, unity_AmbientEquator.rgb, unity_AmbientGround.rgb) * (1.35 + 0.35 * _Aren);
             o.Specular = i.sombraNube;
             o.Alpha = a;
