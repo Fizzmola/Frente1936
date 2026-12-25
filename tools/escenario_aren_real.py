@@ -1245,7 +1245,7 @@ def main():
                 f"feature Ruinas del castillo y de San Martín en lo alto · {suelo.max():.0f} m de desnivel",
                 "feature Olivos y almendros donde hoy hay barrios nuevos, y caminos de tierra" if epoca else "feature Colegio de la Calle Ribagorza, granjas y carretera nacional",
                 "feature F6 Plaza de la Iglesia · F7 Vista aérea · F8 Castillo",
-                f"size {ANCHO} {ALTO}", "side 0 Republicanos", "side 1 Nacionales", "base 34 1112 100 370 760 880",
+                f"size {ANCHO} {ALTO}", "side 0 Republicanos", "side 1 Nacionales", "base 34 1112 100 150 806 860",
                 *(["sinasfalto"] if epoca else []),
                 "include aren_real_relieve.inc", "include aren_real_casco.inc", "include aren_1936_campos.inc" if epoca else "include aren_real_nuevo.inc", "include aren_bajo.inc", "include aren_fuente.inc", # tools/aren_bajo.py
                 *(f"sector {carretera if k == 'Nacional' else k} {x + DX} {y + DY} {r}" for k, x, y, r in SECTORES),
@@ -1267,6 +1267,8 @@ def main():
             # En la Ofensiva solo están los sectores que se disputan.
             suya = [q for q in base if not (sufijo and q.startswith("sector ") and q.split()[1] not in en_fase)]
             s = [aviso + "version 1", f"name {mapa}{titulo} 32 contra 32", "clase " + ("historico" if "1936" in mapa else "jugable"), *suya, *modo]
+            # Conquista sale de 50 m, como en el mapa grande; la Ofensiva ya tiene un punto de aparición por fase.
+            if sufijo: s = [q.replace("100 150 806 860", "100 370 760 880") if q.startswith("base ") else q for q in s]
             # Los coches, motos y bicicletas de cada base los coloca tools/medir/cochera.
             coches = f"{archivo}{sufijo}_vehiculos.inc"
             if (DESTINO / coches).exists(): s.insert(next(i for i, q in enumerate(s) if q.startswith("base ")) + 1, "include " + coches)

@@ -415,7 +415,7 @@ namespace Frente.Core.Tests
         public void CadaBandoSaleDeSuEsquinaDelMapa()
         {
             Simulation sim = Read("aren_real.scenario").Start();
-            foreach (Soldier s in sim.Soldiers) Assert.True(s.Side == 0 ? s.X < 80 && s.Y < 380 : s.X > 1060 && s.Y > 720, s.Side + ": " + s.X + " " + s.Y);
+            foreach (Soldier s in sim.Soldiers) Assert.True(s.Side == 0 ? s.X < 80 && s.Y > 85 && s.Y < 165 : s.X > 1060 && s.Y > 790 && s.Y < 875, s.Side + ": " + s.X + " " + s.Y);
         }
 
         [Fact]

@@ -1,6 +1,6 @@
 """Plano ilustrado de Arén: relieve, calles, casas, agua, arbolado y objetivos leídos del escenario.
 
-    python tools/plano_aren.py <escenario> <salida.svg> [x0 y0 x1 y1] [--titulo TEXTO] [--px PÍXELES_POR_METRO]
+    python tools/plano_aren.py <escenario> <salida.svg> [x0 y0 x1 y1] [--titulo TEXTO] [--px PÍXELES_POR_METRO] [--rejilla METROS]
 
 Norte arriba. Todo sale del .scenario y sus 'include'; aquí no se inventa ni se corrige nada. Curvas de nivel
 cada 10 m. Para pasarlo a PNG: msedge --headless --screenshot=... --window-size=ancho,alto salida.svg
@@ -109,6 +109,7 @@ def main():
     p.add_argument("escenario"); p.add_argument("salida"); p.add_argument("ventana", nargs="*", type=float)
     p.add_argument("--titulo", default="Arén"); p.add_argument("--sub", default=""); p.add_argument("--px", type=float, default=1.6)
     p.add_argument("--letra", type=float, default=1, help="aumento de rótulos y leyenda, para mapas grandes")
+    p.add_argument("--rejilla", type=int, default=0, help="cuadrícula con las coordenadas del escenario")
     o = p.parse_args()
     ordenes = {}
     for w in leer(o.escenario):
@@ -169,7 +170,7 @@ def main():
     g(f'fill="#5b3f8c" {trazo}', iglesia)
 
     # Rótulos en píxeles de pantalla.
-    r = []
+    r, marco = [], []
     # Lo aparcado va a tamaño de símbolo, no a escala: un coche mide menos que el trazo de una calle.
     aparcado = [(w[1], float(w[2]), float(w[3]), float(w[4])) for w in de("vehicle")]
     aparcado += [(w[1], float(w[2]), float(w[3]), float(w[6])) for w in de("mueble") if w[1] in SIMBOLO]
@@ -183,6 +184,16 @@ def main():
     def rotulo(x, y, texto, clase, ancla="start"):
         r.append(f'<text x="{x:.1f}" y="{y:.1f}" class="{clase}" text-anchor="{ancla}">{texto}</text>')
     X, Y = (lambda x: (x - x0) * k), (lambda y: (y - y0) * k)
+    if o.rejilla:
+        for n in range(math.ceil(x0 / o.rejilla) * o.rejilla, int(x1) + 1, o.rejilla):
+            r.append(f'<path d="M{X(n):.1f} 0V{vh * k:.1f}" stroke="#111" stroke-opacity=".3"/>')
+            marco.append(f'<text x="{36 + X(n):.1f}" y="107" class="f" text-anchor="middle">{n}</text>')
+        for n in range(math.ceil(y0 / o.rejilla) * o.rejilla, int(y1) + 1, o.rejilla):
+            r.append(f'<path d="M0 {Y(n):.1f}H{vw * k:.1f}" stroke="#111" stroke-opacity=".3"/>')
+            marco.append(f'<text transform="translate(31 {112 + Y(n):.1f}) rotate(-90)" class="f" text-anchor="middle">{n}</text>')
+    for w in de("zona"):
+        x, y, radio, color = float(w[1]), float(w[2]), float(w[3]), ("#7a2a8c", "#c26a00")[int(w[4])]
+        r.append(f'<circle cx="{X(x):.1f}" cy="{Y(y):.1f}" r="{radio * k:.1f}" fill="{color}" fill-opacity=".12" stroke="{color}" stroke-width="2.5" stroke-dasharray="9 5"/>')
     sectores = [(chr(65 + n), w[1], float(w[2]), float(w[3]), float(w[4])) for n, w in enumerate(de("sector"))]
     lugares = [(n + 1, " ".join(w[3:]), float(w[1]), float(w[2])) for n, w in enumerate(de("landmark"))]
     for letra, nombre, x, y, radio in sectores:
@@ -259,7 +270,7 @@ def main():
         f'<text x="{mx}" y="58" class="titulo">{o.titulo}</text><text x="{mx}" y="90" class="sub">{o.sub}</text>'
         f'<svg x="{mx}" y="{my}" width="{vw * k}" height="{vh * k}" viewBox="{x0} {y0} {vw} {vh}">{"".join(s)}</svg>'
         f'<svg x="{mx}" y="{my}" width="{vw * k}" height="{vh * k}">{"".join(r)}</svg>'
-        f'<rect x="{mx}" y="{my}" width="{vw * k}" height="{vh * k}" fill="none" stroke="#222" stroke-width="2"/>{"".join(L)}</svg>', encoding="utf-8")
+        f'<rect x="{mx}" y="{my}" width="{vw * k}" height="{vh * k}" fill="none" stroke="#222" stroke-width="2"/>{"".join(marco)}{"".join(L)}</svg>', encoding="utf-8")
     print(int(ancho * o.letra), int(altura * o.letra))
 
 

@@ -16,7 +16,7 @@ feature F6 Plaza de la Iglesia · F7 Vista aérea · F8 Castillo
 size 1130 890
 side 0 Republicanos
 side 1 Nacionales
-base 34 1112 100 370 760 880
+base 34 1112 100 150 806 860
 include aren_1936_vehiculos.inc
 sinasfalto
 include aren_real_relieve.inc
