@@ -1,7 +1,7 @@
 # Aparcados junto a cada base y, los republicanos, también a la salida del pueblo. Generado por tools/medir/cochera.
-vehicle camion 181 268 200 0
+vehicle camion 180 267 150 0
 vehicle coche 258 215 290 0
-vehicle coche 246 200 94 0
+vehicle coche 231 267 90 0
 vehicle moto 225 251 112 0
 vehicle moto 247 252 138 0
 vehicle bici 251 252 170 0

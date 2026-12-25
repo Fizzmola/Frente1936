@@ -72,10 +72,10 @@ namespace Frente.Game
             sitio = Vector3.zero;
             if (!M.HayPalmas || a.Puntos == null || !a.Puntos.Derecha.HasValue) return false;
             Brazos();
-            Vector3 d = GaleriaMuneco.EnElArma(nodo, brazoDer[2].TransformPoint(M.PalmaDer)), i = GaleriaMuneco.EnElArma(nodo, brazoIzq[2].TransformPoint(M.PalmaIzq));
-            Vector3 puno = a.Puntos.Derecha.Value + PalmaDer;
-            if ((d - new Vector3(0.026f, -0.08f, -0.05f)).magnitude < 0.14f) sitio = d - puno;
-            else if (AlTramo(i, new Vector3(0f, -0.05f, -0.1f), new Vector3(0f, -0.05f, 0.4f)) < 0.14f) sitio = i - puno;
+            Vector3 d = GaleriaMuneco.EnElArma(nodo, brazoDer[2].TransformPoint(M.ClipDer)), i = GaleriaMuneco.EnElArma(nodo, brazoIzq[2].TransformPoint(M.ClipIzq));
+            Vector3 puno = a.Puntos.Derecha.Value;
+            if ((d - new Vector3(0.026f, -0.08f, -0.05f)).magnitude < 0.14f) sitio = GaleriaMuneco.EnElArma(nodo, brazoDer[2].TransformPoint(M.PalmaDer)) - puno;
+            else if (AlTramo(i, new Vector3(0f, -0.05f, -0.1f), new Vector3(0f, -0.05f, 0.4f)) < 0.14f) sitio = GaleriaMuneco.EnElArma(nodo, brazoIzq[2].TransformPoint(M.PalmaIzq)) - puno;
             else return false;
             return true;
         }
@@ -244,7 +244,6 @@ namespace Frente.Game
             else if (q < 0.62f) mano = Vector3.Lerp(bolsa, sacado, Suave((q - 0.46f) / 0.16f));
             else mano = Vector3.Lerp(sacado, puesto, Suave((q - 0.62f) / 0.10f));
             float peso = Suave(q / 0.12f) * (1f - Suave((q - 0.75f) / 0.09f));
-            Cerrar(brazoIzq[2], M.PalmaIzq, ManoCerrada, peso);
             Llevar(brazoIzq, M.PalmaIzq, mano, -cuerpoT.forward, peso);
             if (q >= 0.14f && q < 0.72f)
             {
@@ -269,7 +268,6 @@ namespace Frente.Game
             // Tres vueltas de llave a un lado y tres al otro, con una pausa mientras coge presión.
             float vuelta = (q < 0.5f ? Mathf.Clamp01((q - 0.12f) / 0.3f) : 1f - Mathf.Clamp01((q - 0.58f) / 0.3f)) * Mathf.PI * 6f;
             Vector3 llave = (p.Carga ?? new Vector3(0.03f, -0.04f, -0.12f)) + new Vector3(-0.05f, Mathf.Sin(vuelta) * 0.022f - 0.02f, Mathf.Cos(vuelta) * 0.022f);
-            Cerrar(brazoIzq[2], M.PalmaIzq, ManoCerrada, peso);
             Llevar(brazoIzq, M.PalmaIzq, GaleriaMuneco.DelArma(m, llave), Atras(m), peso);
         }
 
@@ -486,7 +484,8 @@ namespace Frente.Game
                 float lado = i == 0 ? 1f : -1f;
                 Vector3 donde = GaleriaMuneco.DelArma(m, new Vector3(0f, -0.02f, i == 0 ? alta : baja)) + cuerpoT.right * (lado * 0.02f);
                 Doblar(b, donde - cuerpoT.forward * 0.07f, cuerpoT.right * (lado * 0.6f) - cuerpoT.up, 1f);
-                Cerrar(b[2], palma, ManoCerrada, 1f);
+                // En puño alrededor del cañón, con el pulgar arriba.
+                Orientar(i == 0, (cuerpoT.forward - cuerpoT.right * (lado * 0.5f)).normalized, (-cuerpoT.right * lado - cuerpoT.forward * 0.5f).normalized, 1f);
                 Llevar(b, palma, donde, -cuerpoT.up, 1f);
             }
         }
@@ -506,10 +505,8 @@ namespace Frente.Game
                     : Vector3.Lerp(p[0].position, p[1].position, 0.72f) + cuerpoT.up * 0.09f;
                 b[2].localScale = Vector3.one;
                 Doblar(b, donde, cuerpoT.right * (lado * 0.6f) - cuerpoT.up * 0.6f, 1f);
-                Vector3 dedos = b[2].TransformPoint(i == 0 ? M.PalmaDer : M.PalmaIzq) - b[2].position;
-                if (dedos.sqrMagnitude < 0.00001f) continue;
                 Vector3 hacia = (cuerpoT.forward - cuerpoT.up * 0.2f - cuerpoT.right * (lado * 0.2f)).normalized;
-                b[2].rotation = Quaternion.AngleAxis(170f, hacia) * Quaternion.FromToRotation(dedos, hacia) * b[2].rotation;
+                Orientar(i == 0, hacia, -cuerpoT.up, 1f);
             }
         }
     }

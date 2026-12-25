@@ -1125,6 +1125,8 @@ namespace Frente.Game
             if (p.Style == "cochera") tone = new Color(1.2f, 1.04f, 0.86f);
             // Un punto por debajo del blanco: a pleno sol la cal no debe quemarse.
             if (arenTono > 0f) tone = Shade(Museo(p) ? new Color(1.16f, 1f, 0.8f) : TonoCasa(p, tone), 0.84f);
+            // De la casa anterior no se hereda nada: las torres salen de aquí antes de elegir el suyo.
+            remate = 0;
             if (p.Style == "campanario")
             {
                 if (EnBerganuy(p)) TorreRural(ring, low, eaves, tone);

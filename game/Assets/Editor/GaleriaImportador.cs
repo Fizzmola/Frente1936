@@ -13,7 +13,7 @@ namespace Frente.Editor
         private const string Carpeta = "Assets/Resources/Galeria";
 
         /// <summary>Subir este número hace que Unity vuelva a importar los modelos con los ajustes nuevos.</summary>
-        public override uint GetVersion() { return 18; }
+        public override uint GetVersion() { return 24; }
 
         private void OnPreprocessModel()
         {
@@ -44,6 +44,7 @@ namespace Frente.Editor
             if (!soldado && !ruta.StartsWith(Carpeta + "/Armas/") && !ruta.StartsWith(Carpeta + "/Piezas/") && !ruta.StartsWith(Carpeta + "/EnMano/")) return;
             System.Collections.Generic.HashSet<Mesh> hechas = new System.Collections.Generic.HashSet<Mesh>();
             SkinnedMeshRenderer[] piezas = modelo.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            SkinnedMeshRenderer prenda = null;
             if (soldado)
             {
                 foreach (SkinnedMeshRenderer s in piezas)
@@ -51,6 +52,9 @@ namespace Frente.Editor
                     if (s.sharedMesh == null) continue;
                     MallaFina.Moldear(s.sharedMesh, s.name, s.transform.localToWorldMatrix.MultiplyVector(Vector3.right).magnitude);
                 }
+                // La guerrera, primero: las correas se ciñen a ella ya terminada.
+                prenda = System.Array.Find(piezas, s => s.sharedMesh != null && s.name.EndsWith("_Prenda"));
+                if (prenda != null) System.Array.Sort(piezas, (a, b) => (a == prenda ? 0 : 1).CompareTo(b == prenda ? 0 : 1));
             }
             foreach (SkinnedMeshRenderer s in piezas)
             {
@@ -68,12 +72,14 @@ namespace Frente.Editor
                 // Una cara por modelo, siempre la misma: sale de su nombre.
                 int semilla = 17;
                 foreach (char c in System.IO.Path.GetFileNameWithoutExtension(ruta)) semilla = (semilla * 31 + c) % 100003;
+                bool cine = prenda != null && s != prenda && MallaFina.EsCorreaje(s.name);
+                int[] huesos = cine ? MallaFina.MismosHuesos(s, prenda) : null;
                 if (soldado)
                 {
                     Mesh lejos = MallaFina.Sencilla(s.sharedMesh, s.transform.localToWorldMatrix, 62f, true, s.name.Contains("Cabeza"), tipo, piel, pelo, semilla);
                     context.AddObjectToAsset(lejos.name, lejos);
                 }
-                MallaFina.Refinar(s.sharedMesh, s.transform.localToWorldMatrix, s.name.EndsWith("_Prenda") ? 78f : 62f, soldado, s.name, tipo, piel, pelo, semilla);
+                MallaFina.Refinar(s.sharedMesh, s.transform.localToWorldMatrix, s.name.EndsWith("_Prenda") ? 78f : 62f, soldado, s.name, tipo, piel, pelo, semilla, cine ? prenda.sharedMesh : null, huesos);
             }
             // Las armas y piezas se cuelgan sin la conversión de ejes del FBX: su malla ya está en metros.
             foreach (MeshFilter f in modelo.GetComponentsInChildren<MeshFilter>(true))

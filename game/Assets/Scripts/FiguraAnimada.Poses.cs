@@ -163,11 +163,11 @@ namespace Frente.Game
             if (peso <= 0.001f || !M.Muestreado) return;
             Brazos();
             Transform cuerpo = M.Raiz.transform.parent;
-            Subir(brazoDer, M.PalmaDer, cuerpo, 1f, peso);
-            Subir(brazoIzq, M.PalmaIzq, cuerpo, -1f, peso);
+            Subir(brazoDer, M.DedosDer, cuerpo, 1f, peso);
+            Subir(brazoIzq, M.DedosIzq, cuerpo, -1f, peso);
         }
 
-        private static void Subir(Transform[] brazo, Vector3 palma, Transform cuerpo, float lado, float peso)
+        private static void Subir(Transform[] brazo, Vector3 punta, Transform cuerpo, float lado, float peso)
         {
             if (brazo[0] == null || brazo[1] == null || brazo[2] == null) return;
             float largo = (brazo[1].position - brazo[0].position).magnitude + (brazo[2].position - brazo[1].position).magnitude;
@@ -176,7 +176,7 @@ namespace Frente.Game
             Vector3 mano = brazo[0].position + (cuerpo.right * (lado * 0.34f) + cuerpo.up * (0.80f + pulso) + cuerpo.forward * 0.10f) * largo;
             Doblar(brazo, mano, cuerpo.right * lado - cuerpo.forward * 0.25f, peso);
             brazo[2].localScale = Vector3.one;
-            Vector3 dedos = brazo[2].TransformPoint(palma) - brazo[2].position;
+            Vector3 dedos = brazo[2].TransformDirection(punta);
             if (dedos.sqrMagnitude > 0.00001f)
                 brazo[2].rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(dedos, cuerpo.up + cuerpo.right * (lado * 0.15f)), peso) * brazo[2].rotation;
         }
@@ -234,16 +234,10 @@ namespace Frente.Game
                     if (b[0] == null || b[1] == null || b[2] == null) continue;
                     Vector3 agarre = Apoyos[i];
                     Doblar(b, agarre - (agarre - b[0].position).normalized * 0.07f, cuerpo.right * (lado * 0.6f) - cuerpo.up, 1f);
-                    Vector3 dedos = b[2].TransformPoint(i == 0 ? M.PalmaDer : M.PalmaIzq) - b[2].position;
-                    if (dedos.sqrMagnitude > 0.00001f)
-                    {
-                        // La palma viene hacia arriba, como sujetando el fusil: se vuelve para caer sobre el puño.
-                        Vector3 hacia = (cuerpo.forward - cuerpo.up * 0.35f).normalized;
-                        b[2].rotation = Quaternion.AngleAxis(170f, hacia) * Quaternion.FromToRotation(dedos, hacia) * b[2].rotation;
-                    }
+                    // La palma cae sobre el puño del manillar o el aro.
+                    Orientar(i == 0, (cuerpo.forward - cuerpo.up * 0.35f).normalized, -cuerpo.up - cuerpo.forward * 0.35f, 1f);
                     b[2].localScale = Vector3.one;
                     if (!M.HayPalmas) continue;
-                    Cerrar(b[2], i == 0 ? M.PalmaDer : M.PalmaIzq, ManoCerrada, 1f);
                     Llevar(b, i == 0 ? M.PalmaDer : M.PalmaIzq, agarre, cuerpo.right * (lado * 0.6f) - cuerpo.up, 1f);
                 }
                 return;

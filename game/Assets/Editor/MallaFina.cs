@@ -21,9 +21,33 @@ namespace Frente.Editor
 
         /// <param name="aMetros">De la malla a metros, con y hacia arriba en los soldados.</param>
         /// <param name="angulo">Dos caras que se doblan menos que esto son una misma superficie curva.</param>
-        public static void Refinar(Mesh malla, Matrix4x4 aMetros, float angulo, bool suelo, string nombre = "", int tipo = 0, int piel = 0, int pelo = 1, int semilla = 0)
+        public static void Refinar(Mesh malla, Matrix4x4 aMetros, float angulo, bool suelo, string nombre = "", int tipo = 0, int piel = 0, int pelo = 1, int semilla = 0, Mesh ropa = null, int[] huesos = null)
         {
-            Refinar(malla, malla, aMetros, angulo, suelo, nombre, tipo, piel, pelo, true, false, semilla);
+            Refinar(malla, malla, aMetros, angulo, suelo, nombre, tipo, piel, pelo, true, false, semilla, ropa, huesos);
+        }
+
+        /// <summary>Correas que van tendidas sobre la guerrera, y la manta enrollada, que descansa en ella.</summary>
+        public static bool EsCorreaje(string nombre) { return nombre.Contains("Tirante") || nombre.Contains("Bandolera") || nombre.Contains("Correaje") || nombre.EndsWith("_Manta"); }
+
+        /// <summary>Añade a la correa los huesos de la guerrera que no tenga; devuelve qué número lleva cada uno en la correa.</summary>
+        public static int[] MismosHuesos(SkinnedMeshRenderer correa, SkinnedMeshRenderer ropa)
+        {
+            List<Transform> suyos = new List<Transform>(correa.bones);
+            List<Matrix4x4> atado = new List<Matrix4x4>(correa.sharedMesh.bindposes);
+            Transform[] otros = ropa.bones;
+            Matrix4x4[] pose = ropa.sharedMesh.bindposes;
+            int[] r = new int[otros.Length];
+            for (int i = 0; i < otros.Length; i++)
+            {
+                r[i] = suyos.IndexOf(otros[i]);
+                if (r[i] >= 0) continue;
+                r[i] = suyos.Count;
+                suyos.Add(otros[i]);
+                atado.Add(pose[i]);
+            }
+            correa.sharedMesh.bindposes = atado.ToArray();
+            correa.bones = suyos.ToArray();
+            return r;
         }
 
         /// <summary>La misma malla sin afinar, para verla de lejos: coge textura y color como la buena con la cuarta parte de caras.</summary>
@@ -85,7 +109,7 @@ namespace Frente.Editor
             return m;
         }
 
-        private static void Refinar(Mesh malla, Mesh destino, Matrix4x4 aMetros, float angulo, bool suelo, string nombre, int tipo, int piel, int pelo, bool afinar, bool peso = false, int semilla = 0)
+        private static void Refinar(Mesh malla, Mesh destino, Matrix4x4 aMetros, float angulo, bool suelo, string nombre, int tipo, int piel, int pelo, bool afinar, bool peso = false, int semilla = 0, Mesh ropa = null, int[] huesos = null)
         {
             Vector3[] origen = malla.vertices;
             if (origen.Length == 0) return;
@@ -143,7 +167,7 @@ namespace Frente.Editor
                         puntos[i] = new Vector3(puntos[i].x * (0.87f + 0.2f * bajo * bajo), puntos[i].y * (0.93f + 0.13f * bajo * bajo) - 0.004f * (1f - bajo), puntos[i].z);
                     }
             }
-            if (afinar && !cabeza && !botas) caras = Partir(puntos, pesos, conPesos, caras, corte, nombre.EndsWith("_Prenda") ? 0.55f : 1f, (nombre.Length > 0 ? 0.012f : 0.0016f) / escala);
+            if (afinar && !cabeza && !botas && ropa == null) caras = Partir(puntos, pesos, conPesos, caras, corte, nombre.EndsWith("_Prenda") ? 0.55f : 1f, (nombre.Length > 0 ? 0.012f : 0.0016f) / escala);
             if (afinar && (nombre.EndsWith("_Prenda") || nombre.EndsWith("_Pantalon")))
             {
                 // La ropa se parte otra vez y se arruga: codos, puños, cintura, corvas y bajos.
@@ -185,7 +209,9 @@ namespace Frente.Editor
                 corte = Mathf.Cos((botas ? 50f : 85f) * Mathf.Deg2Rad);
             }
             // Las correas van pegadas a la ropa: al redondearse la guerrera las tapaba.
-            if (nombre.Contains("Tirante") || nombre.Contains("Bandolera") || nombre.Contains("Correa"))
+            if (ropa != null && nombre.EndsWith("_Manta")) Enrollar(puntos, pesos, conPesos, caras, ropa, escala);
+            else if (ropa != null) Cenir(puntos, pesos, conPesos, caras, ropa, huesos, escala, nombre);
+            else if (nombre.Contains("Tirante") || nombre.Contains("Bandolera") || nombre.Contains("Correa"))
             {
                 Hinchar(puntos, caras, 0.004f / escala);
                 // Hacia fuera del pecho y por encima del hombro, todo el ancho por igual: así no asoma a trozos.
@@ -197,7 +223,313 @@ namespace Frente.Editor
                     }
             }
             else if (nombre.Contains("Cinturon")) Hinchar(puntos, caras, 0.005f / escala);
-            Montar(destino, puntos, pesos, conPesos, atado, caras, subs, corte, aMetros, suelo && !cabeza, pintura, cabeza ? vello : null, peso);
+            Montar(destino, puntos, pesos, conPesos, atado, caras, subs, corte, aMetros, suelo && !cabeza, pintura, cabeza ? vello : null, peso, nombre.EndsWith("_Tocado"));
+        }
+
+        /// <summary>
+        /// Tiende la correa sobre la guerrera: saca por dónde iba la del modelo y la hace de nuevo, de un ancho, siguiendo la tela que
+        /// tiene debajo y con sus mismos huesos. La de antes era una tabla con picos en cada quiebro del hombro.
+        /// </summary>
+        private static void Cenir(List<Vector3> puntos, List<BoneWeight> pesos, bool conPesos, List<Cara> caras, Mesh ropa, int[] huesos, float escala, string nombre)
+        {
+            const int Ancho = 6;
+            bool abierta = nombre.Contains("Tirante");
+            float medio = (abierta ? 0.034f : nombre.Contains("Correaje") ? 0.028f : 0.04f) * 0.5f;
+            Vector3[] tela = ropa.vertices, normal = ropa.normals;
+            BoneWeight[] suyos = ropa.boneWeights;
+            List<int> sirven = new List<int>();
+            for (int i = 0; i < tela.Length; i++)
+            {
+                Vector3 q = tela[i] = tela[i] * escala;
+                // Ni mangas ni cuello: la correa pasa por fuera del cuello y no sube a él.
+                if (Mathf.Abs(q.x) > 0.27f || q.z < 0.85f || q.z > 1.478f && Mathf.Abs(q.x) < 0.1f) continue;
+                Vector3 eje = new Vector3(Mathf.Clamp(q.x, -0.1f, 0.1f), 0f, Mathf.Clamp(q.z, 0.9f, 1.36f));
+                if (Vector3.Dot(normal[i], (q - eje).normalized) > 0.25f) sirven.Add(i);
+            }
+            List<Vector3> linea = abierta ? LineaAbierta(puntos, caras, escala) : LineaCerrada(puntos, escala);
+            if (sirven.Count == 0 || linea.Count < 4) return;
+            linea = Repartir(linea, 0.010f, !abierta);
+            int n = linea.Count;
+            for (int vuelta = 0; vuelta < 12; vuelta++)
+            {
+                List<Vector3> nueva = new List<Vector3>(linea);
+                for (int i = abierta ? 1 : 0; i < (abierta ? n - 1 : n); i++) nueva[i] = (linea[(i + n - 1) % n] + linea[(i + 1) % n]) * 0.25f + linea[i] * 0.5f;
+                linea = nueva;
+            }
+            Vector3[,] sitio = new Vector3[n, Ancho], sale = new Vector3[n, Ancho];
+            int cerca;
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 t = (linea[abierta ? Mathf.Min(n - 1, i + 1) : (i + 1) % n] - linea[abierta ? Mathf.Max(0, i - 1) : (i + n - 1) % n]).normalized, mira;
+                ALaTela(tela, normal, sirven, linea[i], 0.03f, out mira, out cerca);
+                Vector3 lado = Vector3.Cross(t, mira).normalized;
+                for (int k = 0; k < Ancho; k++) sitio[i, k] = ALaTela(tela, normal, sirven, linea[i] + lado * (medio * (2f * k / (Ancho - 1) - 1f)), 0.014f, out sale[i, k], out cerca);
+            }
+            // El cuero es más tieso que la tela: no entra en cada pliegue ni en los bolsillos.
+            for (int vuelta = 0; vuelta < 14; vuelta++)
+            {
+                Vector3[,] s2 = new Vector3[n, Ancho], n2 = new Vector3[n, Ancho];
+                for (int i = 0; i < n; i++)
+                    for (int k = 0; k < Ancho; k++)
+                    {
+                        int antes = abierta ? Mathf.Max(0, i - 1) : (i + n - 1) % n, luego = abierta ? Mathf.Min(n - 1, i + 1) : (i + 1) % n;
+                        Vector3 m = (sitio[antes, k] + sitio[luego, k]) * 0.5f;
+                        n2[i, k] = (sale[antes, k] + sale[i, k] + sale[luego, k]).normalized;
+                        float alza = Vector3.Dot(m - sitio[i, k], sale[i, k]);
+                        // Lo que sale tira de la correa hacia fuera; hacia dentro cede poco.
+                        s2[i, k] = (abierta && (i == 0 || i == n - 1)) ? sitio[i, k] : sitio[i, k] + (m - sitio[i, k]) * 0.5f + sale[i, k] * (alza < 0f ? -alza * 0.42f : 0f);
+                    }
+                sitio = s2;
+                sale = n2;
+            }
+            // Y lo que se haya hundido al alisar, fuera otra vez, con sus vecinos detrás para que no haga escalón.
+            for (int vuelta = 0; vuelta < 5; vuelta++)
+            {
+                float[,] falta = new float[n, Ancho];
+                Vector3 dir;
+                for (int i = 0; i < n; i++)
+                    for (int k = 0; k < Ancho; k++) falta[i, k] = Mathf.Max(0f, Vector3.Dot(ALaTela(tela, normal, sirven, sitio[i, k], 0.006f, out dir, out cerca) - sitio[i, k], sale[i, k]) + 0.0002f);
+                for (int i = 0; i < n; i++)
+                    for (int k = 0; k < Ancho; k++)
+                    {
+                        float m = falta[i, k];
+                        for (int di = -4; di <= 4; di++)
+                            for (int dk = -2; dk <= 2; dk++)
+                            {
+                                int i2 = abierta ? Mathf.Clamp(i + di, 0, n - 1) : (i + di + n) % n;
+                                m = Mathf.Max(m, falta[i2, Mathf.Clamp(k + dk, 0, Ancho - 1)] * (1f - Mathf.Abs(di) * 0.2f) * (1f - Mathf.Abs(dk) * 0.12f));
+                            }
+                        sitio[i, k] += sale[i, k] * m;
+                    }
+            }
+            int sub = caras.Count > 0 ? caras[0].Sub : 0;
+            puntos.Clear();
+            pesos.Clear();
+            caras.Clear();
+            for (int i = 0; i < n; i++)
+                for (int k = 0; k < Ancho * 2; k++)
+                {
+                    int j = k < Ancho ? k : Ancho * 2 - 1 - k;
+                    Vector3 p = sitio[i, j], nada;
+                    puntos.Add((p + sale[i, j] * (k >= Ancho ? -0.005f : j == 0 || j == Ancho - 1 ? 0.0045f : 0.006f)) / escala);
+                    if (!conPesos) continue;
+                    ALaTela(tela, normal, sirven, p, 0.01f, out nada, out cerca);
+                    BoneWeight w = suyos[cerca];
+                    w.boneIndex0 = huesos[w.boneIndex0];
+                    w.boneIndex1 = huesos[w.boneIndex1];
+                    w.boneIndex2 = huesos[w.boneIndex2];
+                    w.boneIndex3 = huesos[w.boneIndex3];
+                    pesos.Add(w);
+                }
+            const int Vuelta = Ancho * 2;
+            bool alReves = Vector3.Dot(Vector3.Cross(sitio[0, 1] - sitio[0, 0], sitio[1, 0] - sitio[0, 0]), sale[0, 0]) < 0f;
+            for (int i = 0; i < (abierta ? n - 1 : n); i++)
+                for (int k = 0; k < Vuelta; k++)
+                {
+                    int a = i * Vuelta + k, b = i * Vuelta + (k + 1) % Vuelta, c = (i + 1) % n * Vuelta + k, d = (i + 1) % n * Vuelta + (k + 1) % Vuelta;
+                    caras.Add(new Cara { A = a, B = alReves ? c : b, C = alReves ? b : c, Sub = sub });
+                    caras.Add(new Cara { A = b, B = alReves ? c : d, C = alReves ? d : c, Sub = sub });
+                }
+        }
+
+        /// <summary>Punto de la tela bajo p, en metros, con su normal; lo dan todos los vértices de alrededor, no solo el más cercano.</summary>
+        private static Vector3 ALaTela(Vector3[] tela, Vector3[] normal, List<int> sirven, Vector3 p, float radio, out Vector3 sale, out int cerca)
+        {
+            float mejor = float.MaxValue;
+            cerca = sirven[0];
+            foreach (int k in sirven)
+            {
+                float d = (tela[k] - p).sqrMagnitude;
+                if (d < mejor) { mejor = d; cerca = k; }
+            }
+            Vector3 baja = Vector3.zero;
+            sale = Vector3.zero;
+            float suma = 0f;
+            foreach (int k in sirven)
+            {
+                float d = ((tela[k] - p).sqrMagnitude - mejor) / (radio * radio);
+                if (d > 5f || Vector3.Dot(normal[k], normal[cerca]) < 0.3f) continue;
+                d = Mathf.Exp(-d);
+                baja -= normal[k] * (Vector3.Dot(p - tela[k], normal[k]) * d);
+                sale += normal[k] * d;
+                suma += d;
+            }
+            sale = sale.normalized;
+            return p + baja / suma;
+        }
+
+        /// <summary>Línea de una correa con dos cabos: el medio de cada anillo de la malla, contado desde un extremo.</summary>
+        private static List<Vector3> LineaAbierta(List<Vector3> puntos, List<Cara> caras, float escala)
+        {
+            int[] nivel = Niveles(puntos.Count, caras, 0);
+            int cabo = 0;
+            for (int i = 0; i < nivel.Length; i++) if (nivel[i] > nivel[cabo]) cabo = i;
+            nivel = Niveles(puntos.Count, caras, cabo);
+            int tope = 0;
+            foreach (int v in nivel) tope = Mathf.Max(tope, v);
+            Vector3[] suma = new Vector3[tope + 1];
+            int[] cuantos = new int[tope + 1];
+            for (int i = 0; i < nivel.Length; i++)
+            {
+                if (nivel[i] < 0) continue;
+                suma[nivel[i]] += puntos[i] * escala;
+                cuantos[nivel[i]]++;
+            }
+            List<Vector3> r = new List<Vector3>();
+            for (int i = 0; i <= tope; i++) if (cuantos[i] > 1) r.Add(suma[i] / cuantos[i]);
+            int n = r.Count;
+            if (n < 4) return r;
+            // Los cabos se meten un poco más bajo el macuto.
+            r.Insert(0, r[0] + (r[0] - r[1]).normalized * 0.02f);
+            r.Add(r[n] + (r[n] - r[n - 1]).normalized * 0.02f);
+            return r;
+        }
+
+        private static int[] Niveles(int cuantos, List<Cara> caras, int desde)
+        {
+            int[] nivel = new int[cuantos];
+            for (int i = 0; i < cuantos; i++) nivel[i] = -1;
+            nivel[desde] = 0;
+            for (int paso = 0, sigue = 1; sigue > 0; paso++)
+            {
+                sigue = 0;
+                foreach (Cara c in caras)
+                {
+                    if (nivel[c.A] != paso && nivel[c.B] != paso && nivel[c.C] != paso) continue;
+                    if (nivel[c.A] < 0) { nivel[c.A] = paso + 1; sigue++; }
+                    if (nivel[c.B] < 0) { nivel[c.B] = paso + 1; sigue++; }
+                    if (nivel[c.C] < 0) { nivel[c.C] = paso + 1; sigue++; }
+                }
+            }
+            return nivel;
+        }
+
+        /// <summary>Línea de una correa terciada, que da la vuelta entera: el medio de lo que hay en cada ángulo.</summary>
+        private static List<Vector3> LineaCerrada(List<Vector3> puntos, float escala)
+        {
+            Vector3 alto = puntos[0], bajo = puntos[0];
+            foreach (Vector3 p in puntos) { if (p.z > alto.z) alto = p; if (p.z < bajo.z) bajo = p; }
+            Vector3 centro = (alto + bajo) * 0.5f, u = new Vector3(alto.x - bajo.x, 0f, alto.z - bajo.z).normalized;
+            centro.y = 0f;
+            const int Trozos = 28;
+            Vector3[] suma = new Vector3[Trozos];
+            int[] cuantos = new int[Trozos];
+            foreach (Vector3 p in puntos)
+            {
+                int k = Mathf.FloorToInt(Mathf.Repeat(Mathf.Atan2(-p.y, Vector3.Dot(p - centro, u)) / (Mathf.PI * 2f), 1f) * Trozos) % Trozos;
+                suma[k] += p * escala;
+                cuantos[k]++;
+            }
+            List<Vector3> r = new List<Vector3>();
+            for (int k = 0; k < Trozos; k++) if (cuantos[k] > 1) r.Add(suma[k] / cuantos[k]);
+            return r;
+        }
+
+        private static List<Vector3> Repartir(List<Vector3> linea, float paso, bool cerrada)
+        {
+            List<Vector3> r = new List<Vector3>();
+            int tramos = cerrada ? linea.Count : linea.Count - 1;
+            float total = 0f;
+            for (int i = 0; i < tramos; i++) total += (linea[(i + 1) % linea.Count] - linea[i]).magnitude;
+            int n = Mathf.Max(4, Mathf.RoundToInt(total / paso));
+            float cada = total / n, van = 0f;
+            for (int i = 0; i < tramos; i++)
+            {
+                Vector3 a = linea[i], b = linea[(i + 1) % linea.Count];
+                float largo = (b - a).magnitude;
+                while (r.Count < n && r.Count * cada <= van + largo + 1e-6f) r.Add(Vector3.Lerp(a, b, (r.Count * cada - van) / Mathf.Max(1e-6f, largo)));
+                van += largo;
+            }
+            if (!cerrada) r.Add(linea[linea.Count - 1]);
+            return r;
+        }
+
+        /// <summary>
+        /// Manta enrollada y terciada, del hombro izquierdo a la cadera derecha: un rollo atado que descansa en la guerrera. El del
+        /// modelo pasaba por dentro del hombro y, empujado hacia fuera, quedaba en una lámina rota.
+        /// </summary>
+        private static void Enrollar(List<Vector3> puntos, List<BoneWeight> pesos, bool conPesos, List<Cara> caras, Mesh ropa, float escala)
+        {
+            const int Vueltas = 72, Lados = 14;
+            const float Radio = 0.036f;
+            Vector3 hombro = new Vector3(0.105f, 0f, 1.49f), cadera = new Vector3(-0.19f, 0f, 1.0f);
+            Vector3 centro = (hombro + cadera) * 0.5f, u = (hombro - cadera).normalized, frente = Vector3.down, lado = Vector3.Cross(u, frente).normalized;
+            Vector3[] tela = ropa.vertices;
+            float[] lejos = new float[Vueltas];
+            foreach (Vector3 t in tela)
+            {
+                Vector3 q = t * escala - centro;
+                // Las mangas quedan fuera; el resto cuenta si el rollo pasa por encima.
+                if (Mathf.Abs(t.x * escala) > 0.215f || Mathf.Abs(Vector3.Dot(q, lado)) > Radio * 0.8f) continue;
+                float a = Mathf.Repeat(Mathf.Atan2(Vector3.Dot(q, frente), Vector3.Dot(q, u)) / (Mathf.PI * 2f), 1f) * Vueltas, r = new Vector2(Vector3.Dot(q, frente), Vector3.Dot(q, u)).magnitude;
+                for (int k = -1; k <= 2; k++)
+                {
+                    int i = (Mathf.FloorToInt(a) + k + Vueltas) % Vueltas;
+                    lejos[i] = Mathf.Max(lejos[i], r);
+                }
+            }
+            // Tensa: va recta por encima de los huecos y no se mete en ellos.
+            Vector2[] linea = new Vector2[Vueltas];
+            for (int i = 0; i < Vueltas; i++)
+            {
+                float a = i * Mathf.PI * 2f / Vueltas;
+                linea[i] = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * lejos[i];
+            }
+            for (int vuelta = 0; vuelta < 24; vuelta++)
+            {
+                Vector2[] nueva = new Vector2[Vueltas];
+                for (int i = 0; i < Vueltas; i++)
+                {
+                    Vector2 m = (linea[(i + Vueltas - 1) % Vueltas] + linea[(i + 1) % Vueltas]) * 0.5f;
+                    nueva[i] = m.magnitude > linea[i].magnitude ? m : Vector2.Lerp(linea[i], m, vuelta < 20 ? 0.1f : 0.4f);
+                }
+                linea = nueva;
+            }
+            List<Vector3> antes = new List<Vector3>(puntos);
+            List<BoneWeight> suyos = new List<BoneWeight>(pesos);
+            int sub = caras.Count > 0 ? caras[0].Sub : 0;
+            puntos.Clear();
+            pesos.Clear();
+            caras.Clear();
+            for (int i = 0; i < Vueltas; i++)
+            {
+                Vector2 t = (linea[(i + 1) % Vueltas] - linea[(i + Vueltas - 1) % Vueltas]).normalized, n = new Vector2(t.y, -t.x);
+                if (Vector2.Dot(n, linea[i]) < 0f) n = -n;
+                Vector3 sale = u * n.x + frente * n.y;
+                // Tres ataduras y el bulto desigual de la lana.
+                float atada = 0f;
+                foreach (int k in new[] { 7, 27, 63 }) atada = Mathf.Max(atada, Mathf.Exp(-(i - k) * (i - k) / 1.6f));
+                float grueso = Radio * (1f - 0.2f * atada + 0.035f * Mathf.Sin(i * 1.1f) + 0.03f * Mathf.Sin(i * 0.47f + 1f));
+                Vector3 eje = centro + u * linea[i].x + frente * linea[i].y + sale * (Radio * 0.8f);
+                BoneWeight w = new BoneWeight();
+                if (conPesos)
+                {
+                    float mejor = float.MaxValue;
+                    for (int k = 0; k < antes.Count; k++)
+                    {
+                        float d = (antes[k] * escala - eje).sqrMagnitude;
+                        if (d < mejor) { mejor = d; w = suyos[k]; }
+                    }
+                }
+                for (int k = 0; k < Lados; k++)
+                {
+                    float a = k * Mathf.PI * 2f / Lados;
+                    // La vuelta de la manta deja un surco a lo largo.
+                    float r = grueso * (1f - 0.1f * Mathf.Exp(-Mathf.Pow(Mathf.DeltaAngle(a * Mathf.Rad2Deg, 60f) / 16f, 2f)));
+                    puntos.Add((eje + (lado * Mathf.Cos(a) + sale * (Mathf.Sin(a) * 0.9f)) * r) / escala);
+                    if (conPesos) pesos.Add(w);
+                }
+            }
+            Vector3 medio = Vector3.zero;
+            for (int k = 0; k < Lados; k++) medio += puntos[k] / Lados;
+            bool alReves = Vector3.Dot(Vector3.Cross(puntos[1] - puntos[0], puntos[Lados] - puntos[0]), puntos[0] - medio) < 0f;
+            for (int i = 0; i < Vueltas; i++)
+                for (int k = 0; k < Lados; k++)
+                {
+                    int a = i * Lados + k, b = i * Lados + (k + 1) % Lados, c = (i + 1) % Vueltas * Lados + k, d = (i + 1) % Vueltas * Lados + (k + 1) % Lados;
+                    caras.Add(new Cara { A = a, B = alReves ? c : b, C = alReves ? b : c, Sub = sub });
+                    caras.Add(new Cara { A = b, B = alReves ? c : d, C = alReves ? d : c, Sub = sub });
+                }
         }
 
         /// <summary>Hueso del pie y de los dedos de cada lado: los que mandan en el talón y en la puntera de la bota de antes.</summary>
@@ -244,7 +576,7 @@ namespace Frente.Editor
                     fuera = new Vector3(0f, q.y, q.z - 1.435f);
                     float giro = Mathf.Atan2(fuera.z, fuera.y), fase = ax * 78f + Mathf.Sin(giro + q.x * 9f) * 1.5f + Mathf.Sin(giro * 2f) * 0.6f;
                     float donde = 0.35f + Campana(ax, 0.45f, 0.075f) + 0.7f * Campana(ax, 0.63f, 0.05f);
-                    cuanto = Cresta(fase) * 0.0065f * donde * Mathf.InverseLerp(0.24f, 0.31f, ax);
+                    cuanto = Cresta(fase) * 0.005f * donde * Mathf.InverseLerp(0.24f, 0.31f, ax);
                 }
                 else if (prenda)
                 {
@@ -260,7 +592,7 @@ namespace Frente.Editor
                     fuera = new Vector3(q.x - lado * 0.095f, q.y, 0f);
                     float giro = Mathf.Atan2(fuera.y, fuera.x * lado), fase = q.z * 72f + Mathf.Sin(giro + 0.6f * lado) * 1.7f + Mathf.Sin(giro * 2f + q.z * 11f) * 0.6f;
                     float donde = 0.25f + Campana(q.z, 0.52f, 0.075f) + 0.8f * Campana(q.z, 0.17f, 0.07f) + 0.6f * Campana(q.z, 0.86f, 0.06f);
-                    cuanto = Cresta(fase) * 0.0075f * donde * Mathf.InverseLerp(1.0f, 0.92f, q.z);
+                    cuanto = Cresta(fase) * 0.0055f * donde * Mathf.InverseLerp(1.0f, 0.92f, q.z);
                 }
                 if (fuera.sqrMagnitude > 1e-6f) puntos[i] += fuera.normalized * (cuanto / escala);
             }
@@ -268,8 +600,8 @@ namespace Frente.Editor
 
         private static float Campana(float x, float centro, float ancho) { x = (x - centro) / ancho; return Mathf.Exp(-x * x); }
 
-        /// <summary>Lomo estrecho y valle ancho, de -0,4 a 1.</summary>
-        private static float Cresta(float fase) { return Mathf.Pow(0.5f + 0.5f * Mathf.Sin(fase), 1.7f) * 1.4f - 0.4f; }
+        /// <summary>Lomo y valle redondos, de -0,3 a 0,9: con el lomo afilado la malla no daba para tanto y salían escamas.</summary>
+        private static float Cresta(float fase) { return 0.3f + 0.6f * Mathf.Sin(fase); }
 
         private static void Hinchar(List<Vector3> puntos, List<Cara> caras, float cuanto)
         {
@@ -437,7 +769,7 @@ namespace Frente.Editor
         }
 
         private static void Montar(Mesh malla, List<Vector3> puntos, List<BoneWeight> pesos, bool conPesos, Matrix4x4[] atado,
-            List<Cara> caras, int subs, float corte, Matrix4x4 aMetros, bool suelo, List<float> pintura, List<float> vello, bool peso)
+            List<Cara> caras, int subs, float corte, Matrix4x4 aMetros, bool suelo, List<float> pintura, List<float> vello, bool peso, bool casco = false)
         {
             Vector3[] normal = new Vector3[caras.Count];
             for (int f = 0; f < caras.Count; f++) normal[f] = NormalDe(puntos, caras[f]);
@@ -482,6 +814,9 @@ namespace Frente.Editor
                 max = Vector3.Max(max, metros[i]);
             }
             Vector3 talla = max - min;
+            // Casco y gorra: la textura se abre desde la coronilla, sin costuras. En caja, medio casco salía de otro tono.
+            Vector3 centro = new Vector3((min.x + max.x) * 0.5f, Mathf.Lerp(min.y, max.y, 0.25f), (min.z + max.z) * 0.5f);
+            float bola = (max.x - min.x + max.z - min.z) * 0.23f;
             Matrix4x4 vuelta = aMetros.inverse;
 
             List<Vector3> v = new List<Vector3>(), n = new List<Vector3>();
@@ -498,6 +833,7 @@ namespace Frente.Editor
                 Vector3 m = aMetros.MultiplyVector(normal[f]);
                 Vector3 abs = new Vector3(Mathf.Abs(m.x), Mathf.Abs(m.y), Mathf.Abs(m.z));
                 int eje = abs.x >= abs.y && abs.x >= abs.z ? 0 : abs.y >= abs.z ? 1 : 2;
+                if (casco) eje = 1;
                 int eu = (eje + 1) % 3, ev = (eje + 2) % 3;
                 if (talla[ev] > talla[eu]) { int x = eu; eu = ev; ev = x; }
                 Vector3 du = Vector3.zero, dv = Vector3.zero;
@@ -517,10 +853,21 @@ namespace Frente.Editor
                         hechos[clave] = id = v.Count;
                         v.Add(puntos[p]);
                         n.Add(nn);
+                        Vector2 abre = Vector2.zero;
+                        if (casco)
+                        {
+                            Vector3 h = metros[p] - centro;
+                            Vector2 llano = new Vector2(h.x, h.z), hacia = llano.sqrMagnitude > 1e-10f ? llano.normalized : Vector2.right;
+                            float cae = Mathf.Atan2(llano.magnitude, h.y);
+                            abre = hacia * (cae * bola);
+                            Vector3 baja = new Vector3(Mathf.Cos(cae) * hacia.x, -Mathf.Sin(cae), Mathf.Cos(cae) * hacia.y), gira = new Vector3(-hacia.y, 0f, hacia.x);
+                            du = vuelta.MultiplyVector(baja * hacia.x - gira * hacia.y);
+                            dv = vuelta.MultiplyVector(baja * hacia.y + gira * hacia.x);
+                        }
                         Vector3 t = du - nn * Vector3.Dot(du, nn);
                         t = t.sqrMagnitude > 1e-12f ? t.normalized : Vector3.Cross(nn, dv).normalized;
                         tan.Add(new Vector4(t.x, t.y, t.z, Vector3.Dot(Vector3.Cross(nn, t), dv) < 0f ? -1f : 1f));
-                        uv.Add(new Vector2(metros[p][eu], metros[p][ev]));
+                        uv.Add(casco ? abre : new Vector2(metros[p][eu], metros[p][ev]));
                         float c = curva[p] / Mathf.Max(1, vecinos[p]) * 1.6f;
                         // Solo gasta un canto vivo, y menos si la cara que sale de él es larga: el color se estira por toda ella.
                         float gasta = canto[p] ? Mathf.Clamp01(c) * Mathf.Clamp01((peso ? 0.014f : 0.014f * Mathf.Max(1, vecinos[p])) / Mathf.Max(0.0001f, largo[p])) : 0f;

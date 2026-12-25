@@ -20,7 +20,7 @@ namespace UnityEngine
     [AttributeUsage(AttributeTargets.Class)]
     public class DefaultExecutionOrder : Attribute { public DefaultExecutionOrder(int order) { } }
     public abstract class YieldInstruction { }
-    public sealed class WaitForEndOfFrame : YieldInstruction { }
+    public class WaitForSeconds : YieldInstruction { public WaitForSeconds(float s) { } } public sealed class WaitForEndOfFrame : YieldInstruction { }
     public class Coroutine : YieldInstruction { }
     public struct FrameTiming
     {
@@ -277,7 +277,7 @@ namespace UnityEngine
         public static void Blit(Texture source, RenderTexture dest, Material mat, int pass) { }
     }
     public static class ScreenCapture { public static void CaptureScreenshot(string filename) { } }
-    public sealed class SkinnedMeshRenderer : Renderer { public Transform rootBone { get; set; } public Bounds localBounds { get; set; } public Mesh sharedMesh { get; set; } }
+    public sealed class SkinnedMeshRenderer : Renderer { public Transform[] bones; public Transform rootBone { get; set; } public Bounds localBounds { get; set; } public Mesh sharedMesh { get; set; } }
     public sealed class AudioListener : Behaviour { public static float volume { get; set; } }
     public enum AudioRolloffMode { Logarithmic, Linear, Custom }
     public sealed class AudioClip : Object
@@ -406,7 +406,7 @@ namespace UnityEngine
         public static float Dot(Vector3 a, Vector3 b) { return 0f; }
         public static Vector3 Cross(Vector3 a, Vector3 b) { return a; }
         public static Vector3 Scale(Vector3 a, Vector3 b) { return a; }
-        public static Vector3 Lerp(Vector3 a, Vector3 b, float t) { return a; }
+        public static Vector3 Slerp(Vector3 a, Vector3 b, float t) { return a; } public static Vector3 ProjectOnPlane(Vector3 v, Vector3 n) { return v; } public static Vector3 Lerp(Vector3 a, Vector3 b, float t) { return a; }
         public static Vector3 Normalize(Vector3 v) { return v; }
         public static float Angle(Vector3 from, Vector3 to) { return 0f; }
         public static Vector3 ClampMagnitude(Vector3 vector, float maxLength) { return vector; }

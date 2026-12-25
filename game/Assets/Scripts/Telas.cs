@@ -106,7 +106,7 @@ namespace Frente.Game
                     c = Color.Lerp(c, new Color(gris * 1.05f, gris, gris * 0.88f), c.b > c.g ? 0.42f : 0.26f) * 0.98f;
                     c.a = 1f;
                     m.color = c;
-                    Pon(m, 0.05f, 0.46f, 0.6f, 1.3f, 0.34f, 0.1f, 0.92f, 0f, 0.45f, Color.Lerp(c, new Color(0.75f, 0.7f, 0.6f), 0.32f), 1f);
+                    Pon(m, 0.05f, 0.46f, 0.6f, 1.05f, 0.34f, 0.1f, 0.92f, 0f, 0.45f, Color.Lerp(c, new Color(0.75f, 0.7f, 0.6f), 0.32f), 1f);
                     m.SetFloat("_Pelusa", 0.7f);
                     break;
                 case Materia.Cuero:
@@ -243,8 +243,8 @@ namespace Frente.Game
             return t;
         }
 
-        /// <summary>De un ruido suave, una cresta: alto y estrecho donde pasa por la mitad.</summary>
-        private static float Lomo(float r) { float a = 1f - Mathf.Abs(2f * r - 1f); return a * a * Mathf.Sqrt(a); }
+        /// <summary>De un ruido suave, una cresta redonda donde pasa por la mitad: acabada en filo, la tela parecía de escamas.</summary>
+        private static float Lomo(float r) { float a = (2f * r - 1f) / 0.4f; return Mathf.Exp(-a * a); }
 
         private static float Azar(int x, int y)
         {

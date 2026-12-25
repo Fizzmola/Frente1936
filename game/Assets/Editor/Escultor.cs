@@ -301,7 +301,9 @@ namespace Frente.Editor
         {
             Vector3 c = new Vector3(lado * 0.0312f, -0.0648f, 0.0012f);
             const float globo = 0.0118f;
-            float[] anillo = { 0f, 8f, 11f, 25f, 29f, 50f, 88f }, pinta = { 0f, 0f, 0.2f, 0.24f, 0.5f, 0.5f, 0.5f };
+            // La mirada, un poco alta: la cabeza va algo agachada sobre el arma y parecía que miraba al suelo.
+            Quaternion mirada = Quaternion.AngleAxis(-13f, Vector3.right);
+            float[] anillo = { 0f, 9f, 12f, 29f, 33f, 50f, 88f }, pinta = { 0f, 0f, 0.2f, 0.24f, 0.5f, 0.5f, 0.5f };
             const int n = 24;
             int[] antes = null;
             for (int j = 0; j < anillo.Length; j++)
@@ -311,7 +313,7 @@ namespace Frente.Editor
                 {
                     if (j == 0 && i > 0) { fila[i] = fila[0]; continue; }
                     float a = anillo[j] * Mathf.Deg2Rad, b = i * Mathf.PI * 2f / n;
-                    fila[i] = p.Punto(c + new Vector3(Mathf.Sin(a) * Mathf.Cos(b), -Mathf.Cos(a), Mathf.Sin(a) * Mathf.Sin(b)) * globo, pinta[j]);
+                    fila[i] = p.Punto(c + mirada * new Vector3(Mathf.Sin(a) * Mathf.Cos(b), -Mathf.Cos(a), Mathf.Sin(a) * Mathf.Sin(b)) * globo, pinta[j]);
                 }
                 if (antes != null) for (int i = 0; i < n; i++) p.Cuadro(antes[i], antes[(i + 1) % n], fila[(i + 1) % n], fila[i], piel, c);
                 antes = fila;
@@ -328,7 +330,7 @@ namespace Frente.Editor
                     {
                         float yaw = Mathf.Lerp(-78f, 78f, i / (float)tramos), t = Mathf.Clamp01(1f - Mathf.Pow(Mathf.Abs(yaw) / 58f, 2f));
                         // La comisura de fuera queda un poco más alta que el lagrimal.
-                        float linea = 0.045f * yaw - 2f + (arriba == 1 ? caido * Mathf.Pow(t, 0.62f) : -20f * Mathf.Pow(t, 0.75f));
+                        float linea = 0.045f * yaw - 2f + (arriba == 1 ? (caido + 3f) * Mathf.Pow(t, 0.62f) : -14f * Mathf.Pow(t, 0.75f));
                         float s = Mathf.Max(0f, (j - 1) / (float)(filas - 2)), alza = Mathf.Lerp(linea, arriba == 1 ? 82f : -78f, s * s * 0.6f + s * 0.4f);
                         // Canto con grueso, y pliegue del párpado de arriba.
                         float radio = j == 0 ? globo * 0.985f : globo * 1.06f + (arriba == 1 ? 0.0007f * Campana(s, 0.45f, 0.18f) : 0.0004f);
@@ -396,7 +398,7 @@ namespace Frente.Editor
                 }
                 Tubo(p, eje, r, 10, 0.92f, piel, Vector3.up);
             }
-            Tubo(p, new List<Vector3> { V(lado, 0.762f, -0.022f, 1.428f), V(lado, 0.777f, -0.042f, 1.415f), V(lado, 0.787f, -0.052f, 1.396f), V(lado, 0.793f, -0.055f, 1.377f), V(lado, 0.798f, -0.053f, 1.361f) },
+            Tubo(p, new List<Vector3> { V(lado, 0.762f, -0.022f, 1.428f), V(lado, 0.774f, -0.042f, 1.415f), V(lado, 0.781f, -0.050f, 1.396f), V(lado, 0.786f, -0.050f, 1.377f), V(lado, 0.793f, -0.046f, 1.361f) },
                 new List<float> { 0.0135f, 0.0115f, 0.0090f, 0.0094f, 0.0068f }, 9, 1f, piel, Vector3.forward);
         }
 

@@ -25,6 +25,7 @@ namespace Frente.Game
         private CameraRig rig;
         private GameObject control;
         private bool cambiada;
+        private bool otraPortada;
         private bool tercera;
         /// <summary>Con -vistas: tras la tercera persona, vistas del mapa desde el aire y en cada sector.</summary>
         private bool vistas;
@@ -190,12 +191,15 @@ namespace Frente.Game
 
         private void Update()
         {
-            t += Time.unscaledDeltaTime;
+            // Un tirón de carga cuenta poco: si no, la captura del menú caía en la pantalla de arranque.
+            t += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             switch (step)
             {
                 case 0:
-                    if (t < 5f) return;
-                    Shot("1_menu");
+                    // La portada cambia de bando cada ocho segundos: una captura de cada uno.
+                    if (t > 10f && !otraPortada) { otraPortada = true; Shot("1_menu"); }
+                    if (t < 18f) return;
+                    Shot("1_menu_otro_bando");
                     step++;
                     t = 0f;
                     return;

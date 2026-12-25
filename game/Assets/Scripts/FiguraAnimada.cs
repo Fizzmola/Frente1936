@@ -524,8 +524,10 @@ namespace Frente.Game
             if (s.Prone && anda && DeCostado(s) && unico == null) ReptarDeCostado(s, speed);
             if (pesada) { if (plantado) Puesto(s, now); }
             // De lejos no se distingue si la palma toca el guardamanos.
-            else if (Lejos) { }
+            else if (Lejos && arma != Lanzacohetes) { }
+            else if (!sentado && arma == Lanzacohetes && !conLaDeAntes && (unico == null || EsTumbado(unico))) TuboAlHombro(s, now);
             else if (!sentado) Agarrar(arma);
+            SinCargadores(arma == Lanzacohetes);
             if (s.Prone && !pesada && !sentado && !Lejos && (unico == null || EsTumbado(unico))) PegarAlSuelo(arma);
             if (!pesada) MoverPiezas(s, fam, now);
             if (s.Prone && !pesada && !sentado && !Lejos) ManosTumbado(s, now, lanzo);
@@ -629,19 +631,11 @@ namespace Frente.Game
 
         // ---- manos sobre el arma ---------------------------------------------------
 
-        /// <summary>Dónde queda el centro de la palma respecto a los puntos de agarre del catálogo.</summary>
-        private static readonly Vector3 PalmaDer = new Vector3(0.018f, -0.008f, 0.010f);
-        private static readonly Vector3 PalmaIzq = new Vector3(0.000f, -0.012f, 0.000f);
-        /// <summary>Los huesos no tienen dedos: la mano que coge el arma se encoge a lo largo y engorda, como un puño.</summary>
-        private const float ManoCerrada = 0.62f;
-        /// <summary>La que sostiene el guardamanos por debajo se cierra menos.</summary>
-        private const float ManoAbierta = 0.8f;
         /// <summary>
-        /// En los clips de subfusil la izquierda cuelga del cargador. En el guardamanos va por debajo, con esta dirección
-        /// y esta vuelta de la palma, como en los fusiles.
+        /// Giros de las manos en el arma, en grados. Izquierda: cuánto cruza el guardamanos y cuánto sube por el costado.
+        /// Derecha: cuánto adelanta los dedos en la garganta de la culata y en el pistolete, y cuánto monta por encima.
         /// </summary>
-        private static readonly Vector3 ManoBajoElArma = new Vector3(0.500f, 0.320f, 0.800f);
-        private const float VueltaDeMano = 90f;
+        public static float CruzaIzq = 25f, SubeIzq = 25f, Garganta = 45f, Pistolete = 70f, MontaDer = 15f;
         private Transform[] brazoDer, brazoIzq;
 
         /// <summary>
@@ -667,33 +661,102 @@ namespace Frente.Game
             float adelanto = GaleriaMuneco.EnElArma(nodo, malla.position).z;
             if (a.Puntos.Derecha.HasValue)
             {
-                Vector3 c = GaleriaMuneco.EnElArma(nodo, brazoDer[2].TransformPoint(M.PalmaDer));
+                Vector3 c = GaleriaMuneco.EnElArma(nodo, brazoDer[2].TransformPoint(M.ClipDer));
                 Vector3 clip = corta ? new Vector3(0.022f, -0.095f, -0.026f) : new Vector3(0.026f, -0.08f, -0.05f);
                 float w = Cerca((c - clip).magnitude);
-                Cerrar(brazoDer[2], M.PalmaDer, ManoCerrada, w);
-                Llevar(brazoDer, M.PalmaDer, GaleriaMuneco.DelArma(malla, a.Puntos.Derecha.Value + PalmaDer), Atras(nodo), w);
+                float g = (a.Puntos.Agarre == "fusil" ? Garganta : Pistolete) * Mathf.Deg2Rad, monta = MontaDer * Mathf.Deg2Rad;
+                Vector3 dedos = new Vector3(0f, -Mathf.Cos(g), Mathf.Sin(g)), cara = new Vector3(-Mathf.Cos(monta), -Mathf.Sin(monta), 0f);
+                Orientar(true, DelArmaHacia(malla, dedos), DelArmaHacia(malla, cara), w);
+                Llevar(brazoDer, M.PalmaDer, GaleriaMuneco.DelArma(malla, a.Puntos.Derecha.Value), Atras(nodo), w);
                 // Adelantada el arma, la mano que va al cerrojo tiene que ir lo mismo.
                 if (adelanto > 0.03f && w < 1f && AlTramo(c, new Vector3(0.03f, 0f, -0.25f), new Vector3(0.03f, 0f, 0.15f)) < 0.13f)
                     Llevar(brazoDer, M.PalmaDer, brazoDer[2].TransformPoint(M.PalmaDer) - Atras(nodo) * adelanto, Atras(nodo), 1f - w);
             }
             if (a.Puntos.Izquierda.HasValue)
             {
-                Vector3 c = GaleriaMuneco.EnElArma(nodo, brazoIzq[2].TransformPoint(M.PalmaIzq));
+                Vector3 c = GaleriaMuneco.EnElArma(nodo, brazoIzq[2].TransformPoint(M.ClipIzq));
                 float lejos;
                 if (corta) lejos = (c - new Vector3(-0.016f, -0.105f, -0.022f)).magnitude;
                 else if (nodo.name == "Subfusil") lejos = (c - new Vector3(-0.023f, -0.125f, 0.073f)).magnitude;
                 else lejos = AlTramo(c, new Vector3(-0.023f, -0.042f, 0.091f), new Vector3(-0.012f, -0.045f, 0.24f));
                 float w = Cerca(lejos);
-                if (nodo.name == "Subfusil" && a.Puntos.Apoyo == "palma" && w > 0f)
+                bool debajo = a.Puntos.Apoyo == "palma";
+                if (debajo)
                 {
-                    Transform mano = brazoIzq[2];
-                    Vector3 hacia = (GaleriaMuneco.DelArma(nodo, ManoBajoElArma) - GaleriaMuneco.DelArma(nodo, Vector3.zero)).normalized;
-                    Quaternion giro = Quaternion.AngleAxis(VueltaDeMano, hacia) * Quaternion.FromToRotation(mano.TransformPoint(M.PalmaIzq) - mano.position, hacia);
-                    mano.rotation = Quaternion.Slerp(Quaternion.identity, giro, w) * mano.rotation;
+                    // Palma hacia arriba, algo vuelta por el costado izquierdo, y los dedos cruzados bajo el guardamanos.
+                    float cruza = CruzaIzq * Mathf.Deg2Rad, sube = SubeIzq * Mathf.Deg2Rad;
+                    Vector3 cara = new Vector3(Mathf.Sin(sube), Mathf.Cos(sube), 0f), dedos = new Vector3(Mathf.Cos(sube), -Mathf.Sin(sube), 0f) * Mathf.Cos(cruza) + Vector3.forward * Mathf.Sin(cruza);
+                    Orientar(false, DelArmaHacia(malla, dedos), DelArmaHacia(malla, cara), w);
                 }
-                Cerrar(brazoIzq[2], M.PalmaIzq, a.Puntos.Apoyo == "palma" ? ManoAbierta : ManoCerrada, w);
-                Llevar(brazoIzq, M.PalmaIzq, GaleriaMuneco.DelArma(malla, a.Puntos.Izquierda.Value + PalmaIzq), Atras(nodo), w);
+                Llevar(brazoIzq, debajo ? M.PielIzq : M.PalmaIzq, GaleriaMuneco.DelArma(malla, a.Puntos.Izquierda.Value), Atras(nodo), w);
             }
+        }
+
+        private float encara, tuboDesde = -1f;
+        private Transform cohete, coheteDe;
+        private Vector3 coheteSitio;
+        private static readonly string[] Cargadores = { "Subfusil_Cargador", "Pistola_Cargador", "Cargador_Nuevo", "Apoyo_Cargador" };
+        private bool sinCargadores;
+
+        /// <summary>El tubo se recarga con el clip del subfusil, que saca un cargador: ese no se enseña.</summary>
+        private void SinCargadores(bool quita)
+        {
+            if (sinCargadores == quita) return;
+            sinCargadores = quita;
+            Transform t;
+            foreach (string n in Cargadores)
+                if (M.Nodos.TryGetValue(n, out t))
+                    for (int i = 0; i < t.childCount; i++) t.GetChild(i).localScale = quita ? Vector3.zero : Vector3.one;
+        }
+
+        /// <summary>
+        /// El tubo descansa en el hombro derecho, al lado de la cabeza, con una mano en cada empuñadura. Llevado como un subfusil
+        /// atravesaba el casco al apuntar y la izquierda cogía el aire.
+        /// </summary>
+        private void TuboAlHombro(Soldier s, float now)
+        {
+            if (armaMalla == null || !armaMalla.activeInHierarchy || !M.HayPalmas || !M.Muestreado) return;
+            Brazos();
+            if (brazoDer[0] == null || brazoIzq[0] == null) return;
+            Transform cuerpoT = M.Raiz.transform.parent, m = armaMalla.transform;
+            float q = s.ReloadUntil <= 0 ? -1f : tuboDesde < 0f ? 0f : Mathf.Clamp01((now - tuboDesde) / Mathf.Max(1f, s.ReloadUntil - tuboDesde));
+            if (q < 0f) tuboDesde = -1f;
+            else if (tuboDesde < 0f) tuboDesde = now;
+            encara = Mathf.MoveTowards(encara, q < 0f && s.Intent.Aim || s.Prone ? 1f : 0f, Time.deltaTime * 4f);
+            float cae = s.Running && !s.Prone ? 0.12f : -0.14f;
+            Vector3 apunta = -Atras(m), lleva = (cuerpoT.forward + cuerpoT.up * cae).normalized;
+            Vector3 canon = Vector3.Slerp(lleva, apunta, Suave(encara)).normalized, dorso = Vector3.ProjectOnPlane(cuerpoT.up, canon).normalized;
+            m.rotation = Quaternion.LookRotation(dorso, -canon);
+            Vector3 hombro = brazoDer[0].position + cuerpoT.up * 0.055f + cuerpoT.right * 0.035f;
+            m.position += hombro - GaleriaMuneco.DelArma(m, new Vector3(0f, 0.01f, -0.27f));
+            if (M.Cabeza != null) M.Cabeza.rotation = Quaternion.FromToRotation(cuerpoT.forward, canon) * cuerpoT.rotation * cabezaRecta;
+            if (Lejos) return;
+            Orientar(true, DelArmaHacia(m, new Vector3(0f, -0.34f, 0.94f)), DelArmaHacia(m, Vector3.left), 1f);
+            Llevar(brazoDer, M.PalmaDer, GaleriaMuneco.DelArma(m, new Vector3(0f, -0.005f, -0.038f)), Atras(m), 1f);
+            // Al recargar, la izquierda suelta, saca un cohete de la cintura y lo sube al tubo.
+            float coge = q < 0f ? 1f : Mathf.Max(1f - Suave(q / 0.14f), Suave((q - 0.8f) / 0.14f));
+            if (coheteDe != m)
+            {
+                coheteDe = m;
+                cohete = null;
+                foreach (Transform hijo in m.GetComponentsInChildren<Transform>(true)) if (hijo.name == "cargador") cohete = hijo;
+                if (cohete != null) coheteSitio = cohete.localPosition;
+            }
+            if (cohete != null && !cohete.gameObject.activeSelf) cohete.gameObject.SetActive(true);
+            if (cohete != null) cohete.localPosition = coheteSitio;
+            if (q >= 0f && q < 0.8f && M.Columna != null)
+            {
+                Vector3 bolsa = M.Columna.position - cuerpoT.right * 0.16f + cuerpoT.forward * 0.16f - cuerpoT.up * 0.08f, tubo = GaleriaMuneco.DelArma(m, new Vector3(-0.05f, 0.02f, -0.02f));
+                Orientar(false, DelArmaHacia(m, new Vector3(0.5f, 0f, 0.85f)), DelArmaHacia(m, new Vector3(0.85f, 0f, -0.5f)), 1f - coge);
+                Llevar(brazoIzq, M.PalmaIzq, Vector3.Lerp(bolsa, tubo, Suave((q - 0.36f) / 0.26f)), -cuerpoT.forward, 1f - coge);
+                if (cohete != null && q < 0.66f)
+                {
+                    cohete.gameObject.SetActive(q > 0.28f);
+                    cohete.position = brazoIzq[2].TransformPoint(M.PalmaIzq);
+                }
+            }
+            Orientar(false, DelArmaHacia(m, new Vector3(0.3f, 0f, 0.95f)), DelArmaHacia(m, new Vector3(0.95f, 0f, -0.3f)), coge);
+            Llevar(brazoIzq, M.PalmaIzq, GaleriaMuneco.DelArma(m, new Vector3(0f, -0.005f, 0.226f)), Atras(m), coge);
         }
 
         private Transform[] Brazo(string lado)
@@ -711,14 +774,16 @@ namespace Frente.Game
             return (p - (a + d * Mathf.Clamp01(Vector3.Dot(p - a, d) / d.sqrMagnitude))).magnitude;
         }
 
-        private static void Cerrar(Transform mano, Vector3 palma, float largo, float peso)
+        private static Vector3 DelArmaHacia(Transform nodo, Vector3 v) { return (GaleriaMuneco.DelArma(nodo, v) - GaleriaMuneco.DelArma(nodo, Vector3.zero)).normalized; }
+
+        /// <summary>Gira la mano sobre la muñeca para que los dedos y la palma miren adonde se pide.</summary>
+        private void Orientar(bool derecha, Vector3 dedos, Vector3 cara, float peso)
         {
-            float x = Mathf.Abs(palma.x), y = Mathf.Abs(palma.y), z = Mathf.Abs(palma.z);
-            Vector3 puno = Vector3.one * 1.12f;
-            if (x > y && x > z) puno.x = largo;
-            else if (y > z) puno.y = largo;
-            else puno.z = largo;
-            mano.localScale = Vector3.Lerp(Vector3.one, puno, peso);
+            Transform mano = derecha ? brazoDer[2] : brazoIzq[2];
+            Vector3 d = derecha ? M.DedosDer : M.DedosIzq, c = derecha ? M.CaraDer : M.CaraIzq;
+            if (mano == null || peso <= 0.001f || d == Vector3.zero) return;
+            Quaternion ahora = Quaternion.LookRotation(mano.TransformDirection(d), mano.TransformDirection(c)), quiere = Quaternion.LookRotation(dedos, cara);
+            mano.rotation = Quaternion.Slerp(Quaternion.identity, quiere * Quaternion.Inverse(ahora), peso) * mano.rotation;
         }
 
         private static Vector3 Atras(Transform nodo) { return (GaleriaMuneco.DelArma(nodo, Vector3.zero) - GaleriaMuneco.DelArma(nodo, Vector3.forward)).normalized; }

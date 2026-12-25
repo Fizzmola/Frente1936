@@ -189,8 +189,14 @@ namespace Frente.Game
         private readonly Transform cadera;
         private Matrix4x4 caderaRef = Matrix4x4.identity;
         private bool hayRef;
-        /// <summary>Centro de la palma en coordenadas del hueso de cada mano.</summary>
+        /// <summary>Centro del puño (lo que se coge queda ahí) en coordenadas del hueso de cada mano.</summary>
         public Vector3 PalmaDer, PalmaIzq;
+        /// <summary>Piel de la palma izquierda: ahí descansa el guardamanos.</summary>
+        public Vector3 PielIzq;
+        /// <summary>Dónde tenía la palma la mano de caja con la que se animaron los clips: solo para saber si el clip la tiene en el arma.</summary>
+        public Vector3 ClipDer, ClipIzq;
+        /// <summary>Hacia dónde van los dedos y hacia dónde mira la palma, en los ejes de cada hueso.</summary>
+        public Vector3 DedosDer, DedosIzq, CaraDer, CaraIzq;
         public bool HayPalmas;
 
         private static int creados;
@@ -272,12 +278,29 @@ namespace Frente.Game
         {
             Transform fusil, der = Buscar(Modelo.transform, "RightHand"), izq = Buscar(Modelo.transform, "LeftHand");
             if (der == null || izq == null || !Nodos.TryGetValue("Fusil", out fusil) || fusil.localScale.x < 0.01f) return;
-            PalmaDer = der.InverseTransformPoint(DelArma(fusil, new Vector3(0.026f, -0.063f, -0.044f)));
-            PalmaIzq = izq.InverseTransformPoint(DelArma(fusil, new Vector3(0.002f, -0.049f, 0.202f)));
-            // Esas poses se hicieron con una mano de caja, con el centro a medio camino de los dedos. En la esculpida la palma
-            // está más cerca de la muñeca: sin esto el arma iba cogida con la punta de los dedos.
-            PalmaDer *= 0.65f;
-            PalmaIzq *= 0.62f;
+            PalmaDer = ClipDer = der.InverseTransformPoint(DelArma(fusil, new Vector3(0.026f, -0.063f, -0.044f)));
+            PalmaIzq = PielIzq = ClipIzq = izq.InverseTransformPoint(DelArma(fusil, new Vector3(0.002f, -0.049f, 0.202f)));
+            // La mano que se ve la hace Escultor.Mano: su hueco, su palma y sus dedos se pasan al hueso con la pose de atado.
+            foreach (SkinnedMeshRenderer r in Modelo.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (r.sharedMesh == null || !r.name.EndsWith("_Piel")) continue;
+                Transform[] huesos = r.bones;
+                Matrix4x4[] atado = r.sharedMesh.bindposes;
+                for (int i = 0; i < huesos.Length && i < atado.Length; i++)
+                {
+                    if (huesos[i] == der)
+                    {
+                        PalmaDer = atado[i].MultiplyPoint3x4(new Vector3(0.820f, 0f, 1.395f));
+                        DedosDer = atado[i].MultiplyVector(Vector3.right).normalized;
+                        CaraDer = atado[i].MultiplyVector(Vector3.back).normalized;
+                    }
+                    if (huesos[i] != izq) continue;
+                    PalmaIzq = atado[i].MultiplyPoint3x4(new Vector3(-0.820f, 0f, 1.395f));
+                    PielIzq = atado[i].MultiplyPoint3x4(new Vector3(-0.820f, 0f, 1.417f));
+                    DedosIzq = atado[i].MultiplyVector(Vector3.left).normalized;
+                    CaraIzq = atado[i].MultiplyVector(Vector3.back).normalized;
+                }
+            }
             HayPalmas = true;
         }
 

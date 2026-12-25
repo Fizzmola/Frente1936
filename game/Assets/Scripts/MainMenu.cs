@@ -202,6 +202,9 @@ namespace Frente.Game
             "Ametralladora, mortero o lanzallamas",
         };
 
+        /// <summary>Con qué bando empieza la portada.</summary>
+        private static readonly int portadaBando = System.DateTime.Now.Second % 2;
+
         /// <summary>
         /// Portada: partida rápida grande a la izquierda, accesos a los otros modos debajo, el parte a la
         /// derecha y, abajo, la escuadra formada con un soldado de cada clase.
@@ -215,13 +218,15 @@ namespace Frente.Game
             // El soldado, a toda altura a la derecha, como el personaje de portada de un Battlefield. Pasar el ratón por
             // los iconos de clase lo cambia; si no, se queda el de la clase más jugada.
             int shown = previewClass >= 0 ? previewClass : Mathf.Max(0, Records.FavouriteClass());
+            // Los dos bandos, por turnos: al abrir el juego toca uno y cambia cada ocho segundos.
+            int bando = (portadaBando + (int)(Time.unscaledTime / 8f)) % 2;
             float heroH = height - 150f;
             float heroW = heroH * 0.64f;
             Rect figure = new Rect(width - heroW - 40f, 92f, heroW, heroH);
             if (figure.x > 740f)
             {
                 Look.Glow(new Rect(figure.x - figure.width * 0.4f, figure.y + figure.height * 0.02f, figure.width * 1.8f, figure.height * 0.95f), new Color(1f, 0.72f, 0.42f, 0.22f));
-                Look.Image(figure, Look.Icon(Records.Portrait(shown)), Color.white);
+                Look.Image(figure, Look.Icon(Records.Portrait(shown, bando)), Color.white);
                 Look.FadeUp(new Rect(figure.x - 120f, height - 330f, width - figure.x + 120f, 330f), 1f, true, false);
                 float nx = figure.x - 140f;
                 Look.Text(new Rect(nx, height - 214f, width - nx - 60f, 20f), "CLASE", Look.Label, Look.Gold);

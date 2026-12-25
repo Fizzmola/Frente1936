@@ -1,9 +1,9 @@
 # Aparcados junto a cada base. Generado por tools/medir/cochera.
-vehicle camion 3110 1478 219 0
+vehicle camion 3091 1488 285 0
 vehicle camion 3099 1461 304 0
 vehicle coche 3116 1474 231 0
 vehicle coche 3099 1468 275 0
-vehicle coche 3090 1454 356 0
+vehicle coche 3090 1449 0 0
 vehicle moto 3118 1483 210 0
 vehicle moto 3114 1483 173 0
 vehicle moto 3093 1461 320 0

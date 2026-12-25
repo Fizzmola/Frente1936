@@ -18,7 +18,7 @@ half recorte(half a, float2 uv, float3 mundo)
     a *= 1.0 + nivel * 0.25;
     a = saturate((a - _Corte) / max(fwidth(a), 0.001) + 0.5);
     // La hoja pegada al ojo se aparta: dentro de una mata tapaba toda la pantalla.
-    a *= smoothstep(0.6, 1.7, distance(mundo, _WorldSpaceCameraPos));
+    a *= smoothstep(0.5, 1.25, distance(mundo, _WorldSpaceCameraPos));
     // La tarjeta que se ve de canto delata el truco: se desvanece. La hierba no, que se mira desde arriba.
     if (_Alcance <= 0)
     {

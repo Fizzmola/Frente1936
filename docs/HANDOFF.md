@@ -2,7 +2,9 @@
 
 > Si este documento difiere de Git, prevalece Git.
 
-- **Soldados y caras rehechos (25-12-2026). CANDIDATA para jugar** en `task/pista-avion-tanque` (une `31667fc` de `task/aren-salidas-pequenas`): **seguir desde aquí**. Tras traerla, reimportar los soldados con `Frente.Editor.GaleriaImportador.SoldadosYConstruir`. Cabezas, cuerpo y manos nuevos en todos los mapas, y retratos de clase nuevos, uno por bando, en menú y despliegue. 476/476 pruebas. Falta jugarlo a mano, ver las recargas en movimiento y compilar con 6000.3.23f1. No integrar en `develop` ni `main`. [Detalle y límites](evidence/soldados-caras/README.md).
+- **Arreglos tras la revisión de soldados y vehículos (25-12-2026). CANDIDATA para jugar** en `task/pista-avion-tanque`: **seguir desde aquí**. Manos que agarran cada arma, lanzacohetes al hombro, tirantes y manta rehechos, casco sin costura, mirada, portada que alterna bandos y seis vehículos en llano. 476/476. Tras traerla, reimportar los soldados con `Frente.Editor.GaleriaImportador.SoldadosYConstruir`. Falta jugarlo a mano. No integrar en `develop` ni `main`. Detalle: [arreglos-revision-soldados.md](evidence/arreglos-revision-soldados.md).
+
+- **Soldados y caras rehechos (25-12-2026). CANDIDATA para jugar** en `task/pista-avion-tanque` (une `31667fc` de `task/aren-salidas-pequenas`). Tras traerla, reimportar los soldados con `Frente.Editor.GaleriaImportador.SoldadosYConstruir`. Cabezas, cuerpo y manos nuevos en todos los mapas, y retratos de clase nuevos, uno por bando, en menú y despliegue. 476/476 pruebas. Falta jugarlo a mano, ver las recargas en movimiento y compilar con 6000.3.23f1. No integrar en `develop` ni `main`. [Detalle y límites](evidence/soldados-caras/README.md).
 
 - **Arén: texturas propias, modelos y fachadas (25-12-2026). CANDIDATA para jugar** en `task/aren-salidas-pequenas` (sobre `7aaea26`). Texturas nuevas, acabado de vehículos y ropa, y casas rematadas según una foto de la Plaza Mayor. 467/467 y FPS sin diferencia clara. Falta jugarlo a mano. No integrar en `develop` ni `main`. [Detalle y límites](evidence/aren-texturas-modelos/README.md).
 

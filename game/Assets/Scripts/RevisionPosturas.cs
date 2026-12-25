@@ -10,6 +10,7 @@ namespace Frente.Game
     /// <summary>
     /// Revisión de gestos en tercera persona: Frente1936.exe -posturas DIR
     /// Un soldado suelto, fuera de la batalla, hace cada gesto y se fotografía en varios momentos. Sin -posturas no hace nada.
+    /// Con -manos: cada arma, con las dos manos de cerca, en reposo, apuntando, corriendo y recargando.
     /// </summary>
     public sealed class RevisionPosturas : MonoBehaviour
     {
@@ -85,6 +86,12 @@ namespace Frente.Game
             foreach (Hud hud in FindObjectsByType<Hud>(FindObjectsSortMode.None)) hud.enabled = false;
             foreach (MainMenu menu in FindObjectsByType<MainMenu>(FindObjectsSortMode.None)) menu.enabled = false;
 
+            if (Array.IndexOf(args, "-manos") >= 0)
+            {
+                yield return Manos(cam, dir);
+                Application.Quit(0);
+                yield break;
+            }
             Vector3 front = cam.transform.position;
             Quaternion look = cam.transform.rotation;
             for (int v = 0; v < 3; v++)
@@ -131,6 +138,64 @@ namespace Frente.Game
                 Destroy(dead);
             }
             Application.Quit(0);
+        }
+
+        private IEnumerator Manos(Camera cam, string dir)
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            int g = Array.IndexOf(args, "-giros");
+            if (g >= 0)
+            {
+                string[] p = args[g + 1].Split(',');
+                Func<int, float> n = i => float.Parse(p[i], System.Globalization.CultureInfo.InvariantCulture);
+                FiguraAnimada.CruzaIzq = n(0);
+                FiguraAnimada.SubeIzq = n(1);
+                FiguraAnimada.Garganta = n(2);
+                FiguraAnimada.Pistolete = n(3);
+                FiguraAnimada.MontaDer = n(4);
+            }
+            cam.nearClipPlane = 0.03f;
+            cam.fieldOfView = 30f;
+            Arsenal arsenal = new Arsenal();
+            var hechas = new HashSet<string>();
+            string[] gestos = { "reposo", "apunta", "corre", "recarga_a", "recarga_b", "recarga_c", "recarga_d" };
+            int cual = Array.IndexOf(args, "-arma"), b = Array.IndexOf(args, "-bando"), solo = b >= 0 ? int.Parse(args[b + 1]) : -1;
+            for (int bando = Mathf.Max(0, solo); bando < (solo == 0 ? 1 : 2); bando++)
+                for (int clase = 0; clase < 7; clase++)
+                    for (int v = 0; v < 4; v++)
+                    {
+                        Frente.Core.Weapon arma = v == 3 ? arsenal.GetSidearm(bando, clase) : arsenal.Long(bando, clase, v);
+                        if (arma == null || !hechas.Add(arma.Name) || cual >= 0 && !arma.Name.Contains(args[cual + 1])) continue;
+                        Fresh(false, false);
+                        Destroy(body.gameObject);
+                        who = new Soldier(3 + clase, bando, 0, 0, 0, 2) { Kind = clase, LookX = 0.0, LookY = -1.0, Primary = arma, Secondary = arsenal.GetSidearm(bando, clase) };
+                        who.Rounds = 2;
+                        body = new GameObject("Soldado de revisión").transform;
+                        body.position = new Vector3(0f, 900f, 0f);
+                        figure = new FiguraAnimada(body, who);
+                        for (int k = 0; k < gestos.Length; k++)
+                        {
+                            who.Intent.Aim = k == 1;
+                            who.Running = k == 2;
+                            who.Speed = k == 2 ? 5.0 : 0.0;
+                            who.Intent.MoveY = k == 2 ? -1.0 : 0.0;
+                            if (k == 3) who.ReloadUntil = (int)(clock + 2.6f * Simulation.TicksPerSecond);
+                            if (k == 2 || k == 3) yield return new WaitForSeconds(0.3f);
+                            yield return new WaitForSeconds(k >= 3 ? 0.45f : 0.8f);
+                            Transform izq = GaleriaMuneco.Buscar(body, "LeftHand"), der = GaleriaMuneco.Buscar(body, "RightHand");
+                            for (int lado = 0; lado < (k < 2 ? 3 : 1); lado++)
+                            {
+                                Vector3 donde = k >= 2 ? body.position + Vector3.up : lado == 0 ? izq.position : lado == 1 ? der.position : izq.position;
+                                Vector3 desde = k >= 2 ? new Vector3(-1.6f, 0.5f, 2.2f) : lado == 0 ? new Vector3(-0.55f, 0.25f, 0.35f) : lado == 1 ? new Vector3(0.6f, 0.2f, 0.1f) : new Vector3(0.5f, -0.05f, 0.45f);
+                                cam.transform.position = donde + desde * (k > 2 ? 0.85f : k == 2 ? 1.5f : 1.2f);
+                                cam.transform.LookAt(donde);
+                                yield return new WaitForEndOfFrame();
+                                ScreenCapture.CaptureScreenshot(Path.Combine(dir, arma.Name.Replace(' ', '_').Replace('/', '_') + "_" + gestos[k] + "_" + lado + ".png"));
+                                yield return null;
+                            }
+                        }
+                        who.ReloadUntil = 0;
+                    }
         }
 
         private void Throw(float t)
