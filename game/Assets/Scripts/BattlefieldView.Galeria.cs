@@ -229,7 +229,7 @@ namespace Frente.Game
                 galeriaCobbles = ImportedSurface("Empedrado de la comarca", "Belchite/PolyHavenCobbles", new Color(0.97f, 0.90f, 0.78f)) ?? road;
             if (galeriaDirt == null)
                 galeriaDirt = Textured("Camino de tierra", new Color(0.58f, 0.49f, 0.35f), new Color(0.49f, 0.41f, 0.29f), 1.4f, 0.12f, 47);
-            Material verge = Paint(new Color(0.47f, 0.42f, 0.30f));
+            Material verge = De("tierra", new Color(0.47f, 0.42f, 0.30f));
             foreach (StreetSegment segment in world.Streets)
             {
                 if (segment.Area == "interior") continue;
@@ -285,19 +285,19 @@ namespace Frente.Game
         /// </summary>
         private void GaleriaCountryside(float w, float h)
         {
-            Material trunk = Paint(new Color(0.30f, 0.24f, 0.18f));
+            Material trunk = De("corteza", new Color(0.30f, 0.24f, 0.18f));
             Material crown = Paint(new Color(0.24f, 0.36f, 0.17f));
             Material crownLight = Paint(new Color(0.33f, 0.43f, 0.20f));
             Material cypress = Paint(new Color(0.15f, 0.25f, 0.14f));
             Material olive = Paint(new Color(0.42f, 0.48f, 0.32f));
             Material[] soils =
             {
-                Paint(new Color(0.36f, 0.50f, 0.20f)),  // cereal verde
-                Paint(new Color(0.74f, 0.64f, 0.34f)),  // cereal maduro
-                Paint(new Color(0.45f, 0.34f, 0.22f)),  // barbecho arado
-                Paint(new Color(0.30f, 0.42f, 0.18f)),  // alfalfa
+                De("tierra", new Color(0.36f, 0.50f, 0.20f)),  // cereal verde
+                De("tierra", new Color(0.74f, 0.64f, 0.34f)),  // cereal maduro
+                De("tierra", new Color(0.45f, 0.34f, 0.22f)),  // barbecho arado
+                De("tierra", new Color(0.30f, 0.42f, 0.18f)),  // alfalfa
             };
-            Material furrow = Paint(new Color(0.38f, 0.29f, 0.19f));
+            Material furrow = De("tierra", new Color(0.38f, 0.29f, 0.19f));
             System.Func<float, float, Vector3> at = (x, z) => new Vector3(x, OuterHeight(w, h, x, z), z);
             System.Func<float, float, bool> inside = (x, z) => (x > -10f && x < w + 10f && z > -10f && z < h + 10f) || OuterStream(w, h, x, z);
             // Parcelas: teselas de 2,5 m que siguen la loma, con surcos en el barbecho y cepas o olivos en algunas.

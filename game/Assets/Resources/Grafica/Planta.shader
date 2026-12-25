@@ -100,7 +100,7 @@ Shader "Frente1936/Planta"
             // Cada rama con su luz: sin esto la copa es una bola de un solo verde.
             float3 w = mul(unity_ObjectToWorld, v.vertex).xyz;
             o.tinta.rgb *= lerp(1.0, lerp(0.55, 1.45, smoothstep(0.25, 0.75, tex2Dlod(_Ruido, float4(w.xz / 5.3 + w.y / 4.1, 0.0, 1.0)).r)), step(_Alcance, 0.0));
-            o.sombraNube = nube(pie);
+            o.sombraNube = nube(w);
         }
         // <superficie>
         void surf(Input i, inout SurfaceOutput o)

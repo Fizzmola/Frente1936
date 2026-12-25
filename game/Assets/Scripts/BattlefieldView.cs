@@ -377,6 +377,11 @@ namespace Frente.Game
         /// <summary>Pieza estática: se acumula y al final se funde con las demás de su material.</summary>
         private void Static(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale, Material material)
         {
+            if (mapaSencillo && ReferenceEquals(mesh, Shapes.Ico) && ApuntaFollaje(position, rotation, scale, material))
+            {
+                if (scale.x > 1.4f && scale.y > 1f) ApuntaCopa(position, scale);
+                return;
+            }
             List<CombineInstance> list;
             if (!batches.TryGetValue(material, out list))
             {
@@ -393,15 +398,28 @@ namespace Frente.Game
         {
             foreach (KeyValuePair<Material, List<CombineInstance>> pair in batches)
             {
-                Mesh combined = new Mesh();
-                combined.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-                combined.CombineMeshes(pair.Value.ToArray(), true, true);
-                WorldUv(combined, TileOf(pair.Key));
-                combined.RecalculateBounds();
-                GameObject holder = new GameObject("Escenario: " + pair.Key.name);
-                holder.transform.SetParent(root.transform, false);
-                holder.AddComponent<MeshFilter>().sharedMesh = combined;
-                holder.AddComponent<MeshRenderer>().sharedMaterial = pair.Key;
+                // Por trozos: lo que queda a la espalda no se dibuja.
+                Dictionary<Vector2Int, List<CombineInstance>> trozos = new Dictionary<Vector2Int, List<CombineInstance>>();
+                foreach (CombineInstance pieza in pair.Value)
+                {
+                    Vector3 c = pieza.transform.MultiplyPoint3x4(pieza.mesh.bounds.center);
+                    Vector2Int k = mapaSencillo && !SinTrozos && pair.Value.Count > 12 ? new Vector2Int(Mathf.FloorToInt(c.x / TrozoLado), Mathf.FloorToInt(c.z / TrozoLado)) : Vector2Int.zero;
+                    List<CombineInstance> l;
+                    if (!trozos.TryGetValue(k, out l)) trozos[k] = l = new List<CombineInstance>();
+                    l.Add(pieza);
+                }
+                foreach (List<CombineInstance> trozo in trozos.Values)
+                {
+                    Mesh combined = new Mesh();
+                    combined.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                    combined.CombineMeshes(trozo.ToArray(), true, true);
+                    WorldUv(combined, TileOf(pair.Key));
+                    combined.RecalculateBounds();
+                    GameObject holder = new GameObject("Escenario: " + pair.Key.name);
+                    holder.transform.SetParent(root.transform, false);
+                    holder.AddComponent<MeshFilter>().sharedMesh = combined;
+                    holder.AddComponent<MeshRenderer>().sharedMaterial = pair.Key;
+                }
             }
             batches.Clear();
         }
@@ -502,6 +520,8 @@ namespace Frente.Game
             Sky();
             valle = null;
             bosque = null;
+            praderaComun = mapaSencillo = false;
+            copetes.Clear();
             if (IsPuebloReal(world))
             {
                 PuebloReal(world);
@@ -518,10 +538,14 @@ namespace Frente.Game
             FindStream(world);
             CarveStream(terrain, w, h);
             land.AddComponent<MeshFilter>().sharedMesh = terrain;
-            land.AddComponent<MeshRenderer>().sharedMaterial = mediterranean ? MediterraneanGround(terrain, world)
+            Alisa(terrain);
+            LuzObra();
+            Material suelo = mediterranean ? MediterraneanGround(terrain, world)
                 : vega ? VegaGround(terrain, world)
                 : IsGaleriaMap() ? CampoGround(terrain, world)
                 : world.Mesas.Length == 0 ? dryGrass : ground;
+            land.AddComponent<MeshRenderer>().sharedMaterial = suelo;
+            PreparaPraderaComun(world, terrain, suelo);
             // Sin relieve se mantiene la losa original; con relieve, la malla es el suelo de todos los objetos.
             if (world.Mesas.Length == 0)
             {
@@ -667,6 +691,11 @@ namespace Frente.Game
             BuildBarricades(world);
             BuildSandbags(world);
             BuildBreakables(world);
+            if (!IsPuebloReal(world))
+            {
+                HazFollaje();
+                VisteObra();
+            }
             BuildTrucks(world);
 
             figures = new Figure[session.Sim.Soldiers.Length];
@@ -809,8 +838,8 @@ namespace Frente.Game
                 points.Insert(0, new Vector3(-6f, 0f, points[0].z));
                 points.Add(new Vector3((float)world.Width + 6f, 0f, points[points.Count - 1].z));
             }
-            Material rut = Paint(new Color(0.5f, 0.41f, 0.3f));
-            Material verge = Paint(new Color(0.46f, 0.38f, 0.27f));
+            Material rut = De("tierra", new Color(0.5f, 0.41f, 0.3f));
+            Material verge = De("tierra", new Color(0.46f, 0.38f, 0.27f));
             for (int i = 0; i < points.Count - 1; i++)
             {
                 Vector3 a = points[i];
@@ -858,7 +887,7 @@ namespace Frente.Game
         private void VegaRoadsAndFields()
         {
             streets.Clear();
-            Material verge = Paint(new Color(0.43f, 0.38f, 0.28f));
+            Material verge = De("tierra", new Color(0.43f, 0.38f, 0.28f));
             Material path = Paint(new Color(0.57f, 0.50f, 0.38f));
             // La única fuente es el escenario: escena, plano y pruebas usan los mismos tramos.
             foreach (StreetSegment segment in session.Sim.World.Streets)
@@ -887,8 +916,8 @@ namespace Frente.Game
                 Vector3 c = session.ToWorld(s.X, s.Y);
                 float r = (float)s.Radius;
                 Material surface = s.Name == "Plaza" && plazaPaving != null ? plazaPaving
-                    : s.Name == "Era" ? Paint(new Color(0.74f, 0.66f, 0.45f))
-                    : s.Name == "Huerta" ? Paint(new Color(0.33f, 0.25f, 0.17f))
+                    : s.Name == "Era" ? De("tierra", new Color(0.74f, 0.66f, 0.45f))
+                    : s.Name == "Huerta" ? De("tierra", new Color(0.33f, 0.25f, 0.17f))
                     : square;
                 // El adoquín queda por encima de las rodadas del camino central.
                 float depth = surface == plazaPaving ? 0.056f : 0.045f;
@@ -939,7 +968,7 @@ namespace Frente.Game
         /// <summary>Huerta: surcos que siguen la pendiente y no fingen coberturas.</summary>
         private void Furrows(World world, Sector s)
         {
-            Material ridge = Paint(new Color(0.42f, 0.31f, 0.2f));
+            Material ridge = De("tierra", new Color(0.42f, 0.31f, 0.2f));
             Material leaf = Paint(new Color(0.33f, 0.47f, 0.22f));
             float r = (float)s.Radius;
             for (float off = -r + 1f; off < r - 0.5f; off += 1.6f)
@@ -1703,8 +1732,8 @@ namespace Frente.Game
             // Centro de la trinchera: pasado el caballón de sacos (semiancho small/2 + 0,8).
             float offset = small / 2f + 0.8f + 0.9f;
             Vector3 mid = center + behind * offset;
-            Material soil = Paint(new Color(0.27f, 0.2f, 0.14f));
-            Material mound = Paint(new Color(0.4f, 0.31f, 0.21f));
+            Material soil = De("tierra", new Color(0.27f, 0.2f, 0.14f));
+            Material mound = De("tierra", new Color(0.4f, 0.31f, 0.21f));
             // Fondo de tierra removida: más oscuro que el suelo y apenas sobre él (el suelo llega a y = 0,01).
             Static(Shapes.Cube, mid + Vector3.up * 0.025f, turn, new Vector3(length + 0.6f, 0.03f, 1.6f), soil);
             // Talud de tierra en el borde trasero (parapeto de retaguardia), de cuerpo triangular.
@@ -1827,7 +1856,7 @@ namespace Frente.Game
         /// <summary>Olivos, cipreses y pinos en las lomas, siempre fuera de la zona de juego.</summary>
         private void Countryside(float w, float h)
         {
-            Material trunk = Paint(new Color(0.3f, 0.24f, 0.18f));
+            Material trunk = De("corteza", new Color(0.3f, 0.24f, 0.18f));
             Material cypress = Paint(new Color(0.16f, 0.24f, 0.15f));
             Material pine = Paint(new Color(0.22f, 0.3f, 0.18f));
             for (int i = 0; i < 520; i++)
@@ -1880,8 +1909,8 @@ namespace Frente.Game
         {
             float w = (float)world.Width;
             float h = (float)world.Height;
-            Material scorch = Paint(new Color(0.3f, 0.25f, 0.2f));
-            Material earth = Paint(new Color(0.5f, 0.42f, 0.31f));
+            Material scorch = De("tierra", new Color(0.3f, 0.25f, 0.2f));
+            Material earth = De("tierra", new Color(0.5f, 0.42f, 0.31f));
             // Cráteres de artillería en el terreno abierto.
             for (int i = 0; i < 26; i++)
             {
@@ -1900,7 +1929,8 @@ namespace Frente.Game
             // Matas de hierba seca: tres briznas inclinadas por mata.
             Material grass = Paint(new Color(0.6f, 0.55f, 0.33f));
             Material grassDark = Paint(new Color(0.46f, 0.45f, 0.27f));
-            for (int i = 0; i < 700; i++)
+            // Donde ya nace hierba de verdad, estas briznas sobran.
+            for (int i = 0; i < (praderaComun ? 0 : 700); i++)
             {
                 double x = random.NextDouble() * world.Width;
                 double y = random.NextDouble() * world.Height;
@@ -1913,7 +1943,7 @@ namespace Frente.Game
                 }
             }
             // Línea de telégrafo a lo largo del camino, con los cables.
-            Material pole = Paint(new Color(0.32f, 0.25f, 0.18f));
+            Material pole = De("corteza", new Color(0.32f, 0.25f, 0.18f));
             Material wire = Paint(new Color(0.12f, 0.12f, 0.12f));
             float lineZ = h + 10f;
             Vector3 last = Vector3.zero;
@@ -1937,7 +1967,7 @@ namespace Frente.Game
                 last = at;
             }
             // Alambradas de estacas y espino delante de los parapetos largos.
-            Material stake = Paint(new Color(0.36f, 0.28f, 0.2f));
+            Material stake = De("corteza", new Color(0.36f, 0.28f, 0.2f));
             foreach (Obstacle o in world.Obstacles)
             {
                 float sx = (float)(o.X1 - o.X0);
@@ -1999,7 +2029,7 @@ namespace Frente.Game
             Static(Shapes.Hex, at + Vector3.up * 4.5f, Quaternion.identity, new Vector3(0.14f, 9f, 0.14f), Paint(new Color(0.3f, 0.22f, 0.16f)));
             if (arenTono <= 0f) Static(Shapes.Cube, at + Vector3.up * 0.25f, Quaternion.identity, new Vector3(1.4f, 0.5f, 1.4f), stone);
             int marks = galeriaMap ? 0 : 32;
-            Material stake = Paint(new Color(0.85f, 0.82f, 0.74f));
+            Material stake = De("corteza", new Color(0.85f, 0.82f, 0.74f));
             for (int i = 0; i < marks; i++)
             {
                 float a = i * Mathf.PI * 2f / marks;

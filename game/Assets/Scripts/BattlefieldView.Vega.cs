@@ -481,8 +481,8 @@ namespace Frente.Game
         /// </summary>
         private void VegaRouteMarks(World world)
         {
-            Material rut = Paint(new Color(0.30f, 0.25f, 0.18f));
-            Material earth = Paint(new Color(0.50f, 0.42f, 0.30f));
+            Material rut = De("tierra", new Color(0.30f, 0.25f, 0.18f));
+            Material earth = De("tierra", new Color(0.50f, 0.42f, 0.30f));
             foreach (StreetSegment s in world.Streets)
             {
                 if (s.Area == "interior")

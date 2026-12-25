@@ -104,6 +104,9 @@ namespace UnityEngine
     public class Shader : Object { public bool isSupported { get { return true; } } public static Shader Find(string name) { return null; } public static void SetGlobalFloat(string name, float value) { } public static void SetGlobalTexture(string name, Texture value) { } public static void SetGlobalVector(string name, Vector4 value) { } public static Vector4 GetGlobalVector(string name) { return default(Vector4); } }
     public class Material : Object
     {
+        public Vector2 mainTextureScale { get; set; }
+        public Vector2 mainTextureOffset { get; set; }
+        public bool IsKeywordEnabled(string keyword) { return false; }
         public Shader shader { get; set; }
         public Material(Material source) { }
         public void SetShaderPassEnabled(string passName, bool enabled) { }
@@ -313,6 +316,7 @@ namespace UnityEngine
     }
     public sealed class Texture2D : Texture
     {
+        public Color GetPixelBilinear(float u, float v) { return default(Color); }
         public Texture2D(int width, int height) { }
         public Texture2D(int width, int height, TextureFormat format, bool mipChain) { }
         public Texture2D(int width, int height, TextureFormat format, bool mipChain, bool linear) { }
@@ -441,6 +445,7 @@ namespace UnityEngine
     }
     public struct Vector2Int : IEquatable<Vector2Int>
     {
+        public static Vector2Int zero { get { return default(Vector2Int); } }
         public Vector2Int(int x, int y) { this.x = x; this.y = y; }
         public int x { get; set; }
         public int y { get; set; }
@@ -478,6 +483,7 @@ namespace UnityEngine
     public static class ColorUtility { public static string ToHtmlStringRGB(Color color) { return ""; } }
     public struct Color : IEquatable<Color>
     {
+        public float maxColorComponent { get { return Math.Max(Math.Max(r, g), b); } }
         public float grayscale { get { return 0f; } }
         public float r, g, b, a;
         public Color(float r, float g, float b) { this.r = r; this.g = g; this.b = b; a = 1f; }

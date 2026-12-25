@@ -43,7 +43,7 @@ namespace Frente.Game
             center.y += irrigationChannel ? 0.006f : -0.85f;
             Static(Shapes.Cube, center, Quaternion.identity, new Vector3((float)(water.X1 - water.X0), 0.035f, (float)(water.Y1 - water.Y0)), waterMaterial);
             if (!irrigationChannel) return;
-            Material bank = Paint(new Color(0.52f, 0.47f, 0.34f));
+            Material bank = De("tierra", new Color(0.52f, 0.47f, 0.34f));
             const double width = 0.28;
             Slab(water.X0, water.Y0, water.X1, water.Y0 + width, -0.025f, 0.085f, bank);
             Slab(water.X0, water.Y1 - width, water.X1, water.Y1, -0.025f, 0.085f, bank);
@@ -112,7 +112,7 @@ namespace Frente.Game
             if (d.Kind == "road" || d.Kind == "path" || d.Kind == "plaza")
             {
                 Material surface = d.Kind == "plaza" ? square : road;
-                Material verge = Paint(new Color(0.46f, 0.38f, 0.27f));
+                Material verge = De("tierra", new Color(0.46f, 0.38f, 0.27f));
                 Street(d.X0, cy, d.X1, cy, sz, surface, verge);
                 return;
             }
@@ -217,7 +217,7 @@ namespace Frente.Game
         private void Farmland(World world, Dressing d)
         {
             double cx = (d.X0 + d.X1) / 2.0, cy = (d.Y0 + d.Y1) / 2.0;
-            Material soil = Paint(d.Kind == "field" ? new Color(0.48f, 0.35f, 0.18f) : new Color(0.35f, 0.29f, 0.18f));
+            Material soil = De("tierra", d.Kind == "field" ? new Color(0.48f, 0.35f, 0.18f) : new Color(0.35f, 0.29f, 0.18f));
             Material crop = Paint(d.Kind == "vines" ? new Color(0.28f, 0.37f, 0.17f) : new Color(0.49f, 0.53f, 0.25f));
             if (world.Mesas.Length == 0)
             {

@@ -183,7 +183,7 @@ namespace Frente.Game
         private void CampoTreeMaterials()
         {
             if (campoTrunk != null) return;
-            campoTrunk = Paint(new Color(0.31f, 0.24f, 0.17f));
+            campoTrunk = De("corteza", new Color(0.31f, 0.24f, 0.17f));
             campoCypress = Paint(new Color(0.14f, 0.24f, 0.13f));
             campoPine = Paint(new Color(0.20f, 0.30f, 0.15f));
             campoCrowns = new[] { Paint(new Color(0.21f, 0.33f, 0.14f)), Paint(new Color(0.27f, 0.39f, 0.17f)), Paint(new Color(0.33f, 0.43f, 0.19f)) };

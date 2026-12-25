@@ -744,6 +744,7 @@ namespace Frente.Game
         private void DibujaPlantas()
         {
             Camera cam = Camera.main;
+            if (bosque == null && praderaComun && cam != null && !SinHierba) DibujaPraderaComun(cam);
             if (bosque == null || cam == null) return;
             if (detalleVisto != Prefs.Detail || calidadVista != Prefs.Quality) AplicaDetalle();
             if (tandas == null)
@@ -887,7 +888,7 @@ namespace Frente.Game
         private void DibujaPradera(Vector3 eye)
         {
             float reach = PraderaRadio;
-            if (SinHierba || reach <= 0f || cubiertaCerca == null) return;
+            if (SinHierba || reach <= 0f || cubiertaCerca == null && !praderaComun) return;
             hierbaInstancia.SetFloat("_Alcance", reach);
             if (tandasHierba == null)
             {
@@ -910,7 +911,7 @@ namespace Frente.Game
                             // Al menos uno por fotograma y, si hay más, hasta 1,5 ms: sembrar no debe notarse.
                             if (made >= 6 || made > 0 && System.Diagnostics.Stopwatch.GetTimestamp() - started > budget) continue;
                             made++;
-                            pradera[key] = tufts = Siembra(praderaMundo, cx + x, cz + z);
+                            pradera[key] = tufts = praderaComun ? SiembraComun(praderaMundo, cx + x, cz + z) : Siembra(praderaMundo, cx + x, cz + z);
                             praderaOrden.Add(key);
                             if (praderaOrden.Count > 900)
                             {
@@ -918,7 +919,7 @@ namespace Frente.Game
                                 praderaOrden.RemoveAt(0);
                             }
                         }
-                        if (!GeometryUtility.TestPlanesAABB(mirada, tufts.Caja) || PlantaTapada(tufts.Caja, false)) continue;
+                        if (!GeometryUtility.TestPlanesAABB(mirada, tufts.Caja) || !praderaComun && PlantaTapada(tufts.Caja, false)) continue;
                         for (int k = 0; k < 4; k++)
                         {
                             Matrix4x4[] sites = tufts.Matas[k];

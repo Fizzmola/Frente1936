@@ -139,7 +139,7 @@ namespace Frente.Game
             {
                 GameObject batch = new GameObject(piece.Mesh.name);
                 batch.transform.SetParent(village.transform, false);
-                batch.AddComponent<MeshFilter>().sharedMesh = piece.Mesh;
+                batch.AddComponent<MeshFilter>().sharedMesh = mapaSencillo && piece.Mesh.name.EndsWith(" 10") ? SueltaHojas(piece.Mesh, piece.Surface.color) : piece.Mesh;
                 batch.AddComponent<MeshRenderer>().sharedMaterial = piece.Surface;
             }
             return true;
@@ -147,8 +147,8 @@ namespace Frente.Game
 
         private void DrawMediterraneanStreets(World world)
         {
-            Material path = Paint(new Color(0.52f, 0.44f, 0.33f));
-            Material lane = Paint(new Color(0.63f, 0.56f, 0.45f));
+            Material path = De("tierra", new Color(0.52f, 0.44f, 0.33f));
+            Material lane = De("tierra", new Color(0.63f, 0.56f, 0.45f));
             foreach (StreetSegment segment in world.Streets)
             {
                 var strip = new StreetSegment(segment.Ax, segment.Ay, segment.Bx, segment.By, segment.Width, segment.Kind);
@@ -160,8 +160,8 @@ namespace Frente.Game
 
         private void DrawMediterraneanWall(Obstacle wall)
         {
-            Material rubble = Paint(new Color(0.52f, 0.49f, 0.42f));
-            Material coping = Paint(new Color(0.63f, 0.59f, 0.49f));
+            Material rubble = De("mamposteria", new Color(0.52f, 0.49f, 0.42f));
+            Material coping = De("mamposteria", new Color(0.63f, 0.59f, 0.49f));
             Slab(wall.X0, wall.Y0, wall.X1, wall.Y1, -0.07f, 1.85f, rubble);
             Slab(wall.X0 - 0.06, wall.Y0 - 0.06, wall.X1 + 0.06, wall.Y1 + 0.06, 1.85f, 2.01f, coping);
         }
