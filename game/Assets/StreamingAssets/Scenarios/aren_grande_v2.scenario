@@ -8,6 +8,7 @@ about Relieve del IGN, carreteras, pistas y plantas verdaderas. Alturas, fachada
 about no representa un combate documentado.
 feature Puntos de reunión: tu escuadra los levanta y los refuerzos entran por ellos
 feature Deslizarse, apoyar el arma, arrastrar heridos y levantar a los de tu escuadra
+feature Un coche blindado por bando y tres cañones antitanque junto a las banderas
 feature Casas que arden y se vienen abajo
 feature Despejado, lluvia, niebla, atardecer o noche: se elige en Personalizada
 feature Siete banderas: cinco en Arén, contando el castillo, una en Berganuy y otra en Sobrecastell
@@ -15,7 +16,6 @@ feature Quien tiene la bandera del castillo tiene su cañón: desde el borde tir
 feature La República sale de lo alto de Arén, junto a la fuente vieja; los Nacionales, de la carretera nacional, junto a la gasolinera
 feature A Berganuy, por la pista de verdad: cuatro kilómetros
 feature A Sobrecastell, por la ladera, por el castillo o por la nacional y la A-2614
-feature Hay camiones, coches, motos y bicicletas en las dos salidas
 size 4660 2340
 side 0 Republicanos
 side 1 Nacionales
@@ -86,3 +86,9 @@ mode conquest
 minutes 30
 force 0 32 225
 force 1 32 400
+# Piezas de los v2.
+vehicle blindado 3112 1468 320 0
+vehicle blindado 4260 2200 231 1
+canon 3437 1738 270 Colegio antitanque
+canon 3744 1843 45 Entrada antitanque
+canon 4047 1941 75 Báscula antitanque

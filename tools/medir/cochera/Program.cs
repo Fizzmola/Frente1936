@@ -10,6 +10,8 @@ public static class Cochera
     {
         ScenarioResult r = Scenario.Read(File.ReadAllText(args[0]), n => File.ReadAllText(Path.Combine(Path.GetDirectoryName(args[0]), n)));
         if (r.Error.Length > 0) { Console.Error.WriteLine(r.Error); return 1; }
+        // Con una flota pedida a mano, lo que ya está aparcado se queda y se le deja sitio.
+        List<double[]> parked = args.Length > 1 ? new List<double[]>(r.Scenario.Fleet) : new List<double[]>();
         r.Scenario.Fleet.Clear();
         Simulation sim = r.Scenario.Start();
         World w = sim.World;
@@ -32,10 +34,10 @@ public static class Cochera
                     Console.Error.WriteLine("# bando " + side + " base " + (int)bx + " " + (int)by + " " + key + " a " + q.Name + ": " + (near == int.MaxValue ? "NO LLEGA" : near.ToString()) + " (" + seen + " casillas)");
                 }
             }
-            List<double[]> put = new List<double[]>();
+            List<double[]> put = parked.ConvertAll(p => new[] { p[0], p[1], VehicleModel.Every[(int)p[4]].Length });
             foreach (string kind in fleet)
             {
-                VehicleModel m = VehicleModel.All[VehicleModel.Find(kind)];
+                VehicleModel m = VehicleModel.Every[VehicleModel.Find(kind)];
                 RoadField f = sim.RoadsFor(m);
                 double best = 1e18, X = 0, Y = 0, H = 0, away = 0; bool clear = false;
                 for (double y = Math.Round(Math.Max(6, by - 150)); y < Math.Min(w.Height - 6, by + 150); y += 1)

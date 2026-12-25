@@ -10,6 +10,7 @@ about Están todos los edificios del Catastro de hoy, también los posteriores a
 about los cultivos, los campamentos y la batalla también: no representa un combate documentado.
 feature Puntos de reunión: tu escuadra los levanta y los refuerzos entran por ellos
 feature Deslizarse, apoyar el arma, arrastrar heridos y levantar a los de tu escuadra
+feature Un coche blindado por bando y tres cañones antitanque junto a las banderas
 feature Casas que arden y se vienen abajo
 feature Despejado, lluvia, niebla, atardecer o noche: se elige en Personalizada
 feature Callejones de 2 y 3 m, travesías y plazas en su sitio
@@ -17,7 +18,6 @@ feature Arco de Simó, pasadizos bajo las casas y soportales de la Plaza Mayor
 feature 42 edificios en los que se entra, con la iglesia
 feature Ruinas del castillo y de San Martín en lo alto · 175 m de desnivel
 feature Colegio de la Calle Ribagorza, granjas y carretera nacional
-feature F6 Plaza de la Iglesia · F7 Vista aérea · F8 Castillo
 size 1130 890
 side 0 Republicanos
 side 1 Nacionales
@@ -80,3 +80,9 @@ minutes 6
 hold 30
 force 0 32 180
 force 1 32 240
+# Piezas de los v2.
+vehicle blindado 974 689 210 0
+vehicle blindado 1092 793 241 1
+canon 337 388 270 Colegio antitanque
+canon 617 426 15 Granjas antitanque
+canon 894 594 30 Ribagorza antitanque

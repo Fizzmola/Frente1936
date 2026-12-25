@@ -487,7 +487,7 @@ namespace Frente.Core
         {
             foreach (Vehicle v in World.Vehicles)
             {
-                if (!v.Model.Tracked && !v.Model.Flies || v.Wrecked) continue;
+                if (!v.Model.Tracked && !v.Model.Flies && !v.Model.Turret || v.Wrecked) continue;
                 if (v.Trip == TripBoarding) BoardTank(v);
                 else if (v.Trip == TripDriving && v.Model.Flies) FlyPlane(v);
                 else if (v.Trip == TripDriving) FightTank(v);

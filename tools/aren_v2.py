@@ -12,10 +12,21 @@ MAPAS = {
     "aren_real": ("Arén pequeño v2", "aren_pequeno_v2", "despejado"),
     "aren_real_ofensiva": ("Arén pequeño v2", "aren_pequeno_v2_ofensiva", "despejado"),
 }
+# Contenido propio de los v2: un coche blindado por bando (sitio de tools/medir/cochera) y cañones antitanque junto a banderas,
+# en llano y con la calle o el campo por delante. Los cañones son de quien tenga la bandera.
+GRANDE = ["canon 3437 1738 270 Colegio antitanque", "canon 3744 1843 45 Entrada antitanque", "canon 4047 1941 75 Báscula antitanque"]
+PEQUENO = ["canon 337 388 270 Colegio antitanque", "canon 760 485 15 Cementerio antitanque", "canon 894 594 30 Ribagorza antitanque"]
+PIEZAS = {
+    "aren_grande": ["vehicle blindado 3112 1468 320 0", "vehicle blindado 4260 2200 231 1"] + GRANDE,
+    "aren_grande_ofensiva": ["vehicle blindado 4003 1952 25 0", "vehicle blindado 4209 2126 284 1"] + GRANDE,
+    "aren_real": ["vehicle blindado 139 242 32 0", "vehicle blindado 1111 845 243 1"] + PEQUENO,
+    "aren_real_ofensiva": ["vehicle blindado 974 689 210 0", "vehicle blindado 1092 793 241 1"] + [PEQUENO[0], "canon 617 426 15 Granjas antitanque", PEQUENO[2]],
+}
 # Las fichas del menú: como mucho diez rasgos por escenario.
 RASGOS = [
     "Puntos de reunión: tu escuadra los levanta y los refuerzos entran por ellos",
     "Deslizarse, apoyar el arma, arrastrar heridos y levantar a los de tu escuadra",
+    "Un coche blindado por bando y tres cañones antitanque junto a las banderas",
     "Casas que arden y se vienen abajo",
     "Despejado, lluvia, niebla, atardecer o noche: se elige en Personalizada",
 ]
@@ -38,6 +49,7 @@ def main():
             sal.append(l)
             if l == "fieldkits": sal += ["v2", f"clima {clima}"]
         assert "v2" in sal, origen
+        sal += ["# Piezas de los v2."] + PIEZAS[origen]
         (ESCENARIOS / f"{destino}.scenario").write_text("\n".join(sal) + "\n", encoding="utf-8", newline="\n")
 
 

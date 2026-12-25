@@ -52,14 +52,14 @@ namespace Frente.Core
             {
                 VehicleModel model = classes[i];
                 bool used = false;
-                foreach (Vehicle v in World.Vehicles) used |= v.Model.Tracked && i == 0 || FreeTrips(v) && (v.Model == model || i == 2 && v.Model == VehicleModel.Bicycle);
+                foreach (Vehicle v in World.Vehicles) used |= (v.Model.Tracked || v.Model.Turret) && i == 0 || FreeTrips(v) && (v.Model == model || i == 2 && v.Model == VehicleModel.Bicycle);
                 if (!used) continue;
                 bool heavy = i == 0;
                 work[i] = new Thread(() =>
                 {
                     foreach (Sector s in World.Sectors) RoadsFor(model).To(s.X, s.Y);
                     // Los de guerra vuelven a su plaza a municionar.
-                    if (heavy) foreach (Vehicle v in World.Vehicles) if (v.Model.Tracked) RoadsFor(model).To(v.HomeX, v.HomeY);
+                    if (heavy) foreach (Vehicle v in World.Vehicles) if (v.Model.Tracked || v.Model.Turret) RoadsFor(model).To(v.HomeX, v.HomeY);
                     RoadsFor(model).Tidy();
                 });
                 work[i].Start();

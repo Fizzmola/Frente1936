@@ -54,7 +54,11 @@ namespace Frente.Core
         public double Height = 1.7;
 
         /// <summary>De guerra: ni transporte ni paseo. La IA de los viajes no lo toca.</summary>
-        public bool Armed { get { return Tracked || Flies || Fixed; } }
+        public bool Armed { get { return Tracked || Flies || Fixed || Turret; } }
+        /// <summary>De ruedas con torre: el coche blindado. Lo lleva la misma IA que el tanque.</summary>
+        public bool Turret;
+        /// <summary>Altura de la boca del cañón sobre el suelo.</summary>
+        public double Mouth = 1.75;
         /// <summary>Cañón de posición: no anda, gira entero sobre su eje y es de quien tenga su bandera.</summary>
         public bool Fixed;
         /// <summary>Lo que gira la torre por segundo, hasta dónde baja y sube el cañón, y velocidad del proyectil.</summary>
@@ -112,13 +116,31 @@ namespace Frente.Core
             Key = "canon", Name = "el cañón", To = "al cañón", From = "del cañón", Length = 2.4, Width = 1.9, MaxSpeed = 0.0, MaxReverse = 0.0,
             Wheelbase = 1.0, HitRadius = 1.0, HitAlong = new[] { 0.0 }, SeatAlong = new[] { -0.75, -0.95 }, SeatAcross = new[] { 0.55, -0.6 },
             Engine = false, MaxHealth = 600.0, Armoured = true, Fixed = true, MaxShells = 24, RestoreSeconds = 90, Height = 1.6,
-            TurretRate = 0.35, GunLow = -0.60, GunHigh = 0.70, ShellSpeed = 75.0
+            TurretRate = 0.35, GunLow = -0.60, GunHigh = 0.70, ShellSpeed = 75.0, Mouth = Simulation.GunMouth
+        };
+
+        /// <summary>Coche blindado genérico de los años treinta: corre más que el tanque y aguanta mucho menos. Solo en los mapas v2.</summary>
+        public static readonly VehicleModel ArmouredCar = new VehicleModel
+        {
+            Key = "blindado", Name = "el blindado", To = "al blindado", From = "del blindado", Length = 4.6, Width = 1.9, MaxSpeed = 11.5, MaxReverse = 4.0, Acceleration = 2.8,
+            Braking = 7.5, Drag = 1.6, Wheelbase = 2.9, MaxSteer = 0.58, SteerRate = 1.7, HitRadius = 1.0, HitAlong = new[] { -1.3, 0.0, 1.3 },
+            SeatAlong = new[] { -0.35, 0.55 }, SeatAcross = new[] { 0.0, -0.35 }, Climb = 1.0,
+            MaxHealth = 480.0, Armoured = true, Turret = true, Enclosed = true, Heavy = true, MaxShells = 36, RestoreSeconds = 90, Height = 2.3
+        };
+
+        /// <summary>Cañón contracarro ligero, también de posición: bajo, rápido de apuntar y de tiro tenso.</summary>
+        public static readonly VehicleModel AntiTank = new VehicleModel
+        {
+            Key = "antitanque", Name = "el cañón antitanque", To = "al cañón antitanque", From = "del cañón antitanque", Length = 2.2, Width = 1.6, MaxSpeed = 0.0, MaxReverse = 0.0,
+            Wheelbase = 1.0, HitRadius = 0.85, HitAlong = new[] { 0.0 }, SeatAlong = new[] { -0.75, -0.95 }, SeatAcross = new[] { 0.45, -0.5 },
+            Engine = false, MaxHealth = 380.0, Armoured = true, Fixed = true, MaxShells = 30, RestoreSeconds = 90, Height = 1.2,
+            TurretRate = 0.8, GunLow = -0.25, GunHigh = 0.35, ShellSpeed = 160.0, Mouth = 0.80
         };
 
         /// <summary>Los de transporte, que son los que la IA coge para viajar.</summary>
         public static readonly VehicleModel[] All = { Truck, Car, Motorcycle, Bicycle };
         /// <summary>Todos, en el orden en que se guardan en el escenario.</summary>
-        public static readonly VehicleModel[] Every = { Truck, Car, Motorcycle, Bicycle, Tank, Plane, Cannon };
+        public static readonly VehicleModel[] Every = { Truck, Car, Motorcycle, Bicycle, Tank, Plane, Cannon, ArmouredCar, AntiTank };
 
         public static int Find(string key)
         {

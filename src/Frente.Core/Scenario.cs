@@ -320,7 +320,7 @@ namespace Frente.Core
         public readonly List<double[]> Fleet = new List<double[]>();
         public const int MaxFleet = 48;
         /// <summary>Cañones de posición: x, y y rumbo, y el sector que da el cañón a quien lo tenga.</summary>
-        public readonly List<(double X, double Y, double Heading, string Flag)> Guns = new List<(double, double, double, string)>();
+        public readonly List<(double X, double Y, double Heading, string Flag, bool Light)> Guns = new List<(double, double, double, string, bool)>();
         /// <summary>Zonas de salida exclusivas: x, y, radio y bando.</summary>
         public readonly List<double[]> Zones = new List<double[]>();
         /// <summary>Puntos de desembarco sin reflejar: x, y y bando.</summary>
@@ -993,7 +993,7 @@ namespace Frente.Core
             if (order.Equals("vehicle"))
             {
                 int kind = w.Length > 1 ? VehicleModel.Find(w[1]) : -1;
-                if (kind < 0 || !Numbers(w, 2, 4) || (At(w, 5) != 0 && At(w, 5) != 1)) return "se esperaba: vehicle camion|coche|moto|bici|tanque|avion x y rumbo bando";
+                if (kind < 0 || !Numbers(w, 2, 4) || (At(w, 5) != 0 && At(w, 5) != 1)) return "se esperaba: vehicle camion|coche|moto|bici|tanque|avion|blindado x y rumbo bando";
                 if (VehicleModel.Every[kind].Fixed) return "el cañón de posición va con: canon x y rumbo sector";
                 if (Fleet.Count >= MaxFleet) return "como mucho " + MaxFleet + " vehículos";
                 Fleet.Add(new double[] { At(w, 2), At(w, 3), At(w, 4), At(w, 5), kind });
@@ -1001,9 +1001,10 @@ namespace Frente.Core
             }
             if (order.Equals("canon"))
             {
-                if (w.Length != 5 || double.IsNaN(At(w, 1)) || double.IsNaN(At(w, 2)) || double.IsNaN(At(w, 3))) return "se esperaba: canon x y rumbo sector";
-                if (Guns.Count >= 4) return "como mucho 4 cañones de posición";
-                Guns.Add((At(w, 1), At(w, 2), At(w, 3), w[4]));
+                bool light = w.Length == 6 && w[5].Equals("antitanque");
+                if (w.Length != 5 && !light || double.IsNaN(At(w, 1)) || double.IsNaN(At(w, 2)) || double.IsNaN(At(w, 3))) return "se esperaba: canon x y rumbo sector [antitanque]";
+                if (Guns.Count >= 6) return "como mucho 6 cañones de posición";
+                Guns.Add((At(w, 1), At(w, 2), At(w, 3), w[4], light));
                 return "";
             }
             if (order.Equals("zona"))
@@ -1649,7 +1650,7 @@ namespace Frente.Core
             {
                 // Nace sin dueño: lo recibe quien tenga su bandera en el primer paso.
                 int id = fleet.Count * copies + g;
-                trucks[id] = new Vehicle(id, -1, Guns[g].X, Guns[g].Y, TruckHeading(Guns[g].Heading), VehicleModel.Cannon, Array.FindIndex(world.Sectors, q => q.Name == Guns[g].Flag));
+                trucks[id] = new Vehicle(id, -1, Guns[g].X, Guns[g].Y, TruckHeading(Guns[g].Heading), Guns[g].Light ? VehicleModel.AntiTank : VehicleModel.Cannon, Array.FindIndex(world.Sectors, q => q.Name == Guns[g].Flag));
             }
             world.Vehicles = trucks;
             double[][] drops = new double[Dropoffs.Count * copies][];
@@ -1962,7 +1963,7 @@ namespace Frente.Core
                 o.Append("vehicle ").Append(VehicleModel.Every[(int)k[4]].Key).Append(" ").Append(Plain(k[0])).Append(" ").Append(Plain(k[1])).Append(" ").Append(Plain(k[2])).Append(" ").Append(Plain(k[3])).Append("\n");
             }
             foreach (var k in s.Guns)
-                o.Append("canon ").Append(Plain(k.X)).Append(" ").Append(Plain(k.Y)).Append(" ").Append(Plain(k.Heading)).Append(" ").Append(k.Flag).Append("\n");
+                o.Append("canon ").Append(Plain(k.X)).Append(" ").Append(Plain(k.Y)).Append(" ").Append(Plain(k.Heading)).Append(" ").Append(k.Flag).Append(k.Light ? " antitanque\n" : "\n");
             foreach (double[] k in s.Zones)
                 o.Append("zona ").Append(Plain(k[0])).Append(" ").Append(Plain(k[1])).Append(" ").Append(Plain(k[2])).Append(" ").Append(Plain(k[3])).Append("\n");
             foreach (double[] k in s.Dropoffs)

@@ -8,6 +8,7 @@ about Relieve del IGN, carreteras, pistas y plantas verdaderas. Alturas, fachada
 about no representa un combate documentado.
 feature Puntos de reunión: tu escuadra los levanta y los refuerzos entran por ellos
 feature Deslizarse, apoyar el arma, arrastrar heridos y levantar a los de tu escuadra
+feature Un coche blindado por bando y tres cañones antitanque junto a las banderas
 feature Casas que arden y se vienen abajo
 feature Despejado, lluvia, niebla, atardecer o noche: se elige en Personalizada
 feature La República empieza con el cañón del castillo; quien tome el castillo se lo queda
@@ -15,7 +16,6 @@ feature La República defiende; los Nacionales atacan sector a sector desde la c
 feature Siete sectores: Báscula, Entrada, Colegio, Iglesia, Plaza Mayor, Castillo y Sobrecastell
 feature Cada fase son 10 minutos; al avanzar, el ataque recibe refuerzos y los dos bandos salen más adelante
 feature A Sobrecastell, por la ladera, por el castillo o por la nacional y la A-2614
-feature Hay camiones, coches, motos y bicicletas en las dos salidas
 size 4660 2340
 side 0 Republicanos
 side 1 Nacionales
@@ -102,3 +102,9 @@ phasespawn 7 0 3280 420
 phasespawn 7 1 3400 830
 force 0 32 205
 force 1 32 320
+# Piezas de los v2.
+vehicle blindado 4003 1952 25 0
+vehicle blindado 4209 2126 284 1
+canon 3437 1738 270 Colegio antitanque
+canon 3744 1843 45 Entrada antitanque
+canon 4047 1941 75 Báscula antitanque

@@ -17,7 +17,7 @@ namespace Frente.Core
         private const int GunIdleTicks = 45 * TicksPerSecond;
         private const double GunNear = 25.0, GunFar = 900.0, GunSafety = 16.0, GunCrewReach = 90.0;
 
-        public static double MouthHeight(VehicleModel m) { return m.Fixed ? GunMouth : 1.75; }
+        public static double MouthHeight(VehicleModel m) { return m.Mouth; }
 
         /// <summary>Pasos que tarda en volver a estar cargado.</summary>
         public static int ReloadOf(Vehicle v)
@@ -122,7 +122,7 @@ namespace Frente.Core
             gunner.Intent.LookX = dx / d;
             gunner.Intent.LookY = dy / d;
             gunner.Intent.HasAimSlope = true;
-            gunner.Intent.AimSlope = Ballistic(d, World.Ground(v.AimX, v.AimY) + 0.4 - World.Ground(v.X, v.Y) - GunMouth, v.Model.ShellSpeed, 9.81);
+            gunner.Intent.AimSlope = Ballistic(d, World.Ground(v.AimX, v.AimY) + 0.4 - World.Ground(v.X, v.Y) - v.Model.Mouth, v.Model.ShellSpeed, 9.81);
             gunner.Mind.Reason = "dispara " + v.Model.Name;
             gunner.Intent.Fire = Tick >= v.NextShellTick + GunThinkTicks && Math.Abs(Wrap(Math.Atan2(dy, dx) - v.Turret)) < 0.004 && Math.Abs(v.GunSlope - gunner.Intent.AimSlope) < 0.004 && !OursNear(v.Side, v.AimX, v.AimY);
         }

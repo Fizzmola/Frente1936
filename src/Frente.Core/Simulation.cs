@@ -1428,7 +1428,7 @@ namespace Frente.Core
             else
             {
                 Roll(v);
-                if (v.Model.Tracked) Train(v);
+                if (v.Model.Tracked || v.Model.Turret) Train(v);
             }
             for (int i = 0; i < v.Seats.Length; i++)
             {

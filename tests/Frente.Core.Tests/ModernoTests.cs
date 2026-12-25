@@ -55,10 +55,19 @@ namespace Frente.Core.Tests
             Assert.NotEqual(a.MapName, b.MapName);
             Assert.Equal(a.Plantas.Count, b.Plantas.Count);
             Assert.Equal(a.Sectors.Count, b.Sectors.Count);
-            Assert.Equal(a.Fleet.Count, b.Fleet.Count);
+            Assert.Equal(a.Fleet.Count + 2, b.Fleet.Count);
+            Assert.Equal(3, b.Guns.FindAll(g => g.Light).Count);
             Scenario again = Scenario.Read(Scenario.Write(b)).Scenario;
             Assert.True(again.Config.Modern);
             Assert.Equal(b.Config.Climate, again.Config.Climate);
+            Assert.Equal(b.Guns, again.Guns);
+            Simulation sim = b.Start();
+            foreach (Vehicle v in sim.World.Vehicles)
+            {
+                if (v.Model != VehicleModel.ArmouredCar) continue;
+                RoadField roads = sim.RoadsFor(v.Model);
+                foreach (Sector s in sim.World.Sectors) Assert.True(roads.Near(sim.World.CellAt(v.X, v.Y), roads.To(s.X, s.Y)) >= 0, "el blindado no llega a " + s.Name);
+            }
         }
 
         [Fact]
@@ -197,6 +206,8 @@ namespace Frente.Core.Tests
             Scenario s = Read("aren_pequeno_v2");
             s.Config.Seed = 5;
             Simulation sim = s.Start(), twin = null;
+            // Los caminos de los vehículos se calculan una vez, con el pueblo entero, como al empezar una partida en el juego.
+            sim.WarmRoads();
             for (int t = 0; t < 8 * 60 * Simulation.TicksPerSecond && !sim.Finished; t++)
             {
                 sim.Step();
@@ -205,6 +216,7 @@ namespace Frente.Core.Tests
                     StateCodec w = new StateCodec();
                     sim.Sync(w);
                     twin = s.Start();
+                    twin.WarmRoads();
                     StateCodec r = new StateCodec(w.Text());
                     twin.Sync(r);
                     Assert.Equal("", r.Error);
@@ -217,6 +229,26 @@ namespace Frente.Core.Tests
             Assert.True(sim.Metrics.RalliesBuilt > 0);
             Assert.True(sim.Metrics.RallySpawns > 0);
             Assert.True(sim.Metrics.Deaths > 10);
+        }
+
+        [Fact]
+        public void ElBlindadoRuedaGiraLaTorreYDispara()
+        {
+            Simulation sim = Small("v2\nvehicle blindado 60 40 90 0\n");
+            Vehicle v = sim.World.Vehicles[0];
+            Soldier me = Take(sim, 0);
+            Place(me, 60, 42);
+            sim.Submit(1, 0, new Intent { LookX = 1, Use = true });
+            sim.Step();
+            Assert.Equal(0, v.Driver);
+            double from = v.X;
+            for (int t = 0; t < 60; t++) { sim.Submit(1, 0, new Intent { LookX = 0, LookY = 1, Drive = 1 }); sim.Step(); }
+            Assert.True(v.X - from > 8.0, "avanza " + (v.X - from));
+            Assert.InRange(v.Turret, 1.4, 1.7);
+            int shells = v.Shells;
+            sim.Submit(1, 0, new Intent { LookX = 0, LookY = 1, Fire = true, HasAimSlope = true });
+            sim.Step();
+            Assert.Equal(shells - 1, v.Shells);
         }
 
         [Fact]

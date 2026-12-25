@@ -104,7 +104,7 @@ namespace Frente.Core.Tests
             Assert.Contains("no existe", Scenario.Read(Field.Replace("90 Alto", "90 Nadie")).Error);
             Assert.Contains("canon x y", Scenario.Read(Field.Replace("canon 60 60 90 Alto", "vehicle canon 60 60 90 0")).Error);
             Scenario again = Scenario.Read(Scenario.Write(Scenario.Read(Field).Scenario)).Scenario;
-            Assert.Equal((60.0, 60.0, 90.0, "Alto"), again.Guns.Single());
+            Assert.Equal((60.0, 60.0, 90.0, "Alto", false), again.Guns.Single());
             Simulation sim = Start();
             Crew(sim);
             Vehicle gun = Gun(sim);
