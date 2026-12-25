@@ -103,14 +103,19 @@ namespace Frente.Game
         // ---- casas ---------------------------------------------------------------
 
         private readonly List<int> porCaer = new List<int>();
-        private bool arenDeZonas;
+        private bool arenDeZonas, tocada;
 
         /// <summary>La casa entera o, si el núcleo la da por caída, lo que queda de ella.</summary>
         private void Casa(World world, int i)
         {
             System.Random dice = new System.Random(1936 + 7919 * i);
             if (i < world.PlantaRuined.Length && world.PlantaRuined[i]) Ruina(world, world.Plantas[i], dice);
-            else PuebloEdificio(world, world.Plantas[i], dice);
+            else
+            {
+                tocada = i < world.PlantaHurt.Length && world.PlantaHurt[i];
+                PuebloEdificio(world, world.Plantas[i], dice);
+                tocada = false;
+            }
         }
 
         /// <summary>Arranque de los muros con las esquinas algo más altas, vigas partidas y un montón de cascotes dentro.</summary>

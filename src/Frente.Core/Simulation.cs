@@ -69,6 +69,10 @@ namespace Frente.Core
         /// <summary>A es el árbol, en el orden de World.Trees, y B el rumbo de la caída en milésimas de radián.</summary>
         public const int TreeFallen = 38;
         public const int MinePlaced = 39;
+        /// <summary>A: tapia, o -1 menos el mueble. B: quién. Un trozo se ha roto.</summary>
+        public const int LooseBroken = 40;
+        /// <summary>A: casa tocada, con el tejado abierto. B: quién. X e Y, dónde ha dado.</summary>
+        public const int HouseHurt = 41;
 
         public readonly int Tick;
         public readonly int Type;
@@ -172,6 +176,8 @@ namespace Frente.Core
         public int StructureChanges;
         public int StructureRepairs;
         public int VehiclesDestroyed;
+        /// <summary>Despegues y tomas de tierra, de la IA y del jugador.</summary>
+        public int TakeOffs, Landings;
         public int TreesFelled;
     }
 
@@ -1447,7 +1453,10 @@ namespace Frente.Core
                 double y = v.Y + Math.Sin(heading) * speed * dt;
                 if (Vehicle.Blocked(World, x, y, heading, m) || HitsSomeoneOnFoot(v, x, y, heading) || !EntersZone(v, x, y) || TreeStops(v, x, y, heading))
                 {
-                    v.Speed = 0.0;
+                    // Un blindado pasa por encima de tapias y trastos; un camión lanzado, también, pero lo nota.
+                    bool rams = (m.Tracked && Math.Abs(speed) > 1.2 || m.Heavy && Math.Abs(speed) > 5.0) && Ram(v, speed);
+                    v.Speed = rams ? speed * (m.Tracked ? 0.7 : 0.35) : 0.0;
+                    if (rams && !m.Tracked) Hurt(v, 14.0, v.Driver);
                     if (m.Tracked) v.Turret = Wrap(v.Turret - Wrap(heading - from));
                 }
                 else

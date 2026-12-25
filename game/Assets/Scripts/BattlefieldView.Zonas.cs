@@ -237,6 +237,7 @@ namespace Frente.Game
             }
             if (enTaller != null && enTaller.Estado == 3) enTaller = null;
             RehazCaidas();
+            RehazSueltos();
             mirarZonas -= Time.unscaledDeltaTime;
             if (mirarZonas > 0f) return;
             mirarZonas = 0.05f;

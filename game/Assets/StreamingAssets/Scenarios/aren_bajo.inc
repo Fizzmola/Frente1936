@@ -482,7 +482,6 @@ mueble escombros 395.68 530.64 3.1 1.03 -13.08
 mueble escombros 382.54 454.39 1.91 1.22 70.54
 mueble escombros 309.66 249.42 2.13 1.18 119.25
 mueble escombros 599.23 371.14 2.14 1.22 -75.7
-mueble escombros 778.48 472.53 2.63 1.33 -47.87
 mueble escombros 388.1 313.63 1.83 1.32 -132.29
 mueble escombros 316.41 355.75 2.27 1.25 46.87
 mueble escombros 169.37 228.88 2.22 1.26 -157.5
@@ -492,13 +491,11 @@ mueble escombros 479.07 469.53 1.81 1.16 -165.5
 mueble escombros 397.63 228.13 2.68 1.1 -88.24
 mueble escombros 430.31 510.51 2.87 1.02 -166.76
 mueble escombros 203.8 246.05 1.83 1.36 11.31
-mueble escombros 798.8 509.45 2.81 1.34 124.92
 mueble escombros 242.42 247.11 1.92 1.03 -175.24
 mueble escombros 270.88 235.85 3.03 1.12 -50.28
 mueble escombros 164.36 151.83 2.84 1.19 21.39
 mueble escombros 314.25 310.82 2.16 1.04 -148.2
 mueble escombros 164.01 244.66 2.37 1.28 51.56
-mueble escombros 833.4 497.52 2.37 1.14 124.55
 arbol 566.6 552.08 1.96
 arbol 571.59 553.41 0.52
 arbol 573.4 554.1 0.53

@@ -107,7 +107,7 @@ Shader "Frente1936/Terreno"
             half isla = tex2D(_Ruido, (p + p.yx * float2(0.31, -0.31)) / 97.0).r - 0.5;
             // Pasto verde en las vaguadas y agostado en lo alto, a manchas y donde asoma la tierra.
             half seco = saturate(grande * 1.5 + medio * 0.6 - 0.62 + i.color.g * 0.35 + isla * 0.9);
-            pasto *= lerp(half3(0.62, 0.72, 0.5), half3(1.02, 0.84, 0.55), seco);
+            pasto *= lerp(half3(0.6, 0.78, 0.44), half3(1.06, 0.88, 0.55), seco);
             // El límite entre suelos lo decide también el grano de cada textura, no solo el vértice.
             half3 peso = max(i.color.rgb + half3(isla * 2.6 + (chico - 0.5) * 0.9, (medio - 0.5) * 0.8 - (chico - 0.5) * 0.5, (chico - 0.5) * 0.4), half3(0.0, 0.0, 0.0));
             peso *= half3(0.6 + dot(pasto, half3(2.0, 2.0, 2.0)), 0.6 + dot(tierra, half3(1.0, 1.0, 1.0)), 0.6 + dot(roca, half3(1.2, 1.2, 1.2)));
@@ -129,14 +129,14 @@ Shader "Frente1936/Terreno"
                 if (lejana > 0.0) n.xy += (tex2Dgrad(_RocaN, vuelta2, vx, vy).rg * 2.0 - 1.0) * peso.z * 1.3 * lejana * (1.0 - talud);
             }
             // Al pie del soldado, chinas y terrones.
-            half palmo = saturate(1.0 - lejos / 16.0) * _Detalle * (1.0 - talud);
+            half palmo = saturate(1.0 - lejos / 26.0) * _Detalle * (1.0 - talud);
             float2 menudo = p / 0.73, mx = ddx(menudo), my = ddy(menudo);
             if (palmo > 0.01)
             {
                 half3 fina = tex2Dgrad(_Tierra, menudo, mx, my).rgb;
                 half3 comun = tex2Dlod(_Tierra, float4(0.5, 0.5, 0.0, 9.0)).rgb;
-                color *= lerp(half3(1.0, 1.0, 1.0), fina / max(comun, half3(0.05, 0.05, 0.05)), 0.7 * palmo);
-                n.xy += (tex2Dgrad(_TierraN, menudo, mx, my).rg * 2.0 - 1.0) * 0.9 * palmo;
+                color *= lerp(half3(1.0, 1.0, 1.0), fina / max(comun, half3(0.05, 0.05, 0.05)), 0.85 * palmo);
+                n.xy += (tex2Dgrad(_TierraN, menudo, mx, my).rg * 2.0 - 1.0) * 1.15 * palmo;
             }
             n = normalize(n);
             // Hueco entre terrones más oscuro, y rodales de tierra apisonada y húmeda que devuelven algo de cielo.
@@ -152,7 +152,7 @@ Shader "Frente1936/Terreno"
             }
             color *= (0.5 + i.color.a * 0.85) * (0.8 + medio * 0.28 + chico * 0.14) * (0.8 + 0.4 * tex2D(_Ruido, p.yx / 310.0).g);
             half gris = dot(color, half3(0.3, 0.59, 0.11));
-            half3 sobrio = lerp(color, half3(gris, gris, gris) * half3(1.04, 1.0, 0.9), 0.08) * lerp(half3(1.04, 1.0, 0.94), half3(0.88, 0.9, 0.9), grande);
+            half3 sobrio = lerp(color, half3(gris, gris, gris) * half3(1.04, 1.0, 0.9), 0.03) * lerp(half3(1.04, 1.0, 0.94), half3(0.88, 0.9, 0.9), grande);
             color = lerp(color, sobrio, _Aren);
             o.Albedo = color;
             o.Normal = n;

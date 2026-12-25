@@ -15,7 +15,7 @@ from pathlib import Path
 
 def leer(ruta):
     """Órdenes ya corridas al sur y al este: como Scenario.cs, 'desplaza sur [este]' solo mueve lo que tiene coordenadas."""
-    primera = {"tapia": 3, "cerca": 3, "parcela": 3, "ruina": 4, "solar": 4, "pasadizo": 4, "casa": 5, "soportal": 5, "cortado": 2}
+    primera = {"tapia": 3, "cerca": 3, "parcela": 3, "ruina": 4, "solar": 4, "pasadizo": 4, "casa": 5, "soportal": 5, "cortado": 2, "camino": 4, "explanada": 5}
     unica = {"arbol": 2, "landmark": 2, "mueble": 3, "sector": 3}
     sur = este = 0.0
 
@@ -158,6 +158,11 @@ def main():
     g(f'fill="none" stroke="#6b5a45" stroke-width="{max(.5, 1 / k):.2f}"', [f'<polyline points="{puntos(w, 2)}"/>' for w in de("tapia") + de("cerca")])
     g('fill="none" stroke="#5a4a5f" stroke-width="1.5"', [f'<polyline points="{puntos(w, 3)}"/>' for w in de("ruina")])
     g('fill="none" stroke="#a3321f" stroke-width="1.1" stroke-dasharray="4 2.4"', [f'<polyline points="{puntos(w, 1)}"/>' for w in de("cortado")])
+    # Caminos de vehículos: tierra con su orilla. Los puentes y taludes los calcula el juego al leer el escenario.
+    for w in de("camino"):
+        a = 2 * float(w[1])
+        for color, ancho in (("#8a6a42", a + 1.4 / k), ("#e8cf9c", a)):
+            s.append(f'<polyline points="{puntos(w, 3)}" fill="none" stroke="{color}" stroke-width="{max(ancho, (2.6 if color[1] == "8" else 1.6) / k):.2f}" stroke-linejoin="round" stroke-linecap="round"/>')
     macizas, entrables, iglesia = [], [], []
     for w in de("solar"):
         (iglesia if w[1] in ("silleria", "campanario") else macizas).append(f'<polygon points="{puntos(w, 3)}"/>')

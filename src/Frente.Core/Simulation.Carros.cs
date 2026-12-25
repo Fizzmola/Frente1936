@@ -151,6 +151,13 @@ namespace Frente.Core
             return stops;
         }
 
+        /// <summary>Embiste lo que tiene delante. Devuelve si algo ha cedido.</summary>
+        private bool Ram(Vehicle v, double speed)
+        {
+            double ahead = v.Model.Length / 2.0 * Math.Sign(speed);
+            return SmashLoose(v.X + v.ForwardX * ahead, v.Y + v.ForwardY * ahead, v.Model.Width / 2.0 + 0.5, 700.0, v.Driver);
+        }
+
         /// <summary>El tanque no se para por un enemigo a pie: lo arrolla.</summary>
         private void Crush(Vehicle v)
         {
@@ -476,8 +483,9 @@ namespace Frente.Core
         {
             foreach (Vehicle v in World.Vehicles)
             {
-                if (!v.Model.Tracked || v.Wrecked) continue;
+                if (!v.Model.Armed || v.Wrecked) continue;
                 if (v.Trip == TripBoarding) BoardTank(v);
+                else if (v.Trip == TripDriving && v.Model.Flies) FlyPlane(v);
                 else if (v.Trip == TripDriving) FightTank(v);
                 else if (v.Trip == NoTrip && (Tick < 3 * TicksPerSecond || (Tick + v.Id) % (2 * TicksPerSecond) == 0) && v.FreeSeats() == v.Seats.Length) CrewTank(v);
             }
@@ -493,7 +501,7 @@ namespace Frente.Core
         private void CrewTank(Vehicle v)
         {
             if (v.Health < v.Model.MaxHealth * 0.5 || HumanOn(v.Side) && Tick - v.UsedTick < CrewPatience) return;
-            for (int seat = 0; seat < 2; seat++)
+            for (int seat = 0; seat < v.Seats.Length; seat++)
             {
                 Soldier best = null;
                 double nearest = CrewReach;
@@ -517,7 +525,7 @@ namespace Frente.Core
         }
 
         /// <summary>
-        /// Los refuerzos entran por el frente y nadie vuelve a pasar por la explanada: el bot que reaparece con el tanque
+        /// Los refuerzos entran por el frente y nadie vuelve a pasar por la explanada: el bot que reaparece con un tanque o un avión
         /// de su bando libre sale ya dentro, como puede hacer el jugador. Hasta dos por oleada.
         /// </summary>
         public bool DeployInTank(Soldier s)
@@ -525,8 +533,8 @@ namespace Frente.Core
             if (s.ControllerId != Soldier.AiController || s.Role == Role.Leader || s.Kind == Arsenal.Engineer || s.Kind == Arsenal.Medic || s.Kind == Arsenal.Heavy) return false;
             foreach (Vehicle v in World.Vehicles)
             {
-                if (!v.Model.Tracked || v.Side != s.Side || v.Wrecked || !AtDepot(v)) continue;
-                bool mate = v.Trip == TripDriving && v.TripTick == Tick && v.Booked[1] < 0 && v.FreeSeats() > 0;
+                if (!v.Model.Armed || v.Side != s.Side || v.Wrecked || !AtDepot(v)) continue;
+                bool mate = v.Model.Tracked && v.Trip == TripDriving && v.TripTick == Tick && v.Booked[1] < 0 && v.FreeSeats() > 0;
                 if (!mate && (v.Trip != NoTrip || v.Health < v.Model.MaxHealth * 0.9 || HumanOn(v.Side) && Tick - v.UsedTick < CrewPatience || VehicleFor(s.Side, v.Id).Length > 0)) continue;
                 Mount(s, v);
                 s.LookX = v.ForwardX;
@@ -552,14 +560,14 @@ namespace Frente.Core
                 return;
             }
             bool ready = Approach(v, driver, 0, true);
-            if (v.Booked[1] >= 0)
+            if (v.Booked.Length > 1 && v.Booked[1] >= 0)
             {
                 Soldier mate = Soldiers[v.Booked[1]];
                 if (!StillGoing(mate, v)) v.Booked[1] = -1;
                 else if (!Approach(v, mate, 1, ready)) ready &= Distance(mate.X, mate.Y, v.X, v.Y) > 60.0;
             }
             if (!ready) return;
-            if (v.Booked[1] >= 0 && Soldiers[v.Booked[1]].Riding != v.Id) v.Booked[1] = -1;
+            if (v.Booked.Length > 1 && v.Booked[1] >= 0 && Soldiers[v.Booked[1]].Riding != v.Id) v.Booked[1] = -1;
             v.Trip = TripDriving;
             v.TripTick = Tick;
             Metrics.RidesStarted++;

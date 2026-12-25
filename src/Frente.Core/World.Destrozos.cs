@@ -6,7 +6,7 @@ namespace Frente.Core
     /// <summary>Hoyo que deja una explosión fuerte. Agachado dentro se está algo más a cubierto.</summary>
     public sealed class Crater
     {
-        public const int Most = 80;
+        public const int Most = 160;
         public double X, Y, Radius;
 
         public void Sync(StateCodec c)
@@ -37,12 +37,15 @@ namespace Frente.Core
         /// <summary>Daño acumulado de cada casa y si ya se vino abajo. En el orden de Plantas.</summary>
         public double[] PlantaDamage = new double[0];
         public bool[] PlantaRuined = new bool[0];
+        /// <summary>Tocada: sigue en pie, pero con el tejado abierto. Se deduce del daño.</summary>
+        public bool[] PlantaHurt = new bool[0];
 
         public void SetPlantaBodies(Obstacle[][] bodies)
         {
             plantaBodies = bodies;
             PlantaDamage = new double[bodies.Length];
             PlantaRuined = new bool[bodies.Length];
+            PlantaHurt = new bool[bodies.Length];
         }
 
         /// <summary>Lo que aguanta: más cuanto mayor es; la iglesia y las torres, mucho.</summary>
@@ -68,6 +71,103 @@ namespace Frente.Core
             PlantaRuined[i] = false;
             foreach (Obstacle o in plantaBodies[i]) SetLowered(o, false);
             Edificios[houses.Length + i].Ruined = false;
+        }
+
+        // ---- tapias y trastos ----
+
+        private Obstacle[][] tapiaBodies = new Obstacle[0][], muebleBodies = new Obstacle[0][];
+        /// <summary>Daño de cada trozo de tapia, en el orden de Tapias, y de cada mueble.</summary>
+        public double[][] TapiaDamage = new double[0][];
+        public double[] MuebleDamage = new double[0];
+
+        public void SetLooseBodies(Obstacle[][] fences, Obstacle[][] things)
+        {
+            tapiaBodies = fences;
+            muebleBodies = things;
+            TapiaDamage = new double[fences.Length][];
+            for (int i = 0; i < fences.Length; i++) TapiaDamage[i] = new double[fences[i].Length];
+            MuebleDamage = new double[things.Length];
+        }
+
+        /// <summary>0 entera, 1 rota a media altura (protege agachado), 2 por los suelos.</summary>
+        public int TapiaState(int i, int piece)
+        {
+            double damage = TapiaDamage[i][piece], health = Tapias[i].Health;
+            return damage < health ? 0 : Tapias[i].Height >= Tapia.TallFrom && damage < health * 2.2 ? 1 : 2;
+        }
+
+        public bool MuebleBroken(int i) { return MuebleDamage[i] >= Muebles[i].Health; }
+
+        private void SettleTapia(int i, int piece)
+        {
+            int state = TapiaState(i, piece);
+            SetLowered(tapiaBodies[i][piece], state == 1);
+            SetOpen(tapiaBodies[i][piece], state == 2);
+        }
+
+        private void SettleMueble(int i)
+        {
+            foreach (Obstacle o in muebleBodies[i]) SetOpen(o, MuebleBroken(i));
+        }
+
+        /// <summary>
+        /// Rompe tapias y trastos a esa distancia. 'power' es el daño en el centro. Devuelve en 'broken' lo que ha cambiado: el índice de
+        /// la tapia o, en negativo, -1 menos el del mueble.
+        /// </summary>
+        public void HurtLoose(double x, double y, double reach, double power, List<int> broken)
+        {
+            broken.Clear();
+            for (int i = 0; i < tapiaBodies.Length; i++)
+            {
+                if (Tapias[i].Kind == "cortado") continue;
+                for (int k = 0; k < tapiaBodies[i].Length; k++)
+                {
+                    Obstacle o = tapiaBodies[i][k];
+                    if (o.Open || x < o.X0 - reach || x > o.X1 + reach || y < o.Y0 - reach || y > o.Y1 + reach) continue;
+                    double d = o.Distance(x, y);
+                    if (d >= reach) continue;
+                    int before = TapiaState(i, k);
+                    TapiaDamage[i][k] += power * (d < 1.0 ? 1.0 : 1.0 - (d - 1.0) / Math.Max(0.1, reach - 1.0));
+                    if (TapiaState(i, k) == before) continue;
+                    SettleTapia(i, k);
+                    broken.Add(i);
+                }
+            }
+            for (int i = 0; i < Muebles.Length && i < MuebleDamage.Length; i++)
+            {
+                Mueble m = Muebles[i];
+                double r = reach + Math.Max(m.Width, m.Depth) / 2.0, dx = m.X - x, dy = m.Y - y, d = Math.Sqrt(dx * dx + dy * dy);
+                if (d >= r || !m.Breaks || MuebleBroken(i)) continue;
+                MuebleDamage[i] += power * Math.Min(1.0, 1.3 * (1.0 - d / r));
+                if (!MuebleBroken(i)) continue;
+                SettleMueble(i);
+                broken.Add(-1 - i);
+            }
+        }
+
+        private void SyncLoose(StateCodec c)
+        {
+            if (c.Writing())
+            {
+                List<double[]> hurt = new List<double[]>();
+                for (int i = 0; i < TapiaDamage.Length; i++)
+                    for (int k = 0; k < TapiaDamage[i].Length; k++) if (TapiaDamage[i][k] > 0.0) hurt.Add(new double[] { i, k, TapiaDamage[i][k] });
+                for (int i = 0; i < MuebleDamage.Length; i++) if (MuebleDamage[i] > 0.0) hurt.Add(new double[] { i, -1, MuebleDamage[i] });
+                c.Whole(hurt.Count);
+                foreach (double[] h in hurt) { c.Whole((int)h[0]); c.Whole((int)h[1]); c.Real(h[2]); }
+                return;
+            }
+            for (int i = 0; i < TapiaDamage.Length; i++)
+                for (int k = 0; k < TapiaDamage[i].Length; k++) if (TapiaDamage[i][k] > 0.0) { TapiaDamage[i][k] = 0.0; SettleTapia(i, k); }
+            for (int i = 0; i < MuebleDamage.Length; i++) if (MuebleDamage[i] > 0.0) { MuebleDamage[i] = 0.0; SettleMueble(i); }
+            int count = c.Whole(0);
+            for (int n = 0; n < count; n++)
+            {
+                int i = c.Whole(0), k = c.Whole(0);
+                double damage = c.Real(0.0);
+                if (k < 0 && i >= 0 && i < MuebleDamage.Length) { MuebleDamage[i] = damage; SettleMueble(i); }
+                else if (k >= 0 && i >= 0 && i < TapiaDamage.Length && k < TapiaDamage[i].Length) { TapiaDamage[i][k] = damage; SettleTapia(i, k); }
+            }
         }
 
         // ---- árboles ----
@@ -151,6 +251,7 @@ namespace Frente.Core
                 bool ruined = c.Flag(mine && PlantaRuined[i]);
                 if (c.Writing() || !mine) continue;
                 PlantaDamage[i] = damage;
+                PlantaHurt[i] = damage >= PlantaHealth(i) * 0.4;
                 if (ruined) RuinPlanta(i);
                 else RaisePlanta(i);
             }
@@ -177,6 +278,7 @@ namespace Frente.Core
                 for (int i = 0; i < holes && i < Crater.Most; i++) Craters.Add(new Crater());
             }
             foreach (Crater k in Craters) k.Sync(c);
+            if (c.FormatVersion >= 26) SyncLoose(c);
         }
     }
 }

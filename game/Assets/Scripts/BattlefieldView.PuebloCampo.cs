@@ -489,10 +489,11 @@ namespace Frente.Game
             Vector3 heart = Vector3.zero;
             foreach (Vector3 c in clump) heart += c / count;
             Lienzo leaf = new Lienzo(), bark = new Lienzo();
-            float size = (kind == 1 ? 0.6f : 0.58f) * new[] { 1f, 1.5f, 2.15f }[level];
+            // Ramas menudas y muchas: con tarjetas grandes la copa se veía hecha de recortes.
+            float size = (kind == 1 ? 0.6f : 0.58f) * new[] { 0.76f, 1.22f, 2.15f }[level];
             for (int k = 0; k < count; k++)
             {
-                int cards = level == 0 ? 13 : level == 1 ? 5 : k % 3 == 0 ? 1 : 2;
+                int cards = level == 0 ? 22 : level == 1 ? 8 : k % 3 == 0 ? 1 : 2;
                 float spin = Next(dice, 0f, 6.28f);
                 for (int e = 0; e < cards; e++)
                 {
@@ -961,10 +962,10 @@ namespace Frente.Game
             }
             Cuadro result = new Cuadro();
             bool any = false;
-            for (int n = 0; n < 420; n++)
+            for (int n = 0; n < 560; n++)
             {
                 float x = (cellX + (float)dice.NextDouble()) * PraderaCelda, z = (cellZ + (float)dice.NextDouble()) * PraderaCelda, y = h - z;
-                float size = Next(dice, 0.38f, 0.85f), turn = Next(dice, 0f, 360f), luck = (float)dice.NextDouble();
+                float size = Next(dice, 0.34f, 0.78f), turn = Next(dice, 0f, 360f), luck = (float)dice.NextDouble();
                 if (x < 1f || y < 1f || x > w - 1f || y > h - 1f) continue;
                 float mojado, grava = AlCauce(x, y, out mojado);
                 if (mojado < 0.2f || grava < 0.6f && luck > 0.05f) continue;

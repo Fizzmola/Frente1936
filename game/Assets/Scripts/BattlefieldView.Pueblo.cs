@@ -441,12 +441,12 @@ namespace Frente.Game
             DibujaArroyos(world);
             world.Covered(1.0, 1.0);
             PreparaZonas(world, aren);
-            foreach (Tapia t in world.Tapias) PuebloTapia(world, t);
             if (aren) ArcoCastillo(world);
             RayasCarretera(world);
             if (aren) foreach (Sector s in world.Sectors) Pedestal(world, s);
             foreach (Mueble m in world.Muebles)
             {
+                if (m.Breaks) continue;
                 // Lo de dentro de las casas no se distingue de lejos: va con lo menudo.
                 obra.Fino = world.Covered(m.X, m.Y) || m.Kind == "escombros" || m.Kind == "espantajo";
                 PuebloMueble(world, m);
@@ -459,6 +459,7 @@ namespace Frente.Game
                 arbolDe.Add(new Arbol { En = ultimaParcela, Cual = ultimaParcela.Tipo.Count - 1 });
             }
             Levanta(true);
+            PreparaSueltos(world);
             // Los alrededores, en trozos mayores: se ven de lejos y así son pocas piezas que dibujar.
             obra = new Obra((float)world.Height, 280f) { Tiles = aren ? ArenTiles : PuebloTiles };
             CampoLejos(world);
@@ -593,7 +594,7 @@ namespace Frente.Game
             return r;
         }
 
-        private void Levanta(bool shadows)
+        private void Levanta(bool shadows, List<Pieza> hechas = null)
         {
             Alisa();
             foreach (KeyValuePair<long, Trozo> pair in obra.Trozos)
@@ -611,7 +612,8 @@ namespace Frente.Game
                 MeshRenderer drawn = holder.AddComponent<MeshRenderer>();
                 drawn.sharedMaterial = PuebloMaterial(index);
                 if (!shadows || index == 15 || index == 13 || index == Mancha || fine && index == 7 || EsSuelo(index)) drawn.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                Apunta(drawn);
+                Pieza p = Apunta(drawn);
+                if (hechas != null) hechas.Add(p);
             }
         }
 
@@ -753,7 +755,7 @@ namespace Frente.Game
                         int c = (int)py * w + (int)px;
                         float far = Mathf.Lerp(Mathf.Lerp(centro[c], centro[c + 1], px - (int)px), Mathf.Lerp(centro[c + w], centro[c + w + 1], px - (int)px), py - (int)py);
                         Color dorado = new Color(color.r * 1.38f, color.g * 1.03f, color.b * 0.8f, color.a), claro = new Color(color.r * 1.62f, color.g * 1.46f, color.b * 1.24f, color.a);
-                        bool mayor = v.x > 195f && v.x < 219f && h - v.z > 192f && h - v.z < 214f;
+                        bool mayor = v.x > 195f + arenOeste && v.x < 219f + arenOeste && h - v.z > 192f + arenNorte && h - v.z < 214f + arenNorte;
                         color = Color.Lerp(dorado, color, mayor ? 0f : Mathf.SmoothStep(0f, 1f, (far - 1f) / 1.1f));
                         // Las plazas abiertas llevan un pavimento más claro.
                         if (!mayor) color = Color.Lerp(color, claro, Mathf.SmoothStep(0f, 1f, (far - 2.8f) / 2f));
@@ -794,6 +796,53 @@ namespace Frente.Game
                         }
                     }
             }
+            if (centro != null && arenTono > 0f) FranjaDeLosa(world, levels, centro, tramos, w, h);
+        }
+
+        /// <summary>Las calles de hoy llevan por el centro una franja de losa gris entre dos orillas de piedra menuda. Va un centímetro sobre el empedrado.</summary>
+        private void FranjaDeLosa(World world, float[] levels, float[] centro, List<int[]> tramos, int w, int h)
+        {
+            const float ancho = 1.2f;
+            float[] far = new float[(w + 1) * (h + 1)];
+            foreach (int[] t in tramos)
+                for (int y = t[0], x = t[1]; x <= t[2]; x++)
+                {
+                    // Media de las casillas de alrededor: sin ella la franja salía dentada.
+                    float sum = 0f;
+                    bool street = true;
+                    for (int k = 0; k < 16; k++)
+                    {
+                        int c = Mathf.Clamp(y - 2 + k / 4, 0, h - 1) * w + Mathf.Clamp(x - 2 + k % 4, 0, w - 1);
+                        sum += centro[c] / 16f;
+                        street &= world.Paving[c] < 2;
+                    }
+                    far[y * (w + 1) + x] = street ? Mathf.Clamp01(0.5f + (sum - ancho) * 0.9f) : 0f;
+                }
+            System.Func<Vector3, float> dentro = v =>
+            {
+                float px = Mathf.Clamp(v.x, 0f, w - 0.001f), py = Mathf.Clamp(h - v.z, 0f, h - 0.001f);
+                int cx = (int)px, cy = (int)py, c = cy * (w + 1) + cx;
+                return Mathf.Lerp(Mathf.Lerp(far[c], far[c + 1], px - cx), Mathf.Lerp(far[c + w + 1], far[c + w + 2], px - cx), py - cy);
+            };
+            foreach (int[] t in tramos)
+                for (int y = t[0], x = t[1]; y < h && x < Mathf.Min(w, t[2] + 1); x++)
+                {
+                    int i = y * (w + 1) + x;
+                    if (world.Paving[y * w + x] != 1 || Mathf.Max(Mathf.Max(far[i], far[i + 1]), Mathf.Max(far[i + w + 1], far[i + w + 2])) < 0.2f) continue;
+                    if (EnPlazaMayor(x + 0.5f, y + 0.5f) > -1.2f || Covered(world, x, y, w, h)) continue;
+                    Vector3[] v =
+                    {
+                        obra.P(x, y, levels[i] + 0.056f), obra.P(x + 1, y, levels[i + 1] + 0.056f),
+                        obra.P(x + 1, y + 1, levels[i + w + 2] + 0.056f), obra.P(x, y + 1, levels[i + w + 1] + 0.056f)
+                    };
+                    float worn = 0.9f + 0.24f * Mathf.PerlinNoise(x * 0.21f + 40f, y * 0.21f);
+                    for (int k = 1; k < 3; k++)
+                    {
+                        obra.Tri(Losa, v[0], v[k], v[k + 1], Vector3.up, Color.white);
+                        obra.Retinta((at, c) => new Color(1.12f * worn, 1.1f * worn, 1.06f * worn, LuzSuelo(at.x, h - at.z)));
+                        obra.Orilla(dentro);
+                    }
+                }
         }
 
         private System.Collections.BitArray lomoCamino;
@@ -1213,6 +1262,7 @@ namespace Frente.Game
             if (p.Hollow && !sencillo) Interior(world, p, ring, sill, Mathf.Min(eaves - 0.15f, p.Style == "silleria" ? float.MaxValue : sill + PuebloCeiling), wood, new System.Random((int)(p.X0 * 31.0) ^ (int)(p.Y0 * 977.0)));
             if (sencillo) Silueta(p, ring, top, passage ? under : p.Arcade ? high + PuebloArcade : low - 1.5f);
             Tejado(world, p, ring, top, across, middle, dice);
+            if (tocada) Averias(world, p, ring, top);
             if (p.Style != "corral" && p.Style != "silleria" && p.Style != "nave" && !passage && dice.NextDouble() < 0.6)
             {
                 Vector2 c = Vector2.zero;
@@ -1793,8 +1843,9 @@ namespace Frente.Game
         {
             Color iron = enPlaza ? new Color(0.13f, 0.125f, 0.12f) : new Color(0.09f, 0.09f, 0.1f);
             float half = width / 2f - 0.02f;
-            if (Propio(at.x, at.z + level) < 0.45f)
-                foreach (float e in new[] { -0.72f, 0.72f }) Tiesto(at + u * (half * e) + outward * 0.5f, u, outward, level + 0.03f, 0.24f);
+            // Tres de cada cuatro balcones con geranios, como en las fotos del pueblo.
+            if (Propio(at.x, at.z + level) < (enPlaza ? 0.75f : 0.45f))
+                foreach (float e in Propio(at.z, at.x) < 0.5f ? new[] { -0.72f, 0.72f } : new[] { -0.78f, 0.05f, 0.74f }) Tiesto(at + u * (half * e) + outward * 0.5f, u, outward, level + 0.03f, 0.24f);
             if (enPlaza)
             {
                 Canteado(Sillar, at + outward * 0.35f, u, outward, width, 0.7f, level - 0.12f, level + 0.03f, new Color(0.86f, 0.82f, 0.76f), 0.022f);
@@ -2027,7 +2078,7 @@ namespace Frente.Game
                             obra.Box(0, origin + u * (c + 0.07f) - outward * 0.12f, u, outward, 0.04f, 0.07f, ground + 1f, ground + 1.12f, new Color(0.12f, 0.11f, 0.1f));
                             obra.Fino = false;
                             obra.Box(3, origin + u * c + outward * 0.16f, u, outward, w * 2f + 0.5f, 0.42f, ground - 0.4f, ground + 0.09f, new Color(0.95f, 0.92f, 0.86f));
-                            if (Propio(p.X0 + c, p.Y1) < 0.3f) Parra(origin + u * c, u, outward, w + 0.35f, ground, t + 0.55f);
+                            if (Propio(p.X0 + c, p.Y1) < 0.42f) Parra(origin + u * c, u, outward, w + 0.35f, ground, t + 0.55f);
                             continue;
                         }
                         if (dice.NextDouble() < 0.5 || level + 2.1f > eaves - 0.2f) continue;
@@ -2180,7 +2231,14 @@ namespace Frente.Game
                 }
             }
             obra.Fino = false;
-            if (front && length > 4f && Propio(p.X0 * 2.3, p.Y0 * 1.9) < 0.2f)
+            // Macetas al pie de la fachada, a un lado de la puerta.
+            if (front && length > 5f && Propio(p.X1 * 1.3, p.Y0) < 0.45f)
+                for (int k = 0; k < 3; k++)
+                {
+                    float x = length * 0.5f + 1.75f + k * 0.42f, size = 0.26f + 0.12f * Propio(p.X0 + k * 2.1, p.Y1);
+                    if (x < length - 0.3f && libre(x)) Tiesto(origin + u * x + outward * 0.26f, u, outward, suelo(x), size);
+                }
+            if (front && length > 4f && Propio(p.X0 * 2.3, p.Y0 * 1.9) < 0.34f)
             {
                 float x = Propio(p.Y0, p.X1) < 0.5f ? 0.55f : length - 0.55f;
                 if (libre(x)) Trepadora(origin + u * x, u * (x < length / 2f ? 1f : -1f), outward, suelo(x), Mathf.Min(eaves - 0.6f, high + 5.2f), Mathf.Min(length - 1.1f, 4.6f));
@@ -2778,6 +2836,8 @@ namespace Frente.Game
         private void PuebloMueble(World world, Mueble m)
         {
             if (Aerodromo(world, m)) return;
+            float suelo = Cota(world, m.X, m.Y) + 0.04f, giro = (float)m.Turn * Mathf.Deg2Rad;
+            if (PuebloRecinto(world, m, obra.P(m.X, m.Y, 0f), new Vector3(Mathf.Cos(giro), 0f, -Mathf.Sin(giro)), new Vector3(-Mathf.Sin(giro), 0f, -Mathf.Cos(giro)), (float)m.Width, (float)m.Depth, suelo)) return;
             float g = Cota(world, m.X, m.Y) + 0.04f, w = (float)m.Width, d = (float)m.Depth, a = (float)m.Turn * Mathf.Deg2Rad;
             Vector3 u = new Vector3(Mathf.Cos(a), 0f, -Mathf.Sin(a)), v = new Vector3(-Mathf.Sin(a), 0f, -Mathf.Cos(a)), c = obra.P(m.X, m.Y, 0f);
             Color plain = Color.white, dark = new Color(0.7f, 0.62f, 0.55f);

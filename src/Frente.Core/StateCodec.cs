@@ -17,7 +17,7 @@ namespace Frente.Core
         /// 24: gesto de la granada, fin de la carrera, fracción de cadencia y última vez útil del arma pesada.
         /// 21: rendición y pausas de la IA entre coberturas y entre comprobaciones.
         /// </summary>
-        public const int Version = 25;
+        public const int Version = 26;
         /// <summary>La más antigua que se sigue cargando.</summary>
         public const int OldestVersion = 3;
         public readonly int FormatVersion;

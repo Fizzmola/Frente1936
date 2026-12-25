@@ -244,7 +244,7 @@ namespace Frente.Core.Tests
                 Assert.False(plane.Wrecked);
             }
             Assert.True(dropped);
-            Assert.Equal(1, plane.Shells);
+            Assert.Equal(VehicleModel.Plane.MaxShells - 1, plane.Shells);
             Assert.True(tank.Health < 1000.0, "la bomba no llega: " + string.Join(" ", sim.Events.Where(e => e.Type == GameEvent.Explosion).Select(e => e.X)));
             Assert.NotEmpty(sim.World.Craters);
             // Salta: el avión se estrella y él llega vivo al suelo.

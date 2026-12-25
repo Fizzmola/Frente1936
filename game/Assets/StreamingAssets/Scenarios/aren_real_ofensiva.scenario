@@ -24,6 +24,8 @@ include aren_real_casco.inc
 include aren_real_nuevo.inc
 include aren_bajo.inc
 include aren_fuente.inc
+include aren_cementerio.inc
+include aren_polideportivo.inc
 sector Mayor 205 205 11
 sector Iglesia 309 281 13
 sector Colegio 346 409 14

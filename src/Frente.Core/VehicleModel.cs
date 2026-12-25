@@ -100,7 +100,7 @@ namespace Frente.Core
             Key = "avion", Name = "el avión", To = "al avión", From = "del avión", Length = 6.4, Width = 1.8, MaxSpeed = 46.0, MaxReverse = 1.5, Acceleration = 6.0,
             Braking = 9.0, Drag = 2.0, Wheelbase = 4.5, MaxSteer = 0.5, SteerRate = 2.5, HitRadius = 0.95, HitAlong = new[] { -2.0, 0.0, 2.0 },
             SeatAlong = new[] { -0.6 }, SeatAcross = new[] { 0.0 },
-            MaxHealth = 260.0, Flies = true, Enclosed = true, MaxShells = 2, MaxBelt = 400, RestoreSeconds = 90, Height = 2.6
+            MaxHealth = 420.0, Flies = true, Enclosed = true, MaxShells = 6, MaxBelt = 600, RestoreSeconds = 90, Height = 2.6
         };
 
         /// <summary>Los de transporte, que son los que la IA coge para viajar.</summary>
