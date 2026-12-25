@@ -59,6 +59,8 @@ namespace Frente.Game
         public Transform[] ClipRounds;
         /// <summary>Cartucho suelto que lleva la mano izquierda.</summary>
         public Transform Loose;
+        /// <summary>Ya tiene su munición a la vista: se le pone una sola vez.</summary>
+        public bool Stocked;
         /// <summary>Mira telescópica sobre la recámara: los cartuchos entran de uno en uno por el costado.</summary>
         public bool SideLoad;
         /// <summary>Cañones basculantes, colgados de su charnela; null si el arma no se abre.</summary>
@@ -817,6 +819,9 @@ namespace Frente.Game
         /// </summary>
         public static void Municiona(GunModel g, BattlefieldView view, bool shotgun, bool shells)
         {
+            // Una sola vez por arma: repetido en cada fotograma apilaba cartuchos sobre el cargador en una torre sin fin.
+            if (g.Stocked) return;
+            g.Stocked = true;
             bool pistol = g.Model == Pistol, smg = g.Model == Naranjero || g.Model == Mp28;
             float scale = pistol || smg ? 0.42f : g.RoundScale;
             if (g.Feed == Vector3.zero) g.Feed = new Vector3(0f, g.Ejection.y, g.Ejection.z);

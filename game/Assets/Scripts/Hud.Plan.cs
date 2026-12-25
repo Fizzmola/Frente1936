@@ -40,7 +40,21 @@ namespace Frente.Game
             /// <summary>Lado del recuadro si el plano se ve recortado (minimapa); 0 si se ve entero.</summary>
             public float Window;
 
-            public bool Outside(float x, float y, float margin) { return Window > 0f && (x < -margin || y < -margin || x > Window + margin || y > Window + margin); }
+            /// <summary>Tamaño del recuadro en los mapas grandes con zoom; cero si se ve entero.</summary>
+            public Vector2 View;
+
+            public bool Outside(float x, float y, float margin)
+            {
+                float w = View.x > 0f ? View.x : Window, h = View.x > 0f ? View.y : Window;
+                return w > 0f && (x < -margin || y < -margin || x > w + margin || y > h + margin);
+            }
+
+            /// <summary>Una pieza que cae fuera del recuadro no se dibuja.</summary>
+            public bool Hides(Rect r)
+            {
+                float w = View.x > 0f ? View.x : Window, h = View.x > 0f ? View.y : Window;
+                return w > 0f && (r.xMax < 0f || r.yMax < 0f || r.x > w || r.y > h);
+            }
 
             public float X(double x) { return Area.x + (float)x * K; }
             public float Y(double y) { return Area.y + (float)y * K; }
@@ -93,7 +107,8 @@ namespace Frente.Game
                 if (o.Points != null) continue;
                 if (o.Open && !o.PedestrianOnly) continue;
                 Color tone = o.Water ? PlanWater : o.PedestrianOnly ? PlanBridge : o.Tall ? PlanTall : PlanLow;
-                Look.Fill(new Rect(v.X(o.X0), v.Y(o.Y0), Mathf.Max(minimum, (float)(o.X1 - o.X0) * v.K), Mathf.Max(minimum, (float)(o.Y1 - o.Y0) * v.K)), tone);
+                Rect body = new Rect(v.X(o.X0), v.Y(o.Y0), Mathf.Max(minimum, (float)(o.X1 - o.X0) * v.K), Mathf.Max(minimum, (float)(o.Y1 - o.Y0) * v.K));
+                if (!v.Hides(body)) Look.Fill(body, tone);
             }
             if (v.Large && world.Houses.Length == 6 && session.Scenario.Name.StartsWith("Pueblo de pruebas", System.StringComparison.Ordinal))
             {
@@ -102,7 +117,8 @@ namespace Frente.Game
                 PlanLandmark(v, 104, 108, "Ayuntamiento");
                 PlanLandmark(v, 136, 140, "Puesto de Socorro");
             }
-            if (v.Large)
+            // Con el mapa muy alejado los rótulos se amontonan y tapan los sectores: salen al acercarlo.
+            if (v.Large && v.K > 0.6f)
                 foreach (var landmark in session.Scenario.Landmarks)
                 {
                     // El sector ya escribe su letra y su nombre: un rótulo en el mismo sitio los taparía.
@@ -121,6 +137,7 @@ namespace Frente.Game
             foreach (Breakable brk in world.Breakables)
             {
                 Rect r = new Rect(v.X(brk.Body.X0), v.Y(brk.Body.Y0), Mathf.Max(minimum, (float)(brk.Body.X1 - brk.Body.X0) * v.K), Mathf.Max(minimum, (float)(brk.Body.Y1 - brk.Body.Y0) * v.K));
+                if (v.Hides(r)) continue;
                 int st = brk.State;
                 if (st == Breakable.Destroyed) Look.Frame(new Rect(r.x - 1f, r.y - 1f, r.width + 2f, r.height + 2f), PlanOpen, 1f);
                 else Look.Fill(r, st == Breakable.Partial || !brk.Wall ? new Color(0.55f, 0.5f, 0.42f, 0.7f) : new Color(0.35f, 0.32f, 0.28f, 0.95f));
@@ -293,17 +310,25 @@ namespace Frente.Game
             Look.Text(new Rect(72f, 66f, 1100f, 22f), GameSession.MapName(session.Scenario) + (side < 0 ? " · observando la batalla" : " · " + SideName[side]), Look.Small, Look.Gold);
 
             const float panelWidth = 320f;
-            float k = Mathf.Min((width - panelWidth - 140f) / (float)world.Width, (height - 150f) / (float)world.Height);
-            Rect map = new Rect(50f, 104f, (float)world.Width * k, (float)world.Height * k);
-            Look.Fill(new Rect(map.x - 6f, map.y - 6f, map.width + 12f, map.height + 12f), Look.Ink);
+            Rect win = new Rect(50f, 104f, width - panelWidth - 140f, height - 152f);
+            Soldier seen = subject >= 0 && rig.Mode != ViewMode.Free ? sim.Soldiers[subject] : null;
+            Vector3 eye = rig.CameraPosition;
+            float k;
+            Rect map = Lens("táctico", win, side < 0 ? 0f : TacticalMetres, seen != null ? seen.X : eye.x, seen != null ? seen.Y : world.Height - eye.z, out k);
+            Look.Fill(new Rect(win.x - 6f, win.y - 6f, win.width + 12f, win.height + 12f), Look.Ink);
 
             // Sector bajo el ratón: solo los que se disputan ahora se pueden elegir.
-            Vector2 mouse = Event.current.mousePosition;
-            int hover = map.Contains(mouse) ? TacticalPicture.SectorAt(world, (mouse.x - map.x) / k, (mouse.y - map.y) / k) : -1;
-            Plan(new PlanView { Area = map, K = k, Large = true, Side = side, Subject = subject, Hover = hover });
+            Vector2 mouse = Event.current.mousePosition - win.position;
+            int hover = win.Contains(Event.current.mousePosition) && map.Contains(mouse) ? TacticalPicture.SectorAt(world, (mouse.x - map.x) / k, (mouse.y - map.y) / k) : -1;
+            GUI.BeginGroup(win);
+            Plan(new PlanView { Area = map, K = k, Large = true, Side = side, Subject = subject, Hover = hover, View = win.size });
+            EdgeSectors(map.x, map.y, k, win.width, win.height);
+            GUI.EndGroup();
+            LensHeading(win, map, k, seen);
+            LensButtons(win, seen != null);
 
             // Panel lateral: tu escuadra, su orden, cómo dar otra y la leyenda.
-            Rect panel = new Rect(map.xMax + 30f, map.y, Mathf.Min(panelWidth, width - map.xMax - 60f), map.height);
+            Rect panel = new Rect(win.xMax + 30f, win.y, panelWidth, win.height);
             Look.Panel(panel);
             float x = panel.x + 16f;
             float w = panel.width - 32f;
@@ -346,7 +371,7 @@ namespace Frente.Game
 
             // Clic en un sector: la misma orden que la tecla de orden mirando el sector.
             Event e = Event.current;
-            if (e.type == EventType.MouseDown && e.button == 0 && map.Contains(e.mousePosition))
+            if (e.type == EventType.MouseDown && e.button == 0 && win.Contains(e.mousePosition))
             {
                 if (hover >= 0 && leader)
                 {

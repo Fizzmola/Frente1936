@@ -91,14 +91,18 @@ namespace Frente.Game
             Look.Text(new Rect(72f, 66f, 1100f, 22f), "Mortero · alcance de " + (int)Simulation.MortarMinRange + " a " + (int)Simulation.MortarMaxRange + " m · pulsa en el mapa para disparar ahí", Look.Small, Look.Gold);
 
             const float panelWidth = 320f;
-            float k = Mathf.Min((width - panelWidth - 140f) / (float)world.Width, (height - 150f) / (float)world.Height);
-            Rect map = new Rect(50f, 104f, (float)world.Width * k, (float)world.Height * k);
-            Look.Fill(new Rect(map.x - 6f, map.y - 6f, map.width + 12f, map.height + 12f), Look.Ink);
-            Plan(new PlanView { Area = map, K = k, Large = true, Side = me.Side, Subject = me.Id, Hover = -1 });
+            Rect win = new Rect(50f, 104f, width - panelWidth - 140f, height - 152f), view = new Rect(0f, 0f, win.width, win.height);
+            float k;
+            // Se abre con todo el alcance del mortero a la vista.
+            Rect map = Lens("tiro", win, (float)Simulation.MortarMaxRange * 2f + 30f, me.X, me.Y, out k);
+            Look.Fill(new Rect(win.x - 6f, win.y - 6f, win.width + 12f, win.height + 12f), Look.Ink);
+            GUI.BeginGroup(win);
+            Plan(new PlanView { Area = map, K = k, Large = true, Side = me.Side, Subject = me.Id, Hover = -1, View = win.size });
+            EdgeSectors(map.x, map.y, k, win.width, win.height);
 
             float mx = map.x + (float)me.X * k, my = map.y + (float)me.Y * k;
-            Ring(map, mx, my, (float)Simulation.MortarMinRange * k, RangeLine, 2f, 6f);
-            Ring(map, mx, my, (float)Simulation.MortarMaxRange * k, RangeLine, 2f, 6f);
+            Ring(view, mx, my, (float)Simulation.MortarMinRange * k, RangeLine, 2f, 6f);
+            Ring(view, mx, my, (float)Simulation.MortarMaxRange * k, RangeLine, 2f, 6f);
 
             // Proyectiles en el aire: dónde caen y cuánto les falta.
             foreach (Grenade g in sim.Grenades)
@@ -106,13 +110,13 @@ namespace Frente.Game
                 if (!g.Shell || g.Side != me.Side) continue;
                 float gx = map.x + (float)g.X * k, gy = map.y + (float)g.Y * k;
                 float left = Mathf.Max(0f, (g.LandTick - tick) / second);
-                Ring(map, gx, gy, (float)g.FullRadius * k + left * 5f, Look.Bad, 2f, 5f);
+                Ring(view, gx, gy, (float)g.FullRadius * k + left * 5f, Look.Bad, 2f, 5f);
                 Dot(gx, gy, 6f, Look.Bad);
                 Look.Text(new Rect(gx - 30f, gy + 6f, 60f, 16f), left.ToString("0.0") + " s", CenterTiny(), Look.Paper);
             }
 
             Vector2 mouse = Event.current.mousePosition;
-            bool over = map.Contains(mouse);
+            bool over = view.Contains(mouse) && map.Contains(mouse);
             double tx = (mouse.x - map.x) / k, ty = (mouse.y - map.y) / k;
             string problem = over ? sim.MortarProblem(me, tx, ty) : "";
             double distance = System.Math.Sqrt((tx - me.X) * (tx - me.X) + (ty - me.Y) * (ty - me.Y));
@@ -132,8 +136,8 @@ namespace Frente.Game
                 }
                 DottedLine(mx, my, mouse.x, mouse.y, 8f, 3f, friends > 0 ? Look.Bad : Look.Gold);
                 Look.Disc(mouse.x, mouse.y, blast * k, BlastArea);
-                Ring(map, mouse.x, mouse.y, (blast + spread) * k, new Color(1f, 0.55f, 0.3f, 0.7f), 2f, 6f);
-                Ring(map, mouse.x, mouse.y, spread * k, Look.Paper, 2f, 4f);
+                Ring(view, mouse.x, mouse.y, (blast + spread) * k, new Color(1f, 0.55f, 0.3f, 0.7f), 2f, 6f);
+                Ring(view, mouse.x, mouse.y, spread * k, Look.Paper, 2f, 4f);
             }
             if (over)
             {
@@ -152,8 +156,12 @@ namespace Frente.Game
                 Look.Frame(new Rect(qx - 8f, qy - 8f, 16f, 16f), Look.Gold, 2f);
             }
 
+            GUI.EndGroup();
+            LensHeading(win, map, k, me);
+            LensButtons(win, true);
+
             // Panel: el arma, el blanco que se señala y qué significa cada círculo.
-            Rect panel = new Rect(map.xMax + 30f, map.y, Mathf.Min(panelWidth, width - map.xMax - 60f), map.height);
+            Rect panel = new Rect(win.xMax + 30f, win.y, panelWidth, win.height);
             Look.Panel(panel);
             float x = panel.x + 16f, w = panel.width - 32f, y = panel.y + 12f;
             bool dry = me.Rounds == 0 && me.Reserve == 0;
@@ -203,17 +211,13 @@ namespace Frente.Game
             if (Look.Button(new Rect(282f, height - 40f, 260f, 32f), "Desmontar (" + Keys.Name(Act.Mount) + ")", false, false, Look.Tiny)) input.ToggleMount();
 
             Event e = Event.current;
-            if (e.type != EventType.MouseDown || !input.FireMapListening || !map.Contains(e.mousePosition)) return;
-            if (e.button == 0)
+            if (e.type != EventType.MouseDown || e.button != 0 || !input.FireMapListening || !over) return;
+            if (problem == "" && !dry)
             {
-                if (problem == "" && !dry)
-                {
-                    input.FireMortarAt(tx, ty);
-                    Look.PlayClick();
-                }
-                else session.Say(dry ? "No quedan proyectiles: busca una caja de munición" : "No se puede disparar ahí: " + problem);
+                input.FireMortarAt(tx, ty);
+                Look.PlayClick();
             }
-            else input.OpenFireMap(false);
+            else session.Say(dry ? "No quedan proyectiles: busca una caja de munición" : "No se puede disparar ahí: " + problem);
             e.Use();
         }
 

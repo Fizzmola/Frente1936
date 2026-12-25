@@ -233,10 +233,11 @@ namespace Frente.Game
             Soldier me = subject >= 0 ? session.Sim.Soldiers[subject] : null;
             bool show = me != null && me.Alive && me.Riding < 0 && !session.InMenu && !session.AwaitingDeploy
                 && rig.Mode == ViewMode.FirstPerson && !rig.ScopeActive && !rig.BinocularsActive;
-            // El arma pesada a cuestas no se ve, y el mortero montado queda en el suelo; con un útil en la mano, sí se ve el útil.
+            // La ametralladora a cuestas no se ve; el mortero va en las manos y, montado, queda en el suelo. Con un útil en la mano, sí se ve el útil.
             if (playerInput == null) playerInput = GetComponent<PlayerInput>();
             if (show && me.Weapon.NeedsDeploy && (me.Weapon.Mortar || !session.Sim.GunReady(me)) && UtilDe(me, playerInput == null ? 0 : playerInput.Gadget) == null) show = false;
             if (holder.gameObject.activeSelf != show) holder.gameObject.SetActive(show);
+            MorteroEnSuelo(me);
             UpdateCasings();
             if (!show) return;
             // F03-033: al cambiar de arma, la vieja baja, se cambia el modelo a mitad del gesto y la nueva sube.
@@ -504,7 +505,7 @@ namespace Frente.Game
         private void Skin(Soldier me, GunModel g)
         {
             // Sin catálogo, el arma de cubos también enseña sus cartuchos.
-            if (g.Loose == null && !me.Weapon.NeedsDeploy && !me.Weapon.Flame) Gunsmith.Municiona(g, view, me.Weapon.Pellets > 1, g.FixedMagazine);
+            if (!g.Stocked && !me.Weapon.NeedsDeploy && !me.Weapon.Flame) Gunsmith.Municiona(g, view, me.Weapon.Pellets > 1, g.FixedMagazine);
             GaleriaCatalogo.Arma a = FiguraAnimada.Disponible ? FiguraAnimada.MallaEnMano(me) : null;
             if (a != null && (a.Puntos == null || !a.Puntos.Alza.HasValue || !a.Puntos.Derecha.HasValue || !a.Puntos.Izquierda.HasValue || !a.Puntos.Boca.HasValue)) a = null;
             string key = a != null ? a.Clave : null;

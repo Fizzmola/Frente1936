@@ -58,7 +58,9 @@ namespace Frente.Game
             if (gadget == 0)
             {
                 if (me.BandageProgress > 0 && me.BandageTarget >= 0) return me.IsMedic && me.Intent.Revive ? "Jeringuilla" : "Vendas";
-                return me.RebuildTarget >= 0 && me.RebuildProgress > 0 ? "Martillo" : null;
+                if (me.RebuildTarget >= 0 && me.RebuildProgress > 0) return "Martillo";
+                // Sin montar, el mortero se lleva en brazos.
+                return me.Slot == 0 && me.Primary != null && me.Primary.Mortar && !Simulation.Planted(me) ? "Mortero" : null;
             }
             switch (gadget)
             {
@@ -77,6 +79,7 @@ namespace Frente.Game
         {
             Util u;
             if (utiles.TryGetValue(clave, out u)) return u;
+            if (clave == "Mortero") return utiles[clave] = MorteroEnBrazos();
             u = null;
             Util p;
             GameObject prefab = Resources.Load<GameObject>("Galeria/EnMano/" + clave);

@@ -985,31 +985,7 @@ namespace Frente.Game
             float top = h <= size ? (size - h) / 2f : Mathf.Clamp(size / 2f - (float)cy * k, size - h, 0f);
             GUI.BeginGroup(box);
             Plan(new PlanView { Area = new Rect(left, top, w, h), K = k, Large = false, Side = side, Subject = subject, Hover = -1, Window = size });
-            edges.Clear();
-            // Los objetivos que no caben se señalan en el borde, hacia donde quedan.
-            for (int i = 0; i < world.Sectors.Length; i++)
-            {
-                Sector s = world.Sectors[i];
-                float x = left + (float)s.X * k, y = top + (float)s.Y * k;
-                if (!s.Active || x > 0f && y > 0f && x < size && y < size) continue;
-                float dx = x - size / 2f, dy = y - size / 2f, shrink = (size / 2f - 12f) / Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy));
-                x = size / 2f + dx * shrink;
-                y = size / 2f + dy * shrink;
-                // Dos objetivos en la misma dirección: el segundo se corre por el borde.
-                bool vertical = Mathf.Abs(dx) > Mathf.Abs(dy);
-                for (int guard = 0; guard < 8; guard++)
-                {
-                    bool busy = false;
-                    foreach (Vector2 q in edges) busy |= Mathf.Abs(q.x - x) + Mathf.Abs(q.y - y) < 19f;
-                    if (!busy) break;
-                    if (vertical) y += y > size / 2f ? -20f : 20f;
-                    else x += x > size / 2f ? -20f : 20f;
-                }
-                edges.Add(new Vector2(x, y));
-                Look.Disc(x, y, 9.5f, Look.Ink);
-                Look.Disc(x, y, 8f, SectorColor(s, 0.95f));
-                Look.Text(new Rect(x - 10f, y - 10f, 20f, 20f), Tag(s), CenterTiny(), Color.white);
-            }
+            EdgeSectors(left, top, k, size, size);
             GUI.EndGroup();
             if (me != null)
             {
@@ -1253,11 +1229,23 @@ namespace Frente.Game
             // Mapa táctico en el centro.
             World world = sim.World;
             Rect mapArea = new Rect(squads.xMax + 24f, 108f, heroX - squads.xMax - 48f, bottom - 108f - 14f);
-            float k = Mathf.Min(mapArea.width / (float)world.Width, mapArea.height / (float)world.Height);
-            Rect map = new Rect(mapArea.x + (mapArea.width - (float)world.Width * k) / 2f, mapArea.y, (float)world.Width * k, (float)world.Height * k);
-            Look.Glass(new Rect(map.x - 8f, map.y - 8f, map.width + 16f, map.height + 16f), 14f, 0.85f);
+            float k;
+            // Se abre sobre las escuadras propias, que es donde se puede salir; «Todo» enseña el mapa entero.
+            double midX = 0.0, midY = 0.0;
+            int alive = 0;
+            foreach (Squad q in sim.Squads)
+            {
+                if (q.Side != side || q.AliveCount == 0) continue;
+                midX += q.CenterX;
+                midY += q.CenterY;
+                alive++;
+            }
+            Rect map = Lens("despliegue", mapArea, alive > 0 ? DeployMetres : 0f, alive > 0 ? midX / alive : world.Width / 2.0, alive > 0 ? midY / alive : world.Height / 2.0, out k);
+            Look.Glass(new Rect(mapArea.x - 8f, mapArea.y - 8f, mapArea.width + 16f, mapArea.height + 16f), 14f, 0.85f);
+            GUI.BeginGroup(mapArea);
             // F03-031: la misma planta que el minimapa y el mapa táctico.
-            Plan(new PlanView { Area = map, K = k, Large = true, Side = side, Subject = session.Seat.SoldierId, Hover = -1 });
+            Plan(new PlanView { Area = map, K = k, Large = true, Side = side, Subject = session.Seat.SoldierId, Hover = -1, View = mapArea.size });
+            EdgeSectors(map.x, map.y, k, mapArea.width, mapArea.height);
             foreach (Squad q in sim.Squads)
             {
                 if (q.Side != side || q.AliveCount == 0) continue;
@@ -1276,6 +1264,8 @@ namespace Frente.Game
                     Look.PlayClick();
                 }
             }
+            GUI.EndGroup();
+            LensButtons(mapArea, false);
 
             // El soldado de la clase elegida, de cuerpo entero a la derecha.
             Rect hero = new Rect(heroX, 96f, heroW, bottom - 96f + 40f);

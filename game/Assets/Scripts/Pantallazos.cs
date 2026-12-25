@@ -30,6 +30,8 @@ namespace Frente.Game
         private bool vistas;
         /// <summary>-equipo N: el jugador lleva en la mano la ranura N de su equipo en las capturas del HUD.</summary>
         private int equipo;
+        /// <summary>-mortero: con -clase 7 -variante 1, capturas del mortero en brazos y montado, la pistola y los mapas.</summary>
+        private bool mortero;
         private int vista;
         private Camera vistaCam;
         private readonly System.Collections.Generic.List<KeyValuePair<string, Vector3[]>> poses = new System.Collections.Generic.List<KeyValuePair<string, Vector3[]>>();
@@ -50,6 +52,7 @@ namespace Frente.Game
             }
             foreach (string a in args) if (a == "-vistas") vistas = true;
             foreach (string a in args) if (a == "-usar") HeldWeapon.PruebaUso = true;
+            foreach (string a in args) if (a == "-mortero") mortero = true;
             if (string.IsNullOrEmpty(dir)) enabled = false;
             else Directory.CreateDirectory(dir);
         }
@@ -147,6 +150,38 @@ namespace Frente.Game
             }
         }
 
+        private System.Collections.IEnumerator Mortero()
+        {
+            PlayerInput pi = session.GetComponent<PlayerInput>();
+            Soldier me = session.Sim.Soldiers[session.Seat.SoldierId];
+            yield return new WaitForSecondsRealtime(0.5f);
+            me.Slot = 1;
+            yield return new WaitForSecondsRealtime(5f);
+            Shot("m1_pistola");
+            int piezas = 0;
+            foreach (Transform t in rig.CameraTransform.GetComponentsInChildren<Transform>(true)) if (t.name == "Cartucho") piezas++;
+            Debug.Log("[MORTERO] cartuchos en las armas de primera persona: " + piezas);
+            yield return new WaitForSecondsRealtime(0.5f);
+            me.Slot = 0;
+            yield return new WaitForSecondsRealtime(1.5f);
+            Shot("m2_en_brazos");
+            yield return new WaitForSecondsRealtime(0.5f);
+            pi.ToggleMount();
+            yield return new WaitForSecondsRealtime(6f);
+            Debug.Log("[MORTERO] montado: " + me.Deployed + " vivo: " + me.Alive);
+            Shot("m3_montado");
+            yield return new WaitForSecondsRealtime(0.5f);
+            pi.OpenFireMap(true);
+            yield return new WaitForSecondsRealtime(1f);
+            Shot("m4_mapa_tiro");
+            yield return new WaitForSecondsRealtime(0.5f);
+            pi.OpenMap(true);
+            yield return new WaitForSecondsRealtime(1f);
+            Shot("m5_mapa_tactico");
+            yield return new WaitForSecondsRealtime(1f);
+            Application.Quit(0);
+        }
+
         private void Shot(string name)
         {
             ScreenCapture.CaptureScreenshot(Path.Combine(dir, name + ".png"));
@@ -203,6 +238,7 @@ namespace Frente.Game
                     }
                     if (t < 4f) return;
                     Shot("4_hud_jugador");
+                    if (mortero) { StartCoroutine(Mortero()); enabled = false; return; }
                     step++;
                     t = 0f;
                     return;

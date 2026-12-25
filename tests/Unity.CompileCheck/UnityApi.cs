@@ -72,6 +72,7 @@ namespace UnityEngine
     public enum PrimitiveType { Sphere, Capsule, Cylinder, Cube, Plane, Quad }
     public class Transform : Component
     {
+        public void SetPositionAndRotation(Vector3 position, Quaternion rotation) { }
         public Vector3 position { get; set; }
         public Vector3 TransformPoint(Vector3 point) { return point; }
         public Vector3 InverseTransformPoint(Vector3 position) { return position; }
@@ -500,6 +501,8 @@ namespace UnityEngine
         public float xMax { get { return x; } }
         public float yMax { get { return y; } }
         public Vector2 center { get { return default(Vector2); } }
+        public Vector2 position { get { return default(Vector2); } }
+        public Vector2 size { get { return default(Vector2); } }
         public bool Contains(Vector2 point) { return false; }
     }
     public sealed class RectOffset
@@ -764,6 +767,7 @@ namespace UnityEngine
     {
         public static Event current { get { return null; } }
         public EventType type { get; set; }
+        public EventType rawType { get { return type; } }
         public Vector2 mousePosition { get; set; }
         public Vector2 delta { get; set; }
         public KeyCode keyCode { get; set; }
