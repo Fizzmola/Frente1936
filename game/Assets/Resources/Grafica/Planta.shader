@@ -114,6 +114,8 @@ Shader "Frente1936/Planta"
             // v2: el fondo de la copa se ve verde oscuro, no negro; y la hierba, menos amarilla, para que case con el suelo.
             color = lerp(color, aLineal(t.rgb) * dentro * i.tinta.rgb * half3(0.90, 0.84, 0.86), _Guerra * (1.0 - hierba));
             half gris = dot(color, half3(0.3, 0.59, 0.11));
+            // Encina, chopo y almendro de secano: verde apagado y algo gris, no amarillo limón.
+            color = lerp(color, lerp(half3(gris, gris, gris), color, 0.66) * half3(0.76, 0.84, 0.80), _Guerra * (1.0 - hierba));
             color = lerp(color, lerp(half3(gris, gris, gris), color, 0.80) * half3(0.90, 0.82, 0.60), _Guerra * hierba);
             color = lerp(color, half3(gris, gris, gris) * half3(1.08, 1.0, 0.8), 0.17 * _Aren);
             color = lerp(color, dot(color, half3(0.3, 0.59, 0.11)) * half3(1.35, 0.5, 0.5), i.tinta.a);

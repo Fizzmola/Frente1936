@@ -114,7 +114,7 @@ namespace Frente.Game
                     m.SetFloat("_Pelusa", 0.7f);
                     break;
                 case Materia.Cuero:
-                    Pon(m, 0.05f, 0.35f, 0.7f, 0.25f, 0.3f, 0.45f, 0.52f, 0f, 0.7f, Color.Lerp(c, new Color(0.62f, 0.43f, 0.27f), 0.6f), 0.8f);
+                    Pon(m, 0.022f, 0.35f, 0.3f, 0.2f, 0.16f, 0.4f, 0.55f, 0f, 0.55f, Color.Lerp(c, new Color(0.62f, 0.43f, 0.27f), 0.6f), 0.8f);
                     break;
                 case Materia.Metal:
                     // El pavonado es casi negro: se le da el acero que tiene debajo para que refleje algo.
@@ -132,7 +132,7 @@ namespace Frente.Game
                     c = Color.Lerp(c, new Color(tono * 1.04f, tono, tono * 0.95f), 0.32f) * (tono < 0.5f ? 1.08f : 0.88f);
                     c.a = 1f;
                     m.color = c;
-                    Pon(m, 0.035f, 0.16f, 0.35f, 0.2f, 0.12f, 0.2f, 0.62f, 0f, 0f, c, 0.35f);
+                    Pon(m, 0.024f, 0.16f, 0.3f, 0.24f, 0.14f, 0.3f, 0.6f, 0f, 0f, c, 0.35f);
                     m.SetFloat("_Piel", 1f);
                     break;
                 case Materia.Pelo:

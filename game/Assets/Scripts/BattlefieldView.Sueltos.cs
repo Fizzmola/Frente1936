@@ -123,6 +123,7 @@ namespace Frente.Game
                 Vector2 m = centro + dir * Next(dice, -largo, largo) + new Vector2(-dir.y, dir.x) * (lejos * Mathf.Abs(lejos) * ancho);
                 float g = Cota(world, m.x, m.y), s = Next(dice, 0.09f, 0.34f), giro = Next(dice, 0f, 3.1f);
                 Vector3 u = new Vector3(Mathf.Cos(giro), Next(dice, -0.4f, 0.4f), Mathf.Sin(giro)), w = new Vector3(-Mathf.Sin(giro), Next(dice, -0.2f, 0.2f), Mathf.Cos(giro));
+                if (moderno) { obra.Canto(1, obra.P(m.x, m.y, g), s * 1.35f, dice, Shade(tono, Next(dice, 0.7f, 1.05f))); continue; }
                 obra.Box(k % 3 == 0 ? 3 : 1, obra.P(m.x, m.y, 0f), u, w, s * 1.4f, s, g - 0.1f, g + s * 0.65f, Shade(tono, Next(dice, 0.7f, 1.05f)));
             }
         }
@@ -205,6 +206,80 @@ namespace Frente.Game
             if (particles != null) particles.Derrumbe(Vector3.Lerp(en, session.ToWorld((p.X0 + p.X1) / 2.0, (p.Y0 + p.Y1) / 2.0), 0.5f), 2.5f, 2.5f, (float)p.Eaves);
         }
 
+        private struct Brecha { public Vector3 En; public Vector3 U, Fuera; public Vector2 Pie, Dir; public float R, Hondo; public int Azar; }
+
+        private readonly List<Brecha> brechas = new List<Brecha>();
+
+        /// <summary>Sitio para una brecha en esta fachada, sin pisar puertas ni ventanas. Va antes de levantar el paño, que se deja abierto ahí.</summary>
+        private void EligeBrecha(World world, Planta p, int i, float puerta0, float puerta1)
+        {
+            double[] s = p.Side(i);
+            float largo = (float)s[4];
+            System.Random dice = new System.Random((int)(p.X0 * 53.0) * 31 + (int)(p.Y0 * 71.0) + i * 977);
+            if (largo < 3.4f || dice.Next(4) == 0 || p.Arcade && i == p.DoorEdge) return;
+            for (int k = 0; k < 24; k++)
+            {
+                float r = Next(dice, 0.62f, 1.25f) * (k > 12 ? 0.7f : 1f), t = Next(dice, r * 1.75f, largo - r * 1.75f);
+                if (largo < r * 3.6f) continue;
+                Vector2 dir = new Vector2((float)s[2], (float)s[3]), m = new Vector2((float)s[0], (float)s[1]) + dir * t, fuera = new Vector2((float)s[3], -(float)s[2]), pie = m + fuera * 0.6f;
+                // Pared medianera: no se ve.
+                if (world.InsideHouse(pie.x, pie.y)) continue;
+                float g = Cota(world, m.x, m.y), techo = (float)p.Eaves > 100f ? g + 4f : obra.Alero - 0.15f, h = Next(dice, g + r + 0.2f, techo - r * 1.7f);
+                if (techo - r * 1.7f < g + r + 0.2f) continue;
+                bool pisa = t + r * 1.8f > puerta0 && t - r * 1.8f < puerta1 && puerta1 > 0f;
+                foreach (float[] v in huecos) pisa |= t + r * 1.45f > v[0] - 0.35f && t - r * 1.45f < v[1] + 0.35f && h + r * 1.4f > v[2] - 0.3f && h - r * 1.3f < v[3] + 0.4f;
+                foreach (float[] v in portales) pisa |= t + r * 1.6f > v[0] && t - r * 1.6f < v[1] && h - r * 1.5f < v[3];
+                if (pisa) continue;
+                brechas.Add(new Brecha { En = obra.P(m.x, m.y, h), U = new Vector3(dir.x, 0f, -dir.y), Fuera = new Vector3(fuera.x, 0f, -fuera.y), Pie = pie, Dir = dir, R = r, Hondo = p.Hollow ? PuebloWall - 0.04f : 0.75f, Azar = dice.Next() });
+                if (!sencillo) huecos.Add(new[] { t - r * 0.95f, t + r * 0.95f, h - r * 0.95f, h + r * 0.95f });
+                return;
+            }
+        }
+
+        /// <summary>Portales de la fachada en curso, que no se abren en el paño: izquierda, derecha, abajo y arriba.</summary>
+        private readonly List<float[]> portales = new List<float[]>();
+
+        /// <summary>El agujero de verdad: canto de piedra rota, el grueso del muro y la casa a oscuras detrás. De lejos, una mancha.</summary>
+        private void AbreBrecha(World world, Brecha b)
+        {
+            System.Random dice = new System.Random(b.Azar);
+            Color piedra = new Color(1f, 0.92f, 0.8f), negro = new Color(0.03f, 0.027f, 0.025f);
+            const int n = 36;
+            float[] dentro = new float[n], borde = new float[n];
+            float s0 = Next(dice, 0f, 60f);
+            for (int k = 0; k < n; k++)
+            {
+                float a = k * Mathf.PI * 2f / n, l = Mathf.PerlinNoise(s0 + Mathf.Cos(a) * 1.3f, s0 + Mathf.Sin(a) * 1.3f);
+                dentro[k] = b.R * Mathf.Clamp(0.62f + 0.4f * l + Next(dice, -0.07f, 0.07f), 0.6f, 0.93f);
+                // Lo justo para tapar el recorte recto del paño y, de ahí, a lenguas desiguales.
+                float falta = 0.99f / Mathf.Max(Mathf.Abs(Mathf.Cos(a)), Mathf.Abs(Mathf.Sin(a)));
+                borde[k] = b.R * (falta + 0.04f + 0.75f * Mathf.Pow(Mathf.PerlinNoise(s0 + 20f + Mathf.Cos(a) * 2.6f, s0 + Mathf.Sin(a) * 2.6f), 1.6f) + Next(dice, 0f, 0.13f));
+            }
+            float luz = obra.Luz, hondo = sencillo ? -0.05f : b.Hondo;
+            System.Func<int, float, float, Vector3> en = (k, r, d) => { float a = k % n * Mathf.PI * 2f / n; return b.En + (b.U * Mathf.Cos(a) + Vector3.up * Mathf.Sin(a)) * r - b.Fuera * d; };
+            for (int k = 0; k < n; k++)
+            {
+                int j = (k + 1) % n;
+                float da = dentro[k], db = dentro[j], ba = borde[k], bb = borde[j], ma = b.R * 0.957f, mb = ma;
+                obra.Quad(1, en(k, ma, -0.014f), en(k, ba, -0.022f), en(j, bb, -0.022f), en(j, mb, -0.014f), b.Fuera, Shade(piedra, 0.86f));
+                obra.Quad(1, en(k, da, sencillo ? -0.02f : 0.1f), en(k, ma, -0.014f), en(j, mb, -0.014f), en(j, db, sencillo ? -0.02f : 0.1f), b.Fuera, Shade(piedra, Next(dice, 0.55f, 0.72f)));
+                if (!sencillo)
+                {
+                    Vector3 hacia = b.En - (en(k, da, 0f) + en(j, db, 0f)) / 2f;
+                    obra.Luz = 0.55f;
+                    obra.Quad(1, en(k, da, 0.1f), en(j, db, 0.1f), en(j, db * 0.92f, hondo * 0.55f), en(k, da * 0.92f, hondo * 0.55f), hacia, Shade(piedra, 0.62f));
+                    obra.Luz = 0.2f;
+                    obra.Quad(1, en(k, da * 0.92f, hondo * 0.55f), en(j, db * 0.92f, hondo * 0.55f), en(j, db * 0.9f, hondo), en(k, da * 0.9f, hondo), hacia, Shade(piedra, 0.45f));
+                }
+                obra.Luz = 0.02f;
+                obra.Tri(0, b.En - b.Fuera * hondo, en(k, da * 0.93f, hondo), en(j, db * 0.93f, hondo), b.Fuera, negro);
+                obra.Luz = luz;
+                // Piedras a medio soltar en el canto.
+                if (!sencillo && dice.Next(3) == 0) obra.Canto(1, en(k, da * 1.02f, 0.13f), Next(dice, 0.14f, 0.3f), dice, Shade(piedra, Next(dice, 0.6f, 0.9f)));
+            }
+            Cascotes(world, dice, b.Pie, 1.3f, 1f, 22, b.Dir, Shade(piedra, 0.85f));
+        }
+
         /// <summary>Boquete en el tejado con las vigas al aire, brechas en las fachadas y cascotes al pie.</summary>
         private void Averias(World world, Planta p, Vector2[] ring, System.Func<Vector2, float> top)
         {
@@ -217,7 +292,8 @@ namespace Frente.Game
             Color negro = new Color(0.035f, 0.03f, 0.028f), piedra = new Color(1f, 0.92f, 0.8f), viga = new Color(0.36f, 0.27f, 0.2f);
             if (p.Contains(centro.x, centro.y))
             {
-                const int lados = 15;
+                int lados = moderno ? 26 : 15;
+                float luz = obra.Luz;
                 Vector2[] borde = new Vector2[lados];
                 for (int k = 0; k < lados; k++)
                 {
@@ -229,8 +305,16 @@ namespace Frente.Game
                 for (int k = 0; k < lados; k++)
                 {
                     Vector2 a = borde[k], b = borde[(k + 1) % lados], ma = Vector2.Lerp(centro, a, 0.5f), mb = Vector2.Lerp(centro, b, 0.5f);
+                    if (moderno) obra.Luz = 0.03f;
                     obra.Tri(0, en(centro, 0.1f), en(ma, 0.1f), en(mb, 0.1f), Vector3.up, negro);
                     obra.Quad(0, en(ma, 0.1f), en(a, 0.1f), en(b, 0.1f), en(mb, 0.1f), Vector3.up, negro);
+                    obra.Luz = luz;
+                    if (moderno)
+                    {
+                        // Canto del tejado, con su grueso, y tejas tiznadas alrededor.
+                        Vector2 af = a + (a - centro).normalized * 0.32f, bf = b + (b - centro).normalized * 0.32f;
+                        if (p.Contains(af.x, af.y) && p.Contains(bf.x, bf.y)) obra.Quad(3, en(a, 0.2f), en(b, 0.2f), en(bf, 0.07f), en(af, 0.07f), Vector3.up, new Color(0.5f, 0.32f, 0.25f) * Next(dice, 0.55f, 0.85f));
+                    }
                     // Tejas levantadas alrededor.
                     Vector3 u = (en(b, 0f) - en(a, 0f)).normalized, w = Vector3.Cross(Vector3.up, u);
                     Vector2 m = (a + b) / 2f;
@@ -250,6 +334,12 @@ namespace Frente.Game
                     if (!p.Contains(a.x, a.y) || !p.Contains(b.x, b.y)) continue;
                     obra.Tubo(8, en(a, 0.14f), en(b, 0.14f) - Vector3.up * Next(dice, 0f, 0.05f), 0.09f, 0.08f, 6, viga, true, Vector3.zero);
                 }
+            }
+            if (moderno)
+            {
+                foreach (Brecha b in brechas) AbreBrecha(world, b);
+                obra.Sencilla = antes;
+                return;
             }
             for (int i = 0; i < p.Sides; i++)
             {

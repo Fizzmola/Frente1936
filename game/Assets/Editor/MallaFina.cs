@@ -168,8 +168,26 @@ namespace Frente.Editor
                     }
             }
             if (afinar && !cabeza && !botas && ropa == null) caras = Partir(puntos, pesos, conPesos, caras, corte, nombre.EndsWith("_Prenda") ? 0.55f : 1f, (nombre.Length > 0 ? 0.012f : 0.0016f) / escala);
-            if (afinar && (nombre.EndsWith("_Prenda") || nombre.EndsWith("_Pantalon")))
+            if (manos && afinar)
             {
+                caras = Partir(puntos, pesos, conPesos, caras, corte, 1f, 0.006f / escala);
+                float abajo = float.MaxValue, arriba = float.MinValue, delante = float.MaxValue, detras = float.MinValue;
+                HashSet<int> hechos = new HashSet<int>();
+                foreach (Cara c in caras) for (int k = 0; k < 3; k++) hechos.Add(Esquina(c, k));
+                foreach (int i in hechos)
+                {
+                    abajo = Mathf.Min(abajo, puntos[i].z);
+                    arriba = Mathf.Max(arriba, puntos[i].z);
+                    delante = Mathf.Min(delante, puntos[i].y);
+                    detras = Mathf.Max(detras, puntos[i].y);
+                }
+                foreach (int i in hechos)
+                    puntos[i] = Escultor.Cuello(puntos[i] * escala, Mathf.InverseLerp(abajo, arriba, puntos[i].z), (delante + detras) * 0.5f * escala) / escala;
+            }
+            bool tela = nombre.EndsWith("_Prenda") || nombre.EndsWith("_Pantalon");
+            if (afinar && tela)
+            {
+                Alisar(puntos, caras, 9, 0.3f / escala);
                 // La ropa se parte otra vez y se arruga: codos, puños, cintura, corvas y bajos.
                 caras = Partir(puntos, pesos, conPesos, caras, corte, 0.5f, 0.006f / escala);
                 Arrugar(puntos, nombre.EndsWith("_Prenda"), escala);
@@ -223,7 +241,7 @@ namespace Frente.Editor
                     }
             }
             else if (nombre.Contains("Cinturon")) Hinchar(puntos, caras, 0.005f / escala);
-            Montar(destino, puntos, pesos, conPesos, atado, caras, subs, corte, aMetros, suelo && !cabeza, pintura, cabeza ? vello : null, peso, nombre.EndsWith("_Tocado"));
+            Montar(destino, puntos, pesos, conPesos, atado, caras, subs, corte, aMetros, suelo && !cabeza, pintura, cabeza ? vello : null, peso, nombre.EndsWith("_Tocado"), tela ? escala : 0f);
         }
 
         /// <summary>
@@ -600,6 +618,75 @@ namespace Frente.Editor
 
         private static float Campana(float x, float centro, float ancho) { x = (x - centro) / ancho; return Mathf.Exp(-x * x); }
 
+        private static float Vuelta(int parte) { return parte == 0 ? 0.92f : 0.46f; }
+
+        /// <summary>Sitio en el patrón, en metros: 0 tronco, 1 manga, 2 y 3 perneras.</summary>
+        private static Vector2 Patron(Vector3 q, ref int parte, bool decide, out float giro)
+        {
+            if (decide) parte = Mathf.Abs(q.x) > 0.235f && q.z > 1.2f ? 1 : q.z < 0.86f ? q.x < 0f ? 2 : 3 : 0;
+            if (parte == 1)
+            {
+                giro = Mathf.Atan2(q.z - 1.435f, q.y);
+                return new Vector2(q.x + 3f, giro / (Mathf.PI * 2f) * Vuelta(1));
+            }
+            float cx = parte == 0 ? 0f : parte == 2 ? -0.095f : 0.095f, x = q.x - cx;
+            giro = Mathf.Atan2(q.y, x);
+            // Por encima del hombro la tela se tumba: cuenta lo que se acerca al cuello.
+            float hombro = parte == 0 ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1.3f, 1.44f, q.z)) : 0f;
+            return new Vector2(giro / (Mathf.PI * 2f) * Vuelta(parte) + parte * 0.31f, q.z - hombro * Mathf.Sqrt(x * x + q.y * q.y) * 0.9f);
+        }
+
+        /// <summary>
+        /// Quita los planos del modelo sin encogerlo (una pasada hacia dentro y otra hacia fuera). Solo piezas grandes: botones y
+        /// bolsillos se quedan como están, y los bordes no se mueven.
+        /// </summary>
+        private static void Alisar(List<Vector3> puntos, List<Cara> caras, int vueltas, float minimo)
+        {
+            int n = puntos.Count;
+            int[] jefe = new int[n];
+            for (int i = 0; i < n; i++) jefe[i] = i;
+            System.Func<int, int> raiz = i => { while (jefe[i] != i) i = jefe[i] = jefe[jefe[i]]; return i; };
+            Dictionary<long, int> usos = new Dictionary<long, int>();
+            foreach (Cara c in caras)
+                for (int k = 0; k < 3; k++)
+                {
+                    int a = Esquina(c, k), b = Esquina(c, (k + 1) % 3), u;
+                    jefe[raiz(a)] = raiz(b);
+                    usos.TryGetValue(Clave(a, b), out u);
+                    usos[Clave(a, b)] = u + 1;
+                }
+            Dictionary<int, Bounds> talla = new Dictionary<int, Bounds>();
+            for (int i = 0; i < n; i++)
+            {
+                Bounds b;
+                int r = raiz(i);
+                if (!talla.TryGetValue(r, out b)) b = new Bounds(puntos[i], Vector3.zero);
+                b.Encapsulate(puntos[i]);
+                talla[r] = b;
+            }
+            bool[] quieto = new bool[n];
+            for (int i = 0; i < n; i++) { Vector3 s = talla[raiz(i)].size; quieto[i] = Mathf.Max(s.x, Mathf.Max(s.y, s.z)) < minimo; }
+            foreach (KeyValuePair<long, int> u in usos)
+                if (u.Value == 1) quieto[(int)(u.Key >> 32)] = quieto[(int)(u.Key & 0xffffffffL)] = true;
+            Vector3[] suma = new Vector3[n];
+            int[] cuantos = new int[n];
+            for (int v = 0; v < vueltas * 2; v++)
+            {
+                System.Array.Clear(suma, 0, n);
+                System.Array.Clear(cuantos, 0, n);
+                foreach (long k in usos.Keys)
+                {
+                    int a = (int)(k >> 32), b = (int)(k & 0xffffffffL);
+                    suma[a] += puntos[b];
+                    suma[b] += puntos[a];
+                    cuantos[a]++;
+                    cuantos[b]++;
+                }
+                float f = v % 2 == 0 ? 0.5f : -0.52f;
+                for (int i = 0; i < n; i++) if (!quieto[i] && cuantos[i] > 0) puntos[i] += (suma[i] / cuantos[i] - puntos[i]) * f;
+            }
+        }
+
         /// <summary>Lomo y valle redondos, de -0,3 a 0,9: con el lomo afilado la malla no daba para tanto y salían escamas.</summary>
         private static float Cresta(float fase) { return 0.3f + 0.6f * Mathf.Sin(fase); }
 
@@ -769,7 +856,7 @@ namespace Frente.Editor
         }
 
         private static void Montar(Mesh malla, List<Vector3> puntos, List<BoneWeight> pesos, bool conPesos, Matrix4x4[] atado,
-            List<Cara> caras, int subs, float corte, Matrix4x4 aMetros, bool suelo, List<float> pintura, List<float> vello, bool peso, bool casco = false)
+            List<Cara> caras, int subs, float corte, Matrix4x4 aMetros, bool suelo, List<float> pintura, List<float> vello, bool peso, bool casco = false, float tela = 0f)
         {
             Vector3[] normal = new Vector3[caras.Count];
             for (int f = 0; f < caras.Count; f++) normal[f] = NormalDe(puntos, caras[f]);
@@ -841,11 +928,27 @@ namespace Frente.Editor
                 dv[ev] = 1f;
                 du = vuelta.MultiplyVector(du);
                 dv = vuelta.MultiplyVector(dv);
+                // La ropa se abre como un patrón: tronco, mangas y perneras, cada uno enrollado. En caja, cada cara iba por su lado y salían facetas.
+                int parte = 0;
+                float giroCara = 0f;
+                Vector3 centroCara = (puntos[caras[f].A] + puntos[caras[f].B] + puntos[caras[f].C]) / 3f;
+                if (tela > 0f) Patron(centroCara * tela, ref parte, true, out giroCara);
                 for (int k = 0; k < 3; k++)
                 {
                     int p = Esquina(caras[f], k);
                     Vector3 nn = esquina[f * 3 + k];
                     Vector3Int q = Vector3Int.RoundToInt(nn * 500f);
+                    Vector2 suya = Vector2.zero;
+                    if (tela > 0f)
+                    {
+                        float giro;
+                        suya = Patron(puntos[p] * tela, ref parte, false, out giro);
+                        float salto = giro - giroCara > Mathf.PI ? -1f : giro - giroCara < -Mathf.PI ? 1f : 0f;
+                        if (parte == 1) suya.y += salto * Vuelta(parte); else suya.x += salto * Vuelta(parte);
+                        eje = parte * 10 + (int)salto + 5;
+                        du = parte == 1 ? Vector3.right : new Vector3(-Mathf.Sin(giroCara), Mathf.Cos(giroCara), 0f);
+                        dv = parte == 1 ? new Vector3(0f, -Mathf.Sin(giroCara), Mathf.Cos(giroCara)) : Vector3.forward;
+                    }
                     string clave = p + "/" + eje + "/" + q.x + "/" + q.y + "/" + q.z;
                     int id;
                     if (!hechos.TryGetValue(clave, out id))
@@ -867,7 +970,7 @@ namespace Frente.Editor
                         Vector3 t = du - nn * Vector3.Dot(du, nn);
                         t = t.sqrMagnitude > 1e-12f ? t.normalized : Vector3.Cross(nn, dv).normalized;
                         tan.Add(new Vector4(t.x, t.y, t.z, Vector3.Dot(Vector3.Cross(nn, t), dv) < 0f ? -1f : 1f));
-                        uv.Add(casco ? abre : new Vector2(metros[p][eu], metros[p][ev]));
+                        uv.Add(tela > 0f ? suya : casco ? abre : new Vector2(metros[p][eu], metros[p][ev]));
                         float c = curva[p] / Mathf.Max(1, vecinos[p]) * 1.6f;
                         // Solo gasta un canto vivo, y menos si la cara que sale de él es larga: el color se estira por toda ella.
                         float gasta = canto[p] ? Mathf.Clamp01(c) * Mathf.Clamp01((peso ? 0.014f : 0.014f * Mathf.Max(1, vecinos[p])) / Mathf.Max(0.0001f, largo[p])) : 0f;

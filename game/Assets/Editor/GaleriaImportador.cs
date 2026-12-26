@@ -13,7 +13,7 @@ namespace Frente.Editor
         private const string Carpeta = "Assets/Resources/Galeria";
 
         /// <summary>Subir este número hace que Unity vuelva a importar los modelos con los ajustes nuevos.</summary>
-        public override uint GetVersion() { return 24; }
+        public override uint GetVersion() { return 25; }
 
         private void OnPreprocessModel()
         {
@@ -117,7 +117,10 @@ namespace Frente.Editor
         /// </summary>
         public static void SoldadosYConstruir()
         {
-            AssetDatabase.ImportAsset(Carpeta + "/Soldados", ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
+            // FRENTE_SOLDADOS=Fusilero,Asalto: solo esos, para probar un cambio sin esperar a los demás.
+            string solo = System.Environment.GetEnvironmentVariable("FRENTE_SOLDADOS");
+            if (string.IsNullOrEmpty(solo)) AssetDatabase.ImportAsset(Carpeta + "/Soldados", ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
+            else foreach (string n in solo.Split(',')) AssetDatabase.ImportAsset(Carpeta + "/Soldados/" + n + ".fbx", ImportAssetOptions.ForceUpdate);
             BuildTool.BuildWindows();
         }
 

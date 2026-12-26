@@ -32,9 +32,10 @@ namespace Frente.Game
             string[] args = Environment.GetCommandLineArgs();
             string dir = args[Array.IndexOf(args, "-modelos") + 1];
             Directory.CreateDirectory(dir);
+            QualitySettings.vSyncCount = 0;
             yield return new WaitForSecondsRealtime(4f);
             GameSession session = FindFirstObjectByType<GameSession>();
-            string file = Path.Combine(Application.streamingAssetsPath, "Scenarios", "aren_grande_v2.scenario");
+            string file = Path.Combine(Application.streamingAssetsPath, "Scenarios", Array.IndexOf(args, "-ligero") >= 0 ? "aren_pequeno_v2.scenario" : "aren_grande_v2.scenario");
             ScenarioResult read = Scenario.Read(File.ReadAllText(file), name => File.ReadAllText(Path.Combine(Path.GetDirectoryName(file), name)));
             session.StartBattle(read.Scenario, 0);
             yield return new WaitForSecondsRealtime(3f);
@@ -44,6 +45,9 @@ namespace Frente.Game
             cam.fieldOfView = 40f;
             cam.nearClipPlane = 0.05f;
             cam.farClipPlane = 1500f;
+            // Una ventana tapada con sincronización vertical casi no avanza.
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = 30;
             if (Array.IndexOf(args, "-heroes") < 0) Acabado.Poner(cam);
             var hechos = new HashSet<VehicleModel>();
             // -solo clave,clave: solo esos vehículos.
@@ -66,7 +70,7 @@ namespace Frente.Game
             }
             // Fila de soldados: tres clases por bando, en la plaza del camión.
             Vector3 suelo = session.ToWorld(3121, 1500);
-            Vehicle camion = Array.Find(session.Sim.World.Vehicles, v => v.Model == VehicleModel.Truck);
+            Vehicle camion = Array.Find(session.Sim.World.Vehicles, v => v.Model == VehicleModel.Truck) ?? session.Sim.World.Vehicles[0];
             Vector3 lado = new Vector3(-(float)camion.ForwardY, 0f, -(float)camion.ForwardX);
             double cx = camion.X + camion.ForwardX * 9.0, cy = camion.Y + camion.ForwardY * 9.0;
             suelo = session.ToWorld(cx, cy);

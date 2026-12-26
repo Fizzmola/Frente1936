@@ -341,6 +341,24 @@ namespace Frente.Game
                 Tri(m, a, c, d, facing, color);
             }
 
+            /// <summary>Piedra rota: ocho esquinas descolocadas. 'talla', el lado mayor; asoma dos tercios.</summary>
+            public void Canto(int m, Vector3 en, float talla, System.Random dice, Color color)
+            {
+                if (Sencilla && Fino) return;
+                Quaternion giro = Quaternion.Euler((float)dice.NextDouble() * 50f - 25f, (float)dice.NextDouble() * 360f, (float)dice.NextDouble() * 50f - 25f);
+                Vector3 lados = new Vector3(0.5f, 0.24f + 0.16f * (float)dice.NextDouble(), 0.3f + 0.14f * (float)dice.NextDouble()) * talla, medio = en + Vector3.up * lados.y * 0.35f;
+                Vector3[] e = new Vector3[8];
+                for (int k = 0; k < 8; k++)
+                {
+                    Vector3 q = new Vector3((k & 1) == 0 ? -1f : 1f, (k & 2) == 0 ? -1f : 1f, (k & 4) == 0 ? -1f : 1f);
+                    for (int j = 0; j < 3; j++) q[j] *= 0.5f + 0.5f * (float)dice.NextDouble();
+                    e[k] = medio + giro * Vector3.Scale(q, lados);
+                }
+                foreach (int[] c in caras) Quad(m, e[c[0]], e[c[1]], e[c[2]], e[c[3]], (e[c[0]] + e[c[1]] + e[c[2]] + e[c[3]]) / 4f - medio, color);
+            }
+
+            private static readonly int[][] caras = { new[] { 0, 1, 3, 2 }, new[] { 4, 5, 7, 6 }, new[] { 0, 1, 5, 4 }, new[] { 2, 3, 7, 6 }, new[] { 0, 2, 6, 4 }, new[] { 1, 3, 7, 5 } };
+
             /// <summary>Caja girada: 'u' a lo largo, 'v' hacia el lado, con la base y la tapa a su cota.</summary>
             public void Box(int m, Vector3 center, Vector3 u, Vector3 v, float w, float d, float from, float to, Color color)
             {
@@ -440,6 +458,7 @@ namespace Frente.Game
             m.SetTexture("_Normales", Resources.Load<Texture2D>("Foto/n_" + name) ?? Resources.Load<Texture2D>("Acabados/n_" + name));
             m.SetTexture("_Mapas", Resources.Load<Texture2D>("Foto/m_" + name));
             m.SetFloat("_Metros", index == CalPlaza ? 2f : 4f);
+            m.SetFloat("_Rompe", moderno && aren && index == 1 ? 1f : 0f);
             m.SetFloat("_Relieve", aren && cal && index != CalPlaza ? 0.85f : PuebloRelieve[index]);
             Oblicuo(m, "_MainTex", 8);
             Oblicuo(m, "_Normales", 4);
@@ -1214,6 +1233,7 @@ namespace Frente.Game
 
             obra.Alero = eaves;
             huecosDentro.Clear();
+            brechas.Clear();
             bool passage = p.Kind == "pasadizo";
             float under = passage ? high + 3f : low - 1.5f;
             // Casa enlucida sobre un bajo de piedra vista: muy común en el pueblo.
@@ -1270,11 +1290,13 @@ namespace Frente.Game
                     cuts.Add(d1);
                 }
                 huecos.Clear();
+                portales.Clear();
                 fachadaHonda = p.Hollow ? PuebloWall : 0.2f;
                 fachadaPiel = surface;
                 fachadaTono = tone;
                 if (p.Style != "corral") Fachada(world, p, i, i == front, high, eaves, trim, wood, dice);
                 if (p.Hollow) huecosDentro.Add(huecos.ToArray());
+                if (tocada && moderno && !passage && p.Style != "corral") EligeBrecha(world, p, i, d0, d1);
                 foreach (float[] v in huecos)
                 {
                     cuts.Add(v[0]);
@@ -2159,6 +2181,7 @@ namespace Frente.Game
                                 // Portal de medio punto con dovelas.
                                 float spring = t - (barn ? 0.75f : 0.35f), arch = barn ? 1.15f : 0.62f;
                                 Vector3 foot = origin + u * c;
+                                portales.Add(new[] { c - arch - 0.5f, c + arch + 0.5f, ground - 0.3f, spring + arch + 0.5f });
                                 if (arenTono > 0f) Portal(foot, u, outward, arch, ground, spring, Propio(p.X0 + c, p.Y0) < 0.5f ? new Color(1.05f, 0.82f, 0.56f) : Shade(wood, 2.4f));
                                 else
                                 {

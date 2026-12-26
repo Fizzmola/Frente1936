@@ -110,3 +110,35 @@ Solo en los v2. Sin descargas nuevas.
 Cuesta entre un 4 y un 13 % más. Sigue lejos de los 60 FPS en este portátil de gráfica integrada.
 
 **Pruebas:** 501 de 501. Vistos día, lluvia, noche y `aren_pequeno_v2`; `aren_grande` antiguo, igual que antes en dos capturas. Sin jugar a mano.
+
+## Quinta tanda: IA más humana, hoyos, brechas y soldados (26-12-2026)
+
+Lo pidió el usuario: la IA acertaba siempre, se movía como un robot, los boquetes se veían mal y los soldados eran feos. La IA y el mapa, solo en los v2;
+los soldados, en todos los mapas. Guardado en versión 29.
+
+- **Puntería** (`Simulation.Humano.cs`): las primeras balas se van a un lado y se acercan según sigue viendo al blanco; falla más si este cruza. Las automáticas tiran a ráfagas.
+- **Movimiento** (`BotBrain.Humano.cs`): arranca y frena poco a poco, se asoma y se esconde, da pasos laterales al descubierto, hace zigzag bajo fuego y anda mirando a los lados cuando no hay prisa.
+- **Hoyos:** borde irregular de tierra levantada, terrones y fondo quemado; sin hierba ni árboles en pie dentro.
+- **Brechas:** agujeros de verdad en la fachada, con canto de piedra roto y el interior a oscuras. Son solo imagen: no se pasa por ellas ni las atraviesan las balas.
+- **Soldados:** cara, orejas, cuello, nacimiento del pelo, tela, correas y tocados más ceñidos.
+- **Mapa:** hoja de los árboles menos amarilla y mampostería que ya no repite el mismo trozo.
+
+Aciertos de un bot contra un blanco quieto (60 duelos por distancia):
+
+| Distancia | Antes | Ahora | Primera bala, antes | Primera bala, ahora |
+|---|---|---|---|---|
+| 8 m | 78 % | 57 % | 72 % | 38 % |
+| 15 m | 53 % | 36 % | 50 % | 28 % |
+| 30 m | 35 % | 16 % | 33 % | 12 % |
+| 60 m | 27 % | 11 % | — | — |
+
+A 15 m tarda de media 9,6 s en matar, antes 5,6.
+
+![Hoyos, antes a la izquierda y ahora a la derecha](../img/aren_v2_hoyos.jpg)
+![Soldados, antes arriba y ahora abajo](../img/aren_v2_soldados.jpg)
+
+**Rendimiento:** pendiente de medir con el PC libre. Solo hay dos vueltas alternas con otra partida abierta (`aren_grande_v2`, 2880 × 1800): anterior 97,9 y 69,9 ms;
+nueva 81,0 y 70,0. Tanta dispersión no permite dar un porcentaje; no se ve que empeore. Simulación por paso: de 1,0-1,1 a 1,1-1,3 ms.
+
+**Pruebas:** 504. Pasaron 497; las otras 7 fijaban la versión 28 del guardado, se pusieron al día y su clase pasó entera (con `ModernoTests`, 38 de 38).
+Tres pruebas nuevas: puntería, arranque y árboles en los hoyos. `aren_real` (sin v2) da las mismas batallas que antes. Sin jugar a mano.

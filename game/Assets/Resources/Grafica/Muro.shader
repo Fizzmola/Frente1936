@@ -23,6 +23,7 @@ Shader "Frente1936/Muro"
         _Minimo ("Aspereza mínima", Float) = 0.78
         _Tope ("Tope del reflejo del sol", Float) = 0.3
         _Reflejo ("Reflejo del cielo", Float) = 0
+        _Rompe ("Romper la repetición de la piedra", Float) = 0
     }
     SubShader
     {
@@ -36,7 +37,7 @@ Shader "Frente1936/Muro"
         #include "Luz.cginc"
         #include "Hoyos.cginc"
         sampler2D _MainTex, _Normales, _Mapas, _Ruido, _Bajo, _BajoN;
-        half _Relieve, _Fondo, _Manchas, _Aspereza, _Liso, _Mojado, _Aren, _Detalle, _Pelado, _Metros, _BajoMetros, _Minimo, _Tope, _Reflejo;
+        half _Relieve, _Fondo, _Manchas, _Aspereza, _Liso, _Mojado, _Aren, _Detalle, _Pelado, _Metros, _BajoMetros, _Minimo, _Tope, _Reflejo, _Rompe;
         struct Input
         {
             float2 uv_MainTex;
@@ -104,6 +105,19 @@ Shader "Frente1936/Muro"
             half3 t = aLineal(tex2Dgrad(_MainTex, uv, dx, dy).rgb);
             half3 n = tex2Dgrad(_Normales, uv, dx, dy).rgb * 2.0 - 1.0;
             half3 m = lerp(tex2Dgrad(_Mapas, uv, dx, dy).rgb, half3(1.0, 0.7, 0.5), _Liso);
+            if (_Rompe > 0.5)
+            {
+                // La misma foto corrida, a corros y por las juntas: en una fachada grande ya no se cuentan las repeticiones.
+                float2 pr = float2(w.x + w.z, w.y);
+                half otra = smoothstep(0.47, 0.53, tex2D(_Ruido, pr / 13.0 + 0.61).r * 0.7 + tex2D(_Ruido, pr / 3.7).g * 0.3 + (0.5 - m.b) * 0.12);
+                if (otra > 0.004)
+                {
+                    float2 u2 = uv * 1.13 + float2(0.437, 0.281), x2 = dx * 1.13, y2 = dy * 1.13;
+                    t = lerp(t, aLineal(tex2Dgrad(_MainTex, u2, x2, y2).rgb), otra);
+                    n = lerp(n, tex2Dgrad(_Normales, u2, x2, y2).rgb * 2.0 - 1.0, otra);
+                    m = lerp(m, tex2Dgrad(_Mapas, u2, x2, y2).rgb, otra);
+                }
+            }
             #ifdef BORDE
             // La orilla de una calle se deshace piedra a piedra: aguantan las más altas y el ruido decide dónde.
             clip(i.muro.x + (tex2D(_Ruido, w.xz / 2.3).r - 0.5) * 0.34 + (tex2D(_Ruido, w.zx / 0.41).g - 0.5) * 0.16 + (m.b - 0.5) * 0.24 - 0.42);

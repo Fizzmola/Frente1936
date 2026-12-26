@@ -304,6 +304,8 @@ namespace Frente.Core
         public int ReloadUntil;
         /// <summary>Estabilidad del arma, de 0 (recién movida) a 1 (bien apuntada).</summary>
         public double Steady;
+        /// <summary>Lo que se movió de verdad en el último paso, en metros por segundo.</summary>
+        public double VelX, VelY;
         /// <summary>Clase: 0 fusilero, 1 apoyo, 2 asalto, 3 sanitario. No cambia aunque reciba el mando.</summary>
         public int Kind;
         /// <summary>Arma larga de su clase.</summary>
@@ -453,6 +455,11 @@ namespace Frente.Core
                 Mines = c.Whole(Mines);
                 ChuteZ = c.Real(ChuteZ);
                 AimVehicle = c.Whole(AimVehicle);
+            }
+            if (c.FormatVersion >= 29)
+            {
+                VelX = c.Real(VelX);
+                VelY = c.Real(VelY);
             }
             if (c.FormatVersion >= 19)
             {

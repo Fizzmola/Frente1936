@@ -345,5 +345,87 @@ namespace Frente.Core.Tests
             Assert.Equal("", sim.OrderSquad(1, seat.SoldierId, Simulation.OrderFollow, -1));
             foreach (Squad q in sim.Squads) if (q.Side == 0) Assert.Equal(seat.SoldierId, q.LeaderId);
         }
+
+        /// <summary>Duelos sueltos a 'd' metros contra un blanco quieto: porcentaje de aciertos y de primeras balas que dan.</summary>
+        private static void Duels(double d, string extra, out double hits, out double first)
+        {
+            int shots = 0, hit = 0, opened = 0, firstHit = 0;
+            for (int k = 0; k < 40; k++)
+            {
+                ScenarioResult read = Scenario.Read(Map.Replace("size 200 80", "size 300 80") + extra);
+                read.Scenario.Config.Seed = k + 1;
+                Simulation sim = read.Scenario.Start();
+                int member = 2 + k % 3;
+                Soldier bot = Array.Find(sim.Soldiers, s => s.Side == 0 && s.Member == member), target = Array.Find(sim.Soldiers, s => s.Side == 1 && s.Member == member);
+                foreach (Soldier s in sim.Soldiers) if (s != bot && s != target) { s.Alive = false; s.RespawnTick = 1000000; }
+                Assert.True(sim.AssignController(target.Id, 1));
+                Place(target, 100 + d, 40);
+                bool open = false;
+                for (int i = 0; i < 400 && target.Alive; i++)
+                {
+                    Place(bot, 100, 40);
+                    bot.Rounds = Math.Max(bot.Rounds, 3);
+                    sim.Submit(1, target.Id, new Intent { LookX = -1 });
+                    int before = sim.Metrics.Shots, hurt = sim.Metrics.Hits;
+                    sim.Step();
+                    if (open || sim.Metrics.Shots == before) continue;
+                    open = true;
+                    opened++;
+                    if (sim.Metrics.Hits > hurt) firstHit++;
+                }
+                shots += sim.Metrics.Shots;
+                hit += sim.Metrics.Hits;
+            }
+            Assert.True(opened > 30, "solo dispararon " + opened);
+            hits = 100.0 * hit / shots;
+            first = 100.0 * firstHit / opened;
+        }
+
+        [Fact]
+        public void LosBotsFallanComoPersonasYAfinanSobreElMismoBlanco()
+        {
+            double near, nearFirst, far, farFirst, old, oldFirst;
+            Duels(15, "v2\n", out near, out nearFirst);
+            Duels(60, "v2\n", out far, out farFirst);
+            Duels(15, "", out old, out oldFirst);
+            output.WriteLine("15 m: " + near.ToString("0") + " % (primera " + nearFirst.ToString("0") + "), 60 m: " + far.ToString("0") + " %, sin v2 a 15 m: " + old.ToString("0") + " % (primera " + oldFirst.ToString("0") + ")");
+            Assert.True(near < old - 8.0, "no fallan más que antes");
+            Assert.InRange(near, 15.0, 50.0);
+            Assert.True(far < near);
+            Assert.True(far > 2.0, "de lejos no dan nunca");
+            Assert.True(nearFirst < oldFirst);
+        }
+
+        [Fact]
+        public void LosBotsArrancanPocoAPoco()
+        {
+            Simulation sim = Small();
+            Soldier s = sim.Soldiers[2];
+            foreach (Soldier o in sim.Soldiers) if (o != s) { o.Alive = false; o.RespawnTick = 1000000; }
+            double x = s.X, y = s.Y, top = 0.0, jump = 0.0, last = 0.0;
+            for (int t = 0; t < 200; t++)
+            {
+                sim.Step();
+                double v = Math.Sqrt((s.X - x) * (s.X - x) + (s.Y - y) * (s.Y - y)) * Simulation.TicksPerSecond;
+                jump = Math.Max(jump, v - last);
+                top = Math.Max(top, v);
+                last = v;
+                x = s.X;
+                y = s.Y;
+            }
+            Assert.True(top > 2.5, "no llega a correr: " + top);
+            Assert.True(jump < 1.0, "sale disparado: " + jump);
+        }
+
+        [Fact]
+        public void DondeCayoUnaBombaNoQuedaArbolEnPie()
+        {
+            Simulation sim = Read("aren_pequeno_v2").Start();
+            Assert.True(sim.World.Craters.Count > 0);
+            for (int i = 0; i < sim.World.Trees.Length; i++)
+                foreach (Crater k in sim.World.Craters)
+                    if (Math.Sqrt(Math.Pow(sim.World.Trees[i][0] - k.X, 2) + Math.Pow(sim.World.Trees[i][1] - k.Y, 2)) < k.Radius)
+                        Assert.True(sim.World.Fallen.ContainsKey(i), "árbol en pie dentro de un hoyo en " + k.X + " " + k.Y);
+        }
     }
 }

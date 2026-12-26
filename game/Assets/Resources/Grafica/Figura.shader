@@ -106,8 +106,14 @@ Shader "Frente1936/Figura"
                 n = lerp(n, half3(0, 0, 1), ojo);
                 // Cejas, bigote, barba y nacimiento del pelo: hebras a lo alto de la cara, tan juntas como diga el azul del vértice.
                 half hebra = tex2D(_Fino, float2(uv.x / 0.05, uv.y / 0.011)).b * 0.6 + tex2D(_Fino, float2(uv.x / 0.021, uv.y / 0.0047) + 0.3).b * 0.4;
-                half vello = smoothstep(0.42, 0.72, i.color.b * (0.62 + 0.76 * hebra)) * 0.94 * (1 - ojo);
-                color = lerp(color, half3(0.017, 0.011, 0.007) * (0.4 + 1.3 * hebra), vello);
+                half vello = smoothstep(0.38, 0.78, i.color.b * (0.62 + 0.76 * hebra)) * 0.94 * (1 - ojo);
+                // Cada uno con su pelo: del negro al castaño, y alguno ya gris.
+                half suyo = frac(_Variante.w * 5.7 + 0.13), cano = step(0.88, suyo);
+                half3 pelo = lerp(lerp(half3(0.014, 0.010, 0.008), half3(0.044, 0.030, 0.020), saturate(suyo * 1.3 - 0.25)), half3(0.095, 0.09, 0.085), cano);
+                color = lerp(color, pelo * (0.6 + 0.8 * hebra), vello);
+                n.xy += vello * half2(0.0, (hebra - 0.5) * 1.1);
+                // Mejillas, nariz y orejas, con más sangre; alrededor del ojo, más apagado.
+                color *= lerp(half3(1, 1, 1), half3(1.07, 0.93, 0.90), saturate(g.b * 1.6 - 0.5) * (1 - vello));
                 aspereza = lerp(aspereza, 0.62, vello);
             }
             // Cantos: donde sobresale y además roza (el ruido decide), asoma el metal, la madera clara o la tela gastada.

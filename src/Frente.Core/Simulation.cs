@@ -343,6 +343,7 @@ namespace Frente.Core
                 views[firstSquad + q] = new BotView(World, own[q], friends);
                 views[firstSquad + q].Grenades = Grenades;
                 views[firstSquad + q].Fires = Fires;
+                views[firstSquad + q].Modern = Modern;
             }
             return new Commander(World, side, own, population);
         }
@@ -811,6 +812,7 @@ namespace Frente.Core
             if (look > 0.001)
             {
                 if (Planted(s) && s.Primary.Emplaced) TurnGun(s, intent.LookX / look, intent.LookY / look);
+                else if (s.ControllerId == Soldier.AiController && Modern) TurnLikeABody(s, intent.LookX / look, intent.LookY / look);
                 else if (s.ControllerId == Soldier.AiController) Turn(s, intent.LookX / look, intent.LookY / look);
                 else
                 {
@@ -915,8 +917,25 @@ namespace Frente.Core
                 double step = limit * Math.Min(1.0, length) / TicksPerSecond;
                 double nx = s.X + intent.MoveX / length * step;
                 double ny = s.Y + intent.MoveY / length * step;
+                if (Modern && s.ControllerId == Soldier.AiController)
+                {
+                    double dx, dy;
+                    Stride(s, intent.MoveX / length, intent.MoveY / length, limit * Math.Min(1.0, length), out dx, out dy);
+                    nx = s.X + dx;
+                    ny = s.Y + dy;
+                }
                 if (!Collides(nx, s.Y)) s.X = nx;
                 if (!Collides(s.X, ny)) s.Y = ny;
+                if (Modern && s.ControllerId == Soldier.AiController && (s.X != nx || s.Y != ny))
+                {
+                    // Rozando algo, a pasitos se quedaba clavado en una esquina que con el paso entero se salva.
+                    s.X = startX;
+                    s.Y = startY;
+                    nx = startX + intent.MoveX / length * step;
+                    ny = startY + intent.MoveY / length * step;
+                    if (!Collides(nx, s.Y)) s.X = nx;
+                    if (!Collides(s.X, ny)) s.Y = ny;
+                }
                 if (s.X == startX && s.Y == startY) SlideAlongTruck(s, intent.MoveX / length * step, intent.MoveY / length * step);
                 if (s.X == startX && s.Y == startY)
                 {
@@ -934,6 +953,8 @@ namespace Frente.Core
             double mx = s.X - startX;
             double my = s.Y - startY;
             s.Speed = Math.Sqrt(mx * mx + my * my) * TicksPerSecond;
+            s.VelX = mx * TicksPerSecond;
+            s.VelY = my * TicksPerSecond;
             bool ran = running && s.Speed > 3.5;
             s.Running = ran;
             if (ran) s.RanTick = Tick;
@@ -1351,7 +1372,7 @@ namespace Frente.Core
             s.Intent.Drive = 0.0;
             s.Intent.Turn = 0.0;
             v.SeatPosition(seat, out s.X, out s.Y);
-            s.Speed = 0.0;
+            s.Speed = s.VelX = s.VelY = 0.0;
             Metrics.Mounts++;
             Events.Add(new GameEvent(Tick, GameEvent.Mounted, s.Id, v.Id, s.X, s.Y));
         }
@@ -1632,7 +1653,8 @@ namespace Frente.Core
             // El arma dispersa igual para todos. El pulso de la IA es un error añadido;
             // el del jugador ya lo pone su propia mano.
             double spread = weapon.Spread + 0.05 * (1.0 - shooter.Steady) + (Modern ? 0.12 : 0.08) * shooter.Suppression + 0.02 * shooter.Fatigue;
-            if (shooter.ControllerId == Soldier.AiController) spread += AiError(shooter) * (0.043 + 0.03 * (1.0 - shooter.Experience));
+            bool handy = Modern && shooter.ControllerId == Soldier.AiController;
+            if (shooter.ControllerId == Soldier.AiController && !handy) spread += AiError(shooter) * (0.043 + 0.03 * (1.0 - shooter.Experience));
             if (shooter.Speed > 0.5) spread += 0.03;
             if (shooter.Crouched) spread *= 0.8;
             if (shooter.Prone) spread *= 0.8;
@@ -1646,7 +1668,15 @@ namespace Frente.Core
             if (scoped) spread *= 0.4;
             if (FieldKits && shooter.Kind == 1 && shooter.Prone && shooter.Intent.Aim && !weapon.Sidearm) spread *= 0.7;
             shooter.Steady *= weapon.KeepAfterShot();
-            double aim = rng.NextCentered() * spread;
+            double lean = 0.0;
+            if (handy)
+            {
+                // En los v2 el pulso va aparte: apoyarse o agacharse ayuda, pero no lo convierte en un tirador perfecto.
+                double hand = AiHand(shooter, out lean);
+                spread += hand * (shooter.Crouched ? 0.92 : 1.0) * (Rested(shooter) ? 0.85 : 1.0);
+                shooter.NextShotTick += (int)(rng.NextDouble() * (weapon.Automatic() ? 1.0 : 14.0));
+            }
+            double aim = rng.NextCentered() * spread + lean;
             double maxRange = scoped ? 185.0 : 150.0;
             // F03-040: la escopeta lanza varios perdigones alrededor del primero. Con un solo proyectil, el orden
             // de los números aleatorios es el de antes. Solo el primero suprime, se oye y deja la estela del disparo.
@@ -1790,7 +1820,7 @@ namespace Frente.Core
             victim.ThrowAt = 0;
             victim.Running = false;
             victim.Dragging = -1;
-            victim.Speed = 0.0;
+            victim.Speed = victim.VelX = victim.VelY = 0.0;
             // Una baja propia (granada) no cuenta como baja enemiga.
             bool enemy = shooter.Side != victim.Side;
             if (enemy) shooter.Kills++;

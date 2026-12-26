@@ -46,7 +46,7 @@ namespace Frente.Game
                 {
                     bool puesto = false;
                     foreach (Hoyo h in hoyos) puesto |= h.De == c;
-                    if (!puesto) ArrancaMatas(session.ToWorld(c.X, c.Y), (float)c.Radius * 0.95f);
+                    if (!puesto) ArrancaMatas(session.ToWorld(c.X, c.Y), (float)c.Radius * 1.25f);
                     if (!puesto) hoyos.Add(new Hoyo { De = c, Radio = (float)c.Radius, Cosa = MallaHoyo(world, c) });
                 }
             }
@@ -55,7 +55,7 @@ namespace Frente.Game
 
         private void QuitaHoyo(int i)
         {
-            Destroy(hoyos[i].Cosa.GetComponent<MeshFilter>().sharedMesh);
+            foreach (MeshFilter f in hoyos[i].Cosa.GetComponentsInChildren<MeshFilter>()) Destroy(f.sharedMesh);
             Destroy(hoyos[i].Cosa);
             hoyos.RemoveAt(i);
         }
@@ -92,7 +92,7 @@ namespace Frente.Game
             bool alguno = false;
             foreach (Hoyo h in hoyos)
             {
-                float hx = (float)h.De.X, hz = (float)(world.Height - h.De.Y), r = h.Radio * 0.98f;
+                float hx = (float)h.De.X, hz = (float)(world.Height - h.De.Y), r = h.Radio * 1.09f;
                 int c0 = Mathf.Max(0, Mathf.FloorToInt(hx - r - 3f - x0)), c1 = Mathf.Min(MapaLado - 1, Mathf.CeilToInt(hx + r + 3f - x0));
                 int f0 = Mathf.Max(0, Mathf.FloorToInt(hz - r - 3f - z0)), f1 = Mathf.Min(MapaLado - 1, Mathf.CeilToInt(hz + r + 3f - z0));
                 for (int f = f0; f <= f1; f++)
@@ -119,12 +119,12 @@ namespace Frente.Game
             {
                 Shader s = Resources.Load<Shader>("Grafica/Hoyo");
                 hoyoMaterial = s != null ? new Material(s) : Paint(new Color(0.12f, 0.1f, 0.08f));
-                hoyoMaterial.SetTexture("_Quemado", Resources.Load<Texture2D>("Foto/quemado_v2"));
-                hoyoMaterial.SetTexture("_QuemadoN", Resources.Load<Texture2D>("Foto/n_quemado_v2"));
+                hoyoMaterial.SetTexture("_Quemado", Resources.Load<Texture2D>("Foto/tierra"));
+                hoyoMaterial.SetTexture("_QuemadoN", Resources.Load<Texture2D>("Foto/n_tierra"));
             }
-            const int vueltas = 40;
-            float[] aros = { 0f, 0.22f, 0.44f, 0.64f, 0.82f, 0.94f, 1.0f, 1.08f, 1.22f, 1.5f, 2.1f };
-            float[] borde = { 0f, 0f, 0f, 0f, 0.01f, 0.04f, 0.07f, 0.10f, 0.07f, 0.02f, 0f };
+            const int vueltas = 64;
+            float[] aros = { 0f, 0.22f, 0.44f, 0.64f, 0.82f, 0.92f, 0.98f, 1.03f, 1.09f, 1.17f, 1.3f, 1.55f, 1.85f, 2.2f };
+            float[] borde = { 0f, 0f, 0f, 0f, 0.01f, 0.035f, 0.075f, 0.115f, 0.12f, 0.10f, 0.06f, 0.025f, 0.008f, 0f };
             float r = (float)c.Radius, semilla = (float)(c.X * 1.7 + c.Y * 2.3);
             float sx = (float)(Cota(world, c.X + r, c.Y) - Cota(world, c.X - r, c.Y)) / (2f * r), sy = (float)(Cota(world, c.X, c.Y + r) - Cota(world, c.X, c.Y - r)) / (2f * r);
             Vector3 en = session.ToWorld(c.X, c.Y);
@@ -136,10 +136,13 @@ namespace Frente.Game
                 for (int j = 0; j < vueltas; j++)
                 {
                     float a = j * Mathf.PI * 2f / vueltas, bulto = 0.8f + 0.5f * Mathf.PerlinNoise(semilla + Mathf.Cos(a) * 1.8f, semilla + Mathf.Sin(a) * 1.8f + i * 0.2f);
-                    float x = Mathf.Cos(a) * aros[i], z = Mathf.Sin(a) * aros[i];
+                    // El borde no es un círculo: se desmorona aquí y se amontona allá.
+                    float ondula = (Mathf.PerlinNoise(semilla * 0.7f + Mathf.Cos(a) * 2.6f + 9f, semilla * 0.7f + Mathf.Sin(a) * 2.6f + 9f) - 0.5f) * 0.22f * Mathf.Clamp01(aros[i] * 2f - 0.6f);
+                    float terron = (Mathf.PerlinNoise(semilla + Mathf.Cos(a) * aros[i] * 7f + 31f, semilla + Mathf.Sin(a) * aros[i] * 7f + 31f) - 0.5f) * Mathf.Min(0.16f, r * 0.075f) * (aros[i] > 1.6f ? 0.15f : aros[i] > 0.98f && aros[i] < 1.2f ? 0.55f : 1f);
+                    float radio = aros[i] + ondula * (aros[i] > 0.95f && aros[i] < 1.2f ? 0.35f : 1f), x = Mathf.Cos(a) * radio, z = Mathf.Sin(a) * radio;
                     double px = c.X + x * r, py = c.Y - z * r;
                     // Cota ya viene hundida: por este hoyo y por los que lo pisan.
-                    float g = Cota(world, px, py) + (aros[i] < 0.95f ? 0f : 0.035f) + (aros[i] > 1f && world.PitAt(px, py) > 0.0 ? 0f : borde[i] * r * bulto);
+                    float g = Cota(world, px, py) + (aros[i] < 0.95f ? 0f : 0.035f) + (aros[i] > 1f && world.PitAt(px, py) > 0.05 ? 0f : borde[i] * r * bulto) + (aros[i] < 0.95f ? terron : Mathf.Max(0f, terron));
                     v.Add(atras * (new Vector3((float)px, g, (float)(world.Height - py)) - en));
                     uv.Add(new Vector2(x, z));
                 }
@@ -164,6 +167,7 @@ namespace Frente.Game
             MeshRenderer d = go.AddComponent<MeshRenderer>();
             d.sharedMaterial = hoyoMaterial;
             d.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (moderno) Terrones(world, c, go.transform);
             // La hierba de ahí vuelve a sembrarse, ya sin las matas del hueco.
             if (pradera != null)
                 for (int i = -1; i <= 1; i++)
@@ -173,6 +177,94 @@ namespace Frente.Game
                         if (pradera.Remove(key)) praderaOrden.Remove(key);
                     }
             return go;
+        }
+
+        /// <summary>Terrones y piedras saltadas: muchos en el borde y sueltos hasta tres radios. En una sola malla.</summary>
+        private void Terrones(World world, Crater c, Transform hoyo)
+        {
+            if (terronMallas == null) CreaTerrones();
+            if (terronMaterial == null) terronMaterial = new Material(PuebloMaterial(10)) { name = "Terrón" };
+            System.Random dice = new System.Random((int)(c.X * 91.0) * 17 + (int)(c.Y * 37.0));
+            float r = (float)c.Radius;
+            int cuantos = Mathf.Clamp((int)(26f + r * 16f), 24, 74);
+            CombineInstance[] junta = new CombineInstance[cuantos];
+            Matrix4x4 atras = hoyo.worldToLocalMatrix;
+            bool[] hundido = new bool[cuantos];
+            for (int k = 0; k < cuantos; k++)
+            {
+                float a = Next(dice, 0f, 6.283f), q = (float)dice.NextDouble(), lejos = k % 7 == 0 ? Next(dice, 0.2f, 0.85f) : 0.98f + q * q * 1.9f, talla = Mathf.Lerp(0.42f, 0.12f, Mathf.Sqrt((float)dice.NextDouble())) * Mathf.Clamp(r * 0.55f, 0.5f, 1.25f) * (lejos > 1.6f ? 0.6f : 1f);
+                double x = c.X + Mathf.Cos(a) * lejos * r, y = c.Y + Mathf.Sin(a) * lejos * r;
+                if (world.Collides(x, y)) talla = 0f;
+                float alto = lejos > 0.95f && lejos < 1.45f ? r * 0.09f * (1f - Mathf.Abs(lejos - 1.12f) / 0.35f) : 0f;
+                Vector3 en = new Vector3((float)x, Cota(world, x, y) + Mathf.Max(0f, alto) - talla * 0.06f, (float)(world.Height - y));
+                junta[k].mesh = terronMallas[k % 3];
+                hundido[k] = lejos < 0.95f;
+                junta[k].transform = atras * Matrix4x4.TRS(en, Quaternion.Euler(Next(dice, -35f, 35f), Next(dice, 0f, 360f), Next(dice, -35f, 35f)), new Vector3(talla, talla * Next(dice, 0.9f, 1.5f), talla));
+            }
+            Mesh m = new Mesh { name = "Terrones" };
+            m.CombineMeshes(junta, true, true);
+            Color[] tinte = new Color[cuantos * terronMallas[0].vertices.Length];
+            int cada = tinte.Length / cuantos;
+            for (int k = 0; k < tinte.Length; k++) tinte[k] = Shade(new Color(0.60f, 0.56f, 0.52f), (0.55f + 0.5f * Propio(k / cada * 1.37, c.X)) * (hundido[k / cada] ? 0.42f : 1f));
+            m.colors = tinte;
+            GameObject go = new GameObject("Terrones");
+            go.transform.SetParent(hoyo, false);
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            go.AddComponent<MeshRenderer>().sharedMaterial = terronMaterial;
+        }
+
+        private Material terronMaterial;
+        private static Mesh[] terronMallas;
+
+        /// <summary>Terrones de caras planas y quebradas: con las normales suaves parecían huevos.</summary>
+        private static void CreaTerrones()
+        {
+            terronMallas = new Mesh[3];
+            for (int s = 0; s < 3; s++)
+            {
+                System.Random dice = new System.Random(411 + s);
+                const int gajos = 7, aros = 4;
+                Vector3[,] red = new Vector3[aros + 1, gajos];
+                for (int j = 0; j <= aros; j++)
+                    for (int i = 0; i < gajos; i++)
+                    {
+                        float a = (i + (j % 2) * 0.5f) * Mathf.PI * 2f / gajos, b = Mathf.PI * j / aros, r = j == 0 || j == aros ? 0.85f : Next(dice, 0.62f, 1.18f);
+                        red[j, i] = Vector3.Scale(new Vector3(Mathf.Cos(a) * Mathf.Sin(b), Mathf.Cos(b), Mathf.Sin(a) * Mathf.Sin(b)) * r, new Vector3(0.6f, 0.4f, 0.48f)) + Vector3.up * 0.12f;
+                    }
+                List<Vector3> v = new List<Vector3>();
+                List<Vector2> uv = new List<Vector2>();
+                List<int> t = new List<int>();
+                System.Action<Vector3, Vector3, Vector3> cara = (a, b, c) =>
+                {
+                    Vector3 n = Vector3.Cross(b - a, c - a);
+                    if (n.sqrMagnitude < 1e-8f) return;
+                    bool vuelta = Vector3.Dot(n, a + b + c - Vector3.up * 0.36f) < 0f;
+                    foreach (Vector3 q in vuelta ? new[] { a, c, b } : new[] { a, b, c })
+                    {
+                        t.Add(v.Count);
+                        v.Add(q);
+                        uv.Add((Mathf.Abs(n.y) > Mathf.Abs(n.x) && Mathf.Abs(n.y) > Mathf.Abs(n.z) ? new Vector2(q.x, q.z) : Mathf.Abs(n.x) > Mathf.Abs(n.z) ? new Vector2(q.z, q.y) : new Vector2(q.x, q.y)) * 0.3f + new Vector2(s * 0.3f, s * 0.3f));
+                    }
+                };
+                for (int j = 0; j < aros; j++)
+                    for (int i = 0; i < gajos; i++)
+                    {
+                        int k = (i + 1) % gajos;
+                        Vector3 a = red[j, i], b = red[j, k], c = red[j + 1, i], d = red[j + 1, k];
+                        if (j % 2 == 0) { cara(a, b, c); cara(b, d, c); }
+                        else { cara(a, b, d); cara(a, d, c); }
+                    }
+                // Las tres con los mismos vértices, para teñir por piezas la malla junta.
+                while (v.Count < gajos * aros * 6) { t.Add(v.Count); v.Add(Vector3.zero); uv.Add(Vector2.zero); }
+                Mesh m = new Mesh { name = "Terrón" };
+                m.SetVertices(v);
+                m.SetUVs(0, uv);
+                m.SetUVs(1, v.ConvertAll(p => new Vector2(9f, 9f)));
+                m.SetTriangles(t, 0);
+                m.RecalculateNormals();
+                m.RecalculateTangents();
+                terronMallas[s] = m;
+            }
         }
 
         // ---- casas ---------------------------------------------------------------
@@ -257,6 +349,7 @@ namespace Frente.Game
                 Vector3 u = new Vector3(Mathf.Cos(giro), Next(dice, -0.35f, 0.35f), Mathf.Sin(giro)), w = new Vector3(-Mathf.Sin(giro), 0f, Mathf.Cos(giro));
                 if (dentro && k % 9 == 0) obra.Box(Tabla, obra.P(x, y, 0f), new Vector3(u.x, u.y * 1.6f, u.z), w, Next(dice, 1.4f, 3.2f), 0.17f, g + 0.1f, g + 0.28f, Shade(new Color(0.62f, 0.5f, 0.4f), Next(dice, 0.5f, 0.9f)));
                 else if (k % 4 == 0) obra.Box(3, obra.P(x, y, 0f), u, w, 0.42f, 0.2f, g - 0.02f, g + 0.06f, new Color(0.95f, 0.55f, 0.4f) * Next(dice, 0.7f, 1f));
+                else if (moderno) obra.Canto(1, obra.P(x, y, g), t * 1.5f, dice, Shade(piedra, Next(dice, 0.75f, 1.05f)));
                 else obra.Box(3, obra.P(x, y, 0f), u, w, t * 1.4f, t, g - 0.15f, g + t * 0.6f, Shade(piedra, Next(dice, 0.75f, 1.05f)));
             }
             obra.Sencilla = antes;

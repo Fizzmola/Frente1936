@@ -1710,6 +1710,13 @@ namespace Frente.Core
                 }
             }
             if (War.Count > 0) world.SinkCraters();
+            // Donde cayó una bomba no queda un árbol en pie.
+            List<int> hit = new List<int>();
+            foreach (Crater k in world.Craters)
+            {
+                world.TreesNear(k.X, k.Y, k.Radius * 1.3, hit);
+                foreach (int i in hit) world.Fallen[i] = Math.Atan2(world.Trees[i][1] - k.Y, world.Trees[i][0] - k.X);
+            }
         }
 
         /// <summary>Edificios de la galería con los techos que caen en su huella, reflejados incluidos.</summary>

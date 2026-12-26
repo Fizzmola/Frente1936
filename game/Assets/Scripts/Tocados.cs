@@ -101,6 +101,8 @@ namespace Frente.Game
             public Mesh Malla(string nombre)
             {
                 Mesh m = new Mesh { name = nombre, subMeshCount = 2 };
+                // La cúpula iba dos dedos por encima del cráneo.
+                for (int i = 0; i < V.Count; i++) if (V[i].z > 0.05f) V[i] = new Vector3(V[i].x, V[i].y, 0.05f + (V[i].z - 0.05f) * 0.88f);
                 m.SetVertices(V);
                 m.SetColors(C);
                 m.SetUVs(0, U);
@@ -126,7 +128,7 @@ namespace Frente.Game
             }
         }
 
-        private const float Ancho = 0.099f, Fondo = 0.121f, Centro = -0.004f;
+        private const float Ancho = 0.0915f, Fondo = 0.1125f, Centro = 0.0f;
 
         /// <summary>Punto de una elipse alrededor de la cabeza; vuelta 0 es la nuca y 0,5 la frente.</summary>
         private static Vector3 Elipse(float vuelta, float k, float mas, float z)
@@ -138,7 +140,7 @@ namespace Frente.Game
         private static Mesh Hacer(Forma f)
         {
             Taller t = new Taller();
-            Color liso = new Color(0.10f, 0f, 0f, 1f), canto = new Color(0.42f, 0f, 0f, 1f), rincon = new Color(0f, 0.7f, 0f, 1f);
+            Color liso = new Color(0.10f, 0f, 0f, 1f), canto = new Color(0.09f, 0f, 0f, 1f), rincon = new Color(0f, 0.7f, 0f, 1f);
             if (f == Forma.Cresta)
             {
                 // Cúpula, reborde remachado, visera y cubrenuca en faldón, y vuelta por dentro.
@@ -190,8 +192,8 @@ namespace Frente.Game
             else if (f == Forma.Gorrillo)
             {
                 // Vuelta de tela ceñida, bolsa que se cierra en un pliegue de delante atrás y borla.
-                float[] r = { 0.955f, 0.99f, 1.0f, 0.985f, 0.95f, 0.94f, 0.80f, 0.45f, 0.10f, 0f };
-                float[] z = { 0.040f, 0.038f, 0.062f, 0.090f, 0.093f, 0.089f, 0.112f, 0.130f, 0.137f, 0.127f };
+                float[] r = { 0.95f, 0.975f, 0.98f, 0.955f, 0.925f, 0.915f, 0.74f, 0.36f, 0.07f, 0f };
+                float[] z = { 0.044f, 0.042f, 0.058f, 0.080f, 0.083f, 0.080f, 0.114f, 0.139f, 0.148f, 0.139f };
                 t.Anillos(36, r.Length, (a, k) =>
                 {
                     float largo = Mathf.Abs(Mathf.Cos(a * Mathf.PI * 2f));
@@ -201,7 +203,7 @@ namespace Frente.Game
                     p.z += (k >= 2 ? 0.012f : 0.002f) * Mathf.Pow(largo, 6f) + 0.0035f * Mathf.Sin(a * 31f + k) * (k > 5 ? 1f : 0.3f);
                     return p;
                 }, k => k == 3 || k == 4 ? new Color(0.22f, 0f, 0f, 1f) : k == 5 ? rincon : new Color(0.04f, 0f, 0f, 1f), 0);
-                Vector3 punta = new Vector3(0.004f, Centro - Fondo + 0.001f, 0.094f);
+                Vector3 punta = new Vector3(0.004f, Centro - Fondo + 0.004f, 0.086f);
                 float[] gordo = { 0f, 0.0030f, 0.0035f, 0.0075f, 0.0085f, 0.0065f, 0f }, baja = { 0.004f, 0f, -0.012f, -0.016f, -0.030f, -0.040f, -0.039f };
                 t.Anillos(8, gordo.Length, (a, k) => punta + new Vector3(Mathf.Sin(a * Mathf.PI * 2f) * gordo[k], Mathf.Cos(a * Mathf.PI * 2f) * gordo[k], baja[k]), k => new Color(0f, k == 2 ? 0.8f : 0f, 0f, 1f), 1);
             }
@@ -245,7 +247,7 @@ namespace Frente.Game
             t.Anillos(4, pasos + 1, (a, k) =>
             {
                 float s = (float)k / pasos, q = s * Mathf.PI, x = Mathf.Cos(q), baja = Mathf.Max(0f, Mathf.Sin(q));
-                Vector3 p = new Vector3(Mathf.Sign(x) * Mathf.Pow(Mathf.Abs(x), 0.62f) * 0.0885f, -0.012f - 0.050f * baja, desde - (0.119f + desde) * Mathf.Pow(baja, 0.9f));
+                Vector3 p = new Vector3(Mathf.Sign(x) * Mathf.Pow(Mathf.Abs(x), 0.62f) * 0.0822f, -0.012f - 0.050f * baja, desde - (0.119f + desde) * Mathf.Pow(baja, 0.9f));
                 Vector3 fuera = new Vector3(x, 0f, -baja).normalized;
                 int e = Mathf.RoundToInt(a * 4f) % 4;
                 return p + fuera * (e < 2 ? 0.0012f : -0.0012f) + Vector3.up * (e == 0 || e == 3 ? 0.0065f : -0.0065f);

@@ -15,6 +15,8 @@ namespace Frente.Core
         public int Tick;
         /// <summary>-1 torpe, 0 normal, 1 hábil. Cambia cómo decide, nunca lo que sabe.</summary>
         public int Skill;
+        /// <summary>Mapa v2: los bots se mueven y tiran con más maneras de persona.</summary>
+        public bool Modern;
         /// <summary>Granadas en juego. El bot solo mira las de su bando: los suyos avisan al lanzarlas.</summary>
         public List<Grenade> Grenades = new List<Grenade>();
         public List<FirePatch> Fires = new List<FirePatch>();
@@ -96,12 +98,14 @@ namespace Frente.Core
 
         /// <summary>F03-041: compañeros de la decisión en curso, para no elegir la cobertura que ya tiene otro.</summary>
         private Soldier[] friends = new Soldier[0];
+        private bool modern;
         /// <summary>Cambia con cada orden: el mismo soldado no repite siempre las mismas calles.</summary>
         private int routeOrder;
 
         public void Decide(Soldier me, BotView view)
         {
             friends = view.Friends;
+            modern = view.Modern;
             routeOrder = view.Squad.OrderTick / 100;
             if (me.Riding >= 0)
             {
@@ -584,6 +588,17 @@ namespace Frente.Core
                 intent.Aim = true;
                 bool blocked = FriendInLine(me, view.Friends, know.X[target], know.Y[target]);
                 intent.Fire = ready && Aimed(me, know.X[target], know.Y[target]) && !blocked;
+                if (modern)
+                {
+                    intent.Fire &= Burst(me, threatDistance, tick);
+                    if (cover == 1)
+                    {
+                        // Se levanta lo justo para tirar y vuelve a esconderse.
+                        intent.Crouch = Ducks(me, tick);
+                        if (intent.Crouch) intent.Fire = false;
+                    }
+                    else if (!blocked && cover == 0 && best == BotAction.Engage) Shuffle(me, world, know.X[target], know.Y[target], goalX, goalY, tick);
+                }
                 // Con un compañero delante del cañón busca ángulo a un lado, en vez de quedarse mirándole la espalda.
                 if (blocked && best == BotAction.Engage && cover == 0) SideOut(me, world, know.X[target], know.Y[target], goalX, goalY);
                 if (ready && WantsGrenade(me, view, know.X[target], know.Y[target]))
@@ -622,7 +637,11 @@ namespace Frente.Core
         /// <summary>Pasos que tarda en disparar a quien acaba de ver.</summary>
         private static int Reaction(Soldier me, BotView view)
         {
-            return 14 - (int)(me.Experience * 8.0) + (view.Skill < 0 ? 7 : view.Skill > 0 ? -3 : 0);
+            int ticks = 14 - (int)(me.Experience * 8.0) + (view.Skill < 0 ? 7 : view.Skill > 0 ? -3 : 0);
+            int target = me.Mind.Target;
+            // En los v2, de verlo a tirar pasa más cuanto más lejos está.
+            if (view.Modern && target >= 0) ticks += 4 + (int)Math.Min(12.0, Distance(me.X, me.Y, me.Knowledge.X[target], me.Knowledge.Y[target]) * 0.15);
+            return ticks;
         }
 
         /// <summary>De la escuadra sale a comprobar uno: el más cercano que siga en pie, sin contar al jefe ni al sanitario.</summary>
@@ -693,7 +712,8 @@ namespace Frente.Core
             Knowledge know = me.Knowledge;
             me.Intent.Fire = inRange && me.ReloadUntil == 0 && me.Rounds > 0
                 && tick - know.SeenSince[target] >= Reaction(me, view)
-                && Aimed(me, know.X[target], know.Y[target]) && !FriendInLine(me, view.Friends, know.X[target], know.Y[target]);
+                && Aimed(me, know.X[target], know.Y[target]) && !FriendInLine(me, view.Friends, know.X[target], know.Y[target])
+                && (!view.Modern || Burst(me, Distance(me.X, me.Y, know.X[target], know.Y[target]), tick));
         }
 
         /// <summary>Un paso a un lado, hacia el que tenga sitio, sin dejar de mirar al enemigo.</summary>
@@ -1431,6 +1451,7 @@ namespace Frente.Core
             me.Intent.LookX = me.Intent.MoveX;
             me.Intent.LookY = me.Intent.MoveY;
             me.Intent.Run = run && d > 1.0;
+            if (modern) Amble(me, world, d, toGoal, tick);
             if (!world.Fine) return;
             // Al llegar a una esquina ya mira hacia donde va a doblar, y los últimos pasos los da andando.
             if (d < 3.0 && mind.PathIndex + 1 < mind.Path.Length)

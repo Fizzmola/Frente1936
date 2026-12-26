@@ -69,7 +69,7 @@ namespace Frente.Core
                 s.Alive = false;
                 s.Deaths++;
                 s.DownedAt = -1;
-                s.Speed = 0.0;
+                s.Speed = s.VelX = s.VelY = 0.0;
                 s.RespawnTick = Tick + 100;
                 Undeploy(s);
                 Metrics.Surrenders++;

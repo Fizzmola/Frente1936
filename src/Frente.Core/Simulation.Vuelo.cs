@@ -152,7 +152,7 @@ namespace Frente.Core
                 s.Y = Math.Max(1.0, Math.Min(World.Height - 1.0, s.Y + s.Intent.MoveY * step));
             }
             s.ChuteZ += ground - World.Ground(s.X, s.Y) - 5.5 / TicksPerSecond;
-            s.Speed = 0.0;
+            s.Speed = s.VelX = s.VelY = 0.0;
             s.Crouched = s.Prone = s.Running = false;
             if (s.ChuteZ > 0.0) return true;
             s.ChuteZ = 0.0;

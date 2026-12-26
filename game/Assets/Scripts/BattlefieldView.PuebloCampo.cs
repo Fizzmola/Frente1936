@@ -1123,7 +1123,7 @@ namespace Frente.Game
                     if (luck > (EnMediana(x, y) ? 0.3f : 0.03f) || world.Paving[(int)y * w + (int)x] > 2) continue;
                     size *= 0.4f;
                 }
-                if (EnEscalinata(x, z) || world.InCrater(x, y) || world.Collides(x, y) || EnCasa(casasCerca, x, y) || EnSurcos(surcosCerca, x, y)) continue;
+                if (EnEscalinata(x, z) || JuntoAHoyo(world, x, y) || world.Collides(x, y) || EnCasa(casasCerca, x, y) || EnSurcos(surcosCerca, x, y)) continue;
                 bool dry = luck * 1.4f + patch * 0.5f + (kind == 2 ? 0.4f : 0f) > 0.72f;
                 Vector3 foot = new Vector3(x, (float)world.Ground(x, y), z);
                 float sx = (float)(world.Ground(x + 0.5, y) - world.Ground(x - 0.5, y)), sy = (float)(world.Ground(x, y + 0.5) - world.Ground(x, y - 0.5));
@@ -1154,7 +1154,7 @@ namespace Frente.Game
                 int kind = Cubierta(x, y).Cell(x, y);
                 float corro = Mathf.PerlinNoise(x * 0.23f + 31f, y * 0.23f + 17f);
                 if (luck > (kind == 1 ? 0.9f : kind == 2 ? 0.2f : 0.5f) * Mathf.Clamp01(corro * 2.4f - 0.6f)) continue;
-                if (world.Paving != null && world.Paving[(int)y * w + (int)x] > 0 || EnEscalinata(x, z) || world.InCrater(x, y) || world.Collides(x, y) || EnCasa(casasCerca, x, y)) continue;
+                if (world.Paving != null && world.Paving[(int)y * w + (int)x] > 0 || EnEscalinata(x, z) || JuntoAHoyo(world, x, y) || world.Collides(x, y) || EnCasa(casasCerca, x, y)) continue;
                 float size = 0.07f + 0.3f * claro * claro * claro;
                 Vector3 foot = new Vector3(x, (float)world.Ground(x, y), z);
                 if (!any) cuadro.Caja = new Bounds(foot, Vector3.zero);
@@ -1164,6 +1164,17 @@ namespace Frente.Game
                 found[n % 3].Add(Matrix4x4.TRS(foot, Quaternion.Euler(Next(dice, -14f, 14f), turn, Next(dice, -14f, 14f)), new Vector3(size, size * Next(dice, 0.7f, 1.3f), size)));
             }
             return new[] { found[0].ToArray(), found[1].ToArray(), found[2].ToArray() };
+        }
+
+        /// <summary>Dentro del hoyo o en la tierra levantada de su borde.</summary>
+        private static bool JuntoAHoyo(World world, float x, float y)
+        {
+            foreach (Crater k in world.Craters)
+            {
+                float dx = x - (float)k.X, dy = y - (float)k.Y, r = (float)k.Radius * 1.38f;
+                if (dx * dx + dy * dy < r * r) return true;
+            }
+            return false;
         }
 
         private static bool EnCasa(List<Planta> near, float x, float y)
