@@ -25,6 +25,12 @@ half recorte(half a, float2 uv, float3 mundo)
         half3 plano = normalize(cross(ddx(mundo), ddy(mundo)));
         a *= saturate(abs(dot(plano, normalize(mundo - _WorldSpaceCameraPos))) * 3.2 - 0.85);
     }
+    else if (_Guerra > 0.0)
+    {
+        // En los v2 también la hierba: de canto parecía un rodillo tumbado.
+        half3 plano = normalize(cross(ddx(mundo), ddy(mundo)));
+        a *= saturate(abs(dot(plano, normalize(mundo - _WorldSpaceCameraPos))) * 4.0 - 0.9);
+    }
     return a;
 }
 #ifdef FRENTE_TINTA

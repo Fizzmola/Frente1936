@@ -98,6 +98,7 @@ namespace Frente.Game
             Texture2D nubes = Resources.Load<Texture2D>("Cielo/" + (noche ? "noche" : cerrado ? "cubierto" : "despejado"));
             if (nubes == null) return;
             skybox.SetTexture("_Foto", nubes);
+            Shader.SetGlobalTexture("_VidrioCielo", nubes);
             Texture2D fondo = tarde ? Resources.Load<Texture2D>("Cielo/atardecer") : null;
             skybox.SetTexture("_Fondo", fondo);
             Vector3 sol = -(Quaternion.Euler(Climas[clima].Alto, Climas[clima].Rumbo, 0f) * Vector3.forward);

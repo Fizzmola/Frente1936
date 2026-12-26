@@ -153,6 +153,39 @@ Shader "Frente1936/Muro"
             half3 color = t * tinte * mancha;
             if (_Guerra > 0.0)
             {
+                if (pared > 0.5 && _Mojado > 0.5)
+                {
+                    if (_Pelado > 0.5)
+                    {
+                        // Cal dada en muchas manos: donde se gastó la última asoma la anterior, y el paño se abre en grietas finas.
+                        half capa = tex2D(_Ruido, p / 3.4 + 0.41).r * 0.65 + tex2D(_Ruido, p / 0.9).g * 0.35;
+                        half gastada = smoothstep(0.50, 0.56, capa);
+                        color *= lerp(half3(1.0, 1.0, 1.0), half3(0.84, 0.79, 0.70), gastada * 0.75);
+                        color *= 1.0 + 0.10 * smoothstep(0.46, 0.50, capa) * (1.0 - gastada);
+                        if (lejos < 60.0)
+                        {
+                            float2 g = p + (tex2D(_Ruido, p / 1.7).rg - 0.5) * 0.5;
+                            half raja = abs(tex2D(_Ruido, g / 6.3 + 0.17).r - 0.5);
+                            color *= 1.0 - 0.62 * (1.0 - smoothstep(0.0, 0.010 + 0.0006 * lejos, raja)) * smoothstep(0.47, 0.62, tex2D(_Ruido, p / 9.0).g) * saturate(2.0 - lejos / 30.0);
+                        }
+                        // Lluvia sucia que escurre: rayas verticales, más cerca del alero.
+                        half raya = tex2D(_Ruido, float2(p.x / 0.62, p.y / 17.0)).r;
+                        color *= 1.0 - 0.34 * smoothstep(0.54, 0.74, raya) * saturate(1.15 - i.muro.y * 0.28);
+                    }
+                    else
+                    {
+                        // Cada piedra, de su tono: unas grises, otras tostadas.
+                        half una = tex2D(_Ruido, p / 1.9 + 0.7).r * 0.6 + tex2D(_Ruido, p / 0.47).g * 0.4;
+                        color *= lerp(half3(0.76, 0.79, 0.84), half3(1.20, 1.12, 1.00), smoothstep(0.32, 0.68, una));
+                    }
+                }
+                else if (cara.y > 0.3 && cara.y < 0.95 && _Mojado < 0.5 && _Liso < 0.5 && _Metros > 0.0)
+                {
+                    // Tejas: unas más cocidas que otras, liquen a corros y hollín.
+                    half una = tex2D(_Ruido, p / 0.83).r, liquen = smoothstep(0.55, 0.70, tex2D(_Ruido, p / 2.9 + 0.3).g * 0.6 + tex2D(_Ruido, p / 0.37).r * 0.4);
+                    color *= 0.66 + 0.68 * una;
+                    color = lerp(color, half3(0.33, 0.32, 0.22) * (0.6 + 0.7 * m.b), liquen * 0.55);
+                }
                 if (pared > 0.5 && lejos < 70.0)
                 {
                     // Metralla y balas: picotazos a corros, con el fondo claro de la piedra rota, sombra arriba y canto con luz abajo.

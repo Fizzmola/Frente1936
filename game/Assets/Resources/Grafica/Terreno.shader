@@ -125,7 +125,17 @@ Shader "Frente1936/Terreno"
             half isla = tex2D(_Ruido, (p + p.yx * float2(0.31, -0.31)) / 97.0).r - 0.5;
             // Pasto verde en las vaguadas y agostado en lo alto, a manchas y donde asoma la tierra.
             half seco = saturate(grande * 1.5 + medio * 0.6 - 0.62 + i.color.g * 0.35 + isla * 0.9);
-            pasto *= lerp(half3(0.6, 0.78, 0.44), half3(1.06, 0.88, 0.55), seco);
+            half3 verdor = lerp(half3(0.6, 0.78, 0.44), half3(1.06, 0.88, 0.55), seco);
+            if (_Guerra > 0.0)
+            {
+                // v2: verde de monte y no de césped; la hojarasca y las ramas de la foto quedan más marcadas.
+                verdor = lerp(half3(0.60, 0.62, 0.46), half3(0.98, 0.78, 0.54), seco);
+                half brillo = dot(pasto, half3(0.3, 0.59, 0.11));
+                pasto = lerp(half3(brillo, brillo, brillo), pasto, 0.74) * lerp(1.0, saturate(0.45 + brillo * 5.5), 0.55 * cerca);
+                // El barro fotografiado tira a azul: la tierra de Arén es parda.
+                tierra *= half3(1.55, 1.22, 0.90);
+            }
+            pasto *= verdor;
             // El límite entre suelos lo decide también el grano de cada textura, no solo el vértice.
             half3 peso = max(i.color.rgb + half3(isla * 2.6 + (chico - 0.5) * 0.9, (medio - 0.5) * 0.8 - (chico - 0.5) * 0.5, (chico - 0.5) * 0.4), half3(0.0, 0.0, 0.0));
             peso *= half3(0.6 + dot(pasto, half3(2.0, 2.0, 2.0)), 0.6 + dot(tierra, half3(1.0, 1.0, 1.0)), 0.6 + dot(roca, half3(1.2, 1.2, 1.2)));
@@ -165,7 +175,7 @@ Shader "Frente1936/Terreno"
             {
                 half3 mapa = tex2Dgrad(_TierraM, p / 2.9, px / 2.9, py / 2.9).rgb;
                 color *= lerp(1.0, saturate(0.42 + mapa.b * 0.9) * lerp(1.0, mapa.r, 0.7), peso.y * cerca);
-                mojada = smoothstep(0.56, 0.74, medio * 0.6 + grande * 0.5) * smoothstep(0.6, 0.35, mapa.b) * peso.y * cerca * (1.0 - talud);
+                mojada = smoothstep(0.56, 0.74, medio * 0.6 + grande * 0.5) * smoothstep(0.6, 0.35, mapa.b) * peso.y * cerca * (1.0 - talud) * (1.0 - 0.65 * _Guerra * (1.0 - _Lluvioso));
                 color *= 1.0 - 0.42 * mojada;
                 aspereza = lerp(aspereza, 0.5, mojada);
             }

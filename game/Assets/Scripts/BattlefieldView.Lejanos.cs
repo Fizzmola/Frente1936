@@ -13,6 +13,8 @@ namespace Frente.Game
         /// <summary>Nivel de más: árboles ya retratados que aún están cerca para dar sombra.</summary>
         private const int SoloSombra = 3;
         private static RenderTexture retratoColor, retratoNormal;
+        /// <summary>Con qué hojas se retrataron: las de los v2 o las de siempre.</summary>
+        private static bool retratoModerno;
         private static Vector4[] retratoCaja;
         private static Mesh retratoMalla;
         private Material retratoInstancia;
@@ -27,7 +29,14 @@ namespace Frente.Game
             int types = Especies * Variantes, rows = (types + 1) / 2;
             Shader oven = Resources.Load<Shader>("Grafica/Horno"), far = Resources.Load<Shader>("Grafica/Lejano");
             if (oven == null || far == null || !oven.isSupported || !far.isSupported || SystemInfo.supportedRenderTargetCount < 2) return;
+            if (retratoColor != null && retratoModerno != moderno)
+            {
+                retratoColor.Release();
+                retratoNormal.Release();
+                retratoColor = null;
+            }
             if (retratoColor == null || !retratoColor.IsCreated()) Hornea(oven, types, rows);
+            retratoModerno = moderno;
             if (retratoInstancia == null) retratoInstancia = new Material(far) { name = "Pueblo árbol lejano", enableInstancing = true };
             retratoInstancia.mainTexture = retratoColor;
             retratoInstancia.SetTexture("_Direccion", retratoNormal);

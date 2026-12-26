@@ -397,6 +397,7 @@ namespace Frente.Game
         {
             public Bounds Caja;
             public readonly Matrix4x4[][] Matas = new Matrix4x4[4][];
+            public Matrix4x4[][] Piedras;
         }
 
         private sealed class Tanda
@@ -421,7 +422,8 @@ namespace Frente.Game
         private Material Planta3D(string picture, float wind, float reach)
         {
             Material m = new Material(Resources.Load<Shader>("Grafica/Planta") ?? Resources.Load<Shader>("Grafica/Follaje")) { name = "Pueblo " + picture };
-            m.mainTexture = Resources.Load<Texture2D>("Foto/" + (picture == "hojas" ? "hojas_aren" : picture));
+            if (picture == "hojas") VisteHojas(m);
+            else m.mainTexture = Resources.Load<Texture2D>("Foto/" + picture);
             // Leer cada hoja ocho veces de lado no se nota y era lo que más costaba de todo el monte: 26 frente a 41 FPS en el bosque.
             if (m.mainTexture != null) m.mainTexture.anisoLevel = 1;
             m.SetTexture("_Ruido", Resources.Load<Texture2D>("Acabados/ruido"));
@@ -430,6 +432,13 @@ namespace Frente.Game
             m.SetFloat("_Aren", arenTono);
             m.enableInstancing = true;
             return m;
+        }
+
+        /// <summary>En los v2, las ramas fotografiadas, que con tarjetas pequeñas dan la hoja a su tamaño; en los demás mapas, las dibujadas de siempre.</summary>
+        private void VisteHojas(Material m)
+        {
+            m.mainTexture = Resources.Load<Texture2D>(moderno ? "Foto/hojas" : "Foto/hojas_aren");
+            if (m.mainTexture != null) m.mainTexture.anisoLevel = 1;
         }
 
         private void PreparaPlantas(World world)
@@ -446,18 +455,111 @@ namespace Frente.Game
                 hierbaInstancia = Planta3D("hierba", 0.06f, PraderaRadio);
                 troncoInstancia = new Material(PuebloMaterial(18)) { enableInstancing = true };
             }
-            if (hojasMallas == null) CreaMallasDePlantas();
+            VisteHojas(hojasInstancia);
+            if (puebloMaterials != null && puebloMaterials[14] != null) VisteHojas(puebloMaterials[14]);
+            if (hojasMallas == null || ramaMenuda != moderno) CreaMallasDePlantas(moderno);
+            CreaMatas(moderno);
+            if (moderno && piedraMallas == null) CreaPiedras();
+            if (moderno && piedraInstancia == null) piedraInstancia = new Material(PuebloMaterial(17)) { name = "Pueblo piedra suelta", enableInstancing = true };
             RetrataArboles();
         }
 
-        private static void CreaMallasDePlantas()
+        /// <summary>Copas de los v2: tres veces más ramitas y de la mitad de tamaño. Con las grandes se veían los recortes.</summary>
+        private static bool ramaMenuda;
+
+        private static void CreaMallasDePlantas(bool menuda)
         {
+            ramaMenuda = menuda;
             hojasMallas = new Mesh[Especies * Variantes, Niveles];
             troncoMallas = new Mesh[Especies * Variantes, Niveles];
             for (int k = 0; k < Especies * Variantes; k++)
                 for (int level = 0; level < Niveles; level++) MallaArbol(k / Variantes, k % Variantes, new System.Random(71 + k * 13), level, out hojasMallas[k, level], out troncoMallas[k, level]);
+        }
+
+        private static bool matasAnchas;
+        private static Mesh[] piedraMallas;
+        private Material piedraInstancia;
+        private readonly Tanda[] tandasPiedra = { new Tanda(), new Tanda(), new Tanda() };
+
+        /// <summary>Matas de hierba. En los v2 cada una es un corro ancho: juntas tapan el suelo como un prado, no como macetas.</summary>
+        private static void CreaMatas(bool anchas)
+        {
+            if (hierbaMallas != null && matasAnchas == anchas) return;
+            matasAnchas = anchas;
             hierbaMallas = new Mesh[4];
-            for (int k = 0; k < 4; k++) hierbaMallas[k] = MallaMata(k);
+            for (int k = 0; k < 4; k++) hierbaMallas[k] = anchas ? MallaCorro(k) : MallaMata(k);
+        }
+
+        /// <summary>Corro de hierba de unos dos metros de lado a escala 1: siete recortes sueltos, más bajos y vencidos hacia fuera: desde arriba no se ven de canto.</summary>
+        private static Mesh MallaCorro(int kind)
+        {
+            System.Random dice = new System.Random(501 + kind);
+            Lienzo p = new Lienzo();
+            float[] punta = { 0.6f, 0.66f, 0.92f, 0.76f };
+            const int cards = 7;
+            for (int k = 0; k < cards; k++)
+            {
+                float away = Mathf.Sqrt((k + 0.3f) / cards), a = k * 2.39996f + kind, turn = Next(dice, 0f, Mathf.PI), tall = Mathf.Lerp(0.8f, 0.5f, away) * Next(dice, 0.85f, 1.2f), wide = Next(dice, 0.55f, 0.85f);
+                Vector3 at = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (away * 0.72f), u = new Vector3(Mathf.Cos(turn), 0f, Mathf.Sin(turn)), lean = at * 0.22f + new Vector3(-u.z, 0f, u.x) * (Next(dice, 0.08f, 0.2f) * (k % 2 == 0 ? 1f : -1f));
+                // La espiga alta, una o dos por corro; el resto, hierba corta.
+                int column = k % 5 == 0 ? 2 : new[] { 1, 3, 1, 0 }[(k + kind) % 4], n = p.V.Count;
+                float luz = Next(dice, 0.84f, 1.08f);
+                for (int c = 0; c < 4; c++)
+                {
+                    float x = c == 0 || c == 3 ? -0.5f : 0.5f, up = c < 2 ? 0f : punta[column];
+                    p.V.Add(at + u * (x * wide) + Vector3.up * (up * tall - 0.03f) + lean * up);
+                    p.N.Add((Vector3.up + at * 0.5f).normalized);
+                    float shade = (up > 0f ? 1f : 0.5f) * luz;
+                    p.C.Add(new Color(shade, shade, shade, up));
+                    p.Uv.Add(new Vector2((column + 0.01f + (x + 0.5f) * 0.98f) * 0.25f, (kind < 2 ? 0.5f : 0f) + 0.008f + up * 0.3f));
+                }
+                foreach (int c in new[] { 0, 1, 2, 0, 2, 3 }) p.T.Add(n + c);
+            }
+            return p.Malla("Corro");
+        }
+
+        /// <summary>Tres piedras sueltas de campo: bola de 6 gajos aplastada y mellada, con caras a medio redondear.</summary>
+        private static void CreaPiedras()
+        {
+            piedraMallas = new Mesh[3];
+            for (int s = 0; s < 3; s++)
+            {
+                System.Random dice = new System.Random(88 + s);
+                const int gajos = 9, aros = 5;
+                List<Vector3> v = new List<Vector3>();
+                List<Vector2> uv = new List<Vector2>();
+                List<Color> tinte = new List<Color>();
+                List<int> t = new List<int>();
+                Vector3[] cortes = new Vector3[7];
+                for (int k = 0; k < cortes.Length; k++) cortes[k] = new Vector3(Next(dice, -1f, 1f), Next(dice, -0.2f, 1f), Next(dice, -1f, 1f)).normalized;
+                for (int j = 0; j <= aros; j++)
+                    for (int i = 0; i <= gajos; i++)
+                    {
+                        float a = i % gajos * Mathf.PI * 2f / gajos, b = Mathf.PI * j / aros;
+                        Vector3 p = new Vector3(Mathf.Cos(a) * Mathf.Sin(b), Mathf.Cos(b), Mathf.Sin(a) * Mathf.Sin(b));
+                        // Cada corte aplana un lado: canto partido, no huevo.
+                        foreach (Vector3 c in cortes) { float d = Vector3.Dot(p, c); if (d > 0.72f) p -= c * (d - 0.72f); }
+                        p = Vector3.Scale(p, new Vector3(0.62f, 0.36f, 0.46f));
+                        v.Add(p + Vector3.up * 0.13f);
+                        uv.Add(new Vector2(i / (float)gajos * 0.8f + s * 0.31f, j / (float)aros * 0.4f));
+                        tinte.Add(new Color(1f, 1f, 1f, 1f));
+                    }
+                for (int j = 0; j < aros; j++)
+                    for (int i = 0; i < gajos; i++)
+                    {
+                        int a = j * (gajos + 1) + i, b = a + gajos + 1;
+                        foreach (int c in new[] { a, a + 1, b, a + 1, b + 1, b }) t.Add(c);
+                    }
+                Mesh m = new Mesh { name = "Piedra suelta" };
+                m.SetVertices(v);
+                m.SetUVs(0, uv);
+                m.SetUVs(1, v.ConvertAll(p => new Vector2(9f, 9f)));
+                m.SetColors(tinte);
+                m.SetTriangles(t, 0);
+                m.RecalculateNormals();
+                m.RecalculateTangents();
+                piedraMallas[s] = m;
+            }
         }
 
         /// <summary>Árbol de copa de radio 1. La copa son varias masas de hoja y a cada una le llega su rama, que nace dentro del tronco.
@@ -507,20 +609,21 @@ namespace Frente.Game
             float size = (kind == 1 ? 0.6f : 0.58f) * new[] { 0.76f, 1.22f, 2.15f }[level];
             for (int k = 0; k < count; k++)
             {
-                int cards = level == 0 ? 19 : level == 1 ? 7 : k % 3 == 0 ? 1 : 2;
+                bool menuda = ramaMenuda && level < 2;
+                int cards = menuda ? level == 0 ? 58 : 18 : level == 0 ? 19 : level == 1 ? 7 : k % 3 == 0 ? 1 : 2;
                 float spin = Next(dice, 0f, 6.28f);
                 for (int e = 0; e < cards; e++)
                 {
                     float up1 = 1f - 1.75f * (e + 0.5f) / cards, ring = Mathf.Sqrt(Mathf.Max(0f, 1f - up1 * up1)), a = spin + e * 2.39996f;
                     Vector3 dir = new Vector3(Mathf.Cos(a) * ring, up1, Mathf.Sin(a) * ring);
-                    float deep = level == 2 ? 0.1f : e % 4 == 0 ? 0.15f : Next(dice, 0.35f, 0.72f);
+                    float deep = level == 2 ? 0.1f : menuda ? Mathf.Lerp(0.25f, 1.02f, Mathf.Sqrt((float)dice.NextDouble())) : e % 4 == 0 ? 0.15f : Next(dice, 0.35f, 0.72f);
                     Vector3 at = clump[k] + dir * (radius[k] * deep) - Vector3.up * (level == 2 ? size * 0.3f : 0.06f);
                     Vector3 grow = (dir + Vector3.up * (kind == 1 ? 1f : 0.4f) + new Vector3(Next(dice, -0.45f, 0.45f), Next(dice, -0.3f, 0.3f), Next(dice, -0.45f, 0.45f))).normalized;
                     Vector3 side = Vector3.Cross(grow, new Vector3(Next(dice, -1f, 1f), Next(dice, -0.3f, 0.3f), Next(dice, -1f, 1f))).normalized;
-                    float s = size * Next(dice, 0.82f, 1.18f) * Mathf.Lerp(0.8f, 1.15f, Mathf.InverseLerp(0.25f, 0.55f, radius[k]));
+                    float s = size * (menuda ? level == 0 ? 0.64f : 0.74f : 1f) * Next(dice, 0.82f, 1.18f) * Mathf.Lerp(0.8f, 1.15f, Mathf.InverseLerp(0.25f, 0.55f, radius[k]));
                     // Cada masa tiene su lado de sombra, y la copa entera también por dentro y por debajo.
                     float light = Mathf.Lerp(0.6f, 1f, up1 * 0.5f + 0.5f) * Mathf.Lerp(0.74f, 1.04f, Mathf.InverseLerp(trunk, summit, at.y)) * Mathf.Lerp(0.82f, 1f, deep * 1.3f);
-                    for (int cross = 0; cross < 2; cross++)
+                    for (int cross = 0; cross < (menuda ? 1 : 2); cross++)
                     {
                         if (cross == 1) side = Vector3.Cross(grow, side);
                         int n = leaf.V.Count;
@@ -621,8 +724,8 @@ namespace Frente.Game
         private static void MallaMatorral(int kind, System.Random dice, int level, out Mesh leaves, out Mesh wood)
         {
             Vector3 heart = Vector3.up * 0.28f, size = new Vector3(0.75f, 0.62f, 0.75f);
-            int cards = kind == 3 ? new[] { 26, 10, 4 }[level] : new[] { kind == 1 ? 130 : 110, 38, 14 }[level];
-            float card = (kind == 1 ? 0.72f : kind == 3 ? 0.62f : 0.66f) * new[] { 1f, 1.45f, kind == 3 ? 2.3f : 1.95f }[level];
+            int cards = kind == 3 ? (ramaMenuda ? new[] { 70, 22, 4 } : new[] { 26, 10, 4 })[level] : new[] { kind == 1 ? 130 : 110, 38, 14 }[level];
+            float card = (kind == 1 ? 0.72f : kind == 3 ? 0.62f : 0.66f) * new[] { 1f, 1.45f, kind == 3 ? 2.3f : 1.95f }[level] * (ramaMenuda && level < 2 ? 0.66f : 1f);
             int quadrant = kind == 3 ? 3 : kind;
             Lienzo leaf = new Lienzo(), bark = new Lienzo();
             float turn = Next(dice, 0f, 6.28f);
@@ -645,7 +748,7 @@ namespace Frente.Game
                 Vector3 grow = (dir + Vector3.up * (kind == 1 ? 1.1f : 0.35f) + new Vector3(Next(dice, -0.5f, 0.5f), Next(dice, -0.35f, 0.35f), Next(dice, -0.5f, 0.5f))).normalized;
                 Vector3 side = Vector3.Cross(grow, new Vector3(Next(dice, -1f, 1f), Next(dice, -0.3f, 0.3f), Next(dice, -1f, 1f))).normalized;
                 float s = card * Next(dice, 0.82f, 1.18f), light = Mathf.Lerp(0.66f, 1f, deep * 1.1f) * Mathf.Lerp(0.72f, 1f, y * 0.5f + 0.5f);
-                for (int cross = 0; cross < 2; cross++)
+                for (int cross = 0; cross < (ramaMenuda && level < 2 ? 1 : 2); cross++)
                 {
                     if (cross == 1) side = Vector3.Cross(grow, side);
                     int n = leaf.V.Count;
@@ -840,7 +943,7 @@ namespace Frente.Game
                 if (bush && d > middle * 2.2f) continue;
                 if (bush) d *= 1.6f;
                 bool retrato = d >= near * RetratoDesde && HayRetratos;
-                int slot = cell.Tipo[i] * Ranuras + (d < near ? 0 : d < middle && !retrato ? 1 : 2);
+                int slot = cell.Tipo[i] * Ranuras + (d < (moderno ? near * 0.78f : near) ? 0 : d < middle && !retrato ? 1 : 2);
                 if (retrato && d < middle)
                 {
                     // La foto no da sombra: la sigue dando el árbol de hojas, que ya no se dibuja.
@@ -948,8 +1051,24 @@ namespace Frente.Game
                             System.Array.Copy(sites, 0, t.M, t.N, sites.Length);
                             t.N += sites.Length;
                         }
+                        for (int k = 0; k < 3 && tufts.Piedras != null; k++)
+                        {
+                            Matrix4x4[] sites = tufts.Piedras[k];
+                            Tanda t = tandasPiedra[k];
+                            if (t.N + sites.Length > t.M.Length) SueltaPiedra(k);
+                            System.Array.Copy(sites, 0, t.M, t.N, sites.Length);
+                            t.N += sites.Length;
+                        }
                     }
+            for (int k = 0; k < 3; k++) SueltaPiedra(k);
             for (int k = 0; k < 4; k++) SueltaHierba(k);
+        }
+
+        private void SueltaPiedra(int k)
+        {
+            Tanda t = tandasPiedra[k];
+            if (t.N > 0 && piedraMallas != null && piedraInstancia != null) Graphics.DrawMeshInstanced(piedraMallas[k], 0, piedraInstancia, t.M, t.N, null, UnityEngine.Rendering.ShadowCastingMode.Off, true, 0, null);
+            t.N = 0;
         }
 
         /// <summary>La hierba de muchos cuadros en una sola llamada; no da sombra.</summary>
@@ -979,7 +1098,7 @@ namespace Frente.Game
             }
             Cuadro result = new Cuadro();
             bool any = false;
-            for (int n = 0; n < 480; n++)
+            for (int n = 0; n < (moderno ? 330 : 480); n++)
             {
                 float x = (cellX + (float)dice.NextDouble()) * PraderaCelda, z = (cellZ + (float)dice.NextDouble()) * PraderaCelda, y = h - z;
                 float size = Next(dice, 0.34f, 0.78f), turn = Next(dice, 0f, 360f), luck = (float)dice.NextDouble();
@@ -1018,7 +1137,33 @@ namespace Frente.Game
                 found[(dry ? 2 : 0) + n % 2].Add(Matrix4x4.TRS(foot, lie, new Vector3(size, size * Next(dice, 0.8f, 1.7f), size)));
             }
             for (int k = 0; k < 4; k++) result.Matas[k] = found[k].ToArray();
+            if (moderno) result.Piedras = SiembraPiedras(world, cellX, cellZ, result, ref any);
             return result;
+        }
+
+        /// <summary>Piedras sueltas, a corros: muchas en la roca, algunas en el campo y ninguna en calles ni casas. Caben bajo la bota: no estorban.</summary>
+        private Matrix4x4[][] SiembraPiedras(World world, int cellX, int cellZ, Cuadro cuadro, ref bool any)
+        {
+            System.Random dice = new System.Random(cellX * 5113 + cellZ * 1327 + 9);
+            List<Matrix4x4>[] found = { new List<Matrix4x4>(), new List<Matrix4x4>(), new List<Matrix4x4>() };
+            int w = (int)world.Width, h = (int)world.Height;
+            for (int n = 0; n < 44; n++)
+            {
+                float x = (cellX + (float)dice.NextDouble()) * PraderaCelda, z = (cellZ + (float)dice.NextDouble()) * PraderaCelda, y = h - z, luck = (float)dice.NextDouble(), turn = Next(dice, 0f, 360f), claro = (float)dice.NextDouble();
+                if (x < 1f || y < 1f || x > w - 1f || y > h - 1f) continue;
+                int kind = Cubierta(x, y).Cell(x, y);
+                float corro = Mathf.PerlinNoise(x * 0.23f + 31f, y * 0.23f + 17f);
+                if (luck > (kind == 1 ? 0.9f : kind == 2 ? 0.2f : 0.5f) * Mathf.Clamp01(corro * 2.4f - 0.6f)) continue;
+                if (world.Paving != null && world.Paving[(int)y * w + (int)x] > 0 || EnEscalinata(x, z) || world.InCrater(x, y) || world.Collides(x, y) || EnCasa(casasCerca, x, y)) continue;
+                float size = 0.07f + 0.3f * claro * claro * claro;
+                Vector3 foot = new Vector3(x, (float)world.Ground(x, y), z);
+                if (!any) cuadro.Caja = new Bounds(foot, Vector3.zero);
+                any = true;
+                cuadro.Caja.Encapsulate(foot - Vector3.one * 0.5f);
+                cuadro.Caja.Encapsulate(foot + Vector3.one * 0.5f);
+                found[n % 3].Add(Matrix4x4.TRS(foot, Quaternion.Euler(Next(dice, -14f, 14f), turn, Next(dice, -14f, 14f)), new Vector3(size, size * Next(dice, 0.7f, 1.3f), size)));
+            }
+            return new[] { found[0].ToArray(), found[1].ToArray(), found[2].ToArray() };
         }
 
         private static bool EnCasa(List<Planta> near, float x, float y)

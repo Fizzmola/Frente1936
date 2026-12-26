@@ -33,7 +33,7 @@ Shader "Frente1936/Planta"
             #include "UnityCG.cginc"
             sampler2D _MainTex;
             float4 _MainTex_ST, _MainTex_TexelSize;
-            half _Viento, _Corte, _Alcance;
+            half _Viento, _Corte, _Alcance, _Guerra;
             #include "Hoja.cginc"
             struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 mundo : TEXCOORD1; };
             v2f vert(appdata_full v)
@@ -109,13 +109,18 @@ Shader "Frente1936/Planta"
             half a = recorte(t.a, i.uv_MainTex, i.worldPos);
             clip(a - 0.3);
             half3 color = aLineal(t.rgb) * aLineal(saturate(i.color.rgb)) * i.tinta.rgb;
+            half3 dentro = lerp(half3(1.0, 1.0, 1.0), aLineal(saturate(i.color.rgb)), 0.62);
+            half hierba = step(0.001, _Alcance);
+            // v2: el fondo de la copa se ve verde oscuro, no negro; y la hierba, menos amarilla, para que case con el suelo.
+            color = lerp(color, aLineal(t.rgb) * dentro * i.tinta.rgb * half3(0.90, 0.84, 0.86), _Guerra * (1.0 - hierba));
             half gris = dot(color, half3(0.3, 0.59, 0.11));
+            color = lerp(color, lerp(half3(gris, gris, gris), color, 0.80) * half3(0.90, 0.82, 0.60), _Guerra * hierba);
             color = lerp(color, half3(gris, gris, gris) * half3(1.08, 1.0, 0.8), 0.17 * _Aren);
             color = lerp(color, dot(color, half3(0.3, 0.59, 0.11)) * half3(1.35, 0.5, 0.5), i.tinta.a);
             // Lo de dentro de la copa recibe menos sol que la punta.
             color *= lerp(0.84, 1.05, i.color.g);
             o.Albedo = color;
-            o.Gloss = 0.5;
+            o.Gloss = 0.5 + 0.1 * _Guerra;
             o.Emission = color * i.color.g * ambiente(half3(0.0, 0.55, 0.0), unity_AmbientSky.rgb, unity_AmbientEquator.rgb, unity_AmbientGround.rgb) * (1.35 + 0.35 * _Aren + 1.1 * _Guerra);
             o.Specular = i.sombraNube;
             o.Alpha = a;

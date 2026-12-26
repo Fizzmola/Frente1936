@@ -203,6 +203,7 @@ namespace Frente.Game
                 follajeSuelto.SetFloat("_Vario", 0f);
                 follajeSuelto.SetVector("_Granate", Vector4.zero);
             }
+            VisteHojas(follajeSuelto);
             follajeSuelto.SetFloat("_Aren", 1f);
             System.Random dice = new System.Random(1936);
             foreach (KeyValuePair<long, List<Copete>> trozo in copetes)
@@ -331,11 +332,7 @@ namespace Frente.Game
                 float mx = (uv[b].x - uv[a].x) / (v[b].x - v[a].x), mz = (uv[d].y - uv[c].y) / (v[d].z - v[c].z);
                 sueloPaso = new Vector4(mx, uv[a].x - v[a].x * mx, mz, uv[c].y - v[c].z * mz);
             }
-            if (hierbaMallas == null)
-            {
-                hierbaMallas = new Mesh[4];
-                for (int k = 0; k < 4; k++) hierbaMallas[k] = MallaMata(k);
-            }
+            CreaMatas(false);
             if (hierbaInstancia == null) hierbaInstancia = Planta3D("hierba", 0.06f, PraderaRadio);
             hierbaInstancia.SetFloat("_Aren", 0f);
         }

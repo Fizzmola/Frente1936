@@ -385,3 +385,7 @@ Proceden de las dos fuentes CC0 ya registradas arriba: `free-firearm-sound-libra
 - **Descargados y sin usar** (no están en el repositorio): clay_roof_tiles_02 (Amal Kumar) y shrub_04 (Rico Cilliers).
 - **Certeza histórica:** ninguna. La caja militar lleva marcas genéricas, no de la guerra de 1936. El empedrado sustituye en los v2 a la losa que imitaba la Plaza Mayor de hoy.
 - **Revisión:** 25-12-2026.
+
+## `yute-v2` — arpillera de los sacos de los mapas v2
+
+- **Archivos:** `game/Assets/Resources/Foto/{,n_,m_}yute_v2.jpg`. Dibujados por código con `tools/texturas/yute_v2.ps1`; original del proyecto, sin fuentes externas. 26-12-2026.

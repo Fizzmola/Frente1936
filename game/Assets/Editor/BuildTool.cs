@@ -81,15 +81,18 @@ namespace Frente.Editor
             PlayerSettings.enableFrameTimingStats = true;
             // Mono no necesita módulos adicionales en Windows. IL2CPP se comparará cuando haya medidas.
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
+            // FRENTE_SALIDA construye en otra carpeta: así no se pisa un juego que está abierto.
+            string exe = System.Environment.GetEnvironmentVariable("FRENTE_SALIDA");
+            if (string.IsNullOrEmpty(exe)) exe = "../build/windows/Frente1936.exe";
             BuildPlayerOptions options = new BuildPlayerOptions
             {
                 scenes = new[] { ScenePath },
-                locationPathName = "../build/windows/Frente1936.exe",
+                locationPathName = exe,
                 target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.None
             };
             BuildReport report = BuildPipeline.BuildPlayer(options);
-            if (report.summary.result == BuildResult.Succeeded) EditorUtility.RevealInFinder("../build/windows/Frente1936.exe");
+            if (report.summary.result == BuildResult.Succeeded) EditorUtility.RevealInFinder(exe);
             Debug.Log("Build: " + report.summary.result + ", " + report.summary.totalErrors + " errores");
         }
     }

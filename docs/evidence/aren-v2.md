@@ -83,7 +83,30 @@ cambios en [ASSET_LICENSES.md](../ASSET_LICENSES.md).
 
 **Rendimiento** (`aren_grande_v2`, 2880 × 1800, tres cámaras fijas, 15 s, dos vueltas alternas en este PC): versión anterior 39,8 y 40,2 ms; nueva
 39,2 y 39,4. Van igual. 100 MB más de memoria. Estas medidas se hicieron con otra copia del juego abierta, que
-ocupaba la gráfica: valen para comparar las dos versiones, no como FPS reales. Con la gráfica libre, la plaza dio 20,5 ms en una compilación intermedia,
-frente a 21,6 de la tanda anterior; la definitiva está sin medir así.
+ocupaba la gráfica: valen para comparar las dos versiones, no como FPS reales. Los 20,5 ms de la plaza que se dieron en su día eran
+con la resolución interna al 60 % (`-costes` la fija ahí), no a resolución completa: ver la cuarta tanda.
 
 **Pruebas:** 501 de 501. `aren_grande`, comparado en dos capturas con la versión anterior, se ve igual. Sin jugar a mano.
+
+## Cuarta tanda: árboles, hierba, terreno y edificios (26-12-2026)
+
+Solo en los v2. Sin descargas nuevas.
+
+- **Árboles y matas:** ramitas más pequeñas y más numerosas con las hojas fotografiadas de `hojas.png`; el fondo de la copa ya no es negro. Los lejanos se retratan con las mismas hojas.
+- **Hierba:** corros anchos (`MallaCorro`) en vez de matas sueltas, con el tono del suelo, y sin tarjetas vistas de canto (queda alguna suelta a ras de suelo).
+- **Terreno:** verde de monte en lugar de césped, tierra parda, barro sin brillo azul en seco y piedras sueltas (`SiembraPiedras`), solo imagen.
+- **Edificios:** capas de cal gastadas, grietas y churretes; cada piedra de su tono; tejas con liquen; nubes en los cristales; sacos de arpillera (`Molde.Saco`, `tools/texturas/yute_v2.ps1`);
+  interiores en penumbra; iglesia encalada con pilastras y suelo de barro cocido. **Ese interior es inventado**, no una reconstrucción.
+
+![Antes y después](../img/aren_v2_campo.jpg)
+
+**Rendimiento** (`aren_grande_v2`, pantalla de 2880 × 1800, calidad Alta, tres cámaras, 15 s, dos vueltas alternas, ningún otro juego abierto):
+
+| Resolución interna | Anterior | Nueva |
+|---|---|---|
+| 100 % | 47,0 y 46,9 ms (21 FPS) | 49,0 y 49,8 ms (20 FPS) |
+| 60 %, donde se queda el modo automático en este PC | 28,7 y 28,9 ms (35 FPS) | 30,2 y 32,8 ms (30-33 FPS) |
+
+Cuesta entre un 4 y un 13 % más. Sigue lejos de los 60 FPS en este portátil de gráfica integrada.
+
+**Pruebas:** 501 de 501. Vistos día, lluvia, noche y `aren_pequeno_v2`; `aren_grande` antiguo, igual que antes en dos capturas. Sin jugar a mano.

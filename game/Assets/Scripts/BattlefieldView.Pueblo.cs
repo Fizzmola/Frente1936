@@ -16,11 +16,11 @@ namespace Frente.Game
         private const float PuebloCeiling = 2.9f;
         /// <summary>Lado de cada trozo de pueblo: la cámara descarta los que no ve.</summary>
         private const float PuebloChunk = 42f, PuebloFino = 35f;
-        private static readonly string[] PuebloSurfaces = { "liso", "mamposteria", "sillarejo", "caliza", "cal_blanca", "cal_ocre", "cal_tierra", "teja", "madera", "empedrado", "tierra", "tierra", "asfalto", "cristal", "hojas", "hierba", "paja", "roca", "corteza", "ladrillo_aren", "losa_aren", "adoquin_aren", "tabla_aren", "sillar_aren", "hierro", "mancha", "cal_plaza_aren", "losa_aren", "cascotes_v2", "caja_guerra", "caja_madera", "tonel", "tronco", "penasco" };
-        private static readonly float[] PuebloTiles = { 1f, 3f, 2.6f, 2.5f, 4f, 4f, 4f, 4.6f, 1.6f, 2.1f, 3f, 3f, 7f, 1f, 1f, 1f, 1.7f, 3.2f, 1f, 2.32f, 2f, 3.1f, 1.8f, 2.5f, 1f, 1f, 2f, 2f, 2.4f, 1f, 1f, 1f, 1f, 1f };
-        private static readonly float[] PuebloRelieve = { 0f, 1.15f, 1.1f, 1.1f, 1f, 1f, 1f, 1.1f, 1.1f, 1.1f, 1.1f, 1.1f, 0.8f, 0f, 0f, 0f, 1f, 1.5f, 1.2f, 1f, 1.15f, 1f, 1.1f, 0.75f, 0f, 0f, 1.5f, 1.15f, 1.3f, 1f, 1f, 1f, 1f, 1.1f };
+        private static readonly string[] PuebloSurfaces = { "liso", "mamposteria", "sillarejo", "caliza", "cal_blanca", "cal_ocre", "cal_tierra", "teja", "madera", "empedrado", "tierra", "tierra", "asfalto", "cristal", "hojas", "hierba", "paja", "roca", "corteza", "ladrillo_aren", "losa_aren", "adoquin_aren", "tabla_aren", "sillar_aren", "hierro", "mancha", "cal_plaza_aren", "losa_aren", "cascotes_v2", "caja_guerra", "caja_madera", "tonel", "tronco", "penasco", "yute_v2" };
+        private static readonly float[] PuebloTiles = { 1f, 3f, 2.6f, 2.5f, 4f, 4f, 4f, 4.6f, 1.6f, 2.1f, 3f, 3f, 7f, 1f, 1f, 1f, 1.7f, 3.2f, 1f, 2.32f, 2f, 3.1f, 1.8f, 2.5f, 1f, 1f, 2f, 2f, 2.4f, 1f, 1f, 1f, 1f, 1f, 0.4f };
+        private static readonly float[] PuebloRelieve = { 0f, 1.15f, 1.1f, 1.1f, 1f, 1f, 1f, 1.1f, 1.1f, 1.1f, 1.1f, 1.1f, 0.8f, 0f, 0f, 0f, 1f, 1.5f, 1.2f, 1f, 1.15f, 1f, 1.1f, 0.75f, 0f, 0f, 1.5f, 1.15f, 1.3f, 1f, 1f, 1f, 1f, 1.1f, 1.2f };
         /// <summary>En Arén la mampostería y el revoco son otros, hechos por tools/texturas_aren.ps1, y el adoquín es más menudo.</summary>
-        private static readonly float[] ArenTiles = { 1f, 5f, 2.6f, 2.5f, 4f, 4f, 4f, 4.6f, 1.6f, 1.5f, 3f, 3f, 7f, 1f, 1f, 1f, 1.7f, 3.2f, 1f, 2.32f, 2f, 2.5f, 1.8f, 2.5f, 1f, 1f, 2f, 2f, 2.4f, 1f, 1f, 1f, 1f, 1f };
+        private static readonly float[] ArenTiles = { 1f, 5f, 2.6f, 2.5f, 4f, 4f, 4f, 4.6f, 1.6f, 1.5f, 3f, 3f, 7f, 1f, 1f, 1f, 1.7f, 3.2f, 1f, 2.32f, 2f, 2.5f, 1.8f, 2.5f, 1f, 1f, 2f, 2f, 2.4f, 1f, 1f, 1f, 1f, 1f, 0.4f };
         /// <summary>En los mapas v2, la mampostería y el empedrado son fotos de Poly Haven, con otra medida.</summary>
         private static readonly float[] ModernoTiles = Modernas();
 
@@ -36,9 +36,9 @@ namespace Frente.Game
         /// <summary>Materiales de la Plaza Mayor (tools/texturas/plaza_aren.ps1), hierro y manchas.</summary>
         private const int Losa = 20, Adoquin = 21, Tabla = 22, Sillar = 23, Forja = 24, Mancha = 25, CalPlaza = 26, LosaBorde = 27;
         /// <summary>Solo en los v2: cascotes y modelos con su propia foto (tools/recursos/descargar_polyhaven.py).</summary>
-        private const int Cascote = 28, CajaGuerra = 29, CajaMadera = 30, Tonel = 31, Tronco = 32, Penasco = 33;
+        private const int Cascote = 28, CajaGuerra = 29, CajaMadera = 30, Tonel = 31, Tronco = 32, Penasco = 33, SacoTela = 34;
         /// <summary>Hondura de las juntas, en repeticiones de la textura.</summary>
-        private static readonly float[] PuebloFondo = { 0f, 0.016f, 0.02f, 0f, 0f, 0f, 0f, 0.012f, 0f, 0.022f, 0.012f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.009f, 0.0032f, 0.004f, 0f, 0f, 0f, 0f, 0.009f, 0.014f, 0f, 0f, 0f, 0f, 0f };
+        private static readonly float[] PuebloFondo = { 0f, 0.016f, 0.02f, 0f, 0f, 0f, 0f, 0.012f, 0f, 0.022f, 0.012f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.009f, 0.0032f, 0.004f, 0f, 0f, 0f, 0f, 0.009f, 0.014f, 0f, 0f, 0f, 0f, 0f, 0f };
         /// <summary>Capa de lo menudo (tejas sueltas, canes, barrotes): la cámara la deja de dibujar a Prefs.DetailDistance metros.</summary>
         public const int CapaDetalle = 21;
         /// <summary>Superficie de ladrillo rojo de la iglesia de Arén.</summary>
@@ -2654,7 +2654,10 @@ namespace Frente.Game
             Vector2[] inner = Offset(ring, PuebloWall);
             obra.Limpio = true;
             bool church = p.Style == "silleria";
-            int lining = church ? 2 : p.Style == "escuela" ? 4 : dice.NextDouble() < 0.7 ? 4 : 5;
+            // En los v2 la nave va encalada, con pilastras y suelo de barro cocido; en penumbra, que la luz entra por puertas y ventanas.
+            bool nave = church && moderno;
+            if (moderno) obra.Luz = church ? 0.5f : 0.68f;
+            int lining = nave ? 4 : church ? 2 : p.Style == "escuela" ? 4 : dice.NextDouble() < 0.7 ? 4 : 5;
             Color tone = Shade(Color.white, church ? 1f : Next(dice, 0.86f, 1f));
             for (int i = 0; i < p.Sides; i++)
             {
@@ -2708,7 +2711,8 @@ namespace Frente.Game
                 Vector2 hinge = door + n * (1f + 0.47f / PuebloWall) + u * 0.03f;
                 obra.Box(8, obra.P(hinge.x, hinge.y, 0f), new Vector3(n.x, 0f, -n.y).normalized, along, 0.92f, 0.05f, floor + 0.06f, lintel - 0.03f, Shade(wood, 2.2f));
             }
-            int paving = church ? 3 : p.Style == "escuela" ? 8 : dice.NextDouble() < 0.5 ? 9 : 8;
+            if (nave) Pilastras(p, inner, floor, ceiling);
+            int paving = nave ? Ladrillo : church ? 3 : p.Style == "escuela" ? 8 : dice.NextDouble() < 0.5 ? 9 : 8;
             foreach (int[] t in Triangulate(inner))
             {
                 Vector2 a = inner[t[0]], b = inner[t[1]], c = inner[t[2]];
@@ -2717,6 +2721,38 @@ namespace Frente.Game
             }
             AmueblarPlanta(world, p, inner, floor, ceiling);
             obra.Limpio = false;
+            obra.Luz = 1f;
+        }
+
+        /// <summary>Zócalo, pilastras y cornisa de piedra en la nave, saltando la puerta y las ventanas. Salen 15 cm: no estorban.</summary>
+        private void Pilastras(Planta p, Vector2[] inner, float floor, float ceiling)
+        {
+            Color stone = new Color(1.25f, 1.2f, 1.1f);
+            for (int i = 0; i < p.Sides; i++)
+            {
+                double[] s = p.Side(i);
+                Vector2 a = inner[i], b = inner[(i + 1) % inner.Length], e = (b - a).normalized, start = new Vector2((float)s[0], (float)s[1]);
+                Vector3 u = new Vector3(e.x, 0f, -e.y), inward = -new Vector3((float)s[3], 0f, (float)s[2]);
+                float run = (b - a).magnitude, off = Vector2.Dot(a - start, e), door = i == p.DoorEdge ? (float)p.DoorOffset - off : -99f;
+                float[][] open = i < huecosDentro.Count ? huecosDentro[i] : new float[0][];
+                if (run < 2.5f) continue;
+                Vector2 m = (a + b) / 2f;
+                obra.Box(3, obra.P(m.x, m.y, 0f) + inward * 0.08f, u, inward, run, 0.2f, ceiling - 0.55f, ceiling - 0.2f, stone);
+                int count = Mathf.Max(1, Mathf.RoundToInt(run / 4.5f));
+                for (int k = 0; k <= count; k++)
+                {
+                    float x = Mathf.Lerp(0.3f, run - 0.3f, k / (float)count);
+                    if (Mathf.Abs(x - door) < 1.2f) continue;
+                    bool hueco = false;
+                    foreach (float[] v in open) hueco |= x + off > v[0] - 0.4f && x + off < v[1] + 0.4f;
+                    if (hueco) continue;
+                    Vector2 q = a + e * x;
+                    Vector3 at = obra.P(q.x, q.y, 0f) + inward * 0.06f;
+                    obra.Box(3, at, u, inward, 0.55f, 0.18f, floor, ceiling - 0.55f, stone);
+                    obra.Box(3, at, u, inward, 0.7f, 0.26f, floor, floor + 0.45f, stone);
+                    obra.Box(3, at, u, inward, 0.7f, 0.26f, ceiling - 0.8f, ceiling - 0.55f, stone);
+                }
+            }
         }
 
         /// <summary>Base cuadrada con reloj y cuerpo octogonal de 3,05 m de radio, con dos pisos de campanas, remate plano y corona de hierro.</summary>

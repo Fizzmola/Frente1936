@@ -304,6 +304,13 @@ namespace Frente.Game
 
         private void Saco(Vector3 heart, Vector3 u, Vector3 v, float length, float depth, float height, Color color)
         {
+            if (moderno)
+            {
+                // Arpillera cosida y con bultos; algo mayor que el hueco, para que los sacos se aprieten unos con otros.
+                float suerte = Propio(heart.x * 3.1f, heart.z * 2.7f + heart.y);
+                Color tela = Shade(new Color(1f, 0.97f, 0.9f), 0.72f + 0.42f * suerte);
+                if (obra.Poli(SacoTela, Molde.Saco((int)(suerte * 2.99f)), heart, u, v, new Vector3(length * 1.04f, height * 1.16f, depth * 1.05f), tela)) return;
+            }
             const int around = 8;
             float[] ring = { 0.86f, 1f, 0.84f }, level = { -0.85f, 0f, 0.8f };
             for (int j = 0; j < 2; j++)

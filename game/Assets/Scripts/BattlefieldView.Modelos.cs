@@ -29,6 +29,64 @@ namespace Frente.Game
                 return leidos[name] = a != null ? new Molde(a.bytes) : null;
             }
 
+            private Molde() { }
+
+            /// <summary>Tres sacos terreros a medio llenar, tumbados a lo largo de x y de medidas 1: panza caída, cabos fruncidos y bultos distintos.</summary>
+            public static Molde Saco(int forma)
+            {
+                Molde m;
+                string name = "saco" + forma;
+                if (leidos.TryGetValue(name, out m)) return m;
+                System.Random dice = new System.Random(300 + forma);
+                float[] largo = { -1f, -0.93f, -0.82f, -0.55f, -0.18f, 0.18f, 0.55f, 0.82f, 0.93f, 1f }, grueso = { 0.45f, 0.6f, 0.9f, 1f, 1f, 1f, 1f, 0.9f, 0.6f, 0.45f }, alto = { 0.2f, 0.4f, 0.8f, 0.98f, 1.03f, 1f, 1.02f, 0.8f, 0.4f, 0.2f };
+                const int gajos = 12;
+                int n = largo.Length * (gajos + 1);
+                m = new Molde { Mide = Vector3.one, P = new Vector3[n], N = new Vector3[n], G = new Vector3[n], Lado = new float[n], Uv = new Vector2[n] };
+                List<int> t = new List<int>();
+                float fase = Next(dice, 0f, 6f);
+                for (int j = 0; j < largo.Length; j++)
+                    for (int i = 0; i <= gajos; i++)
+                    {
+                        float a = i % gajos * Mathf.PI * 2f / gajos, y = Mathf.Sin(a), z = Mathf.Cos(a), bulto = 1f + 0.05f * Mathf.Sin(largo[j] * 5f + a * 2f + fase);
+                        // Panza ancha y aplastada por abajo; los cabos, con pliegues.
+                        z = Mathf.Sign(z) * Mathf.Pow(Mathf.Abs(z), 0.62f);
+                        y = Mathf.Sign(y) * Mathf.Pow(Mathf.Abs(y), y < 0f ? 0.5f : 0.75f);
+                        float pliegue = Mathf.Abs(largo[j]) > 0.9f && i % 2 == 0 ? 0.82f : 1f;
+                        int k = j * (gajos + 1) + i;
+                        m.P[k] = new Vector3(largo[j] * (1f + 0.02f * Mathf.Sin(a * 3f + fase)), y * alto[j] * bulto * pliegue, z * grueso[j] * bulto * pliegue);
+                        m.Uv[k] = new Vector2(largo[j] * 0.3f / 0.4f, i / (float)gajos * 2f) + new Vector2(forma * 0.37f, forma * 0.21f);
+                        if (j == 0 || i == 0) continue;
+                        int d = k, c = k - 1, b = k - gajos - 1, e = b - 1;
+                        foreach (int v in new[] { e, c, b, c, d, b }) t.Add(v);
+                    }
+                foreach (int tapa in new[] { 0, largo.Length - 1 })
+                    for (int i = 1; i + 1 < gajos; i++)
+                    {
+                        int o = tapa * (gajos + 1);
+                        foreach (int v in tapa == 0 ? new[] { o, o + i, o + i + 1 } : new[] { o, o + i + 1, o + i }) t.Add(v);
+                    }
+                m.T = t.ToArray();
+                // Caras hacia fuera, venga como venga el giro.
+                for (int i = 0; i < m.T.Length; i += 3)
+                {
+                    Vector3 a = m.P[m.T[i]], b = m.P[m.T[i + 1]], c = m.P[m.T[i + 2]], cara = Vector3.Cross(b - a, c - a), fuera = (a + b + c) / 3f;
+                    if (Vector3.Dot(cara, fuera) < 0f) { int s = m.T[i + 1]; m.T[i + 1] = m.T[i + 2]; m.T[i + 2] = s; cara = -cara; }
+                    for (int k = 0; k < 3; k++) m.N[m.T[i + k]] += cara;
+                }
+                for (int k = 0; k < n; k++)
+                {
+                    // La costura (primer y último gajo) comparte luz.
+                    int i = k % (gajos + 1), par = i == 0 ? k + gajos : i == gajos ? k - gajos : k;
+                    if (i == 0) m.N[k] = m.N[par] = m.N[k] + m.N[par];
+                    Vector3 normal = m.N[k].normalized, u = (Vector3.right - normal * normal.x).normalized;
+                    m.G[k] = u.sqrMagnitude > 0.1f ? u : Vector3.forward;
+                    float giro = (i % gajos) * Mathf.PI * 2f / gajos;
+                    m.Lado[k] = Vector3.Dot(Vector3.Cross(normal, m.G[k]), new Vector3(0f, Mathf.Cos(giro), -Mathf.Sin(giro))) < 0f ? -1f : 1f;
+                }
+                for (int k = 0; k < n; k++) m.N[k] = m.N[k].normalized;
+                return leidos[name] = m;
+            }
+
             private Molde(byte[] b)
             {
                 int n = BitConverter.ToInt32(b, 0), at = 8;
