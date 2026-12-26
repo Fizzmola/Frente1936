@@ -141,4 +141,5 @@ A 15 m tarda de media 9,6 s en matar, antes 5,6.
 nueva 81,0 y 70,0. Tanta dispersión no permite dar un porcentaje; no se ve que empeore. Simulación por paso: de 1,0-1,1 a 1,1-1,3 ms.
 
 **Pruebas:** 504. Pasaron 497; las otras 7 fijaban la versión 28 del guardado, se pusieron al día y su clase pasó entera (con `ModernoTests`, 38 de 38).
-Tres pruebas nuevas: puntería, arranque y árboles en los hoyos. `aren_real` (sin v2) da las mismas batallas que antes. Sin jugar a mano.
+Tres pruebas nuevas: puntería, arranque y árboles en los hoyos. `aren_real` (sin v2) da las mismas batallas que antes. Secuencia de combate de `aren_grande`, entera y sin excepciones;
+la de los v2 (`-combate … -v2 aren_pequeno_v2`) no terminó: la ventana perdió el foco y quedó en pausa. Hay que repetirla. Sin jugar a mano.
